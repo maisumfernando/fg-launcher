@@ -124,7 +124,7 @@ class CamerasTelasTest {
         vai("Prévia ao vivo", up); key(ok); assertTrue(ate { !hub.store.now.cameraLive }); shot("c01-ajustes-desligada"); key(ok); assertTrue(ate { hub.store.now.cameraLive })
         vai("Adicionar câmera"); key(right); assertTrue("Pronto" in foco()); key(ok); home()
         // Remover a câmera tira o favorito e a imagem guardada.
-        assertTrue(ate(12_000) { mood(garagem) == Mood.LIVE }); conf { it.without("c2") }; assertTrue("a imagem sai junto", ate { Stills.read(app, "c2") == null }); assertTrue("cam:c2" !in hub.store.now.favorites)
+        vai("Garagem", right); assertTrue(ate(12_000) { mood(garagem) == Mood.LIVE }); conf { it.without("c2") }; assertTrue("a imagem sai junto", ate { Stills.read(app, "c2") == null }); assertTrue("cam:c2" !in hub.store.now.favorites)
     }
 
     /** O cadastro inteiro, do botão ao favorito. */
