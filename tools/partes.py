@@ -31,6 +31,7 @@ MESA.update({
     "mesaapps": (m("m03_aplicativos", "m04_personalizar"), "", 31),
     "mesatexto": (m("m05_escrever", "m07_teclado_e_mouse_usb", "m08_trackpad"), "", 31),
     "mesaweb": (m("m06_navegador"), "", 31), "mesaweb14": (m("m06_navegador", "m01_primeira_vez"), ""),
+    "mesalinks": (m("m12_servicos"), "", 31), "mesalinks14": (m("m12_servicos"), ""),
     "mesausb": (m("m09_pendrive"), "", 31),
     # A TV do Fernando: Android 12, com a tela entregue em 4K.
     "mesa4k": (m("m01_primeira_vez", "m02_janelas", "m10_leveza"), "", 31, "tv_4k"),
@@ -58,7 +59,7 @@ else:
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
-    phone = name in FONE or name in ("quatrok", "mesaweb14")
-    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name == "mesaweb14" else ""}
+    phone = name in FONE or name in ("quatrok", "mesaweb14", "mesalinks14")
+    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14") else ""}
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))
