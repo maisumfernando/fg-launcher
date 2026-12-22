@@ -37,6 +37,8 @@ MESA.update({
     # A TV do Fernando: Android 12, com a tela entregue em 4K.
     "mesa4k": (m("m01_primeira_vez", "m02_janelas", "m10_leveza"), "", 31, "tv_4k"),
     # A TV fraca: o Android mais antigo que o launcher aceita, dois núcleos e 1 GB de memória.
+    # Os vídeos aéreos, que na TV do Fernando travaram tudo na primeira vez.
+    "aereos": ("com.fglauncher.app.AereosTest", "", 31), "aereos4k": ("com.fglauncher.app.AereosTest", "", 31, "tv_4k"),
     "abrir": (m("m15_aberturas"), "", 31), "abrirfraca": (m("m15_aberturas"), "", 26, "tv_1080p", 2, 1024),
     "mesafraca": (m("m10_leveza", "m01_primeira_vez", "m02_janelas", "m05_escrever"), "", 26, "tv_1080p", 2, 1024),
 })
@@ -70,7 +72,7 @@ TUDO = {
     "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "", 31)}  # No 14, o emulador cai com as janelas da mesa.
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
-DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "sobre", "original")}
+DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "sobre", "original", "cameras")}
 ALL = {**NOVO, **MESA, **BOTOES, **TUDO, **DOZE, **FONE}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
 if "#" in asked or "Test" in asked: chosen = {"celular" if "Celular" in asked else "pedido": (asked, "1")}

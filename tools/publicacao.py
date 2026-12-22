@@ -1,8 +1,8 @@
 """Anda pela versão de publicação, reduzida pelo R8, como quem usa a TV: abre cada tela, jogo e ferramenta pelo nome que
 aparece, fotografa e confere que a tela mudou. É o mesmo arquivo que se instala na TV; os outros testes usam a versão de testes."""
-import io, json, pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
+import io, json, os, pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
 from PIL import Image, ImageChops
-R = "com.fglauncher.app.teste"; OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True)
+R = os.environ.get("PACOTE", "com.fglauncher.app.teste"); OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True)
 EN = json.load(open("app/src/main/assets/i18n/en-US.json", encoding="utf-8")); falhas = []
 
 def adb(*a, limite=60): return subprocess.run(["adb", *a], capture_output=True, timeout=limite).stdout

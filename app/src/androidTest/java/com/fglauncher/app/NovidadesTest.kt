@@ -281,9 +281,9 @@ class NovidadesTest {
         val bad = find("10.0.2.2:8555", "errada"); log("senha errada: $bad"); assertTrue(bad is Setup.Result.Fail)
         ins.runOnMainSync { Setup.keep(hub, (good as Setup.Result.Done).let { it.copy(camera = it.camera.copy(name = "Portão")) }) }
         assertEquals("a senha ficou guardada", "segredo#1", hub.store.now.cameras.single().password)
-        ins.runOnMainSync { CameraActivity.open(app) }; shot("n06-udp", 14_000); log("caminho: ${hub.store.now.cameras.single().way.ifEmpty { "o primeiro" }}")
+        ins.runOnMainSync { CameraActivity.open(app) }; shot("n06-udp", 14_000); assertTrue("a câmera por UDP não mostrou a imagem: ${leitor.textos()}", leitor.textos().none { "não chegou" in it }); log("caminho: ${hub.store.now.cameras.single().way.ifEmpty { "o primeiro" }}")
         val tcp = find("10.0.2.2:8556", "segredo#1") as Setup.Result.Done
-        conf { it.copy(cameras = listOf(tcp.camera.copy(id = "t", name = "Quintal", transport = "auto"))) }; home(); ins.runOnMainSync { CameraActivity.open(app) }; shot("n06-tcp-sem-aviso", 16_000)
+        conf { it.copy(cameras = listOf(tcp.camera.copy(id = "t", name = "Quintal", transport = "auto"))) }; home(); ins.runOnMainSync { CameraActivity.open(app) }; shot("n06-tcp-sem-aviso", 16_000); assertTrue("a câmera por TCP não mostrou a imagem: ${leitor.textos()}", leitor.textos().none { "não chegou" in it })
         log("caminho: ${hub.store.now.cameras.single().way.ifEmpty { "o primeiro" }}")
         conf { it.copy(cameras = listOf(tcp.camera.copy(id = "e", name = "Garagem", url = tcp.camera.url.replace("segredo%231", "errada"), transport = "auto"))) }; home(); ins.runOnMainSync { CameraActivity.open(app) }; shot("n06-senha-recusada", 9_000)
         conf { it.copy(cameras = emptyList()) }; home(); ins.runOnMainSync { CameraActivity.open(app) }; Thread.sleep(2_000); key(ok); shot("n06-adicionar", 9_000)

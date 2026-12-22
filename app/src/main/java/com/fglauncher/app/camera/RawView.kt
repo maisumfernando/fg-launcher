@@ -49,8 +49,9 @@ class RawView(url: String, udp: Boolean, private val surface: Surface, private v
 
     fun close() { closed = true; session.close(); eye.join(700); net.interrupt() }
 
+    /** [fast] pede cada quadro na hora. Alguns decodificadores do Android 11 e do 12 recusam esse pedido em vez de o ignorar. */
     @OptIn(UnstableApi::class)
-    private fun format(first: ByteArray): MediaFormat {
+    private fun format(first: ByteArray, fast: Boolean): MediaFormat {
         var w = 1920; var h = 1080
         runCatching {
             var i = 0
@@ -67,10 +68,11 @@ class RawView(url: String, udp: Boolean, private val surface: Surface, private v
         }
         return MediaFormat.createVideoFormat(if (h265) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
             setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, (w * h).coerceAtLeast(1_500_000))
-            setInteger(MediaFormat.KEY_PRIORITY, 0)
-            if (Build.VERSION.SDK_INT >= 30) setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+            if (fast) { setInteger(MediaFormat.KEY_PRIORITY, 0); if (Build.VERSION.SDK_INT >= 30) setInteger(MediaFormat.KEY_LOW_LATENCY, 1) }
         }
     }
+
+    private fun start(f: MediaFormat): MediaCodec = MediaCodec.createDecoderByType(f.getString(MediaFormat.KEY_MIME)!!).also { c -> try { c.configure(f, surface, null, 0); c.start() } catch (e: Exception) { runCatching { c.release() }; throw e } }
 
     private fun decode() {
         var codec: MediaCodec? = null
@@ -84,9 +86,9 @@ class RawView(url: String, udp: Boolean, private val surface: Surface, private v
                 if (u != null) {
                     if (codec == null) {
                         if (!u.key) continue
-                        val f = format(u.data)
+                        val f = format(u.data, false)
                         onSize(f.getInteger(MediaFormat.KEY_WIDTH), f.getInteger(MediaFormat.KEY_HEIGHT))
-                        codec = MediaCodec.createDecoderByType(f.getString(MediaFormat.KEY_MIME)!!).also { c -> try { c.configure(f, surface, null, 0); c.start() } catch (e: Exception) { runCatching { c.release() }; throw e } }
+                        codec = runCatching { start(format(u.data, true)) }.getOrElse { start(f) }
                     }
                     val i = codec.dequeueInputBuffer(8_000)
                     if (i < 0) waiting = u
