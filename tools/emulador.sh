@@ -56,16 +56,18 @@ if [ "$TESTE" = publicacao ]; then
   adb shell am start -W -n $R/com.fglauncher.app.MainActivity; foto r1 6
   adb shell input keyevent 23; foto r2 3; adb shell input keyevent 23; foto r3 3
   adb shell input keyevent 20 20 23; foto r4 4; adb shell input keyevent 4; sleep 2
-  for a in ui.CameraActivity ui.ChannelsActivity ui.FilesActivity ui.PlayerActivity ui.tools.ToolsActivity; do adb shell "su 0 am start -W -n $R/com.fglauncher.app.$a"; foto "r-${a##*.}" 3; done
-  for t in calc timer convert calendar score draw sounds lamp 2048 tucano ladrilhos games; do adb shell "su 0 am start -W -n $R/com.fglauncher.app.ui.tools.ToolsActivity --es tool $t"; foto "r-$t" 2; done
-  # A mesa também: abre, e cada janela é aberta pelo nome do ícone, com um clique de mouse.
-  toca() { adb shell uiautomator dump /sdcard/u.xml > /dev/null; set -- $(adb exec-out cat /sdcard/u.xml | python3 -c "import re,sys; m=re.search(r'(?:text|content-desc)=\"'+sys.argv[1]+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]', sys.stdin.read()); print(*((int(m[1])+int(m[3]))//2, (int(m[2])+int(m[4]))//2) if m else '')" "$1"); [ -n "$2" ] && adb shell input mouse tap $1 $2; }
-  adb shell "su 0 am start -W -n $R/com.fglauncher.app.desk.DesktopActivity"; foto r-mesa1 6; toca Começar; foto r-mesa2 3
+  # Abre uma tela pelo nome. Se o Android recusar, o teste falha: antes, ele seguia fotografando a tela inicial.
+  abre() { local a="$1"; shift; adb shell am start -W -n "$R/com.fglauncher.app.$a" "$@" | tee /tmp/abre.txt; grep -q "Status: ok" /tmp/abre.txt || echo "$a" >> /tmp/recusadas.txt; }
+  for a in ui.CameraActivity ui.ChannelsActivity ui.FilesActivity ui.PlayerActivity ui.tools.ToolsActivity; do abre $a; foto "r-${a##*.}" 3; done
+  for t in calc timer convert calendar score draw sounds lamp 2048 tucano ladrilhos games; do abre ui.tools.ToolsActivity --es tool $t; foto "r-$t" 2; done
+  # A mesa também: abre, e cada janela é aberta pelo nome do ícone, com um clique de mouse. O aparelho emulado está em inglês.
+  toca() { local n; n=$(python3 -c "import json,sys; print(json.load(open('app/src/main/assets/i18n/en-US.json'))[sys.argv[1]])" "$1"); adb shell uiautomator dump /sdcard/u.xml > /dev/null; set -- $(adb exec-out cat /sdcard/u.xml | python3 -c "import re,sys; m=re.search(r'(?:text|content-desc)=\"'+re.escape(sys.argv[1])+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]', sys.stdin.read()); print(*((int(m[1])+int(m[3]))//2, (int(m[2])+int(m[4]))//2) if m else '')" "$n"); if [ -n "$2" ]; then adb shell input mouse tap $1 $2; else echo "sem $n" >> /tmp/recusadas.txt; fi; }
+  abre desk.DesktopActivity; foto r-mesa1 6; toca Começar; foto r-mesa2 3
   for n in Escrever Navegador Arquivos Calculadora "Estudar e trabalhar"; do toca "$n"; foto "r-mesa-${n%% *}" 4; done
   # O leitor de PDF, na tela da TV: abrir, as ferramentas e o sumário.
-  adb push app/src/test/resources/pdf/simples.pdf /data/local/tmp/apostila.pdf > /dev/null
-  adb shell "su 0 sh -c 'd=/data/data/$R/files; cp /data/local/tmp/apostila.pdf \$d/apostila.pdf; chmod 644 \$d/apostila.pdf; chown \$(stat -c %u:%g \$d) \$d/apostila.pdf; restorecon \$d/apostila.pdf'"
-  adb shell "su 0 am start -W -n $R/com.fglauncher.app.ui.PdfActivity --es arquivo /data/data/$R/files/apostila.pdf"; foto r-pdf1 4; adb shell input keyevent 23; foto r-pdf2 2; adb shell input keyevent 22 23; foto r-pdf3 3
+  D=/sdcard/Android/data/$R/files; adb shell mkdir -p $D; adb push app/src/test/resources/pdf/simples.pdf $D/apostila.pdf
+  abre ui.PdfActivity --es arquivo $D/apostila.pdf; foto r-pdf1 4; adb shell input keyevent 23; foto r-pdf2 2; adb shell input keyevent 22 23; foto r-pdf3 3
+  [ -s /tmp/recusadas.txt ] && { echo "NÃO ABRIU:"; cat /tmp/recusadas.txt; fim; }
   adb shell pidof $R && ! adb logcat -d | grep -q "FATAL EXCEPTION" && echo "PUBLICACAO VIVA" > /tmp/resultado.txt
   fim
 fi
