@@ -3,7 +3,7 @@
 Aviso para qualquer sessão do Claude que abrir este repositório.
 
 - **Situação: o trabalho no Claude Duet terminou em 22/12/2026.** O código da 1.2 está inteiro no ramo `ensaio/1.2`, e o Fernando recebeu um APK de teste. Falta só ele testar na TV e dizer se publica.
-- Qualquer cópia local feita antes de 22/12/2026, 14h45 (horário de Palmas), está desatualizada. Antes de mudar qualquer coisa, traga o ramo de novo (`git fetch` e `git reset --hard origin/ensaio/1.2`, numa cópia sem trabalho pendente).
+- Qualquer cópia local feita antes de 22/12/2026, 14h45 (horário de Brasília), está desatualizada. Antes de mudar qualquer coisa, traga o ramo de novo (`git fetch` e `git reset --hard origin/ensaio/1.2`, numa cópia sem trabalho pendente).
 - Não refaça o que está abaixo. Se o Fernando pedir uma correção na 1.2, faça sobre este ramo, sem `--force`.
 - A 1.3 (modo desktop e celular como trackpad) é outra tarefa e vive no ramo `ensaio/1.3`.
 
