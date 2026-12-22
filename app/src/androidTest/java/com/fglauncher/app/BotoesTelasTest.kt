@@ -183,7 +183,7 @@ class BotoesTelasTest {
             seen += f; if (foto != null) shot("$foto-${i + 10}", 300)
             val x = leitor.foco()!!.caixa.left; key(right, gap = 420); val dentro = leitor.foco()
             // A página "Testar o controle" ainda não tem nada para escolher.
-            if (dentro == null || dentro.caixa.left <= x) { log("$f: a direita não entra"); if ("Testar" !in f) { shot("falha-direita", 0); throw AssertionError("a direita não entra na página de \"$f\"; o foco: $dentro") } }
+            if (dentro == null || dentro.caixa.left <= x) { log("$f: a direita não entra"); if ("Testar" !in f) { shot("falha-direita", 0); key(right, gap = 600); log("de novo: ${leitor.foco()}"); throw AssertionError("a direita não entra na página de \"$f\"; o foco: $dentro") } }
             else {
                 // Dentro da página, a seta para baixo chega a tudo o que há nela.
                 val alcance = LinkedHashSet<String>(); val visto = LinkedHashSet<String>()

@@ -57,7 +57,6 @@ import com.fglauncher.app.Hub
 import com.fglauncher.app.MainActivity
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.Five
-import com.fglauncher.app.core.I18n
 import com.fglauncher.app.core.Keymap
 import com.fglauncher.app.core.Press
 import com.fglauncher.app.core.RemoteButton
@@ -198,61 +197,71 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
     var at by remember { mutableStateOf(start.ifEmpty { buttons.firstOrNull()?.let(::idOf) ?: "new" }) }
     /** Depois de criar algo, o foco vai para a lista e segue para a página. */
     var go by remember { mutableStateOf<String?>(null) }
-    val item = remember { FocusRequester() }
-    val list = remember { FocusRequester() }
+    /** Depois de apagar algo, o foco volta para este item da lista. */
+    var land by remember { mutableStateOf<String?>(null) }
     val inside = remember { FocusRequester() }
     val outer = LocalNest.current
-    // Cada lado lembra o seu item, e a janela lembra o último dos dois: quando uma janela por cima fecha, volta-se a ele.
+    // A janela lembra o último item: quando outra, por cima dela, fecha, volta-se a ele.
     val whole = remember(outer) { Nest(outer) }
-    val left = remember(whole) { Nest(whole) }
-    val right = remember(at, whole) { Nest(whole) }
     val aiming = remember { booleanArrayOf(false) }
     /** Leva o foco a um lugar certo, sem passar pelo item lembrado. */
     fun aim(to: FocusRequester): Boolean { aiming[0] = true; return runCatching { to.requestFocus() }.getOrDefault(false).also { aiming[0] = false } }
     val state = rememberLazyListState()
-    val toward = if (I18n.rtl) FocusDirection.Left else FocusDirection.Right
-    val away = if (I18n.rtl) FocusDirection.Right else FocusDirection.Left
 
-    LaunchedEffect(Unit) { repeat(30) { if (aim(item)) return@LaunchedEffect; delay(24) } }
-    LaunchedEffect(go) { val to = go ?: return@LaunchedEffect; at = to; for (i in 0 until 30) { delay(24); if (aim(inside)) break }; go = null }
+    /** O lugar de cada item da lista. A seta volta sempre para o que está aberto ao lado. */
+    val spots = remember { HashMap<String, FocusRequester>() }
+    fun spot(id: String) = spots.getOrPut(id) { FocusRequester() }
+
+    /** Rola a lista até este item, se ele estiver fora da vista: sem isso, a seta não teria como voltar a ele. */
+    suspend fun reveal(to: String) {
+        if (state.layoutInfo.visibleItemsInfo.any { it.key == to }) return
+        val c = hub.store.now
+        val order = listOf("titulo") + (if (on) emptyList() else listOf("ligar")) + "new" + Keymap.all(c).map(::idOf) + c.swaps.map { "s:" + it.app } + "paineis" + c.fives.map { "f:" + it.id } + listOf("five", "mais", "ideas", "test", "plain")
+        val i = order.indexOf(to); if (i >= 0) state.scrollToItem((i - 2).coerceAtLeast(0))
+    }
+    /** Tenta até o lugar existir: ele pode ainda estar sendo montado. */
+    suspend fun reach(to: () -> FocusRequester) { for (i in 0 until 30) { delay(24); if (aim(to())) return } }
+
+    LaunchedEffect(Unit) { delay(24); reveal(at); reach { spot(at) } }
+    LaunchedEffect(go) { go?.let { to -> at = to; reach { inside }; reveal(to); go = null } }
+    LaunchedEffect(land) { land?.let { to -> at = to; delay(24); reveal(to); reach { spot(to) }; land = null } }
     fun add() = withHelper(hub, modals) { capture(hub, modals, onDone = { go = it }) }
     fun panel() = withHelper(hub, modals) { newFive(hub, modals) { go = "f:$it" } }
-    fun first(id: String) = if (at == id) item else null
 
     Glass(Modifier.width(892.dp).height(494.dp), corner = 30.dp) {
-        Row(Modifier.fillMaxSize().focusProperties { onEnter = { if (!aiming[0]) whole.back() } }.focusGroup()) {
-            CompositionLocalProvider(LocalNest provides left) {
+        Row(Modifier.fillMaxSize().focusProperties { onEnter = { if (!aiming[0]) { aiming[0] = true; whole.back(); aiming[0] = false } } }.focusGroup()) {
+            CompositionLocalProvider(LocalNest provides whole) {
                 LazyColumn(
-                    Modifier.width(284.dp).fillMaxHeight().focusRequester(list)
-                        .focusProperties { onEnter = { if (!aiming[0]) left.back() }; onExit = { if (requestedFocusDirection == toward) runCatching { inside.requestFocus() } } }.focusGroup(),
+                    Modifier.width(284.dp).fillMaxHeight()
+                        .focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) spot(at).requestFocus() }; onExit = { if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } }.focusGroup(),
                     state, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     item(key = "titulo") { Txt(t("Botões do controle"), Type.title, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp), lines = 1) }
-                    if (!on) item(key = "ligar") { Line(t("Ligar o assistente do controle"), t("Sem ele, a TV não deixa ouvir os botões"), Ic.warning, tone = Fg.c.second, requester = first("ligar"), onFocus = { at = "ligar" }) { withHelper(hub, modals) { go = "new" } } }
-                    item(key = "new") { Line(t("Novo botão"), glyph = Ic.plus, requester = first("new"), onFocus = { at = "new" }) { add() } }
+                    if (!on) item(key = "ligar") { Line(t("Ligar o assistente do controle"), t("Sem ele, a TV não deixa ouvir os botões"), Ic.warning, tone = Fg.c.second, requester = spot("ligar"), onFocus = { at = "ligar" }) { withHelper(hub, modals) { go = "new" } } }
+                    item(key = "new") { Line(t("Novo botão"), glyph = Ic.plus, requester = spot("new"), onFocus = { at = "new" }) { add() } }
                     items(buttons, key = { idOf(it) }) { b ->
                         val id = idOf(b)
                         val does = conf.buttons.filter { it.key == b.key && it.scan == b.scan && it.action != Keymap.FACTORY }.sortedBy { it.press }.joinToString(", ") { Actions.info(hub, it.action).title }
-                        Line(Keys.nameOf(hub, b), if (b.paused) t("Pausado") else does.ifEmpty { t("Como veio de fábrica") }, if (b.paused) Ic.pause else Ic.keyboard, requester = first(id), onFocus = { at = id }) { go = id }
+                        Line(Keys.nameOf(hub, b), if (b.paused) t("Pausado") else does.ifEmpty { t("Como veio de fábrica") }, if (b.paused) Ic.pause else Ic.keyboard, requester = spot(id), onFocus = { at = id }) { go = id }
                     }
-                    items(conf.swaps, key = { "s:" + it.app }) { s -> val id = "s:" + s.app; Line(t("Botão do {0}", hub.apps.labelOf(s.app)), Actions.info(hub, s.action).title, Ic.swap, requester = first(id), onFocus = { at = id }) { go = id } }
+                    items(conf.swaps, key = { "s:" + it.app }) { s -> val id = "s:" + s.app; Line(t("Botão do {0}", hub.apps.labelOf(s.app)), Actions.info(hub, s.action).title, Ic.swap, requester = spot(id), onFocus = { at = id }) { go = id } }
                     item(key = "paineis") { Txt(t("Painéis de cinco funções"), Type.heading, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp), lines = 1) }
-                    items(conf.fives, key = { "f:" + it.id }) { f -> val id = "f:" + f.id; Line(f.name.ifEmpty { t("Painel de cinco funções") }, summary(hub, f).ifEmpty { t("Vazio") }, Ic.move, requester = first(id), onFocus = { at = id }) { go = id } }
-                    item(key = "five") { Line(t("Novo painel"), glyph = Ic.plus, requester = first("five"), onFocus = { at = "five" }) { panel() } }
+                    items(conf.fives, key = { "f:" + it.id }) { f -> val id = "f:" + f.id; Line(f.name.ifEmpty { t("Painel de cinco funções") }, summary(hub, f).ifEmpty { t("Vazio") }, Ic.move, requester = spot(id), onFocus = { at = id }) { go = id } }
+                    item(key = "five") { Line(t("Novo painel"), glyph = Ic.plus, requester = spot("five"), onFocus = { at = "five" }) { panel() } }
                     item(key = "mais") { Txt(t("Mais"), Type.heading, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp)) }
-                    item(key = "ideas") { Line(t("Ideias prontas"), glyph = Ic.magic, requester = first("ideas"), onFocus = { at = "ideas" }) { go = "ideas" } }
-                    item(key = "test") { Line(t("Testar o controle"), glyph = Ic.cursorClick, requester = first("test"), onFocus = { at = "test" }) { at = "test" } }
-                    item(key = "plain") { Line(t("Aplicativos sem mudança"), glyph = Ic.prohibit, value = if (conf.plainApps.isEmpty()) null else "${conf.plainApps.size}", requester = first("plain"), onFocus = { at = "plain" }) { go = "plain" } }
+                    item(key = "ideas") { Line(t("Ideias prontas"), glyph = Ic.magic, requester = spot("ideas"), onFocus = { at = "ideas" }) { go = "ideas" } }
+                    item(key = "test") { Line(t("Testar o controle"), glyph = Ic.cursorClick, requester = spot("test"), onFocus = { at = "test" }) { at = "test" } }
+                    item(key = "plain") { Line(t("Aplicativos sem mudança"), glyph = Ic.prohibit, value = if (conf.plainApps.isEmpty()) null else "${conf.plainApps.size}", requester = spot("plain"), onFocus = { at = "plain" }) { go = "plain" } }
                 }
             }
             Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 26.dp).background(Fg.c.line))
-            CompositionLocalProvider(LocalNest provides right) {
-                Box(Modifier.weight(1f).fillMaxHeight().focusProperties { onExit = { if (requestedFocusDirection == away) runCatching { list.requestFocus() } } }.focusGroup()) {
+            CompositionLocalProvider(LocalNest provides whole) {
+                Box(Modifier.weight(1f).fillMaxHeight().focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) inside.requestFocus() }; onExit = { if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } }.focusGroup()) {
                     key(at) {
                         when (at.substringBefore(':')) {
-                            "b" -> buttons.firstOrNull { idOf(it) == at }?.let { ButtonPage(hub, it, inside) { at = "new"; go = null; runCatching { list.requestFocus() } } }
-                            "s" -> conf.swaps.firstOrNull { "s:" + it.app == at }?.let { SwapPage(hub, it, inside) { at = "new"; runCatching { list.requestFocus() } } }
-                            "f" -> conf.fives.firstOrNull { "f:" + it.id == at }?.let { FivePage(hub, it, inside, onButton = { go = it }) { at = "five"; runCatching { list.requestFocus() } } }
+                            "b" -> buttons.firstOrNull { idOf(it) == at }?.let { ButtonPage(hub, it, inside) { go = null; land = "new" } }
+                            "s" -> conf.swaps.firstOrNull { "s:" + it.app == at }?.let { SwapPage(hub, it, inside) { land = "new" } }
+                            "f" -> conf.fives.firstOrNull { "f:" + it.id == at }?.let { FivePage(hub, it, inside, onButton = { go = it }) { land = "five" } }
                             "ideas" -> IdeasPage(hub, inside)
                             "plain" -> PlainPage(hub, inside)
                             "test" -> if (!awake) Words(t("Testar o controle"), listOf(t("Falta ligar o assistente do controle"))) { Button(t("Ligar o assistente do controle"), Ic.house, primary = true, requester = inside) { withHelper(hub, modals) { } } }

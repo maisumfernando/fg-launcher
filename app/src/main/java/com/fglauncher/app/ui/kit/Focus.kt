@@ -89,7 +89,8 @@ class Halo : Moving {
 
     fun aim(key: Any, r: Rect, corner: Float, fill: Boolean) {
         val same = owner === key && !fresh
-        if (same && goal[0] == r.left && goal[1] == r.top && goal[2] == r.right && goal[3] == r.bottom) return
+        // Quem volta ao mesmo item, depois de fechar uma janela, encontra o realce apagado: aí ele precisa acender de novo.
+        if (same && alphaGoal == 1f && goal[0] == r.left && goal[1] == r.top && goal[2] == r.right && goal[3] == r.bottom) return
         val next = floatArrayOf(r.left, r.top, r.right, r.bottom)
         if (same) {
             // O mesmo item se mexeu com a rolagem: o realce vai junto, sem atraso.
