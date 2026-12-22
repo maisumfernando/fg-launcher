@@ -642,14 +642,17 @@ class NovidadesTest {
         fun abre() { ins.runOnMainSync { app.startActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).setPackage(casa).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }; Thread.sleep(4_500) }
         fun videos() = ui.findObjects(By.pkg(casa).focusable(true)).filter { it.visibleBounds.width() in 300..640 && it.visibleBounds.height() in 180..360 }
         conf { it.copy(homeGuard = false) }; log("youtube: " + sh("dumpsys package com.google.android.youtube.tv").lines().filter { "versionName" in it || "enabled=" in it }.take(3).joinToString(" ") { it.trim() })
+        /** Espera e conta tudo o que passou pela frente: o YouTube do aparelho emulado pode abrir e se fechar em seguida. */
+        fun passou(ms: Long): Set<String> { val fim = System.currentTimeMillis() + ms; val l = LinkedHashSet<String>(); while (System.currentTimeMillis() < fim) { l += frente(); Thread.sleep(80) }; return l }
+        fun aberturas() = sh("logcat -d -v brief -s ActivityTaskManager:I ActivityManager:I").lines().filter { "youtube" in it && ("START" in it || "died" in it || "crash" in it || "Displayed" in it) }.takeLast(4).map { it.take(260) }
         // Só com o controle: é a referência do que este aparelho abre.
         abre(); for (i in 1..8) { if (videos().any { it.isFocused }) break; c.aperta(if (i % 3 == 0) right else down, gap = 500) }
-        val era = frente(); log("vídeo em foco: ${videos().any { it.isFocused }}"); shot("n21-foco", 0); c.aperta(ok, gap = 4_000); val controle = frente() != era; log("só com o controle: $era para ${frente()}"); shot("n21-controle", 0)
+        val era = frente(); log("vídeo em foco: ${videos().any { it.isFocused }}"); shot("n21-foco", 0); c.aperta(ok, hold = 15, gap = 0); val visto = passou(5_000); val controle = visto.any { it != era && it.isNotEmpty() }; log("só com o controle: $visto; ${aberturas()}"); shot("n21-controle", 0)
         c.aperta(back, back, gap = 700); abre(); ins.runOnMainSync { h.togglePointer() }; Thread.sleep(500)
         val alvo = videos().firstOrNull(); var vezes = 0; var foi = false
         if (alvo == null) log("sem vídeo na tela original") else {
             val b = alvo.visibleBounds; ins.runOnMainSync { h.pointAt(b.exactCenterX(), b.exactCenterY()) }; Thread.sleep(600)
-            while (!foi && vezes < 3) { vezes++; c.aperta(ok, gap = 3_500); foi = frente() != era; log("clique $vezes: por ${h.clicker.last}, na frente ${frente()}"); shot("n21-clique-$vezes", 0) }
+            while (!foi && vezes < 3) { vezes++; sh("logcat -c"); c.aperta(ok, gap = 0); val veio = passou(4_500); foi = veio.any { it != era && it.isNotEmpty() }; log("clique $vezes: por ${h.clicker.last}, passou por $veio; ${aberturas()}"); shot("n21-clique-$vezes", 0) }
             log("como foi: ${h.clicker.diary}")
         }
         ins.runOnMainSync { h.togglePointer() }; conf { it.copy(homeGuard = true) }; home(); c.close()
