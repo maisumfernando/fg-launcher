@@ -79,10 +79,10 @@ jobs:
           TESTE: ${{ matrix.parte.teste }}
           MIDIA: ${{ matrix.parte.midia }}
         with:
-          api-level: 34
+          api-level: ${{ matrix.parte.api }}
           target: android-tv
           arch: x86
-          profile: tv_1080p
+          profile: ${{ matrix.parte.perfil }}
           cores: 4
           ram-size: 4096M
           disable-animations: false

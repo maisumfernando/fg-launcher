@@ -14,8 +14,15 @@ NOVO = {
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""),
 }
+# O modo desktop, da 1.3. O Android 12 é o da TCL C6K, que entrega ao aplicativo uma tela de 4K.
+D = "com.fglauncher.app.SondaDesktopTest"
+MESA = {
+    "sonda": (f"{D}#s01_paginas,{D}#s02_mouse,{D}#s03_servicos", ""),
+    "sonda12": (f"{D}#s01_paginas,{D}#s02_mouse,{D}#s04_janelas_livres", "", 31),
+    "sonda4k": (f"{D}#s01_paginas", "", 31, "tv_4k"),
+}
 TUDO = {"telas": ("com.fglauncher.app.TelasTest", "1"), "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "")}
-ALL = {**NOVO, **TUDO}
+ALL = {**NOVO, **MESA, **TUDO}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
 if "#" in asked or "Test" in asked: chosen = {"pedido": (asked, "1")}
 elif asked: chosen = {k: ALL[k] for k in asked.split(",") if k in ALL}
@@ -24,4 +31,5 @@ elif "[cine]" in message: chosen = {"cine": ALL["cine"]}
 else:
     some = re.search(r"\[novo:([\w,]+)\]", message)
     chosen = {k: ALL[k] for k in some.group(1).split(",") if k in ALL} if some else NOVO
-print("partes=" + json.dumps([{"nome": k, "teste": t, "midia": m} for k, (t, m) in chosen.items()]))
+def part(name, test, media, api=34, profile="tv_1080p"): return {"nome": name, "teste": test, "midia": media, "api": api, "perfil": profile}
+print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
