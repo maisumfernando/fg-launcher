@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -102,12 +103,14 @@ internal fun Calculator() {
         }, Arrangement.spacedBy(26.dp)) {
             Glass(Modifier.weight(1f).fillMaxHeight(), corner = 28.dp) {
                 Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 16.dp)) {
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                    // Numa janela pequena, as contas anteriores não encolhem com o resto: senão ninguém as lê do sofá.
+                    val d = LocalDensity.current; val shrink = LocalShrink.current
+                    androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(d.density, d.fontScale * (1f / shrink).coerceIn(1f, 1.9f))) { Box(Modifier.weight(1f).fillMaxWidth()) {
                         if (tape.isEmpty()) Txt(t("As contas que você fizer ficam aqui. OK em uma delas usa o resultado de novo."), Type.small, Fg.c.muted, Modifier.padding(12.dp))
                         else LazyColumn(Modifier.fillMaxSize().keepFocus(), state = rememberLazyListState(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             items(tape.toList()) { (sum, v) -> Line(Calc.show(v, locale), Calc.pretty(sum, locale)) { error = null; if (closed || text.isEmpty()) text = Calc.raw(v) else { val r = Calc.raw(v); text += if (r.startsWith("−")) "($r)" else r }; closed = false } }
                         }
-                    }
+                    } }
                     Txt(if (text.isEmpty()) "0" else Calc.pretty(text, locale), if (text.length > 22) Type.heading else Type.hero, modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), lines = 3, align = TextAlign.End)
                     Box(Modifier.fillMaxWidth().height(34.dp).padding(horizontal = 12.dp), Alignment.CenterEnd) {
                         error?.let { Txt(it, Type.label, Fg.c.danger, lines = 1) } ?: live?.let { Txt("= " + Calc.show(it, locale), Type.title, Fg.c.accent, lines = 1) }

@@ -71,7 +71,10 @@ class Tab(start: String) {
 object Engine {
     private const val ENOUGH = 110
     private fun pack(c: Context) = runCatching { WebViewCompat.getCurrentWebViewPackage(c) }.getOrNull()
-    fun old(c: Context): Boolean = pack(c)?.versionName?.substringBefore('.')?.toIntOrNull()?.let { it < ENOUGH } == true
+    /** A última resposta de [old], para o aviso já nascer no lugar. */
+    @Volatile var behind = false; private set
+    /** Pergunta ao sistema, e ele pode demorar: nunca na linha que desenha. */
+    fun old(c: Context): Boolean = (pack(c)?.versionName?.substringBefore('.')?.toIntOrNull()?.let { it < ENOUGH } == true).also { behind = it }
     /** Abre a página dele na loja. Falso quando a TV não tem loja. */
     fun update(hub: Hub): Boolean = pack(hub.app)?.let { hub.tv.open(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${it.packageName}"))) } == true
 }
