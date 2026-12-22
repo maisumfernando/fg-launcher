@@ -114,12 +114,24 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
      * Pede ao Android que compile o launcher por inteiro, uma vez por versão. Sem isso ele faz o mesmo sozinho, mas só depois
      * de algumas horas com a TV parada.
      */
-    fun compile() = scope.launch {
+    fun compile(now: Boolean = false) = scope.launch {
         val notes = app.getSharedPreferences("placa", Context.MODE_PRIVATE)
         val mark = runCatching { app.packageManager.getPackageInfo(me, 0).lastUpdateTime }.getOrDefault(0)
         if (!state.value.hasShell || notes.getLong("compilado", 0) == mark) return@launch
-        delay(20_000)
+        if (!now) delay(20_000)
         if (sh("cmd package compile -m speed -f $me")?.contains("Success") == true) notes.edit().putLong("compilado", mark).apply()
+    }
+
+    /** A depuração USB da TV está ligada? */
+    val debugging: Boolean get() = runCatching { Settings.Global.getInt(resolver, Settings.Global.ADB_ENABLED, 0) == 1 }.getOrDefault(false)
+
+    /**
+     * Desliga a depuração USB. As licenças já dadas continuam valendo; deixá-la ligada só abriria uma porta à toa. Precisa da
+     * licença de ajustes protegidos, que a própria conexão deu.
+     */
+    fun stopDebugging(): Boolean {
+        disconnect()
+        return runCatching { Settings.Global.putInt(resolver, Settings.Global.ADB_ENABLED, 0) }.getOrDefault(false).also { refresh() }
     }
 
     suspend fun sh(command: String): String? {

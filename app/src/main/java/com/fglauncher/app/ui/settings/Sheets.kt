@@ -305,7 +305,9 @@ fun AdvancedSheet(hub: Hub, close: () -> Unit) {
         done.forEach { (label, ok) -> Row(Modifier.padding(start = 6.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Icon(if (ok) Ic.checkCircle else Ic.warning, 16.dp, if (ok) Fg.c.accent else Fg.c.danger, true); Txt(label, Type.small) } }
         Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(9.dp)) {
             if (s !is DebugShell.State.Ready) Button(if (busy) t("Conectando…") else t("Conectar"), primary = true, enabled = !busy) { busy = true; scope.launch { hub.tv.connect(ask = true); busy = false } }
-            else if (done.isEmpty()) Button(t("Liberar tudo o que o launcher usa"), Ic.check, primary = true, enabled = !busy) { busy = true; scope.launch { hub.tv.grantAll { step, ok -> done += t(step.title) to ok }; busy = false } }
+            else if (done.isEmpty() && !access.secure) Button(t("Liberar tudo o que o launcher usa"), Ic.check, primary = true, enabled = !busy) { busy = true; scope.launch { hub.tv.grantAll { step, ok -> done += t(step.title) to ok }; hub.tv.compile(now = true).join(); busy = false } }
+            // Com as licenças dadas, a depuração já cumpriu o papel dela: melhor não deixar a porta aberta.
+            else if (access.secure) Button(if (busy) t("Terminando…") else t("Desligar a depuração"), Ic.shield, primary = true, enabled = !busy) { if (hub.tv.stopDebugging()) { hub.toast(t("Depuração desligada. As permissões continuam valendo.")); close() } else hub.tv.open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
             Button(t("Opções do desenvolvedor")) { hub.tv.open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) || hub.tv.openSettings(Settings.ACTION_DEVICE_INFO_SETTINGS) }
             Button(t("Fechar")) { close() }
         }

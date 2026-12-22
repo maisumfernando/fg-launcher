@@ -138,7 +138,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Blocos do painel rápido"), t("O painel abre com o botão Menu, ou com o que você escolher"), Ic.sliders, "${c.panel.size}") { m.open { close -> ListEditor(hub, close, t("Blocos do painel rápido"), { it.panel }) { conf, l -> conf.copy(panel = l) } } },
             Item(t("Atalhos da tela inicial"), glyph = Ic.lightning, value = "${c.shortcuts.size}") { m.open { close -> ListEditor(hub, close, t("Atalhos da tela inicial"), { it.shortcuts }) { conf, l -> conf.copy(shortcuts = l) } } },
             Item(t("Botão Início abre o launcher"), t("Desligue para voltar à tela original sem desinstalar nada"), Ic.house, on = c.homeGuard) { set { it.copy(homeGuard = !it.homeGuard) } },
-            Item(t("Velocidade do ponteiro"), glyph = Ic.pointer, slide = Range(c.pointerSpeed, 40..200, 20) { v -> set { it.copy(pointerSpeed = v) } }),
+            Item(t("Velocidade do ponteiro"), glyph = Ic.pointer, slide = Range(c.pointerSpeed, 40..240, 20) { v -> set { it.copy(pointerSpeed = v) } }),
             Item(t("Tempo de segurar"), glyph = Ic.hourglass, slide = Range(c.longPressMs, 300..1000, 60, " ms") { v -> set { it.copy(longPressMs = v) } }),
             Item(t("Intervalo entre dois toques"), glyph = Ic.hourglass, slide = Range(c.doubleTapMs, 160..600, 40, " ms") { v -> set { it.copy(doubleTapMs = v) } }),
         )),
@@ -262,6 +262,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
                 m.pick(t("Taxa da tela"), listOf(0 to t("Automática")) + rates.map { it to "$it Hz" }, c.rate) { v -> val before = c.rate; set { it.copy(rate = v) }; if (v != before && v != 0) m.open { close -> KeepRate(close) { set { it.copy(rate = before) } } } }
             })
             add(Item(t("Conexão avançada"), t("Para quem já usa as opções do desenvolvedor. Libera a troca de Wi-Fi e outros comandos aqui dentro"), Ic.terminal, if (a.hasShell) t("Ligada") else t("Desligada")) { m.open { close -> AdvancedSheet(hub, close) } })
+            if (tv.debugging) add(Item(t("Desligar a depuração"), t("Está ligada na TV. As permissões do launcher continuam valendo sem ela"), Ic.shield) { if (tv.stopDebugging()) hub.toast(t("Depuração desligada. As permissões continuam valendo.")) else screen(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)(); refresh() })
             if (a.hasShell) add(Item(t("Desligar a conexão avançada"), glyph = Ic.x) { tv.disconnect(); java.io.File(hub.app.filesDir, "chave-depuracao").delete(); refresh() })
             add(Item(t("Opções do desenvolvedor"), glyph = Ic.wrench, run = screen(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)))
             add(Item(t("Último erro do launcher"), t("Útil para relatar um problema no GitHub"), Ic.warning) { m.info(t("Último erro"), java.io.File(hub.app.filesDir, "ultima-queda.txt").takeIf { it.exists() }?.readText()?.lines()?.take(9)?.joinToString("\n") ?: t("Nenhum erro registrado."), Ic.warning) })

@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Choreographer
 import android.view.Display
 import android.view.Gravity
 import android.view.KeyEvent
@@ -239,7 +240,10 @@ class HelperService : AccessibilityService() {
         hub.toast(com.fglauncher.app.core.t("Setas movem, OK clica, canal +/- rola, Voltar sai"))
     }
 
-    private var speed = 0f
+    private var held = 0f
+    private var tick = 0L
+    private var px = 0f
+    private var py = 0f
 
     private fun pointerKey(e: KeyEvent): Boolean {
         val lp = pointerParams ?: return false
@@ -248,7 +252,13 @@ class HelperService : AccessibilityService() {
         val dy = when (e.keyCode) { KeyEvent.KEYCODE_DPAD_UP -> -1; KeyEvent.KEYCODE_DPAD_DOWN -> 1; else -> 0 }
         val down = e.action == KeyEvent.ACTION_DOWN
         if (dx != 0 || dy != 0) {
-            if (down && direction == null) { direction = dx to dy; speed = 5f; main.post(glide) } else if (!down) direction = null
+            if (!down) direction = null
+            else if (direction != dx to dy) {
+                // Trocar de seta sem soltar mantém parte do embalo.
+                held = if (direction == null) 0f else held * 0.5f
+                if (direction == null) { px = lp.x.toFloat(); py = lp.y.toFloat(); tick = 0L; Choreographer.getInstance().postFrameCallback(glide) }
+                direction = dx to dy
+            }
             return true
         }
         return when (e.keyCode) {
@@ -261,17 +271,27 @@ class HelperService : AccessibilityService() {
     }
 
     private var direction: Pair<Int, Int>? = null
-    private val glide = object : Runnable {
-        override fun run() {
+
+    /**
+     * O ponteiro anda por tempo, não por quadro: a velocidade é a mesma numa TV rápida ou lenta, em 1080p ou em 4K. Um toque
+     * dá um passo curto, para acertar o alvo; segurando, em menos de meio segundo ele chega ao ritmo de atravessar a tela
+     * inteira em pouco mais de meio segundo.
+     */
+    private val glide = object : Choreographer.FrameCallback {
+        override fun doFrame(now: Long) {
             val (dx, dy) = direction ?: return
             val lp = pointerParams ?: return
             val view = pointer ?: return
-            speed = (speed * 1.055f).coerceAtMost(34f)
-            val step = speed * hub.store.now.pointerSpeed / 100f * resources.displayMetrics.density / 2f
-            lp.x = (lp.x + dx * step).toInt().coerceIn(0, resources.displayMetrics.widthPixels - 8)
-            lp.y = (lp.y + dy * step).toInt().coerceIn(0, resources.displayMetrics.heightPixels - 8)
+            val dt = if (tick == 0L) 0.016f else ((now - tick) / 1e9f).coerceIn(0.004f, 0.08f)
+            tick = now; held += dt
+            val k = (held / 0.42f).coerceAtMost(1f)
+            val m = resources.displayMetrics
+            val step = m.widthPixels * (0.24f + 1.36f * k * k) * dt * hub.store.now.pointerSpeed / 100f
+            px = (px + dx * step).coerceIn(0f, m.widthPixels - 8f)
+            py = (py + dy * step).coerceIn(0f, m.heightPixels - 8f)
+            lp.x = px.toInt(); lp.y = py.toInt()
             runCatching { windows.updateViewLayout(view, lp) }
-            main.postDelayed(this, 16)
+            Choreographer.getInstance().postFrameCallback(this)
         }
     }
 

@@ -56,6 +56,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
@@ -171,7 +172,8 @@ private fun BoxScope.Reflection(glow: () -> Color?) {
     }
     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.44f).graphicsLayer { alpha = k.value.coerceIn(0f, 1f) * (if (dark) 0.24f else 0.20f); compositingStrategy = CompositingStrategy.ModulateAlpha }.drawBehind {
         val c = shown.value
-        if (c.alpha > 0f) drawRect(Brush.radialGradient(listOf(c, c.copy(alpha = 0.35f), Color.Transparent), Offset(size.width * 0.5f, size.height * 1.12f), size.width * 0.56f))
+        // Uma elipse que se apaga antes de chegar à borda de cima: não pode aparecer um corte.
+        if (c.alpha > 0f) scale(2.1f, 1f, Offset(size.width * 0.5f, size.height)) { drawRect(Brush.radialGradient(0f to c, 0.45f to c.copy(alpha = 0.38f), 1f to Color.Transparent, center = Offset(size.width * 0.5f, size.height * 1.08f), radius = size.height * 1.06f)) }
     })
 }
 
