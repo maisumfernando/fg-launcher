@@ -198,7 +198,9 @@ $('#cheia').onclick=()=>{if(!pode)return oferta();if(cheia()){guarda('0');(docum
 $('#sim').onclick=()=>{$('#oferta').hidden=true;guarda(pode?'1':'0');if(pode)entra()};
 $('#nao').onclick=()=>{$('#oferta').hidden=true;guarda('0')};
 const arma=()=>{armada=pode&&guarda()==='1'&&!cheia();if(armada)say('{{Toque na tela para voltar à tela cheia}}')};
-for(const e of['pointerup','click'])document.addEventListener(e,x=>{if(armada&&!x.target.closest('#cheia,#oferta,input,textarea,select,a,.file'))entra()},true);
+/* Há navegadores que só aceitam o pedido no fim do toque: se o primeiro aviso não valer, o segundo tenta de novo. */
+const volta=e=>{armada=false;const nao=()=>{if(e==='pointerup')armada=true;else say('{{O navegador não permitiu a tela cheia.}}')};try{Promise.resolve(cresce.call(raiz,{navigationUI:'hide'})).catch(nao)}catch(x){nao()}};
+for(const e of['pointerup','click'])document.addEventListener(e,x=>{if(armada&&!x.target.closest('#cheia,#oferta,input,textarea,select,a,.file'))volta(e)},true);
 for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{if(cheia())$('#oferta').hidden=true;botao()});
 document.addEventListener('visibilitychange',()=>document.hidden||setTimeout(arma,250));arma()}
 document.addEventListener('focusin',e=>{const c=e.target;if(!c.matches('input:not([type=file]),textarea'))return;document.body.classList.add('teclando');setTimeout(()=>document.activeElement===c&&c.scrollIntoView({block:'start',behavior:'smooth'}),320)});

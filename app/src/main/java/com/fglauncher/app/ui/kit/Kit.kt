@@ -322,10 +322,11 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
     val modals = remember { Modals() }
     val root = remember { FocusRequester() }
     val count = modals.stack.size
-    LaunchedEffect(count) { if (count == 0) runCatching { root.requestFocus() } }
+    val nest = remember { Nest() }
+    LaunchedEffect(count) { if (count == 0 && !nest.back()) runCatching { root.requestFocus() } }
     androidx.compose.runtime.CompositionLocalProvider(LocalModals provides modals) {
         Box(modifier.fillMaxSize()) {
-            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier), content = content) }
+            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier)) { CompositionLocalProvider(LocalNest provides nest) { content() } } }
             modals.stack.toList().forEachIndexed { i, m -> key(m) { ModalFrame(modals, m, i == count - 1) { m.content(this) { modals.stack.remove(m) } } } }
         }
     }
@@ -370,9 +371,10 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
     val glass = Fg.conf.glass > 0
     val blur = Fg.conf.glassBlur
     val k = remember { Mola(0f, 900f, 0.92f) }
+    val nest = remember { Nest() }
     LaunchedEffect(Unit) { k.to(1f) }
     // Insiste até o foco estar de fato aqui dentro. Enquanto não está, nenhuma tecla passa para o que ficou atrás.
-    LaunchedEffect(top) { if (top) repeat(120) { if (entry.held) return@LaunchedEffect; runCatching { entry.focus.requestFocus() }; delay(if (it < 20) 16 else 50) } }
+    LaunchedEffect(top) { if (top && !nest.back()) repeat(120) { if (entry.held) return@LaunchedEffect; runCatching { entry.focus.requestFocus() }; delay(if (it < 20) 16 else 50) } }
     OnBack(top, onClose)
     val armed = remember { booleanArrayOf(false) }
     // No vidro, a janela mostra o que estava atrás dela no instante em que abriu.
@@ -392,7 +394,7 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
     }) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.background(shade))
         HaloHost(Modifier.fillMaxSize().graphicsLayer { val a = k.value; alpha = a.coerceIn(0f, 1f); scaleX = 0.95f + 0.05f * a; scaleY = 0.95f + 0.05f * a; translationY = (1 - a) * 22.dp.toPx(); compositingStrategy = CompositingStrategy.ModulateAlpha }) {
-            Box(Modifier.fillMaxSize().onFocusChanged { entry.held = it.hasFocus }.focusRequester(entry.focus).keepFocus().focusProperties { onExit = { cancelFocusChange() } }, Alignment.Center, content = content)
+            Box(Modifier.fillMaxSize().onFocusChanged { entry.held = it.hasFocus }.focusRequester(entry.focus).keepFocus().focusProperties { onExit = { cancelFocusChange() } }, Alignment.Center) { CompositionLocalProvider(LocalNest provides nest) { content() } }
         }
     } }
 }

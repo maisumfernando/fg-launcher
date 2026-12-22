@@ -199,7 +199,7 @@ class NovidadesTest {
         vai("entra em uma por uma", down, espera = "Escolher uma por uma"); c.aperta(ok); ve("Uma por uma"); vai("lista", espera = "Assistente do controle"); shot("n03-uma-por-uma")
         // A TV desliga a chave sozinha: na volta, o item diz isso, e OK mostra o que fazer.
         if (!leitor.tem("A TV desliga esta chave sozinha")) { c.aperta(ok); Thread.sleep(2_500); log("acessibilidade na frente: launcher visível=${MainActivity.visible}"); shot("n03-acessibilidade", 0); sh("input keyevent 4"); leitor.espera(4_000) { MainActivity.visible }; ve("A TV desliga esta chave sozinha", 7_000); vai("volta da acessibilidade", espera = "Assistente do controle") }; shot("n03-chave-travada")
-        c.aperta(ok); ve("Nesta TV, a chave desliga sozinha"); vai("janela da chave travada", espera = "Liberar tudo de uma vez"); shot("n03-restrita"); c.aperta(back); vai("volta da janela", espera = "Assistente do controle")
+        c.aperta(ok); ve("Nesta TV, a chave se desliga sozinha"); vai("janela da chave travada", espera = "Liberar tudo de uma vez"); shot("n03-restrita"); c.aperta(back); vai("volta da janela", espera = "Assistente do controle")
         vai("lista, baixo", down, espera = "Aparecer sobre"); c.aperta(ok); Thread.sleep(2_500); log("ajuste da TV na frente: launcher visível=${MainActivity.visible}"); shot("n03-ajuste-da-tv", 0)
         sh("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow"); sh("input keyevent 4"); if (!leitor.espera(3_000) { MainActivity.visible }) sh("input keyevent 4"); leitor.espera(3_000) { MainActivity.visible }
         vai("volta do ajuste da TV", espera = "Aparecer sobre"); assertTrue("a chave acompanha", leitor.espera(4_000) { hub.tv.access.value.overlay })
@@ -321,7 +321,7 @@ class NovidadesTest {
         val part = DoubleArray(256) { Math.pow(it / 255.0, 2.2) }
         fun lum(p: Int) = 0.2126 * part[p shr 16 and 255] + 0.7152 * part[p shr 8 and 255] + 0.0722 * part[p and 255]
         return all.filter { a -> !a.botao && a.texto.length > 2 && a.caixa.height in 10f..60f && focus.none { f -> f.overlaps(a.caixa) } }.mapNotNull { a ->
-            val x0 = (a.caixa.left * k).toInt().coerceIn(0, shot.width - 1); val x1 = (a.caixa.right * k).toInt().coerceIn(0, shot.width); val y0 = (a.caixa.top * k).toInt().coerceIn(0, shot.height - 1); val y1 = (a.caixa.bottom * k).toInt().coerceIn(0, shot.height)
+            val x0 = (a.letras.left * k).toInt().coerceIn(0, shot.width - 1); val x1 = (a.letras.right * k).toInt().coerceIn(0, shot.width); val y0 = (a.letras.top * k).toInt().coerceIn(0, shot.height - 1); val y1 = (a.letras.bottom * k).toInt().coerceIn(0, shot.height)
             if (x1 - x0 < 12 || y1 - y0 < 8) return@mapNotNull null
             val px = IntArray((x1 - x0) * (y1 - y0)); shot.getPixels(px, 0, x1 - x0, x0, y0, x1 - x0, y1 - y0)
             val l = DoubleArray(px.size) { lum(px[it]) }.also { it.sort() }
@@ -425,7 +425,7 @@ class NovidadesTest {
         c.aperta(ok, gap = 400); c.aperta(ok, hold = 900, gap = 400); shot("n12-ladrilhos-girada", 200); c.aperta(back, gap = 500); assertTrue("Voltar devolve", leitor.tem("OK pega a peça"))
         nota("ladrilhos-partida", "120,5,1,1;1111111022334400220303041111000100000000003300000044000000550000;0.0.1,3.0.2,5.0.4"); jogo("calc", 900); jogo("ladrilhos"); c.aperta(ok, gap = 300); for (i in 0..7) c.aperta(up, right, gap = 60); shot("n12-ladrilhos-quase", 200); c.aperta(ok, gap = 60); shot("n12-ladrilhos-pronta", 60); shot("n12-ladrilhos-depois", 900)
         log("ladrilhos: ${book.text("ladrilhos-partida")} ${leitor.textos().filter { it.isNotBlank() }.take(14)}"); assertTrue("ganhou troca e pontos", leitor.tem("Você ganhou uma troca"))
-        c.aperta(right, right, right, gap = 200); shot("n12-ladrilhos-troca", 200); c.aperta(ok, gap = 500); assertTrue("trocou", leitor.tem("Peças novas na mão")); c.aperta(back)
+        c.aperta(right, right, gap = 200); shot("n12-ladrilhos-troca", 200); c.aperta(ok, gap = 500); assertTrue("trocou", leitor.tem("Peças novas na mão")); c.aperta(back)
 
         // Numa TV de 4K, a tela inteira passa pela superfície menor.
         sh("wm size 3840x2160"); sh("wm density 640"); Thread.sleep(3_000); home(); jogo("games", 3_000); shot("n12-4k-prateleira", 200); assertNotNull(leitor.foco()); c.aperta(right, ok, gap = 500); c.aperta(back, gap = 300); jogo("tucano", 4_500); c.aperta(ok); com.fglauncher.app.ui.games.pilot = sozinho; shot("n12-4k-tucano", 5_000); com.fglauncher.app.ui.games.pilot = null
@@ -452,7 +452,7 @@ class NovidadesTest {
             val o = ui.findObject(By.desc(a)); val (x, y) = meio(o); clica(x, y); var vezes = 1
             fun veio() = leitor.espera(1_600) { resposta() == "abriu:$a" }
             while (!veio() && vezes < 4) { c.aperta(ok, gap = 100); vezes++ }
-            val foi = resposta() == "abriu:$a"; log("ponteiro, $a: ${if (foi) "abriu" else "FALHOU"} em $vezes clique(s), por ${h.clicker.last}"); if (vezes > 1) log("o que a tela avisou: ${h.clicker.heard}"); if (!foi || vezes > (if (a == "falso") 2 else 1)) falhas += "$a em $vezes"
+            val foi = resposta() == "abriu:$a"; log("ponteiro, $a: ${if (foi) "abriu" else "FALHOU"} em $vezes clique(s), por ${h.clicker.last}"); if (vezes > 1) log("como foi: ${h.clicker.diary}"); if (!foi || vezes > (if (a == "falso") 2 else 1)) falhas += "$a em $vezes"
         }
         shot("n14-alvos", 100)
         val vao = ui.findObject(By.desc("cartao")).visibleBounds; clica(vao.right + 8f, vao.exactCenterY()); if (resposta() != "abriu:desenho") falhas += "o vão entre dois itens abriu ${resposta()}"
@@ -507,7 +507,7 @@ class NovidadesTest {
         }
         var chegou = false
         for (vez in 1..3) {
-            val texto = "receita-de-pao-de-queijo-$vez"; ins.runOnMainSync { Clip.forget() }; sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroCampo --activity-clear-task --es copiar '$texto'"); Thread.sleep(2_000)
+            val texto = "receita-de-pao-de-queijo-$vez"; ins.runOnMainSync { Clip.forget() }; sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroCampo --activity-clear-task --es copiar $texto"); Thread.sleep(2_000)
             val pronto = leitor.espera(12_000, ::ligado); Thread.sleep(1_500)
             val copy = acha("Copiar"); if (copy == null) { shot("n13-sem-copiar", 0); log("na tela: ${tudo().mapNotNull { it.text }.take(12)}") }; assertNotNull("o botão de copiar", copy); copy!!.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); val before = System.currentTimeMillis()
             chegou = leitor.espera(6_000) { Clip.all.value.firstOrNull() == texto }; log("copiado no outro aplicativo (serviço ligado: $pronto): ${if (chegou) "na TV em ${System.currentTimeMillis() - before} ms" else "não chegou; ligado agora: ${ligado()}, tem ${Clip.all.value.take(2)}"}"); if (chegou) break

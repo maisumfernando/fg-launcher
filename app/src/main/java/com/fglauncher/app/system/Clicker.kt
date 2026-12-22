@@ -45,16 +45,16 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
     /** Por onde foi o último clique, para os testes. */
     @Volatile var last: Way? = null
         private set
-    /** O aviso que fez o último clique contar como atendido, para os testes. */
-    @Volatile var heard = ""
-        private set
+    /** Os últimos cliques e os avisos que contaram como resposta, só para os testes. */
+    internal val diary = java.util.Collections.synchronizedList(ArrayList<String>())
+    private fun note(s: String) { if (!com.fglauncher.app.BuildConfig.DEBUG) return; if (diary.size > 11) diary.removeAt(0); diary += "${SystemClock.uptimeMillis() % 100_000} $s" }
 
     /** A tela mudou: o último clique deu resultado. */
     fun stir(e: AccessibilityEvent) {
         val from = e.packageName?.toString() ?: return
         val opened = e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && from != service.packageName && from != "com.android.systemui"
         val changed = e.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED || e.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED
-        if (opened || changed && from == before?.pkg) { stirred = SystemClock.uptimeMillis(); heard = "$from ${AccessibilityEvent.eventTypeToString(e.eventType)} ${e.contentChangeTypes} ${e.className}" }
+        if (opened || changed && from == before?.pkg) { stirred = SystemClock.uptimeMillis(); note("aviso de $from: ${e.eventType}/${e.contentChangeTypes} ${e.className}") }
     }
 
     /**
@@ -74,7 +74,8 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
         for (i in order.indices) {
             val way = order[(first + i) % order.size]
             before = Try(x, y, SystemClock.uptimeMillis(), spot.pkg, way, again != null)
-            if (run(way, spot, x, y)) { done = way; break }
+            val ok = run(way, spot, x, y); note("$way em ${spot.pkg}: $ok, de novo=${again != null}, ordem $order")
+            if (ok) { done = way; break }
         }
         last = done
         done

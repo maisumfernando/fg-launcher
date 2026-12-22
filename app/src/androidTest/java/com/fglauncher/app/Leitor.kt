@@ -22,7 +22,7 @@ import androidx.compose.ui.semantics.getOrNull
  */
 class Leitor(private val ins: Instrumentation) {
     /** Um texto ou um botão à mostra. */
-    class Peca(val texto: String, val caixa: Rect, val botao: Boolean, val foco: Boolean, val clara: Boolean = false) { override fun toString() = "\"$texto\" em ${caixa.left.toInt()},${caixa.top.toInt()} a ${caixa.right.toInt()},${caixa.bottom.toInt()}" }
+    class Peca(val texto: String, val caixa: Rect, val botao: Boolean, val foco: Boolean, val clara: Boolean = false, val letras: Rect = caixa) { override fun toString() = "\"$texto\" em ${caixa.left.toInt()},${caixa.top.toInt()} a ${caixa.right.toInt()},${caixa.bottom.toInt()}" }
 
     private fun roots(v: View): List<RootForTest> = (if (v is RootForTest) listOf(v) else emptyList()) + (if (v is ViewGroup) (0 until v.childCount).flatMap { roots(v.getChildAt(it)) } else emptyList())
     private fun words(n: SemanticsNode): List<String> = (n.config.getOrNull(SemanticsProperties.Text)?.map { it.text } ?: emptyList()) + (n.config.getOrNull(SemanticsProperties.ContentDescription) ?: emptyList()) + n.children.flatMap(::words)
@@ -35,10 +35,13 @@ class Leitor(private val ins: Instrumentation) {
                 if (!n.layoutInfo.isPlaced || n.boundsInRoot.isEmpty) continue
                 val own = (n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }).orEmpty()
                 val button = n.config.getOrNull(SemanticsActions.OnClick) != null; val focus = n.config.getOrNull(SemanticsProperties.Focused) == true
-                val light = own.isNotEmpty() && ArrayList<androidx.compose.ui.text.TextLayoutResult>().also { l -> n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(l) }.firstOrNull()?.layoutInput?.style?.color?.let { it.luminance() > 0.4f } == true
+                val laid = if (own.isEmpty()) null else ArrayList<androidx.compose.ui.text.TextLayoutResult>().also { l -> n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(l) }.firstOrNull()
+                val light = laid?.layoutInput?.style?.color?.let { it.luminance() > 0.4f } == true
                 if (own.isEmpty() && !button && !focus) continue
                 val at = n.positionInRoot
-                out += Peca(if (button || focus) words(n).joinToString(" | ") else own, Rect(at.x, at.y, at.x + n.size.width, at.y + n.size.height), button, focus, light)
+                // Um texto centralizado ocupa só o meio da própria caixa: aqui, onde estão as letras.
+                val ink = laid?.takeIf { it.lineCount > 0 }?.let { l -> Rect(at.x + (0 until l.lineCount).minOf { l.getLineLeft(it) }, at.y, at.x + (0 until l.lineCount).maxOf { l.getLineRight(it) }, at.y + n.size.height) }
+                out += Peca(if (button || focus) words(n).joinToString(" | ") else own, Rect(at.x, at.y, at.x + n.size.width, at.y + n.size.height), button, focus, light, ink ?: Rect(at.x, at.y, at.x + n.size.width, at.y + n.size.height))
             }
         }
         return out
