@@ -21,7 +21,8 @@ Celular
 Ponteiro
 - O clique aciona o item que está embaixo do ponteiro, e não só toca na tela: agora abre aplicativos, ajustes e os itens da tela original da TV. Segurar OK vale por segurar o item, e empurrar o ponteiro contra a borda rola a tela
 
-Remapear botões
+Janelas e remapeamento
+- Em toda janela com uma lista, a seta para baixo agora chega aos botões que ficam embaixo dela, como "Novo botão", "Adicionar" e "Criar macro"
 - "Novo botão" pode ser escolhido sempre. Se faltar o assistente do controle, o launcher diz por quê, ajuda a ligar e continua de onde você parou
 
 Jogos e ferramentas

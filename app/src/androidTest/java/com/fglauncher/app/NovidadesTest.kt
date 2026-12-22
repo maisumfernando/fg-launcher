@@ -29,6 +29,7 @@ import com.fglauncher.app.ui.CameraActivity
 import com.fglauncher.app.ui.ClockSheet
 import com.fglauncher.app.ui.kit.Ask
 import com.fglauncher.app.ui.kit.confirm
+import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.typeForTest
 import com.fglauncher.app.ui.settings.withTheme
 import com.fglauncher.app.ui.tools.ToolsActivity
@@ -531,6 +532,48 @@ class NovidadesTest {
         // 4. Com o assistente ligado, vai direto.
         abre("ligado"); desce("Novo botão"); c.aperta(ok); escolhe(); c.close()
         log("novo botão: ${falhas.size} falhas"); falhas.forEach { log("falha: $it") }; assertEquals("novo botão", emptyList<String>(), falhas)
+    }
+
+    /** Nenhuma janela tem beco sem saída: anda-se por ela inteira só com as setas, e todo botão que aparece é alcançado. */
+    @Test fun n19_becos() {
+        val c = Controle(ins); val falhas = ArrayList<String>(); com.fglauncher.app.games.GameBook.open(app)
+        fun varre(nome: String, fora: Set<String>, lados: Int) {
+            val visto = LinkedHashSet<String>(); val chegou = HashSet<String>(); var foco = ""
+            fun nota() { val p = leitor.pecas().filter { it.botao && it.texto.isNotBlank() }; p.forEach { if (it.texto !in fora) visto += it.texto }; foco = p.filter { it.foco }.minByOrNull { it.caixa.width * it.caixa.height }?.texto.orEmpty(); if (foco.isNotEmpty()) chegou += foco }
+            fun anda(k: Int, vezes: Int) { for (v in 1..vezes) { val antes = foco; c.aperta(k, gap = 150); nota(); if (foco == antes) break } }
+            nota(); if (foco.isEmpty()) falhas += "$nome: abriu sem foco"
+            for (sentido in listOf(down, up)) { var parado = 0; for (passo in 1..34) { anda(right, lados); anda(left, lados + 1); val antes = foco; c.aperta(sentido, gap = 170); nota(); if (foco == antes) { if (++parado == 2) break } else parado = 0; if (foco.isEmpty()) { falhas += "$nome: o foco sumiu"; break } } }
+            // O texto de um botão pode mudar enquanto se passa por ele: vale o começo.
+            val falta = visto.filter { v -> chegou.none { it == v || it.substringBefore(" | ") == v.substringBefore(" | ") } }
+            log("$nome: ${chegou.size} alcançados de ${visto.size}${if (falta.isEmpty()) "" else "; faltam $falta"}"); if (falta.isNotEmpty()) { falhas += "$nome: $falta"; shot("n19-${nome.replace(' ', '-')}", 0) }
+        }
+        fun janela(nome: String, lados: Int = 3, content: @androidx.compose.runtime.Composable (() -> Unit) -> Unit) {
+            home(); val fora = leitor.pecas().filter { it.botao }.map { it.texto }.toSet()
+            ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { content(close) } }) }; Thread.sleep(1_800); varre(nome, fora, lados); c.aperta(back, back, gap = 350)
+        }
+        fun pelas(nome: String, lados: Int = 3, abre: com.fglauncher.app.ui.kit.Modals.() -> Unit) = janela(nome, lados) { _ -> val m = com.fglauncher.app.ui.kit.LocalModals.current; androidx.compose.runtime.LaunchedEffect(Unit) { m.stack.clear(); m.abre() } }
+        conf { it.copy(macros = listOf(com.fglauncher.app.core.Macro("m1", "Noite de filme", listOf("panel", "last"))), buttons = listOf(com.fglauncher.app.core.ButtonRule(KeyEvent.KEYCODE_PROG_RED, com.fglauncher.app.core.Press.LONG, "panel"))) }
+        janela("Escolha do relógio") { close -> ClockSheet(hub, close) }
+        janela("O que deve acontecer") { close -> com.fglauncher.app.ui.ActionPicker(hub, close) { } }
+        janela("Botões do controle") { close -> com.fglauncher.app.ui.settings.ButtonsEditor(hub, close) }
+        janela("Permissões") { close -> com.fglauncher.app.ui.settings.PermissionsSheet(hub, close) }
+        janela("Chave que se desliga") { close -> com.fglauncher.app.ui.settings.RestrictedSheet(hub, close) }
+        janela("Liberar tudo") { close -> com.fglauncher.app.ui.UnlockSheet(hub, close) }
+        janela("Usar o celular") { close -> com.fglauncher.app.ui.PhoneSheet(hub, close) }
+        janela("Apoiar") { close -> com.fglauncher.app.ui.settings.SupportSheet(hub, close) }
+        janela("Aprender um ajuste") { close -> com.fglauncher.app.ui.settings.LearnSheet(hub, close) }
+        janela("Avisos do celular") { close -> com.fglauncher.app.ui.settings.PhoneNotices(hub, close) }
+        janela("Detalhes da rede") { close -> com.fglauncher.app.ui.settings.NetDetails(hub, close) }
+        janela("FG Cine") { close -> com.fglauncher.app.ui.CineSheet(hub, close) }
+        pelas("Teclado", 12) { typeForTest { } }
+        pelas("Pergunta") { confirm("Pergunta de teste", "Um texto qualquer.", "Apagar") { } }
+        pelas("Lista de escolhas") { pick("Escolha de teste", (1..14).map { it to "Opção $it" }, 9) { } }
+        // Câmeras: a busca, a marca e o formulário, um depois do outro.
+        ins.runOnMainSync { CameraActivity.open(app) }; Thread.sleep(2_200); c.aperta(ok); Thread.sleep(2_500); varre("Adicionar câmera", emptySet(), 3)
+        for (i in 1..12) { if (leitor.foco()?.texto == "Digitar o IP") break; c.aperta(if (i < 7) down else left, gap = 200) }; c.aperta(ok); Thread.sleep(1_200); varre("Marca da câmera", setOf("Digitar o IP", "Preencher pelo celular", "Fechar", "Adicionar câmera") + leitor.pecas().filter { it.botao && "Tuya" in it.texto }.map { it.texto }, 2)
+        for (i in 1..30) { val antes = leitor.foco()?.texto; c.aperta(up, gap = 150); if (leitor.foco()?.texto == antes) break }; c.aperta(ok); Thread.sleep(1_200); if (!leitor.tem("IP da câmera")) falhas += "o formulário da câmera não abriu" else varre("Formulário da câmera", leitor.pecas().filter { it.botao && it.texto.substringBefore(" | ") !in setOf("IP da câmera", "Usuário", "Testar e adicionar", "Voltar") }.map { it.texto }.toSet(), 3)
+        c.aperta(back, back, back, back, gap = 350); c.close()
+        log("becos: ${falhas.size}"); assertEquals("becos sem saída", emptyList<String>(), falhas)
     }
 
     /** O ponteiro clica no que a TV tem: no launcher, em outros aplicativos feitos de vários jeitos, nos ajustes da TV e na tela inicial original. */
