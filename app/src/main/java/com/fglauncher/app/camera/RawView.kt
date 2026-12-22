@@ -49,13 +49,21 @@ class RawView(url: String, udp: Boolean, private val surface: Surface, private v
 
     fun close() { closed = true; thread(name = "FG câmera tchau") { session.leave(); net.interrupt() }; eye.join(700) }
 
-    private fun format(first: ByteArray): MediaFormat {
-        val (w, h) = sizeOf(first, h265)
-        return MediaFormat.createVideoFormat(if (h265) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
-            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, (w * h).coerceAtLeast(1_500_000))
-            setInteger(MediaFormat.KEY_PRIORITY, 0)
-            if (Build.VERSION.SDK_INT >= 30) setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+    /**
+     * Abre o decodificador, primeiro pedindo que ele mostre cada quadro na hora. Alguns, no Android 11 e no 12, recusam esse
+     * pedido em vez de o ignorar, e a imagem não abriria: aí vale o modo comum.
+     */
+    private fun open(w: Int, h: Int): MediaCodec {
+        val mime = if (h265) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC
+        fun start(fast: Boolean): MediaCodec {
+            val f = MediaFormat.createVideoFormat(mime, w, h)
+            f.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, (w * h).coerceAtLeast(1_500_000))
+            if (fast) { f.setInteger(MediaFormat.KEY_PRIORITY, 0); if (Build.VERSION.SDK_INT >= 30) f.setInteger(MediaFormat.KEY_LOW_LATENCY, 1) }
+            val c = MediaCodec.createDecoderByType(mime)
+            try { c.configure(f, surface, null, 0); c.start() } catch (e: Exception) { runCatching { c.release() }; throw e }
+            return c
         }
+        return try { start(true) } catch (e: Exception) { android.util.Log.w("FG câmera", "sem o modo imediato: $e"); start(false) }
     }
 
     private fun decode() {
@@ -70,9 +78,9 @@ class RawView(url: String, udp: Boolean, private val surface: Surface, private v
                 if (u != null) {
                     if (codec == null) {
                         if (!u.key) continue
-                        val f = format(u.data)
-                        onSize(f.getInteger(MediaFormat.KEY_WIDTH), f.getInteger(MediaFormat.KEY_HEIGHT))
-                        codec = MediaCodec.createDecoderByType(f.getString(MediaFormat.KEY_MIME)!!).also { c -> try { c.configure(f, surface, null, 0); c.start() } catch (e: Exception) { runCatching { c.release() }; throw e } }
+                        val (w, h) = sizeOf(u.data, h265)
+                        onSize(w, h)
+                        codec = open(w, h)
                     }
                     val i = codec.dequeueInputBuffer(8_000)
                     if (i < 0) waiting = u
