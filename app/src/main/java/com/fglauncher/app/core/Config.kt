@@ -1,0 +1,214 @@
+package com.fglauncher.app.core
+
+import kotlinx.serialization.Serializable
+
+enum class LightMode(val label: String) { DARK(k("Escuro")), LIGHT(k("Claro")), AUTO(k("Automático, pelo horário")) }
+
+enum class AmbientKind(val label: String) { LIVING(k("Fundo vivo")), PHOTO(k("Fotografia")), AERIAL(k("Vídeo aéreo")), PLAIN(k("Cor lisa")) }
+
+enum class CardShape(val label: String) { BANNER(k("Capa larga")), SQUARE(k("Quadrado")), CIRCLE(k("Círculo")) }
+
+enum class ClockStyle(val label: String) { WIDE(k("Amplo")), LIGHT(k("Leve")), STACKED(k("Empilhado")), COMPACT(k("Discreto")), HIDDEN(k("Sem relógio")) }
+
+enum class Motion(val label: String, val factor: Float) { FLUID(k("Fluida"), 1f), QUICK(k("Rápida"), 0.55f), REDUCED(k("Reduzida"), 0f) }
+
+enum class HeroSize(val label: String, val fraction: Float) { TALL(k("Alto"), 0.50f), MEDIUM(k("Médio"), 0.34f), SHORT(k("Baixo"), 0.17f) }
+
+enum class RowKind(val label: String) {
+    FAVORITES(k("Favoritos")),
+    NOW(k("Para agora")),
+    RECENTS(k("Usados há pouco")),
+    INPUTS(k("Entradas")),
+    CONTINUE(k("Continuar assistindo")),
+    SHORTCUTS(k("Atalhos")),
+    CAMERAS(k("Câmeras")),
+    GROUP(k("Grupo de aplicativos")),
+}
+
+/** Uma fileira da tela inicial. A ordem na lista é a ordem na tela. */
+@Serializable
+data class RowSpec(
+    val id: String,
+    val kind: RowKind,
+    val title: String,
+    val visible: Boolean = true,
+    val apps: List<String> = emptyList(),
+)
+
+/** Um ajuste do fabricante que a pessoa ensinou ao launcher: ver [com.fglauncher.app.system.Learner]. */
+@Serializable
+data class LearnedSetting(
+    val id: String,
+    val title: String,
+    val space: String,
+    val key: String,
+    val options: List<LearnedOption>,
+)
+
+@Serializable
+data class LearnedOption(val label: String, val value: String)
+
+/** O que um botão do controle faz. [app] vazio vale em qualquer lugar; preenchido, só dentro daquele aplicativo. */
+@Serializable
+data class ButtonRule(val key: Int, val press: Press, val action: String, val app: String = "", val name: String = "")
+
+@Serializable
+enum class Press(val label: String) { SHORT(k("Um toque")), DOUBLE(k("Dois toques")), TRIPLE(k("Três toques")), LONG(k("Segurar")) }
+
+/** Uma sequência de ações com nome: "Noite de filme", "Modo jogo"... */
+@Serializable
+data class Macro(val id: String, val name: String, val steps: List<String>)
+
+/** Lente à mostra numa câmera de imagem dupla, que manda as duas empilhadas num vídeo só. */
+@Serializable
+enum class Lens(val label: String) { BOTH(k("As duas")), TOP(k("Só a de cima")), BOTTOM(k("Só a de baixo")), LEFT(k("Só a da esquerda")), RIGHT(k("Só a da direita")) }
+
+@Serializable
+data class Camera(
+    val id: String,
+    val name: String,
+    val brand: String,
+    val host: String = "",
+    val user: String = "",
+    val password: String = "",
+    val url: String = "",
+    val lowUrl: String = "",
+    val dual: Boolean = false,
+    val lens: Lens = Lens.BOTH,
+    val sound: Boolean = false,
+    val transport: String = "auto",
+    val control: String = "",
+    val profile: String = "",
+)
+
+/** Uma lista de canais. O conteúdo baixado fica num arquivo à parte: aqui só o que a pessoa escolheu. */
+@Serializable
+data class Playlist(
+    val id: String,
+    val name: String,
+    val url: String,
+    val guide: String = "",
+    val hiddenGroups: Set<String> = emptySet(),
+    val groupOrder: List<String> = emptyList(),
+    val groupNames: Map<String, String> = emptyMap(),
+    val updated: Long = 0,
+)
+
+@Serializable
+data class AppUse(val count: Int = 0, val last: Long = 0, val hours: List<Int> = List(24) { 0 })
+
+@Serializable
+data class Config(
+    val version: Int = 1,
+    val onboarded: Boolean = false,
+    val language: String = "",
+
+    // Aparência
+    val theme: String = "cafe",
+    val light: LightMode = LightMode.DARK,
+    val motion: Motion = Motion.FLUID,
+    val cardShape: CardShape = CardShape.BANNER,
+    val cardSize: Int = 100,
+    val corner: Int = 14,
+    val showLabels: Boolean = true,
+    val tintFromApp: Boolean = true,
+    val textScale: Int = 100,
+    val focusGlow: Boolean = true,
+    val clickSound: Boolean = true,
+
+    // Tela inicial
+    val clock: ClockStyle = ClockStyle.WIDE,
+    val clock24: Boolean = true,
+    val showDate: Boolean = true,
+    val greeting: Boolean = false,
+    val owner: String = "",
+    val hero: HeroSize = HeroSize.TALL,
+    val rows: List<RowSpec> = defaultRows,
+    val favorites: List<String> = emptyList(),
+    val hidden: Set<String> = emptySet(),
+    val shortcuts: List<String> = defaultShortcuts,
+    val calmAfter: Int = 3,
+    val startApp: String = "",
+
+    // Papel de parede e vídeos
+    val ambient: AmbientKind = AmbientKind.LIVING,
+    val living: String = "crema",
+    val photoSource: String = "commons",
+    val photoTopic: String = "",
+    val photoEvery: Int = 30,
+    val photoPinned: String = "",
+    val photoFavorites: List<String> = emptyList(),
+    val veil: Int = 45,
+    val artFrame: Boolean = false,
+    val aerialSources: Set<String> = setOf("commons"),
+    val aerialQuality: String = "4K",
+    val aerialCustom: String = "",
+    val aerialClock: Boolean = true,
+    val aerialPlace: Boolean = true,
+    val calmStyle: AmbientKind = AmbientKind.AERIAL,
+    val keyPexels: String = "",
+    val keyUnsplash: String = "",
+
+    // Clima
+    val city: String = "",
+    val lat: Double = 0.0,
+    val lon: Double = 0.0,
+
+    // Controle remoto
+    val buttons: List<ButtonRule> = emptyList(),
+    val macros: List<Macro> = emptyList(),
+    val panel: List<String> = defaultPanel,
+    val doubleTapMs: Int = 280,
+    val longPressMs: Int = 480,
+    val pointerSpeed: Int = 100,
+
+    // Câmeras e celular
+    val cameras: List<Camera> = emptyList(),
+    val cameraGrid: Int = 4,
+    val phoneKey: String = "",
+    val phoneNotices: Boolean = false,
+    val noticeSeconds: Int = 7,
+    val noticePrivate: Boolean = false,
+    val quietFrom: Int = -1,
+    val quietTo: Int = -1,
+
+    // Canais (IPTV)
+    val playlists: List<Playlist> = emptyList(),
+    val channelFavorites: List<String> = emptyList(),
+    val channelRecents: List<String> = emptyList(),
+    val hiddenChannels: Set<String> = emptySet(),
+    val adultLocked: Boolean = true,
+
+    // Imagem
+    val warmth: Int = 0,
+    val dim: Int = 0,
+    val warmAuto: Boolean = false,
+
+    // Privacidade
+    val pinHash: String = "",
+    val locked: Set<String> = emptySet(),
+    val lockSettings: Boolean = false,
+
+    val covers: Map<String, String> = emptyMap(),
+    val names: Map<String, String> = emptyMap(),
+    val learned: List<LearnedSetting> = emptyList(),
+    val uses: Map<String, AppUse> = emptyMap(),
+    val adbPort: Int = 5555,
+    /** Ajustes da TV mudados pelo launcher, com o valor que tinham antes. */
+    val undo: Map<String, String> = emptyMap(),
+    val homeGuard: Boolean = true,
+) {
+    companion object {
+        val defaultRows = listOf(
+            RowSpec("favorites", RowKind.FAVORITES, k("Favoritos")),
+            RowSpec("now", RowKind.NOW, k("Para agora")),
+            RowSpec("shortcuts", RowKind.SHORTCUTS, k("Atalhos")),
+            RowSpec("cameras", RowKind.CAMERAS, k("Câmeras")),
+            RowSpec("inputs", RowKind.INPUTS, k("Entradas")),
+            RowSpec("recents", RowKind.RECENTS, k("Usados há pouco"), visible = false),
+            RowSpec("continue", RowKind.CONTINUE, k("Continuar assistindo"), visible = false),
+        )
+        val defaultPanel = listOf("volume", "warm", "sleep", "mute", "pointer", "screensaver", "last", "phone", "cameras", "off")
+        val defaultShortcuts = listOf("search", "sleep", "warm", "screensaver", "phone", "speed", "clean")
+    }
+}

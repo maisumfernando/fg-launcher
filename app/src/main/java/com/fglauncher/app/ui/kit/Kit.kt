@@ -1,0 +1,426 @@
+package com.fglauncher.app.ui.kit
+
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.fglauncher.app.Hub
+import com.fglauncher.app.UiEvent
+import com.fglauncher.app.core.Motion
+import com.fglauncher.app.core.QrMatrix
+import com.fglauncher.app.core.Store
+import com.fglauncher.app.core.t
+import com.fglauncher.app.theme.Fg
+import com.fglauncher.app.theme.Type
+import kotlinx.coroutines.delay
+
+@Composable
+fun Txt(text: String, style: TextStyle = Type.text, color: Color = Fg.c.text, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, align: TextAlign? = null, slide: Boolean = false) =
+    BasicText(text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 700) else Modifier), style.copy(color = color, textAlign = align ?: style.textAlign), maxLines = lines, overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis)
+
+@Composable
+fun Icon(glyph: Glyph, size: Dp = 22.dp, tint: Color = Fg.c.text, solid: Boolean = false, modifier: Modifier = Modifier) {
+    val path = if (solid) glyph.filled else glyph.outline
+    Canvas(modifier.size(size)) { scale(this.size.width / 256f, this.size.height / 256f, androidx.compose.ui.geometry.Offset.Zero) { drawPath(path, tint) } }
+}
+
+/** Mola ou corte seco, conforme o movimento escolhido nos ajustes. */
+@Composable
+fun ease(target: Float, stiff: Float = Spring.StiffnessMediumLow, damping: Float = 0.78f): Float {
+    val m = Fg.conf.motion
+    val v by animateFloatAsState(target, if (m == Motion.REDUCED) tween(0) else spring(damping, stiff / m.factor.coerceAtLeast(0.3f)), label = "mola")
+    return v
+}
+
+@Composable
+fun tint(target: Color): Color { val v by animateColorAsState(target, tween(160), label = "cor"); return v }
+
+// ---- Botões ----
+
+@Composable
+fun Button(label: String, glyph: Glyph? = null, primary: Boolean = false, danger: Boolean = false, enabled: Boolean = true, requester: FocusRequester? = null, modifier: Modifier = Modifier, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+    val touch = rememberTouch()
+    val c = Fg.c
+    val ink = tint(when { touch.focused -> c.onAccent; danger -> c.danger; primary -> c.accent; else -> c.text })
+    val s = ease(if (touch.pressed) 0.95f else 1f)
+    Row(
+        modifier.graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f }.clip(RoundedCornerShape(50)).background(if (touch.focused) Color.Transparent else c.raised.copy(alpha = 0.72f))
+            .tv(touch, corner = 40.dp, fill = true, enabled = enabled, requester = requester, onLong = onLong, onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
+        Arrangement.spacedBy(9.dp), Alignment.CenterVertically,
+    ) {
+        if (glyph != null) Icon(glyph, 18.dp, ink, touch.focused || primary)
+        Txt(label, Type.label, ink, lines = 1)
+    }
+}
+
+/** Botão só de ícone, que se abre e mostra o nome quando recebe o foco. */
+@Composable
+fun Bud(glyph: Glyph, label: String, on: Boolean = false, badge: Int = 0, requester: FocusRequester? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+    val touch = rememberTouch()
+    val c = Fg.c
+    val open = ease(if (touch.focused) 1f else 0f)
+    val ink = tint(if (touch.focused) c.onAccent else if (on) c.accent else c.text)
+    Box {
+        Row(Modifier.clip(CircleShape).background(if (touch.focused) Color.Transparent else c.glassLow).tv(touch, corner = 40.dp, fill = true, requester = requester, onLong = onLong, onClick = onClick).semantics { contentDescription = label }.height(42.dp).padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(glyph, 20.dp, ink, touch.focused || on)
+            Unfold(open) { Txt(label, Type.label, ink, Modifier.padding(start = 9.dp, end = 5.dp), lines = 1) }
+        }
+        if (badge > 0) Box(Modifier.align(Alignment.TopEnd).size(16.dp).background(c.second, CircleShape), Alignment.Center) { Txt(if (badge > 9) "9+" else "$badge", Type.small.copy(fontSize = Type.small.fontSize * 0.75f), c.deep) }
+    }
+}
+
+/** Revela o conteúdo na horizontal, sem empurrar o texto para outra linha. */
+@Composable
+fun Unfold(amount: Float, content: @Composable () -> Unit) = androidx.compose.ui.layout.Layout(content, Modifier.graphicsLayer { alpha = amount.coerceIn(0f, 1f); clip = true }) { m, k ->
+    val p = m.firstOrNull()?.measure(k.copy(minWidth = 0))
+    val w = ((p?.width ?: 0) * amount.coerceIn(0f, 1.1f)).toInt()
+    layout(w, p?.height ?: 0) { p?.place(0, 0) }
+}
+
+@Composable
+fun Chip(label: String, on: Boolean, glyph: Glyph? = null, requester: FocusRequester? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
+    val touch = rememberTouch()
+    val c = Fg.c
+    val ink = tint(if (touch.focused) c.onAccent else if (on) c.accent else c.muted)
+    Row(Modifier.clip(CircleShape).background(if (touch.focused) Color.Transparent else if (on) c.accent.copy(alpha = 0.16f) else c.raised.copy(alpha = 0.55f)).tv(touch, corner = 40.dp, fill = true, requester = requester, onFocus = onFocus, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+        if (glyph != null) Icon(glyph, 16.dp, ink, on || touch.focused)
+        Txt(label, Type.label.copy(fontSize = Type.small.fontSize * 1.1f), ink, lines = 1)
+    }
+}
+
+/** Uma linha de ajuste: ícone, título, explicação e, à direita, o valor atual. */
+@Composable
+fun Line(title: String, detail: String? = null, glyph: Glyph? = null, value: String? = null, locked: Boolean = false, on: Boolean? = null, requester: FocusRequester? = null, modifier: Modifier = Modifier, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onKey: ((Int) -> Boolean)? = null, end: (@Composable RowScope.(Color) -> Unit)? = null, onClick: () -> Unit) {
+    val touch = rememberTouch()
+    val c = Fg.c
+    val ink = tint(if (touch.focused) c.onAccent else c.text)
+    val soft = tint(if (touch.focused) c.onAccent.copy(alpha = 0.78f) else c.muted)
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).then(if (onKey != null) Modifier.onPreviewKeyEvent { e -> e.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN && onKey(e.nativeKeyEvent.keyCode) } else Modifier)
+            .tv(touch, corner = 16.dp, fill = true, requester = requester, onLong = onLong, onFocus = onFocus, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp).defaultMinSize(minHeight = 36.dp),
+        Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+    ) {
+        if (glyph != null) Icon(glyph, 21.dp, if (touch.focused) ink else c.accent, touch.focused)
+        Column(Modifier.weight(1f)) {
+            Txt(title, Type.label, ink, lines = 1, slide = touch.focused)
+            if (!detail.isNullOrEmpty()) Txt(detail, Type.small, soft, lines = 2)
+        }
+        if (value != null) Txt(value, Type.label, if (touch.focused) ink else c.accent, Modifier.fillMaxWidth(0.42f), lines = 1, align = TextAlign.End)
+        end?.invoke(this, ink)
+        if (on != null) Toggle(on, touch.focused)
+        if (locked) Icon(Ic.lock, 16.dp, soft)
+    }
+}
+
+@Composable
+fun Toggle(on: Boolean, focused: Boolean) {
+    val c = Fg.c
+    val x = ease(if (on) 1f else 0f)
+    val track = tint(if (focused) c.onAccent.copy(alpha = if (on) 0.9f else 0.35f) else if (on) c.accent else c.line)
+    val knob = tint(if (focused) c.accent else if (on) c.onAccent else c.muted)
+    Canvas(Modifier.size(42.dp, 24.dp)) {
+        drawRoundRect(track, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height))
+        val r = size.height / 2 - 3.5.dp.toPx()
+        drawCircle(knob, r * (0.86f + 0.14f * x), androidx.compose.ui.geometry.Offset(size.height / 2 + (size.width - size.height) * x, size.height / 2))
+    }
+}
+
+/** Controle deslizante: esquerda e direita mudam na hora. */
+@Composable
+fun SliderLine(title: String, value: Int, range: IntRange, step: Int, unit: String = "%", glyph: Glyph? = null, detail: String? = null, requester: FocusRequester? = null, onChange: (Int) -> Unit) {
+    val part = ease((value - range.first).toFloat() / (range.last - range.first).coerceAtLeast(1), Spring.StiffnessMedium, 0.9f)
+    Line(title, detail, glyph, requester = requester, onKey = { k ->
+        when (k) {
+            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> { if (value > range.first) onChange((value - step).coerceAtLeast(range.first)); true }
+            android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> { if (value < range.last) onChange((value + step).coerceAtMost(range.last)); true }
+            else -> false
+        }
+    }, end = { ink ->
+        Canvas(Modifier.size(190.dp, 8.dp)) {
+            val r = androidx.compose.ui.geometry.CornerRadius(size.height)
+            drawRoundRect(ink.copy(alpha = 0.22f), cornerRadius = r)
+            drawRoundRect(ink, size = size.copy(width = (size.width * part).coerceAtLeast(size.height)), cornerRadius = r)
+        }
+        Txt("$value$unit", Type.label, ink, Modifier.width(54.dp), lines = 1, align = TextAlign.End)
+    }) { onChange(if (value + step > range.last) range.first else value + step) }
+}
+
+@Composable
+fun Glass(modifier: Modifier = Modifier, corner: Dp = 26.dp, strong: Boolean = true, content: @Composable BoxScope.() -> Unit) {
+    val c = Fg.c
+    Box(modifier.clip(RoundedCornerShape(corner)).background(if (strong) c.glass else c.glassLow).border(1.dp, Brush.verticalGradient(listOf(c.text.copy(alpha = if (c.dark) 0.13f else 0.35f), c.text.copy(alpha = 0.02f))), RoundedCornerShape(corner)), content = content)
+}
+
+@Composable
+fun Heading(text: String, modifier: Modifier = Modifier) = Txt(text, Type.heading, modifier = modifier)
+
+// ---- Janelas ----
+
+/** Pilha de janelas de uma tela. Quem abre só chama [open]; o foco volta sozinho ao item de antes ao fechar. */
+class Modals {
+    class Entry(val content: @Composable (close: () -> Unit) -> Unit)
+    val stack = mutableStateListOf<Entry>()
+    fun open(content: @Composable (close: () -> Unit) -> Unit) { stack += Entry(content) }
+    fun closeAll() = stack.clear()
+}
+
+val LocalModals = compositionLocalOf { Modals() }
+
+/** Moldura de toda tela: realce, janelas e avisos por cima. */
+@Composable
+fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val modals = remember { Modals() }
+    val root = remember { FocusRequester() }
+    val count = modals.stack.size
+    LaunchedEffect(count) { if (count == 0) runCatching { root.requestFocus() } }
+    androidx.compose.runtime.CompositionLocalProvider(LocalModals provides modals) {
+        Box(modifier.fillMaxSize()) {
+            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier), content = content) }
+            modals.stack.toList().forEachIndexed { i, m -> key(m) { ModalFrame(i == count - 1, { modals.stack.remove(m) }) { m.content { modals.stack.remove(m) } } } }
+        }
+    }
+}
+
+/** Grupo que lembra qual filho estava em foco. */
+@Composable
+fun Modifier.keepFocus(): Modifier = this.then(Modifier.focusRestorerCompat()).focusGroup()
+
+@Composable
+private fun ModalFrame(top: Boolean, onClose: () -> Unit, content: @Composable BoxScope.() -> Unit) {
+    var shown by remember { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { shown = true }
+    LaunchedEffect(top) { if (top) { repeat(12) { if (runCatching { focus.requestFocus() }.isSuccess) return@LaunchedEffect; delay(30) } } }
+    val a = ease(if (shown) 1f else 0f, Spring.StiffnessMedium, 0.86f)
+    val shade = Fg.c.deep
+    OnBack(top, onClose)
+    HaloHost(Modifier.fillMaxSize().background(shade.copy(alpha = 0.72f * a.coerceIn(0f, 1f)))) {
+        Box(Modifier.fillMaxSize().focusRequester(focus).keepFocus().focusProperties { onExit = { cancelFocusChange() } }.graphicsLayer { alpha = a.coerceIn(0f, 1f); scaleX = 0.94f + 0.06f * a; scaleY = 0.94f + 0.06f * a; translationY = (1 - a) * 26.dp.toPx() }, Alignment.Center, content = content)
+    }
+}
+
+/** Voltar. Em janelas criadas por serviço não há quem despache o botão: ali a própria janela cuida disso. */
+@Composable
+fun OnBack(enabled: Boolean = true, action: () -> Unit) { if (LocalOnBackPressedDispatcherOwner.current != null) BackHandler(enabled, action) }
+
+@Composable
+fun Sheet(title: String, text: String? = null, width: Dp = 460.dp, glyph: Glyph? = null, content: @Composable ColumnScope.() -> Unit) = Glass(Modifier.width(width).heightIn(max = 480.dp)) {
+    Column(Modifier.padding(26.dp), Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (glyph != null) Icon(glyph, 26.dp, Fg.c.accent, true)
+            Txt(title, Type.title, lines = 2)
+        }
+        if (!text.isNullOrEmpty()) Txt(text, Type.text, Fg.c.muted)
+        Spacer(Modifier.height(8.dp))
+        content()
+    }
+}
+
+/** Pergunta com duas saídas. O foco começa na opção segura. */
+fun Modals.confirm(title: String, text: String, action: String, danger: Boolean = false, onYes: () -> Unit) = open { close ->
+    Sheet(title, text) { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Button(t("Cancelar")) { close() }; Button(action, danger = danger, primary = !danger) { close(); onYes() } } }
+}
+
+fun Modals.info(title: String, text: String, glyph: Glyph = Ic.info) = open { close -> Sheet(title, text, glyph = glyph) { Button(t("Entendi")) { close() } } }
+
+/** Lista de opções com a atual marcada; o foco já começa nela. */
+fun <T> Modals.pick(title: String, options: List<Pair<T, String>>, current: T?, notes: Map<T, String> = emptyMap(), text: String? = null, onPick: (T) -> Unit) = open { close ->
+    Sheet(title, text) {
+        val start = options.indexOfFirst { it.first == current }.coerceAtLeast(0)
+        val first = remember { FocusRequester() }
+        val state = rememberLazyListState((start - 2).coerceAtLeast(0))
+        LaunchedEffect(Unit) { delay(60); runCatching { first.requestFocus() } }
+        LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            itemsIndexed(options) { i, (v, label) -> Line(label, notes[v], requester = if (i == start) first else null, end = { ink -> if (v == current) Icon(Ic.check, 18.dp, ink, true) }) { close(); onPick(v) } }
+        }
+    }
+}
+
+/** Campo de texto que também aceita o que for digitado no celular. */
+fun Modals.type(title: String, start: String = "", hint: String = "", secret: Boolean = false, number: Boolean = false, action: String? = null, onDone: (String) -> Unit) = open { close ->
+    val hub = Hub.get(LocalContext.current)
+    var v by remember { mutableStateOf(start) }
+    val field = remember { FocusRequester() }
+    val address by hub.phone.address.collectAsState()
+    LaunchedEffect(Unit) { hub.phone.key; hub.phone.start(); hub.events.collect { if (it is UiEvent.Text) v = it.text } }
+    LaunchedEffect(Unit) { delay(150); runCatching { field.requestFocus() } }
+    Sheet(title, hint.ifEmpty { null }, width = 640.dp) {
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), Arrangement.spacedBy(14.dp)) {
+                Field(v, { v = it }, field, secret, number) { close(); onDone(v.trim()) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Button(action ?: t("Pronto"), Ic.check, primary = true) { close(); onDone(v.trim()) }; Button(t("Cancelar")) { close() } }
+            }
+            if (address != null) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) { Qr(address + "#digitar", 118.dp); Txt(t("Digitar pelo celular"), Type.small, Fg.c.muted) }
+        }
+    }
+}
+
+@Composable
+fun Field(value: String, onChange: (String) -> Unit, requester: FocusRequester, secret: Boolean = false, number: Boolean = false, onDone: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val c = Fg.c
+    val edge = tint(if (focused) c.accent else c.line)
+    BasicTextField(
+        value, onChange,
+        Modifier.fillMaxWidth().focusRequester(requester).then(Modifier.onFocus { focused = it }).background(c.deep.copy(alpha = 0.5f), RoundedCornerShape(16.dp)).border(2.dp, edge, RoundedCornerShape(16.dp)).padding(horizontal = 16.dp, vertical = 13.dp),
+        textStyle = Type.heading.copy(color = c.text), singleLine = true, cursorBrush = SolidColor(c.accent),
+        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else if (secret) KeyboardType.Password else KeyboardType.Text, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+    )
+}
+
+/** Teclado de quatro números, no próprio launcher. */
+fun Modals.pin(title: String, check: String?, onDone: (String) -> Unit) = open { close ->
+    var typed by remember { mutableStateOf("") }
+    var wrong by remember { mutableStateOf(false) }
+    LaunchedEffect(typed) {
+        if (typed.length < 4) return@LaunchedEffect
+        delay(120)
+        if (check == null || Store.hash(typed) == check) { close(); onDone(typed) } else { wrong = true; typed = "" }
+    }
+    Sheet(title, if (wrong) t("Código errado. Tente de novo.") else null, width = 330.dp, glyph = Ic.lock) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).onPreviewKeyEvent { false }, Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) { repeat(4) { i -> Box(Modifier.size(14.dp).background(if (i < typed.length) Fg.c.accent else Fg.c.line, CircleShape)) } }
+        Column(Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
+            val k = e.nativeKeyEvent
+            if (k.action == android.view.KeyEvent.ACTION_DOWN && k.keyCode in android.view.KeyEvent.KEYCODE_0..android.view.KeyEvent.KEYCODE_9 && typed.length < 4) { typed += (k.keyCode - android.view.KeyEvent.KEYCODE_0); true } else false
+        }, Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+            listOf("123", "456", "789", "x0<").forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { d -> PinKey(d) { when (d) { 'x' -> close(); '<' -> typed = typed.dropLast(1); else -> if (typed.length < 4) typed += d } } } } }
+        }
+    }
+}
+
+@Composable
+private fun PinKey(d: Char, onClick: () -> Unit) {
+    val touch = rememberTouch()
+    val ink = tint(if (touch.focused) Fg.c.onAccent else Fg.c.text)
+    Box(Modifier.size(74.dp, 48.dp).clip(RoundedCornerShape(16.dp)).background(if (touch.focused) Color.Transparent else Fg.c.raised.copy(alpha = 0.6f)).tv(touch, corner = 16.dp, fill = true, onClick = onClick), Alignment.Center) {
+        when (d) { 'x' -> Icon(Ic.x, 18.dp, ink); '<' -> Icon(Ic.backspace, 20.dp, ink); else -> Txt("$d", Type.heading, ink) }
+    }
+}
+
+/** Código QR com cantos macios. Fundo sempre claro, com a margem que os leitores exigem. */
+@Composable
+fun Qr(text: String, size: Dp, modifier: Modifier = Modifier) {
+    val q = remember(text) { QrMatrix(text) }
+    Canvas(modifier.size(size).clip(RoundedCornerShape(size * 0.09f)).background(Color.White)) {
+        val quiet = 3
+        val m = this.size.width / (q.size + quiet * 2)
+        val ink = Color(0xFF1A0F08)
+        for (y in 0 until q.size) {
+            var x = 0
+            while (x < q.size) {
+                if (!q[x, y]) { x++; continue }
+                var end = x
+                while (end + 1 < q.size && q[end + 1, y]) end++
+                drawRect(ink, androidx.compose.ui.geometry.Offset((x + quiet) * m, (y + quiet) * m), androidx.compose.ui.geometry.Size((end - x + 1) * m + 0.4f, m + 0.4f))
+                x = end + 1
+            }
+        }
+    }
+}
+
+@Composable
+fun Meter(part: Float, modifier: Modifier = Modifier, color: Color = Fg.c.accent) {
+    val v = ease(part.coerceIn(0f, 1f), Spring.StiffnessLow, 1f)
+    val back = Fg.c.line
+    Canvas(modifier.height(7.dp)) {
+        val r = androidx.compose.ui.geometry.CornerRadius(size.height)
+        drawRoundRect(back, cornerRadius = r)
+        if (v > 0) drawRoundRect(color, size = size.copy(width = (size.width * v).coerceAtLeast(size.height)), cornerRadius = r)
+    }
+}
+
+/** Três gotas girando, enquanto algo carrega. */
+@Composable
+fun Busy(size: Dp = 34.dp, color: Color = Fg.c.accent) {
+    val spin = androidx.compose.animation.core.rememberInfiniteTransition(label = "espera")
+    val a by spin.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing)), label = "giro")
+    Canvas(Modifier.size(size)) {
+        for (i in 0..2) {
+            val angle = (a * 360 + i * 120) * Math.PI / 180
+            val r = this.size.width * (0.30f + 0.06f * kotlin.math.sin(a * Math.PI).toFloat())
+            drawCircle(color.copy(alpha = 1f - i * 0.28f), this.size.width * (0.13f - i * 0.02f), center + androidx.compose.ui.geometry.Offset((kotlin.math.cos(angle) * r).toFloat(), (kotlin.math.sin(angle) * r).toFloat()))
+        }
+    }
+}
+
+/** Convite para agir quando não há nada na tela. */
+@Composable
+fun Empty(glyph: Glyph, title: String, text: String, action: String? = null, onAction: () -> Unit = {}) = Column(Modifier.width(460.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+    Icon(glyph, 54.dp, Fg.c.accent, true)
+    Txt(title, Type.title, align = TextAlign.Center)
+    Txt(text, Type.text, Fg.c.muted, align = TextAlign.Center)
+    if (action != null) { Spacer(Modifier.height(6.dp)); Button(action, primary = true, onClick = onAction) }
+}

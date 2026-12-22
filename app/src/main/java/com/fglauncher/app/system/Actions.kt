@@ -1,0 +1,232 @@
+package com.fglauncher.app.system
+
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.media.tv.TvContract
+import android.media.tv.TvInputManager
+import android.net.Uri
+import android.view.KeyEvent
+import com.fglauncher.app.Hub
+import com.fglauncher.app.MainActivity
+import com.fglauncher.app.Place
+import com.fglauncher.app.UiEvent
+import com.fglauncher.app.core.AmbientKind
+import com.fglauncher.app.core.Http
+import com.fglauncher.app.core.LightMode
+import com.fglauncher.app.core.k
+import com.fglauncher.app.core.t
+import com.fglauncher.app.theme.Themes
+import com.fglauncher.app.ui.kit.Glyph
+import com.fglauncher.app.ui.kit.Ic
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class ActionInfo(val id: String, val title: String, val glyph: Glyph, val group: String, val hint: String = "")
+
+/**
+ * Tudo o que um atalho, um botão do controle, um bloco do painel ou uma macro pode fazer. Uma ação é um texto curto:
+ * "sleep", "app:com.google.android.youtube.tv", "key:85", "http:GET https://..."; assim ela cabe na configuração e viaja no backup.
+ */
+object Actions {
+    private val gNav = k("Navegação")
+    private val gTv = k("TV")
+    private val gFg = k("Launcher")
+    private val gMedia = k("Reprodução")
+
+    val fixed = listOf(
+        ActionInfo("home", k("Tela inicial"), Ic.house, gNav),
+        ActionInfo("back", k("Voltar"), Ic.arrowLeft, gNav),
+        ActionInfo("recents", k("Aplicativos abertos"), Ic.copy, gNav),
+        ActionInfo("last", k("Último aplicativo"), Ic.swap, gNav),
+        ActionInfo("closeapp", k("Fechar o aplicativo aberto"), Ic.x, gNav),
+        ActionInfo("pointer", k("Ponteiro na tela"), Ic.pointer, gNav, k("Move um cursor com as setas do controle")),
+        ActionInfo("panel", k("Painel rápido"), Ic.sliders, gFg),
+        ActionInfo("search", k("Buscar"), Ic.search, gFg),
+        ActionInfo("apps", k("Todos os aplicativos"), Ic.grid, gFg),
+        ActionInfo("ambient", k("Papéis de parede"), Ic.image, gFg),
+        ActionInfo("settings", k("Ajustes"), Ic.gear, gFg),
+        ActionInfo("cameras", k("Câmeras"), Ic.camera, gFg),
+        ActionInfo("files", k("Arquivos e pendrive"), Ic.folder, gFg),
+        ActionInfo("player", k("O que está tocando"), Ic.music, gFg),
+        ActionInfo("listen", k("Ouvir pelo celular"), Ic.headphones, gFg, k("O som da TV nos fones de cada pessoa")),
+        ActionInfo("channels", k("Canais"), Ic.tv, gFg),
+        ActionInfo("phone", k("Usar o celular"), Ic.phone, gFg, k("Digitar, enviar fotos e aplicativos")),
+        ActionInfo("notices", k("Notificações"), Ic.bell, gFg),
+        ActionInfo("screensaver", k("Proteção de tela"), Ic.film, gFg),
+        ActionInfo("theme", k("Próximo tema"), Ic.palette, gFg),
+        ActionInfo("light", k("Alternar claro e escuro"), Ic.sun, gFg),
+        ActionInfo("nextphoto", k("Próximo papel de parede"), Ic.shuffle, gFg),
+        ActionInfo("off", k("Desligar a tela"), Ic.power, gTv),
+        ActionInfo("reboot", k("Reiniciar a TV"), Ic.refresh, gTv),
+        ActionInfo("sleep", k("Adormecer"), Ic.moonStars, gTv, k("15, 30, 60 ou 90 minutos")),
+        ActionInfo("warm", k("Luz quente"), Ic.sunrise, gTv, k("Reduz o azul da imagem à noite")),
+        ActionInfo("dim", k("Escurecer a imagem"), Ic.moon, gTv),
+        ActionInfo("volume", k("Volume"), Ic.volume, gTv),
+        ActionInfo("volup", k("Aumentar o volume"), Ic.volume, gTv),
+        ActionInfo("voldown", k("Diminuir o volume"), Ic.volumeLow, gTv),
+        ActionInfo("mute", k("Mudo"), Ic.mute, gTv),
+        ActionInfo("screenshot", k("Capturar a tela"), Ic.frame, gTv),
+        ActionInfo("wifi", k("Ligar ou desligar o Wi-Fi"), Ic.wifi, gTv),
+        ActionInfo("bluetooth", k("Ligar ou desligar o Bluetooth"), Ic.bluetooth, gTv),
+        ActionInfo("clean", k("Liberar memória"), Ic.broom, gTv),
+        ActionInfo("speed", k("Medir a internet"), Ic.gauge, gTv),
+        ActionInfo("tvsettings", k("Ajustes originais da TV"), Ic.wrench, gTv),
+        ActionInfo("play", k("Tocar ou pausar"), Ic.play, gMedia),
+        ActionInfo("next", k("Próxima faixa"), Ic.next, gMedia),
+        ActionInfo("prev", k("Faixa anterior"), Ic.prev, gMedia),
+        ActionInfo("none", k("Não fazer nada"), Ic.prohibit, gNav, k("Desativa o botão")),
+    )
+    private val byId = fixed.associateBy { it.id }
+
+    fun info(hub: Hub, id: String): ActionInfo {
+        byId[id]?.let { return it.copy(title = t(it.title)) }
+        val conf = hub.store.now
+        val (kind, arg) = id.substringBefore(':') to id.substringAfter(':', "")
+        return when (kind) {
+            "app" -> ActionInfo(id, hub.apps.labelOf(arg), Ic.apps, "app")
+            "input" -> ActionInfo(id, hub.apps.inputs.value.firstOrNull { it.id == arg }?.label ?: t("Entrada"), Ic.input, "input")
+            "macro" -> ActionInfo(id, conf.macros.firstOrNull { it.id == arg }?.name ?: t("Macro"), Ic.lightning, "macro")
+            "cam" -> ActionInfo(id, conf.cameras.firstOrNull { it.id == arg }?.name ?: t("Câmera"), Ic.camera, "cam")
+            "camfloat" -> ActionInfo(id, t("{0} flutuante", conf.cameras.firstOrNull { it.id == arg }?.name ?: t("Câmera")), Ic.camera, "cam")
+            "learn" -> ActionInfo(id, conf.learned.firstOrNull { it.id == arg }?.title ?: t("Ajuste aprendido"), Ic.faders, "learn")
+            "url" -> ActionInfo(id, t("Abrir {0}", arg.removePrefix("https://").take(28)), Ic.globe, "url")
+            "http" -> ActionInfo(id, t("Chamar {0}", arg.substringAfter("//").take(26)), Ic.link, "http")
+            "sh" -> ActionInfo(id, t("Comando: {0}", arg.take(26)), Ic.terminal, "sh")
+            "key" -> ActionInfo(id, t("Tecla {0}", KeyEvent.keyCodeToString(arg.toIntOrNull() ?: 0).removePrefix("KEYCODE_")), Ic.keyboard, "key")
+            "text" -> ActionInfo(id, t("Digitar \"{0}\"", arg.take(20)), Ic.keyboard, "text")
+            "tap" -> ActionInfo(id, t("Tocar no ponto {0}", arg), Ic.cursorClick, "tap")
+            "wait" -> ActionInfo(id, t("Esperar {0} ms", arg), Ic.hourglass, "wait")
+            else -> ActionInfo(id, id, Ic.lightning, "")
+        }
+    }
+
+    fun run(hub: Hub, id: String) { hub.scope.launch { perform(hub, id, 0) } }
+
+    private suspend fun perform(hub: Hub, id: String, depth: Int) {
+        val app = hub.app
+        val tv = hub.tv
+        val helper = HelperService.instance
+        val audio = app.getSystemService(AudioManager::class.java)
+        val arg = id.substringAfter(':', "")
+        when (id.substringBefore(':')) {
+            "home" -> home(app)
+            "back" -> helper?.back() ?: tv.sh("input keyevent 4")
+            "recents" -> helper?.recents() ?: tv.sh("input keyevent 187")
+            "last" -> hub.apps.previous()?.let { hub.apps.launch(it) } ?: hub.toast(t("Nenhum aplicativo aberto antes deste"))
+            "closeapp" -> helper?.front?.takeIf { it != tv.me }?.let { pkg -> home(app); delay(400); hub.apps.stop(pkg) } ?: home(app)
+            "pointer" -> helper?.togglePointer() ?: needHelper(hub)
+            "panel" -> panel(hub)
+            "search" -> show(hub, Place.SEARCH)
+            "apps" -> show(hub, Place.APPS)
+            "ambient" -> show(hub, Place.AMBIENT)
+            "settings" -> show(hub, Place.SETTINGS)
+            "phone" -> show(hub, Place.PHONE)
+            "speed" -> show(hub, Place.SPEED)
+            "notices" -> panel(hub)
+            "cameras" -> com.fglauncher.app.ui.CameraActivity.open(app)
+            "files" -> com.fglauncher.app.ui.FilesActivity.open(app)
+            "player" -> com.fglauncher.app.ui.PlayerActivity.nowPlaying(app)
+            "listen" -> com.fglauncher.app.remote.ListenActivity.toggle(app)
+            "channels" -> com.fglauncher.app.ui.ChannelsActivity.open(app)
+            "screensaver" -> { home(app); hub.events.emit(UiEvent.Calm) }
+            "theme" -> hub.store.edit { c -> val i = Themes.all.indexOfFirst { it.id == c.theme }; c.copy(theme = Themes.all[(i + 1) % Themes.all.size].id) }
+            "light" -> hub.store.edit { c -> c.copy(light = if (c.light == LightMode.LIGHT) LightMode.DARK else LightMode.LIGHT) }
+            "nextphoto" -> { hub.store.edit { it.copy(ambient = if (it.ambient == AmbientKind.PLAIN) AmbientKind.PHOTO else it.ambient, photoPinned = "") }; hub.photos.next() }
+            "off" -> if (!tv.screenOff()) needHelper(hub)
+            "reboot" -> if (!tv.reboot()) helper?.powerDialog() ?: needShell(hub)
+            "sleep" -> if (arg.isEmpty()) hub.sleep.cycle().let { m -> hub.toast(if (m == 0) t("Adormecer desligado") else t("A TV desliga em {0} minutos", m)) } else hub.sleep.start(arg.toIntOrNull() ?: 0)
+            "warm" -> filter(hub) { c -> c.copy(warmth = arg.toIntOrNull() ?: if (c.warmth > 0) 0 else 45) }
+            "dim" -> filter(hub) { c -> c.copy(dim = arg.toIntOrNull() ?: if (c.dim > 0) 0 else 35) }
+            "volume" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI)
+            "volup" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+            "voldown" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+            "mute" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
+            "screenshot" -> screenshot(hub)
+            "wifi" -> if (!hub.net.setWifi(tv.read(Space.GLOBAL, "wifi_on") == "0")) needShell(hub)
+            "bluetooth" -> tv.sh("cmd bluetooth_manager ${if (tv.read(Space.GLOBAL, "bluetooth_on") == "0") "enable" else "disable"}") ?: needShell(hub)
+            "clean" -> hub.apps.clean().let { mb -> hub.toast(if (mb > 0) t("{0} MB de memória liberados", mb) else t("A memória já estava livre")) }
+            "tvsettings" -> tv.openSettings()
+            "play" -> media(audio, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            "next" -> media(audio, KeyEvent.KEYCODE_MEDIA_NEXT)
+            "prev" -> media(audio, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            "none" -> Unit
+            "app" -> if (!hub.apps.launch(arg)) hub.toast(t("Este aplicativo não está mais instalado"))
+            "input" -> openInput(hub, arg)
+            "cam" -> com.fglauncher.app.ui.CameraActivity.open(app, arg)
+            "camfloat" -> hub.store.now.cameras.firstOrNull { it.id == arg }?.let { helper?.floatCamera(it) ?: needHelper(hub) }
+            "learn" -> hub.store.now.learned.firstOrNull { it.id == arg }?.let { Learner.advance(hub, it) }
+            "macro" -> if (depth < 4) hub.store.now.macros.firstOrNull { it.id == arg }?.steps?.forEach { step -> perform(hub, step, depth + 1); if (!step.startsWith("wait:")) delay(120) }
+            "wait" -> delay(arg.toLongOrNull()?.coerceIn(0, 60_000) ?: 0)
+            "url" -> if (!tv.open(Intent(Intent.ACTION_VIEW, Uri.parse(arg)))) hub.toast(t("Nenhum aplicativo abre este endereço"))
+            "http" -> webhook(hub, arg)
+            "sh" -> tv.sh(arg)?.let { if (it.isNotBlank()) hub.toast(it.take(120)) } ?: needShell(hub)
+            "key" -> hub.phone.key(arg.toIntOrNull() ?: 0).let { if (!it) needShell(hub) }
+            "text" -> typeText(hub, arg)
+            "tap" -> arg.split(',').mapNotNull { it.trim().toFloatOrNull() }.takeIf { it.size == 2 }?.let { (x, y) -> helper?.tap(x, y) ?: tv.sh("input tap ${x.toInt()} ${y.toInt()}") }
+        }
+    }
+
+    fun home(app: Context) = app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+
+    /** Abre um lugar do launcher, mesmo que outro aplicativo esteja na frente. */
+    fun show(hub: Hub, place: Place) {
+        hub.pending.value = place
+        if (!MainActivity.visible) home(hub.app)
+    }
+
+    private suspend fun panel(hub: Hub) {
+        if (MainActivity.visible) hub.events.emit(UiEvent.Open(Place.CENTRAL))
+        else HelperService.instance?.togglePanel() ?: show(hub, Place.CENTRAL)
+    }
+
+    private fun filter(hub: Hub, change: (com.fglauncher.app.core.Config) -> com.fglauncher.app.core.Config) {
+        hub.store.edit(change)
+        if (HelperService.instance == null) needHelper(hub)
+    }
+
+    private fun media(audio: AudioManager, key: Int) {
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
+    }
+
+    private suspend fun screenshot(hub: Hub) {
+        val folder = java.io.File(hub.app.getExternalFilesDir(null), "capturas").apply { mkdirs() }
+        val file = java.io.File(folder, "tela-${System.currentTimeMillis()}.png")
+        val done = hub.tv.sh("screencap -p ${Tv.quote(file.path)} && echo ok")?.contains("ok") == true || HelperService.instance?.screenshot(file) == true
+        hub.toast(if (done) t("Captura guardada. Baixe pelo celular em \"Usar o celular\".") else t("Esta TV não permitiu a captura"))
+    }
+
+    suspend fun typeText(hub: Hub, text: String): Boolean {
+        if (HelperService.instance?.typeText(text) == true) return true
+        return hub.tv.sh("input text ${Tv.quote(text.replace(" ", "%s"))}") != null
+    }
+
+    private suspend fun webhook(hub: Hub, arg: String) {
+        val method = arg.substringBefore(' ').uppercase()
+        val rest = if (method in setOf("GET", "POST", "PUT")) arg.substringAfter(' ') else arg
+        val url = rest.substringBefore(" | ")
+        val body = rest.substringAfter(" | ", "")
+        val ok = withContext(Dispatchers.IO) {
+            runCatching {
+                Http.open(url, emptyMap()).run {
+                    requestMethod = if (method in setOf("POST", "PUT")) method else "GET"
+                    if (body.isNotEmpty()) { doOutput = true; setRequestProperty("Content-Type", if (body.startsWith("{")) "application/json" else "text/plain"); outputStream.use { it.write(body.toByteArray()) } }
+                    responseCode.also { disconnect() } in 200..299
+                }
+            }.getOrDefault(false)
+        }
+        if (!ok) hub.toast(t("O endereço não respondeu"))
+    }
+
+    fun openInput(hub: Hub, inputId: String): Boolean {
+        val manager = hub.app.getSystemService(TvInputManager::class.java)
+        val uri = runCatching { if (manager?.getTvInputInfo(inputId)?.isPassthroughInput == false) TvContract.buildChannelsUriForInput(inputId) else TvContract.buildChannelUriForPassthroughInput(inputId) }.getOrNull() ?: return false
+        return hub.tv.open(Intent(Intent.ACTION_VIEW, uri)) || hub.tv.open(Intent("com.android.tv.action.VIEW_INPUTS"))
+    }
+
+    fun needHelper(hub: Hub) = hub.toast(t("Ligue o \"Assistente do controle\" em Ajustes, Controle e botões"))
+    fun needShell(hub: Hub) = hub.toast(t("Esta TV só permite isso pela conexão avançada, em Ajustes, Avançado"))
+}

@@ -1,0 +1,107 @@
+package com.fglauncher.app.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
+import com.fglauncher.app.Hub
+import com.fglauncher.app.core.t
+import com.fglauncher.app.system.Net
+import com.fglauncher.app.theme.Fg
+import com.fglauncher.app.theme.Type
+import com.fglauncher.app.ui.kit.Busy
+import com.fglauncher.app.ui.kit.Button
+import com.fglauncher.app.ui.kit.Glass
+import com.fglauncher.app.ui.kit.Ic
+import com.fglauncher.app.ui.kit.Icon
+import com.fglauncher.app.ui.kit.Qr
+import com.fglauncher.app.ui.kit.Txt
+import com.fglauncher.app.ui.kit.ease
+import kotlin.math.log10
+
+/** O celular vira controle, teclado e porta de entrada de arquivos. Um código, nenhuma instalação. */
+@Composable
+fun PhoneSheet(hub: Hub, close: () -> Unit, section: String = "") {
+    val address by hub.phone.address.collectAsState()
+    val visit by hub.phone.lastVisit.collectAsState()
+    val opened = remember { android.os.SystemClock.elapsedRealtime() }
+    LaunchedEffect(Unit) { hub.phone.key; hub.phone.start() }
+    DisposableEffect(Unit) { onDispose { } }
+    Glass(Modifier.width(760.dp)) {
+        Row(Modifier.padding(34.dp), Arrangement.spacedBy(36.dp), Alignment.CenterVertically) {
+            Box(Modifier.size(248.dp), Alignment.Center) { if (address != null) Qr(address + section, 248.dp) else Busy() }
+            Column(Modifier.weight(1f), Arrangement.spacedBy(10.dp)) {
+                Txt(t("Use o celular na TV"), Type.hero)
+                Txt(t("Aponte a câmera do celular para o código. Abre uma página, sem instalar nada."), Type.text, Fg.c.muted)
+                Spacer(Modifier.height(2.dp))
+                listOf(Ic.keyboard to t("Digitar textos e senhas"), Ic.hand to t("Controlar a TV"), Ic.image to t("Enviar fotos, vídeos e aplicativos"), Ic.camera to t("Cadastrar câmeras e listas"), Ic.headphones to t("Ouvir a TV no fone")).forEach { (g, s) -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(g, 19.dp, Fg.c.accent); Txt(s, Type.label) } }
+                Spacer(Modifier.height(4.dp))
+                if (address == null) Txt(t("A TV está sem rede. Conecte-a ao mesmo Wi-Fi do celular."), Type.small, Fg.c.danger)
+                else if (visit > opened) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.checkCircle, 20.dp, Fg.c.accent, true); Txt(t("Celular conectado"), Type.label, Fg.c.accent) }
+                else Txt(address.orEmpty(), Type.small, Fg.c.muted, lines = 2)
+                Button(t("Fechar")) { close() }
+            }
+        }
+    }
+}
+
+@Composable
+fun SpeedSheet(hub: Hub, close: () -> Unit) {
+    var run by remember { mutableIntStateOf(0) }
+    var s by remember { mutableStateOf<Net.Speed?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(run) { s = null; failed = false; runCatching { hub.net.speedTest().collect { s = it } }.onFailure { if (it !is kotlinx.coroutines.CancellationException) failed = true } }
+    val mbps = s?.mbps ?: 0.0
+    val part = ease((log10(1 + mbps) / 3).toFloat().coerceIn(0f, 1f), 90f, 1f)
+    val c = Fg.c
+    Glass(Modifier.width(560.dp)) {
+        Row(Modifier.padding(32.dp), Arrangement.spacedBy(30.dp), Alignment.CenterVertically) {
+            Box(Modifier.size(200.dp), Alignment.Center) {
+                Canvas(Modifier.size(200.dp)) {
+                    val w = 14.dp.toPx()
+                    val at = Offset(w / 2, w / 2); val sz = Size(size.width - w, size.height - w)
+                    drawArc(c.line, 140f, 260f, false, at, sz, style = Stroke(w, cap = StrokeCap.Round))
+                    if (part > 0.002f) drawArc(c.accent, 140f, 260f * part, false, at, sz, style = Stroke(w, cap = StrokeCap.Round))
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Txt(if (mbps >= 100) "%.0f".format(mbps) else "%.1f".format(mbps), Type.hero.copy(fontSize = Type.hero.fontSize * 1.25f)); Txt("Mbps", Type.small, c.muted) }
+            }
+            Column(Modifier.weight(1f), Arrangement.spacedBy(9.dp)) {
+                Txt(t("Internet da TV"), Type.title)
+                s?.ping?.let { Txt(t("Resposta: {0} ms", it), Type.label, c.muted) }
+                Txt(when {
+                    failed -> t("O teste não conseguiu chegar à internet.")
+                    s?.done != true -> t("Medindo por oito segundos…")
+                    mbps >= 50 -> t("Sobra para 4K em várias telas ao mesmo tempo.")
+                    mbps >= 25 -> t("Suficiente para assistir em 4K.")
+                    mbps >= 8 -> t("Bom para Full HD. Em 4K pode parar para carregar.")
+                    mbps >= 3 -> t("Dá para vídeo em HD. Aproxime a TV do roteador ou use cabo.")
+                    else -> t("Muito baixa para vídeo. Aproxime a TV do roteador ou use cabo.")
+                }, Type.text)
+                Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(9.dp)) { Button(t("Fechar")) { close() }; if (failed || s?.done == true) Button(t("Medir de novo"), Ic.refresh) { run++ } }
+            }
+        }
+    }
+}

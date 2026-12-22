@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FG Launcher</string>
+    <string name="helper_name">Remote assistant, FG Launcher</string>
+    <string name="helper_text">Opens FG Launcher with the Home button, remaps remote buttons and shows the quick panel and cameras over other apps. It does not read or store what is on the screen.</string>
+    <string name="screensaver_name">FG Launcher: aerial videos</string>
+</resources>

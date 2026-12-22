@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="%LANG%" dir="%DIR%">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>FG Launcher</title>
+<style>
+:root{--base:#1c0f08;--surface:#291a11;--raised:#3b291f;--text:#f9eee4;--muted:#c1afa1;--accent:#e4ab6b;--onAccent:#211203;--line:#55402f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--base);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 0 calc(92px + env(safe-area-inset-bottom));transition:background .5s}
+main{max-width:560px;margin:auto;padding:18px 18px 0}
+h1{font-size:24px;letter-spacing:-.02em;margin:6px 0 14px}h2{font-size:18px;margin:26px 0 8px}
+p{color:var(--muted);margin:0 0 14px}
+section{display:none}section.on{display:block}
+nav{position:fixed;inset:auto 0 0;display:flex;background:var(--surface);padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:4px;border-top:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;color:var(--muted);font:600 12px system-ui;padding:9px 2px;border-radius:14px}
+nav button[aria-current=true]{background:var(--accent);color:var(--onAccent)}
+nav svg{display:block;width:24px;height:24px;margin:0 auto 3px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pad{width:min(74vw,290px);aspect-ratio:1;margin:8px auto 18px;border-radius:50%;background:var(--surface);position:relative;overflow:hidden;touch-action:manipulation;border:1px solid var(--line)}
+.pad button{position:absolute;border:0;background:none;color:var(--text);font-size:22px;width:36%;height:36%}
+.pad button:active,.key:active{background:var(--raised)}
+.up{left:32%;top:0;border-radius:0 0 50% 50%}.down{left:32%;bottom:0;border-radius:50% 50% 0 0}.left{left:0;top:32%}.right{right:0;top:32%}
+.pad .ok{left:32%;top:32%;border-radius:50%;background:var(--accent);color:var(--onAccent);font:700 18px system-ui}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+.key,.big{border:0;border-radius:18px;background:var(--surface);color:var(--text);padding:15px 6px;font:600 14px system-ui}
+.big{width:100%;padding:17px;background:var(--accent);color:var(--onAccent);font-size:16px;margin-top:4px}
+.big.soft{background:var(--raised);color:var(--text)}
+textarea,input,select{width:100%;background:var(--surface);border:1.5px solid var(--line);color:var(--text);border-radius:16px;padding:14px;font:16px system-ui;margin-bottom:10px;appearance:none}
+textarea:focus,input:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+label{display:block;font-weight:600;font-size:14px;margin:4px 2px 6px}
+.file{display:block;position:relative;background:var(--surface);border-radius:20px;padding:17px 18px;margin-bottom:10px;font-weight:600}
+.file small{display:block;color:var(--muted);font-weight:400;margin-top:2px}.file input{position:absolute;inset:0;opacity:0;margin:0}
+.bar{height:6px;background:var(--raised);border-radius:9px;overflow:hidden;margin:10px 0;display:none}.bar i{display:block;height:100%;width:0;background:var(--accent)}
+#say{position:fixed;left:18px;right:18px;bottom:calc(100px + env(safe-area-inset-bottom));background:var(--text);color:var(--base);padding:13px 17px;border-radius:16px;font-weight:600;opacity:0;transform:translateY(14px);transition:.25s;pointer-events:none;max-width:524px;margin:auto}
+#say.on{opacity:1;transform:none}
+ol{margin:0 0 14px;padding-left:22px;color:var(--muted)}li{margin-bottom:6px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:10px}.shots img{width:100%;border-radius:12px;display:block}
+.pulse{width:150px;height:150px;border-radius:50%;margin:22px auto;background:var(--accent);opacity:.25}
+.playing .pulse{animation:p 1.7s ease-in-out infinite;opacity:.9}@keyframes p{50%{transform:scale(1.14)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section id="controle" class="on">
+  <h1>{{Controle}}</h1>
+  <div class="pad"><button class="up" data-k="19" aria-label="{{Para cima}}">▲</button><button class="left" data-k="21" aria-label="{{Para a esquerda}}">◀</button><button class="ok" data-k="23">OK</button><button class="right" data-k="22" aria-label="{{Para a direita}}">▶</button><button class="down" data-k="20" aria-label="{{Para baixo}}">▼</button></div>
+  <div class="row"><button class="key" data-k="4">{{Voltar}}</button><button class="key" data-k="3">{{Início}}</button><button class="key" data-a="panel">{{Painel}}</button><button class="key" data-k="85">{{Tocar}}</button></div>
+  <div class="row"><button class="key" data-k="25">{{Vol. −}}</button><button class="key" data-k="164">{{Mudo}}</button><button class="key" data-k="24">{{Vol. +}}</button><button class="key" data-a="off">{{Tela}}</button></div>
+  <p id="arrows" hidden>{{Fora do launcher, as setas só funcionam em TVs com Android 13 ou mais novo.}}</p>
+</section>
+
+<section id="digitar">
+  <h1>{{Digitar na TV}}</h1>
+  <p>{{Deixe o cursor num campo de texto da TV. O que você escrever aqui aparece lá.}}</p>
+  <textarea id="texto" rows="4" autocapitalize="off" autocomplete="off" aria-label="{{Texto}}"></textarea>
+  <button class="big" id="mandar">{{Enviar para a TV}}</button>
+</section>
+
+<section id="enviar">
+  <h1>{{Enviar para a TV}}</h1>
+  <label class="file">{{Fotos para o papel de parede}}<small>{{Escolha uma ou várias}}</small><input type="file" accept="image/*" multiple data-up="photo"></label>
+  <label class="file">{{Vídeos para o modo aéreo}}<small>MP4, MOV, WEBM</small><input type="file" accept="video/*" multiple data-up="video"></label>
+  <label class="file">{{Aplicativo (APK)}}<small>{{Instale só arquivos de quem você confia}}</small><input type="file" data-up="apk"></label>
+  <label class="file">{{Qualquer arquivo}}<small>{{Fica em Arquivos, na pasta Recebidos}}</small><input type="file" multiple data-up="file"></label>
+  <div class="bar"><i></i></div>
+  <h2>{{Capturas de tela da TV}}</h2><div class="shots" id="shots"></div>
+  <h2>{{Cópia de segurança}}</h2>
+  <button class="big soft" id="salvar">{{Baixar as configurações}}</button>
+  <label class="file" style="margin-top:10px">{{Restaurar configurações}}<small>fg-launcher-backup.json</small><input type="file" id="restaurar"></label>
+</section>
+
+<section id="mais">
+  <h1>{{Adicionar câmera}}</h1>
+  <label for="marca">{{Marca}}</label><select id="marca"></select>
+  <ol id="passos"></ol>
+  <label for="ip">{{IP da câmera}}</label><input id="ip" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off">
+  <label for="usuario">{{Usuário}}</label><input id="usuario" autocapitalize="off" autocomplete="off">
+  <label for="senha" id="lsenha">{{Senha}}</label><input id="senha" type="password" autocomplete="off">
+  <label for="nome">{{Nome, por exemplo Portão}}</label><input id="nome">
+  <button class="big" id="cam">{{Testar e adicionar}}</button>
+  <h2>{{Adicionar lista de canais}}</h2>
+  <p>{{Cole o link M3U da sua lista. O launcher não fornece listas.}}</p>
+  <input id="lnome" placeholder="{{Nome da lista}}"><input id="lurl" type="url" placeholder="https://" autocapitalize="off">
+  <button class="big" id="lista">{{Adicionar lista}}</button>
+</section>
+
+<section id="ouvir">
+  <h1>{{Ouvir pelo celular}}</h1>
+  <p>{{O som da TV sai aqui, no fone ligado a este celular. Cada pessoa abre esta página no próprio aparelho. A TV fica muda.}}</p>
+  <div class="pulse"></div>
+  <button class="big" id="tocar">{{Começar a ouvir}}</button>
+  <p style="margin-top:14px">{{Se a boca e a voz não casarem, use um fone com fio: o Bluetooth soma um pequeno atraso.}}</p>
+</section>
+</main>
+<div id="say" role="status"></div>
+<nav>
+<button data-s="controle" aria-current="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>{{Controle}}</button>
+<button data-s="digitar"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M7 14h10M7 10h.01M12 10h.01M17 10h.01"/></svg>{{Digitar}}</button>
+<button data-s="enviar"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 20h14"/></svg>{{Enviar}}</button>
+<button data-s="mais"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="13" height="10" rx="3"/><path d="m15.5 11 6-3v8l-6-3"/></svg>{{Câmeras}}</button>
+<button data-s="ouvir"><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="2.5" y="14" width="5" height="6" rx="2"/><rect x="16.5" y="14" width="5" height="6" rx="2"/></svg>{{Ouvir}}</button>
+</nav>
+<script>
+const B=location.pathname.replace(/\/$/,'')+'/',$=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+const MARCAS=/*MARCAS*/[];
+let calar;const say=m=>{if(!m)return;const s=$('#say');s.textContent=m;s.classList.add('on');clearTimeout(calar);calar=setTimeout(()=>s.classList.remove('on'),4200)};
+const pede=(u,o)=>fetch(B+u,o).then(r=>r.json()).then(j=>{say(j.message);return j}).catch(()=>{say('{{A TV não respondeu. Ela está ligada e na mesma rede?}}');return{}});
+const abre=s=>{$$('section').forEach(e=>e.classList.toggle('on',e.id===s));$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.s===s));if(s==='enviar')shots();scrollTo(0,0)};
+$$('nav button').forEach(b=>b.onclick=()=>{abre(b.dataset.s);history.replaceState(0,'','#'+b.dataset.s)});
+$$('[data-k]').forEach(b=>{let t;const vai=()=>{navigator.vibrate&&navigator.vibrate(8);pede('key?c='+b.dataset.k,{method:'POST'})};b.onpointerdown=e=>{e.preventDefault();vai();if(b.closest('.pad')&&!b.classList.contains('ok'))t=setTimeout(function r(){vai();t=setTimeout(r,170)},430)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(t)});
+$$('[data-a]').forEach(b=>b.onclick=()=>pede('action?id='+b.dataset.a,{method:'POST'}));
+$('#mandar').onclick=()=>pede('text',{method:'POST',body:$('#texto').value}).then(j=>{if(j.ok)$('#texto').value=''});
+const sobe=(f,k)=>new Promise(ok=>{const x=new XMLHttpRequest(),b=$('.bar');b.style.display='block';x.open('POST',B+'upload?kind='+k+'&name='+encodeURIComponent(f.name));x.upload.onprogress=e=>b.firstChild.style.width=100*e.loaded/e.total+'%';x.onload=()=>{b.style.display='none';try{say(JSON.parse(x.responseText).message)}catch(e){}ok()};x.onerror=()=>{b.style.display='none';say('{{O envio foi interrompido}}');ok()};x.send(f)});
+$$('[data-up]').forEach(i=>i.onchange=async()=>{for(const f of i.files)await sobe(f,i.dataset.up);i.value=''});
+const shots=()=>fetch(B+'shots').then(r=>r.json()).then(l=>{$('#shots').replaceChildren(...l.map(n=>{const a=document.createElement('a');a.href=B+'shots/'+encodeURIComponent(n);a.download=n;const g=new Image;g.src=a.href;g.loading='lazy';a.append(g);return a}))}).catch(()=>{});
+$('#salvar').onclick=()=>{const a=document.createElement('a');a.href=B+'config';a.download='fg-launcher-backup.json';a.click()};
+$('#restaurar').onchange=async e=>{const j=await pede('config',{method:'POST',body:await e.target.files[0].text()});say(j.ok?'{{Configurações restauradas}}':'{{Este arquivo não é uma cópia do FG Launcher}}')};
+MARCAS.forEach(m=>$('#marca').add(new Option(m.name,m.id)));
+const marca=()=>{const m=MARCAS.find(m=>m.id===$('#marca').value);if(!m)return;$('#usuario').value=m.user;$('#lsenha').textContent=m.secret;$('#passos').replaceChildren(...m.steps.map(s=>{const l=document.createElement('li');l.textContent=s;return l}))};
+$('#marca').onchange=marca;marca();
+$('#cam').onclick=async e=>{e.target.disabled=true;say('{{Procurando o vídeo da câmera…}}');const j=await pede('camera',{method:'POST',body:JSON.stringify({brand:$('#marca').value,host:$('#ip').value,user:$('#usuario').value,password:$('#senha').value,name:$('#nome').value})});e.target.disabled=false;if(j.ok){$('#ip').value=$('#nome').value=''}};
+$('#lista').onclick=async e=>{e.target.disabled=true;say('{{Baixando a lista…}}');await pede('playlist',{method:'POST',body:JSON.stringify({name:$('#lnome').value,url:$('#lurl').value})});e.target.disabled=false};
+/* Som: PCM bruto pela rede, tocado em blocos agendados. A folga de 90 ms absorve a oscilação do Wi-Fi. */
+let ctx,parar;$('#tocar').onclick=async()=>{const b=$('#tocar'),s=$('#ouvir');if(parar){parar.abort();parar=null;ctx&&ctx.close();ctx=null;s.classList.remove('playing');b.textContent='{{Começar a ouvir}}';if(window.FG)FG.ouvir(false);return}
+if(window.FG){FG.ouvir(true);parar={abort(){}};s.classList.add('playing');b.textContent='{{Parar}}';return}
+ctx=new(window.AudioContext||window.webkitAudioContext)({sampleRate:48000,latencyHint:'interactive'});await ctx.resume();parar=new AbortController;s.classList.add('playing');b.textContent='{{Parar}}';
+try{const st=await(await fetch(B+'state')).json();if(!st.listening){await pede('action?id=listen',{method:'POST'});say('{{Confirme na tela da TV para liberar o som}}')}
+const r=await fetch(B+'listen',{signal:parar.signal}),l=r.body.getReader();let resto=new Uint8Array(0),quando=0;
+for(;;){const{done,value}=await l.read();if(done)break;const d=new Uint8Array(resto.length+value.length);d.set(resto);d.set(value,resto.length);const n=d.length>>2;resto=d.slice(n*4);if(!n)continue;const v=new DataView(d.buffer),a=ctx.createBuffer(2,n,48000),e=a.getChannelData(0),g=a.getChannelData(1);for(let i=0;i<n;i++){e[i]=v.getInt16(i*4,true)/32768;g[i]=v.getInt16(i*4+2,true)/32768}
+const f=ctx.createBufferSource();f.buffer=a;f.connect(ctx.destination);const agora=ctx.currentTime;if(quando<agora+.01||quando>agora+.4)quando=agora+.09;f.start(quando);quando+=a.duration}}catch(e){if(parar){say('{{O som foi interrompido}}');b.click()}}};
+const estado=()=>fetch(B+'state').then(r=>r.json()).then(s=>{for(const k of['base','surface','raised','text','muted','accent','onAccent','line'])document.documentElement.style.setProperty('--'+k,s[k]);$('#arrows').hidden=s.arrows}).catch(()=>{});
+estado();setInterval(()=>document.hidden||estado(),6000);
+if(location.hash&&$(location.hash))abre(location.hash.slice(1));
+</script>
+</body>
+</html>

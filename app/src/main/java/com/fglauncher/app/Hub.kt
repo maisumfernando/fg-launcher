@@ -1,0 +1,95 @@
+package com.fglauncher.app
+
+import android.app.Application
+import android.content.Context
+import com.fglauncher.app.core.I18n
+import com.fglauncher.app.core.Store
+import com.fglauncher.app.data.AerialRepo
+import com.fglauncher.app.data.AppsRepo
+import com.fglauncher.app.data.PhotoRepo
+import com.fglauncher.app.data.WeatherRepo
+import com.fglauncher.app.files.FilesRepo
+import com.fglauncher.app.iptv.IptvRepo
+import com.fglauncher.app.remote.PhonePanel
+import com.fglauncher.app.system.Net
+import com.fglauncher.app.system.SleepTimer
+import com.fglauncher.app.system.Tv
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.File
+
+/** O que a interface precisa abrir quando o pedido vem de fora dela: um botão do controle, o celular, um atalho. */
+sealed class UiEvent {
+    data class Open(val place: Place) : UiEvent()
+    data class Toast(val text: String) : UiEvent()
+    data class Text(val text: String) : UiEvent()
+    data object Calm : UiEvent()
+}
+
+enum class Place { HOME, APPS, AMBIENT, SETTINGS, CENTRAL, SEARCH, PHONE, SPEED, SUPPORT }
+
+/** As peças do launcher, criadas uma vez e compartilhadas pela tela, pelos serviços e pela proteção de tela. */
+class Hub(val app: Context) {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, e -> android.util.Log.w("FG", "tarefa", e) })
+    val store = Store(app)
+    val events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 16)
+    /** Lugar pedido enquanto a tela inicial ainda não estava aberta. */
+    val pending = MutableStateFlow<Place?>(null)
+
+    val tv = Tv(app, store, scope)
+    val net = Net(app, tv)
+    val apps = AppsRepo(app, store, scope)
+    val weather = WeatherRepo(store, scope)
+    val photos = PhotoRepo(app, store)
+    val aerial = AerialRepo(app, store)
+    val iptv = IptvRepo(app, store)
+    val files = FilesRepo(app)
+    val sleep = SleepTimer(app, tv, scope)
+    val phone by lazy { PhonePanel(this) }
+
+    fun toast(text: String) { events.tryEmit(UiEvent.Toast(text)) }
+
+    companion object {
+        @Volatile private var instance: Hub? = null
+        fun get(context: Context): Hub = instance ?: synchronized(this) { instance ?: Hub(context.applicationContext).also { instance = it } }
+    }
+}
+
+class FgApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        guardCrashes()
+        val hub = Hub.get(this)
+        I18n.load(this, hub.store.now.language)
+        if (hub.store.now.phoneNotices) hub.phone.start()
+    }
+
+    /**
+     * Um launcher que não abre deixa a TV sem saída. Se ele cair três vezes seguidas, a configuração volta ao padrão de
+     * fábrica, com uma cópia guardada.
+     */
+    private fun guardCrashes() {
+        val file = File(filesDir, "quedas")
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        val recent = runCatching { file.readLines().map { it.toLong() }.filter { System.currentTimeMillis() - it < 120_000 } }.getOrDefault(emptyList())
+        if (recent.size >= 3) {
+            file.delete()
+            val config = File(filesDir, "config.json")
+            runCatching { config.copyTo(File(filesDir, "config.falhou.json"), overwrite = true) }
+            config.delete()
+            File(filesDir, "config.anterior.json").delete()
+            File(filesDir, "recuperado").writeText("1")
+        }
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                file.writeText((recent + System.currentTimeMillis()).joinToString("\n"))
+                File(filesDir, "ultima-queda.txt").writeText(error.stackTraceToString().take(12_000))
+            }
+            previous?.uncaughtException(thread, error)
+        }
+    }
+}

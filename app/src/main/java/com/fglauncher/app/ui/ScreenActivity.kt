@@ -1,0 +1,72 @@
+package com.fglauncher.app.ui
+
+import android.os.Bundle
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.fglauncher.app.Hub
+import com.fglauncher.app.UiEvent
+import com.fglauncher.app.core.I18n
+import com.fglauncher.app.theme.Fg
+import com.fglauncher.app.theme.FgTheme
+import com.fglauncher.app.theme.Type
+import com.fglauncher.app.ui.kit.Glass
+import com.fglauncher.app.ui.kit.Stage
+import com.fglauncher.app.ui.kit.Txt
+import kotlinx.coroutines.delay
+
+/** Base das telas próprias (câmeras, canais, arquivos, reprodutor): tema, idioma, avisos e tela cheia. */
+abstract class ScreenActivity : ComponentActivity() {
+    protected val hub by lazy { Hub.get(this) }
+    protected open val keepOn = false
+
+    @Composable protected abstract fun Content()
+
+    override fun onCreate(state: Bundle?) {
+        super.onCreate(state)
+        if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        setContent {
+            val conf by hub.store.config.collectAsState()
+            FgTheme(conf) {
+                CompositionLocalProvider(LocalLayoutDirection provides if (I18n.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                    var toast by remember { mutableStateOf<String?>(null) }
+                    LaunchedEffect(Unit) { hub.events.collect { if (it is UiEvent.Toast) toast = it.text } }
+                    LaunchedEffect(toast) { if (toast != null) { delay(3_600); toast = null } }
+                    Box(Modifier.fillMaxSize().background(Fg.c.base)) {
+                        Stage { Content() }
+                        toast?.let { Glass(Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp), corner = 40.dp) { Txt(it, Type.label, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp), lines = 2) } }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onWindowFocusChanged(has: Boolean) {
+        super.onWindowFocusChanged(has)
+        if (!has) return
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.apply { hide(WindowInsets.Type.systemBars()); systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE }
+        } else @Suppress("DEPRECATION") { window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY }
+    }
+}

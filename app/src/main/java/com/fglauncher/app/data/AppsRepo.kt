@@ -1,0 +1,286 @@
+package com.fglauncher.app.data
+
+import android.app.ActivityManager
+import android.app.usage.StorageStatsManager
+import android.app.usage.UsageStatsManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
+import android.media.tv.TvContract
+import android.media.tv.TvInputInfo
+import android.media.tv.TvInputManager
+import android.net.Uri
+import android.os.Process
+import android.util.LruCache
+import com.fglauncher.app.core.AppUse
+import com.fglauncher.app.core.Config
+import com.fglauncher.app.core.Store
+import com.fglauncher.app.core.k
+import com.fglauncher.app.core.t
+import com.fglauncher.app.system.Tv
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Calendar
+import java.util.concurrent.ConcurrentHashMap
+
+enum class AppKind(val label: String) { VIDEO(k("Filmes e séries")), MUSIC(k("Música")), GAME(k("Jogos")), LIVE(k("TV e esportes")), NEWS(k("Notícias")), TOOL(k("Ferramentas")), OTHER(k("Outros")) }
+
+data class AppEntry(val pkg: String, val label: String, val kind: AppKind, val forTv: Boolean, val system: Boolean, val installed: Long, val enabled: Boolean = true)
+
+data class InputEntry(val id: String, val label: String, val hdmi: Boolean, val connected: Boolean)
+
+data class ProgramCard(val id: Long, val title: String, val detail: String, val art: String?, val intent: String?, val pkg: String, val progress: Float)
+
+/** A capa de um aplicativo: a arte larga de TV quando existe; senão, o ícone sobre a cor dele. */
+class AppArt(val banner: Bitmap?, val icon: Bitmap?, val color: Int)
+
+class AppsRepo(private val app: Context, private val store: Store, private val scope: CoroutineScope) {
+    private val pm: PackageManager get() = app.packageManager
+    private val state = MutableStateFlow<List<AppEntry>>(emptyList())
+    val all: StateFlow<List<AppEntry>> = state
+    private val inputState = MutableStateFlow<List<InputEntry>>(emptyList())
+    val inputs: StateFlow<List<InputEntry>> = inputState
+    private val arts = LruCache<String, AppArt>(120)
+    private val labels = ConcurrentHashMap<String, String>()
+    private val opened = ArrayDeque<String>()
+
+    init {
+        scope.launch { load() }
+        val filter = IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED); addAction(Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package") }
+        app.registerReceiver(object : BroadcastReceiver() {
+            override fun onReceive(c: Context, i: Intent) {
+                i.data?.schemeSpecificPart?.let { pkg -> arts.snapshot().keys.filter { it.startsWith(pkg) }.forEach(arts::remove); labels.remove(pkg) }
+                scope.launch { load() }
+            }
+        }, filter)
+        runCatching {
+            app.getSystemService(TvInputManager::class.java)?.registerCallback(object : TvInputManager.TvInputCallback() {
+                override fun onInputAdded(inputId: String) { scope.launch { loadInputs() } }
+                override fun onInputRemoved(inputId: String) { scope.launch { loadInputs() } }
+                override fun onInputStateChanged(inputId: String, state: Int) { scope.launch { loadInputs() } }
+            }, android.os.Handler(android.os.Looper.getMainLooper()))
+        }
+    }
+
+    suspend fun load() {
+        val list = withContext(Dispatchers.IO) {
+            val tv = query(Intent.CATEGORY_LEANBACK_LAUNCHER).associateBy { it.activityInfo.packageName }
+            val phone = query(Intent.CATEGORY_LAUNCHER).associateBy { it.activityInfo.packageName }
+            (tv.keys + phone.keys).filter { it != app.packageName && it !in Tv.STOCK }.mapNotNull { pkg ->
+                runCatching {
+                    val info = (tv[pkg] ?: phone.getValue(pkg)).activityInfo.applicationInfo
+                    val label = (tv[pkg] ?: phone.getValue(pkg)).loadLabel(pm).toString().ifBlank { info.loadLabel(pm).toString() }
+                    labels[pkg] = label
+                    AppEntry(pkg, label, kindOf(info), tv.containsKey(pkg), info.flags and ApplicationInfo.FLAG_SYSTEM != 0, runCatching { pm.getPackageInfo(pkg, 0).firstInstallTime }.getOrDefault(0), info.enabled)
+                }.getOrNull()
+            }.sortedBy { it.label.lowercase() }
+        }
+        state.value = list
+        loadInputs()
+        if (store.now.favorites.isEmpty() && list.isNotEmpty()) store.edit { it.copy(favorites = suggested(list)) }
+    }
+
+    private fun query(category: String): List<ResolveInfo> = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), 0)
+
+    private suspend fun loadInputs() = withContext(Dispatchers.IO) {
+        inputState.value = runCatching {
+            val manager = app.getSystemService(TvInputManager::class.java) ?: return@runCatching emptyList()
+            manager.tvInputList.filter { it.parentId == null || it.type == TvInputInfo.TYPE_HDMI }.filter { it.isPassthroughInput || it.type == TvInputInfo.TYPE_TUNER }.map { i ->
+                val custom = runCatching { i.loadCustomLabel(app)?.toString() }.getOrNull()
+                InputEntry(i.id, custom?.ifBlank { null } ?: i.loadLabel(app).toString(), i.type == TvInputInfo.TYPE_HDMI, runCatching { manager.getInputState(i.id) == TvInputManager.INPUT_STATE_CONNECTED }.getOrDefault(false))
+            }.distinctBy { it.label }.sortedBy { it.label }
+        }.getOrDefault(emptyList())
+    }
+
+    fun suggested(list: List<AppEntry> = all.value): List<String> {
+        val known = KNOWN.filter { pkg -> list.any { it.pkg == pkg } }
+        val rest = list.filter { it.forTv && !it.system && it.pkg !in known }.map { it.pkg }
+        return (known + rest).take(10).ifEmpty { list.filter { it.forTv }.map { it.pkg }.take(8) }
+    }
+
+    fun labelOf(pkg: String): String = store.now.names[pkg] ?: labels[pkg] ?: runCatching { pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString() }.getOrDefault(pkg)
+
+    // ---- Abrir e acompanhar o uso ----
+
+    fun launch(pkg: String): Boolean {
+        val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg) ?: return false
+        return runCatching { app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onSuccess { note(pkg) }.isSuccess
+    }
+
+    fun onFront(pkg: String) { if (all.value.any { it.pkg == pkg } && opened.firstOrNull() != pkg) push(pkg) }
+
+    private fun push(pkg: String) { opened.remove(pkg); opened.addFirst(pkg); while (opened.size > 12) opened.removeLast() }
+
+    private fun note(pkg: String) {
+        push(pkg)
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        store.edit { c ->
+            val u = c.uses[pkg] ?: AppUse()
+            c.copy(uses = c.uses + (pkg to u.copy(count = u.count + 1, last = System.currentTimeMillis(), hours = u.hours.mapIndexed { i, v -> if (i == hour) v + 1 else v })))
+        }
+    }
+
+    /** O aplicativo aberto antes do atual. */
+    fun previous(): String? {
+        val front = com.fglauncher.app.system.HelperService.instance?.front
+        return opened.firstOrNull { it != front } ?: store.now.uses.entries.sortedByDescending { it.value.last }.map { it.key }.firstOrNull { it != front }
+    }
+
+    fun recents(c: Config): List<String> = c.uses.entries.sortedByDescending { it.value.last }.map { it.key }.filter { p -> all.value.any { it.pkg == p } }.take(10)
+
+    /** O que esta casa costuma abrir por volta desta hora. Conta feita na própria TV, com o histórico do próprio launcher. */
+    fun forNow(c: Config, hour: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)): List<String> {
+        fun weight(u: AppUse) = u.hours[hour] * 3 + u.hours[(hour + 1) % 24] + u.hours[(hour + 23) % 24] * 2
+        return c.uses.entries.map { it.key to weight(it.value) }.filter { (p, w) -> w > 1 && all.value.any { it.pkg == p } }.sortedByDescending { it.second }.map { it.first }.take(6)
+    }
+
+    // ---- Manutenção ----
+
+    suspend fun stop(pkg: String): Boolean {
+        val hub = com.fglauncher.app.Hub.get(app)
+        if (hub.tv.sh("am force-stop $pkg") != null) return true
+        app.getSystemService(ActivityManager::class.java).killBackgroundProcesses(pkg)
+        return true
+    }
+
+    /** Encerra o que está parado em segundo plano. Devolve quantos MB voltaram a ficar livres. */
+    suspend fun clean(): Int = withContext(Dispatchers.IO) {
+        val hub = com.fglauncher.app.Hub.get(app)
+        val before = memory().first
+        val keep = setOf(app.packageName, com.fglauncher.app.system.HelperService.instance?.front, com.fglauncher.app.system.Notices.playing.value?.pkg)
+        val manager = app.getSystemService(ActivityManager::class.java)
+        if (hub.tv.sh("am kill-all") == null) all.value.filter { it.pkg !in keep }.forEach { runCatching { manager.killBackgroundProcesses(it.pkg) } }
+        kotlinx.coroutines.delay(900)
+        (memory().first - before).coerceAtLeast(0)
+    }
+
+    /** Memória livre e total, em MB. */
+    fun memory(): Pair<Int, Int> {
+        val m = ActivityManager.MemoryInfo().also { app.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }
+        return (m.availMem / 1_048_576).toInt() to (m.totalMem / 1_048_576).toInt()
+    }
+
+    data class Size(val code: Long, val data: Long, val cache: Long) { val total get() = code + data }
+
+    suspend fun sizeOf(pkg: String): Size? = withContext(Dispatchers.IO) {
+        runCatching {
+            val s = app.getSystemService(StorageStatsManager::class.java).queryStatsForPackage(android.os.storage.StorageManager.UUID_DEFAULT, pkg, Process.myUserHandle())
+            Size(s.appBytes, s.dataBytes, s.cacheBytes)
+        }.getOrNull()
+    }
+
+    /** Tempo de tela por aplicativo nos últimos [days] dias, em minutos. */
+    suspend fun screenTime(days: Int): List<Pair<String, Int>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val end = System.currentTimeMillis()
+            app.getSystemService(UsageStatsManager::class.java).queryAndAggregateUsageStats(end - days * 86_400_000L, end)
+                .map { it.key to (it.value.totalTimeInForeground / 60_000).toInt() }.filter { (p, m) -> m > 0 && p != app.packageName && p !in Tv.STOCK && all.value.any { it.pkg == p } }.sortedByDescending { it.second }
+        }.getOrDefault(emptyList())
+    }
+
+    fun uninstall(pkg: String) = runCatching { app.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", pkg, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+
+    // ---- Continuar assistindo ----
+
+    suspend fun continueWatching(): List<ProgramCard> = withContext(Dispatchers.IO) {
+        runCatching {
+            app.contentResolver.query(TvContract.WatchNextPrograms.CONTENT_URI, null, null, null, null)?.use { c ->
+                fun s(n: String) = c.getColumnIndex(n).takeIf { it >= 0 && !c.isNull(it) }?.let(c::getString)
+                fun l(n: String) = c.getColumnIndex(n).takeIf { it >= 0 && !c.isNull(it) }?.let(c::getLong) ?: 0L
+                buildList {
+                    while (c.moveToNext()) {
+                        val length = l(TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS)
+                        add(ProgramCard(l("_id"), s(TvContract.WatchNextPrograms.COLUMN_TITLE).orEmpty(), s(TvContract.WatchNextPrograms.COLUMN_EPISODE_TITLE) ?: s(TvContract.WatchNextPrograms.COLUMN_SHORT_DESCRIPTION).orEmpty(),
+                            s(TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI), s(TvContract.WatchNextPrograms.COLUMN_INTENT_URI), s(TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME).orEmpty(),
+                            if (length > 0) (l(TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS).toFloat() / length).coerceIn(0f, 1f) else 0f))
+                    }
+                }.filter { it.title.isNotBlank() && it.intent != null }.take(20)
+            }
+        }.getOrNull().orEmpty()
+    }
+
+    fun openProgram(p: ProgramCard): Boolean = runCatching { app.startActivity(Intent.parseUri(p.intent, Intent.URI_INTENT_SCHEME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess || launch(p.pkg)
+
+    // ---- Capas ----
+
+    fun cached(pkg: String): AppArt? = arts.get(pkg + store.now.covers[pkg].orEmpty())
+
+    suspend fun art(pkg: String): AppArt? = cached(pkg) ?: withContext(Dispatchers.IO) {
+        runCatching {
+            val custom = store.now.covers[pkg]
+            val info = pm.getApplicationInfo(pkg, 0)
+            val banner = custom?.let { android.graphics.BitmapFactory.decodeFile(it) }
+                ?: (runCatching { pm.getLeanbackLaunchIntentForPackage(pkg)?.component?.let(pm::getActivityBanner) }.getOrNull() ?: pm.getApplicationBanner(info))?.let { bitmap(it, 480, 270) }
+            val icon = info.loadIcon(pm)?.let { bitmap(it, 192, 192) }
+            AppArt(banner, icon, dominant(icon ?: banner)).also { arts.put(pkg + custom.orEmpty(), it) }
+        }.getOrNull()
+    }
+
+    private fun bitmap(d: Drawable, w: Int, h: Int): Bitmap {
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        if (d is AdaptiveIconDrawable) {
+            // Sem a máscara do sistema: o recorte (quadrado, círculo) é escolha do tema do launcher.
+            val extra = w / 4
+            for (layer in listOf(d.background, d.foreground)) layer?.apply { setBounds(-extra, -extra, w + extra, h + extra); draw(canvas) }
+        } else { d.setBounds(0, 0, w, h); d.draw(canvas) }
+        return out
+    }
+
+    private fun dominant(b: Bitmap?): Int {
+        if (b == null) return 0xFF5A4636.toInt()
+        val small = Bitmap.createScaledBitmap(b, 20, 20, true)
+        val buckets = HashMap<Int, FloatArray>()
+        val hsv = FloatArray(3)
+        for (y in 0 until 20) for (x in 0 until 20) {
+            val p = small.getPixel(x, y)
+            if (android.graphics.Color.alpha(p) < 160) continue
+            android.graphics.Color.colorToHSV(p, hsv)
+            val w = 0.12f + hsv[1] * hsv[2]
+            val slot = buckets.getOrPut((hsv[0] / 24).toInt() + if (hsv[1] < 0.18f) 100 else 0) { FloatArray(4) }
+            slot[0] += w; slot[1] += android.graphics.Color.red(p) * w; slot[2] += android.graphics.Color.green(p) * w; slot[3] += android.graphics.Color.blue(p) * w
+        }
+        val best = buckets.values.maxByOrNull { it[0] } ?: return 0xFF5A4636.toInt()
+        return android.graphics.Color.rgb((best[1] / best[0]).toInt(), (best[2] / best[0]).toInt(), (best[3] / best[0]).toInt())
+    }
+
+    private fun kindOf(i: ApplicationInfo): AppKind {
+        val p = i.packageName
+        return when {
+            HINTS.entries.any { (_, words) -> words.any { it in p } } -> HINTS.entries.first { (_, words) -> words.any { it in p } }.key
+            i.category == ApplicationInfo.CATEGORY_GAME -> AppKind.GAME
+            i.category == ApplicationInfo.CATEGORY_AUDIO -> AppKind.MUSIC
+            i.category == ApplicationInfo.CATEGORY_VIDEO -> AppKind.VIDEO
+            i.category == ApplicationInfo.CATEGORY_NEWS -> AppKind.NEWS
+            i.category == ApplicationInfo.CATEGORY_PRODUCTIVITY -> AppKind.TOOL
+            i.flags and ApplicationInfo.FLAG_SYSTEM != 0 -> AppKind.TOOL
+            else -> AppKind.OTHER
+        }
+    }
+
+    companion object {
+        val KNOWN = listOf(
+            "com.google.android.youtube.tv", "com.netflix.ninja", "com.globo.globotv", "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus", "com.wbd.stream", "com.hbo.hbonow",
+            "com.apple.atve.androidtv.appletv", "com.cbs.ca", "com.cbs.ott", "com.spotify.tv.android", "deezer.android.tv", "com.google.android.youtube.tvmusic", "com.plexapp.android", "org.videolan.vlc", "com.crunchyroll.crunchyroid", "tv.pluto.android", "com.mubi", "com.stremio.one", "org.xbmc.kodi",
+        )
+        private val HINTS = mapOf(
+            AppKind.VIDEO to listOf("netflix", "youtube.tv", "globotv", "amazonvideo", "disney", "wbd.stream", "hbo", "appletv", "cbs", "plex", "crunchyroll", "mubi", "stremio", "kodi", "xbmc", "vlc", "pluto", "looke", "telecine", "paramount", "jellyfin", "viki"),
+            AppKind.MUSIC to listOf("spotify", "deezer", "tvmusic", "tidal", "soundcloud", "tunein", "radio"),
+            AppKind.LIVE to listOf("sportv", "espn", "premiere", "dazn", "iptv", "tvexpress", "onefootball", "cazetv", "sbt", "record", "band"),
+            AppKind.NEWS to listOf("news", "g1", "cnn", "jovempan"),
+            AppKind.GAME to listOf("game", "retroarch", "geforce", "steamlink", "moonlight", "luna"),
+        )
+    }
+}

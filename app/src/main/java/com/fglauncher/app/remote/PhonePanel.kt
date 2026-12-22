@@ -1,0 +1,242 @@
+package com.fglauncher.app.remote
+
+import android.os.SystemClock
+import android.view.KeyEvent
+import com.fglauncher.app.Hub
+import com.fglauncher.app.MainActivity
+import com.fglauncher.app.UiEvent
+import com.fglauncher.app.camera.Setup
+import com.fglauncher.app.core.I18n
+import com.fglauncher.app.core.Store
+import com.fglauncher.app.core.get
+import com.fglauncher.app.core.str
+import com.fglauncher.app.core.t
+import com.fglauncher.app.system.Actions
+import com.fglauncher.app.system.HelperService
+import com.fglauncher.app.system.Notice
+import com.fglauncher.app.system.Notices
+import com.fglauncher.app.theme.Palette
+import com.fglauncher.app.theme.Themes
+import com.fglauncher.app.theme.isDark
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.InputStream
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.net.URLDecoder
+import java.security.SecureRandom
+
+/**
+ * A página que o celular abre ao ler o código QR. É servida pela própria TV, só para a rede da casa, e cada endereço leva
+ * uma chave sorteada: sem ler o código da tela, ninguém entra. Não há servidor externo no caminho.
+ */
+class PhonePanel(private val hub: Hub) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var server: ServerSocket? = null
+    private val state = MutableStateFlow<String?>(null)
+    /** Endereço completo, com a chave, ou nulo se a TV está sem rede. */
+    val address: StateFlow<String?> = state
+    private val visits = MutableStateFlow(0L)
+    /** Último instante em que um celular falou com a TV. */
+    val lastVisit: StateFlow<Long> = visits
+    val key: String get() = hub.store.now.phoneKey.ifEmpty { newKey() }
+
+    fun newKey(): String {
+        val letters = "abcdefghjkmnpqrstuvwxyz23456789"
+        val random = SecureRandom()
+        val k = (1..12).map { letters[random.nextInt(letters.length)] }.joinToString("")
+        hub.store.edit { it.copy(phoneKey = k) }
+        refreshAddress()
+        return k
+    }
+
+    fun start() {
+        if (server == null) {
+            val s = (PORT..PORT + 5).firstNotNullOfOrNull { p -> runCatching { ServerSocket(p) }.getOrNull() } ?: return
+            server = s
+            scope.launch { while (!s.isClosed) { val c = runCatching { s.accept() }.getOrNull() ?: break; launch { runCatching { serve(c) }; runCatching { c.close() } } } }
+            hub.scope.launch { hub.net.now.collect { refreshAddress() } }
+        }
+        refreshAddress()
+    }
+
+    private fun refreshAddress() {
+        val ip = hub.net.now.value.ip
+        val port = server?.localPort
+        state.value = if (ip.isEmpty() || port == null) null else "http://$ip:$port/${hub.store.now.phoneKey.ifEmpty { return }}"
+    }
+
+    /** Mantém no ar só se o celular foi pareado para notificações ou som. */
+    fun release() {
+        if (hub.store.now.phoneNotices || SoundShare.listeners.value > 0) return
+        runCatching { server?.close() }
+        server = null
+        state.value = null
+    }
+
+    private class Request(val method: String, val path: List<String>, val query: Map<String, String>, val length: Long, val body: InputStream)
+
+    private suspend fun serve(socket: Socket) {
+        val from: InetAddress = socket.inetAddress
+        if (!(from.isSiteLocalAddress || from.isLoopbackAddress || from.isLinkLocalAddress)) return
+        socket.soTimeout = 30_000
+        val input = BufferedInputStream(socket.getInputStream(), 64 * 1024)
+        fun line(): String { val b = StringBuilder(); while (b.length < 8_192) { val c = input.read(); if (c < 0 || c == '\n'.code) break; if (c != '\r'.code) b.append(c.toChar()) }; return b.toString() }
+        val first = line().split(' ')
+        if (first.size < 2) return
+        var length = 0L
+        while (true) { val h = line(); if (h.isEmpty()) break; if (h.startsWith("content-length:", true)) length = h.substringAfter(':').trim().toLongOrNull() ?: 0 }
+        val target = first[1]
+        val path = target.substringBefore('?').split('/').filter { it.isNotEmpty() }.map { URLDecoder.decode(it, "UTF-8") }
+        val query = target.substringAfter('?', "").split('&').filter { '=' in it }.associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
+        val out = socket.getOutputStream()
+        fun reply(code: Int, type: String, body: ByteArray, extra: String = "") {
+            out.write("HTTP/1.1 $code ${if (code == 200) "OK" else "No"}\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n$extra\r\n".toByteArray())
+            out.write(body); out.flush()
+        }
+        val expected = hub.store.now.phoneKey
+        if (expected.isEmpty() || !java.security.MessageDigest.isEqual(path.firstOrNull().orEmpty().toByteArray(), expected.toByteArray())) { kotlinx.coroutines.delay(400); reply(404, "text/plain", ByteArray(0)); return }
+        visits.value = SystemClock.elapsedRealtime()
+        val r = Request(first[0], path.drop(1), query, length, input)
+        fun text() = String(ByteArray(r.length.coerceAtMost(2_000_000).toInt()).also { b -> var at = 0; while (at < b.size) { val n = input.read(b, at, b.size - at); if (n < 0) break; at += n } })
+        fun json(v: kotlinx.serialization.json.JsonElement) = reply(200, "application/json; charset=utf-8", v.toString().toByteArray())
+        fun ok(v: Boolean = true, message: String = "") = json(buildJsonObject { put("ok", v); put("message", message) })
+
+        when (r.path.firstOrNull().orEmpty()) {
+            "" -> reply(200, "text/html; charset=utf-8", page().toByteArray())
+            "state" -> json(status())
+            "key" -> ok(key(r.query["c"]?.toIntOrNull() ?: 0))
+            "action" -> { r.query["id"]?.takeIf { id -> Actions.fixed.any { it.id == id } }?.let { Actions.run(hub, it) }; ok() }
+            "launch" -> ok(withContext(Dispatchers.Main) { hub.apps.launch(r.query["pkg"].orEmpty()) })
+            "text" -> { val v = text(); val typed = if (MainActivity.visible) { hub.events.emit(UiEvent.Text(v)); true } else withContext(Dispatchers.Main) { Actions.typeText(hub, v) }; ok(typed, if (typed) "" else t("Deixe o cursor num campo de texto da TV e tente de novo.")) }
+            "upload" -> upload(r, ::ok)
+            "camera" -> addCamera(text(), ::ok)
+            "playlist" -> { val j = Store.json.parseToJsonElement(text()); val e = hub.iptv.add(j["name"].str.orEmpty(), j["url"].str.orEmpty()); ok(e == null, e?.let { t(it) } ?: t("Lista adicionada. Ela já está em Canais, na TV.")) }
+            "notice" -> { notice(text()); ok() }
+            "pair" -> { hub.store.edit { it.copy(phoneNotices = true) }; ok() }
+            "config" -> if (r.method == "POST") ok(hub.store.import(text())) else reply(200, "application/json", hub.store.export().toByteArray(), "Content-Disposition: attachment; filename=\"fg-launcher-backup.json\"\r\n")
+            "shots" -> shots(r, ::reply)
+            "listen" -> SoundShare.stream(socket)
+            else -> reply(404, "text/plain", ByteArray(0))
+        }
+    }
+
+    private fun page(): String = hub.app.assets.open("celular.html").bufferedReader().use { it.readText() }
+        .replace(Regex("""\{\{(.+?)\}\}""")) { t(it.groupValues[1]) }
+        .replace("/*MARCAS*/[]", brands())
+        .replace("%LANG%", I18n.current.tag).replace("%DIR%", if (I18n.rtl) "rtl" else "ltr")
+
+    private fun brands() = kotlinx.serialization.json.buildJsonArray {
+        com.fglauncher.app.camera.Brands.all.forEach { b ->
+            add(buildJsonObject {
+                put("id", b.id); put("name", t(b.name)); put("user", b.user); put("secret", t(b.secret))
+                put("steps", kotlinx.serialization.json.JsonArray(b.steps.map { kotlinx.serialization.json.JsonPrimitive(t(it)) }))
+            })
+        }
+    }.toString().replace("</", "<\\/")
+
+    private fun status() = buildJsonObject {
+        val c = hub.store.now
+        val p = Palette.of(Themes.byId(c.theme), c.isDark())
+        fun hex(v: Int) = "#%06X".format(v and 0xFFFFFF)
+        put("base", hex(p.base)); put("surface", hex(p.surface)); put("raised", hex(p.raised)); put("text", hex(p.text)); put("muted", hex(p.muted)); put("accent", hex(p.accent)); put("onAccent", hex(p.onAccent)); put("line", hex(p.line))
+        put("playing", Notices.playing.value?.let { "${it.title}${if (it.artist.isBlank()) "" else ", " + it.artist}" }.orEmpty())
+        put("canType", MainActivity.visible || HelperService.instance != null)
+        put("arrows", MainActivity.visible || canSendKeys())
+        put("listening", SoundShare.active.value)
+        put("version", com.fglauncher.app.BuildConfig.VERSION_NAME)
+    }
+
+    private fun canSendKeys() = hub.tv.access.value.hasShell || (HelperService.instance != null && android.os.Build.VERSION.SDK_INT >= 33)
+
+    /** Repassa uma tecla: para o próprio launcher quando ele está na tela; senão, pelo assistente ou pela conexão avançada. */
+    suspend fun key(code: Int): Boolean = withContext(Dispatchers.Main) {
+        MainActivity.current?.takeIf { MainActivity.visible }?.let { a -> a.press(code); return@withContext true }
+        when (code) {
+            KeyEvent.KEYCODE_HOME -> { Actions.home(hub.app); return@withContext true }
+            KeyEvent.KEYCODE_VOLUME_UP -> { Actions.run(hub, "volup"); return@withContext true }
+            KeyEvent.KEYCODE_VOLUME_DOWN -> { Actions.run(hub, "voldown"); return@withContext true }
+            KeyEvent.KEYCODE_VOLUME_MUTE -> { Actions.run(hub, "mute"); return@withContext true }
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { Actions.run(hub, "play"); return@withContext true }
+        }
+        val h = HelperService.instance
+        if (h != null) {
+            if (code == KeyEvent.KEYCODE_BACK) return@withContext h.back()
+            if (android.os.Build.VERSION.SDK_INT >= 33) when (code) {
+                KeyEvent.KEYCODE_DPAD_UP -> return@withContext h.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_DPAD_UP)
+                KeyEvent.KEYCODE_DPAD_DOWN -> return@withContext h.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_DPAD_DOWN)
+                KeyEvent.KEYCODE_DPAD_LEFT -> return@withContext h.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_DPAD_LEFT)
+                KeyEvent.KEYCODE_DPAD_RIGHT -> return@withContext h.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_DPAD_RIGHT)
+                KeyEvent.KEYCODE_DPAD_CENTER -> return@withContext h.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_DPAD_CENTER)
+            }
+        }
+        hub.tv.sh("cmd input keyevent $code || input keyevent $code") != null
+    }
+
+    private suspend fun upload(r: Request, ok: (Boolean, String) -> Unit) {
+        val name = r.query["name"].orEmpty().substringAfterLast('/').replace(Regex("""[^\p{L}\p{N}._ ()-]"""), "_").trim('.', ' ').ifBlank { "arquivo" }
+        val kind = r.query["kind"].orEmpty()
+        val limit = 4L shl 30
+        if (r.length !in 1..limit) return ok(false, t("Arquivo vazio ou grande demais"))
+        if (r.length > hub.app.filesDir.usableSpace - (200L shl 20)) return ok(false, t("A TV está sem espaço para este arquivo"))
+        val folder = when (kind) {
+            "photo" -> hub.photos.mine
+            "video" -> File(hub.app.filesDir, "meus-videos")
+            "apk" -> File(hub.app.cacheDir, "aplicativos")
+            "list" -> File(hub.app.filesDir, "listas")
+            else -> File(hub.app.getExternalFilesDir(null) ?: hub.app.filesDir, "recebidos")
+        }.apply { mkdirs() }
+        val file = File(folder, name)
+        file.outputStream().use { o -> val b = ByteArray(128 * 1024); var left = r.length; while (left > 0) { val n = r.body.read(b, 0, minOf(b.size.toLong(), left).toInt()); if (n < 0) break; o.write(b, 0, n); left -= n } }
+        if (file.length() < r.length) { file.delete(); return ok(false, t("O envio foi interrompido")) }
+        when (kind) {
+            "photo" -> withContext(Dispatchers.Main) {
+                hub.store.edit { it.copy(photoSource = "mine", photoPinned = "", ambient = com.fglauncher.app.core.AmbientKind.PHOTO) }
+                hub.photos.show(com.fglauncher.app.data.Photo(file.path, file.nameWithoutExtension, "", "", file.path, file.path))
+            }
+            "video" -> hub.store.edit { it.copy(aerialSources = it.aerialSources + "mine") }
+            "apk" -> { withContext(Dispatchers.Main) { hub.files.install(file) }; return ok(true, t("Confirme a instalação na tela da TV.")) }
+            "list" -> { val e = hub.iptv.add(name.substringBeforeLast('.'), file.path); return ok(e == null, e?.let { t(it) }.orEmpty()) }
+        }
+        ok(true, t("Recebido na TV"))
+    }
+
+    private suspend fun addCamera(body: String, ok: (Boolean, String) -> Unit) {
+        val j = Store.json.parseToJsonElement(body)
+        when (val r = Setup.find(j["brand"].str ?: "other", j["name"].str.orEmpty(), j["host"].str.orEmpty(), j["user"].str.orEmpty(), j["password"].str.orEmpty(), j["channel"].str?.toIntOrNull() ?: 1, null) { _, _ -> }) {
+            is Setup.Result.Done -> { hub.store.edit { it.copy(cameras = it.cameras + r.camera) }; ok(true, t("Câmera adicionada. Ela já aparece na TV.")) }
+            is Setup.Result.Fail -> ok(false, t(r.reason))
+        }
+    }
+
+    private fun notice(body: String) {
+        if (!hub.store.now.phoneNotices) return
+        val j = Store.json.parseToJsonElement(body)
+        val title = j["title"].str.orEmpty().take(120)
+        val text = j["text"].str.orEmpty().take(500)
+        if (title.isBlank() && text.isBlank()) return
+        Notices.add(hub, Notice("cel:" + (j["key"].str ?: SystemClock.elapsedRealtime().toString()), j["app"].str?.take(40) ?: t("Celular"), title, text, System.currentTimeMillis(), fromPhone = true), popup = true)
+        j["camera"].str?.let { id -> hub.store.now.cameras.firstOrNull { it.id == id || it.name.equals(id, true) }?.let { c -> hub.scope.launch { HelperService.instance?.floatCamera(c) } } }
+    }
+
+    private fun shots(r: Request, reply: (Int, String, ByteArray, String) -> Unit) {
+        val folder = File(hub.app.getExternalFilesDir(null), "capturas")
+        val name = r.path.getOrNull(1)
+        if (name == null) {
+            val list = folder.listFiles().orEmpty().sortedByDescending { it.lastModified() }.take(20).joinToString(",") { "\"${it.name}\"" }
+            reply(200, "application/json", "[$list]".toByteArray(), "")
+        } else folder.listFiles().orEmpty().firstOrNull { it.name == name }?.let { reply(200, "image/png", it.readBytes(), "") } ?: reply(404, "text/plain", ByteArray(0), "")
+    }
+
+    companion object { const val PORT = 8765 }
+}

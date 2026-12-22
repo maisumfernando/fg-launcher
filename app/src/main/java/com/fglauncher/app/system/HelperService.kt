@@ -1,0 +1,349 @@
+package com.fglauncher.app.system
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.accessibilityservice.GestureDescription
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Display
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import com.fglauncher.app.Hub
+import com.fglauncher.app.MainActivity
+import com.fglauncher.app.core.Camera
+import com.fglauncher.app.core.Press
+import com.fglauncher.app.ui.CentralPanel
+import com.fglauncher.app.ui.FloatingCamera
+import com.fglauncher.app.ui.NoticeToast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import java.io.File
+import kotlin.math.hypot
+
+/**
+ * O assistente do controle. Com ele ligado, o launcher ouve os botões em qualquer aplicativo, mostra o painel rápido e a
+ * câmera por cima do que estiver aberto, move o ponteiro e escurece a imagem. Ele não lê nem guarda o conteúdo das telas:
+ * a configuração do serviço só pede o nome do aplicativo da frente e os botões do controle.
+ */
+class HelperService : AccessibilityService() {
+    private val hub by lazy { Hub.get(this) }
+    private val windows by lazy { getSystemService(WindowManager::class.java) }
+    private val main = Handler(Looper.getMainLooper())
+    private var filter: FilterView? = null
+    private var pointer: PointerView? = null
+    private var pointerParams: WindowManager.LayoutParams? = null
+    private var panel: OverlayWindow? = null
+    private var camera: OverlayWindow? = null
+    private var notice: OverlayWindow? = null
+    private var filterJob: Job? = null
+    var front: String? = null
+        private set
+    /** Quando preenchido, o próximo botão apertado é entregue aqui em vez de agir: é assim que se escolhe o botão a remapear. */
+    var capture: ((Int) -> Unit)? = null
+
+    override fun onServiceConnected() {
+        instance = this
+        serviceInfo = serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
+        hub.tv.refresh()
+        // Quem está configurando a TV volta sozinho para o launcher assim que liga o assistente.
+        if (!hub.store.now.onboarded) Actions.home(this)
+        filterJob = hub.scope.launch {
+            hub.store.config.map { Triple(it.warmth, it.dim, it.warmAuto) }.distinctUntilChanged().collect { updateFilter() }
+        }
+        hub.scope.launch { while (instance == this@HelperService) { updateFilter(); delay(60_000) } }
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        instance = null
+        filterJob?.cancel()
+        listOfNotNull(panel, camera, notice).forEach { it.close() }
+        listOfNotNull<View>(filter, pointer).forEach { runCatching { windows.removeView(it) } }
+        filter = null; pointer = null
+        hub.tv.refresh()
+        return super.onUnbind(intent)
+    }
+
+    override fun onInterrupt() = Unit
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        val pkg = event.packageName?.toString() ?: return
+        if (pkg == "android" || pkg == "com.android.systemui" || "inputmethod" in pkg) return
+        val before = front
+        front = pkg
+        if (pkg != packageName && pkg !in Tv.STOCK && pkg != before) hub.apps.onFront(pkg)
+        // Sem a depuração, o botão Início ainda abre a tela original: o assistente troca de volta na hora.
+        if (pkg in Tv.STOCK && "setupwraith" !in pkg && hub.store.now.homeGuard && hub.store.now.onboarded) Actions.home(this)
+    }
+
+    // ---- Botões ----
+
+    private class Track(var presses: Int = 0, var down: Boolean = false, var longDone: Boolean = false, var pending: Runnable? = null, var longCheck: Runnable? = null)
+    private val tracks = HashMap<Int, Track>()
+
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        val code = event.keyCode
+        capture?.let { deliver ->
+            if (event.action == KeyEvent.ACTION_UP) { capture = null; deliver(code) }
+            return true
+        }
+        if (pointer != null && pointerKey(event)) return true
+        val conf = hub.store.now
+        val here = front.orEmpty()
+        val local = conf.buttons.filter { it.key == code && it.app == here && here.isNotEmpty() }
+        val rules = local.ifEmpty { conf.buttons.filter { it.key == code && it.app.isEmpty() } }
+        if (rules.isEmpty()) return false
+        val track = tracks.getOrPut(code) { Track() }
+        when (event.action) {
+            KeyEvent.ACTION_DOWN -> if (!track.down) {
+                track.down = true
+                track.longDone = false
+                track.pending?.let(main::removeCallbacks)
+                rules.firstOrNull { it.press == Press.LONG }?.let { rule ->
+                    track.longCheck = Runnable { if (track.down) { track.longDone = true; track.presses = 0; Actions.run(hub, rule.action) } }.also { main.postDelayed(it, conf.longPressMs.toLong()) }
+                }
+            }
+            KeyEvent.ACTION_UP -> {
+                track.down = false
+                track.longCheck?.let(main::removeCallbacks)
+                if (track.longDone) return true
+                track.presses++
+                val highest = when { rules.any { it.press == Press.TRIPLE } -> 3; rules.any { it.press == Press.DOUBLE } -> 2; else -> 1 }
+                val decide = Runnable {
+                    val n = track.presses
+                    track.presses = 0
+                    val rule = rules.firstOrNull { it.press == when (n) { 1 -> Press.SHORT; 2 -> Press.DOUBLE; else -> Press.TRIPLE } }
+                    if (rule != null) Actions.run(hub, rule.action) else repeat(n.coerceAtMost(2)) { original(code) }
+                }
+                if (track.presses >= highest) decide.run() else { track.pending = decide; main.postDelayed(decide, conf.doubleTapMs.toLong()) }
+            }
+        }
+        return true
+    }
+
+    /** Devolve ao botão a função de fábrica quando só o toque longo ou duplo foi remapeado. */
+    private fun original(code: Int) {
+        val audio = getSystemService(android.media.AudioManager::class.java)
+        when (code) {
+            KeyEvent.KEYCODE_HOME -> Actions.run(hub, "home")
+            KeyEvent.KEYCODE_BACK -> back()
+            KeyEvent.KEYCODE_VOLUME_UP -> Actions.run(hub, "volup")
+            KeyEvent.KEYCODE_VOLUME_DOWN -> Actions.run(hub, "voldown")
+            KeyEvent.KEYCODE_VOLUME_MUTE -> Actions.run(hub, "mute")
+            in KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE..KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code)); audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+            }
+            KeyEvent.KEYCODE_DPAD_UP -> if (Build.VERSION.SDK_INT >= 33) performGlobalAction(GLOBAL_ACTION_DPAD_UP) else keyByShell(code)
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (Build.VERSION.SDK_INT >= 33) performGlobalAction(GLOBAL_ACTION_DPAD_DOWN) else keyByShell(code)
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (Build.VERSION.SDK_INT >= 33) performGlobalAction(GLOBAL_ACTION_DPAD_LEFT) else keyByShell(code)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (Build.VERSION.SDK_INT >= 33) performGlobalAction(GLOBAL_ACTION_DPAD_RIGHT) else keyByShell(code)
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (Build.VERSION.SDK_INT >= 33) performGlobalAction(GLOBAL_ACTION_DPAD_CENTER) else keyByShell(code)
+            else -> keyByShell(code)
+        }
+    }
+
+    private fun keyByShell(code: Int) { hub.scope.launch { hub.tv.sh("input keyevent $code") } }
+
+    // ---- Gestos do sistema ----
+
+    fun back() = performGlobalAction(GLOBAL_ACTION_BACK)
+    fun recents() = performGlobalAction(GLOBAL_ACTION_RECENTS)
+    fun powerDialog() = performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)
+    fun lockScreen(): Boolean = Build.VERSION.SDK_INT >= 28 && performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+
+    fun tap(x: Float, y: Float) {
+        val stroke = GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, 0, 60)
+        dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+    }
+
+    private fun swipe(x: Float, y: Float, dy: Float) {
+        val h = resources.displayMetrics.heightPixels.toFloat()
+        val path = Path().apply { moveTo(x, y); lineTo(x, (y + dy).coerceIn(1f, h - 1)) }
+        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 260)).build(), null, null)
+    }
+
+    fun typeText(text: String): Boolean {
+        val node = findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
+        if (!node.isEditable) return false
+        return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
+    }
+
+    fun screenshot(file: File): Boolean {
+        if (Build.VERSION.SDK_INT < 30) return false
+        takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+            override fun onSuccess(result: ScreenshotResult) {
+                val bitmap = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace) ?: return
+                hub.scope.launch(Dispatchers.IO) { runCatching { file.outputStream().use { bitmap.copy(Bitmap.Config.ARGB_8888, false).compress(Bitmap.CompressFormat.PNG, 100, it) } } }
+            }
+            override fun onFailure(error: Int) = Unit
+        })
+        return true
+    }
+
+    // ---- Filtro de imagem ----
+
+    private fun params(touch: Boolean = false, focus: Boolean = false, w: Int = WindowManager.LayoutParams.MATCH_PARENT, h: Int = WindowManager.LayoutParams.MATCH_PARENT) = WindowManager.LayoutParams(
+        w, h, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
+            (if (focus) 0 else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) or (if (touch) 0 else WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE),
+        PixelFormat.TRANSLUCENT,
+    )
+
+    private var shade = 0f
+
+    fun sleepShade(amount: Float) { shade = amount; main.post(::updateFilter) }
+
+    private fun updateFilter() {
+        val c = hub.store.now
+        val warmth = c.warmth * if (c.warmAuto) nightFactor() else 1f
+        if (warmth < 1 && c.dim == 0 && shade == 0f) {
+            filter?.let { runCatching { windows.removeView(it) } }
+            filter = null
+            return
+        }
+        val view = filter ?: FilterView(this).also { filter = it; runCatching { windows.addView(it, params()) } }
+        view.set(warmth / 100f, maxOf(c.dim / 100f, shade))
+    }
+
+    /** Sobe das 18h às 20h, fica cheia até as 5h e some até as 7h. */
+    private fun nightFactor(): Float {
+        val now = java.util.Calendar.getInstance()
+        val h = now.get(java.util.Calendar.HOUR_OF_DAY) + now.get(java.util.Calendar.MINUTE) / 60f
+        return when { h >= 20 || h < 5 -> 1f; h >= 18 -> (h - 18) / 2; h < 7 -> (7 - h) / 2; else -> 0f }
+    }
+
+    // ---- Ponteiro ----
+
+    fun togglePointer() {
+        pointer?.let { runCatching { windows.removeView(it) }; pointer = null; return }
+        val size = (46 * resources.displayMetrics.density).toInt()
+        val lp = params(w = size, h = size).apply { gravity = Gravity.TOP or Gravity.START; x = resources.displayMetrics.widthPixels / 2; y = resources.displayMetrics.heightPixels / 2 }
+        pointerParams = lp
+        pointer = PointerView(this).also { runCatching { windows.addView(it, lp) } }
+        hub.toast(com.fglauncher.app.core.t("Setas movem, OK clica, canal +/- rola, Voltar sai"))
+    }
+
+    private var speed = 0f
+
+    private fun pointerKey(e: KeyEvent): Boolean {
+        val lp = pointerParams ?: return false
+        val view = pointer ?: return false
+        val dx = when (e.keyCode) { KeyEvent.KEYCODE_DPAD_LEFT -> -1; KeyEvent.KEYCODE_DPAD_RIGHT -> 1; else -> 0 }
+        val dy = when (e.keyCode) { KeyEvent.KEYCODE_DPAD_UP -> -1; KeyEvent.KEYCODE_DPAD_DOWN -> 1; else -> 0 }
+        val down = e.action == KeyEvent.ACTION_DOWN
+        if (dx != 0 || dy != 0) {
+            if (down && direction == null) { direction = dx to dy; speed = 5f; main.post(glide) } else if (!down) direction = null
+            return true
+        }
+        return when (e.keyCode) {
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { if (!down) { view.pulse(); tap(lp.x + 3f, lp.y + 3f) }; true }
+            KeyEvent.KEYCODE_BACK -> { if (!down) togglePointer(); true }
+            KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> { if (!down) swipe(lp.x.toFloat(), lp.y.toFloat(), 420f); true }
+            KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { if (!down) swipe(lp.x.toFloat(), lp.y.toFloat(), -420f); true }
+            else -> false
+        }
+    }
+
+    private var direction: Pair<Int, Int>? = null
+    private val glide = object : Runnable {
+        override fun run() {
+            val (dx, dy) = direction ?: return
+            val lp = pointerParams ?: return
+            val view = pointer ?: return
+            speed = (speed * 1.055f).coerceAtMost(34f)
+            val step = speed * hub.store.now.pointerSpeed / 100f * resources.displayMetrics.density / 2f
+            lp.x = (lp.x + dx * step).toInt().coerceIn(0, resources.displayMetrics.widthPixels - 8)
+            lp.y = (lp.y + dy * step).toInt().coerceIn(0, resources.displayMetrics.heightPixels - 8)
+            runCatching { windows.updateViewLayout(view, lp) }
+            main.postDelayed(this, 16)
+        }
+    }
+
+    // ---- Janelas flutuantes ----
+
+    fun togglePanel() {
+        panel?.let { it.close(); panel = null; return }
+        val lp = params(touch = true, focus = true)
+        panel = OverlayWindow(this, windows, lp, onBack = ::closePanel) { CentralPanel(hub, floating = true, onClose = ::closePanel) }
+    }
+
+    fun closePanel() { panel?.close(); panel = null }
+
+    fun floatCamera(c: Camera) {
+        val open = camera
+        camera = null
+        open?.close()
+        if (open != null) return
+        val d = resources.displayMetrics
+        val lp = params(w = (d.widthPixels * 0.30f).toInt(), h = (d.widthPixels * 0.30f * if (c.dual && c.lens == com.fglauncher.app.core.Lens.BOTH) 1.125f else 0.5625f).toInt())
+            .apply { gravity = Gravity.BOTTOM or Gravity.END; x = (28 * d.density).toInt(); y = (28 * d.density).toInt() }
+        camera = OverlayWindow(this, windows, lp) { FloatingCamera(hub, c) }
+    }
+
+    fun showNotice(n: Notice) {
+        notice?.close()
+        val d = resources.displayMetrics
+        val lp = params(w = (400 * d.density).toInt(), h = WindowManager.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.TOP or Gravity.END; x = (30 * d.density).toInt(); y = (26 * d.density).toInt() }
+        val window = OverlayWindow(this, windows, lp) { NoticeToast(hub, n) }
+        notice = window
+        main.postDelayed({ if (notice === window) { window.close(); notice = null } }, hub.store.now.noticeSeconds * 1000L)
+    }
+
+    companion object {
+        @Volatile var instance: HelperService? = null
+            private set
+    }
+}
+
+/** Uma camada âmbar e outra preta por cima de tudo. Sem GPU extra: só duas cores com transparência. */
+@SuppressLint("ViewConstructor")
+private class FilterView(service: AccessibilityService) : View(service) {
+    private var warm = 0
+    private var dark = 0
+    fun set(warmth: Float, dim: Float) {
+        warm = android.graphics.Color.argb((warmth * 105).toInt().coerceIn(0, 160), 255, 138, 40)
+        dark = android.graphics.Color.argb((dim * 225).toInt().coerceIn(0, 250), 0, 0, 0)
+        invalidate()
+    }
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        canvas.drawColor(warm)
+        canvas.drawColor(dark)
+    }
+}
+
+@SuppressLint("ViewConstructor")
+private class PointerView(service: AccessibilityService) : View(service) {
+    private val d = resources.displayMetrics.density
+    private val fill = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE; setShadowLayer(4 * d, 0f, 2 * d, 0x99000000.toInt()) }
+    private val edge = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF2A1B12.toInt(); style = android.graphics.Paint.Style.STROKE; strokeWidth = 1.6f * d; strokeJoin = android.graphics.Paint.Join.ROUND }
+    private val ring = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE4AB6B.toInt(); style = android.graphics.Paint.Style.STROKE; strokeWidth = 2.5f * d }
+    private var wave = 0f
+    private val shape = Path().apply { moveTo(2 * d, 2 * d); lineTo(2 * d, 22 * d); lineTo(7.4f * d, 17f * d); lineTo(11 * d, 25 * d); lineTo(14.6f * d, 23.4f * d); lineTo(11.2f * d, 15.6f * d); lineTo(18 * d, 15.2f * d); close() }
+
+    init { setLayerType(LAYER_TYPE_SOFTWARE, null) }
+
+    fun pulse() {
+        android.animation.ValueAnimator.ofFloat(0f, 1f).apply { duration = 260; addUpdateListener { wave = it.animatedValue as Float; invalidate() } }.start()
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        if (wave > 0f && wave < 1f) { ring.alpha = ((1 - wave) * 255).toInt(); canvas.drawCircle(4 * d, 4 * d, hypot(4 * d, 4 * d) + wave * 22 * d, ring) }
+        canvas.drawPath(shape, fill)
+        canvas.drawPath(shape, edge)
+    }
+}

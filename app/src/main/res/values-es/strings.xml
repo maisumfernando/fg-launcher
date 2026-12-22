@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FG Launcher</string>
+    <string name="helper_name">Asistente del control, FG Launcher</string>
+    <string name="helper_text">Abre FG Launcher con el botón Inicio, reasigna los botones del control y muestra el panel rápido y las cámaras sobre otras aplicaciones. No lee ni guarda lo que aparece en la pantalla.</string>
+    <string name="screensaver_name">FG Launcher: videos aéreos</string>
+</resources>
