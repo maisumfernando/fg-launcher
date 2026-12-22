@@ -4,6 +4,7 @@ import android.content.Intent
 import android.provider.Settings
 import android.view.KeyEvent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,8 +28,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -73,13 +78,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun Tall(title: String, text: String? = null, width: Int = 600, foot: (@Composable () -> Unit)? = null, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) = Glass(Modifier.width(width.dp).height(480.dp)) {
+fun Tall(title: String, text: String? = null, width: Int = 600, main: FocusRequester? = null, foot: (@Composable () -> Unit)? = null, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) = Glass(Modifier.width(width.dp).height(480.dp)) {
     Column(Modifier.padding(24.dp)) {
         Txt(title, Type.title)
         if (text != null) Txt(text, Type.small.copy(fontSize = Type.text.fontSize), Fg.c.muted, Modifier.padding(top = 4.dp))
         LazyColumn(Modifier.weight(1f).padding(top = 12.dp).keepFocus(), verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
-        if (foot != null) Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(10.dp)) { foot() }
+        // Quem desce da lista cai no botão principal da janela, e não no que estiver mais perto.
+        val enter = if (main == null) Modifier else Modifier.focusProperties { onEnter = { if (requestedFocusDirection == FocusDirection.Down) main.requestFocus() } }.focusGroup()
+        if (foot != null) Row(Modifier.padding(top = 12.dp).then(enter), Arrangement.spacedBy(10.dp)) { foot() }
     }
 }
 
@@ -156,8 +164,9 @@ fun ButtonsEditor(hub: Hub, close: () -> Unit) {
         else if (hub.tv.access.value.helper && HelperService.instance != null) then()
         else modals.open { c2 -> TurnOnHelper(hub, c2, then) }
     }
-    Tall(t("Botões do controle"), if (on || rules.isEmpty()) t("Escolha uma ideia pronta ou aperte \"Novo botão\".") else t("Ligue primeiro o assistente do controle, em Controle e botões."), width = 640, foot = {
-        Button(t("Novo botão"), Ic.plus, primary = true) { withHelper { modals.open { c2 -> CaptureButton(hub, c2) } } }
+    val first = remember { FocusRequester() }
+    Tall(t("Botões do controle"), if (on || rules.isEmpty()) t("Escolha uma ideia pronta ou aperte \"Novo botão\".") else t("Ligue primeiro o assistente do controle, em Controle e botões."), width = 640, main = first, foot = {
+        Button(t("Novo botão"), Ic.plus, primary = true, requester = first) { withHelper { modals.open { c2 -> CaptureButton(hub, c2) } } }
         Button(t("Fechar")) { close() }
     }) {
         itemsIndexed(rules) { _, r ->
@@ -243,8 +252,9 @@ private fun CaptureButton(hub: Hub, close: () -> Unit) {
 fun MacrosEditor(hub: Hub, close: () -> Unit) {
     val modals = LocalModals.current
     val macros = Fg.conf.macros
-    Tall(t("Macros"), t("Exemplo: \"Noite de filme\" escurece a tela, abre a Netflix e liga o adormecer."), foot = {
-        Button(t("Criar macro"), Ic.plus) { modals.type(t("Nome da macro"), hint = t("Exemplo: Noite de filme")) { n -> if (n.isNotEmpty()) { val m = Macro(UUID.randomUUID().toString().take(8), n, emptyList()); hub.store.edit { it.copy(macros = it.macros + m) }; modals.open { c2 -> MacroSteps(hub, m.id, c2) } } } }
+    val first = remember { FocusRequester() }
+    Tall(t("Macros"), t("Exemplo: \"Noite de filme\" escurece a tela, abre a Netflix e liga o adormecer."), main = first, foot = {
+        Button(t("Criar macro"), Ic.plus, requester = first) { modals.type(t("Nome da macro"), hint = t("Exemplo: Noite de filme")) { n -> if (n.isNotEmpty()) { val m = Macro(UUID.randomUUID().toString().take(8), n, emptyList()); hub.store.edit { it.copy(macros = it.macros + m) }; modals.open { c2 -> MacroSteps(hub, m.id, c2) } } } }
         Button(t("Fechar"), primary = true) { close() }
     }) {
         if (macros.isEmpty()) item { Box(Modifier.fillMaxWidth().padding(top = 40.dp), Alignment.Center) { Empty(Ic.lightning, t("Nenhuma macro ainda"), t("Junte ações numa só e ponha num botão do controle, no painel ou na tela inicial.")) } }

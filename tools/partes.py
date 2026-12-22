@@ -13,7 +13,7 @@ NOVO = {
     "fundos": (n("n09_fundos_e_temas"), "1"), "musica": (n("n11_musica"), "1"),
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""), "quatrok": (n("n15_quatro_k"), ""),
-    "ponteiro": (n("n14_ponteiro"), ""), "idiomas": (n("n16_idiomas"), ""), "pe": (n("n17_botoes_do_pe"), ""), "botao": (n("n18_novo_botao"), ""), "becos": (n("n19_becos"), ""),
+    "ponteiro": (n("n14_ponteiro"), ""), "idiomas": (n("n16_idiomas"), ""), "pe": (n("n17_botoes_do_pe"), ""), "botao": (n("n18_novo_botao"), ""), "sobre": (n("n20_janela_sobre_janela"), ""), "becosa": (n("n19_becos_a"), ""), "becosb": (n("n19_becos_b"), ""), "becosc": (n("n19_becos_c"), ""),
 }
 T = "com.fglauncher.app.TelasTest"
 def t(*names): return ",".join(f"{T}#{x}" for x in names)
@@ -32,7 +32,7 @@ elif "[telas]" in message or not message: chosen = ALL
 elif "[cine]" in message: chosen = {"cine": ALL["cine"]}
 else:
     some = re.search(r"\[novo:([\w,]+)\]", message)
-    chosen = {k: v for k, v in ALL.items() if any(k == x or x == "vidro" and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
+    chosen = {k: v for k, v in ALL.items() if any(k == x or x in ("vidro", "becos") and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 AQUI = {"alvo": "android-tv", "arq": "x86", "perfil": "tv_1080p"}; LA = {"alvo": "google_apis", "arq": "x86_64", "perfil": "pixel_6"}

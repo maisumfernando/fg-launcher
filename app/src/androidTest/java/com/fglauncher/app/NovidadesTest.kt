@@ -475,6 +475,7 @@ class NovidadesTest {
             val chegou = LinkedHashSet<String>(); fun nota() { foco().let { if (it in pe) chegou += it } }
             nota(); repeat(4) { c.aperta(left); nota() }; repeat(5) { c.aperta(right); nota() }
             log("pé de $nome: chegou a $chegou, passando por ${caminho.map { it.substringBefore(" | ").take(22) }}")
+            if (nome.startsWith("Botões") && caminho.last() != "Novo botão") falhas += "$nome: a seta para baixo cai em \"${caminho.last()}\", e não em \"Novo botão\""
             (pe - chegou).forEach { falhas += "$nome: não chega a \"$it\"" }; if (chegou.size < pe.size) shot("n17-${nome.replace(' ', '-').replace(",", "")}", 0)
             c.aperta(back, back, gap = 400)
         }
@@ -534,9 +535,65 @@ class NovidadesTest {
         log("novo botão: ${falhas.size} falhas"); falhas.forEach { log("falha: $it") }; assertEquals("novo botão", emptyList<String>(), falhas)
     }
 
+    /** Uma janela aberta por cima de outra assume o controle na hora, e devolve o foco ao item certo quando fecha, mesmo numa TV engasgada. */
+    @Test fun n20_janela_sobre_janela() {
+        helper(); val c = Controle(ins); val falhas = ArrayList<String>(); var caso = ""
+        fun foco() = leitor.foco()?.texto.orEmpty()
+        fun botoes() = leitor.pecas().filter { it.botao }.map { it.texto }.toSet()
+        fun falha(o: String) { falhas += "$caso: $o"; log("falha em $caso: $o"); shot("n20-falha-${falhas.size}", 0) }
+        fun espera(onde: String, ms: Long = 6_000): Boolean = leitor.espera(ms) { foco().startsWith(onde) }.also { if (!it) falha("esperava o foco em \"$onde\", e ele está em \"${foco()}\"") }
+        fun desce(ate: String): Boolean { for (i in 1..30) { if (foco().startsWith(ate)) return true; c.aperta(down, gap = 200) }; falha("as setas não chegam a \"$ate\"; o foco está em \"${foco()}\""); return false }
+        /** Aperta, e o foco precisa ir para algo que não existia antes: a janela nova. As setas continuam nela, e Voltar devolve ao item de antes. */
+        fun porCima(nome: String, fica: Boolean = false, segura: Long = 40) {
+            caso = nome; val antes = botoes(); val item = foco(); c.aperta(ok, hold = segura, gap = 150)
+            if (!leitor.espera(6_000) { foco().let { it.isNotEmpty() && it !in antes } }) return falha("abriu, mas o controle continua atrás, em \"${foco()}\"")
+            repeat(2) { c.aperta(down, gap = 200); foco().let { if (it in antes || it.isEmpty()) falha("a seta foi parar em \"$it\", atrás da janela") } }
+            log("$nome: o controle foi para \"${foco()}\""); if (fica) return
+            c.aperta(back, gap = 500); if (!leitor.espera(4_000) { foco() == item }) falha("ao fechar, o foco foi para \"${foco()}\", e não voltou a \"$item\"")
+        }
+        fun mostra(content: @androidx.compose.runtime.Composable (() -> Unit) -> Unit) { home(); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { content(close) } }) }; Thread.sleep(1_600) }
+        fun regra() = hub.store.now.buttons.firstOrNull()
+        val linha = "Início, segurar"; val opcoes = listOf("Trocar a ação", "Trocar o tipo de toque", "Valer só em um aplicativo", "Remover")
+
+        // O caso do Fernando: põe uma ideia pronta, abre, passa por todas as opções, usa cada uma e remove.
+        fun remapear(como: String) {
+            caso = como; conf { it.copy(buttons = emptyList()) }; mostra { close -> com.fglauncher.app.ui.settings.ButtonsEditor(hub, close) }
+            c.aperta(ok, gap = 700); if (regra() == null) return falha("a ideia pronta não foi guardada"); for (i in 1..8) { if (foco().startsWith(linha)) break; c.aperta(up, gap = 200) }
+            espera(linha); c.aperta(ok); if (!espera(opcoes[0])) return; shot("n20-opcoes-$como", 400)
+            for (o in opcoes.drop(1)) { c.aperta(down, gap = 250); espera(o, 1_500) }; c.aperta(back, gap = 500); espera(linha)
+            c.aperta(ok); espera(opcoes[0]); c.aperta(ok); espera("Ações"); c.aperta(down, down, gap = 250); val nova = foco(); c.aperta(ok, gap = 800); if (regra()?.action == "panel") falha("não trocou a ação, com o foco em \"$nova\""); espera(linha)
+            c.aperta(ok); espera(opcoes[0]); c.aperta(down, gap = 250); espera(opcoes[1]); c.aperta(ok, gap = 900); shot("n20-toque-$como", 0); val toque = regra()?.press; c.aperta(up, gap = 250); if (foco().startsWith("Início")) falha("a lista de toques não assumiu o controle"); c.aperta(ok, gap = 800); if (regra()?.press == toque) falha("não trocou o tipo de toque")
+            espera("Início"); c.aperta(ok); espera(opcoes[0]); c.aperta(down, down, gap = 250); espera(opcoes[2]); c.aperta(ok, gap = 900); c.aperta(down, gap = 250); c.aperta(ok, gap = 800); if (regra()?.app.isNullOrEmpty()) falha("não prendeu a um aplicativo")
+            espera("Início"); c.aperta(ok); espera(opcoes[0]); c.aperta(down, down, down, gap = 250); espera(opcoes[3]); c.aperta(ok, gap = 900); if (regra() != null) falha("não removeu")
+            if (!leitor.espera(3_000) { foco().isNotEmpty() }) falha("depois de remover, o controle ficou sem lugar") else log("$como: depois de remover, o foco ficou em \"${foco()}\""); shot("n20-removeu-$como", 0)
+            c.aperta(down, gap = 250); if (foco().isEmpty()) falha("depois de remover, a seta não anda")
+        }
+        remapear("normal")
+        // A TV engasgada: a tela só anda aos trancos, e a pessoa aperta sem esperar a janela aparecer.
+        val main = android.os.Handler(android.os.Looper.getMainLooper()); val pesa = java.util.concurrent.atomic.AtomicBoolean(true)
+        val peso = object : Runnable { override fun run() { if (pesa.get()) { Thread.sleep(130); main.postDelayed(this, 25) } } }; main.post(peso)
+        caso = "engasgada, sem esperar"; conf { it.copy(buttons = listOf(com.fglauncher.app.core.ButtonRule(KeyEvent.KEYCODE_HOME, com.fglauncher.app.core.Press.LONG, "panel"))) }; mostra { close -> com.fglauncher.app.ui.settings.ButtonsEditor(hub, close) }
+        espera(linha, 12_000); c.aperta(ok, down, down, down, gap = 70); leitor.espera(12_000) { foco() in opcoes }; if (foco() !in opcoes) falha("o controle ficou atrás da janela, em \"${foco()}\""); log("$caso: o foco está em \"${foco()}\""); c.aperta(back, gap = 1_200); espera(linha, 9_000)
+        pesa.set(false); Thread.sleep(600)
+
+        // As outras janelas que abrem por cima de uma lista.
+        val macro = com.fglauncher.app.core.Macro("m1", "Noite de filme", listOf("panel", "last")); conf { it.copy(macros = listOf(macro), buttons = emptyList()) }
+        mostra { close -> com.fglauncher.app.ui.settings.RowsEditor(hub, close) }; porCima("opções de uma fileira", segura = 900); desce("Pronto"); c.aperta(left, gap = 250); porCima("nome do grupo")
+        mostra { close -> com.fglauncher.app.ui.settings.ListEditor(hub, close, "Blocos do painel rápido", { it.panel }) { k, l -> k.copy(panel = l) } }; desce("Pronto"); c.aperta(left, gap = 250); porCima("adicionar um bloco")
+        mostra { close -> com.fglauncher.app.ui.settings.MacrosEditor(hub, close) }; porCima("passos da macro", fica = true); for (i in 1..4) { if (foco() in setOf("Adicionar passo", "Testar", "Pronto")) break; c.aperta(down, gap = 200) }; c.aperta(left, left, gap = 200); porCima("adicionar um passo", fica = true); c.aperta(up, up, up, gap = 200); c.aperta(right, right, right, gap = 250); caso = "esperar"; c.aperta(down, gap = 300); espera("Esperar"); porCima("quarta janela, a duração")
+        mostra { close -> com.fglauncher.app.ui.settings.DnsSheet(hub, close) { } }; if (desce("Outro endereço")) porCima("endereço do DNS")
+        // Na tela inicial e nos ajustes, a primeira janela também abre por cima de uma lista.
+        home(); porCima("menu de um aplicativo", segura = 900)
+        com.fglauncher.app.ui.settings.openAt.value = "inicio"; open(Place.SETTINGS); Thread.sleep(700); c.aperta(right, gap = 400); repeat(9) { c.aperta(up, gap = 120) }; porCima("fileiras, nos ajustes")
+        c.close(); log("janela sobre janela: ${falhas.size} falhas"); assertEquals("janela sobre janela", emptyList<String>(), falhas)
+    }
+
     /** Nenhuma janela tem beco sem saída: anda-se por ela inteira só com as setas, e todo botão que aparece é alcançado. */
-    @Test fun n19_becos() {
-        val c = Controle(ins); val falhas = ArrayList<String>(); com.fglauncher.app.games.GameBook.open(app)
+    @Test fun n19_becos_a() = becos(0)
+    @Test fun n19_becos_b() = becos(1)
+    @Test fun n19_becos_c() = becos(2)
+    private fun becos(parte: Int) {
+        val c = Controle(ins); val falhas = ArrayList<String>()
         fun varre(nome: String, fora: Set<String>, lados: Int) {
             val visto = LinkedHashSet<String>(); val chegou = HashSet<String>(); var foco = ""
             fun nota() { val p = leitor.pecas().filter { it.botao && it.texto.isNotBlank() }; p.forEach { if (it.texto !in fora) visto += it.texto }; foco = p.filter { it.foco }.minByOrNull { it.caixa.width * it.caixa.height }?.texto.orEmpty(); if (foco.isNotEmpty()) chegou += foco }
@@ -553,11 +610,14 @@ class NovidadesTest {
         }
         fun pelas(nome: String, lados: Int = 3, abre: com.fglauncher.app.ui.kit.Modals.() -> Unit) = janela(nome, lados) { _ -> val m = com.fglauncher.app.ui.kit.LocalModals.current; androidx.compose.runtime.LaunchedEffect(Unit) { m.stack.clear(); m.abre() } }
         conf { it.copy(macros = listOf(com.fglauncher.app.core.Macro("m1", "Noite de filme", listOf("panel", "last"))), buttons = listOf(com.fglauncher.app.core.ButtonRule(KeyEvent.KEYCODE_PROG_RED, com.fglauncher.app.core.Press.LONG, "panel"))) }
+        if (parte == 0) {
         janela("Escolha do relógio") { close -> ClockSheet(hub, close) }
         janela("O que deve acontecer") { close -> com.fglauncher.app.ui.ActionPicker(hub, close) { } }
         janela("Botões do controle") { close -> com.fglauncher.app.ui.settings.ButtonsEditor(hub, close) }
         janela("Permissões") { close -> com.fglauncher.app.ui.settings.PermissionsSheet(hub, close) }
         janela("Chave que se desliga") { close -> com.fglauncher.app.ui.settings.RestrictedSheet(hub, close) }
+        }
+        if (parte == 1) {
         janela("Liberar tudo") { close -> com.fglauncher.app.ui.UnlockSheet(hub, close) }
         janela("Usar o celular") { close -> com.fglauncher.app.ui.PhoneSheet(hub, close) }
         janela("Apoiar") { close -> com.fglauncher.app.ui.settings.SupportSheet(hub, close) }
@@ -565,6 +625,8 @@ class NovidadesTest {
         janela("Avisos do celular") { close -> com.fglauncher.app.ui.settings.PhoneNotices(hub, close) }
         janela("Detalhes da rede") { close -> com.fglauncher.app.ui.settings.NetDetails(hub, close) }
         janela("FG Cine") { close -> com.fglauncher.app.ui.CineSheet(hub, close) }
+        }
+        if (parte == 2) {
         pelas("Teclado", 12) { typeForTest { } }
         pelas("Pergunta") { confirm("Pergunta de teste", "Um texto qualquer.", "Apagar") { } }
         pelas("Lista de escolhas") { pick("Escolha de teste", (1..14).map { it to "Opção $it" }, 9) { } }
@@ -572,7 +634,9 @@ class NovidadesTest {
         ins.runOnMainSync { CameraActivity.open(app) }; Thread.sleep(2_200); c.aperta(ok); Thread.sleep(2_500); varre("Adicionar câmera", emptySet(), 3)
         for (i in 1..12) { if (leitor.foco()?.texto == "Digitar o IP") break; c.aperta(if (i < 7) down else left, gap = 200) }; c.aperta(ok); Thread.sleep(1_200); varre("Marca da câmera", setOf("Digitar o IP", "Preencher pelo celular", "Fechar", "Adicionar câmera") + leitor.pecas().filter { it.botao && "Tuya" in it.texto }.map { it.texto }, 2)
         for (i in 1..30) { val antes = leitor.foco()?.texto; c.aperta(up, gap = 150); if (leitor.foco()?.texto == antes) break }; c.aperta(ok); Thread.sleep(1_200); if (!leitor.tem("IP da câmera")) falhas += "o formulário da câmera não abriu" else varre("Formulário da câmera", leitor.pecas().filter { it.botao && it.texto.substringBefore(" | ") !in setOf("IP da câmera", "Usuário", "Testar e adicionar", "Voltar") }.map { it.texto }.toSet(), 3)
-        c.aperta(back, back, back, back, gap = 350); c.close()
+        c.aperta(back, back, back, back, gap = 350)
+        }
+        c.close()
         log("becos: ${falhas.size}"); assertEquals("becos sem saída", emptyList<String>(), falhas)
     }
 
