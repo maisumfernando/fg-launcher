@@ -13,7 +13,7 @@ NOVO = {
     "fundos": (n("n09_fundos_e_temas"), "1"), "musica": (n("n11_musica"), "1"),
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""), "quatrok": (n("n15_quatro_k"), ""),
-    "ponteiro": (n("n14_ponteiro"), ""), "idiomas": (n("n16_idiomas"), ""), "pe": (n("n17_botoes_do_pe"), ""), "botao": (n("n18_novo_botao"), ""), "sobre": (n("n20_janela_sobre_janela"), ""), "becosa": (n("n19_becos_a"), ""), "becosb": (n("n19_becos_b"), ""), "becosc": (n("n19_becos_c"), ""),
+    "ponteiro": (n("n14_ponteiro"), ""), "idiomas": (n("n16_idiomas"), ""), "pe": (n("n17_botoes_do_pe"), ""), "botao": (n("n18_novo_botao"), ""), "original": (n("n21_tela_original"), ""), "sobre": (n("n20_janela_sobre_janela"), ""), "becosa": (n("n19_becos_a"), ""), "becosb": (n("n19_becos_b"), ""), "becosc": (n("n19_becos_c"), ""),
 }
 # O modo desktop, da 1.3. O Android 12 é o da TCL C6K, que entrega ao aplicativo uma tela de 4K.
 D = "com.fglauncher.app.SondaDesktopTest"
@@ -57,7 +57,7 @@ TUDO = {
     "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "", 31)}  # No 14, o emulador cai com as janelas da mesa.
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
-DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "botao", "sobre")}
+DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "botao", "sobre", "original")}
 ALL = {**NOVO, **MESA, **TUDO, **DOZE, **FONE}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
 if "#" in asked or "Test" in asked: chosen = {"celular" if "Celular" in asked else "pedido": (asked, "1")}

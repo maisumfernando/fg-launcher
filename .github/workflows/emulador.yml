@@ -128,11 +128,18 @@ jobs:
           n=1; for modelo in iPhone iPad; do
             id=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; l=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('$modelo')]; print(l[-1]['udid']); print(l[-1]['name'], file=sys.stderr)")
             xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" > /dev/null
+<<<<<<< HEAD
             xcrun simctl openurl "$id" http://127.0.0.1:8123/k/
             for t in $(seq 40); do [ "$(grep -c 'NAVEGADOR.*requestFullscreen' navegador.txt)" -ge "$n" ] && break; sleep 3; done; sleep 4; n=$((n + 1))
             xcrun simctl io "$id" screenshot "telas/$modelo.png"
             xcrun simctl openurl "$id" "http://127.0.0.1:8123/k/?t#trackpad"; m=$((n / 2)); for t in $(seq 20); do [ "$(grep -c 'FIM\|ERRO' navegador.txt)" -ge "$m" ] && break; sleep 2; done
             xcrun simctl io "$id" screenshot "telas/$modelo-trackpad.png"; n=$(($(grep -c 'NAVEGADOR.*requestFullscreen' navegador.txt) + 1)); xcrun simctl shutdown "$id"
+=======
+            # Recém-ligado, o aparelho simulado às vezes demora demais para abrir o primeiro endereço.
+            for v in 1 2 3; do xcrun simctl openurl "$id" http://127.0.0.1:8123/k/ && break; sleep 10; done
+            for t in $(seq 40); do [ "$(grep -c NAVEGADOR navegador.txt)" -ge "$n" ] && break; sleep 3; done; sleep 4; n=$((n + 1))
+            xcrun simctl io "$id" screenshot "telas/$modelo.png"; xcrun simctl shutdown "$id"
+>>>>>>> origin/ensaio/1.2
           done
           cat navegador.txt
       - name: Capturas no registro
