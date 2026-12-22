@@ -294,6 +294,7 @@ class BotoesTelasTest {
             conf { it.copy(language = l.tag) }; home()
             for ((nome, inicio) in listOf("botao" to "b:0/743", "painel" to "f:p1", "troca" to "s:$brand", "ideias" to "ideas", "teste" to "test", "sem" to "plain", "novo" to "new")) {
                 ins.runOnMainSync { hub.events.tryEmit(com.fglauncher.app.UiEvent.Show { close -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), androidx.compose.ui.Alignment.Center) { com.fglauncher.app.ui.settings.ButtonsWindow(hub, close, inicio) } }) }
+                val alvo = when (nome) { "botao" -> "Botão da marca"; "painel" -> "Meu painel"; else -> "" }; if (!leitor.espera(4_000) { leitor.foco()?.texto.orEmpty().contains(alvo) }) falhas += "${l.tag}-$nome: abriu em ${leitor.foco()}"
                 confere("${l.tag}-$nome", nome == "botao" || nome == "painel" || nome == "ideias" && l.tag in listOf("de-DE", "ru-RU")); key(back, gap = 350)
             }
         }

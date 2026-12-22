@@ -301,6 +301,8 @@ class Nest(private val outer: Nest? = null) {
         coming = false
         if (!over) late?.let { late = null; it() }
     }
+    /** Leva o foco ao item de antes. Verdadeiro se ele ainda existe e aceitou. */
+    internal fun go(): Boolean = at?.let { runCatching { it.requestFocus() }.getOrDefault(false) } ?: false
     /** Verdadeiro se o item ainda existe e ficou com o foco. */
     fun back(): Boolean { runCatching { at?.requestFocus() }; return touch?.focused == true }
 }
