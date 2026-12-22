@@ -56,6 +56,8 @@ data class DeskConf(
     val fixed: Boolean = false,
     /** Papel de parede: vazio usa o do launcher; "pic:…" é uma foto do acervo da mesa; "file:…", uma imagem da pessoa; "color:…", uma cor. */
     val wall: String = "",
+    /** Autor e licença da foto escolhida no acervo da Wikipédia, que a licença pede para mostrar. */
+    val wallNote: String = "",
     val wallDim: Int = 0,
     /** Troca sozinha entre as fotos do acervo, em minutos; 0 não troca. */
     val wallEvery: Int = 0,

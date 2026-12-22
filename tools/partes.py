@@ -22,6 +22,19 @@ MESA = {
     "sonda12": (f"{D}#s01_paginas,{D}#s02_mouse,{D}#s04_janelas_livres", "", 31),
     "sonda4k": (f"{D}#s01_paginas", "", 31, "tv_4k"),
 }
+M = "com.fglauncher.app.MesaTelasTest"
+def m(*names): return ",".join(f"{M}#{x}" for x in names)
+MESA.update({
+    "mesa": (m("m01_primeira_vez", "m02_janelas", "m11_volta"), ""),
+    "mesaapps": (m("m03_aplicativos", "m04_personalizar"), ""),
+    "mesatexto": (m("m05_escrever", "m07_teclado_e_mouse_usb", "m08_trackpad"), ""),
+    "mesaweb": (m("m06_navegador"), ""),
+    "mesausb": (m("m09_pendrive"), ""),
+    # A TV do Fernando: Android 12, com a tela entregue em 4K.
+    "mesa4k": (m("m01_primeira_vez", "m02_janelas", "m10_leveza"), "", 31, "tv_4k"),
+    # A TV fraca: o Android mais antigo que o launcher aceita, dois núcleos e 1 GB de memória.
+    "mesafraca": (m("m10_leveza", "m01_primeira_vez", "m02_janelas", "m05_escrever"), "", 26, "tv_1080p", 2, 1024),
+})
 TUDO = {"telas": ("com.fglauncher.app.TelasTest", "1"), "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "")}
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 ALL = {**NOVO, **MESA, **TUDO, **FONE}
@@ -34,8 +47,8 @@ else:
     some = re.search(r"\[novo:([\w,]+)\]", message)
     chosen = {k: v for k, v in ALL.items() if any(k == x or x == "vidro" and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV.
-def part(name, test, media, api=34, profile="tv_1080p"):
+def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
     phone = name in FONE
-    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile}
+    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M"}
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))

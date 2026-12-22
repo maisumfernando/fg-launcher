@@ -50,6 +50,9 @@ object Pictures {
         runCatching { read(BitmapFactory.Options().apply { inSampleSize = s; inPreferredConfig = if (Build.VERSION.SDK_INT >= 28) Bitmap.Config.HARDWARE else Bitmap.Config.ARGB_8888 }) }.getOrNull()?.asImageBitmap()
     }
 
+    /** Guarda a foto escolhida fora da pasta temporária, que o Android esvazia quando quer. Só a de agora fica. */
+    suspend fun keep(hub: Hub, f: File): File? = withContext(Dispatchers.IO) { val dir = File(hub.app.filesDir, "fundo-da-mesa").apply { mkdirs() }; val to = File(dir, f.name); runCatching { f.copyTo(to, overwrite = true) }.getOrNull()?.also { dir.listFiles().orEmpty().filter { it != to }.forEach { it.delete() } } }
+
     /** A seguinte, entre as que já estão na TV. */
     fun after(hub: Hub, wall: String): String? { val l = all(hub).filter { here(hub, it) }; val i = l.indexOfFirst { "pic:" + it.id == wall }; return if (l.size < 2) null else "pic:" + l[(i + 1) % l.size].id }
 }

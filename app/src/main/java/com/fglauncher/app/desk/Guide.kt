@@ -31,7 +31,9 @@ import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.PadSheet
 import com.fglauncher.app.ui.kit.Glyph
 import com.fglauncher.app.ui.kit.Ic
+import com.fglauncher.app.ui.kit.Button
 import com.fglauncher.app.ui.kit.Icon
+import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Txt
 
 /** A última tecla que chegou, para a tela de teste. */
@@ -110,4 +112,10 @@ fun HelpView() {
             PAGES[at].rows.forEach { (a, b) -> Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Box(Modifier.width(210.dp)) { Box(Modifier.background(c.raised.copy(alpha = 0.6f), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp)) { Txt(t(a), Type.label, lines = 1) } }; Txt(t(b), Type.text, c.muted, Modifier.weight(1f)) } }
         }
     }
+}
+
+/** Um mouse ou teclado acabou de ser ligado: a mesa se oferece, uma vez por ligada. */
+@Composable
+fun OfferSheet(hub: Hub, thing: Devices.Thing, close: () -> Unit) = Sheet(if (thing.board) t("Teclado ligado à TV") else t("Mouse ligado à TV"), t("Quer abrir o modo desktop? A TV vira um computador simples, com janelas, navegador, textos e arquivos."), glyph = if (thing.board) Ic.keyboard else Ic.pointer) {
+    Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(9.dp)) { Button(t("Abrir"), Ic.layout, primary = true) { close(); Desk.enter(hub) }; Button(t("Agora não")) { close() }; Button(t("Não oferecer mais")) { close(); hub.desk.edit { it.copy(offer = false) } } }
 }

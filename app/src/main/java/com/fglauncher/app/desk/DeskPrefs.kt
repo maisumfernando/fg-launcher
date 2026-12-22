@@ -126,6 +126,8 @@ private fun ColumnScope.Walls(hub: Hub, desk: Desk) {
         Line(t("Trocar sozinho"), t("Entre as paisagens que já estão na TV")) { Choice(listOf(0 to t("Não"), 60 to t("1 hora"), 1_440 to t("1 dia")), conf.wallEvery) { v -> desk.edit { it.copy(wallEvery = v) } } }
         Rule()
     }
+    North(hub, desk)
+    Rule()
     Txt(t("Outros fundos"), Type.heading)
     Row(Modifier.padding(vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
         Word(t("O mesmo do launcher"), Ic.house, on = conf.wall.isEmpty()) { desk.edit { it.copy(wall = "") } }
@@ -248,4 +250,30 @@ private fun ColumnScope.Speed(hub: Hub, desk: Desk) {
     Txt(t("Uma janela passeia sozinha pela tela por alguns segundos, muda de tamanho e se fecha. Não mexa no ponteiro enquanto isso."), Type.text, c.muted)
     if (run) Meter(part, Modifier.fillMaxWidth().padding(vertical = 10.dp)) else Row { Word(t("Medir por 12 segundos"), Ic.gauge, primary = true) { run = true; scope.launch { got = Pace.measure(hub, desk) { part = it }; run = false; part = 0f } } }
     got?.let { p -> Column(Modifier.fillMaxWidth().padding(top = 8.dp).background(c.raised.copy(alpha = 0.45f), RoundedCornerShape(14.dp)).padding(14.dp), Arrangement.spacedBy(4.dp)) { p.lines().forEach { (a, b) -> Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt(a, Type.text, c.muted, lines = 1); Txt(b, Type.label, lines = 1) } } } }
+}
+
+private val NORTH = listOf(k("Noruega") to "Norway landscape", k("Finlândia") to "Finland landscape", k("Suécia") to "Sweden landscape", k("Islândia") to "Iceland landscape", k("Auroras") to "aurora borealis")
+
+/** Paisagens dos países nórdicos no acervo livre da Wikipédia, só as que ela pôs em destaque. A escolhida é baixada e fica na TV. */
+@Composable
+private fun ColumnScope.North(hub: Hub, desk: Desk) {
+    val c = Fg.c; val scope = rememberCoroutineScope(); val conf = Fg.conf.desk
+    var at by remember { mutableStateOf<Int?>(null) }; var busy by remember { mutableStateOf<String?>(null) }
+    Txt(t("Paisagens nórdicas da Wikipédia"), Type.heading)
+    Txt(t("Fotos reais em destaque, com autor e licença. Precisa de internet só na hora de escolher."), Type.small, c.muted)
+    Row(Modifier.padding(vertical = 4.dp), Arrangement.spacedBy(7.dp)) { NORTH.forEachIndexed { i, (n, _) -> Word(t(n), on = at == i) { at = i } } }
+    if ("fundo-da-mesa" in conf.wall && conf.wallNote.isNotEmpty()) Txt(t("Agora: {0}", conf.wallNote.substringAfter('|')), Type.small, c.muted, lines = 2)
+    val i = at ?: return
+    val list by produceState<List<com.fglauncher.app.data.Photo>?>(null, i) { value = null; value = runCatching { hub.photos.page("commons", NORTH[i].second, 0) }.getOrDefault(emptyList()) }
+    val l = list
+    if (l == null) Txt(t("Buscando"), Type.text, c.muted) else if (l.isEmpty()) Txt(t("Nada chegou. Confira a internet da TV."), Type.text, c.muted)
+    else Grid3(l.take(18)) { p ->
+        val over = rememberOver(); val on = "fundo-da-mesa" in conf.wall && conf.wallNote.startsWith(p.id + "|")
+        Column(Modifier.fillMaxWidth().wash(over, 14.dp).mouse(over, p.title) {
+            if (busy == null) scope.launch { busy = p.id; val f = hub.photos.file(p); busy = null; if (f == null) hub.toast(t("A foto não pôde ser baixada. Confira a internet da TV.")) else Pictures.keep(hub, f)?.let { k -> desk.edit { it.copy(wall = "file:${k.path}", wallNote = "${p.id}|${p.title}. ${p.author}, ${p.license}") } } }
+        }.padding(4.dp), Arrangement.spacedBy(4.dp)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(11.dp)).background(c.raised).border(if (on) 3.dp else 0.dp, if (on) c.accent else Color.Transparent, RoundedCornerShape(11.dp)), Alignment.Center) { coil3.compose.AsyncImage(p.thumb, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop); if (busy == p.id) com.fglauncher.app.ui.kit.Busy() }
+            Txt(p.title, Type.small, lines = 1); Txt("${p.author}, ${p.license}", Type.small, c.muted, lines = 1)
+        }
+    }
 }

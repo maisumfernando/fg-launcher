@@ -128,7 +128,7 @@ data class Doc(val pars: List<Par> = listOf(Par(""))) {
         override fun startElement(u: String?, l: String?, q: String, a: Attributes) {
             if (skip > 0 || q == "mc:Fallback") { skip++; return }
             when (q) {
-                "w:p" -> if (cell > 0 && text.isNotEmpty()) add(" ", 0)
+                "w:p" -> if (cell > 0 && text.isNotEmpty() && !text.endsWith("\t")) add(" ", 0)
                 "w:pStyle" -> { val n = names[a.getValue("w:val")] ?: a.getValue("w:val").orEmpty().lowercase(); kind = when { n == "title" -> Kind.TITLE; n.startsWith("heading 1") || n == "heading1" -> Kind.HEAD; n.startsWith("heading") -> Kind.SUB; "quote" in n || "cita" in n -> Kind.QUOTE; "bullet" in n -> Kind.BULLET; "list number" in n -> Kind.NUMBER; else -> kind } }
                 "w:numId" -> a.getValue("w:val").orEmpty().let { if (it != "0" && kind !in setOf(Kind.TITLE, Kind.HEAD, Kind.SUB)) kind = if (it in bullets) Kind.BULLET else Kind.NUMBER }
                 "w:jc" -> if (!inRun) side = when (a.getValue("w:val")) { "center" -> Side.CENTER; "right", "end" -> Side.RIGHT; "both", "distribute" -> Side.EVEN; else -> Side.LEFT }
@@ -160,7 +160,7 @@ data class Doc(val pars: List<Par> = listOf(Par(""))) {
                 "style:paragraph-properties" -> when (a.getValue("fo:text-align")) { "center" -> sides[naming] = Side.CENTER; "end", "right" -> sides[naming] = Side.RIGHT; "justify" -> sides[naming] = Side.EVEN }
                 "text:list" -> list = true
                 "text:note" -> note++
-                "text:p", "text:h" -> if (note == 0) { deep++; val s = a.getValue("text:style-name").orEmpty(); stack.addLast(looks[s] ?: 0); if (cell == 0) { side = sides[s] ?: Side.LEFT; kind = if (q == "text:h") { if (a.getValue("text:outline-level") == "1") Kind.HEAD else Kind.SUB } else if (s == "Title") Kind.TITLE else if (list) Kind.BULLET else Kind.TEXT } else if (text.isNotEmpty()) add(" ", 0) }
+                "text:p", "text:h" -> if (note == 0) { deep++; val s = a.getValue("text:style-name").orEmpty(); stack.addLast(looks[s] ?: 0); if (cell == 0) { side = sides[s] ?: Side.LEFT; kind = if (q == "text:h") { if (a.getValue("text:outline-level") == "1") Kind.HEAD else Kind.SUB } else if (s == "Title") Kind.TITLE else if (list) Kind.BULLET else Kind.TEXT } else if (text.isNotEmpty() && !text.endsWith("\t")) add(" ", 0) }
                 "text:span" -> stack.addLast((stack.lastOrNull() ?: 0) or (looks[a.getValue("text:style-name").orEmpty()] ?: 0))
                 "text:tab" -> add("\t", 0); "text:s" -> add(" ".repeat(a.getValue("text:c")?.toIntOrNull()?.coerceIn(1, 80) ?: 1), 0); "text:line-break" -> if (cell == 0) { val k = kind; val s = side; end(); kind = k; side = s } else add(" ", 0)
                 "table:table-cell" -> { cell++; lost = true; if (text.isNotEmpty()) add("\t", 0) }

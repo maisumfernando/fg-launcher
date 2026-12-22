@@ -283,9 +283,24 @@ class MainActivity : ComponentActivity() {
         hub.tv.refresh()
         hub.tv.compile()
         immersive()
+        listen()
     }
 
-    override fun onPause() { visible = false; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
+    // ---- Mouse ou teclado que chega ----
+
+    private var plugs: com.fglauncher.app.desk.Devices? = null
+    private var offered = 0L
+    /** Só com esta tela à vista. O Android avisa; ninguém fica conferindo. */
+    private fun listen() {
+        if (plugs != null || !hub.store.now.onboarded || !hub.store.now.desk.offer) return
+        plugs = com.fglauncher.app.desk.Devices(this).also { d -> d.onNew = { x ->
+            // Um dongle se apresenta como vários aparelhos seguidos: a pergunta é uma só.
+            val now = SystemClock.elapsedRealtime()
+            if (hub.store.now.desk.offer && (offered == 0L || now - offered > 600_000)) { offered = now; hub.events.tryEmit(UiEvent.Show { close -> com.fglauncher.app.desk.OfferSheet(hub, x, close) }) }
+        } }
+    }
+
+    override fun onPause() { visible = false; plugs?.close(); plugs = null; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
     override fun onDestroy() { if (current === this) current = null; super.onDestroy() }
     override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) immersive() }
 
