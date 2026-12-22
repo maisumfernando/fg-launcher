@@ -300,7 +300,7 @@ fun AdvancedSheet(hub: Hub, close: () -> Unit) {
         is DebugShell.State.Ready -> t("Ligada. Os ajustes que antes abriam a tela original agora mudam aqui mesmo.")
         is DebugShell.State.WaitingApproval -> t("Olhe para a tela: o Android pergunta se permite a depuração. Marque \"Sempre permitir\" e aceite.")
         is DebugShell.State.Failed -> t(s.reason)
-        else -> t("O launcher fala com a depuração da própria TV, sem computador e sem sair do aparelho.\n\n1. Em Ajustes, Sistema, Sobre, aperte OK sete vezes em \"Número da versão\".\n2. Em Opções do desenvolvedor, ligue \"Depuração USB\".\n3. Volte aqui e toque em Conectar.\n\nQuando terminar, você pode desligar a depuração: as licenças continuam.")
+        else -> t("O launcher fala com a depuração da própria TV, sem computador e sem sair do aparelho.\n\n1. Nas Configurações da TV, em Sistema, Sobre, aperte OK sete vezes em \"Build do Android TV OS\".\n2. Em Opções do desenvolvedor, ligue \"Depuração USB\".\n3. Volte aqui e toque em Conectar.\n\nQuando terminar, você pode desligar a depuração: as licenças continuam.")
     }, width = 620.dp, glyph = Ic.terminal) {
         done.forEach { (label, ok) -> Row(Modifier.padding(start = 6.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Icon(if (ok) Ic.checkCircle else Ic.warning, 16.dp, if (ok) Fg.c.accent else Fg.c.danger, true); Txt(label, Type.small) } }
         Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(9.dp)) {
