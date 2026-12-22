@@ -54,7 +54,7 @@ TUDO = {
     "telas2": (t("t05_papel_de_parede", "t06_cameras"), "1"),
     "telas3": (t("t07_canais", "t08_arquivos_e_midia"), "1"),
     "telas4": (t("t09_assistente", "t10_temas", "t11_ponte"), "1"),
-    "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "")}
+    "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "", 31)}  # No 14, o emulador cai com as janelas da mesa.
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
 DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "botao", "sobre")}
