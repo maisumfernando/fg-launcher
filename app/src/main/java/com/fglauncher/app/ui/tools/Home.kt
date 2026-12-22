@@ -110,15 +110,15 @@ private fun Down(hub: Hub) {
     LaunchedEffect(s) { do { now = s.now(); delay(200) } while (s.running) }
     val busy = s.running || s.left > 0
     val start = rememberStart(busy)
-    Column(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize(), Arrangement.spacedBy(18.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
         val c = Fg.c
-        Box(Modifier.size(270.dp), Alignment.Center) {
+        Box(Modifier.size(228.dp), Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val w = 10.dp.toPx(); val p = if (busy && s.total > 0) now / s.total.toFloat() else 1f
                 drawArc(c.line, 0f, 360f, false, Offset(w, w), androidx.compose.ui.geometry.Size(size.width - 2 * w, size.height - 2 * w), style = Stroke(w))
                 drawArc(c.accent, -90f, 360f * p, false, Offset(w, w), androidx.compose.ui.geometry.Size(size.width - 2 * w, size.height - 2 * w), style = Stroke(w, cap = StrokeCap.Round))
             }
-            Txt(digits(if (busy) now else wish), Type.clock.copy(fontSize = Type.clock.fontSize * if ((if (busy) now else wish) >= 3_600_000) 0.5f else 0.72f, lineHeight = Type.clock.lineHeight * 0.76f), lines = 1)
+            Txt(digits(if (busy) now else wish), Type.clock.copy(fontSize = Type.clock.fontSize * if ((if (busy) now else wish) >= 3_600_000) 0.42f else 0.62f, lineHeight = Type.clock.lineHeight * 0.76f), lines = 1)
         }
         Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             if (!busy) {

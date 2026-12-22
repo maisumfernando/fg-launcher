@@ -120,7 +120,7 @@ internal fun Calculator() {
                         Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                             row.forEach { x ->
                                 val digit = x.first().isDigit() || x == "." || x == "±"
-                                PadKey(when (x) { "." -> comma; "²" -> "x²"; "^" -> "xʸ"; else -> x }, glyph = if (x == "<") Ic.backspace else null, tone = if (digit) Fg.c.text else Fg.c.accent, strong = digit, requester = if (x == "5") five else null, onLong = if (x == "<") ({ press("C") }) else null) { press(x) }
+                                PadKey(when (x) { "." -> comma; "²" -> "x²"; "^" -> "xʸ"; else -> x }, glyph = if (x == "<") Ic.backspace else null, tone = if (digit) Fg.c.text else Fg.c.accent, strong = digit, width = 82.dp, height = 76.dp, requester = if (x == "5") five else null, onLong = if (x == "<") ({ press("C") }) else null) { press(x) }
                             }
                         }
                     }
@@ -177,7 +177,7 @@ internal fun Converter(hub: Hub) {
     val money by produceState<Pair<Boolean, Rates?>>(false to null, again) { value = true to rates(hub) }
     val list = if (kind == "money") money.second?.list.orEmpty() else KINDS.first { it.first == kind }.third
     // Na moeda, o ponto de partida é o dólar valendo na moeda da casa.
-    val home = remember { runCatching { Currency.getInstance(java.util.Locale.getDefault()).currencyCode }.getOrDefault("BRL").let { if (it == "USD") "EUR" else it } }
+    val home = remember { runCatching { (if (I18n.locale.country.isNotEmpty()) Currency.getInstance(I18n.locale) else Currency.getInstance(java.util.Locale.getDefault())).currencyCode }.getOrDefault("BRL").let { if (it == "USD") "EUR" else it } }
     val a = list.firstOrNull { it.id == from } ?: if (kind == "money") list.firstOrNull { it.id == "USD" } else list.firstOrNull()
     val b = list.firstOrNull { it.id == to } ?: if (kind == "money") list.firstOrNull { it.id == home } ?: list.firstOrNull { it.id == "EUR" } else list.getOrNull(1)
     val comma = DecimalFormatSymbols(locale).decimalSeparator.toString()
@@ -195,13 +195,13 @@ internal fun Converter(hub: Hub) {
                 Glass(Modifier.weight(1f).fillMaxHeight(), corner = 28.dp) {
                     if (a == null || b == null) Column(Modifier.fillMaxSize().padding(28.dp), Arrangement.spacedBy(14.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                         if (!money.first) com.fglauncher.app.ui.kit.Busy() else { Txt(t("As cotações não chegaram. A TV está com internet?"), Type.label, align = TextAlign.Center); Button(t("Tentar de novo"), Ic.refresh, primary = true) { again++ } }
-                    } else Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 18.dp).keepFocus(), Arrangement.spacedBy(2.dp)) {
+                    } else Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 14.dp).keepFocus(), Arrangement.spacedBy(2.dp)) {
                         val v = text.replace('−', '-').trimEnd('.').toBigDecimalOrNull() ?: BigDecimal.ZERO
                         val r = Convert.run(v, a, b)
-                        Txt(if (text.isEmpty()) "0" else Calc.pretty(text, locale), Type.hero.copy(fontSize = Type.hero.fontSize * 1.25f, lineHeight = Type.hero.lineHeight * 1.25f), modifier = Modifier.padding(horizontal = 16.dp), lines = 1)
+                        Txt(if (text.isEmpty()) "0" else Calc.pretty(text, locale), Type.hero, modifier = Modifier.padding(horizontal = 16.dp), lines = 1)
                         Line(if (kind == "money") a.name else t(a.name), glyph = Ic.down, value = a.id) { choose(t("De"), a) { from = it } }
-                        Box(Modifier.padding(start = 16.dp, top = 6.dp, bottom = 6.dp)) { Bud(Ic.swap, t("Inverter")) { val x = a.id; from = b.id; to = x } }
-                        Txt(Calc.show(r, locale, if (kind == "money" && r.abs() >= BigDecimal("0.1")) 2 else 6), Type.hero.copy(fontSize = Type.hero.fontSize * 1.25f, lineHeight = Type.hero.lineHeight * 1.25f), Fg.c.accent, Modifier.padding(horizontal = 16.dp), lines = 1)
+                        Box(Modifier.padding(start = 12.dp, bottom = 4.dp)) { Bud(Ic.swap, t("Inverter")) { val x = a.id; from = b.id; to = x } }
+                        Txt(Calc.show(r, locale, if (kind == "money" && r.abs() >= BigDecimal("0.1")) 2 else 6), Type.hero, Fg.c.accent, Modifier.padding(horizontal = 16.dp), lines = 1)
                         Line(if (kind == "money") b.name else t(b.name), glyph = Ic.down, value = b.id) { choose(t("Para"), b) { to = it } }
                         if (kind == "money") Txt(t("Referência do Banco Central Europeu de {0}. O valor do banco ou do cartão costuma ser outro.", money.second?.date?.let { d -> runCatching { DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(java.sql.Date.valueOf(d)) }.getOrDefault(d) }.orEmpty()), Type.small, Fg.c.muted, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), lines = 2)
                     }

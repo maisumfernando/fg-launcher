@@ -207,6 +207,7 @@ class PlayerActivity : ScreenActivity() {
             onDispose { player.release() }
         }
         LaunchedEffect(player) { while (true) { position = player.currentPosition; delay(400) } }
+        if (files.isEmpty()) { LaunchedEffect(Unit) { finish() }; return }
         val tag by produceState<FilesRepo.Tag?>(null, at) { value = hub.files.tag(File(files[at])) }
         val art = remember(tag) { tag?.art?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
         Disc(tag?.title ?: File(files[at]).nameWithoutExtension, tag?.artist.orEmpty(), tag?.album.orEmpty(), art, playing, position, tag?.length ?: 0, t("{0} de {1}", at + 1, files.size), onSeek = { by -> player.seekTo((player.currentPosition + by).coerceAtLeast(0)) }) { first ->

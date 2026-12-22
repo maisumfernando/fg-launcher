@@ -67,6 +67,8 @@ class ToolsActivity : ScreenActivity() {
     @Composable
     override fun Content() {
         val modals = LocalModals.current
+        val opened = remember { booleanArrayOf(false) }
+        LaunchedEffect(tool) { if (opened[0]) modals.closeAll(); opened[0] = true }
         LaunchedEffect(tool) { if (tool in setOf("timer", "score", "lamp")) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
         // Quem veio por um atalho volta para onde estava; quem veio pela grade volta para ela.
         OnBack(tool.isNotEmpty() && !direct && modals.stack.isEmpty()) { tool = "" }

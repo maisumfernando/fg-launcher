@@ -3,7 +3,9 @@ import base64, io, pathlib, sys
 from PIL import Image
 folder = pathlib.Path(sys.argv[1]); quality = int(sys.argv[2]) if len(sys.argv) > 2 else 78; width = int(sys.argv[3]) if len(sys.argv) > 3 else 1280
 print("RESULTADO\n" + pathlib.Path("/tmp/resultado.txt").read_text()[-3000:]) if pathlib.Path("/tmp/resultado.txt").exists() else None
-print("LOG\n" + (folder / "log.txt").read_text()[-14000:]) if (folder / "log.txt").exists() else None
+print("AVISOS\n" + (folder / "fg.txt").read_text()[-30000:]) if (folder / "fg.txt").exists() else None
+print((folder / "teimosa.txt").read_text()) if (folder / "teimosa.txt").exists() else None
+print("LOG\n" + (folder / "log.txt").read_text()[-6000:]) if (folder / "log.txt").exists() else None
 for f in sorted(folder.glob("*.png")):
     try: im = Image.open(f).convert("RGB")
     except Exception as e: print("FALHA", f.name, e); continue

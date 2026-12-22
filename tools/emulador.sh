@@ -47,7 +47,7 @@ adb install -r -g ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
 adb logcat -c
 timeout 1900 adb shell am instrument -w -e class $([ -n "$TESTE" ] && echo "$TESTE" || echo com.fglauncher.app.NovidadesTest,com.fglauncher.app.TelasTest,com.fglauncher.app.CineTest) com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
 mkdir -p telas; adb pull /data/local/tmp/telas/. telas > /dev/null
-[ "$TESTE" = com.fglauncher.app.NovidadesTest ] && { cat /tmp/srv/teimosa.log | sort | uniq -c > telas/teimosa.txt; adb logcat -d -s FGTESTE:I FG:W AndroidRuntime:E > telas/log.txt; adb logcat -d | grep -E "ExoPlayer|E/.*fglauncher|MediaCodec.*E " | tail -40 >> telas/log.txt; pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; pkill -f camera_teimosa; exit 0; }
+[ "$TESTE" = com.fglauncher.app.NovidadesTest ] && { cat /tmp/srv/teimosa.log | sort | uniq -c > telas/teimosa.txt; adb logcat -d -v brief -s FGTESTE:I > telas/fg.txt; adb logcat -d -s FG:W AndroidRuntime:E > telas/log.txt; adb logcat -d | grep -E "ExoPlayer|E/.*fglauncher|MediaCodec.*E " | tail -40 >> telas/log.txt; pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; pkill -f camera_teimosa; exit 0; }
 # A versão de publicação, reduzida pelo R8, precisa abrir e andar sozinha.
 R=com.fglauncher.app.teste; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk
 adb shell am start -W -n $R/com.fglauncher.app.MainActivity; sleep 6; adb exec-out screencap -p > telas/r1.png
@@ -56,7 +56,7 @@ adb shell input keyevent 20 20 20 20 23; sleep 4; adb exec-out screencap -p > te
 adb shell am start -W -n $R/com.fglauncher.app.ui.CameraActivity; sleep 3; adb exec-out screencap -p > telas/r5.png
 adb shell am start -W -n $R/com.fglauncher.app.ui.ChannelsActivity; sleep 3; adb exec-out screencap -p > telas/r6.png
 adb shell pidof $R && echo "RELEASE VIVA" >> /tmp/resultado.txt
-adb logcat -d -s FGTESTE:I FG:W AndroidRuntime:E > telas/log.txt; adb logcat -d | grep -E "ExoPlayer|E/.*fglauncher|SkRuntimeEffect|RuntimeShader" | tail -60 >> telas/log.txt
+adb logcat -d -v brief -s FGTESTE:I > telas/fg.txt; adb logcat -d -s FG:W AndroidRuntime:E > telas/log.txt; adb logcat -d | grep -E "ExoPlayer|E/.*fglauncher|SkRuntimeEffect|RuntimeShader" | tail -60 >> telas/log.txt
 ls telas | wc -l
 # Nada pode continuar rodando, ou a etapa não termina.
 pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; pkill -f camera_teimosa; true

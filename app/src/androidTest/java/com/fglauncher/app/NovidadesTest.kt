@@ -65,6 +65,8 @@ class NovidadesTest {
 
     @Before fun ready() {
         Configurator.getInstance().setWaitForIdleTimeout(0)
+        // Sem isto, a ferramenta de teste desligaria o assistente do launcher.
+        Configurator.getInstance().uiAutomationFlags = android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
         sh("mkdir -p /data/local/tmp/telas")
         ins.runOnMainSync { hub.apps.demo(TelasTest.apps, TelasTest.covers, TelasTest.inputs) }
         conf { TelasTest.start }
@@ -110,7 +112,7 @@ class NovidadesTest {
     @Test fun n03_permissoes() {
         hub.tv.fromFile = true
         conf { Config(language = "pt-BR", favorites = TelasTest.apps.map { it.pkg }.take(6), clickSound = false) }
-        home(); key(ok, gap = 1_300); key(ok, gap = 1_600); shot("n03-escolha")
+        home(); for (i in 0..5) { if (ui.hasObject(By.text("O que o launcher pode fazer"))) break; key(ok, gap = 1_700) }; shot("n03-escolha")
         key(ok); shot("n03-tudo", 1_500); key(right); shot("n03-tudo-direita"); key(left, up, down); shot("n03-tudo-de-volta")
         key(ok); shot("n03-aceite", 4_000)
         // A janela "Permitir a depuração?" da TV: aceita como a pessoa aceitaria.
@@ -154,6 +156,8 @@ class NovidadesTest {
         for (web in listOf(false, true)) {
             sh("am start -W -n com.fglauncher.app.test/com.fglauncher.app.OutroCampo --activity-clear-task --activity-new-task --ez pagina $web"); Thread.sleep(3_500)
             val ask = phone("ask?v="); log("campo de fora (página=$web): $ask")
+            ins.runOnMainSync { HelperService.instance?.let { h -> log("janelas=${h.getWindows().map { "${it.type}:${it.root?.packageName}" }} ativa=${h.rootInActiveWindow?.packageName} frente=${com.fglauncher.app.remote.Front.now} foco=${h.rootInActiveWindow?.findFocus(1)?.className}") } ?: log("sem assistente") }
+            shot("n05-aberto-$web", 200)
             val id = field(ask, "id"); assertTrue("enxerga o campo", id.startsWith("c"))
             log("escreve: " + phone("text?id=$id&live=1", "Cidade de")); Thread.sleep(500)
             log("escreve: " + phone("text?id=$id&live=1", "Cidade de Deus")); Thread.sleep(700)
@@ -219,8 +223,9 @@ class NovidadesTest {
     }
 
     @Test fun n11_musica() {
-        val music = java.io.File("/sdcard/Midia").listFiles().orEmpty().filter { it.extension == "mp3" }.map { it.path }.sorted()
         sh("appops set ${app.packageName} MANAGE_EXTERNAL_STORAGE allow")
+        repeat(20) { if (java.io.File("/sdcard/Midia").listFiles().isNullOrEmpty()) Thread.sleep(300) }
+        val music = java.io.File("/sdcard/Midia").listFiles().orEmpty().filter { it.extension == "mp3" }.map { it.path }.sorted(); log("musicas=${music.size}")
         ins.runOnMainSync { com.fglauncher.app.ui.PlayerActivity.play(app, com.fglauncher.app.files.FileKind.MUSIC, music, 0) }
         shot("n11-musica-1", 5_000); shot("n11-musica-2", 400); shot("n11-musica-3", 400); key(KeyEvent.KEYCODE_MEDIA_NEXT); shot("n11-musica-outra", 5_000); key(back)
     }

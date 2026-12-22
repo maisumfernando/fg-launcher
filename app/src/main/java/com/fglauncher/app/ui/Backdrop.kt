@@ -202,12 +202,13 @@ private fun rememberPhoto(hub: Hub, w: Int = 1920, h: Int = 1080): Pair<Photo, B
 }
 
 /** Recorta a foto no tamanho da tela e pinta o véu nela de uma vez: na hora de desenhar, é uma imagem só. */
-private suspend fun bake(photo: Bitmap, w: Int, h: Int, deep: Int, veil: Float, rtl: Boolean): Bitmap = withContext(Dispatchers.Default) {
+private suspend fun bake(photo: Bitmap, w: Int, h: Int, deep: Int, veil: Float, rtl: Boolean, even: Float = 0f): Bitmap = withContext(Dispatchers.Default) {
     val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(out)
     val k = maxOf(w / photo.width.toFloat(), h / photo.height.toFloat())
     val m = android.graphics.Matrix().apply { setScale(k, k); postTranslate((w - photo.width * k) / 2, (h - photo.height * k) / 2) }
     canvas.drawBitmap(photo, m, android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.DITHER_FLAG))
+    if (even > 0.02f) canvas.drawColor((deep and 0xFFFFFF) or ((even * 255).toInt() shl 24))
     if (veil > 0f) {
         fun tone(a: Float) = (deep and 0xFFFFFF) or ((a.coerceIn(0f, 0.94f) * 255).toInt() shl 24)
         val paint = android.graphics.Paint(android.graphics.Paint.DITHER_FLAG)
@@ -234,8 +235,10 @@ private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? 
     // Foto escura ou de meio-tom ganha véu escuro e letra clara; só as bem claras ficam com letra escura.
     val ready by produceState<Bitmap?>(null, shown, light, night, always, v, rtl) {
         shown?.let { s ->
-            val dim = always || withContext(Dispatchers.Default) { AppsRepo.brightness(s.second) } < 0.66f
-            value = bake(s.second, w, h, if (dim) night else light, v, rtl)
+            val shine = withContext(Dispatchers.Default) { AppsRepo.brightness(s.second) }
+            val dim = always || shine < 0.66f
+            // Neve, nuvens e praia pedem mais véu para a letra clara, que vale na tela toda: os nomes ficam em qualquer lugar.
+            value = bake(s.second, w, h, if (dim) night else light, v, rtl, if (dim) ((shine - 0.34f) * 1.15f).coerceIn(0f, 0.44f) else 0f)
             darkWall?.value = dim
         }
     }
