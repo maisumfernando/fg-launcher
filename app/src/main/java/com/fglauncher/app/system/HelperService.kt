@@ -58,6 +58,7 @@ class HelperService : AccessibilityService() {
 
     override fun onServiceConnected() {
         instance = this
+        if (!hub.store.now.helperOn) hub.store.edit { it.copy(helperOn = true) }
         serviceInfo = serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
         hub.tv.refresh()
         // Quem está configurando a TV volta sozinho para o launcher assim que liga o assistente.

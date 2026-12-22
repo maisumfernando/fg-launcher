@@ -181,6 +181,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        hub.tv.keepHelper()
         visible = true
         current = this
         touched = System.currentTimeMillis()

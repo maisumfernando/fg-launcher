@@ -16,6 +16,7 @@ class BootReceiver : BroadcastReceiver() {
         val pending = goAsync()
         hub.scope.launch {
             runCatching {
+                hub.tv.keepHelper()
                 Actions.home(context)
                 val start = hub.store.now.startApp
                 if (start.isNotEmpty()) { delay(3_000); Actions.run(hub, start) }

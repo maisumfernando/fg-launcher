@@ -100,12 +100,31 @@ private fun SupportContent(big: Boolean) {
 
 @Composable
 fun PermissionsSheet(hub: Hub, close: () -> Unit) {
+    val modals = LocalModals.current
     val access by hub.tv.access.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh(); tick++ }
     val list = remember(access, tick) { Permissions.list(hub) }
     Tall(t("Permissões do launcher"), t("Cada uma pode ser retirada quando quiser, nos ajustes da TV."), width = 640, foot = { Button(t("Fechar"), primary = true) { close() } }) {
-        items(list, key = { it.id }) { p -> Line(t(p.title), t(p.why), p.glyph, on = p.granted) { p.ask() } }
+        items(list, key = { it.id }) { p -> Line(t(p.title), t(p.why), p.glyph, on = p.granted) { if (p.blocked) modals.open { done -> RestrictedSheet(hub, done) } else p.ask() } }
+    }
+}
+
+/** O Android protege o assistente e os avisos em aplicativos instalados por arquivo. Explica por quê e mostra os dois caminhos. */
+@Composable
+fun RestrictedSheet(hub: Hub, close: () -> Unit) {
+    val modals = LocalModals.current
+    val access by hub.tv.access.collectAsState()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh() }
+    // Aceitou: segue direto para ligar o assistente.
+    val was = remember { access.restricted }
+    val helper = remember { { Permissions.list(hub).first { it.id == "helper" }.ask() } }
+    LaunchedEffect(access.restricted, access.helper) { if (access.helper) close() else if (was && !access.restricted) { close(); helper() } }
+    Sheet(t("A TV bloqueou por segurança"), t("Desde o Android 13, um aplicativo instalado por arquivo só pode ouvir os botões do controle e ler notificações depois de uma autorização a mais. É uma proteção contra aplicativos falsos e vale para tudo o que vem de fora da Play Store. O resto do launcher funciona sem isso."), width = 640.dp, glyph = Ic.shield) {
+        Line(t("Abrir as informações do aplicativo"), t("Se aparecer \"Permitir configurações restritas\", escolha e volte aqui"), Ic.info) { hub.tv.openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, hub.tv.me) }
+        Line(t("Autorizar pela própria TV"), t("Para quando a opção acima não aparece. Sem computador, em uns dois minutos"), Ic.terminal) { modals.open { done -> AdvancedSheet(hub, done) } }
+        if (!access.restricted) Line(t("Assistente do controle"), glyph = Ic.house) { helper() }
+        Line(t("Fechar"), glyph = Ic.x) { close() }
     }
 }
 
@@ -283,7 +302,7 @@ fun AdvancedSheet(hub: Hub, close: () -> Unit) {
         is DebugShell.State.Ready -> t("Ligada. Os ajustes que antes abriam a tela original agora mudam aqui mesmo.")
         is DebugShell.State.WaitingApproval -> t("Olhe para a tela: o Android pergunta se permite a depuração. Marque \"Sempre permitir\" e aceite.")
         is DebugShell.State.Failed -> t(s.reason)
-        else -> t("Serve só para quem já usa as opções do desenvolvedor. O launcher fala com a depuração da própria TV, sem computador e sem sair do aparelho.\n\n1. Em Ajustes, Sistema, Sobre, aperte OK sete vezes em \"Número da versão\".\n2. Em Opções do desenvolvedor, ligue \"Depuração USB\".\n3. Volte aqui e toque em Conectar.\n\nQuando terminar, você pode desligar a depuração: as licenças continuam.")
+        else -> t("O launcher fala com a depuração da própria TV, sem computador e sem sair do aparelho.\n\n1. Em Ajustes, Sistema, Sobre, aperte OK sete vezes em \"Número da versão\".\n2. Em Opções do desenvolvedor, ligue \"Depuração USB\".\n3. Volte aqui e toque em Conectar.\n\nQuando terminar, você pode desligar a depuração: as licenças continuam.")
     }, width = 620.dp, glyph = Ic.terminal) {
         done.forEach { (label, ok) -> Row(Modifier.padding(start = 6.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Icon(if (ok) Ic.checkCircle else Ic.warning, 16.dp, if (ok) Fg.c.accent else Fg.c.danger, true); Txt(label, Type.small) } }
         Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(9.dp)) {

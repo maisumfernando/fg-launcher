@@ -197,6 +197,9 @@ data class Config(
     /** Ajustes da TV mudados pelo launcher, com o valor que tinham antes. */
     val undo: Map<String, String> = emptyMap(),
     val homeGuard: Boolean = true,
+    /** O assistente já esteve ligado por escolha da pessoa, e ela quer que volte sozinho se a TV o desligar ao reiniciar. */
+    val helperOn: Boolean = false,
+    val helperKeep: Boolean = true,
 ) {
     companion object {
         val defaultRows = listOf(

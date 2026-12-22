@@ -85,6 +85,12 @@ class TelasTest {
         conf { Config(language = "pt-BR", favorites = apps.map { it.pkg }.take(6), clickSound = false) }
         home(); shot("10-boas-vindas", 2_500)
         key(ok); shot("11-favoritos", 1_600); key(ok); shot("12-permissoes", 1_600)
+        // Como numa Google TV com o aplicativo instalado por arquivo: o Android nega o assistente até a pessoa aceitar.
+        sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS deny"); ins.runOnMainSync { hub.tv.refresh() }
+        android.util.Log.i("FGTESTE", "restrito=${hub.tv.access.value.restricted}")
+        key(up, right, gap = 500); key(up, up, up, up, up, up); key(ok); shot("13-bloqueado", 1_800); key(back)
+        sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS allow"); ins.runOnMainSync { hub.tv.refresh() }
+        android.util.Log.i("FGTESTE", "restrito depois=${hub.tv.access.value.restricted}")
     }
 
     @Test fun t03_lugares() {
@@ -171,6 +177,9 @@ class TelasTest {
         ins.runOnMainSync { Notices.add(hub, Notice("cel:1", "Mensagens", "Ana", "Já estou chegando. Quer que eu leve pão de queijo?", System.currentTimeMillis(), true), true) }; shot("91-aviso-do-celular", 1_200)
         ins.runOnMainSync { HelperService.instance?.togglePointer() }; shot("92-ponteiro", 900); ins.runOnMainSync { HelperService.instance?.togglePointer() }
         conf { it.copy(warmth = 60, dim = 20) }; shot("93-luz-quente", 900); conf { it.copy(warmth = 0, dim = 0) }
+        val off = hub.tv.setHelper(false); Thread.sleep(1_500); val gone = HelperService.instance == null
+        hub.store.edit { it.copy(helperOn = true) }; hub.tv.keepHelper(); Thread.sleep(2_500)
+        android.util.Log.i("FGTESTE", "assistente desligou=$off/$gone religou=${HelperService.instance != null}")
         val before = hub.tv.read(com.fglauncher.app.system.Space.SYSTEM, "screen_off_timeout")
         val wrote = runBlocking { hub.tv.write(com.fglauncher.app.system.Space.SYSTEM, "screen_off_timeout", "1234567") }
         val mid = hub.tv.read(com.fglauncher.app.system.Space.SYSTEM, "screen_off_timeout")

@@ -29,6 +29,8 @@ data class Access(
     val overlay: Boolean = false,
     val notifications: Boolean = false,
     val helper: Boolean = false,
+    /** O Android recusa o assistente e a leitura de avisos até a pessoa aceitar as "configurações restritas". */
+    val restricted: Boolean = false,
     val home: Boolean = false,
     val shell: DebugShell.State = DebugShell.State.Off,
 ) {
@@ -61,8 +63,29 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
             notifications = Settings.Secure.getString(resolver, "enabled_notification_listeners").orEmpty().contains(me),
             helper = Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty().contains("$me/"),
             home = isHome(),
+            restricted = isRestricted(),
         )
     }
+
+    /** Vale do Android 13 em diante, para aplicativos instalados por arquivo. A própria marca do sistema diz se ainda falta aceitar. */
+    private fun isRestricted(): Boolean = Build.VERSION.SDK_INT >= 33 && runCatching {
+        app.getSystemService(AppOpsManager::class.java).unsafeCheckOpRawNoThrow("android:access_restricted_settings", Process.myUid(), me) in setOf(AppOpsManager.MODE_ERRORED, AppOpsManager.MODE_IGNORED)
+    }.getOrDefault(false)
+
+    /** Liga ou desliga o assistente sem sair do launcher. Só funciona quando a pessoa já liberou os ajustes protegidos. */
+    fun setHelper(on: Boolean): Boolean = runCatching {
+        if (!state.value.secure) return false
+        val mine = "$me/${HelperService::class.java.name}"
+        val others = withHelper(mine).split(':').filter { it != mine }
+        Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, (if (on) others + mine else others).joinToString(":"))
+        if (on) Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+        store.edit { it.copy(helperOn = on) }
+        refresh()
+        true
+    }.getOrDefault(false)
+
+    /** Algumas TVs desligam os assistentes a cada reinício. Se a pessoa quis o dela ligado, ele volta. */
+    fun keepHelper() { refresh(); val c = store.now; if (c.helperOn && c.helperKeep && !state.value.helper) setHelper(true) }
 
     private fun hasUsage(): Boolean = runCatching {
         val ops = app.getSystemService(AppOpsManager::class.java)
@@ -149,6 +172,8 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         val helper = "$me/${HelperService::class.java.name}"
         val listener = "$me/${NoticeService::class.java.name}"
         return listOf(
+            // Primeiro, para o Android aceitar os passos seguintes. Só existe do 13 em diante.
+            Step(k("Aceitar as configurações restritas"), "appops set $me ACCESS_RESTRICTED_SETTINGS allow"),
             Step(k("Alterar ajustes do sistema"), "appops set $me WRITE_SETTINGS allow"),
             Step(k("Alterar ajustes protegidos"), "pm grant $me android.permission.WRITE_SECURE_SETTINGS"),
             Step(k("Ver o uso dos aplicativos"), "appops set $me GET_USAGE_STATS allow"),
@@ -172,7 +197,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
     suspend fun grantAll(onStep: (Step, Boolean) -> Unit): Boolean {
         for (step in grants()) {
             val out = sh(step.command) ?: return false
-            onStep(step, "Exception" !in out && "Error" !in out || step.title.endsWith("(TCL)"))
+            onStep(step, "Exception" !in out && "Error" !in out || step.title.endsWith("(TCL)") || "RESTRICTED" in step.command && Build.VERSION.SDK_INT < 33)
         }
         refresh()
         return true
@@ -181,14 +206,6 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
     // ---- Tela inicial padrão ----
 
     fun isHome(): Boolean = app.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == me
-
-    suspend fun makeHome(): Boolean {
-        val component = ComponentName(app, MainActivity::class.java).flattenToString()
-        sh("cmd package set-home-activity $component") ?: return false
-        if (Build.VERSION.SDK_INT >= 29) sh("cmd role add-role-holder --user 0 android.app.role.HOME $me 0")
-        refresh()
-        return isHome()
-    }
 
     // ---- Energia ----
 

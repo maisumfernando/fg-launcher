@@ -23,7 +23,7 @@
 
 ## Instalar
 
-O [site](https://maisumfernando.github.io/fg-launcher/#instalar) mostra três caminhos: pelo celular com o LocalSend, pelo navegador da TV ou com um pendrive. Funciona do Android TV 8 em diante. Não precisa de computador, root nem ADB.
+O [site](https://maisumfernando.github.io/fg-launcher/#instalar) mostra três caminhos: pelo celular com o LocalSend, pelo navegador da TV ou com um pendrive. Funciona do Android TV 8 em diante. Não precisa de computador nem root.
 
 ### Conferir o arquivo
 
@@ -38,6 +38,7 @@ IMPRESSAO_DIGITAL
 - Ajustes de imagem fechados pelo fabricante só mudam pelo launcher se a TV deixar. Nos outros casos, ele abre a tela original no ponto certo.
 - Aplicativos que proíbem a captura de som ficam mudos no fone do celular.
 - O iPhone não permite repassar notificações.
+- No Android 13 ou mais novo, o sistema bloqueia o assistente do controle em aplicativos instalados por arquivo até a pessoa autorizar. Sem ele, o launcher funciona, mas o botão Início continua abrindo a tela original. O launcher mostra como autorizar.
 - Alguns botões do controle são reservados pela TV e não chegam aos aplicativos.
 
 ## Compilar

@@ -57,6 +57,7 @@ import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.ease
 import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.pick
+import com.fglauncher.app.ui.settings.RestrictedSheet
 import com.fglauncher.app.ui.settings.ThemeGrid
 import com.fglauncher.app.ui.settings.askCity
 import kotlinx.coroutines.delay
@@ -114,7 +115,14 @@ private fun Grants(hub: Hub) {
     var chain by remember { mutableStateOf(false) }
     val asked = remember { mutableSetOf<String>() }
     val list = remember(access, tick) { Permissions.list(hub) }
-    fun next(l: List<Permission>) { val p = l.firstOrNull { !it.granted && it.id !in asked && it.id != "listings" }; if (p == null) chain = false else { asked += p.id; p.ask() } }
+    val modals = LocalModals.current
+    // As que o Android bloqueia em aplicativos instalados por arquivo ficam para o fim, com a explicação.
+    fun next(l: List<Permission>) {
+        val p = l.firstOrNull { !it.granted && !it.blocked && it.id !in asked && it.id != "listings" }
+        if (p != null) { asked += p.id; p.ask(); return }
+        chain = false
+        if (l.any { it.blocked }) modals.open { close -> RestrictedSheet(hub, close) }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh(); tick++ }
     LaunchedEffect(tick) { if (chain && tick > 0) { delay(450); hub.tv.refresh(); next(Permissions.list(hub)) } }
     Row(Modifier.padding(top = 22.dp), Arrangement.spacedBy(40.dp)) {
@@ -127,7 +135,7 @@ private fun Grants(hub: Hub) {
             if (android.os.Build.MANUFACTURER.equals("TCL", true)) Txt(t("Na TCL: se o launcher não abrir sozinho ao ligar a TV, abra o Safety Guard, Permission Shield, Auto Launch e libere o FG Launcher."), Type.small, Fg.c.muted)
         }
         LazyColumn(Modifier.weight(1f).keepFocus(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            items(list, key = { it.id }) { p -> Line(t(p.title), t(p.why), p.glyph, on = p.granted) { chain = false; p.ask() } }
+            items(list, key = { it.id }) { p -> Line(t(p.title), t(p.why), p.glyph, on = p.granted) { chain = false; if (p.blocked) modals.open { close -> RestrictedSheet(hub, close) } else p.ask() } }
         }
     }
 }

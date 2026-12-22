@@ -122,8 +122,9 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             },
         )),
 
-        Section("controle", t("Controle e botões"), Ic.keyboard, t("Dê a cada botão do controle a função que você quiser, em qualquer aplicativo."), items = listOf(
-            Item(t("Assistente do controle"), if (a.helper) t("Ligado") else t("Necessário para as opções abaixo. A TV mostra um aviso do Android: é normal"), Ic.house, on = a.helper) { screen(Settings.ACTION_ACCESSIBILITY_SETTINGS)() },
+        Section("controle", t("Controle e botões"), Ic.keyboard, t("Dê a cada botão do controle a função que você quiser, em qualquer aplicativo."), items = listOfNotNull(
+            Item(t("Assistente do controle"), if (a.helper) t("Ligado") else t("Necessário para as opções abaixo. A TV mostra um aviso do Android: é normal"), Ic.house, on = a.helper) { if (a.secure && !a.restricted) tv.setHelper(!a.helper) else if (a.restricted && !a.helper) m.open { close -> RestrictedSheet(hub, close) } else screen(Settings.ACTION_ACCESSIBILITY_SETTINGS)() },
+            if (a.secure) Item(t("Religar o assistente sozinho"), t("Algumas TVs o desligam a cada reinício"), Ic.undo, on = c.helperKeep) { set { it.copy(helperKeep = !it.helperKeep) } } else null,
             Item(t("Remapear botões"), t("Um toque, dois, três ou segurar"), Ic.swap, if (c.buttons.isEmpty()) null else "${c.buttons.size}") { m.open { close -> ButtonsEditor(hub, close) } },
             Item(t("Macros"), t("Várias ações num toque só"), Ic.lightning, if (c.macros.isEmpty()) null else "${c.macros.size}") { m.open { close -> MacrosEditor(hub, close) } },
             Item(t("Blocos do painel rápido"), t("O painel abre com o botão Menu, ou com o que você escolher"), Ic.sliders, "${c.panel.size}") { m.open { close -> ListEditor(hub, close, t("Blocos do painel rápido"), { it.panel }) { conf, l -> conf.copy(panel = l) } } },
