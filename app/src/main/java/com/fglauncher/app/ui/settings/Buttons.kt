@@ -202,24 +202,29 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
     val list = remember { FocusRequester() }
     val inside = remember { FocusRequester() }
     val outer = LocalNest.current
-    val left = remember(outer) { Nest(outer) }
-    val right = remember(at, outer) { Nest(outer) }
+    // Cada lado lembra o seu item, e a janela lembra o último dos dois: quando uma janela por cima fecha, volta-se a ele.
+    val whole = remember(outer) { Nest(outer) }
+    val left = remember(whole) { Nest(whole) }
+    val right = remember(at, whole) { Nest(whole) }
+    val aiming = remember { booleanArrayOf(false) }
+    /** Leva o foco a um lugar certo, sem passar pelo item lembrado. */
+    fun aim(to: FocusRequester): Boolean { aiming[0] = true; return runCatching { to.requestFocus() }.getOrDefault(false).also { aiming[0] = false } }
     val state = rememberLazyListState()
     val toward = if (I18n.rtl) FocusDirection.Left else FocusDirection.Right
     val away = if (I18n.rtl) FocusDirection.Right else FocusDirection.Left
 
-    LaunchedEffect(Unit) { repeat(30) { if (runCatching { item.requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) } }
-    LaunchedEffect(go) { val to = go ?: return@LaunchedEffect; at = to; repeat(30) { delay(24); if (runCatching { inside.requestFocus() }.isSuccess) { go = null; return@LaunchedEffect } }; go = null }
+    LaunchedEffect(Unit) { repeat(30) { if (aim(item)) return@LaunchedEffect; delay(24) } }
+    LaunchedEffect(go) { val to = go ?: return@LaunchedEffect; at = to; for (i in 0 until 30) { delay(24); if (aim(inside)) break }; go = null }
     fun add() = withHelper(hub, modals) { capture(hub, modals, onDone = { go = it }) }
     fun panel() = withHelper(hub, modals) { newFive(hub, modals) { go = "f:$it" } }
     fun first(id: String) = if (at == id) item else null
 
     Glass(Modifier.width(892.dp).height(494.dp), corner = 30.dp) {
-        Row(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize().focusProperties { onEnter = { if (!aiming[0]) whole.back() } }.focusGroup()) {
             CompositionLocalProvider(LocalNest provides left) {
                 LazyColumn(
-                    Modifier.width(284.dp).fillMaxHeight().background(Fg.c.deep.copy(alpha = 0.22f)).focusRequester(list)
-                        .focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) left.back() }; onExit = { if (requestedFocusDirection == toward) runCatching { inside.requestFocus() } } }.focusGroup(),
+                    Modifier.width(284.dp).fillMaxHeight().focusRequester(list)
+                        .focusProperties { onEnter = { if (!aiming[0]) left.back() }; onExit = { if (requestedFocusDirection == toward) runCatching { inside.requestFocus() } } }.focusGroup(),
                     state, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     item(key = "titulo") { Txt(t("Botões do controle"), Type.title, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp), lines = 1) }
@@ -240,6 +245,7 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
                     item(key = "plain") { Line(t("Aplicativos sem mudança"), glyph = Ic.prohibit, value = if (conf.plainApps.isEmpty()) null else "${conf.plainApps.size}", requester = first("plain"), onFocus = { at = "plain" }) { go = "plain" } }
                 }
             }
+            Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 26.dp).background(Fg.c.line))
             CompositionLocalProvider(LocalNest provides right) {
                 Box(Modifier.weight(1f).fillMaxHeight().focusProperties { onExit = { if (requestedFocusDirection == away) runCatching { list.requestFocus() } } }.focusGroup()) {
                     key(at) {
