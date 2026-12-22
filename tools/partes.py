@@ -79,7 +79,7 @@ TUDO = {
     "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "", 31)}  # No 14, o emulador cai com as janelas da mesa.
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
-DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "sobre", "original")}
+DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "sobre", "original", "cameras")}
 ALL = {**NOVO, **MESA, **BOTOES, **CAMERAS, **TUDO, **DOZE, **FONE}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
 if "#" in asked or "Test" in asked: chosen = {"celular" if "Celular" in asked else "pedido": (asked, "1")}

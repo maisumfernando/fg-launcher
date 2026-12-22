@@ -38,6 +38,10 @@ Enquanto a pessoa navega (`Fluid.busy`), os quadros são decodificados, mas não
 
 Câmera sem transmissão leve, acima de 1280 por 720 (720 por 480 nas TVs modestas), também fica só com os quadros inteiros. Se o processador não acompanha três vezes em dois minutos, a câmera passa um minuto só com os inteiros e tenta de novo.
 
+## O foco ao fechar o menu
+
+Fechar o menu de uma câmera, numa fileira de baixo, às vezes deixava a tela sem item em foco. Quando a janela sumia, o sistema dava o foco ao primeiro item, a lista rolava até ele, e o item de antes saía da tela antes de receber o foco de volta. `Nest.shielded`, em `ui/kit/Focus.kt`, agora recusa esse foco do sistema até o item de antes pedir o dele. Vale para toda janela do launcher. `c10_foco_volta` abre e fecha o menu 24 vezes.
+
 ## Medidas
 
 `c06_peso_leveza` e `c09_engasgada_leveza`, em `CamerasTelasTest`, com câmeras de mentira de 640 por 360, 15 quadros por segundo e 450 kbps. Os números são de TVs emuladas e do aplicativo de testes, sem as otimizações da versão publicada: servem para comparar um caso com o outro, e não para prever uma TV de verdade.

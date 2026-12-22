@@ -79,6 +79,7 @@ Imagens e câmeras
 - Foto do dia do Bing, Wallhaven e comunidades do Lemmy entre os papéis de parede, e os vídeos aéreos da Apple
 - Dois temas novos, Pequi e Jatobá, fundos parados e mais leves, e "Abertos recentemente" com "Mais usados neste horário"
 - Câmeras que só aceitam UDP, ou que fecham a conexão ao pedir a senha, agora abrem, e dá para trazer todas as de um gravador de uma vez
+- Câmeras mais simples abrem em tela cheia também nas TVs com Android 11 e 12 que recusavam o modo de imagem imediata
 - Nas câmeras de duas lentes, escolher uma delas mostra só a imagem dela
 - No reprodutor de músicas, os botões de tocar, próxima e anterior do controle funcionam
 - Opção de esconder os endereços da rede para quem mostra ou grava a tela
