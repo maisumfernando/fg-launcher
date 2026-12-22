@@ -222,9 +222,13 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
     /** Tenta até o lugar existir: ele pode ainda estar sendo montado. */
     suspend fun reach(to: () -> FocusRequester) { for (i in 0 until 30) { delay(24); if (aim(to())) return } }
 
+    /** Espera as janelas de cima fecharem e devolverem o foco: quem anda antes disso é puxado de volta. */
+    val depth = remember { modals.stack.size }
+    suspend fun alone(to: String) { at = to; for (i in 0 until 60) { delay(24); if (modals.stack.size <= depth) break }; delay(48); at = to; delay(24) }
+
     LaunchedEffect(Unit) { delay(24); reveal(at); reach { spot(at) } }
-    LaunchedEffect(go) { go?.let { to -> at = to; reach { inside }; reveal(to); go = null } }
-    LaunchedEffect(land) { land?.let { to -> at = to; delay(24); reveal(to); reach { spot(to) }; land = null } }
+    LaunchedEffect(go) { go?.let { to -> alone(to); reach { inside }; reveal(to); go = null } }
+    LaunchedEffect(land) { land?.let { to -> alone(to); reveal(to); reach { spot(to) }; land = null } }
     fun add() = withHelper(hub, modals) { capture(hub, modals, onDone = { go = it }) }
     fun panel() = withHelper(hub, modals) { newFive(hub, modals) { go = "f:$it" } }
 

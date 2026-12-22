@@ -523,7 +523,7 @@ class NovidadesTest {
         mostra { close -> com.fglauncher.app.ui.settings.DnsSheet(hub, close) { } }; if (desce("Outro endereço")) porCima("endereço do DNS")
         // Na tela inicial e nos ajustes, a primeira janela também abre por cima de uma lista.
         home(); porCima("menu de um aplicativo", segura = 900)
-        com.fglauncher.app.ui.settings.openAt.value = "inicio"; open(Place.SETTINGS); Thread.sleep(700); c.aperta(right, gap = 400); repeat(9) { c.aperta(up, gap = 120) }; porCima("fileiras, nos ajustes")
+        com.fglauncher.app.ui.settings.openAt.value = "inicio"; open(Place.SETTINGS); espera("Tela inicial", 9_000); Thread.sleep(400); c.aperta(right, gap = 400); repeat(9) { c.aperta(up, gap = 120) }; porCima("fileiras, nos ajustes")
         c.close(); log("janela sobre janela: ${falhas.size} falhas"); assertEquals("janela sobre janela", emptyList<String>(), falhas)
     }
 
@@ -540,7 +540,7 @@ class NovidadesTest {
             nota(); if (foco.isEmpty()) falhas += "$nome: abriu sem foco"
             for (sentido in listOf(down, up)) { var parado = 0; for (passo in 1..34) { anda(right, lados); anda(left, lados + 1); val antes = foco; c.aperta(sentido, gap = 170); nota(); if (foco == antes) { if (++parado == 2) break } else parado = 0; if (foco.isEmpty()) { falhas += "$nome: o foco sumiu"; break } } }
             // Cada aba tem a sua lista: vai até o alto, passa para a aba e desce por ela.
-            for (aba in 1 until abas) { anda(up, 34); anda(left, abas + 1); for (i in 1..aba) { c.aperta(right, gap = 500); nota() }; anda(down, 34) }
+            if (abas > 1) for (aba in 0 until abas) { anda(up, 60); anda(left, abas + 1); for (i in 1..aba) { c.aperta(right, gap = 500); nota() }; anda(down, 60) }
             // O texto de um botão pode mudar enquanto se passa por ele: vale o começo.
             val falta = visto.filter { v -> chegou.none { it == v || it.substringBefore(" | ") == v.substringBefore(" | ") } }
             log("$nome: ${chegou.size} alcançados de ${visto.size}${if (falta.isEmpty()) "" else "; faltam $falta"}"); if (falta.isNotEmpty()) { falhas += "$nome: $falta"; shot("n19-${nome.replace(' ', '-')}", 0) }
@@ -584,7 +584,7 @@ class NovidadesTest {
     @Test fun n14_ponteiro() {
         helper(); val h = HelperService.instance!!; val c = Controle(ins); val falhas = ArrayList<String>()
         val auto = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
-        fun frente() = sh("dumpsys activity activities").lineSequence().firstOrNull { "topResumedActivity" in it }?.substringAfter("u0 ")?.substringBefore(' ').orEmpty()
+        fun frente() = sh("dumpsys activity activities").lineSequence().firstOrNull { "topResumedActivity" in it || "mResumedActivity" in it || "ResumedActivity:" in it }?.substringAfter("u0 ")?.substringBefore(' ').orEmpty()
         fun meio(o: androidx.test.uiautomator.UiObject2) = o.visibleBounds.let { it.exactCenterX() to it.exactCenterY() }
         fun mira(x: Float, y: Float) { ins.runOnMainSync { h.pointAt(x, y) }; Thread.sleep(350) }
         fun clica(x: Float, y: Float) { mira(x, y); c.aperta(ok, gap = 100); Thread.sleep(700) }
