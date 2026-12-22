@@ -56,8 +56,10 @@ class Doorman(private val hub: Hub, private val service: HelperService) {
             if (!allowed && wanted?.startsWith("url:") != true && wanted != "app:$pkg") dismiss(pkg, before, wanted?.takeIf { w -> w.startsWith("app:") }, run = false)
             return
         }
-        if (now - maxOf(chosen, ran) < DELIBERATE || hub.apps.meant(pkg)) return
+        if (hub.apps.meant(pkg)) return
+        // Esperando um botão: o OK que abriu a espera não conta como escolha.
         caught?.let { tell -> Actions.home(hub.app, reset = false); tell(pkg); return }
+        if (now - maxOf(chosen, ran) < DELIBERATE) return
         hub.store.now.swaps.firstOrNull { it.app == pkg }?.let { dismiss(it.app, before, it.action, run = true) }
     }
 

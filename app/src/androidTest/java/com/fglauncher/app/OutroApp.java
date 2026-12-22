@@ -18,7 +18,7 @@ public class OutroApp extends Activity {
         page.setOrientation(LinearLayout.VERTICAL);
         page.setGravity(Gravity.BOTTOM);
         page.setPadding((int) (48 * d), 0, (int) (48 * d), (int) (40 * d));
-        page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF1D3A4C, 0xFF10202B, 0xFF0A1219}));
+        page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, getIntent().getBooleanExtra("claro", false) ? new int[]{0xFFF4F1EA, 0xFFE9E4DA, 0xFFFFFFFF} : new int[]{0xFF1D3A4C, 0xFF10202B, 0xFF0A1219}));
         TextView title = new TextView(this);
         title.setText("Outro aplicativo");
         title.setTextSize(34);

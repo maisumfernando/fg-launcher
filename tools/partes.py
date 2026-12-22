@@ -38,6 +38,16 @@ MESA.update({
     # A TV fraca: o Android mais antigo que o launcher aceita, dois núcleos e 1 GB de memória.
     "mesafraca": (m("m10_leveza", "m01_primeira_vez", "m02_janelas", "m05_escrever"), "", 26, "tv_1080p", 2, 1024),
 })
+# Os botões do controle, da 1.4. O controle de mentira só existe do Android 12 em diante; na TV antiga vão as telas.
+B = "com.fglauncher.app.BotoesTelasTest"
+def b(*names): return ",".join(f"{B}#{x}" for x in names)
+BOTOES = {
+    "botoes": (b("b01_quatro_toques", "b02_painel_de_cinco", "b03_tela_preta_e_de_fabrica"), "", 31),
+    "botoestroca": (b("b04_botao_que_a_tv_reserva", "b05_botao_que_chega_e_abre"), "", 31),
+    "botoesajuste": (b("b06_ligar_o_assistente", "b07_criar_um_botao", "b08_criar_um_painel", "b09_paginas"), "", 31),
+    "botoes14": (B, ""), "botoes4k": (b("b02_painel_de_cinco", "b07_criar_um_botao", "b09_paginas"), "", 31, "tv_4k"),
+    "botoesfraca": (b("b06_ligar_o_assistente", "b09_paginas"), "", 26, "tv_1080p", 2, 1024),
+}
 T = "com.fglauncher.app.TelasTest"
 def t(*names): return ",".join(f"{T}#{x}" for x in names)
 TUDO = {
@@ -47,7 +57,7 @@ TUDO = {
     "telas4": (t("t09_assistente", "t10_temas", "t11_ponte"), "1"),
     "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "")}
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
-ALL = {**NOVO, **MESA, **TUDO, **FONE}
+ALL = {**NOVO, **MESA, **BOTOES, **TUDO, **FONE}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
 if "#" in asked or "Test" in asked: chosen = {"celular" if "Celular" in asked else "pedido": (asked, "1")}
 elif asked: chosen = {k: ALL[k] for k in asked.split(",") if k in ALL}

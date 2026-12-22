@@ -120,7 +120,10 @@ private fun makeFive(hub: Hub, model: String): String {
     val id = UUID.randomUUID().toString().take(8)
     val c = hub.store.now
     val f = when (model) {
-        "apps" -> { fun app(i: Int, other: String) = c.favorites.getOrNull(i)?.let { "app:$it" } ?: other; Five(id, t("Meus aplicativos"), app(0, "search"), app(1, "last"), app(2, "screenshot"), app(3, "panel"), app(4, "strip")) }
+        "apps" -> {
+            val own = c.favorites.map { "app:$it" } + List(5) { "" }
+            Five(id, t("Meus aplicativos"), own[0].ifEmpty { "search" }, own[1].ifEmpty { "last" }, own[2].ifEmpty { "screenshot" }, own[3].ifEmpty { "panel" }, own[4].ifEmpty { "strip" })
+        }
         "media" -> Five(id, t("Som e reprodução"), "volup", "ff", "voldown", "rew", "play", stay = true)
         else -> Five(id, t("Painel {0}", c.fives.size + 1))
     }
@@ -141,7 +144,7 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
     val modals = LocalModals.current
     val on = hub.tv.access.collectAsState().value.helper
     val buttons = remember(conf.buttons, conf.remotes) { Keymap.all(conf) }
-    var at by remember { mutableStateOf(start.ifEmpty { buttons.firstOrNull()?.let(::idOf) ?: "new" }) }
+    var at by remember { mutableStateOf(start.ifEmpty { if (!on) "ligar" else buttons.firstOrNull()?.let(::idOf) ?: "new" }) }
     /** Depois de criar algo, o foco vai para a lista e segue para a página. */
     var go by remember { mutableStateOf<String?>(null) }
     val item = remember { FocusRequester() }
@@ -156,7 +159,11 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
 
     LaunchedEffect(Unit) { repeat(30) { if (runCatching { item.requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) } }
     LaunchedEffect(go) { val to = go ?: return@LaunchedEffect; at = to; repeat(30) { delay(24); if (runCatching { inside.requestFocus() }.isSuccess) { go = null; return@LaunchedEffect } }; go = null }
-    fun add() = capture(hub, modals, onDone = { go = it })
+    /** Sem o assistente, tudo o que cria algo leva primeiro a ligá-lo. */
+    fun whenOn(what: () -> Unit) { if (on) what() else go = "ligar" }
+    fun add() = whenOn { capture(hub, modals, onDone = { go = it }) }
+    fun panel() = whenOn { newFive(hub, modals) { go = "f:$it" } }
+    LaunchedEffect(on) { if (on && at == "ligar") go = "new" }
     fun first(id: String) = if (at == id) item else null
 
     Glass(Modifier.width(892.dp).height(494.dp), corner = 30.dp) {
@@ -168,8 +175,8 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
                     state, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     item(key = "titulo") { Txt(t("Botões do controle"), Type.title, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp), lines = 1) }
-                    if (!on) item(key = "ligar") { Line(t("Ligar o assistente do controle"), t("Sem ele, a TV não deixa ouvir os botões"), Ic.warning, tone = Fg.c.second, onFocus = { at = "new" }) { flipHelper(hub, modals) } }
-                    item(key = "new") { Line(t("Novo botão"), glyph = Ic.plus, requester = first("new"), onFocus = { at = "new" }) { if (on) add() else flipHelper(hub, modals) } }
+                    if (!on) item(key = "ligar") { Line(t("Ligar o assistente do controle"), t("Sem ele, a TV não deixa ouvir os botões"), Ic.warning, tone = Fg.c.second, requester = first("ligar"), onFocus = { at = "ligar" }) { go = "ligar" } }
+                    item(key = "new") { Line(t("Novo botão"), glyph = Ic.plus, requester = first("new"), onFocus = { at = "new" }) { add() } }
                     items(buttons, key = { idOf(it) }) { b ->
                         val id = idOf(b)
                         val does = conf.buttons.filter { it.key == b.key && it.scan == b.scan && it.action != Keymap.FACTORY }.sortedBy { it.press }.joinToString(", ") { Actions.info(hub, it.action).title }
@@ -178,7 +185,7 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
                     items(conf.swaps, key = { "s:" + it.app }) { s -> val id = "s:" + s.app; Line(t("Botão do {0}", hub.apps.labelOf(s.app)), Actions.info(hub, s.action).title, Ic.swap, requester = first(id), onFocus = { at = id }) { go = id } }
                     item(key = "paineis") { Txt(t("Painéis de cinco funções"), Type.heading, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp), lines = 1) }
                     items(conf.fives, key = { "f:" + it.id }) { f -> val id = "f:" + f.id; Line(f.name.ifEmpty { t("Painel de cinco funções") }, summary(hub, f).ifEmpty { t("Vazio") }, Ic.move, requester = first(id), onFocus = { at = id }) { go = id } }
-                    item(key = "five") { Line(t("Novo painel"), glyph = Ic.plus, requester = first("five"), onFocus = { at = "five" }) { newFive(hub, modals) { go = "f:$it" } } }
+                    item(key = "five") { Line(t("Novo painel"), glyph = Ic.plus, requester = first("five"), onFocus = { at = "five" }) { panel() } }
                     item(key = "mais") { Txt(t("Mais"), Type.heading, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp)) }
                     item(key = "ideas") { Line(t("Ideias prontas"), glyph = Ic.magic, requester = first("ideas"), onFocus = { at = "ideas" }) { go = "ideas" } }
                     item(key = "test") { Line(t("Testar o controle"), glyph = Ic.cursorClick, requester = first("test"), onFocus = { at = "test" }) { at = "test" } }
@@ -188,15 +195,16 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
             CompositionLocalProvider(LocalNest provides right) {
                 Box(Modifier.weight(1f).fillMaxHeight().focusProperties { onExit = { if (requestedFocusDirection == away) list.requestFocus() } }.focusGroup()) {
                     key(at) {
-                        when (at.substringBefore(':')) {
+                        val what = at.substringBefore(':')
+                        if (!on && what !in setOf("b", "s", "f")) TurnOn(hub, inside) else when (what) {
                             "b" -> buttons.firstOrNull { idOf(it) == at }?.let { ButtonPage(hub, it, inside) { at = "new"; go = null; runCatching { list.requestFocus() } } }
                             "s" -> conf.swaps.firstOrNull { "s:" + it.app == at }?.let { SwapPage(hub, it, inside) { at = "new"; runCatching { list.requestFocus() } } }
                             "f" -> conf.fives.firstOrNull { "f:" + it.id == at }?.let { FivePage(hub, it, inside, onButton = { go = it }) { at = "five"; runCatching { list.requestFocus() } } }
                             "ideas" -> IdeasPage(hub, inside)
                             "plain" -> PlainPage(hub, inside)
                             "test" -> TestPage(hub, inside) { pkg -> offerSwap(hub, modals, pkg) { go = it } }
-                            "five" -> Words(t("Cinco funções num botão só"), listOf(t("O painel aparece por cima de qualquer aplicativo, com uma função em cada seta e outra no OK."), t("Você abre com o botão que escolher e aperta a direção: dois apertos, e pronto."), t("Serve para aplicativos, volume, captura de tela, câmeras e tudo o mais que o launcher faz."))) { Button(t("Criar um painel"), Ic.plus, primary = true, requester = inside) { newFive(hub, modals) { go = "f:$it" } } }
-                            else -> Words(t("Dê uma função a qualquer botão"), listOf(t("1. Aperte OK aqui embaixo."), t("2. Aperte o botão que você quer mudar, como o do Globoplay ou o da Netflix."), t("3. Escolha o que ele abre com um toque, dois, três e segurando. Pode ser um aplicativo, a captura de tela, um painel ou outra coisa."))) { Button(t("Novo botão"), Ic.plus, primary = true, requester = inside) { if (on) add() else flipHelper(hub, modals) } }
+                            "five" -> Words(t("Cinco funções num botão só"), listOf(t("O painel aparece por cima de qualquer aplicativo, com uma função em cada seta e outra no OK."), t("Você abre com o botão que escolher e aperta a direção: dois apertos, e pronto."), t("Serve para aplicativos, volume, captura de tela, câmeras e tudo o mais que o launcher faz."))) { Button(t("Criar um painel"), Ic.plus, primary = true, requester = inside) { panel() } }
+                            else -> Words(t("Dê uma função a qualquer botão"), listOf(t("1. Aperte OK aqui embaixo."), t("2. Aperte o botão que você quer mudar, como o do Globoplay ou o da Netflix."), t("3. Escolha o que ele abre com um toque, dois, três e segurando. Pode ser um aplicativo, a captura de tela, um painel ou outra coisa."))) { Button(t("Novo botão"), Ic.plus, primary = true, requester = inside) { add() } }
                         }
                     }
                 }
@@ -210,6 +218,21 @@ private fun Words(title: String, lines: List<String>, foot: @Composable () -> Un
     Txt(title, Type.title)
     lines.forEach { Txt(it, Type.text, Fg.c.muted) }
     Row(Modifier.padding(top = 10.dp)) { foot() }
+}
+
+/** O primeiro passo de tudo: sem o assistente ligado, nenhum botão chega ao launcher. */
+@Composable
+private fun TurnOn(hub: Hub, inside: FocusRequester) {
+    val modals = LocalModals.current
+    val access by hub.tv.access.collectAsState()
+    Words(
+        t("Primeiro, ligue o assistente do controle"),
+        listOf(t("É a parte do launcher que ouve os botões. Com ele desligado, a TV não deixa mudar nenhum.")) + when {
+            BuildConfig.LEVE -> listOf(t("Ele só existe na edição completa."))
+            access.secure || access.restricted -> listOf(t("Aperte OK aqui embaixo."))
+            else -> listOf(t("1. Aperte OK aqui embaixo. A TV abre a tela de acessibilidade."), t("2. Entre em FG Launcher e ligue a chave."), t("3. O launcher volta sozinho para esta janela."))
+        },
+    ) { Button(t("Ligar agora"), Ic.power, primary = true, requester = inside) { flipHelper(hub, modals) } }
 }
 
 @Composable
@@ -246,14 +269,16 @@ private fun ButtonPage(hub: Hub, b: RemoteButton, inside: FocusRequester, onGone
     val places = (Keymap.places(conf, b) + place).filter { it.isNotEmpty() }.distinct()
     val some = conf.buttons.any { it.key == b.key && it.scan == b.scan && it.app.isEmpty() && it.action != Keymap.FACTORY }
     val lost = some && Keymap.rule(conf, b, Press.SHORT) == null && !Keys.returns(hub, b)
+    val on = hub.tv.access.collectAsState().value.helper
     val note = when {
+        !on -> t("O assistente do controle está desligado. Enquanto isso, o botão faz só o que veio de fábrica.")
         b.paused -> t("Pausado. Ele faz o que fazia de fábrica.")
         lost -> t("Nesta TV, este botão não consegue voltar a fazer o que fazia. Escolha também o que um toque faz.")
         b.opens.isNotEmpty() -> t("A TV também abre o {0} com este botão. O launcher fecha e põe no lugar o que você escolher.", hub.apps.labelOf(b.opens))
         place.isNotEmpty() -> t("Só com {0} aberto. O resto continua como em qualquer lugar.", hub.apps.labelOf(place))
         else -> t("OK escolhe o que acontece em cada toque.")
     }
-    Page(name, note, warn = lost) {
+    Page(name, note, warn = lost || !on) {
         item(key = "onde") {
             LazyRow(Modifier.padding(bottom = 8.dp).keepFocus(), contentPadding = PaddingValues(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item { Chip(t("Em qualquer lugar"), place == "", onFocus = { place = "" }) { place = "" } }

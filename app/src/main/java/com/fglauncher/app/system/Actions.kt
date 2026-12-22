@@ -246,10 +246,12 @@ object Actions {
         })
     }
 
+    /** Onde ficam as capturas de tela. */
+    fun shots(app: Context) = java.io.File(app.getExternalFilesDir(null), "capturas").apply { mkdirs() }
+
     private suspend fun screenshot(hub: Hub) {
         Overs.clear()
-        val folder = java.io.File(hub.app.getExternalFilesDir(null), "capturas").apply { mkdirs() }
-        val file = java.io.File(folder, "tela-${System.currentTimeMillis()}.png")
+        val file = java.io.File(shots(hub.app), "tela-${System.currentTimeMillis()}.png")
         val done = hub.tv.sh("screencap -p ${Tv.quote(file.path)} && echo ok")?.contains("ok") == true || HelperService.instance?.screenshot(file) == true
         hub.toast(if (done) t("Captura guardada. Baixe pelo celular em \"Usar o celular\".") else t("Esta TV não permitiu a captura"))
     }

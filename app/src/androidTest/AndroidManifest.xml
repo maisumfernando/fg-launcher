@@ -2,7 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <!-- Um aplicativo qualquer na frente do launcher. O nome completo vale para o pacote dos testes. -->
-        <activity android:name="com.fglauncher.app.OutroApp" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+        <activity android:name="com.fglauncher.app.OutroApp" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+            <!-- Aberto como qualquer outro, pela tela inicial ou por um botão do controle. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
         <!-- Um campo de texto e uma página com outro, para conferir se o que vem do celular entra em qualquer aplicativo. -->
         <activity android:name="com.fglauncher.app.OutroCampo" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
         <!-- Alvos feitos dos jeitos que os aplicativos de TV usam, para conferir o clique do ponteiro. -->
