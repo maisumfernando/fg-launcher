@@ -146,7 +146,7 @@ private fun Grants(hub: Hub, first: FocusRequester, onNext: () -> Unit) {
                 Txt(t("{0} de {1} liberadas", given, list.size), Type.label, Fg.c.accent)
                 Button(t("Voltar às opções"), Ic.arrowLeft, requester = back) { way = "" }
             }
-            LazyColumn(Modifier.weight(1f).leftTo(back).keepFocus(), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 12.dp)) {
+            LazyColumn(Modifier.weight(1f).leftTo(back), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 12.dp)) {
                 items(list, key = { it.id }) { p ->
                     val held = p.blocked && !p.granted
                     Line(t(p.title), if (held) t("A TV desliga esta chave sozinha até você autorizar. OK mostra como") else t(p.why), p.glyph, on = p.granted, requester = if (p.id == list.first().id) inner else null) { if (held) modals.open { close -> RestrictedSheet(hub, close) } else p.ask() }

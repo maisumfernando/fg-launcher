@@ -37,10 +37,12 @@ class CelularTest {
         val address = runBlocking { withTimeoutOrNull(10_000) { hub.phone.address.first { it != null } } }!!
         val url = "http://127.0.0.1:" + address.substringAfterLast(':').trimEnd('/') + "/"
         val falhas = ArrayList<String>()
+        // O aparelho emulado é lento ao ligar, e o aviso de que a tela inicial dele não responde cobria o Chrome.
+        sh("settings put global hide_error_dialogs 1"); sh("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS")
+        fun limpa() { for (b in listOf("Wait", "Close app", "Use without an account", "Accept & continue", "No thanks", "No Thanks", "Got it", "Not now")) ui.findObject(By.text(b))?.let { runCatching { it.click() }; log("tirou da frente: $b"); Thread.sleep(1_200) } }
         fun abre() { sh("am start -W -a android.intent.action.VIEW -d $url com.android.chrome") }
         abre(); shot("c01-0-abrindo", 9_000); log("página: " + runCatching { java.net.URL(url).readText().length }.getOrElse { it.toString() } + ", visitas ${hub.phone.lastVisit.value}, na tela: ${ui.findObjects(By.textContains(" ")).take(12).map { runCatching { it.text }.getOrNull() }}")
-        // O Chrome deste aparelho pode ainda perguntar algo antes da página.
-        for (b in listOf("Use without an account", "No thanks", "Got it", "Accept & continue", "No Thanks", "Not now")) ui.findObject(By.text(b))?.let { it.click(); Thread.sleep(1_500) }
+        repeat(2) { limpa() }
         val veio = acha("Falando com a TV", 30_000) ?: acha("Controle", 2_000); shot("c01-1-chegada"); assertNotNull("a página abriu no Chrome", veio)
         if (acha("Use em tela cheia") == null) falhas += "não ofereceu a tela cheia"
         // Aceitar.

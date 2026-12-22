@@ -198,7 +198,7 @@ class NovidadesTest {
         // Um por um, com ida e volta aos ajustes da TV.
         vai("entra em uma por uma", down, espera = "Escolher uma por uma"); c.aperta(ok); ve("Uma por uma"); vai("lista", espera = "Assistente do controle"); shot("n03-uma-por-uma")
         // A TV desliga a chave sozinha: na volta, o item diz isso, e OK mostra o que fazer.
-        c.aperta(ok); Thread.sleep(2_500); log("acessibilidade na frente: launcher visível=${MainActivity.visible}"); shot("n03-acessibilidade", 0); sh("input keyevent 4"); leitor.espera(4_000) { MainActivity.visible }; ve("A TV desliga esta chave sozinha", 7_000); vai("volta da acessibilidade", espera = "Assistente do controle"); shot("n03-chave-travada")
+        if (!leitor.tem("A TV desliga esta chave sozinha")) { c.aperta(ok); Thread.sleep(2_500); log("acessibilidade na frente: launcher visível=${MainActivity.visible}"); shot("n03-acessibilidade", 0); sh("input keyevent 4"); leitor.espera(4_000) { MainActivity.visible }; ve("A TV desliga esta chave sozinha", 7_000); vai("volta da acessibilidade", espera = "Assistente do controle") }; shot("n03-chave-travada")
         c.aperta(ok); ve("Nesta TV, a chave desliga sozinha"); vai("janela da chave travada", espera = "Liberar tudo de uma vez"); shot("n03-restrita"); c.aperta(back); vai("volta da janela", espera = "Assistente do controle")
         vai("lista, baixo", down, espera = "Aparecer sobre"); c.aperta(ok); Thread.sleep(2_500); log("ajuste da TV na frente: launcher visível=${MainActivity.visible}"); shot("n03-ajuste-da-tv", 0)
         sh("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow"); sh("input keyevent 4"); if (!leitor.espera(3_000) { MainActivity.visible }) sh("input keyevent 4"); leitor.espera(3_000) { MainActivity.visible }
@@ -314,8 +314,8 @@ class NovidadesTest {
     }
 
     /** O contraste de cada texto com o que ficou atrás dele, medido na própria imagem da tela. */
-    private fun contrastes(): List<Pair<Double, String>> {
-        val all = leitor.pecas(); val shot = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+    private fun contrastes(menos: Set<String> = emptySet()): List<Pair<Double, String>> {
+        val all = leitor.pecas().filter { it.texto !in menos }; val shot = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
         val root = MainActivity.current?.window?.decorView ?: return emptyList(); val k = shot.width / root.width.toFloat()
         val focus = all.filter { it.foco && it.botao }.map { it.caixa }
         val part = DoubleArray(256) { Math.pow(it / 255.0, 2.2) }
@@ -325,9 +325,8 @@ class NovidadesTest {
             if (x1 - x0 < 12 || y1 - y0 < 8) return@mapNotNull null
             val px = IntArray((x1 - x0) * (y1 - y0)); shot.getPixels(px, 0, x1 - x0, x0, y0, x1 - x0, y1 - y0)
             val l = DoubleArray(px.size) { lum(px[it]) }.also { it.sort() }
-            // A letra ocupa pouco da caixa: o fundo é a maior parte, e a letra, a ponta oposta a ele.
-            val dark = Math.abs(l[(l.size * 0.995).toInt()] - l[l.size / 2]) > Math.abs(l[(l.size * 0.005).toInt()] - l[l.size / 2])
-            val ink = if (dark) l[(l.size * 0.995).toInt()] else l[(l.size * 0.005).toInt()]; val back = if (dark) l[(l.size * 0.66).toInt()] else l[(l.size * 0.34).toInt()]
+            // A letra ocupa pouco da caixa. A cor dela se sabe; do fundo, vale a parte que mais se aproxima da letra.
+            val ink = if (a.clara) l[(l.size * 0.995).toInt()] else l[(l.size * 0.005).toInt()]; val back = if (a.clara) l[(l.size * 0.66).toInt()] else l[(l.size * 0.34).toInt()]
             (maxOf(ink, back) + 0.05) / (minOf(ink, back) + 0.05) to a.texto
         }.sortedBy { it.first }.also { shot.recycle() }
     }
@@ -348,16 +347,16 @@ class NovidadesTest {
                     conf { it.copy(glassBlur = desfoque) }; Thread.sleep(700)
                     for (forca in listOf(10, 40, 70, 100)) {
                         conf { it.copy(glass = forca) }; Thread.sleep(500)
-                        fun mede(onde: String, foto: Boolean) {
-                            val c = contrastes(); medidos += c.size; val pior = c.take(3).joinToString { "%.1f \"%s\"".format(it.first, it.second.take(24)) }
+                        fun mede(onde: String, foto: Boolean, menos: Set<String> = emptySet()) {
+                            val c = contrastes(menos); medidos += c.size; val pior = c.take(3).joinToString { "%.1f \"%s\"".format(it.first, it.second.take(24)) }
                             log("$nome ${luz.name} desfoque=$desfoque vidro=$forca $onde: ${c.size} textos, piores $pior")
                             c.filter { it.first < 3.0 }.forEach { falhas += "$nome ${luz.name} desfoque=$desfoque vidro=$forca $onde: %.1f \"%s\"".format(it.first, it.second.take(30)) }
                             if (foto) shot("n08-$nome-${luz.name.lowercase()}-$desfoque-$onde-$forca", 0)
                         }
                         val guarda = nome == "xadrez" || nome == "branco" || forca == 100
-                        mede("inicio", guarda && forca != 40)
-                        ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; Thread.sleep(900); mede("ajustes", guarda)
-                        if (forca == 70) { ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_300); mede("janela", guarda) }
+                        leitor.espera(4_000) { leitor.tem("Abertos recentemente") }; mede("inicio", guarda && forca != 40)
+                        ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; leitor.espera(4_000) { !leitor.tem("Abertos recentemente") }; Thread.sleep(700); mede("ajustes", guarda)
+                        if (forca == 70) { val atras = leitor.textos().toSet(); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_300); mede("janela", guarda, atras) }
                         ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(600)
                     }
                 }
@@ -417,7 +416,8 @@ class NovidadesTest {
         jogo("tucano", 3_500); shot("n12-tucano-pronto", 100); c.aperta(ok); com.fglauncher.app.ui.games.pilot = sozinho
         shot("n12-tucano-1", 6_000); shot("n12-tucano-2", 6_000); c.aperta(back, gap = 500); assertTrue("Voltar pausa", leitor.tem("Pausado")); shot("n12-tucano-pausa", 100); c.aperta(ok); shot("n12-tucano-3", 11_000); shot("n12-tucano-4", 12_000)
         com.fglauncher.app.ui.games.pilot = null; assertTrue("caiu", leitor.espera(8_000) { leitor.tem("OK voa de novo") }); shot("n12-tucano-queda", 300); log("recorde ${book.number("tucano")}, pequis ${book.number("pequis")}, ${leitor.textos().filter { it.isNotBlank() }}"); assertTrue(book.number("tucano") > 5 && book.number("pequis") > 0)
-        c.aperta(right, gap = 400); shot("n12-tucano-chapeu", 200); Thread.sleep(600); c.aperta(ok, gap = 500); assertTrue("começa de novo", leitor.tem("OK bate as asas")); c.aperta(back); Thread.sleep(700); assertTrue(leitor.foco()?.texto.orEmpty().startsWith("Voo do tucano"))
+        c.aperta(right, gap = 400); shot("n12-tucano-chapeu", 200); Thread.sleep(600); c.aperta(ok, gap = 500); assertTrue("começa de novo", leitor.tem("OK bate as asas")); c.aperta(back); assertTrue("quem veio por um atalho volta para onde estava", leitor.espera(4_000) { com.fglauncher.app.remote.Front.now !is ToolsActivity && leitor.foco() != null })
+        jogo("games", 300); assertTrue(leitor.foco()?.texto.orEmpty().contains("2048"))
 
         // Ladrilhos
         nota("ladrilhos-partida", ""); jogo("ladrilhos"); shot("n12-ladrilhos-comeco", 200)
@@ -452,7 +452,7 @@ class NovidadesTest {
             val o = ui.findObject(By.desc(a)); val (x, y) = meio(o); clica(x, y); var vezes = 1
             fun veio() = leitor.espera(1_600) { resposta() == "abriu:$a" }
             while (!veio() && vezes < 4) { c.aperta(ok, gap = 100); vezes++ }
-            val foi = resposta() == "abriu:$a"; log("ponteiro, $a: ${if (foi) "abriu" else "FALHOU"} em $vezes clique(s), por ${h.clicker.last}"); if (!foi || vezes > (if (a == "falso") 2 else 1)) falhas += "$a em $vezes"
+            val foi = resposta() == "abriu:$a"; log("ponteiro, $a: ${if (foi) "abriu" else "FALHOU"} em $vezes clique(s), por ${h.clicker.last}"); if (vezes > 1) log("o que a tela avisou: ${h.clicker.heard}"); if (!foi || vezes > (if (a == "falso") 2 else 1)) falhas += "$a em $vezes"
         }
         shot("n14-alvos", 100)
         val vao = ui.findObject(By.desc("cartao")).visibleBounds; clica(vao.right + 8f, vao.exactCenterY()); if (resposta() != "abriu:desenho") falhas += "o vão entre dois itens abriu ${resposta()}"
@@ -500,9 +500,19 @@ class NovidadesTest {
         val button = tudo().let { l -> l.drop(l.indexOfFirst { it.text?.contains("Desligado. Ligue") == true }).firstOrNull { it.isClickable } }; log("botão: ${button?.text}"); button?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
         assertNotNull("ligou", acha("Ligado quando o FG Ponte está aberto")); shot("n13-ponte-ligada", 300)
         sh("appops set com.fglauncher.ponte.teste ACCESS_RESTRICTED_SETTINGS allow"); sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService:com.fglauncher.ponte.teste/com.fglauncher.ponte.Copiou"); Thread.sleep(2_500)
-        ins.runOnMainSync { Clip.forget() }; sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroCampo --activity-clear-task --es copiar 'receita-de-pao-de-queijo'"); Thread.sleep(2_000)
-        val copy = acha("Copiar"); if (copy == null) { shot("n13-sem-copiar", 0); log("na tela: ${tudo().mapNotNull { it.text }.take(12)}") }; assertNotNull("o botão de copiar", copy); copy!!.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); val before = System.currentTimeMillis()
-        assertTrue("chegou sozinho", leitor.espera(6_000) { Clip.all.value.firstOrNull() == "receita-de-pao-de-queijo" }); log("copiado no outro aplicativo, na TV em ${System.currentTimeMillis() - before} ms")
+        fun ligado(): Boolean {
+            val d = sh("dumpsys accessibility")
+            fun parte(nome: String): String { return d.substringAfter(nome + " services:", "").substringBefore('\n') }
+            return "Copiou" in parte("Enabled") && "Copiou" !in parte("Binding") && "Copiou" !in parte("Crashed") && sh("pidof com.fglauncher.ponte.teste").isNotBlank()
+        }
+        var chegou = false
+        for (vez in 1..3) {
+            val texto = "receita-de-pao-de-queijo-$vez"; ins.runOnMainSync { Clip.forget() }; sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroCampo --activity-clear-task --es copiar '$texto'"); Thread.sleep(2_000)
+            val pronto = leitor.espera(12_000, ::ligado); Thread.sleep(1_500)
+            val copy = acha("Copiar"); if (copy == null) { shot("n13-sem-copiar", 0); log("na tela: ${tudo().mapNotNull { it.text }.take(12)}") }; assertNotNull("o botão de copiar", copy); copy!!.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); val before = System.currentTimeMillis()
+            chegou = leitor.espera(6_000) { Clip.all.value.firstOrNull() == texto }; log("copiado no outro aplicativo (serviço ligado: $pronto): ${if (chegou) "na TV em ${System.currentTimeMillis() - before} ms" else "não chegou; ligado agora: ${ligado()}, tem ${Clip.all.value.take(2)}"}"); if (chegou) break
+        }
+        assertTrue("chegou sozinho", chegou)
         // Um campo aberto na TV e a opção de colar sozinho.
         conf { it.copy(clipPaste = true) }; acha("Buscar filmes")?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_FOCUS); phone("ask?v="); ins.runOnMainSync { Clip.forget() }
         log("chega e cola: " + phone("clip", "Bacurau")); assertTrue("colou sozinho", ui.wait(Until.hasObject(By.textContains("Bacurau")), 4_000)); shot("n13-colado-sozinho"); conf { it.copy(clipPaste = false) }

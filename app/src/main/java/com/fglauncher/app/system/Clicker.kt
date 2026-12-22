@@ -45,13 +45,16 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
     /** Por onde foi o último clique, para os testes. */
     @Volatile var last: Way? = null
         private set
+    /** O aviso que fez o último clique contar como atendido, para os testes. */
+    @Volatile var heard = ""
+        private set
 
     /** A tela mudou: o último clique deu resultado. */
     fun stir(e: AccessibilityEvent) {
         val from = e.packageName?.toString() ?: return
         val opened = e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && from != service.packageName && from != "com.android.systemui"
         val changed = e.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED || e.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED
-        if (opened || changed && from == before?.pkg) stirred = SystemClock.uptimeMillis()
+        if (opened || changed && from == before?.pkg) { stirred = SystemClock.uptimeMillis(); heard = "$from ${AccessibilityEvent.eventTypeToString(e.eventType)} ${e.contentChangeTypes} ${e.className}" }
     }
 
     /**

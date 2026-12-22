@@ -50,6 +50,7 @@ import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Glyph
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
+import com.fglauncher.app.ui.kit.LocalShade
 import com.fglauncher.app.ui.kit.Mola
 import com.fglauncher.app.ui.kit.Touch
 import com.fglauncher.app.ui.kit.Txt
@@ -111,7 +112,7 @@ fun AppCard(hub: Hub, pkg: String, modifier: Modifier = Modifier, width: Dp = ca
             }
             if (pkg in conf.locked) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape), Alignment.Center) { Icon(Ic.lock, 12.dp, Color.White, true) }
         }
-        if (conf.showLabels) Txt(name, Type.small, Fg.c.text.copy(alpha = if (Fg.c.dark) 0.66f else 0.74f), Modifier.fillMaxWidth().graphicsLayer { translationY = 5.dp.toPx() * touch.heat.value }, lines = 1, align = TextAlign.Center, slide = touch.rested, heat = touch.heat, hot = Fg.c.text)
+        if (conf.showLabels) Txt(name, Type.small, Fg.c.text.copy(alpha = if (LocalShade.current != null) 0.94f else if (Fg.c.dark) 0.66f else 0.74f), Modifier.fillMaxWidth().graphicsLayer { translationY = 5.dp.toPx() * touch.heat.value }, lines = 1, align = TextAlign.Center, slide = touch.rested, heat = touch.heat, hot = Fg.c.text)
     }
 }
 
