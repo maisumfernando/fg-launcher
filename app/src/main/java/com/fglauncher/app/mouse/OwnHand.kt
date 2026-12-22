@@ -34,7 +34,18 @@ class OwnHand(private val activity: Activity) : Hand {
     /** As janelas que são do ponteiro, e não da tela: ele não pode clicar em si mesmo. */
     var ignore: Set<View> = emptySet()
 
-    private fun windows(): List<View> = (if (Build.VERSION.SDK_INT >= 29) runCatching { WindowInspector.getGlobalWindowViews() }.getOrNull() else null).orEmpty().ifEmpty { listOf(activity.window.decorView) }
+    val dragging: Boolean get() = held != null
+    /** A janela sob o ponteiro. */
+    val beneath: View? get() = held ?: over
+
+    private fun windows(): List<View> = (if (Build.VERSION.SDK_INT >= 29) runCatching { WindowInspector.getGlobalWindowViews() }.getOrNull() else older()).orEmpty().ifEmpty { listOf(activity.window.decorView) }
+
+    /** Antes do Android 10 não havia pergunta pronta para isso; a lista estava num campo que o sistema ainda deixava ler. */
+    @Suppress("PrivateApi", "DiscouragedPrivateApi", "UNCHECKED_CAST")
+    private fun older(): List<View>? = runCatching {
+        val c = Class.forName("android.view.WindowManagerGlobal"); val g = c.getMethod("getInstance").invoke(null)
+        (c.getDeclaredField("mViews").apply { isAccessible = true }.get(g) as List<View>).toList()
+    }.getOrNull()
 
     /** A janela à mostra mais de cima que contém este ponto e aceita toques. */
     private fun under(px: Float, py: Float): View? {

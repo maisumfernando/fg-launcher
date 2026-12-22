@@ -52,6 +52,8 @@ class PhonePanel(private val hub: Hub) {
     private val visits = MutableStateFlow(0L)
     /** Último instante em que um celular falou com a TV. */
     val lastVisit: StateFlow<Long> = visits
+    /** O celular como trackpad. */
+    val pad = Pad(hub)
     val key: String get() = hub.store.now.phoneKey.ifEmpty { newKey() }
 
     fun newKey(): String {
@@ -81,7 +83,7 @@ class PhonePanel(private val hub: Hub) {
 
     /** Mantém no ar só se o celular foi pareado para notificações ou som. */
     fun release() {
-        if (hub.store.now.phoneNotices || SoundShare.listeners.value > 0) return
+        if (hub.store.now.phoneNotices || SoundShare.listeners.value > 0 || pad.on.value) return
         runCatching { server?.close() }
         server = null
         state.value = null
@@ -97,8 +99,9 @@ class PhonePanel(private val hub: Hub) {
         fun line(): String { val b = StringBuilder(); while (b.length < 8_192) { val c = input.read(); if (c < 0 || c == '\n'.code) break; if (c != '\r'.code) b.append(c.toChar()) }; return b.toString() }
         val first = line().split(' ')
         if (first.size < 2) return
-        var length = 0L
-        while (true) { val h = line(); if (h.isEmpty()) break; if (h.startsWith("content-length:", true)) length = h.substringAfter(':').trim().toLongOrNull() ?: 0 }
+        val headers = HashMap<String, String>()
+        while (headers.size < 60) { val h = line(); if (h.isEmpty()) break; headers[h.substringBefore(':').trim().lowercase()] = h.substringAfter(':').trim() }
+        val length = headers["content-length"]?.toLongOrNull() ?: 0L
         val target = first[1]
         val path = target.substringBefore('?').split('/').filter { it.isNotEmpty() }.map { URLDecoder.decode(it, "UTF-8") }
         val query = target.substringAfter('?', "").split('&').filter { '=' in it }.associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
@@ -138,6 +141,7 @@ class PhonePanel(private val hub: Hub) {
             "config" -> if (r.method == "POST") ok(hub.store.import(text())) else reply(200, "application/json", hub.store.export().toByteArray(), "Content-Disposition: attachment; filename=\"fg-launcher-backup.json\"\r\n")
             "shots" -> shots(r, ::reply)
             "listen" -> SoundShare.stream(socket)
+            "pad" -> pad.talk(socket, input, headers)
             else -> reply(404, "text/plain", ByteArray(0))
         }
     }

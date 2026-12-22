@@ -23,6 +23,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -35,6 +36,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -173,6 +177,9 @@ class Halo : Moving {
 
 val LocalHalo = compositionLocalOf<Halo?> { null }
 
+/** Verdadeiro onde quem manda é um ponteiro: o item clareia sob ele, e o botão direito faz o que segurar OK faz. */
+val LocalHover = compositionLocalOf { false }
+
 /** Falso nas telas que ficam prontas nos bastidores, à espera de serem abertas. */
 val LocalActive = compositionLocalOf { true }
 
@@ -266,7 +273,7 @@ fun Modifier.tv(
         halo?.aim(key, Rect(at.x - ex, at.y - ey, at.x + w + ex, at.y + h + ey), with(density) { corner.toPx() } * grow + g, fill)
     }
     DisposableEffect(halo) { onDispose { halo?.leave(key) } }
-    return this
+    return (if (LocalHover.current) hovered(corner, enabled) { long?.invoke() } else this)
         .onGloballyPositioned { spot[0] = it; if (touch.focused) aim() }
         .focusRequester(requester ?: own)
         .onFocusChanged {
@@ -309,4 +316,23 @@ fun Pivot(fraction: Float, content: @Composable () -> Unit) {
         }
     }
     CompositionLocalProvider(LocalBringIntoViewSpec provides spec, content = content)
+}
+
+/** O brilho de quem está sob o ponteiro. Nada é refeito: só a folha do item é pintada de novo. */
+@Composable
+private fun Modifier.hovered(corner: Dp, enabled: Boolean, onRight: () -> Unit): Modifier {
+    val heat = remember { Mola(0f, 1800f) }
+    val hue = Fg.c.accent
+    val right by rememberUpdatedState(onRight)
+    return drawWithContent { drawContent(); val a = heat.value.coerceIn(0f, 1f) * 0.15f; if (a > 0.004f) drawRoundRect(hue.copy(alpha = a), cornerRadius = CornerRadius(corner.toPx())) }
+        .pointerInput(enabled) {
+            if (enabled) awaitPointerEventScope { while (true) {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                when (e.type) {
+                    PointerEventType.Enter -> heat.to(1f)
+                    PointerEventType.Exit -> heat.to(0f)
+                    PointerEventType.Press -> if (e.buttons.isSecondaryPressed) { e.changes.forEach { it.consume() }; right() }
+                }
+            } }
+        }
 }

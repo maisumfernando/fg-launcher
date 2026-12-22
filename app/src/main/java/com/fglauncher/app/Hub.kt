@@ -63,6 +63,11 @@ class Hub(val app: Context) {
     val phone by lazy { PhonePanel(this) }
     /** A câmera do FG Cine nesta TV. */
     val cine by lazy { com.fglauncher.app.cine.Cine(this) }
+    private val table = lazy { com.fglauncher.app.desk.Desk(this) }
+    /** A mesa do modo desktop. Quem nunca a abre não paga nada por ela. */
+    val desk by table
+    /** Um aplicativo aberto pela mesa está na frente: o botão Início volta para ela. */
+    val deskAway: Boolean get() = table.isInitialized() && desk.away
 
     /** Um aviso curto. Com o launcher na tela, é ele quem mostra; por cima de outro aplicativo, o próprio Android. */
     fun toast(text: String) {

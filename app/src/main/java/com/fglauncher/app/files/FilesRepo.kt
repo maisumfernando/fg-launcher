@@ -88,7 +88,7 @@ class FilesRepo(private val app: Context) {
 
     private fun clean(n: String) = n.trim().replace(Regex("""[/\\:*?"<>|\u0000]"""), "").ifBlank { "pasta" }
 
-    private fun uri(f: File) = FileProvider.getUriForFile(app, "${app.packageName}.arquivos", f)
+    fun uri(f: File): android.net.Uri = FileProvider.getUriForFile(app, "${app.packageName}.arquivos", f)
     private fun mime(f: File) = MimeTypeMap.getSingleton().getMimeTypeFromExtension(f.extension.lowercase()) ?: "*/*"
 
     fun openWith(f: File): Boolean = runCatching { app.startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW).setDataAndType(uri(f), mime(f)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)) }.isSuccess

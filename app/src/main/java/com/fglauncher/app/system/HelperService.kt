@@ -106,7 +106,7 @@ class HelperService : AccessibilityService() {
             if (event.action == KeyEvent.ACTION_UP) { capture = null; deliver(code) }
             return true
         }
-        if (pointer != null && pointerKey(event)) return true
+        if (pointer != null && !byPhone && pointerKey(event)) return true
         val conf = hub.store.now
         val here = front.orEmpty()
         val local = conf.buttons.filter { it.key == code && it.app == here && here.isNotEmpty() }
@@ -295,14 +295,75 @@ class HelperService : AccessibilityService() {
     internal val clicker by lazy { Clicker(this, hub) }
     private var clicking: Job? = null
 
-    fun togglePointer() {
+    // ---- O celular como trackpad ----
+
+    /** O ponteiro está sendo movido pelo celular: as setas do controle continuam sendo setas. */
+    private var byPhone = false
+    private val padRest = Runnable { padLeave() }
+
+    private fun padWake(): Boolean {
+        if (pointer == null) { togglePointer(quiet = true); byPhone = pointer != null }
+        if (direction == null) pointerParams?.let { if (it.x != px.toInt() || it.y != py.toInt()) { px = it.x.toFloat(); py = it.y.toFloat() } }
+        main.removeCallbacks(padRest); if (byPhone) main.postDelayed(padRest, 9_000)
+        return pointer != null
+    }
+
+    fun padLeave() { main.removeCallbacks(padRest); if (byPhone) { byPhone = false; if (pointer != null) togglePointer() } }
+
+    fun padMove(dx: Float, dy: Float) {
+        if (!padWake()) return
+        val lp = pointerParams ?: return; val view = pointer ?: return; val m = resources.displayMetrics
+        px = (px + dx).coerceIn(-tip, m.widthPixels - tip - 2f); py = (py + dy).coerceIn(-tip, m.heightPixels - tip - 2f)
+        lp.x = px.toInt(); lp.y = py.toInt(); runCatching { windows.updateViewLayout(view, lp) }
+        if (dragged) drag(false)
+    }
+    fun padClick() { if (padWake()) { pointer?.pulse(); mouse { x, y -> click(x, y) } } }
+    fun padHold() { if (padWake()) { pointer?.pulse(); mouse { x, y -> hold(x, y) } } }
+    fun padScroll(dx: Int, dy: Int) { if (padWake()) mouse { x, y -> scroll(x, y, dx, dy) } }
+
+    private var dragged = false
+    private var stroke: GestureDescription.StrokeDescription? = null
+    private var dragX = 0f; private var dragY = 0f; private var flying = false
+
+    fun padDrag(on: Boolean) { if (!padWake()) return; if (on == dragged) return; if (on) { dragged = true; stroke = null; dragX = px + tip; dragY = py + tip; drag(false) } else { dragged = false; drag(true) } }
+
+    /** Um arrasto em pedaços: cada um vai até onde o dedo está e diz que ainda não acabou. */
+    private fun drag(end: Boolean) {
+        if (flying) { if (end) main.postDelayed({ drag(true) }, 30); return }
+        val x = px + tip; val y = py + tip; val path = Path().apply { moveTo(dragX, dragY); lineTo(x, y) }
+        val next = runCatching { stroke?.continueStroke(path, 0, 40, !end) ?: GestureDescription.StrokeDescription(path, 0, 40, !end) }.getOrNull() ?: return
+        dragX = x; dragY = y; flying = true; stroke = if (end) null else next
+        val sent = dispatchGesture(GestureDescription.Builder().addStroke(next).build(), object : GestureResultCallback() {
+            override fun onCompleted(g: GestureDescription?) { flying = false; if (dragged && hypot(px + tip - dragX, py + tip - dragY) > 1f) drag(false) }
+            override fun onCancelled(g: GestureDescription?) { flying = false; stroke = null }
+        }, main)
+        if (!sent) { flying = false; stroke = null }
+    }
+
+    /** A pinça num aplicativo: dois dedos que se afastam ou se aproximam em volta do ponteiro. */
+    fun padPinch(by: Float) {
+        if (!padWake()) return
+        val m = resources.displayMetrics; val near = m.widthPixels * 0.05f; val far = (near * by.coerceIn(0.25f, 4f)).coerceIn(m.widthPixels * 0.012f, m.widthPixels * 0.2f)
+        val x = (px + tip).coerceIn(m.widthPixels * 0.22f, m.widthPixels * 0.78f); val y = py + tip
+        fun finger(s: Int) = GestureDescription.StrokeDescription(Path().apply { moveTo(x + s * near, y); lineTo(x + s * far, y) }, 0, 260)
+        dispatchGesture(GestureDescription.Builder().addStroke(finger(-1)).addStroke(finger(1)).build(), null, null)
+    }
+
+    fun erase(n: Int) {
+        if (Build.VERSION.SDK_INT >= 33) connection()?.let { it.deleteSurroundingText(n, 0); return }
+        val node = editable() ?: return
+        fill(node, (if (node.isShowingHintText) "" else node.text?.toString().orEmpty()).dropLast(n))
+    }
+
+    fun togglePointer(quiet: Boolean = false) {
+        byPhone = false
         pointer?.let { runCatching { windows.removeView(it) }; pointer = null; direction = null; main.removeCallbacks(holdClick); watch(false); return }
         val size = (46 * resources.displayMetrics.density).toInt()
         val lp = params(w = size, h = size).apply { gravity = Gravity.TOP or Gravity.START; x = resources.displayMetrics.widthPixels / 2; y = resources.displayMetrics.heightPixels / 2 }
         pointerParams = lp
         pointer = PointerView(this).also { runCatching { windows.addView(it, lp) } }
         watch(true)
-        hub.toast(com.fglauncher.app.core.t("Setas movem, OK clica, canal +/- rola, Voltar sai"))
+        if (!quiet) hub.toast(com.fglauncher.app.core.t("Setas movem, OK clica, canal +/- rola, Voltar sai"))
     }
 
     /** Só com o ponteiro na tela o assistente fica sabendo que algo mudou nela: é assim que vê se o clique deu resultado. */

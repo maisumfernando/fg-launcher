@@ -1,0 +1,39 @@
+package com.fglauncher.app.desk
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import com.fglauncher.app.Hub
+import com.fglauncher.app.core.t
+
+/** A área de trabalho da pessoa, guardada na configuração: ícones, pastas e widgets, cada um na sua casa. */
+class FloorPlan(private val hub: Hub, private val desk: Desk) {
+    var cols by mutableIntStateOf(12)
+    var rows by mutableIntStateOf(6)
+
+    /** De fábrica: o relógio com a data à direita e, à esquerda, o que mais serve a quem precisa trabalhar ou estudar. */
+    fun first(): List<Piece> {
+        val l = ArrayList<Piece>()
+        listOf("write", "browser", "files", "study").forEachIndexed { i, id -> if (i < rows) l += Piece(i + 1, id, 0, i) }
+        if (cols >= 6) l += Piece(10, "w:clock", cols - 3, 0, 3, 2)
+        return l
+    }
+
+    val all: List<Piece> get() = desk.conf.floor ?: first()
+
+    fun change(f: (List<Piece>) -> List<Piece>) = desk.edit { it.copy(floor = f(it.floor ?: first())) }
+
+    /** Põe algo na área de trabalho, na primeira casa vaga. */
+    fun put(what: String, name: String = "", w: Int = 1, h: Int = 1) {
+        if (!what.startsWith("w:") && all.any { it.what == what || what in it.inside }) { hub.toast(t("Já está na área de trabalho")); return }
+        val n = Grid.put(all, Piece(0, what, 0, 0, w, h, name), cols, rows)
+        if (n == null) hub.toast(t("Não há lugar vago. Diminua os ícones ou junte alguns em pastas.")) else { change { n }; if (desk.wins.any { !it.small }) hub.toast(t("Posto na área de trabalho")) }
+    }
+
+    fun drop(id: Int) = change { l -> l.filter { it.id != id } }
+    fun edit(id: Int, f: (Piece) -> Piece) = change { l -> l.map { if (it.id == id) f(it) else it } }
+    fun move(id: Int, x: Int, y: Int) = change { Grid.move(it, id, x, y, cols, rows) }
+
+    /** Abre o que estiver num ícone. */
+    fun open(what: String) { when { what.startsWith("file:") -> openFile(hub, desk, java.io.File(what.substring(5))); what.startsWith("text:") -> desk.open("write", what.substring(5), fresh = true); else -> desk.launch(what) } }
+}

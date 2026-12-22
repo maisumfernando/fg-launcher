@@ -266,7 +266,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Apertar Início já estando no launcher volta ao começo; de novo, abre todos os aplicativos.
-        if (intent.hasCategory(Intent.CATEGORY_HOME) || intent.action == Intent.ACTION_MAIN) { calm = false; homeAgain = System.nanoTime() }
+        if (intent.hasCategory(Intent.CATEGORY_HOME) || intent.action == Intent.ACTION_MAIN) {
+            // De um aplicativo aberto pela mesa, Início volta para a mesa; dela, vem para cá.
+            if (hub.deskAway) { hub.desk.away = false; com.fglauncher.app.desk.Desk.enter(hub); return }
+            calm = false; homeAgain = System.nanoTime()
+        }
     }
 
     override fun onResume() {

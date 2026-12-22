@@ -108,3 +108,28 @@ fun SpeedSheet(hub: Hub, close: () -> Unit) {
         }
     }
 }
+
+/** O celular vira trackpad: o código abre a página dele já nessa parte. */
+@Composable
+fun PadSheet(hub: Hub, close: () -> Unit) {
+    val address by hub.phone.address.collectAsState()
+    val on by hub.phone.pad.on.collectAsState()
+    LaunchedEffect(Unit) { hub.phone.key; hub.phone.start() }
+    LaunchedEffect(on) { if (on) { kotlinx.coroutines.delay(900); close() } }
+    Glass(Modifier.width(760.dp)) {
+        Row(Modifier.padding(34.dp), Arrangement.spacedBy(36.dp), Alignment.CenterVertically) {
+            Box(Modifier.size(248.dp), Alignment.Center) { if (address != null) AddressQr("$address#trackpad", 248.dp) else Busy() }
+            Column(Modifier.weight(1f), Arrangement.spacedBy(10.dp)) {
+                Txt(t("Celular como trackpad"), Type.hero)
+                Txt(t("Aponte a câmera do celular ou do tablet para o código. Abre uma página, sem instalar nada."), Type.text, Fg.c.muted)
+                Spacer(Modifier.height(2.dp))
+                listOf(Ic.pointer to t("Um dedo move e clica"), Ic.sort to t("Dois dedos rolam e aproximam"), Ic.copy to t("Três dedos trocam de janela"), Ic.keyboard to t("O teclado do celular escreve na TV")).forEach { (g, s) -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(g, 19.dp, Fg.c.accent); Txt(s, Type.label) } }
+                Spacer(Modifier.height(4.dp))
+                if (address == null) Txt(t("A TV está sem rede. Conecte-a ao mesmo Wi-Fi do celular."), Type.small, Fg.c.danger)
+                else if (on) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.checkCircle, 20.dp, Fg.c.accent, true); Txt(t("Celular conectado"), Type.label, Fg.c.accent) }
+                else Txt(if (com.fglauncher.app.system.HelperService.instance == null) t("Nas telas do launcher e no modo desktop, tudo funciona. Dentro de outros aplicativos, o ponteiro precisa do assistente do controle, nos ajustes.") else t("Funciona em qualquer tela da TV."), Type.small, Fg.c.muted, lines = 4)
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) { Button(t("Fechar")) { close() }; PeekBud() }
+            }
+        }
+    }
+}

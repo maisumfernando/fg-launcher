@@ -57,6 +57,8 @@ object Actions {
         ActionInfo("listen", k("Ouvir pelo celular"), Ic.headphones, gFg, k("O som da TV nos fones de cada pessoa")),
         ActionInfo("channels", k("Canais"), Ic.tv, gFg),
         ActionInfo("phone", k("Usar o celular"), Ic.phone, gFg, k("Digitar, enviar fotos e aplicativos")),
+        ActionInfo("desktop", k("Modo desktop"), Ic.layout, gFg, k("Janelas, navegador, textos e arquivos, com mouse, teclado ou o próprio controle")),
+        ActionInfo("trackpad", k("Celular como trackpad"), Ic.pointer, gFg, k("A tela do celular ou do tablet move o ponteiro da TV")),
         ActionInfo("tools", k("Ferramentas"), Ic.wrench, gFg, k("Calculadora, timer, conversor, placar, sorteio e outras")),
         ActionInfo("games", k("Jogos"), Ic.game, gFg, k("2048, Voo do tucano e Ladrilhos, sem internet")),
         ActionInfo("calc", k("Calculadora"), Ic.calculator, gFg),
@@ -145,6 +147,8 @@ object Actions {
                     else -> hub.cine.close()
                 }
             }
+            "desktop" -> com.fglauncher.app.desk.Desk.enter(hub, arg)
+            "trackpad" -> { if (com.fglauncher.app.remote.Front.now !is com.fglauncher.app.desk.DesktopActivity && !MainActivity.visible) { home(app); delay(700) }; hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.PadSheet(hub, close) }) }
             "tools" -> com.fglauncher.app.ui.tools.ToolsActivity.open(app)
             "games", "calc", "timer", "sounds", "lamp" -> com.fglauncher.app.ui.tools.ToolsActivity.open(app, id)
             "files" -> com.fglauncher.app.ui.FilesActivity.open(app)

@@ -1,0 +1,350 @@
+package com.fglauncher.app.desk
+
+import android.content.Intent
+import android.content.res.Configuration
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.WindowManager
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.fglauncher.app.UiEvent
+import com.fglauncher.app.core.I18n
+import com.fglauncher.app.core.t
+import com.fglauncher.app.mouse.Abnt
+import com.fglauncher.app.mouse.Cursor
+import com.fglauncher.app.mouse.Glide
+import com.fglauncher.app.mouse.MouseEvents
+import com.fglauncher.app.mouse.OwnHand
+import com.fglauncher.app.mouse.Quill
+import com.fglauncher.app.remote.PadTarget
+import com.fglauncher.app.system.Actions
+import com.fglauncher.app.ui.ScreenActivity
+import com.fglauncher.app.ui.kit.LocalModals
+import com.fglauncher.app.ui.kit.Modals
+import com.fglauncher.app.ui.kit.type
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** A roda aberta em volta do ponteiro quando se segura OK. As medidas são as da mesa. */
+class Ring(val x: Float, val y: Float)
+
+/**
+ * A tela do modo desktop. Aqui se decide de quem é cada tecla: do ponteiro, quando vem do controle; do texto ou da janela,
+ * quando vem de um teclado de verdade; do jogo, quando se está jogando.
+ */
+class DesktopActivity : ScreenActivity(), PadTarget {
+    override val staged = true
+    private val desk get() = hub.desk
+    private val hand by lazy { OwnHand(this) }
+    internal val cursor by lazy { Cursor(this, hand) }
+    internal val devices by lazy { Devices(this) }
+    private val main = Handler(Looper.getMainLooper())
+    private var modals: Modals? = null
+    private var born = 0L
+
+    var ring by mutableStateOf<Ring?>(null)
+        private set
+    private var mode = Cursor.Mode.POINT
+
+    // ---- Vida ----
+
+    override fun onCreate(state: Bundle?) {
+        born = SystemClock.uptimeMillis()
+        super.onCreate(state)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
+        desk.drives.start()
+        devices.onNew = { d -> hub.toast(if (d.mouse && d.board) t("Mouse e teclado prontos: {0}", d.name) else if (d.board) t("Teclado pronto: {0}", d.name) else t("Mouse pronto: {0}", d.name)) }
+        read(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); read(intent) }
+
+    /** Alguém pediu um aplicativo da mesa: um atalho da tela inicial, um arquivo, um endereço. */
+    private fun read(i: Intent?) { val app = i?.getStringExtra("app").orEmpty(); if (app.isEmpty()) return; val arg = i?.getStringExtra("arg").orEmpty(); i?.removeExtra("app"); hub.scope.launch { delay(120); desk.open(app, arg) } }
+
+    @Composable
+    override fun Content() {
+        val m = LocalModals.current; modals = m
+        LaunchedEffect(Unit) { hub.events.collect { if (it is UiEvent.Show) m.open { close -> it.content(close) } } }
+        LaunchedEffect(Unit) { hub.phone.pad.on.collect { devices.phone = it } }
+        LaunchedEffect(Unit) { withFrame(); android.util.Log.i("FG", "mesa pronta em ${SystemClock.uptimeMillis() - born} ms"); runCatching { reportFullyDrawn() } }
+        DeskShell(hub, desk, devices, ::leave)
+        RingView(this)
+    }
+
+    private suspend fun withFrame() { androidx.compose.runtime.withFrameNanos { }; androidx.compose.runtime.withFrameNanos { } }
+
+    override fun onResume() {
+        super.onResume()
+        main.removeCallbacks(nap)
+        desk.away = false; desk.drives.start()
+        desk.wins.forEach { (it.own as? Tabs)?.let { t -> if (!it.small) t.resume() } }
+        stir()
+    }
+
+    override fun onWindowFocusChanged(has: Boolean) {
+        super.onWindowFocusChanged(has)
+        if (has && !cursor.on && !mouse()) cursor.show()
+        if (!has) calm()
+    }
+
+    override fun onPause() { calm(); super.onPause() }
+
+    /** Fora da tela, as páginas param na hora; dois minutos depois, devolvem também a memória. */
+    override fun onStop() {
+        super.onStop()
+        desk.store(); desk.wins.forEach { (it.own as? Tabs)?.pause() }
+        if (!isFinishing) main.postDelayed(nap, 120_000)
+    }
+
+    private val nap = Runnable { desk.rest(); desk.drives.stop() }
+
+    @Deprecated("Deprecated in Java")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        @Suppress("DEPRECATION")
+        if (level >= TRIM_MEMORY_BACKGROUND || level == TRIM_MEMORY_RUNNING_CRITICAL) desk.rest(all = level >= TRIM_MEMORY_BACKGROUND)
+        else if (level >= TRIM_MEMORY_RUNNING_LOW) desk.rest(all = false)
+    }
+
+    override fun onDestroy() {
+        main.removeCallbacksAndMessages(null); cursor.hide(); devices.close()
+        if (isFinishing) desk.end()
+        super.onDestroy()
+    }
+
+    /** Volta para a tela da TV e desmonta a mesa. */
+    private fun leave() { if (Ending.ready(desk)) { Actions.home(this); finish() } }
+
+    private fun mouse() = devices.mice.isNotEmpty()
+
+    // ---- Descanso da tela ----
+
+    private val dark = Runnable { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    /** Ler um texto longo não pode chamar a proteção de tela; esquecer a mesa aberta, sim. */
+    private fun stir() { com.fglauncher.app.system.Fluid.touch(); window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); main.removeCallbacks(dark); main.postDelayed(dark, if (desk.cinema != null) 4 * 3_600_000L else 25 * 60_000L) }
+
+    // ---- O ponteiro do controle ----
+
+    private var push = 0f
+    private val glide = Glide({ resources.displayMetrics.widthPixels }, { desk.conf.speed }) { dx, dy, dt ->
+        if (mode == Cursor.Mode.SCROLL) hand.scroll(0f, dy * 0.8f * if (desk.conf.natural) -1 else 1)
+        else {
+            val (ox, oy) = cursor.by(dx, dy)
+            // Contra a borda, o que está sob o ponteiro rola. A pequena demora deixa encostar num botão do canto sem rolar nada.
+            if (ox != 0f || oy != 0f) { push += dt; if (push > 0.28f && !hand.dragging) hand.scroll(ox * 0.9f, oy * 0.9f) } else push = 0f
+        }
+    }
+
+    private fun mode(m: Cursor.Mode) { if (mode == m) return; mode = m; cursor.mode(m) }
+    /** Solta tudo o que estiver apertado. */
+    private fun calm() { glide.stop(); main.removeCallbacks(hold); pressed = false; if (hand.dragging) hand.release(); mode(Cursor.Mode.POINT); ring = null }
+
+    private var pressed = false
+    private val hold = Runnable { if (pressed) { pressed = false; openRing() } }
+    private fun openRing() { val d = density(); ring = Ring(cursor.x / d, cursor.y / d) }
+    /** Quantos pontos da tela valem uma medida da mesa. */
+    private fun density() = resources.displayMetrics.density * desk.conf.scale / 100f
+
+    private fun clickAt() { cursor.pulse(); hand.click(); main.postDelayed({ play() }, 60) }
+
+    /** Clicar dentro de um jogo entrega as setas a ele. */
+    private var game: Win? = null
+    private fun play() {
+        val w = desk.active ?: return; if (w.app !in PLAYED || w.small || desk.popup != null || desk.layer != Layer.NONE) return
+        val d = density(); val x = cursor.x / d; val y = cursor.y / d; if (x < w.x || x > w.x + w.w || y < w.y + Geometry.BAR || y > w.y + w.h) return
+        game = w; cursor.hide(); hub.toast(t("As setas agora são do jogo. Voltar devolve o ponteiro."))
+    }
+    private fun playing(): Boolean { val g = game ?: return false; if (g in desk.wins && desk.active === g && !g.small) return true; game = null; if (!mouse()) cursor.show(); return false }
+
+    private var parted = 0L
+
+    /** Voltar: fecha o que está por cima, depois volta dentro da janela, e só então oferece a saída. */
+    private fun back() {
+        val w = desk.active
+        when {
+            ring != null -> ring = null
+            mode != Cursor.Mode.POINT -> { if (hand.dragging) hand.release(); mode(Cursor.Mode.POINT) }
+            modals?.stack?.isNotEmpty() == true -> modals?.stack?.let { it.removeAt(it.lastIndex) }
+            desk.choosing != null -> desk.choosing?.let { it.done(emptyList()); desk.choosing = null }
+            desk.popup != null -> desk.popup = null
+            desk.layer != Layer.NONE -> desk.layer = Layer.NONE
+            playing() -> if (onBackPressedDispatcher.hasEnabledCallbacks()) onBackPressedDispatcher.onBackPressed() else { game = null; cursor.show() }
+            desk.cinema != null -> desk.cinema?.let(desk::toggleCinema)
+            w != null && w.backwards?.invoke() == true -> Unit
+            SystemClock.uptimeMillis() - parted < 2_600 -> leave()
+            else -> { parted = SystemClock.uptimeMillis(); hub.toast(t("Voltar de novo sai do modo desktop. As janelas ficam guardadas.")) }
+        }
+    }
+
+    // ---- A roda ----
+
+    /** As quatro direções da roda, mais OK. Cada escolha já faz o que diz. */
+    fun choose(key: Int) {
+        ring = null
+        when (key) {
+            KeyEvent.KEYCODE_DPAD_UP -> { mode(Cursor.Mode.SCROLL); hub.toast(t("Setas rolam e aproximam. OK termina.")) }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> { cursor.pulse(); hand.click(MouseEvents.RIGHT) }
+            KeyEvent.KEYCODE_DPAD_DOWN -> { mode(Cursor.Mode.DRAG); hand.press(); hub.toast(t("Leve com as setas. OK solta.")) }
+            KeyEvent.KEYCODE_DPAD_LEFT -> ask()
+            else -> { cursor.pulse(); hand.click(); main.postDelayed({ hand.click() }, 90) }
+        }
+    }
+
+    /** Escreve com o teclado do launcher, que também aceita o celular, no campo em que o ponteiro está. */
+    private fun ask() {
+        val x = cursor.x; val y = cursor.y; val had = Quill.waiting(this)
+        modals?.type(t("Digitar na mesa"), hint = t("O texto entra no campo que está sob o ponteiro")) { text ->
+            hub.scope.launch {
+                delay(260)
+                if (!Quill.waiting(this@DesktopActivity) || !had) { cursor.to(x, y); hand.click(); delay(220) }
+                if (Quill.waiting(this@DesktopActivity)) Quill.write(this@DesktopActivity, text) else hub.toast(t("Clique num campo de texto e tente de novo"))
+            }
+        }
+    }
+
+    // ---- Teclas ----
+
+    private val abnt = Abnt()
+    /** Teclados que já mostraram ter letras. Antes disso, as setas deles valem como as de um controle. */
+    private val boards = HashSet<Int>()
+    private val eaten = HashSet<Int>()
+
+    private fun lettered(e: KeyEvent) = e.keyCode in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z || e.keyCode == KeyEvent.KEYCODE_SPACE || e.keyCode == KeyEvent.KEYCODE_TAB || e.keyCode == KeyEvent.KEYCODE_ESCAPE || e.isCtrlPressed || e.isShiftPressed || e.isAltPressed || KeyEvent.isModifierKey(e.keyCode)
+
+    /** Vem de um teclado de verdade? */
+    private fun fromBoard(e: KeyEvent): Boolean {
+        val d: InputDevice = e.device ?: return false
+        if (d.id in boards) return true
+        if (!Abnt.board(d) || !lettered(e)) return false
+        boards += d.id
+        return true
+    }
+
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        stir()
+        // O que o próprio launcher escreve, vindo do celular ou do teclado da tela, vai direto ao campo.
+        if (e.flags and KeyEvent.FLAG_SOFT_KEYBOARD != 0) return shortcut(e) || super.dispatchKeyEvent(e)
+        if (fromBoard(e)) return typed(e)
+        if (Quill.waiting(this) && lettered(e)) return typed(e)
+        return remote(e)
+    }
+
+    private fun typed(e: KeyEvent): Boolean {
+        val down = e.action == KeyEvent.ACTION_DOWN
+        if (down) { LastKey.name = KeyEvent.keyCodeToString(e.keyCode).removePrefix("KEYCODE_").replace('_', ' ').lowercase().replaceFirstChar { it.titlecase() } + if (e.unicodeChar >= 32) "  ${e.unicodeChar.and(0xFFFF).toChar()}" else "" }
+        if (!down && eaten.remove(e.scanCode * 1_000 + e.keyCode)) return true
+        if (e.keyCode == KeyEvent.KEYCODE_BACK) { if (!down) back(); return true }
+        if (shortcut(e)) { if (down) eaten += e.scanCode * 1_000 + e.keyCode; return true }
+        if (down && Quill.waiting(this) && brazilian(e.device)) {
+            val s = abnt.read(e)
+            if (s != null) { if (s.isNotEmpty()) Quill.write(this, s); eaten += e.scanCode * 1_000 + e.keyCode; return true }
+        }
+        return super.dispatchKeyEvent(e)
+    }
+
+    private fun brazilian(d: InputDevice?): Boolean = when (desk.conf.keys) { "br" -> true; "tv" -> false; else -> I18n.current.tag == "pt-BR" && d != null && !Abnt.already(d) }
+
+    /** Atalhos da mesa e, depois deles, os da janela à frente. Só na descida da tecla. */
+    private fun shortcut(e: KeyEvent): Boolean {
+        val w = desk.active; val ctrl = e.isCtrlPressed; val alt = e.isAltPressed; val busy = modals?.stack?.isNotEmpty() == true
+        val hit = when (e.keyCode) {
+            KeyEvent.KEYCODE_ESCAPE -> if (ctrl) ({ menu() }) else if (busy || desk.popup != null || desk.layer != Layer.NONE || desk.cinema != null || desk.choosing != null) ({ back() }) else null
+            KeyEvent.KEYCODE_META_LEFT, KeyEvent.KEYCODE_META_RIGHT, KeyEvent.KEYCODE_ALL_APPS -> ({ menu() })
+            KeyEvent.KEYCODE_F9, KeyEvent.KEYCODE_APP_SWITCH -> ({ desk.layer = if (desk.layer == Layer.OVERVIEW) Layer.NONE else Layer.OVERVIEW })
+            KeyEvent.KEYCODE_F11 -> w?.let { x -> ({ desk.toggleCinema(x) }) }
+            KeyEvent.KEYCODE_F4 -> if (alt) w?.let { x -> ({ desk.close(x) }) } else null
+            KeyEvent.KEYCODE_TAB -> if (alt) ({ desk.cycle(if (e.isShiftPressed) -1 else 1) }) else null
+            KeyEvent.KEYCODE_D -> if (ctrl && alt || e.isMetaPressed) ({ desk.bare() }) else null
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if ((ctrl && alt || e.isMetaPressed) && w != null) ({ desk.nudge(w, when (e.keyCode) { KeyEvent.KEYCODE_DPAD_LEFT -> -1; KeyEvent.KEYCODE_DPAD_RIGHT -> 1; else -> 0 }, when (e.keyCode) { KeyEvent.KEYCODE_DPAD_UP -> -1; KeyEvent.KEYCODE_DPAD_DOWN -> 1; else -> 0 }) }) else null
+            else -> null
+        }
+        if (hit != null) { if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) hit(); return true }
+        if (e.action != KeyEvent.ACTION_DOWN || busy || desk.popup != null || desk.layer != Layer.NONE || w == null) return false
+        if (w.keys?.invoke(e) == true) return true
+        if (ctrl && !alt && w.own !is Tabs) when (e.keyCode) { KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_NUMPAD_ADD -> { w.zoom = zoomStep(w.zoom, 1); return true }; KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> { w.zoom = zoomStep(w.zoom, -1); return true }; KeyEvent.KEYCODE_0 -> { w.zoom = 100; return true } }
+        return false
+    }
+
+    private fun menu() { desk.popup = null; desk.layer = if (desk.layer == Layer.MENU) Layer.NONE else Layer.MENU }
+
+    private fun remote(e: KeyEvent): Boolean {
+        val down = e.action == KeyEvent.ACTION_DOWN; val code = e.keyCode
+        if (code == KeyEvent.KEYCODE_BACK) { if (!down) back(); return true }
+        if (playing()) return super.dispatchKeyEvent(e)
+        val arrow = when (code) { KeyEvent.KEYCODE_DPAD_LEFT -> -1 to 0; KeyEvent.KEYCODE_DPAD_RIGHT -> 1 to 0; KeyEvent.KEYCODE_DPAD_UP -> 0 to -1; KeyEvent.KEYCODE_DPAD_DOWN -> 0 to 1; else -> null }
+        val ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_BUTTON_A
+        if (arrow != null) {
+            if (ring != null) { if (down && e.repeatCount == 0) choose(code); return true }
+            cursor.show()
+            if (mode == Cursor.Mode.SCROLL && arrow.first != 0) { if (down) near(arrow.first); return true }
+            if (down) glide.press(code, arrow.first, arrow.second) else glide.release(code)
+            return true
+        }
+        if (ok) {
+            main.removeCallbacks(hold)
+            if (ring != null) { if (down && e.repeatCount == 0) choose(code); return true }
+            if (mode != Cursor.Mode.POINT) { if (!down) { if (hand.dragging) hand.release(); mode(Cursor.Mode.POINT) }; return true }
+            if (!down) { if (pressed) { pressed = false; cursor.show(); clickAt() } }
+            else if (e.repeatCount == 0) { pressed = true; main.postDelayed(hold, 620) }
+            // A primeira pausa de uma TV lenta não pode virar um toque longo por engano.
+            else if (pressed) main.postDelayed(hold, (620 - (e.eventTime - e.downTime)).coerceAtLeast(0))
+            return true
+        }
+        when (code) {
+            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BUTTON_Y -> { if (!down) { cursor.show(); cursor.pulse(); hand.click(MouseEvents.RIGHT) }; return true }
+            KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> { if (down) { cursor.show(); hand.scroll(0f, -resources.displayMetrics.heightPixels * 0.22f) }; return true }
+            KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { if (down) { cursor.show(); hand.scroll(0f, resources.displayMetrics.heightPixels * 0.22f) }; return true }
+            in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> if (Quill.waiting(this)) { if (down) Quill.write(this, "${code - KeyEvent.KEYCODE_0}"); return true }
+        }
+        return super.dispatchKeyEvent(e)
+    }
+
+    /** No modo de rolar, as setas dos lados aproximam e afastam o conteúdo da janela. */
+    private fun near(by: Int) { desk.active?.let { it.zoom = zoomStep(it.zoom, by); desk.save() } }
+
+    // ---- Mouse de verdade ----
+
+    private fun real(e: MotionEvent) { if (!MouseEvents.real(e)) return; stir(); if (cursor.on) { if (hand.dragging) hand.release(); cursor.hide() }; if (game != null && e.actionMasked == MotionEvent.ACTION_DOWN) game = null }
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean { real(e); return super.dispatchTouchEvent(e) }
+    override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean { real(e); return super.dispatchGenericMotionEvent(e) }
+
+    // ---- O celular ----
+
+    override val where = "desk"
+    override val typing get() = com.fglauncher.app.ui.kit.Ask.now.value != null || Quill.waiting(this)
+    override fun move(dx: Float, dy: Float) { stir(); if (game != null) game = null; cursor.show(); cursor.by(dx, dy) }
+    override fun press(button: Int) { stir(); cursor.show(); cursor.pulse(); hand.press(button) }
+    override fun release() { if (hand.dragging) hand.release() }
+    override fun scroll(dx: Float, dy: Float) { stir(); hand.scroll(dx, dy) }
+
+    private var spread = 1f
+    override fun pinch(phase: Int, by: Float) {
+        stir()
+        if (phase != 1) { spread = 1f; return }
+        val d = density(); val x = cursor.x / d; val y = cursor.y / d
+        val w = desk.wins.filter { !it.small && x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h }.maxByOrNull(desk::order) ?: return
+        if (w.pinch?.invoke(by) == true) return
+        // Nas outras janelas, a pinça muda o tamanho do conteúdo em degraus.
+        spread *= by
+        if (spread > 1.16f) { w.zoom = zoomStep(w.zoom, 1); spread = 1f } else if (spread < 0.86f) { w.zoom = zoomStep(w.zoom, -1); spread = 1f }
+    }
+
+    override fun sweep(way: String) { stir(); when (way) { "up" -> desk.layer = if (desk.layer == Layer.OVERVIEW) Layer.NONE else Layer.OVERVIEW; "down" -> if (desk.layer != Layer.NONE) desk.layer = Layer.NONE else desk.bare(); "left" -> desk.cycle(1); else -> desk.cycle(-1) } }
+    override fun key(code: Int, meta: Int) { val a = com.fglauncher.app.ui.kit.Ask.now.value; if (code == KeyEvent.KEYCODE_BACK) back() else if (a != null && code == KeyEvent.KEYCODE_ENTER) a.finish() else Quill.key(this, code, meta) }
+    override fun write(text: String) { com.fglauncher.app.ui.kit.Ask.now.value?.put(text) ?: Quill.write(this, text) }
+    override fun erase(n: Int) = repeat(n) { com.fglauncher.app.ui.kit.Ask.now.value?.back() ?: Quill.erase(this) }
+
+    override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); if (!mouse() && !cursor.on) cursor.show() }
+}
+
+/** Confere se dá para sair: um texto que não pôde ser guardado segura a porta. */
+private object Ending { fun ready(desk: Desk) = desk.wins.toList().all { w -> runCatching { w.closing?.invoke() }.getOrNull() != false } }

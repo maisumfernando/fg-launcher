@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -132,10 +133,13 @@ private fun ToolCard(x: Tool, requester: FocusRequester?, onClick: () -> Unit) {
     }
 }
 
+/** A ferramenta está dentro de uma janela, que já tem o nome no alto. */
+val LocalEmbedded = staticCompositionLocalOf { false }
+
 /** O alto de cada ferramenta: o nome e a hora. */
 @Composable
-internal fun ToolFrame(title: String, content: @Composable () -> Unit) = Column(Modifier.fillMaxSize().padding(start = 44.dp, end = 44.dp, top = 28.dp, bottom = 26.dp), Arrangement.spacedBy(16.dp)) {
-    Row(Modifier.fillMaxWidth().height(44.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(title, Type.hero, lines = 1); Txt(rememberClock().first, Type.title, Fg.c.muted) }
+internal fun ToolFrame(title: String, content: @Composable () -> Unit) = Column(Modifier.fillMaxSize().then(if (LocalEmbedded.current) Modifier.padding(16.dp) else Modifier.padding(start = 44.dp, end = 44.dp, top = 28.dp, bottom = 26.dp)), Arrangement.spacedBy(16.dp)) {
+    if (!LocalEmbedded.current) Row(Modifier.fillMaxWidth().height(44.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(title, Type.hero, lines = 1); Txt(rememberClock().first, Type.title, Fg.c.muted) }
     content()
 }
 

@@ -17,6 +17,9 @@ import com.fglauncher.app.ui.kit.Ic
 data class Permission(val id: String, val title: String, val why: String, val glyph: Glyph, val main: Boolean, val granted: Boolean, val blocked: Boolean = false, val ask: () -> Unit)
 
 object Permissions {
+    /** Pede o acesso aos arquivos e ao pendrive. */
+    fun files(hub: Hub) = list(hub).first { it.id == "files" }.ask()
+
     fun list(hub: Hub): List<Permission> {
         val app = hub.app
         val a = hub.tv.access.value
@@ -26,7 +29,7 @@ object Permissions {
             val i = Intent(action).apply { if (withPackage) data = pkg }
             if (!hub.tv.open(i) && !hub.tv.open(Intent(action))) hub.tv.openSettings()
         }
-        fun runtime(vararg p: String): () -> Unit = { MainActivity.current?.requestPermissions(arrayOf(*p), 40) ?: Unit }
+        fun runtime(vararg p: String): () -> Unit = { (com.fglauncher.app.remote.Front.now ?: MainActivity.current)?.requestPermissions(arrayOf(*p), 40) ?: Unit }
         return buildList {
             if (!BuildConfig.LEVE) add(Permission("helper", k("Assistente do controle"), k("Faz o botão Início abrir o launcher, remapeia botões e mostra o painel por cima dos aplicativos"), Ic.house, true, a.helper, hub.tv.guarded, { hub.tv.askedHelper = true; screen(Settings.ACTION_ACCESSIBILITY_SETTINGS, false)() }))
             add(Permission("overlay", k("Aparecer sobre outros aplicativos"), k("Para avisos, câmeras flutuantes e luz quente"), Ic.copy, true, a.overlay, ask = screen(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)))
