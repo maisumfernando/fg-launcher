@@ -37,6 +37,8 @@ MESA.update({
     # A TV do Fernando: Android 12, com a tela entregue em 4K.
     "mesa4k": (m("m01_primeira_vez", "m02_janelas", "m10_leveza"), "", 31, "tv_4k"),
     # A TV fraca: o Android mais antigo que o launcher aceita, dois núcleos e 1 GB de memória.
+    # Os vídeos aéreos, que na TV do Fernando travaram tudo na primeira vez.
+    "aereos": ("com.fglauncher.app.AereosTest", "", 31), "aereos4k": ("com.fglauncher.app.AereosTest", "", 31, "tv_4k"),
     "abrir": (m("m15_aberturas"), "", 31), "abrirfraca": (m("m15_aberturas"), "", 26, "tv_1080p", 2, 1024),
     "mesafraca": (m("m10_leveza", "m01_primeira_vez", "m02_janelas", "m05_escrever"), "", 26, "tv_1080p", 2, 1024),
 })
