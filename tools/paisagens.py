@@ -1,16 +1,19 @@
 """Paisagens nórdicas para a mesa: procura no acervo da Wikipédia fotos em destaque com licença livre, mostra-as no registro
 e prepara as escolhidas em 3840 por 2160. Uso: paisagens.py procurar | preparar tools/paisagens.json"""
-import base64, html, io, json, re, sys, time, urllib.parse, urllib.request
+import base64, html, io, json, re, sys, time, urllib.error, urllib.parse, urllib.request
 from PIL import Image, ImageDraw
 AGENTE = {"User-Agent": "paisagens-livres/1.0 (python-urllib)"}
 API = "https://commons.wikimedia.org/w/api.php?"
 LIVRES = re.compile(r"^(CC0|Public domain|CC BY(-SA)? [1-4]\.\d( \w+)?)$", re.I)
-BUSCAS = ["Lofoten", "Reine Norway", "Senja", "Norway fjord", "Geirangerfjord", "Trolltunga", "Preikestolen", "Norway mountain lake", "Norway waterfall", "Norway winter", "Svalbard", "Norway aurora",
-          "Finland lake", "Finland forest", "Finland winter", "Lapland", "Finland national park", "Sweden landscape", "Sarek", "Abisko", "Sweden lake", "Iceland waterfall", "Iceland mountain", "Vestrahorn", "Kirkjufell", "Jokulsarlon", "Faroe Islands", "aurora borealis"]
+BUSCAS = [("Finland lake", "Q"), ("Finland landscape", "Q"), ("Finland", "F"), ("Koli", "Q"), ("Lapland Finland", "Q"), ("Finland autumn", "Q"), ("Finland snow", "Q"), ("Riisitunturi", "Q"), ("Kilpisjärvi", "Q"), ("Nuuksio", "Q"), ("Repovesi", "Q"), ("Finland sunset", "Q"),
+          ("Norway", "F"), ("Senja", "Q"), ("Trolltunga", "Q"), ("Norway aurora", "Q"), ("Svalbard", "F"), ("Iceland", "F"), ("Vestrahorn", "Q"), ("Skógafoss", "Q")]
 def baixa(url, vezes=4):
     for n in range(vezes):
         try: return urllib.request.urlopen(urllib.request.Request(url, headers=AGENTE), timeout=90).read()
-        except Exception as e:
+        except urllib.error.HTTPError as e:
+            if n == vezes - 1: raise
+            time.sleep(max(15, int(e.headers.get("Retry-After") or 0)) * (n + 1))
+        except Exception:
             if n == vezes - 1: raise
             time.sleep(6 * (n + 1))
 limpa = lambda v: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", v or ""))).strip()
@@ -24,16 +27,16 @@ def sai(nome, im, q=80):
     print("@@FIM", flush=True); return len(b.getvalue())
 def procurar():
     vistas = {}
-    for b in BUSCAS:
-        for selo in ("Featured pictures on Wikimedia Commons", "Quality images"):
-            try: r = consulta(generator="search", gsrnamespace=6, gsrlimit=30 if selo.startswith("F") else 12, gsrsearch=f'incategory:"{selo}" filemime:jpeg filew:>3839 fileh:>2159 {b}', iiurlwidth=960)
+    for b, tipo in BUSCAS:
+        for selo in (["Quality images"] if tipo == "Q" else ["Featured pictures on Wikimedia Commons"]):
+            time.sleep(3)
+            try: r = consulta(generator="search", gsrnamespace=6, gsrlimit=24 if tipo == "Q" else 50, gsrsearch=f'incategory:"{selo}" filemime:jpeg filew:>3839 fileh:>2159 {b}', iiurlwidth=960)
             except Exception as e: print("FALHA", b, e); continue
             for p in r:
                 f = ficha(p); razao = f["largura"] / f["altura"]
                 if p["title"] in vistas or not 1.32 <= razao <= 2.4 or not LIVRES.match(f["licenca"]) or f["restricoes"]: continue
                 f["selo"] = "destaque" if selo.startswith("F") else "qualidade"; f["busca"] = b; vistas[p["title"]] = f
-            time.sleep(1)
-    todas = list(vistas.values()); print("CANDIDATAS", len(todas)); lado = (640, 360); folha = None
+    todas = [f for f in vistas.values() if not re.search(r"church|kirk[ko]|train|locomotive|tram|station|portrait|bird|museum|stamp|castle|statue|mayor|president|football|ski jump|butterfly|moth|beetle|insect|flower|mushroom|gull|duck|eagle|owl|hotel|building|manor|city hall|ship|aircraft|squirrel|\\(cropped|fox|bear|reindeer|puffin|seal|walrus|tern", f["titulo"] + " " + f["sobre"], re.I)]; print("CANDIDATAS", len(todas)); lado = (640, 360); folha = None
     for n, f in enumerate(todas):
         print("FICHA", n, json.dumps({k: v for k, v in f.items() if k not in ("url", "mini", "credito", "restricoes")}, ensure_ascii=False))
         if n % 12 == 0: folha = Image.new("RGB", (lado[0] * 3, lado[1] * 4))
@@ -43,7 +46,7 @@ def procurar():
             d = ImageDraw.Draw(im); d.rectangle((0, 0, 62, 26), fill="black"); d.text((8, 6), str(n), fill="white", font_size=16); folha.paste(im, (n % 3 * lado[0], n % 12 // 3 * lado[1]))
         except Exception as e: print("FALHA", n, e)
         if n % 12 == 11 or n == len(todas) - 1: sai(f"folha{n // 12:02d}", folha, 72)
-        time.sleep(.4)
+        time.sleep(1.1)
 def preparar(lista):
     for e in json.load(open(lista)):
         f = ficha(next(iter(consulta(titles=e["titulo"]))))
