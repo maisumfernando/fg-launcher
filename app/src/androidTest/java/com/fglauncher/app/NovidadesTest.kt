@@ -390,7 +390,7 @@ class NovidadesTest {
         repeat(20) { if (java.io.File("/sdcard/Midia").listFiles().isNullOrEmpty()) Thread.sleep(300) }
         val music = java.io.File("/sdcard/Midia").listFiles().orEmpty().filter { it.extension == "mp3" }.map { it.path }.sorted(); log("musicas=${music.size}")
         ins.runOnMainSync { com.fglauncher.app.ui.PlayerActivity.play(app, com.fglauncher.app.files.FileKind.MUSIC, music, 0) }
-        shot("n11-musica-1", 5_000); shot("n11-musica-2", 400); shot("n11-musica-3", 400); key(KeyEvent.KEYCODE_MEDIA_NEXT); shot("n11-musica-outra", 5_000); key(back)
+        shot("n11-musica-1", 5_000); shot("n11-musica-2", 400); shot("n11-musica-3", 400); key(KeyEvent.KEYCODE_MEDIA_NEXT); shot("n11-musica-outra", 5_000); assertTrue("o botão de próxima muda a música: ${leitor.textos()}", leitor.tem("2 de 3")); key(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE); assertTrue("o botão de tocar pausa", leitor.espera { leitor.tem("Tocar") }); key(back)
     }
 
     @Test fun n12_jogos() {
