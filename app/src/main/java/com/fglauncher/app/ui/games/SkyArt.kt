@@ -51,7 +51,13 @@ class SkyArt(private val k: Float) {
 
     // ---- Figuras prontas ----
 
-    private val far = Cel(1_280f, 190f, k) {
+    private val shelf = ArrayList<Lazy<Cel>>()
+    /** Cada figura só é desenhada quando alguém precisa dela: quem quer só o tucano não espera pelo cenário. */
+    private fun made(w: Float, h: Float, k: Float, draw: DrawScope.() -> Unit) = lazy { Cel(w, h, k, draw) }.also { shelf += it }
+    /** Desenha todas de uma vez, fora da linha principal, para o voo já começar liso. */
+    fun warm() = shelf.forEach { it.value }
+
+    private val far by made(1_280f, 190f, k) {
         // Chapadas: topo reto, encosta quebrada. A faixa emenda nela mesma.
         val p = Path().apply {
             moveTo(0f, 190f); lineTo(0f, 120f)
@@ -60,7 +66,7 @@ class SkyArt(private val k: Float) {
         }
         drawPath(p, Color.White)
     }
-    private val near = Cel(1_160f, 130f, k) {
+    private val near by made(1_160f, 130f, k) {
         // Morro baixo com árvores tortas e cupinzeiros.
         val hill = Path().apply { moveTo(0f, 130f); lineTo(0f, 92f); cubicTo(150f, 62f, 260f, 74f, 380f, 88f); cubicTo(520f, 104f, 640f, 66f, 780f, 74f); cubicTo(920f, 82f, 1_020f, 108f, 1_160f, 92f); lineTo(1_160f, 130f); close() }
         drawPath(hill, Color.White)
@@ -73,7 +79,7 @@ class SkyArt(private val k: Float) {
         }
         for (x in listOf(320f, 500f, 850f)) drawPath(Path().apply { val y = 92f; moveTo(x - 8, y + 6); cubicTo(x - 7, y - 14, x - 3, y - 22, x, y - 22); cubicTo(x + 4, y - 22, x + 8, y - 10, x + 9, y + 6); close() }, Color.White)
     }
-    private val soil = Cel(640f, 84f, k) {
+    private val soil by made(640f, 84f, k) {
         drawRect(Brush.verticalGradient(listOf(Color(0xFFC4683A), Color(0xFF8E4326)), 20f, 84f), Offset(0f, 20f), Size(640f, 64f))
         val luck = Random(9)
         for (i in 0..46) drawOval(Color(0xFF6E311C).copy(alpha = 0.25f + luck.nextFloat() * 0.3f), Offset(luck.nextFloat() * 620f, 38f + luck.nextFloat() * 44f), Size(6f + luck.nextFloat() * 16f, 2f + luck.nextFloat() * 3f))
@@ -86,7 +92,7 @@ class SkyArt(private val k: Float) {
     }
 
     /** A copa do buriti: folhas em leque, como mãos abertas. O pé dela é o topo do tronco, no meio, em y = 92. */
-    private val crown = Cel(176f, 132f, k) {
+    private val crown by made(176f, 132f, k) {
         val foot = Offset(88f, 90f)
         fun fan(angle: Float, reach: Float, tone: Color) {
             val a = angle * PI.toFloat() / 180; val hand = foot + Offset(cos(a) * reach, sin(a) * reach + 10f * abs(cos(a)))
@@ -105,40 +111,40 @@ class SkyArt(private val k: Float) {
         for ((x, y) in listOf(-11f to 6f, -4f to 10f, 5f to 8f, 11f to 4f)) drawCircle(Color(0xFFB4512B), 4.6f, foot + Offset(x, y))
         for ((x, y) in listOf(-11f to 6f, 5f to 8f)) drawCircle(Color(0xFFE08A55), 1.7f, foot + Offset(x - 1.2f, y - 1.4f))
     }
-    private val trunk = Cel(38f, 120f, k) {
+    private val trunk by made(38f, 120f, k) {
         drawRect(Brush.horizontalGradient(listOf(Color(0xFF6A5240), Color(0xFFB79A7B), Color(0xFFCDB394), Color(0xFF8A6E55), Color(0xFF5A4434))), Offset.Zero, Size(38f, 120f))
         for (i in 0..5) { drawRect(Color(0xFF4A3628).copy(alpha = 0.55f), Offset(0f, i * 20f + 4f), Size(38f, 2.2f)); drawRect(Color.White.copy(alpha = 0.13f), Offset(0f, i * 20f + 6.4f), Size(38f, 2f)) }
     }
     /** O galho do alto da tela, com folhas; os ninhos pendem dele. */
-    private val bough = Cel(190f, 54f, k) {
+    private val bough by made(190f, 54f, k) {
         drawPath(Path().apply { moveTo(-4f, 8f); quadraticTo(60f, 26f, 100f, 14f); quadraticTo(150f, 0f, 194f, 12f) }, Color(0xFF5B4330), style = Stroke(9f, cap = StrokeCap.Round))
         val luck = Random(21)
         for (i in 0..38) { val x = luck.nextFloat() * 180f + 4f; val y = 6f + luck.nextFloat() * 28f; rotate(luck.nextFloat() * 150f - 75f, Offset(x, y)) { drawOval(mix(Color(0xFF2E6A38), Color(0xFF6DB255), luck.nextFloat()), Offset(x - 11f, y - 5f), Size(22f, 10f)) } }
     }
     /** Um ninho de guaxe: uma meia comprida de palha trançada. O pescoço estica até o galho. */
-    private val nest = Cel(46f, 104f, k) {
+    private val nest by made(46f, 104f, k) {
         val p = Path().apply { moveTo(17f, 0f); cubicTo(17f, 30f, 3f, 44f, 2f, 70f); cubicTo(1f, 92f, 10f, 103f, 23f, 103f); cubicTo(36f, 103f, 45f, 92f, 44f, 70f); cubicTo(43f, 44f, 29f, 30f, 29f, 0f); close() }
         drawPath(p, Brush.horizontalGradient(listOf(Color(0xFF7A5A2C), Color(0xFFD9B66C), Color(0xFFB98F47), Color(0xFF6B4C24))))
         clipPath(p) { for (i in 0..24) { val y = i * 5.2f - 8f; drawLine(Color(0xFF5E421D).copy(alpha = 0.42f), Offset(0f, y), Offset(46f, y + 13f), 1.3f); drawLine(Color(0xFFF2DCA0).copy(alpha = 0.30f), Offset(0f, y + 13f), Offset(46f, y), 1.1f) } }
         drawOval(Color(0xFF2A1A0C), Offset(14f, 58f), Size(17f, 21f)); drawOval(Color(0xFF8A6630), Offset(12f, 56f), Size(21f, 25f), style = Stroke(2.6f))
         for (i in 0..6) { val x = 8f + i * 5f; drawLine(Color(0xFFCDA85E), Offset(x, 98f), Offset(x + (i - 3) * 1.4f, 104f), 1.4f, StrokeCap.Round) }
     }
-    private val neck = Cel(12f, 40f, k) { drawRect(Brush.horizontalGradient(listOf(Color(0xFF7A5A2C), Color(0xFFD9B66C), Color(0xFF6B4C24))), Offset.Zero, Size(12f, 40f)); for (i in 0..8) drawLine(Color(0xFF5E421D).copy(alpha = 0.5f), Offset(0f, i * 5f - 3f), Offset(12f, i * 5f + 3f), 1.2f) }
-    private val chick = Cel(26f, 26f, k) { drawCircle(Color(0xFF1B1512), 9f, Offset(12f, 14f)); drawPath(Path().apply { moveTo(17f, 9f); lineTo(26f, 13f); lineTo(17f, 17f); close() }, Color(0xFFE9D58A)); drawCircle(Color(0xFF6BC4F0), 3.2f, Offset(14f, 12f)); drawCircle(Color.Black, 1.5f, Offset(14.4f, 12f)) }
+    private val neck by made(12f, 40f, k) { drawRect(Brush.horizontalGradient(listOf(Color(0xFF7A5A2C), Color(0xFFD9B66C), Color(0xFF6B4C24))), Offset.Zero, Size(12f, 40f)); for (i in 0..8) drawLine(Color(0xFF5E421D).copy(alpha = 0.5f), Offset(0f, i * 5f - 3f), Offset(12f, i * 5f + 3f), 1.2f) }
+    private val chick by made(26f, 26f, k) { drawCircle(Color(0xFF1B1512), 9f, Offset(12f, 14f)); drawPath(Path().apply { moveTo(17f, 9f); lineTo(26f, 13f); lineTo(17f, 17f); close() }, Color(0xFFE9D58A)); drawCircle(Color(0xFF6BC4F0), 3.2f, Offset(14f, 12f)); drawCircle(Color.Black, 1.5f, Offset(14.4f, 12f)) }
 
-    private val cloud = Cel(190f, 64f, k) { for ((x, y, r) in listOf(Triple(40f, 42f, 20f), Triple(72f, 30f, 28f), Triple(110f, 34f, 25f), Triple(146f, 44f, 17f))) drawCircle(Color.White, r, Offset(x, y)); drawRoundRect(Color.White, Offset(24f, 42f), Size(136f, 20f), CornerRadius(10f)) }
-    private val stars = Cel(960f, 330f, k) { val luck = Random(77); for (i in 0..110) { val r = 0.6f + luck.nextFloat() * 1.3f; drawCircle(Color.White.copy(alpha = 0.35f + luck.nextFloat() * 0.65f), r, Offset(luck.nextFloat() * 960f, luck.nextFloat() * 320f)) }
+    private val cloud by made(190f, 64f, k) { for ((x, y, r) in listOf(Triple(40f, 42f, 20f), Triple(72f, 30f, 28f), Triple(110f, 34f, 25f), Triple(146f, 44f, 17f))) drawCircle(Color.White, r, Offset(x, y)); drawRoundRect(Color.White, Offset(24f, 42f), Size(136f, 20f), CornerRadius(10f)) }
+    private val stars by made(960f, 330f, k) { val luck = Random(77); for (i in 0..110) { val r = 0.6f + luck.nextFloat() * 1.3f; drawCircle(Color.White.copy(alpha = 0.35f + luck.nextFloat() * 0.65f), r, Offset(luck.nextFloat() * 960f, luck.nextFloat() * 320f)) }
         // O Cruzeiro do Sul, no lugar dele.
         for ((x, y, r) in listOf(Triple(720f, 60f, 2.6f), Triple(712f, 128f, 2.8f), Triple(684f, 88f, 2.4f), Triple(744f, 96f, 2.2f), Triple(730f, 110f, 1.4f))) drawCircle(Color.White, r, Offset(x, y)) }
-    private val sun = Cel(220f, 220f, k) { drawCircle(Brush.radialGradient(listOf(Color(0xCCFFF3C4), Color(0x33FFE08A), Color(0x00FFE08A)), Offset(110f, 110f), 110f), 110f); drawCircle(Color(0xFFFFF0B8), 33f) }
-    private val moon = Cel(180f, 180f, k) { drawCircle(Brush.radialGradient(listOf(Color(0x66DDE6FF), Color(0x00DDE6FF)), Offset(90f, 90f), 90f), 90f); drawCircle(Color(0xFFF1F0E2), 28f); for ((x, y, r) in listOf(Triple(80f, 82f, 6f), Triple(100f, 96f, 8f), Triple(96f, 74f, 4f), Triple(82f, 104f, 4f))) drawCircle(Color(0xFFD6D4C2), r, Offset(x, y)) }
+    private val sun by made(220f, 220f, k) { drawCircle(Brush.radialGradient(listOf(Color(0xCCFFF3C4), Color(0x33FFE08A), Color(0x00FFE08A)), Offset(110f, 110f), 110f), 110f); drawCircle(Color(0xFFFFF0B8), 33f) }
+    private val moon by made(180f, 180f, k) { drawCircle(Brush.radialGradient(listOf(Color(0x66DDE6FF), Color(0x00DDE6FF)), Offset(90f, 90f), 90f), 90f); drawCircle(Color(0xFFF1F0E2), 28f); for ((x, y, r) in listOf(Triple(80f, 82f, 6f), Triple(100f, 96f, 8f), Triple(96f, 74f, 4f), Triple(82f, 104f, 4f))) drawCircle(Color(0xFFD6D4C2), r, Offset(x, y)) }
 
-    private val pequi = Cel(44f, 44f, k) {
+    private val pequi by made(44f, 44f, k) {
         drawCircle(Color(0xFF5E8F2E), 17f, Offset(22f, 22f)); drawCircle(Color(0xFF86B843), 15f, Offset(22f, 22f)); drawCircle(Color(0xFFE9F0B8), 12.4f, Offset(22f, 22f))
         drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE062), Color(0xFFF5A80C)), Offset(19f, 18f), 14f), 10.4f, Offset(22f, 22f)); drawOval(Color.White.copy(alpha = 0.75f), Offset(15.5f, 15f), Size(6f, 4f))
         drawPath(Path().apply { moveTo(22f, 6f); quadraticTo(24f, 1f, 29f, 2f) }, Color(0xFF6B4A26), style = Stroke(2.2f, cap = StrokeCap.Round))
     }
-    private val coffee = Cel(56f, 44f, k) {
+    private val coffee by made(56f, 44f, k) {
         drawOval(Color(0xFFD9CDBD), Offset(5f, 34f), Size(44f, 8f)); drawArc(Color(0xFFF7F1E8), -80f, 170f, false, Offset(33f, 14f), Size(17f, 15f), style = Stroke(4f, cap = StrokeCap.Round))
         drawPath(Path().apply { moveTo(9f, 10f); lineTo(42f, 10f); cubicTo(42f, 30f, 36f, 37f, 25.5f, 37f); cubicTo(15f, 37f, 9f, 30f, 9f, 10f); close() }, Brush.horizontalGradient(listOf(Color.White, Color(0xFFF3EADD), Color(0xFFCDBFAE)), 9f, 42f))
         drawOval(Color(0xFFE9DFD1), Offset(9f, 6f), Size(33f, 9f)); drawOval(Color(0xFF4A2511), Offset(11.5f, 7.4f), Size(28f, 6.2f)); drawOval(Color(0xFF8A5227), Offset(16f, 8.4f), Size(12f, 2.6f))

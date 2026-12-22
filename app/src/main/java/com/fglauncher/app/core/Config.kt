@@ -232,7 +232,7 @@ data class Config(
         photoSource = if (photoSource in setOf("pexels", "unsplash", "picsum")) "bing" else photoSource,
         photoTopic = if (photoSource in setOf("pexels", "unsplash", "picsum")) "" else photoTopic,
         rows = renamed(),
-        shortcuts = if ("tools" !in shortcuts && rows.any { it.title == "Para agora" }) shortcuts + "tools" else shortcuts,
+        shortcuts = if ("tools" !in shortcuts && rows.any { it.title == "Para agora" }) shortcuts + "tools" + "games" else shortcuts,
         aerialSources = (aerialSources - "pexels").let { if (it == setOf("commons") || it.isEmpty()) setOf("jetson", "fourcade") else it },
     )
 
@@ -259,6 +259,6 @@ data class Config(
             RowSpec("continue", RowKind.CONTINUE, k("Continuar assistindo"), visible = false),
         )
         val defaultPanel = listOf("volume", "warm", "sleep", "mute", "pointer", "screensaver", "last", "phone", "cameras", "off")
-        val defaultShortcuts = listOf("search", "tools", "sleep", "warm", "screensaver", "phone", "speed", "clean")
+        val defaultShortcuts = listOf("search", "tools", "games", "sleep", "warm", "screensaver", "phone", "speed", "clean")
     }
 }

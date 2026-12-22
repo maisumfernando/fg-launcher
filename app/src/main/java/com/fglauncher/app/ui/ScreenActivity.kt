@@ -30,7 +30,9 @@ import com.fglauncher.app.core.I18n
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.FgTheme
 import com.fglauncher.app.theme.Type
+import com.fglauncher.app.system.Sharpness
 import com.fglauncher.app.ui.kit.Glass
+import com.fglauncher.app.ui.kit.Palco
 import com.fglauncher.app.ui.kit.Stage
 import com.fglauncher.app.ui.kit.Txt
 import kotlinx.coroutines.delay
@@ -40,6 +42,9 @@ abstract class ScreenActivity : ComponentActivity() {
     protected val hub by lazy { Hub.get(this) }
     protected open val keepOn = false
 
+    /** Desenha na largura que a placa de vídeo da TV aguenta com folga, como a tela inicial. Não serve a telas com vídeo. */
+    protected open val staged = false
+
     @Composable protected abstract fun Content()
 
     /** Efeitos que precisam das janelas da tela, mas não desenham nada. */
@@ -48,7 +53,7 @@ abstract class ScreenActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        setContent {
+        val screen: @Composable () -> Unit = {
             val conf by hub.store.config.collectAsState()
             FgTheme(conf) {
                 CompositionLocalProvider(LocalLayoutDirection provides if (I18n.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
@@ -62,6 +67,11 @@ abstract class ScreenActivity : ComponentActivity() {
                 }
             }
         }
+        if (!staged) return setContent(content = screen)
+        val palco = Palco(this).also { it.tag = Palco.TAG }
+        setContentView(palco)
+        palco.content.setContent(screen)
+        palco.draw(Sharpness.saved(this))
     }
 
     override fun onResume() { super.onResume(); com.fglauncher.app.remote.Front.enter(this) }

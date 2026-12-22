@@ -58,6 +58,7 @@ object Actions {
         ActionInfo("channels", k("Canais"), Ic.tv, gFg),
         ActionInfo("phone", k("Usar o celular"), Ic.phone, gFg, k("Digitar, enviar fotos e aplicativos")),
         ActionInfo("tools", k("Ferramentas"), Ic.wrench, gFg, k("Calculadora, timer, conversor, placar, sorteio e outras")),
+        ActionInfo("games", k("Jogos"), Ic.game, gFg, k("2048, Voo do tucano e Ladrilhos, sem internet")),
         ActionInfo("calc", k("Calculadora"), Ic.calculator, gFg),
         ActionInfo("timer", k("Timer e cronômetro"), Ic.timer, gFg),
         ActionInfo("sounds", k("Sons para dormir"), Ic.waves, gFg, k("Chuva, mar, vento e ventilador")),
@@ -145,7 +146,7 @@ object Actions {
                 }
             }
             "tools" -> com.fglauncher.app.ui.tools.ToolsActivity.open(app)
-            "calc", "timer", "sounds", "lamp" -> com.fglauncher.app.ui.tools.ToolsActivity.open(app, id)
+            "games", "calc", "timer", "sounds", "lamp" -> com.fglauncher.app.ui.tools.ToolsActivity.open(app, id)
             "files" -> com.fglauncher.app.ui.FilesActivity.open(app)
             "player" -> com.fglauncher.app.ui.PlayerActivity.nowPlaying(app)
             "listen" -> com.fglauncher.app.remote.ListenActivity.toggle(app)

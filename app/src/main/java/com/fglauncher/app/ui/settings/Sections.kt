@@ -160,6 +160,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
 
         Section("extras", t("Mais recursos"), Ic.sparkle, t("Ferramentas que costumam exigir um aplicativo para cada."), items = listOf(
             Item(t("Ferramentas"), t("Calculadora, timer, conversor, placar, sorteio e outras"), Ic.wrench) { Actions.run(hub, "tools") },
+            Item(t("Jogos"), t("2048, Voo do tucano e Ladrilhos, sem internet"), Ic.game) { Actions.run(hub, "games") },
             Item(t("Câmeras de segurança"), t("Veja as câmeras da casa na TV"), Ic.camera, if (c.cameras.isEmpty()) null else "${c.cameras.size}") { Actions.run(hub, "cameras") },
             Item(t("Arquivos e pendrive"), t("Fotos, vídeos, músicas e pastas"), Ic.folder) { Actions.run(hub, "files") },
             Item(t("O que está tocando"), t("Spotify, Deezer e outros, em tela cheia"), Ic.music) { Actions.run(hub, "player") },

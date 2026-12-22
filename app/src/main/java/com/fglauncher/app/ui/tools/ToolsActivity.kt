@@ -26,9 +26,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
+import com.fglauncher.app.games.GameBook
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.ScreenActivity
+import com.fglauncher.app.ui.games.FlightGame
+import com.fglauncher.app.ui.games.FloorGame
+import com.fglauncher.app.ui.games.GAMES
+import com.fglauncher.app.ui.games.GameShelf
+import com.fglauncher.app.ui.games.TwentyGame
+import com.fglauncher.app.ui.kit.Chip
 import com.fglauncher.app.ui.kit.Glyph
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
@@ -60,16 +67,21 @@ private val TOOLS = listOf(
 class ToolsActivity : ScreenActivity() {
     private var tool by mutableStateOf("")
     private var direct = false
+    /** Qual das duas prateleiras está à mostra, e o último item aberto, para a volta cair nele. */
+    private var games by mutableStateOf(false)
+    private var last by mutableStateOf("")
+    override val staged = true
 
-    override fun onCreate(state: android.os.Bundle?) { tool = intent.getStringExtra("tool").orEmpty(); direct = tool.isNotEmpty(); super.onCreate(state) }
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); tool = intent.getStringExtra("tool").orEmpty(); direct = tool.isNotEmpty() }
+    private fun read(i: Intent) { val id = i.getStringExtra("tool").orEmpty(); games = id == GAMES_ID || GAMES.any { it.id == id }; tool = if (id == GAMES_ID) "" else id; last = tool; direct = tool.isNotEmpty() }
+    override fun onCreate(state: android.os.Bundle?) { read(intent); super.onCreate(state) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); read(intent) }
 
     @Composable
     override fun Content() {
         val modals = LocalModals.current
         val opened = remember { booleanArrayOf(false) }
         LaunchedEffect(tool) { if (opened[0]) modals.closeAll(); opened[0] = true }
-        LaunchedEffect(tool) { if (tool in setOf("timer", "score", "lamp")) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        LaunchedEffect(tool) { if (tool in setOf("timer", "score", "lamp") || GAMES.any { it.id == tool }) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
         // Quem veio por um atalho volta para onde estava; quem veio pela grade volta para ela.
         OnBack(tool.isNotEmpty() && !direct && modals.stack.isEmpty()) { tool = "" }
         when (tool) {
@@ -81,19 +93,28 @@ class ToolsActivity : ScreenActivity() {
             "draw" -> DrawTool(hub)
             "sounds" -> SoundsTool(hub)
             "lamp" -> Lamp()
-            else -> Shelf { tool = it }
+            GameBook.TWENTY -> TwentyGame()
+            GameBook.FLIGHT -> FlightGame()
+            GameBook.FLOOR -> FloorGame()
+            else -> Shelf(games, { games = it }, last) { last = it; tool = it }
         }
     }
 
-    companion object { fun open(context: Context, tool: String = "") = context.startActivity(Intent(context, ToolsActivity::class.java).putExtra("tool", tool).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    companion object {
+        const val GAMES_ID = "games"
+        fun open(context: Context, tool: String = "") = context.startActivity(Intent(context, ToolsActivity::class.java).putExtra("tool", tool).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
 }
 
 @Composable
-private fun Shelf(onOpen: (String) -> Unit) {
-    val first = rememberStart()
-    ToolFrame(t("Ferramentas")) {
-        Column(Modifier.fillMaxWidth().padding(top = 14.dp).keepFocus(), Arrangement.spacedBy(16.dp)) {
-            TOOLS.chunked(4).forEachIndexed { r, line -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { line.forEachIndexed { i, x -> ToolCard(x, if (r == 0 && i == 0) first else null) { onOpen(x.id) } } } }
+private fun Shelf(games: Boolean, onGames: (Boolean) -> Unit, last: String, onOpen: (String) -> Unit) {
+    ToolFrame(if (games) t("Jogos") else t("Ferramentas")) {
+        Row(Modifier.keepFocus(), Arrangement.spacedBy(8.dp)) { Chip(t("Ferramentas"), !games, Ic.wrench) { onGames(false) }; Chip(t("Jogos"), games, Ic.game) { onGames(true) } }
+        if (games) GameShelf(last, onOpen) else {
+            val first = rememberStart()
+            Column(Modifier.fillMaxWidth().keepFocus(), Arrangement.spacedBy(16.dp)) {
+                TOOLS.chunked(4).forEachIndexed { r, line -> Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { line.forEachIndexed { i, x -> ToolCard(x, if (x.id == last || r == 0 && i == 0 && TOOLS.none { it.id == last }) first else null) { onOpen(x.id) } } } }
+            }
         }
     }
 }
@@ -102,7 +123,7 @@ private fun Shelf(onOpen: (String) -> Unit) {
 private fun ToolCard(x: Tool, requester: FocusRequester?, onClick: () -> Unit) {
     val touch = rememberTouch()
     val c = Fg.c
-    Column(Modifier.size(206.dp, 168.dp).body(touch, 24.dp, c.surface, sink = 0.03f).tv(touch, 24.dp, fill = true, requester = requester, onClick = onClick).padding(20.dp), Arrangement.SpaceBetween) {
+    Column(Modifier.size(206.dp, 162.dp).body(touch, 24.dp, c.surface, sink = 0.03f).tv(touch, 24.dp, fill = true, requester = requester, onClick = onClick).padding(20.dp), Arrangement.SpaceBetween) {
         Icon(x.glyph, 38.dp, c.accent, heat = touch.heat, hot = c.onAccent)
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Txt(t(x.title), Type.heading, lines = 1, slide = touch.rested, heat = touch.heat, hot = c.onAccent)

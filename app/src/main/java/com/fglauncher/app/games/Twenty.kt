@@ -49,6 +49,9 @@ class Twenty(val tiles: List<Tile>, val score: Int, private val next: Int, val g
         return (0..15).none { c -> c % 4 < 3 && v[c] == v[c + 1] || c < 12 && v[c] == v[c + 4] }
     }
 
+    /** Este estado de volta à mesa, depois de desfazer [after]. Peças novas não podem repetir o número de nenhuma que já apareceu. */
+    fun again(after: Twenty) = Twenty(tiles.map { it.copy(from = it.cell, merged = false, born = false) }, score, maxOf(next, after.next))
+
     fun save(): String { val v = IntArray(16); tiles.forEach { v[it.cell] = it.value }; return "$score;" + v.joinToString(",") }
 
     companion object {

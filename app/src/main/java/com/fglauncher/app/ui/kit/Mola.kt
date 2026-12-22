@@ -28,12 +28,14 @@ object Pulse : Choreographer.FrameCallback {
     var pace = 1f
     /** Duração de um quadro na taxa atual da tela. */
     var frame = 16_666_667L
-    /** Avisado quando um movimento começa, para o desenho sair no mesmo quadro. */
-    var onWake: (() -> Unit)? = null
+    /** Avisados quando um movimento começa, para o desenho sair no mesmo quadro. Há um por tela aberta. */
+    private val ears = ArrayList<() -> Unit>()
+    fun hear(f: () -> Unit) { ears += f }
+    fun forget(f: () -> Unit) { ears -= f }
 
     fun wake(m: Moving) {
         if (m !in live) live += m
-        if (!posted) { posted = true; last = 0L; Choreographer.getInstance().postFrameCallback(this); onWake?.invoke() }
+        if (!posted) { posted = true; last = 0L; Choreographer.getInstance().postFrameCallback(this); for (i in ears.indices) ears[i]() }
     }
 
     override fun doFrame(now: Long) {

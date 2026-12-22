@@ -182,7 +182,7 @@ class NovidadesTest {
         /** Aperta e confere onde o foco caiu. Sem foco, o controle deixaria de responder: é a falha que não pode existir. */
         fun vai(onde: String, vararg k: Int, espera: String) { c.aperta(*k); val ok = leitor.espera(2_500) { espera in foco() }; passos += "$onde → \"${foco()}\"${if (ok) "" else " (esperava \"$espera\")"}"; log(passos.last()) ; if (!ok) shot("n03-falha-${passos.size}", 0) }
         fun ve(texto: String, ms: Long = 5_000): Boolean = leitor.espera(ms) { leitor.tem(texto) }.also { if (!it) { log("não apareceu: $texto; na tela: ${leitor.textos().filter { x -> x.isNotBlank() }.take(14)}"); passos += "(não apareceu $texto)"; shot("n03-falta-${passos.size}", 0) } }
-        sh("appops set ${app.packageName} SYSTEM_ALERT_WINDOW deny"); sh("appops set ${app.packageName} MANAGE_EXTERNAL_STORAGE deny")
+        sh("appops set ${app.packageName} SYSTEM_ALERT_WINDOW deny")
         hub.tv.fromFile = true; hub.tv.staged = false to false
         conf { Config(language = "pt-BR", favorites = TelasTest.apps.map { it.pkg }.take(6), clickSound = false) }
         home(); ve("Escolha a cara da sua TV"); vai("boas-vindas", espera = "Continuar"); c.aperta(ok); ve("Estes ficam na tela inicial"); vai("favoritos", espera = "Continuar"); c.aperta(ok)

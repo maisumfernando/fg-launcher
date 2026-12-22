@@ -67,8 +67,8 @@ class Palco(context: Context) : FrameLayout(context), SurfaceHolder.Callback2, V
         invalidate()
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); viewTreeObserver.addOnDrawListener(this); Pulse.onWake = ::beat }
-    override fun onDetachedFromWindow() { Pulse.onWake = null; viewTreeObserver.removeOnDrawListener(this); shut(); super.onDetachedFromWindow() }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); viewTreeObserver.addOnDrawListener(this); Pulse.hear(wake) }
+    override fun onDetachedFromWindow() { Pulse.forget(wake); viewTreeObserver.removeOnDrawListener(this); shut(); super.onDetachedFromWindow() }
 
     override fun surfaceCreated(h: SurfaceHolder) { alive = true }
 
@@ -90,6 +90,7 @@ class Palco(context: Context) : FrameLayout(context), SurfaceHolder.Callback2, V
 
     // ---- O compasso ----
 
+    private val wake: () -> Unit = { beat() }
     private var dirty = false
     private var queued = false
     private var vsync = 0L
