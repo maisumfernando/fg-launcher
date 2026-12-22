@@ -311,7 +311,8 @@ class CineActivity : ScreenActivity() {
     @Composable
     private fun Bar(s: CineState, first: FocusRequester, onLook: () -> Unit, onSound: () -> Unit) {
         val c = s.camera
-        Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)))).padding(start = 44.dp, end = 44.dp, top = 60.dp, bottom = 28.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
+        // O realce do foco é desenhado por esta moldura: a da tela fica escondida atrás da imagem.
+        HaloHost(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))))) { Row(Modifier.fillMaxWidth().padding(start = 44.dp, end = 44.dp, top = 60.dp, bottom = 28.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (c.recording) Box(Modifier.size(11.dp).background(if (c.paused) Color.White.copy(alpha = 0.5f) else Fg.c.danger, CircleShape))
@@ -327,7 +328,7 @@ class CineActivity : ScreenActivity() {
                 Bud(Ic.copy, t("Janela pequena")) { hub.cine.open(CineWhere.FLOAT) }
                 Bud(Ic.x, t("Fechar")) { hub.cine.close() }
             }
-        }
+        } }
     }
 
     /** Os perfis de cor do celular, ao lado da imagem e sem escurecê-la: escolher é olhar. */

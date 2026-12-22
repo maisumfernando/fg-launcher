@@ -25,11 +25,13 @@ object Floats {
     fun open(hub: Hub, focus: Boolean = false, awake: Boolean = false, onBack: (() -> Unit)? = null, place: WindowManager.LayoutParams.() -> Unit, content: @Composable () -> Unit): OverlayWindow? {
         val helper = HelperService.instance
         val context = helper ?: if (Settings.canDrawOverlays(hub.app)) free(hub.app) else return null
+        // Sem o assistente, o Android deixa meio transparente toda janela que não aceita toques. Numa TV não há toque a preservar.
+        val through = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or if (helper != null) WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else 0
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
             if (helper != null) WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY else WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
-                (if (focus) WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL else WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) or
+                (if (focus) WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL else through) or
                 (if (awake) WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON else 0),
             PixelFormat.TRANSLUCENT,
         ).apply(place)

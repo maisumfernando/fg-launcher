@@ -213,14 +213,14 @@ class CineTest {
 
         // Janela pequena por cima de outro aplicativo, sem o assistente ligado, como na edição leve.
         ins.runOnMainSync { hub.cine.open(CineWhere.FLOAT) }; Thread.sleep(1_500)
-        sh("am start -a android.settings.SETTINGS"); shot("c11-janela-sobre-outro-app", 3_500)
+        sh("am start -n ${app.packageName}.test/com.fglauncher.app.OutroApp"); shot("c11-janela-sobre-outro-app", 3_500)
         assertEquals(CineWhere.FLOAT, hub.cine.state.value.where)
         key(down, down); shot("c12-o-controle-continua-no-app", 700)
         phone.turn(1080, 1920); shot("c13-janela-em-pe", 3_000); phone.turn(1920, 1080)
         ins.runOnMainSync { hub.store.edit { it.copy(cineCorner = 2, cineSize = 2) } }; shot("c14-outro-canto-grande", 1_500)
         ins.runOnMainSync { hub.store.edit { it.copy(cineCorner = 0, cineSize = 1) } }
         home(); shot("c15-janela-sobre-o-launcher", 1_500)
-        ins.runOnMainSync { hub.pending.value = Place.CENTRAL }; shot("c16-painel-rapido", 1_800); key(back)
+        ins.runOnMainSync { hub.pending.value = Place.CENTRAL }; shot("c16-painel-rapido", 3_000); key(back)
         ins.runOnMainSync { hub.cine.open(CineWhere.FULL) }; Thread.sleep(2_000); until("de volta à tela cheia") { yes(hub.cine.state.value.picture) }; shot("c17-de-volta-a-tela-cheia", 5_500)
 
         // A rede cai, e volta sozinha.
@@ -248,7 +248,7 @@ class CineTest {
         shot("c30-convite", 1_300); key(ok); until("aceito") { yes(hub.cine.state.value.picture) }; key(back, back); phone.leave(); Thread.sleep(1_500)
 
         // Com outro aplicativo na frente.
-        sh("am start -a android.settings.SETTINGS"); Thread.sleep(2_500)
+        sh("am start -n ${app.packageName}.test/com.fglauncher.app.OutroApp"); Thread.sleep(2_500)
         phone.call(); phone.talk(); shot("c31-convite-sobre-outro-app", 1_800)
         key(right, ok, gap = 500); until("janela pequena") { yes(hub.cine.state.value.where == CineWhere.FLOAT && hub.cine.state.value.picture) }; shot("c32-aceito-na-janela", 1_000)
         ins.runOnMainSync { hub.cine.close() }
@@ -259,7 +259,7 @@ class CineTest {
         until("assistente") { HelperService.instance }
         Thread.sleep(1_800)
         ins.runOnMainSync { hub.cine.open(CineWhere.FLOAT) }; until("janela pelo assistente") { yes(hub.cine.state.value.picture) }
-        ins.runOnMainSync { HelperService.instance?.togglePanel() }; shot("c33-painel-por-cima", 2_000); ins.runOnMainSync { HelperService.instance?.closePanel() }
+        ins.runOnMainSync { HelperService.instance?.togglePanel() }; shot("c33-painel-por-cima", 3_000); ins.runOnMainSync { HelperService.instance?.closePanel() }
         sh("settings delete secure enabled_accessibility_services"); Thread.sleep(1_500)
         Log.i("FGTESTE", "depois de desligar o assistente: ${hub.cine.state.value.where} imagem=${hub.cine.state.value.picture}")
         ins.runOnMainSync { hub.cine.close() }; phone.leave()

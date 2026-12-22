@@ -120,7 +120,7 @@ class Cine(private val hub: Hub) {
     /** Fica à espera do celular. Parado, não gasta nada: são duas portas abertas só para a rede da casa. */
     fun start() {
         if (server != null) return
-        val s = (TvLink.PORT..TvLink.PORT + 5).firstNotNullOfOrNull { p -> runCatching { ServerSocket().apply { reuseAddress = true; bind(InetSocketAddress(p)) } }.getOrNull() } ?: return
+        val s = (TvLink.PORT..TvLink.PORT + 5).firstNotNullOfOrNull { p -> runCatching { ServerSocket().apply { reuseAddress = true; receiveBufferSize = TvLink.RECEIVE_ROOM; bind(InetSocketAddress(p)) } }.getOrNull() } ?: return
         server = s
         scope.launch { while (!s.isClosed) { val c = runCatching { s.accept() }.getOrNull() ?: break; launch { runCatching { greet(c) }.onFailure { Log.i(TAG, "FG Cine: $it") }; runCatching { c.close() } } } }
         lock = runCatching { hub.app.getSystemService(WifiManager::class.java).createMulticastLock("fg-cine").apply { setReferenceCounted(false); acquire() } }.getOrNull()
