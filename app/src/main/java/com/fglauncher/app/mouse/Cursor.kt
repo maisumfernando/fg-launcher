@@ -149,17 +149,22 @@ class Glide(private val width: () -> Int, private val speed: () -> Int, private 
         if (dx == 0 && dy == 0) { running = false; return }
         // Trocar de seta sem soltar mantém parte do embalo.
         held = if (was) held * 0.5f else 0f
-        if (!running) { running = true; tick = 0L; Choreographer.getInstance().postFrameCallback(this) }
+        // O primeiro passo sai com a tecla, sem esperar um quadro: um toque muito curto também anda.
+        if (!running) { running = true; tick = System.nanoTime(); step(0.03f); Choreographer.getInstance().postFrameCallback(this) }
     }
 
     override fun doFrame(now: Long) {
         if (!running) return
-        val dt = if (tick == 0L) 0.016f else ((now - tick) / 1e9f).coerceIn(0.004f, 0.08f)
-        tick = now; held += dt
+        val dt = ((now - tick) / 1e9f).coerceIn(0.002f, 0.08f)
+        tick = now; step(dt)
+        Choreographer.getInstance().postFrameCallback(this)
+    }
+
+    private fun step(dt: Float) {
+        held += dt
         val k = (held / 0.42f).coerceAtMost(1f)
         val n = hypot(dx.toFloat(), dy.toFloat()).coerceAtLeast(1f)
         val step = width() * (0.17f + 1.15f * k * k) * dt * speed() / 100f / n
         go(dx * step, dy * step, dt)
-        Choreographer.getInstance().postFrameCallback(this)
     }
 }

@@ -18,10 +18,10 @@ object MouseEvents {
     /** Um número que nenhum aparelho usa: assim dá para distinguir estes eventos dos que vêm de um mouse ligado à TV. */
     const val DEVICE = -7
 
-    fun make(action: Int, x: Float, y: Float, buttons: Int = 0, changed: Int = 0, down: Long = SystemClock.uptimeMillis(), meta: Int = 0, sideways: Float = 0f, upward: Float = 0f): MotionEvent {
+    fun make(action: Int, x: Float, y: Float, buttons: Int = 0, changed: Int = 0, down: Long = SystemClock.uptimeMillis(), meta: Int = 0, sideways: Float = 0f, upward: Float = 0f, at: Long = SystemClock.uptimeMillis()): MotionEvent {
         val who = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_MOUSE })
         val where = arrayOf(MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = if (buttons != 0) 1f else 0f; size = 1f; setAxisValue(MotionEvent.AXIS_HSCROLL, sideways); setAxisValue(MotionEvent.AXIS_VSCROLL, upward) })
-        val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 1, who, where, meta, buttons, 1f, 1f, DEVICE, 0, InputDevice.SOURCE_MOUSE, 0)
+        val e = MotionEvent.obtain(down, at, action, 1, who, where, meta, buttons, 1f, 1f, DEVICE, 0, InputDevice.SOURCE_MOUSE, 0)
         return if (changed == 0) e else stamp(e, changed)
     }
 

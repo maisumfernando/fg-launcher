@@ -181,6 +181,12 @@ val LocalHalo = compositionLocalOf<Halo?> { null }
 /** Verdadeiro onde quem manda é um ponteiro: o item clareia sob ele, e o botão direito faz o que segurar OK faz. */
 val LocalHover = compositionLocalOf { false }
 
+/**
+ * No modo desktop, o realce de foco só aparece para quem anda pelas janelas com o Tab ou as setas de um teclado. Com o
+ * ponteiro na mão, quem mostra onde se está é ele mesmo.
+ */
+object Lead { var keys by mutableStateOf(false) }
+
 /** Falso nas telas que ficam prontas nos bastidores, à espera de serem abertas. */
 val LocalActive = compositionLocalOf { true }
 
@@ -288,13 +294,23 @@ fun Modifier.tv(
         halo?.aim(key, Rect(at.x - ex, at.y - ey, at.x + w + ex, at.y + h + ey), with(density) { corner.toPx() } * grow + g, fill)
     }
     DisposableEffect(halo) { onDispose { halo?.leave(key) } }
-    return (if (LocalHover.current) hovered(corner, enabled) { long?.invoke() } else this)
+    val hover = LocalHover.current
+    val here = remember { booleanArrayOf(false) }
+    /** Acende ou apaga o realce conforme o item tem o foco e quem está mandando. */
+    fun show() {
+        val on = here[0] && (!hover || Lead.keys)
+        if (on == touch.focused) return
+        touch.focus(on)
+        if (on) aim() else halo?.leave(key)
+    }
+    if (hover) { val lead = Lead.keys; androidx.compose.runtime.SideEffect { if (lead == Lead.keys) show() } }
+    return (if (hover) hovered(corner, enabled) { long?.invoke() } else this)
         .onGloballyPositioned { spot[0] = it; if (touch.focused) aim() }
         .focusRequester(requester ?: own)
         .onFocusChanged {
-            if (it.isFocused == touch.focused) return@onFocusChanged
-            touch.focus(it.isFocused)
-            if (it.isFocused) { nest?.mark(requester ?: own, touch); aim(); if (sound) view.playSoundEffect(SoundEffectConstants.NAVIGATION_DOWN); focus?.invoke() } else halo?.leave(key)
+            if (it.isFocused == here[0]) return@onFocusChanged
+            here[0] = it.isFocused; show()
+            if (it.isFocused) { nest?.mark(requester ?: own, touch); if (sound && touch.focused) view.playSoundEffect(SoundEffectConstants.NAVIGATION_DOWN); focus?.invoke() }
         }
         .onKeyEvent { e ->
             val n = e.nativeKeyEvent

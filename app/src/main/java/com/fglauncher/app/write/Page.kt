@@ -54,6 +54,8 @@ class KindSpan(val kind: Kind, private val density: Float) : MetricAffectingSpan
 class Sheet(c: Context) : EditText(c) {
     private val density = c.resources.displayMetrics.density
     private var quiet = false
+    /** O campo do Android já avisa de seleção enquanto nasce, quando nada desta folha existe ainda. */
+    private var whole = false
     /** Avisado a cada mudança no texto ou nos estilos. */
     var onEdit: (() -> Unit)? = null
     /** Avisado quando o cursor anda: os botões mostram o estilo do lugar. */
@@ -73,6 +75,7 @@ class Sheet(c: Context) : EditText(c) {
             override fun onTextChanged(s: CharSequence, a: Int, n: Int, m: Int) { if (!quiet) added = a to a + m }
             override fun afterTextChanged(s: Editable) { if (!quiet) { quiet = true; settle(s); quiet = false; onEdit?.invoke() } }
         })
+        whole = true
     }
 
     /** Depois de cada mudança: o que entrou ganha o estilo da caneta, a lista continua na linha nova e tudo se renumera. */
@@ -159,7 +162,7 @@ class Sheet(c: Context) : EditText(c) {
     /** Num parágrafo vazio no fim do texto, o estilo não tem letra onde se apoiar; o desenho precisa ser refeito à força. */
     private fun reflow(@Suppress("UNUSED_PARAMETER") s: Editable) { requestLayout(); invalidate() }
 
-    override fun onSelectionChanged(a: Int, b: Int) { super.onSelectionChanged(a, b); if (!quiet && a == b && a != added.second) pen = null; onPlace?.invoke() }
+    override fun onSelectionChanged(a: Int, b: Int) { super.onSelectionChanged(a, b); if (!whole) return; if (!quiet && a == b && a != added.second) pen = null; onPlace?.invoke() }
 
     override fun onKeyDown(code: Int, e: KeyEvent): Boolean {
         if (e.isCtrlPressed && !e.isAltPressed) when (code) { KeyEvent.KEYCODE_B, KeyEvent.KEYCODE_N -> { toggle(Doc.BOLD); return true }; KeyEvent.KEYCODE_I -> { toggle(Doc.ITALIC); return true }; KeyEvent.KEYCODE_U -> { toggle(Doc.UNDER); return true } }

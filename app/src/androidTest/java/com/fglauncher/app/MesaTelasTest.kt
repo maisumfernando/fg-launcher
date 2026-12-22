@@ -58,6 +58,8 @@ class MesaTelasTest {
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
     private fun shot(name: String, wait: Long = 700) { Thread.sleep(wait); sh("screencap -p /data/local/tmp/telas/$name.png") }
     private fun key(vararg codes: Int, gap: Long = 220) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
+    /** Segura a tecla de verdade. O comando do Android só finge, e em versões antigas solta na hora. */
+    private fun hold(code: Int, ms: Long = 900) { val t = SystemClock.uptimeMillis(); fun e(a: Int, n: Int = 0) = ins.uiAutomation.injectInputEvent(KeyEvent(t, SystemClock.uptimeMillis(), a, code, n, 0, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, android.view.InputDevice.SOURCE_DPAD), true); e(KeyEvent.ACTION_DOWN); Thread.sleep(ms); e(KeyEvent.ACTION_UP) }
     private fun log(s: String) = android.util.Log.i("FGTESTE", s)
     private fun <T> main(f: () -> T): T { var r: Any? = null; ins.runOnMainSync { r = f() }; @Suppress("UNCHECKED_CAST") return r as T }
     private fun conf(f: (DeskConf) -> DeskConf) { main { desk.edit(f) }; Thread.sleep(350) }
@@ -92,7 +94,7 @@ class MesaTelasTest {
         // As setas movem; contra a borda, nada some.
         val x = main { a.cursor.x }; key(KeyEvent.KEYCODE_DPAD_RIGHT); assertTrue("a seta moveu o ponteiro", main { a.cursor.x } > x)
         // Segurar OK abre a roda; para a direita é o botão direito.
-        to(a, 500f, 300f); sh("input keyevent --longpress 23"); until("roda aberta") { a.ring != null }; shot("m01-4-roda"); key(KeyEvent.KEYCODE_DPAD_RIGHT); until("menu da área de trabalho") { desk.popup != null }; shot("m01-5-menu-do-fundo")
+        to(a, 500f, 300f); hold(ok); until("roda aberta") { a.ring != null }; shot("m01-4-roda"); key(KeyEvent.KEYCODE_DPAD_RIGHT); until("menu da área de trabalho") { desk.popup != null }; shot("m01-5-menu-do-fundo")
         key(back); assertEquals(null, desk.popup)
     }
 
@@ -101,7 +103,7 @@ class MesaTelasTest {
         for (n in listOf("7", "8")) tap(a, n, 150); shot("m02-2-conta")
         tap(a, "Maximizar"); assertEquals(Zone.FULL, w.zone); shot("m02-3-maximizada"); tap(a, "Restaurar"); assertEquals(Zone.FREE, w.zone)
         // Arrastar pela roda até a borda da esquerda: encaixa na metade.
-        to(a, w.x + 200f, w.y + 14f); sh("input keyevent --longpress 23"); until("roda") { a.ring != null }; key(KeyEvent.KEYCODE_DPAD_DOWN); Thread.sleep(200)
+        to(a, w.x + 200f, w.y + 14f); hold(ok); until("roda") { a.ring != null }; key(KeyEvent.KEYCODE_DPAD_DOWN); Thread.sleep(200)
         main { a.cursor.to(a.cursor.x - 60f, a.cursor.y + 40f) }; Thread.sleep(100); main { a.cursor.to(1f, a.resources.displayMetrics.heightPixels * 0.4f) }; Thread.sleep(250); shot("m02-4-encaixe", 0); key(ok); Thread.sleep(600)
         assertEquals("encaixou na metade", Zone.LEFT, w.zone); shot("m02-5-metade")
         tap(a, "Minimizar"); assertTrue(w.small); shot("m02-6-minimizada"); tap(a, "Calculadora"); assertTrue(!w.small)

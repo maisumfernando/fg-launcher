@@ -36,7 +36,7 @@ def procurar():
                 f = ficha(p); razao = f["largura"] / f["altura"]
                 if p["title"] in vistas or not 1.32 <= razao <= 2.4 or not LIVRES.match(f["licenca"]) or f["restricoes"]: continue
                 f["selo"] = "destaque" if selo.startswith("F") else "qualidade"; f["busca"] = b; vistas[p["title"]] = f
-    todas = [f for f in vistas.values() if not re.search(r"church|kirk[ko]|train|locomotive|tram|station|portrait|bird|museum|stamp|castle|statue|mayor|president|football|ski jump|butterfly|moth|beetle|insect|flower|mushroom|gull|duck|eagle|owl|hotel|building|manor|city hall|ship|aircraft|squirrel|\\(cropped|fox|bear|reindeer|puffin|seal|walrus|tern", f["titulo"] + " " + f["sobre"], re.I)]; print("CANDIDATAS", len(todas)); lado = (640, 360); folha = None
+    todas = [f for f in vistas.values() if not re.search(r"church|kirk[ko]|train|locomotive|tram|station|portrait|bird|museum|stamp|castle|statue|mayor|president|football|ski jump|butterfly|moth|beetle|insect|flower|mushroom|gull|duck|eagle|\bowls?\b|hotel|building|manor|city hall|\bships?\b|aircraft|squirrel|\(cropped|fox|bear|reindeer|puffin|seal|walrus|\bterns?\b", f["titulo"] + " " + f["sobre"], re.I)]; print("CANDIDATAS", len(todas)); lado = (640, 360); folha = None
     for n, f in enumerate(todas):
         print("FICHA", n, json.dumps({k: v for k, v in f.items() if k not in ("url", "mini", "credito", "restricoes")}, ensure_ascii=False))
         if n % 12 == 0: folha = Image.new("RGB", (lado[0] * 3, lado[1] * 4))

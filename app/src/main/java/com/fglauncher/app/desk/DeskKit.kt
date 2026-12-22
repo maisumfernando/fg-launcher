@@ -96,8 +96,10 @@ class Over {
         internal set
     val heat = Mola(0f, 1800f)
     val push = Mola(0f, 2600f, 0.8f)
-    internal fun enter(on: Boolean) { inside = on; heat.to(if (on) 1f else 0f); if (!on) push.to(0f) }
-    internal fun press(on: Boolean) = push.to(if (on) 1f else 0f)
+    internal fun enter(on: Boolean) { inside = on; if (!on) presses = 0; heat.to(if (on) 1f else 0f); if (!on) push.to(0f) }
+    /** Quem acabou de clicar já sabe o nome do botão: a etiqueta não volta até o ponteiro sair e entrar. */
+    internal var presses by mutableStateOf(0); private set
+    internal fun press(on: Boolean) { push.to(if (on) 1f else 0f); if (on) presses++ }
 }
 
 @Composable fun rememberOver() = remember { Over() }
@@ -124,8 +126,8 @@ fun Modifier.mouse(over: Over, label: String? = null, tip: Boolean = false, enab
     val spot = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val tips = LocalTips.current
     val density = LocalDensity.current.density
-    if (tip && label != null) LaunchedEffect(over.inside, label) {
-        if (over.inside) { delay(520); spot[0]?.takeIf { it.isAttached }?.let { val p = it.localToRoot(Offset(it.size.width / 2f, it.size.height.toFloat())); tips.x = p.x / density; tips.y = p.y / density; tips.top = (p.y - it.size.height) / density; tips.text = label } }
+    if (tip && label != null) LaunchedEffect(over.inside, over.presses, label) {
+        if (over.inside && over.presses == 0) { delay(520); spot[0]?.takeIf { it.isAttached }?.let { val p = it.localToRoot(Offset(it.size.width / 2f, it.size.height.toFloat())); tips.x = p.x / density; tips.y = p.y / density; tips.top = (p.y - it.size.height) / density; tips.text = label } }
         else if (tips.text == label) tips.text = null
     }
     DisposableEffect(Unit) { onDispose { over.enter(false); if (tips.text == label) tips.text = null } }
@@ -187,7 +189,7 @@ fun Modifier.wash(over: Over, corner: Dp = 10.dp, on: Boolean = false, tone: Col
         if (rest.alpha > 0f) drawRoundRect(rest, cornerRadius = r)
         val a = over.heat.value.coerceIn(0f, 1f) * 0.15f + (if (on) 0.20f else 0f)
         if (a > 0.004f) drawRoundRect(hue.copy(alpha = a), cornerRadius = r)
-        if (over.focused) drawRoundRect(hue, cornerRadius = r, style = Stroke(1.6f.dp.toPx()))
+        if (over.focused && com.fglauncher.app.ui.kit.Lead.keys) drawRoundRect(hue, cornerRadius = r, style = Stroke(1.6f.dp.toPx()))
     }
 }
 

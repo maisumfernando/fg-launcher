@@ -27,6 +27,7 @@ import com.fglauncher.app.mouse.Quill
 import com.fglauncher.app.remote.PadTarget
 import com.fglauncher.app.system.Actions
 import com.fglauncher.app.ui.ScreenActivity
+import com.fglauncher.app.ui.kit.Lead
 import com.fglauncher.app.ui.kit.LocalModals
 import com.fglauncher.app.ui.kit.Modals
 import com.fglauncher.app.ui.kit.type
@@ -85,7 +86,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     override fun onResume() {
         super.onResume()
         main.removeCallbacks(nap)
-        desk.away = false; desk.drives.start()
+        desk.away = false; Lead.keys = false; desk.drives.start()
         desk.wins.forEach { (it.own as? Tabs)?.let { t -> if (!it.small) t.resume() } }
         stir()
     }
@@ -154,7 +155,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     /** Quantos pontos da tela valem uma medida da mesa. */
     private fun density() = resources.displayMetrics.density * desk.conf.scale / 100f
 
-    private fun clickAt() { cursor.pulse(); hand.click(); main.postDelayed({ play() }, 60) }
+    private fun clickAt() { Lead.keys = false; cursor.pulse(); hand.click(); main.postDelayed({ play() }, 60) }
 
     /** Clicar dentro de um jogo entrega as setas a ele. */
     private var game: Win? = null
@@ -214,6 +215,8 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     // ---- Teclas ----
 
     private val abnt = Abnt()
+    /** Teclas que passeiam pelos botões de uma janela. */
+    private val WALK = setOf(KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN)
     /** Teclados que já mostraram ter letras. Antes disso, as setas deles valem como as de um controle. */
     private val boards = HashSet<Int>()
     private val eaten = HashSet<Int>()
@@ -248,6 +251,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
             val s = abnt.read(e)
             if (s != null) { if (s.isNotEmpty()) Quill.write(this, s); eaten += e.scanCode * 1_000 + e.keyCode; return true }
         }
+        if (down && e.keyCode in WALK && !Quill.waiting(this)) Lead.keys = true
         return super.dispatchKeyEvent(e)
     }
 
@@ -313,7 +317,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
 
     // ---- Mouse de verdade ----
 
-    private fun real(e: MotionEvent) { if (!MouseEvents.real(e)) return; stir(); if (cursor.on) { if (hand.dragging) hand.release(); cursor.hide() }; if (game != null && e.actionMasked == MotionEvent.ACTION_DOWN) game = null }
+    private fun real(e: MotionEvent) { if (!MouseEvents.real(e)) return; stir(); if (e.actionMasked == MotionEvent.ACTION_DOWN) Lead.keys = false; if (cursor.on) { if (hand.dragging) hand.release(); cursor.hide() }; if (game != null && e.actionMasked == MotionEvent.ACTION_DOWN) game = null }
     override fun dispatchTouchEvent(e: MotionEvent): Boolean { real(e); return super.dispatchTouchEvent(e) }
     override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean { real(e); return super.dispatchGenericMotionEvent(e) }
 
@@ -322,7 +326,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     override val where = "desk"
     override val typing get() = com.fglauncher.app.ui.kit.Ask.now.value != null || Quill.waiting(this)
     override fun move(dx: Float, dy: Float) { stir(); if (game != null) game = null; cursor.show(); cursor.by(dx, dy) }
-    override fun press(button: Int) { stir(); cursor.show(); cursor.pulse(); hand.press(button) }
+    override fun press(button: Int) { stir(); Lead.keys = false; cursor.show(); cursor.pulse(); hand.press(button) }
     override fun release() { if (hand.dragging) hand.release() }
     override fun scroll(dx: Float, dy: Float) { stir(); hand.scroll(dx, dy) }
 

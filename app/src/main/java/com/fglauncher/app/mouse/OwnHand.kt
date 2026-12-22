@@ -61,9 +61,9 @@ class OwnHand(private val activity: Activity) : Hand {
         }
     }
 
-    private fun send(v: View, action: Int, changed: Int = 0, sideways: Float = 0f, upward: Float = 0f): Boolean {
+    private fun send(v: View, action: Int, changed: Int = 0, sideways: Float = 0f, upward: Float = 0f, time: Long = SystemClock.uptimeMillis()): Boolean {
         val at = IntArray(2).also(v::getLocationOnScreen)
-        val e = MouseEvents.make(action, x - at[0], y - at[1], button, changed, if (button != 0) since else SystemClock.uptimeMillis(), sideways = sideways, upward = upward)
+        val e = MouseEvents.make(action, x - at[0], y - at[1], button, changed, if (button != 0) since else time, sideways = sideways, upward = upward, at = time)
         return try { if (e.isTouch()) v.dispatchTouchEvent(e) else v.dispatchGenericMotionEvent(e) } finally { e.recycle() }
     }
 
@@ -80,9 +80,12 @@ class OwnHand(private val activity: Activity) : Hand {
     override fun press(button: Int) {
         if (held != null) release()
         val v = under(x, y) ?: return
-        over?.let { send(it, MotionEvent.ACTION_HOVER_EXIT) }; over = null
-        this.button = button; since = SystemClock.uptimeMillis(); held = v
-        send(v, MotionEvent.ACTION_DOWN)
+        // A saída que antecede um aperto leva a mesma hora dele. É por ela que as telas sabem que o ponteiro não foi embora:
+        // com horas diferentes, o item sob ele ficaria aceso para sempre.
+        val now = SystemClock.uptimeMillis()
+        over?.let { send(it, MotionEvent.ACTION_HOVER_EXIT, time = now) }; over = null
+        this.button = button; since = now; held = v
+        send(v, MotionEvent.ACTION_DOWN, time = now)
         send(v, MotionEvent.ACTION_BUTTON_PRESS, button)
     }
 
