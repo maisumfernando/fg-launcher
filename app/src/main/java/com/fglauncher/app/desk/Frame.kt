@@ -191,7 +191,7 @@ private fun Modifier.moves(w: Win): Modifier {
                         if (e.buttons.isSecondaryPressed) { val at = where; desk.popup = Popup(at.x, at.y) { close -> WindowMenu(w, close) } }
                         else { grab = where; from = Offset(w.x, w.y); moving = false }
                     }
-                    PointerEventType.Move -> grab?.let { g ->
+                    in GOING -> grab?.let { g ->
                         p.consume(); where = root(p.position)
                         if (!moving && (where - g).getDistance() > 6f) {
                             moving = true
@@ -250,7 +250,7 @@ private fun Modifier.pulls(w: Win, edge: Int): Modifier {
                 val e = awaitPointerEvent(); val p = e.changes.first()
                 when (e.type) {
                     PointerEventType.Press -> if (!e.buttons.isSecondaryPressed) { p.consume(); desk.show(w); grab = root(p.position); from = w.box; desk.ghost = from }
-                    PointerEventType.Move -> grab?.let { g -> p.consume(); val at = root(p.position); desk.ghost = Geometry.resize(from, edge, at.x - g.x, at.y - g.y, desk.room, w.shape) }
+                    in GOING -> grab?.let { g -> p.consume(); val at = root(p.position); desk.ghost = Geometry.resize(from, edge, at.x - g.x, at.y - g.y, desk.room, w.shape) }
                     PointerEventType.Release -> if (grab != null) { p.consume(); grab = null; desk.ghost?.let { b -> desk.ghost = null; if (!b.near(from)) { w.zone = Zone.FREE; w.back = b; w.glide(b); desk.save() } } }
                 }
             }

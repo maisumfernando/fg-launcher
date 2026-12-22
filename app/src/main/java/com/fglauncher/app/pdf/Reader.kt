@@ -295,14 +295,16 @@ class Reader private constructor(private val hub: Hub, val origin: File, private
 fun Modifier.leafed(r: Reader, onHover: (y: Float, height: Int) -> Unit = { _, _ -> }, onTap: (() -> Unit)? = null): Modifier = pointerInput(r) {
     awaitPointerEventScope {
         var from: Offset? = null; var gone = 0f
+        fun go(p: androidx.compose.ui.input.pointer.PointerInputChange) { from?.let { f -> val d = p.position - f; gone += d.getDistance(); r.drag(d.x, d.y); from = p.position } }
         while (true) {
             val e = awaitPointerEvent(PointerEventPass.Initial); val p = e.changes.first()
             when (e.type) {
                 PointerEventType.Scroll -> if (e.keyboardModifiers.isCtrlPressed) { p.consume(); val z = r.zoom * (if (p.scrollDelta.y > 0) 0.9f else 1.112f); r.zoomTo(z.toInt() + if (p.scrollDelta.y > 0) 0 else 1, p.position.x, p.position.y) }
                 PointerEventType.Press -> if (e.buttons.isPrimaryPressed) { from = p.position; gone = 0f }
-                PointerEventType.Move -> { onHover(p.position.y, size.height); from?.let { f -> val d = p.position - f; gone += d.getDistance(); r.drag(d.x, d.y); from = p.position } }
+                PointerEventType.Move -> { onHover(p.position.y, size.height); go(p) }
+                PointerEventType.Enter -> go(p)
                 PointerEventType.Release -> { if (from != null && gone < 12f) onTap?.invoke(); from = null }
-                PointerEventType.Exit -> { from = null; onHover(0f, size.height) }
+                PointerEventType.Exit -> if (p.pressed) go(p) else { from = null; onHover(0f, size.height) }
             }
         }
     }
