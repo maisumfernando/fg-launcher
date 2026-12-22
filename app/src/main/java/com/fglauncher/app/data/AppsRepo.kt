@@ -155,7 +155,7 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
     /** O que esta casa costuma abrir por volta desta hora. Conta feita na própria TV, com o histórico do próprio launcher. */
     fun forNow(c: Config, hour: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)): List<String> {
         fun weight(u: AppUse) = u.hours[hour] * 3 + u.hours[(hour + 1) % 24] + u.hours[(hour + 23) % 24] * 2
-        return c.uses.entries.map { it.key to weight(it.value) }.filter { (p, w) -> w > 1 && all.value.any { it.pkg == p } }.sortedByDescending { it.second }.map { it.first }.take(6)
+        return c.uses.entries.map { it.key to weight(it.value) }.filter { (p, w) -> w > 1 && p !in c.favorites.take(5) && all.value.any { it.pkg == p } }.sortedByDescending { it.second }.map { it.first }.take(6)
     }
 
     // ---- Manutenção ----

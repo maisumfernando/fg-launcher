@@ -83,6 +83,7 @@ import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Bud
 import com.fglauncher.app.ui.kit.Empty
+import com.fglauncher.app.ui.kit.HaloHost
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.LocalModals
@@ -151,7 +152,7 @@ class PlayerActivity : ScreenActivity() {
             // A capa ampliada e muito reduzida vira um borrão barato: a TV só estica 24 pontos de cor.
             AnimatedContent(art, transitionSpec = { fadeIn(tween(900)) togetherWith fadeOut(tween(900)) }, label = "cor") { a -> if (a != null) { val soft = remember(a) { android.graphics.Bitmap.createScaledBitmap(a.asAndroidBitmap(), 24, 24, true).asImageBitmap() }; Image(soft, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.75f) } else LivingArt("crema", Modifier.fillMaxSize()) }
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Fg.c.deep.copy(alpha = 0.45f), Fg.c.deep.copy(alpha = 0.88f)))))
-            Row(Modifier.fillMaxSize().padding(horizontal = 72.dp), Arrangement.spacedBy(64.dp), Alignment.CenterVertically) {
+            HaloHost(Modifier.fillMaxSize()) { Row(Modifier.fillMaxSize().padding(horizontal = 72.dp), Arrangement.spacedBy(64.dp), Alignment.CenterVertically) {
                 Box(Modifier.width(400.dp).height(300.dp)) {
                     Canvas(Modifier.align(Alignment.CenterStart).size(280.dp).graphicsLayer { translationX = (20 + 108 * out).dp.toPx(); rotationZ = if (playing) turn else 0f }) {
                         drawCircle(Color(0xFF0C0A09))
@@ -173,7 +174,7 @@ class PlayerActivity : ScreenActivity() {
                     }
                     Row(Modifier.padding(top = 14.dp).keepFocus(), Arrangement.spacedBy(10.dp)) { buttons(first) }
                 }
-            }
+            } }
         }
     }
 

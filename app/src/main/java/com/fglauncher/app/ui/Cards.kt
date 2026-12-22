@@ -153,7 +153,7 @@ fun GlyphCard(glyph: Glyph, label: String, detail: String? = null, on: Boolean =
     ) {
         Icon(glyph, 22.dp, ink, touch.focused || on)
         Column {
-            Txt(label, Type.small, ink, lines = 1, slide = touch.focused)
+            Txt(label, Type.small, ink, lines = if (detail == null) 2 else 1)
             if (detail != null) Txt(detail, Type.small.copy(fontSize = Type.small.fontSize * 0.86f), if (touch.focused) ink.copy(alpha = 0.8f) else c.muted, lines = 1)
         }
     }

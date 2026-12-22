@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -77,7 +78,8 @@ fun SettingsScreen(hub: Hub) {
         Column(Modifier.width(262.dp).fillMaxHeight()) {
             Txt(t("Ajustes"), Type.hero, modifier = Modifier.padding(start = 16.dp, top = 30.dp, bottom = 8.dp))
             Pivot(0.4f) {
-                LazyColumn(Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                val rail = rememberLazyListState((all.indexOfFirst { it.id == at } - 3).coerceAtLeast(0))
+                LazyColumn(Modifier.fillMaxSize().keepFocus(), rail, contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     itemsIndexed(all, key = { _, s -> s.id }) { _, s -> Line(s.title, glyph = s.glyph, requester = if (s.id == at) first else null, onFocus = { at = s.id }) { at = s.id } }
                 }
             }

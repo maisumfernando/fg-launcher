@@ -77,7 +77,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     val rows = conf.rows.filter { r ->
         r.visible && when (r.kind) {
             RowKind.FAVORITES -> true
-            RowKind.NOW -> hub.apps.forNow(conf).size > 2
+            RowKind.NOW -> hub.apps.forNow(conf).size > 1
             RowKind.RECENTS -> hub.apps.recents(conf).isNotEmpty()
             RowKind.INPUTS -> inputs.isNotEmpty()
             RowKind.CONTINUE -> continueList.isNotEmpty()

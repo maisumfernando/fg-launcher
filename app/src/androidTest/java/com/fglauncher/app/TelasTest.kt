@@ -51,12 +51,12 @@ class TelasTest {
     private val app = ins.targetContext.applicationContext
     private val hub get() = Hub.get(app)
 
-    private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand(c)).bufferedReader().readText()
+    private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
     private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("screencap -p /data/local/tmp/telas/$name.png") }
     private fun key(vararg codes: Int, gap: Long = 260) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
     private fun hold(code: Int) { sh("input keyevent --longpress $code"); Thread.sleep(500) }
     private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(200) }
-    private fun home() { ins.runOnMainSync { app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }; Thread.sleep(1_800) }
+    private fun home() { ins.runOnMainSync { app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }; repeat(40) { if (!MainActivity.visible) Thread.sleep(250) }; Thread.sleep(1_600) }
     private fun open(p: Place) { ins.runOnMainSync { hub.pending.value = p }; Thread.sleep(1_300) }
     private val up = KeyEvent.KEYCODE_DPAD_UP; private val down = KeyEvent.KEYCODE_DPAD_DOWN; private val left = KeyEvent.KEYCODE_DPAD_LEFT; private val right = KeyEvent.KEYCODE_DPAD_RIGHT
     private val ok = KeyEvent.KEYCODE_DPAD_CENTER; private val back = KeyEvent.KEYCODE_BACK
@@ -70,7 +70,7 @@ class TelasTest {
     }
 
     private val base = Config(onboarded = true, language = "pt-BR", favorites = apps.map { it.pkg }.take(7), calmAfter = 0, city = "São Paulo", lat = -23.55, lon = -46.63,
-        uses = apps.take(5).mapIndexed { i, a -> a.pkg to AppUse(9 - i, System.currentTimeMillis() - i * 60_000, List(24) { 5 - i.coerceAtMost(4) }) }.toMap(), clickSound = false, homeGuard = false)
+        uses = apps.takeLast(4).mapIndexed { i, a -> a.pkg to AppUse(9 - i, System.currentTimeMillis() - i * 60_000, List(24) { 5 - i }) }.toMap(), clickSound = false, homeGuard = false)
 
     @Test fun t01_inicio() {
         home(); shot("01-inicio", 4_000)
@@ -102,7 +102,7 @@ class TelasTest {
         for ((id, name) in listOf("controle" to "32", "celular" to "33", "extras" to "34", "rede" to "35", "imagem" to "36", "sistema" to "37", "sobre" to "38", "inicio" to "39")) {
             key(back, gap = 700); com.fglauncher.app.ui.settings.openAt.value = id; open(Place.SETTINGS); shot("$name-ajustes-$id")
         }
-        key(right, ok, gap = 700); shot("40-fileiras")
+        key(right, gap = 700); key(ok); shot("40-fileiras")
     }
 
     @Test fun t05_papel_de_parede() {
@@ -119,7 +119,7 @@ class TelasTest {
         ins.runOnMainSync { hub.events.tryEmit(UiEvent.Calm) }; shot("57-aereo", 26_000); key(back)
         val list = runBlocking { runCatching { hub.aerial.list() }.getOrDefault(emptyList()) }
         android.util.Log.i("FGTESTE", "aereos=${list.size} ${list.take(12).map { it.title + "|" + it.credit }}")
-        for (s in listOf("commons", "nasa", "met", "chicago", "picsum")) runBlocking { val r = runCatching { hub.photos.page(s, "", 0).size }; android.util.Log.i("FGTESTE", "acervo $s: ${r.getOrNull() ?: r.exceptionOrNull()}") }
+        for (s in listOf("commons", "nasa", "met", "chicago", "picsum")) runBlocking { val r = runCatching { hub.photos.page(s, "", 0).size }; android.util.Log.i("FGTESTE", "acervo $s: ${r.getOrNull() ?: r.exceptionOrNull()}"); val f = runCatching { hub.photos.page(s, "", 0).firstOrNull()?.let { hub.photos.file(it)?.length() } }; android.util.Log.i("FGTESTE", "imagem $s: ${f.getOrNull() ?: f.exceptionOrNull()}") }
     }
 
     @Test fun t06_cameras() {
@@ -159,7 +159,7 @@ class TelasTest {
 
     @Test fun t09_assistente() {
         val me = app.packageName
-        for (step in hub.tv.grants()) sh("sh -c " + com.fglauncher.app.system.Tv.quote(step.command)).let { if (it.isNotBlank()) android.util.Log.i("FGTESTE", "${step.title}: ${it.trim().take(160)}") }
+        for (step in hub.tv.grants()) step.command.replace("'", "").split("; ").forEach { c -> sh(c).let { if (it.isNotBlank()) android.util.Log.i("FGTESTE", "${step.title}: ${it.trim().take(160)}") } }
         sh("settings put secure enabled_accessibility_services $me/com.fglauncher.app.system.HelperService")
         sh("settings put secure accessibility_enabled 1")
         Thread.sleep(2_500)
@@ -170,9 +170,6 @@ class TelasTest {
         ins.runOnMainSync { Notices.add(hub, Notice("cel:1", "Mensagens", "Ana", "Já estou chegando. Quer que eu leve pão de queijo?", System.currentTimeMillis(), true), true) }; shot("91-aviso-do-celular", 1_200)
         ins.runOnMainSync { HelperService.instance?.togglePointer() }; shot("92-ponteiro", 900); ins.runOnMainSync { HelperService.instance?.togglePointer() }
         conf { it.copy(warmth = 60, dim = 20) }; shot("93-luz-quente", 900); conf { it.copy(warmth = 0, dim = 0) }
-        // A conexão avançada, com a própria depuração do aparelho.
-        val s = runBlocking { hub.tv.connect(ask = true) }
-        android.util.Log.i("FGTESTE", "conexao=$s id=${runBlocking { hub.tv.sh("id") }}")
         val before = hub.tv.read(com.fglauncher.app.system.Space.SYSTEM, "screen_off_timeout")
         val wrote = runBlocking { hub.tv.write(com.fglauncher.app.system.Space.SYSTEM, "screen_off_timeout", "1234567") }
         val mid = hub.tv.read(com.fglauncher.app.system.Space.SYSTEM, "screen_off_timeout")

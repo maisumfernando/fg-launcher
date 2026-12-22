@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Ponte" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#1C0F08</item>
+        <item name="android:colorAccent">#E4AB6B</item>
+        <item name="android:statusBarColor">#1C0F08</item>
+        <item name="android:navigationBarColor">#291A11</item>
+    </style>
+</resources>

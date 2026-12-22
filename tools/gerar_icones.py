@@ -15,9 +15,10 @@ def d(folder, weight, name):
     return "".join(re.findall(r'\sd="([^"]+)"', svg))
 src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 lines = []
+THIN = {"check", "x", "plus", "minus", "arrow-right", "arrow-left", "caret-up", "caret-down", "caret-left", "caret-right", "arrows-horizontal", "list", "swap", "arrows-out-cardinal", "arrow-square-out", "arrow-counter-clockwise", "arrows-clockwise", "waves", "text-aa", "sort-ascending", "shuffle", "repeat", "link", "magnifying-glass", "translate"}
 for item in NAMES:
     k, _, n = item.partition(":"); n = n or k
-    lines.append(f'    val {k} = Glyph(\n        "{d(src,"regular",n)}",\n        "{d(src,"fill",n)}",\n    )')
+    lines.append(f'    val {k} = Glyph(\n        "{d(src,"regular",n)}",\n        "{d(src, "bold" if n in THIN else "fill", n)}",\n    )')
 out.write_text('''// Arquivo gerado por tools/gerar_icones.py. Desenhos: Phosphor Icons, licença MIT.
 package com.fglauncher.app.ui.kit
 

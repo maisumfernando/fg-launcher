@@ -2,6 +2,11 @@ package com.fglauncher.app
 
 import android.app.Application
 import android.content.Context
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.crossfade
+import com.fglauncher.app.core.Http
 import com.fglauncher.app.core.I18n
 import com.fglauncher.app.core.Store
 import com.fglauncher.app.data.AerialRepo
@@ -20,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import okhttp3.OkHttpClient
 import java.io.File
 
 /** O que a interface precisa abrir quando o pedido vem de fora dela: um botão do controle, o celular, um atalho. */
@@ -59,7 +65,12 @@ class Hub(val app: Context) {
     }
 }
 
-class FgApp : Application() {
+class FgApp : Application(), SingletonImageLoader.Factory {
+    /** Os acervos abertos pedem que cada programa se identifique; sem isso, recusam as miniaturas. */
+    override fun newImageLoader(context: coil3.PlatformContext): ImageLoader = ImageLoader.Builder(context)
+        .components { add(OkHttpNetworkFetcherFactory(callFactory = { OkHttpClient.Builder().addInterceptor { it.proceed(it.request().newBuilder().header("User-Agent", Http.AGENT).build()) }.build() })) }
+        .crossfade(260).build()
+
     override fun onCreate() {
         super.onCreate()
         guardCrashes()

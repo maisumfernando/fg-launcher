@@ -89,7 +89,7 @@ fun Backdrop(hub: Hub, veiled: Boolean, glow: Color?) {
             drawRect(Brush.verticalGradient(0f to c.deep.copy(alpha = veil * 0.55f), 0.42f to c.deep.copy(alpha = veil * 0.42f), 1f to c.deep.copy(alpha = (veil * 1.75f).coerceAtMost(0.94f))))
             drawRect(Brush.horizontalGradient(0f to c.deep.copy(alpha = veil * 0.85f), 0.6f to Color.Transparent))
         })
-        val shine by animateColorAsState(glow?.copy(alpha = 0.34f) ?: Color.Transparent, tween(520), label = "reflexo")
+        val shine by animateColorAsState(glow?.copy(alpha = if (c.dark) 0.20f else 0.13f) ?: Color.Transparent, tween(520), label = "reflexo")
         Box(Modifier.fillMaxSize().drawBehind { if (shine.alpha > 0.01f) drawRect(Brush.radialGradient(listOf(shine, Color.Transparent), Offset(size.width * 0.5f, size.height * 1.04f), size.width * 0.62f)) })
         Box(Modifier.fillMaxSize().background(strong))
     }

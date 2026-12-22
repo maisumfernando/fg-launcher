@@ -199,7 +199,7 @@ fun Toggle(on: Boolean, focused: Boolean) {
 
 /** Controle deslizante: esquerda e direita mudam na hora. */
 @Composable
-fun SliderLine(title: String, value: Int, range: IntRange, step: Int, unit: String = "%", glyph: Glyph? = null, detail: String? = null, requester: FocusRequester? = null, onChange: (Int) -> Unit) {
+fun SliderLine(title: String, value: Int, range: IntRange, step: Int, unit: String = "%", glyph: Glyph? = null, detail: String? = null, requester: FocusRequester? = null, bar: Dp = 190.dp, onChange: (Int) -> Unit) {
     val part = ease((value - range.first).toFloat() / (range.last - range.first).coerceAtLeast(1), Spring.StiffnessMedium, 0.9f)
     Line(title, detail, glyph, requester = requester, onKey = { k ->
         when (k) {
@@ -208,7 +208,7 @@ fun SliderLine(title: String, value: Int, range: IntRange, step: Int, unit: Stri
             else -> false
         }
     }, end = { ink ->
-        Canvas(Modifier.size(190.dp, 8.dp)) {
+        Canvas(Modifier.size(bar, 8.dp)) {
             val r = androidx.compose.ui.geometry.CornerRadius(size.height)
             drawRoundRect(ink.copy(alpha = 0.22f), cornerRadius = r)
             drawRoundRect(ink, size = size.copy(width = (size.width * part).coerceAtLeast(size.height)), cornerRadius = r)
@@ -220,8 +220,12 @@ fun SliderLine(title: String, value: Int, range: IntRange, step: Int, unit: Stri
 @Composable
 fun Glass(modifier: Modifier = Modifier, corner: Dp = 26.dp, strong: Boolean = true, content: @Composable BoxScope.() -> Unit) {
     val c = Fg.c
-    Box(modifier.clip(RoundedCornerShape(corner)).background(if (strong) c.glass else c.glassLow).border(1.dp, Brush.verticalGradient(listOf(c.text.copy(alpha = if (c.dark) 0.13f else 0.35f), c.text.copy(alpha = 0.02f))), RoundedCornerShape(corner)), content = content)
+    val solid = LocalSolid.current
+    Box(modifier.clip(RoundedCornerShape(corner)).background(if (solid) c.surface.copy(alpha = 0.985f) else if (strong) c.glass else c.glassLow).border(1.dp, Brush.verticalGradient(listOf(c.text.copy(alpha = if (c.dark) 0.13f else 0.35f), c.text.copy(alpha = 0.02f))), RoundedCornerShape(corner)), propagateMinConstraints = true) { HaloHost(content = content) }
 }
+
+/** Dentro de uma janela, o vidro fica opaco: o texto de trás não pode atravessar. */
+val LocalSolid = compositionLocalOf { false }
 
 @Composable
 fun Heading(text: String, modifier: Modifier = Modifier) = Txt(text, Type.heading, modifier = modifier)
@@ -266,9 +270,16 @@ private fun ModalFrame(top: Boolean, onClose: () -> Unit, content: @Composable B
     val a = ease(if (shown) 1f else 0f, Spring.StiffnessMedium, 0.86f)
     val shade = Fg.c.deep
     OnBack(top, onClose)
-    HaloHost(Modifier.fillMaxSize().background(shade.copy(alpha = 0.72f * a.coerceIn(0f, 1f)))) {
+    var armed by remember { mutableStateOf(false) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalSolid provides true) { HaloHost(Modifier.fillMaxSize().background(shade.copy(alpha = 0.72f * a.coerceIn(0f, 1f))).onPreviewKeyEvent { e ->
+        // O Compose usa Voltar para sair de grupos de foco; aqui Voltar fecha a janela, sempre.
+        val k = e.nativeKeyEvent
+        if (k.keyCode != android.view.KeyEvent.KEYCODE_BACK) return@onPreviewKeyEvent false
+        if (k.action == android.view.KeyEvent.ACTION_DOWN) armed = true else if (armed) { armed = false; onClose() }
+        true
+    }) {
         Box(Modifier.fillMaxSize().focusRequester(focus).keepFocus().focusProperties { onExit = { cancelFocusChange() } }.graphicsLayer { alpha = a.coerceIn(0f, 1f); scaleX = 0.94f + 0.06f * a; scaleY = 0.94f + 0.06f * a; translationY = (1 - a) * 26.dp.toPx() }, Alignment.Center, content = content)
-    }
+    } }
 }
 
 /** Voltar. Em janelas criadas por serviço não há quem despache o botão: ali a própria janela cuida disso. */

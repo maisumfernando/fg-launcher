@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "fg-launcher"
 include(":app")
+include(":ponte")

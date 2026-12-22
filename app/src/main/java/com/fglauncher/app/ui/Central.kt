@@ -103,21 +103,21 @@ private fun Panel(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit) {
             }
             playing?.let { p -> item { PlayingCard(p) { onClose(); PlayerActivity.nowPlaying(hub.app) } } }
             item {
-                SliderLine(t("Volume"), volume * 100 / top, 0..100, (100 / top).coerceAtLeast(1), glyph = if (volume == 0) Ic.mute else Ic.volume, requester = first) { v ->
+                SliderLine(t("Volume"), volume * 100 / top, 0..100, (100 / top).coerceAtLeast(1), glyph = if (volume == 0) Ic.mute else Ic.volume, requester = first, bar = 104.dp) { v ->
                     val want = Math.round(v * top / 100f).let { if (it == volume) volume + (if (v * top > volume * 100) 1 else -1) else it }.coerceIn(0, top)
                     runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, want, 0) }
                     volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
                 }
             }
-            item { SliderLine(t("Luz quente"), conf.warmth, 0..100, 10, glyph = Ic.sunrise) { v -> hub.store.edit { it.copy(warmth = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
-            item { SliderLine(t("Escurecer"), conf.dim, 0..90, 10, glyph = Ic.moon) { v -> hub.store.edit { it.copy(dim = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
+            item { SliderLine(t("Luz quente"), conf.warmth, 0..100, 10, glyph = Ic.sunrise, bar = 104.dp) { v -> hub.store.edit { it.copy(warmth = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
+            item { SliderLine(t("Escurecer"), conf.dim, 0..90, 10, glyph = Ic.moon, bar = 104.dp) { v -> hub.store.edit { it.copy(dim = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
             val tiles = conf.panel.filter { it != "volume" && it != "warm" && it != "dim" }
             items(tiles.chunked(3)) { trio ->
                 Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp)) {
                     trio.forEach { id ->
                         val a = Actions.info(hub, id)
                         val state = when (id) { "sleep" -> ends?.let { t("{0} min", hub.sleep.minutesLeft) }; "listen" -> if (listening) t("Ligado") else null; else -> null }
-                        GlyphCard(a.glyph, a.title, state, on = state != null, width = 108.dp, height = 70.dp) { if (id !in STAY) onClose(); Actions.run(hub, id) }
+                        GlyphCard(a.glyph, a.title, state, on = state != null, width = 108.dp, height = 78.dp) { if (id !in STAY) onClose(); Actions.run(hub, id) }
                     }
                 }
             }

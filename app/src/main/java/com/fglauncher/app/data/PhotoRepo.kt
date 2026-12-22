@@ -73,7 +73,7 @@ class PhotoRepo(private val app: Context, private val store: Store) {
 
     private suspend fun met(topic: String, page: Int): List<Photo> {
         val base = "https://collectionapi.metmuseum.org/public/collection/v1"
-        val ids = metIds?.takeIf { it.first == topic }?.second ?: Http.json("$base/search?hasImages=true&medium=Paintings&q=${Http.enc(topic)}")["objectIDs"].list.mapNotNull { it.str }.take(400).shuffled().also { metIds = topic to it }
+        val ids = metIds?.takeIf { it.first == topic }?.second ?: Http.json("${base}.1/search?hasImages=true&medium=Paintings&limit=400&q=${Http.enc(topic)}")["objectIDs"].list.mapNotNull { it.str }.take(400).shuffled().also { metIds = topic to it }
         return ids.drop(page * 12).take(12).mapNotNull { id ->
             runCatching {
                 val o = Http.json("$base/objects/$id")
@@ -94,7 +94,7 @@ class PhotoRepo(private val app: Context, private val store: Store) {
     private suspend fun picsum(page: Int) = Http.json("https://picsum.photos/v2/list?page=${page + 1}&limit=40").list.mapNotNull { r ->
         val id = r["id"].str ?: return@mapNotNull null
         if ((r["width"].num ?: 0.0) < (r["height"].num ?: 0.0) * 1.2) return@mapNotNull null
-        Photo("p$id", "", r["author"].str.orEmpty(), "Unsplash", "https://picsum.photos/id/$id/480/270", "https://picsum.photos/id/$id/3840/2160")
+        Photo("p$id", "", r["author"].str.orEmpty(), "Unsplash / Lorem Picsum", "https://picsum.photos/id/$id/480/270", "https://picsum.photos/id/$id/3840/2160")
     }
 
     private suspend fun pexels(topic: String, page: Int) = Http.json("https://api.pexels.com/v1/search?query=${Http.enc(topic)}&orientation=landscape&size=large&per_page=40&page=${page + 1}", mapOf("Authorization" to store.now.keyPexels))["photos"].list.mapNotNull { r ->
@@ -168,9 +168,9 @@ class PhotoRepo(private val app: Context, private val store: Store) {
             PhotoSource("nasa", "NASA", k("Espaço e Terra vistos pela agência"), space),
             PhotoSource("met", "The Met", k("Pinturas em domínio público, para o modo galeria"), art),
             PhotoSource("chicago", "Art Institute of Chicago", k("Obras em domínio público"), art),
-            PhotoSource("picsum", "Unsplash", k("Seleção aberta, sem cadastro"), listOf(k("Tudo") to "")),
+            PhotoSource("picsum", "Lorem Picsum", k("Fotos do Unsplash, sem cadastro"), listOf(k("Tudo") to "")),
             PhotoSource("pexels", "Pexels", k("Com a sua chave gratuita"), nature, needsKey = true),
-            PhotoSource("unsplash", "Unsplash+", k("Com a sua chave gratuita"), nature, needsKey = true),
+            PhotoSource("unsplash", "Unsplash", k("Com a sua chave gratuita"), nature, needsKey = true),
             PhotoSource("liked", k("Favoritas"), k("As que você marcou com o coração"), emptyList()),
             PhotoSource("mine", k("Minhas fotos"), k("Enviadas pelo celular"), emptyList()),
         )
