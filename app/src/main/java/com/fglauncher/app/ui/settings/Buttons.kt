@@ -259,7 +259,7 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
                     item(key = "mais") { Txt(t("Mais"), Type.heading, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 4.dp)) }
                     item(key = "ideas") { Line(t("Ideias prontas"), glyph = Ic.magic, requester = spot("ideas"), onFocus = { at = "ideas" }) { go = "ideas" } }
                     item(key = "test") { Line(t("Testar o controle"), glyph = Ic.cursorClick, requester = spot("test"), onFocus = { at = "test" }) { at = "test" } }
-                    item(key = "plain") { Line(t("Aplicativos sem mudança"), glyph = Ic.prohibit, value = if (conf.plainApps.isEmpty()) null else "${conf.plainApps.size}", requester = spot("plain"), onFocus = { at = "plain" }) { go = "plain" } }
+                    item(key = "plain") { Line(t("Aplicativos sem mudança"), if (conf.plainApps.isEmpty()) null else conf.plainApps.joinToString(", ") { hub.apps.labelOf(it) }, Ic.prohibit, requester = spot("plain"), onFocus = { at = "plain" }) { go = "plain" } }
                 }
             }
             Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 26.dp).background(Fg.c.line))
