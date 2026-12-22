@@ -319,9 +319,9 @@ fun WindowMenu(w: Win, close: () -> Unit) {
 fun Zoomer(w: Win) = Row(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 3.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
     Icon(Ic.zoomIn, 18.dp, Fg.c.accent)
     Txt(t("Tamanho do conteúdo"), Type.text, modifier = Modifier.weight(1f).padding(start = 5.dp), lines = 1)
-    Tap(Ic.minus, t("Diminuir"), 26.dp, enabled = w.zoom > 50) { w.zoom = zoomStep(w.zoom, -1) }
+    Tap(Ic.minus, t("Diminuir"), 26.dp, enabled = w.zoom > 50) { w.size(-1) }
     Txt("${w.zoom}%", Type.small, lines = 1)
-    Tap(Ic.plus, t("Aumentar"), 26.dp, enabled = w.zoom < 300) { w.zoom = zoomStep(w.zoom, 1) }
+    Tap(Ic.plus, t("Aumentar"), 26.dp, enabled = w.zoom < 300) { w.size(1) }
 }
 
 private val STEPS = listOf(50, 67, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300)

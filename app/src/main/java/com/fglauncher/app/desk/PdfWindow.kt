@@ -92,17 +92,16 @@ private fun Document(hub: Hub, w: Win, r: Reader) {
     var aside by remember(r) { mutableStateOf(Aside.NONE) }
     var finding by remember(r) { mutableStateOf(false) }; var writing by remember { mutableStateOf(false) }
     var low by remember { mutableStateOf(false) }
-    // O tamanho pode ser mudado também de fora: pela roda do controle e pelas teclas da mesa.
-    LaunchedEffect(r, w.zoom) { if (w.zoom != 100 || !r.whole) { if (r.whole && w.zoom == ZOOM_PAGE) return@LaunchedEffect; if (w.zoom != r.zoom) r.zoomTo(w.zoom) } }
-    LaunchedEffect(r) { w.zoom = r.zoom }
-    LaunchedEffect(r.zoom) { w.zoom = r.zoom }
+    // A janela só repete o tamanho da folha, para o menu dela; quem manda é o documento.
+    LaunchedEffect(r, r.zoom) { w.zoom = r.zoom }
     LaunchedEffect(r) { if (r.resumed) hub.toast(t("Continuando na página {0}", r.page + 1)) }
     DisposableEffect(w, r) {
         w.keys = { e -> keys(e, r, writing, { finding = true }, { desk.toggleCinema(w) }) { ask(desk, w, r) } }
         var spread = 1f
         w.pinch = { f -> spread *= f; val z = (r.zoom * spread).toInt(); if (kotlin.math.abs(z - r.zoom) >= 2) { r.zoomTo(z); spread = 1f }; true }
+        w.sizer = { by -> if (by == 0) r.fitWidth() else r.step(by) }
         w.backwards = { if (finding) { finding = false; r.stopFinding(); true } else if (aside != Aside.NONE) { aside = Aside.NONE; true } else false }
-        onDispose { w.keys = null; w.pinch = null; w.backwards = null }
+        onDispose { w.keys = null; w.pinch = null; w.sizer = null; w.backwards = null }
     }
     Column(Modifier.fillMaxSize()) {
         if (!full) Tools(hub, w, r, aside, { aside = it }, finding) { finding = !finding; if (!finding) r.stopFinding() }
@@ -132,7 +131,6 @@ private fun Document(hub: Hub, w: Win, r: Reader) {
     }
 }
 
-private const val ZOOM_PAGE = 100
 
 private fun keys(e: KeyEvent, r: Reader, writing: Boolean, find: () -> Unit, full: () -> Unit, go: () -> Unit): Boolean {
     if (e.isCtrlPressed) { when (e.keyCode) { KeyEvent.KEYCODE_F -> find(); KeyEvent.KEYCODE_G -> go(); KeyEvent.KEYCODE_R -> r.rotate(if (e.isShiftPressed) -1 else 1); KeyEvent.KEYCODE_D -> r.mark(); KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_NUMPAD_ADD -> r.step(1); KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> r.step(-1); KeyEvent.KEYCODE_0 -> r.fitWidth(); else -> return false }; return true }

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -69,6 +70,7 @@ import com.fglauncher.app.ui.kit.Button
 import com.fglauncher.app.ui.kit.Chip
 import com.fglauncher.app.ui.kit.Empty
 import com.fglauncher.app.ui.kit.Glass
+import com.fglauncher.app.ui.kit.HaloHost
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Line
@@ -126,7 +128,10 @@ class PdfActivity : ScreenActivity() {
 
     /** De fundo cheio: sobre uma página de letras, o vidro as deixaria aparecer por trás das daqui. */
     @Composable
-    private fun BoxScope.Pill(modifier: Modifier, content: @Composable () -> Unit) = Box(modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp).background(Fg.c.raised, RoundedCornerShape(30.dp)).border(1.dp, Fg.c.line, RoundedCornerShape(30.dp)).padding(horizontal = 20.dp, vertical = 11.dp)) { content() }
+    private fun BoxScope.Pill(modifier: Modifier, content: @Composable () -> Unit) = Plate(modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp), 30.dp) { Box(Modifier.padding(horizontal = 20.dp, vertical = 11.dp)) { content() } }
+
+    @Composable
+    private fun Plate(modifier: Modifier, corner: androidx.compose.ui.unit.Dp, content: @Composable BoxScope.() -> Unit) = HaloHost(modifier.background(Fg.c.raised, RoundedCornerShape(corner)).border(1.dp, Fg.c.line, RoundedCornerShape(corner)), content)
 
     @Composable
     private fun Document(r: Reader) {
@@ -172,7 +177,7 @@ class PdfActivity : ScreenActivity() {
             if (hint && !tools && !finding) Pill(Modifier) { Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) { if (r.resumed) Txt(t("Página {0} de {1}", r.page + 1, r.count), Type.label, Fg.c.accent, lines = 1); Say("▲ ▼", t("rolar")); Say("◀ ▶", t("trocar de página")); Say("OK", t("ferramentas")); Say(t("Voltar"), t("sair")) } }
 
             AnimatedVisibility(tools && !finding, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(180)) { it / 2 } + fadeIn(tween(140)), exit = slideOutVertically(tween(140)) { it / 2 } + fadeOut(tween(120))) {
-                Tools(r, last, { last = it }, onPage = { modals.page(r) }, onPages = { modals.pages(r) }, onFind = { ask(modals, r) { finding = true; tools = false } }) { tools = false }
+                Tools(r, last, { last = it }, onPage = { modals.page(r) { tools = false } }, onPages = { modals.pages(r) { tools = false } }, onFind = { ask(modals, r) { finding = true; tools = false } }) { tools = false }
             }
             if (finding) Pill(Modifier) { Finding(r, { ask(modals, r) {} }) { finding = false; r.stopFinding() } }
         }
@@ -189,8 +194,8 @@ class PdfActivity : ScreenActivity() {
         val first = remember { FocusRequester() }
         LaunchedEffect(Unit) { repeat(12) { delay(30); if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect } }
         fun at(id: String) = if (id == last) first else null
-        Column(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xF0120B07)))).padding(top = 54.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { Txt(r.name, Type.label, Color.White, Modifier.weight(1f, fill = false).padding(start = 40.dp), lines = 1); Txt(t("Página {0} de {1}", r.page + 1, r.count) + "  •  " + if (r.whole) t("Folha inteira") else "${r.zoom}%", Type.text, Color(0xFFD9C8B8), Modifier.padding(end = 40.dp), lines = 1) }
+        Plate(Modifier.padding(bottom = 24.dp), 32.dp) { Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+            Row(Modifier.widthIn(max = 700.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Txt(r.name, Type.label, modifier = Modifier.weight(1f, fill = false), lines = 1); Txt(t("Página {0} de {1}", r.page + 1, r.count) + "  •  " + if (r.whole) t("Folha inteira") else "${r.zoom}%", Type.text, Fg.c.muted, lines = 1) }
             Row(Modifier.keepFocus(), Arrangement.spacedBy(8.dp)) {
                 Bud(Ic.hash, t("Ir para a página"), requester = at("ir")) { onLast("ir"); onPage() }
                 Bud(Ic.grid, t("Páginas e sumário"), requester = at("paginas")) { onLast("paginas"); onPages() }
@@ -207,7 +212,7 @@ class PdfActivity : ScreenActivity() {
                 Spacer(Modifier.width(6.dp))
                 Bud(Ic.x, t("Voltar a ler"), requester = at("fechar")) { onClose() }
             }
-        }
+        } }
     }
 
     @Composable
@@ -227,7 +232,7 @@ class PdfActivity : ScreenActivity() {
 }
 
 /** Escolher a página só com as setas: para os lados, uma a uma; para cima e para baixo, de dez em dez. Os números também servem. */
-fun Modals.page(r: Reader, start: Int = -1) = open { close ->
+fun Modals.page(r: Reader, start: Int = -1, onGo: () -> Unit = {}) = open { close ->
     var n by remember { mutableIntStateOf(if (start > 0) start.coerceAtMost(r.count) else r.page + 1) }; var typed by remember { mutableStateOf(if (start > 0) "$start" else "") }
     val at = remember { FocusRequester() }; LaunchedEffect(Unit) { repeat(12) { delay(30); if (runCatching { at.requestFocus() }.isSuccess) return@LaunchedEffect } }
     Sheet(t("Ir para a página"), width = 430.dp) {
@@ -237,7 +242,7 @@ fun Modals.page(r: Reader, start: Int = -1) = open { close ->
             when {
                 by != 0 -> { if (e.action == KeyEvent.ACTION_DOWN) { typed = ""; n = (n + by).coerceIn(1, r.count) }; true }
                 c in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> { if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) { typed = (typed + (c - KeyEvent.KEYCODE_0)).takeLast(5); val v = typed.toIntOrNull() ?: 0; if (v > r.count) typed = "${c - KeyEvent.KEYCODE_0}"; (typed.toIntOrNull() ?: 0).takeIf { it in 1..r.count }?.let { n = it } }; true }
-                c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_NUMPAD_ENTER -> { if (e.action == KeyEvent.ACTION_UP) { close(); r.go(n - 1) }; true }
+                c == KeyEvent.KEYCODE_DPAD_CENTER || c == KeyEvent.KEYCODE_ENTER || c == KeyEvent.KEYCODE_NUMPAD_ENTER -> { if (e.action == KeyEvent.ACTION_UP) { close(); onGo(); r.go(n - 1) }; true }
                 else -> false
             }
         }.focusable(), Arrangement.spacedBy(24.dp), Alignment.CenterVertically) {
@@ -251,7 +256,7 @@ fun Modals.page(r: Reader, start: Int = -1) = open { close ->
 }
 
 /** Todas as páginas em miniatura, as marcadas e o sumário, quando o livro traz um. */
-fun Modals.pages(r: Reader) = open { close ->
+fun Modals.pages(r: Reader, onGo: () -> Unit = {}) = open { close ->
     val topics = r.topics.orEmpty(); var tab by remember { mutableStateOf("todas") }
     val at = remember { FocusRequester() }; LaunchedEffect(tab) { repeat(14) { delay(50); if (runCatching { at.requestFocus() }.isSuccess) return@LaunchedEffect } }
     Glass(Modifier.width(820.dp).height(490.dp)) {
@@ -262,12 +267,12 @@ fun Modals.pages(r: Reader) = open { close ->
             }
             if (tab == "sumario") {
                 val here = topics.indexOfLast { it.page in 0..r.page }.coerceAtLeast(0); val s = rememberLazyListState((here - 3).coerceAtLeast(0))
-                LazyColumn(Modifier.fillMaxSize().padding(top = 10.dp).keepFocus(), s, contentPadding = PaddingValues(bottom = 24.dp)) { itemsIndexed(topics) { i, x -> Line(x.title, value = if (x.page >= 0) "${x.page + 1}" else null, requester = if (i == here) at else null, modifier = Modifier.padding(start = (18 * x.level.coerceAtMost(4)).dp)) { if (x.page >= 0) { close(); r.go(x.page) } } } }
+                LazyColumn(Modifier.fillMaxSize().padding(top = 10.dp).keepFocus(), s, contentPadding = PaddingValues(bottom = 24.dp)) { itemsIndexed(topics) { i, x -> Line(x.title, value = if (x.page >= 0) "${x.page + 1}" else null, requester = if (i == here) at else null, modifier = Modifier.padding(start = (18 * x.level.coerceAtMost(4)).dp)) { if (x.page >= 0) { close(); onGo(); r.go(x.page) } } } }
             } else {
                 val l = if (tab == "marcas") r.marks.toList() else List(r.count) { it }; val here = l.indexOf(r.page).coerceAtLeast(0); val s = rememberLazyGridState((here - 6).coerceAtLeast(0))
                 LazyVerticalGrid(GridCells.Fixed(6), Modifier.fillMaxSize().padding(top = 10.dp).keepFocus(), s, contentPadding = PaddingValues(6.dp, 8.dp, 6.dp, 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(l.size, key = { l[it] }) { k -> val i = l[k]; val touch = rememberTouch()
-                        Column(Modifier.tv(touch, corner = 12.dp, requester = if (k == here) at else null) { close(); r.go(i) }.padding(6.dp), Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) { Leaflet(r, i, Modifier.fillMaxWidth(), i == r.page); Txt("${i + 1}", Type.small, if (i == r.page) Fg.c.accent else Fg.c.muted, lines = 1) } }
+                        Column(Modifier.tv(touch, corner = 12.dp, requester = if (k == here) at else null) { close(); onGo(); r.go(i) }.padding(6.dp), Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) { Leaflet(r, i, Modifier.fillMaxWidth(), i == r.page); Txt("${i + 1}", Type.small, if (i == r.page) Fg.c.accent else Fg.c.muted, lines = 1) } }
                 }
             }
         }

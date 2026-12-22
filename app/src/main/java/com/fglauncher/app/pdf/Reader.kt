@@ -199,12 +199,18 @@ class Reader private constructor(private val hub: Hub, val origin: File, private
         hunt?.cancel(); hits.clear(); at = -1; asked = what.trim(); blank = false; if (asked.isEmpty()) { searching = false; return }
         searching = true; val from = page; val q = asked
         hunt = scope.launch {
-            var any = false
+            var any = false; var before = 0
             val fine = read { true } != null
             if (fine) for (k in 0 until count) {
                 val i = (from + k) % count
                 val r = read { b -> val x = text(b, i); any = any || !x.empty; x.find(q) } ?: break
-                if (r.isNotEmpty()) { r.forEach { hits += Hit(i, it) }; if (at < 0) { at = 0; reveal() } }
+                if (r.isNotEmpty()) {
+                    // A lista fica na ordem do livro; o que está em destaque não muda quando surgem outros antes dele.
+                    val to = if (i >= from) hits.size else before
+                    hits.addAll(to, r.map { Hit(i, it) })
+                    if (at < 0) { at = to; reveal() } else if (at >= to) at += r.size
+                    if (i < from) before += r.size
+                }
                 if (hits.size >= 3_000) break
             }
             blank = !any; searching = false

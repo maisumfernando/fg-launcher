@@ -321,7 +321,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         if (hit != null) { if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) hit(); return true }
         if (e.action != KeyEvent.ACTION_DOWN || busy || desk.popup != null || desk.layer != Layer.NONE || w == null) return false
         if (w.keys?.invoke(e) == true) return true
-        if (ctrl && !alt && w.own !is Tabs) when (e.keyCode) { KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_NUMPAD_ADD -> { w.zoom = zoomStep(w.zoom, 1); return true }; KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> { w.zoom = zoomStep(w.zoom, -1); return true }; KeyEvent.KEYCODE_0 -> { w.zoom = 100; return true } }
+        if (ctrl && !alt && w.own !is Tabs) when (e.keyCode) { KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_NUMPAD_ADD -> { w.size(1); return true }; KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> { w.size(-1); return true }; KeyEvent.KEYCODE_0 -> { w.size(0); return true } }
         return false
     }
 
@@ -361,7 +361,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     }
 
     /** No modo de rolar, as setas dos lados aproximam e afastam o conteúdo da janela. */
-    private fun near(by: Int) { desk.active?.let { it.zoom = zoomStep(it.zoom, by); desk.save() } }
+    private fun near(by: Int) { desk.active?.let { it.size(by); desk.save() } }
 
     // ---- Mouse de verdade ----
 
@@ -387,7 +387,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         if (w.pinch?.invoke(by) == true) return
         // Nas outras janelas, a pinça muda o tamanho do conteúdo em degraus.
         spread *= by
-        if (spread > 1.16f) { w.zoom = zoomStep(w.zoom, 1); spread = 1f } else if (spread < 0.86f) { w.zoom = zoomStep(w.zoom, -1); spread = 1f }
+        if (spread > 1.16f) { w.size(1); spread = 1f } else if (spread < 0.86f) { w.size(-1); spread = 1f }
     }
 
     override fun sweep(way: String) { stir(); when (way) { "up" -> desk.layer = if (desk.layer == Layer.OVERVIEW) Layer.NONE else Layer.OVERVIEW; "down" -> if (desk.layer != Layer.NONE) desk.layer = Layer.NONE else desk.bare(); "left" -> desk.cycle(1); else -> desk.cycle(-1) } }
