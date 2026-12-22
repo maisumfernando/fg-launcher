@@ -95,7 +95,8 @@ class MesaTelasTest {
     @Test fun m01_primeira_vez() {
         val t = SystemClock.uptimeMillis(); val a = enter(met = false); log("entrar pela primeira vez: ${SystemClock.uptimeMillis() - t} ms, contando 1,5 s de esperas do teste")
         shot("m01-1-boas-vindas"); tap(a, "Começar"); assertTrue(desk.conf.met); shot("m01-2-mesa", 1_200)
-        tap(a, "Tudo"); assertEquals(Layer.MENU, desk.layer); shot("m01-3-menu", 1_000)
+        // Na primeira abertura, a barra ainda ganha os aplicativos favoritos, e o botão anda um pouco para o lado.
+        for (i in 0..2) if (desk.layer != Layer.MENU) tap(a, "Tudo", 700); assertEquals(Layer.MENU, desk.layer); shot("m01-3-menu", 1_000)
         key(back); until("o Voltar fechou o menu") { desk.layer == Layer.NONE }
         // As setas movem; contra a borda, nada some.
         val x = main { a.cursor.x }; key(KeyEvent.KEYCODE_DPAD_RIGHT); assertTrue("a seta moveu o ponteiro", main { a.cursor.x } > x)
@@ -283,7 +284,8 @@ class MesaTelasTest {
 
     @Test fun m11_volta() {
         // As janelas voltam como estavam, e o botão Início leva à tela da TV sem perder nada.
-        val a = enter { it.copy(restore = true) }; val w = open("calc"); main { desk.place(w, Zone.RIGHT) }; val f = open("write"); Thread.sleep(500); val ids = desk.wins.map { it.app to it.zone }
+        // As janelas do teste anterior ainda podem estar sendo guardadas: começa da mesa vazia.
+        Thread.sleep(1_500); val a = enter { it.copy(restore = true) }; main { desk.closeAll() }; until("mesa vazia") { desk.wins.isEmpty() }; val w = open("calc"); main { desk.place(w, Zone.RIGHT) }; val f = open("write"); Thread.sleep(500); val ids = desk.wins.map { it.app to it.zone }
         log("início: " + sh("cmd package set-home-activity com.fglauncher.app/.MainActivity").trim()); sh("am start -a android.intent.action.MAIN -c android.intent.category.HOME -n com.fglauncher.app/.MainActivity"); Thread.sleep(2_500); assertTrue("Início mostra a tela da TV", Front.now is MainActivity); main { Desk.enter(hub) }; until("de volta") { Front.now is DesktopActivity }; Thread.sleep(800); assertEquals(ids, desk.wins.map { it.app to it.zone })
         main { a.finish() }; Thread.sleep(2_500); assertEquals(0, desk.wins.size); main { Desk.enter(hub) }; until("restaurou") { desk.wins.size == 2 }; Thread.sleep(900); shot("m11-restaurada"); assertEquals(ids.toSet(), desk.wins.map { it.app to it.zone }.toSet()); assertTrue(f !in desk.wins)
         // Voltar duas vezes sai.

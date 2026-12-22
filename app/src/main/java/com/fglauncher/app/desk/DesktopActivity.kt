@@ -204,11 +204,14 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     /** As quatro direções da roda, mais OK. Cada escolha já faz o que diz. */
     fun choose(key: Int) {
         ring = null
-        // Neste instante a roda ainda está na tela, por cima do que a pessoa quer alcançar: a escolha espera ela sair.
+        // Neste instante a roda ainda está na tela, por cima do que a pessoa quer alcançar: a escolha espera ela sair. Se o
+        // ponteiro andar nesse meio-tempo, ela continua valendo para onde a roda foi aberta.
+        val x = cursor.x; val y = cursor.y
+        fun here(f: () -> Unit) { val nx = cursor.x; val ny = cursor.y; val went = nx != x || ny != y; if (went) hand.move(x, y); f(); if (went) hand.move(nx, ny) }
         later { when (key) {
             KeyEvent.KEYCODE_DPAD_UP -> { mode(Cursor.Mode.SCROLL); hub.toast(t("Setas rolam e aproximam. OK termina.")) }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> { cursor.pulse(); hand.click(MouseEvents.RIGHT) }
-            KeyEvent.KEYCODE_DPAD_DOWN -> { mode(Cursor.Mode.DRAG); hand.press(); hub.toast(t("Leve com as setas. OK solta.")) }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> { cursor.pulse(); here { hand.click(MouseEvents.RIGHT) } }
+            KeyEvent.KEYCODE_DPAD_DOWN -> { mode(Cursor.Mode.DRAG); here { hand.press() }; hub.toast(t("Leve com as setas. OK solta.")) }
             KeyEvent.KEYCODE_DPAD_LEFT -> ask()
             else -> { cursor.pulse(); hand.click(); main.postDelayed({ hand.click() }, 90) }
         } }

@@ -77,7 +77,11 @@ adb install -r -g ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
 if adb shell pm list packages | grep -q com.android.chrome; then adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent com.android.chrome; fi
 # A C6K entrega o painel inteiro, de 3840x2160, ao launcher. Aqui também, desde antes de ele abrir.
 case "$TESTE" in *quatro_k*) adb shell wm size 3840x2160; adb shell wm density 640; adb shell wm size; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell wm dismiss-keyguard; sleep 3;; esac
-[ -n "$TELA" ] && { set -- $TELA; adb shell wm size $1; adb shell wm density $2; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put global hide_error_dialogs 1; adb shell pm disable-user com.google.android.apps.nexuslauncher; sleep 3; }
+# Num aparelho comum, a tela inicial de fábrica para de responder e cobre tudo com um aviso.
+adb shell settings put global hide_error_dialogs 1
+if adb shell pm list packages -e | grep -q nexuslauncher; then adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher; sleep 6; fi
+# Num aparelho comum, os serviços do Google travam o emulador e, ao cair, levam junto quem estiver com uma página aberta.
+[ -n "$TELA" ] && { set -- $TELA; adb shell wm size $1; adb shell wm density $2; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put global hide_error_dialogs 1; adb shell pm disable-user --user 0 com.google.android.gms; sleep 10; adb shell wm dismiss-keyguard; }
 adb logcat -G 8M; adb logcat -c
 # De tempos em tempos, como vai o aparelho: se ele parar de responder, isto diz o que o sufocou. Nas medidas de
 # velocidade, não: olhar também gasta.

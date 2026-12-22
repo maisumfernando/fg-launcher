@@ -115,16 +115,18 @@ internal fun Calculator() {
                 }
             }
             androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Column(Modifier.keepFocus(), Arrangement.spacedBy(9.dp)) {
+                // Numa janela, as teclas acompanham a altura dela.
+                val embedded = LocalEmbedded.current
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxHeight()) { val tall = if (embedded) ((maxHeight - 36.dp) / 5).coerceIn(48.dp, 130.dp) else 76.dp; Column(Modifier.keepFocus(), Arrangement.spacedBy(9.dp)) {
                     listOf(listOf("C", "( )", "%", "÷", "√"), listOf("7", "8", "9", "×", "²"), listOf("4", "5", "6", "−", "^"), listOf("1", "2", "3", "+", "π"), listOf("±", "0", ".", "<", "=")).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                             row.forEach { x ->
                                 val digit = x.first().isDigit() || x == "." || x == "±"
-                                PadKey(when (x) { "." -> comma; "²" -> "x²"; "^" -> "xʸ"; else -> x }, glyph = if (x == "<") Ic.backspace else null, tone = if (digit) Fg.c.text else Fg.c.accent, strong = digit, width = 82.dp, height = 76.dp, requester = if (x == "5") five else null, onLong = if (x == "<") ({ press("C") }) else null) { press(x) }
+                                PadKey(when (x) { "." -> comma; "²" -> "x²"; "^" -> "xʸ"; else -> x }, glyph = if (x == "<") Ic.backspace else null, tone = if (digit) Fg.c.text else Fg.c.accent, strong = digit, width = 82.dp, height = tall, requester = if (x == "5") five else null, onLong = if (x == "<") ({ press("C") }) else null) { press(x) }
                             }
                         }
                     }
-                }
+                } }
             }
         }
     }

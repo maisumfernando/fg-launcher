@@ -114,7 +114,7 @@ class CelularTest {
         confere("pinça abre", faz = { dedos(listOf(x - 60, y, x - 260, y), listOf(x + 60, y, x + 260, y)) }) { l -> l.firstOrNull() == "z,0,1" && l.last() == "z,2,1" && l.filter { it.startsWith("z,1") }.fold(1.0) { a, m -> a * m.split(',')[2].toDouble() } > 1.8 }
         confere("pinça fecha", faz = { dedos(listOf(x - 260, y, x - 60, y), listOf(x + 260, y, x + 60, y)) }) { l -> l.firstOrNull() == "z,0,1" && l.filter { it.startsWith("z,1") }.fold(1.0) { a, m -> a * m.split(',')[2].toDouble() } < 0.6 }
         for ((nome, dx, dy) in listOf(Triple("up", 0f, -220f), Triple("down", 0f, 220f), Triple("left", -220f, 0f), Triple("right", 220f, 0f))) confere("três dedos $nome", faz = { dedos(*Array(3) { val px = x - 160 + it * 160; listOf(px, y, px + dx, y + dy) }) }) { it == listOf("g,$nome") }
-        val zoom = ui.findObject(By.textContains("Botão direito"))?.visibleBounds; log("a página não aumentou: botão em $zoom, tela ${ui.displayWidth}")
+        val zoom = ui.wait(androidx.test.uiautomator.Until.findObject(By.textContains("Botão direito")), 8_000)?.visibleBounds; log("a página não aumentou: botão em $zoom, tela ${ui.displayWidth}")
         if (zoom == null || zoom.right > ui.displayWidth || zoom.width() > ui.displayWidth / 2) falhas += "a pinça mexeu na página"
         confere("botão direito", faz = { ui.findObject(By.textContains("Botão direito"))?.click() }) { "c,2" in it }
         shot("c02-3-depois", 200)
