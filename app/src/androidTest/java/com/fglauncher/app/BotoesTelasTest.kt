@@ -178,6 +178,8 @@ class BotoesTelasTest {
         // Numa TV emulada engasgada, a leitura atrasa e a seta passa do ponto: volta devagar.
         for (i in 0 until 40) { if (leitor.foco()?.texto.orEmpty().contains(nome)) return; key(if (tecla == down) up else if (tecla == up) down else tecla, gap = 420) }
         shot("falha-foco-${nome.take(12).replace(' ', '-')}", 0); throw AssertionError("não cheguei a \"$nome\": parou em \"${leitor.foco()?.texto}\"; à mostra ${leitor.textos()}") }
+    /** Aperta uma seta. Falso quando o foco não sai do lugar, já descontado o atraso da leitura. */
+    private fun anda(tecla: Int, gap: Long): Boolean { val antes = foco(); key(tecla, gap = gap); return foco() != antes || leitor.espera(900) { foco() != antes } }
     private fun abre() { home(); ajuste("Remapear botões"); key(ok); assertTrue("a janela abre", leitor.espera { leitor.tem("Botões do controle") }); Thread.sleep(700) }
     /** Desce a lista da esquerda inteira, entra em cada página e volta. Devolve o que visitou. */
     private fun percorre(foto: String?): List<String> {
@@ -231,9 +233,9 @@ class BotoesTelasTest {
         for (aba in listOf("Aplicativos", "Ações", "Painéis", "Meus itens", "Mais opções")) {
             for (n in 0 until 5) { if (foco() == aba) break; key(right, gap = 260) }; assertEquals("aba ao alcance", aba, foco()); Thread.sleep(300); shot("b07-aba-${aba.take(4)}", 0)
             val alcance = LinkedHashSet<String>(); val visto = LinkedHashSet<String>(); val alto = leitor.foco()!!.caixa.bottom
-            for (n in 0 until 60) { val antes = foco(); key(down, gap = 110); if (foco() == antes) break; alcance += foco(); visto += leitor.pecas().filter { it.botao && it.caixa.top > alto && it.caixa.height > 20 && (it.texto to it.caixa) !in atras }.map { it.texto } }
+            for (n in 0 until 70) { if (!anda(down, 110)) break; alcance += foco(); visto += leitor.pecas().filter { it.botao && it.caixa.top > alto && it.caixa.height > 20 && (it.texto to it.caixa) !in atras }.map { it.texto } }
             log("aba $aba: alcança ${alcance.size} de ${visto.size}"); assertEquals("fora do alcance em $aba", emptyList<String>(), (visto - alcance).filter { v -> alcance.none { it.substringBefore(" | ") == v.substringBefore(" | ") } })
-            for (n in 0 until 60) { val antes = foco(); key(up, gap = 80); if (foco() == antes) break }
+            for (n in 0 until 70) if (!anda(up, 80)) break
         }
         key(back, gap = 700); assertTrue("fechar volta à linha: ${foco()}", "Um toque" in foco())
         for ((press, wish) in listOf("Um toque" to "Minha Música", "Dois toques" to "TV da Marca", "Três toques" to "Cine Praça")) {
