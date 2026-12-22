@@ -16,13 +16,17 @@ NOVO = {
     "ponteiro": (n("n14_ponteiro"), ""),
 }
 TUDO = {"telas": ("com.fglauncher.app.TelasTest", "1"), "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "")}
-ALL = {**NOVO, **TUDO}
+FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
+ALL = {**NOVO, **TUDO, **FONE}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
-if "#" in asked or "Test" in asked: chosen = {"pedido": (asked, "1")}
+if "#" in asked or "Test" in asked: chosen = {"celular" if "Celular" in asked else "pedido": (asked, "1")}
 elif asked: chosen = {k: ALL[k] for k in asked.split(",") if k in ALL}
 elif "[telas]" in message or not message: chosen = ALL
 elif "[cine]" in message: chosen = {"cine": ALL["cine"]}
 else:
     some = re.search(r"\[novo:([\w,]+)\]", message)
     chosen = {k: ALL[k] for k in some.group(1).split(",") if k in ALL} if some else NOVO
-print("partes=" + json.dumps([{"nome": k, "teste": t, "midia": m} for k, (t, m) in chosen.items()]))
+# A página do celular é testada num celular, com o Chrome; o resto, numa TV.
+AQUI = {"alvo": "android-tv", "arq": "x86", "perfil": "tv_1080p"}; LA = {"alvo": "google_apis", "arq": "x86_64", "perfil": "pixel_6"}
+print("partes=" + json.dumps([{"nome": k, "teste": t, "midia": m, **(LA if k in FONE else AQUI)} for k, (t, m) in chosen.items()]))
+print("iphone=" + ("sim" if "celular" in chosen else ""))

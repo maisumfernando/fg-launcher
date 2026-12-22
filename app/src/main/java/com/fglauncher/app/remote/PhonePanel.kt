@@ -118,6 +118,7 @@ class PhonePanel(private val hub: Hub) {
         when (r.path.firstOrNull().orEmpty()) {
             "" -> reply(200, "text/html; charset=utf-8", page().toByteArray())
             "state" -> json(status())
+            "icone.png" -> reply(200, "image/png", icon())
             "key" -> ok(key(r.query["c"]?.toIntOrNull() ?: 0))
             "action" -> { r.query["id"]?.takeIf { id -> Actions.fixed.any { it.id == id } }?.let { Actions.run(hub, it) }; ok() }
             "launch" -> ok(withContext(Dispatchers.Main) { hub.apps.launch(r.query["pkg"].orEmpty()) })
@@ -141,10 +142,21 @@ class PhonePanel(private val hub: Hub) {
         }
     }
 
+    /** O ícone do launcher num quadrado cheio, para quem guarda esta página na tela inicial do celular. */
+    private fun icon(): ByteArray {
+        val side = 180
+        val b = android.graphics.Bitmap.createBitmap(side, side, android.graphics.Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(b)
+        val art = hub.app.packageManager.getApplicationIcon(hub.app.packageName)
+        // As camadas do ícone são maiores do que a parte à vista: um quarto de folga de cada lado.
+        if (art is android.graphics.drawable.AdaptiveIconDrawable) listOfNotNull(art.background, art.foreground).forEach { it.setBounds(-side / 4, -side / 4, side + side / 4, side + side / 4); it.draw(c) }
+        else { art.setBounds(0, 0, side, side); art.draw(c) }
+        return java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+    }
+
     private fun page(): String = hub.app.assets.open("celular.html").bufferedReader().use { it.readText() }
         .replace(Regex("""\{\{(.+?)\}\}""")) { t(it.groupValues[1]) }
         .replace("/*MARCAS*/[]", brands())
-        .replace("%LANG%", I18n.current.tag).replace("%DIR%", if (I18n.rtl) "rtl" else "ltr")
+        .replace("%BASE%", "/${hub.store.now.phoneKey}/").replace("%LANG%", I18n.current.tag).replace("%DIR%", if (I18n.rtl) "rtl" else "ltr")
 
     private fun brands() = kotlinx.serialization.json.buildJsonArray {
         com.fglauncher.app.camera.Brands.all.forEach { b ->
