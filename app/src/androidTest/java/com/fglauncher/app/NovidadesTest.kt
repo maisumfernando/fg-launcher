@@ -432,7 +432,9 @@ class NovidadesTest {
     /** Numa TV que entrega uma tela de 4K, como a C6K, tudo passa por uma superfície menor, inclusive os jogos. O aparelho já liga assim. */
     @Test fun n15_quatro_k() {
         val c = Controle(ins); com.fglauncher.app.games.GameBook.open(app); home(); val m = app.resources.displayMetrics; log("tela de ${m.widthPixels}x${m.heightPixels}, densidade ${m.density}: ${sh("wm size").trim().replace('\n', ' ')}, desenho em ${(MainActivity.current?.window?.decorView?.findViewWithTag<android.view.View>("palco") as? com.fglauncher.app.ui.kit.Palco)?.width1}")
-        assertEquals("a tela é de 4K", 3840, m.widthPixels); assertTrue(leitor.espera(9_000) { leitor.foco() != null }); shot("n15-inicio", 2_000)
+        assertEquals("a tela é de 4K", 3840, m.widthPixels)
+        // Este aparelho emulado tem tela de toque: a primeira seta avisa que agora é o controle.
+        leitor.espera(6_000) { leitor.pecas().isNotEmpty() }; c.aperta(down); val achou = leitor.espera(9_000) { leitor.foco() != null }; shot("n15-inicio", 2_000); assertTrue("foco no início: ${leitor.textos().take(9)}, janela na frente: ${sh("dumpsys window displays").lineSequence().firstOrNull { "mCurrentFocus" in it }?.trim()}", achou)
         fun jogo(id: String) { ins.runOnMainSync { ToolsActivity.open(app, id) }; leitor.espera(15_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && (leitor.foco() != null || id == "tucano") } }
         jogo("games"); shot("n15-jogos", 1_500); c.aperta(right, ok, gap = 600); leitor.espera(9_000) { leitor.tem("OK bate as asas") }; shot("n15-tucano-pronto", 1_500); c.aperta(ok)
         com.fglauncher.app.ui.games.pilot = { f -> val g = f.gates.firstOrNull { it.x > 235f }; f.y > (if (g == null) 250f else (g.top + g.foot) / 2 + 26f) && f.speedY > -60f }; shot("n15-tucano", 5_000); com.fglauncher.app.ui.games.pilot = null
