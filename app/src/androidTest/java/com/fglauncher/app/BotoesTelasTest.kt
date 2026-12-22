@@ -86,7 +86,7 @@ class BotoesTelasTest {
     }
     private val front get() = HelperService.instance?.front
     /** A TV abre um aplicativo por conta própria, sem o launcher saber. */
-    private fun tvAbre(pkg: String) = sh("am start -W -n " + if (pkg == mine) "$mine/com.fglauncher.app.OutroApp" else "$brand/com.fglauncher.ponte.MainActivity")
+    private fun tvAbre(pkg: String) = sh("am start -W -f 0x10008000 -n " + if (pkg == mine) "$mine/com.fglauncher.app.OutroApp" else "$brand/com.fglauncher.ponte.MainActivity")
     private fun fica(pkg: String, why: String, ms: Long = 6_000) { val t0 = System.currentTimeMillis(); val good = leitor.espera(ms) { front == pkg }; log("$why: na frente $front, em ${System.currentTimeMillis() - t0} ms"); if (!good) shot("falha-${why.take(20).replace(' ', '-')}", 0); assertEquals(why, pkg, front) }
     /** O item em foco no aplicativo de baixo: se ele muda, uma seta vazou. */
     private fun embaixo() = ui.findObjects(By.pkg(mine).focused(true)).joinToString { it.visibleBounds.toShortString() }
@@ -130,7 +130,7 @@ class BotoesTelasTest {
         // Esquecido aberto, ele se fecha sozinho.
         c.sinal(743); leitor.espera { Overs.fiveOpen }; assertTrue("fecha sozinho", leitor.espera(15_000) { !Overs.fiveOpen })
         // Fundo claro: os nomes têm de continuar legíveis.
-        sh("am start -W -n $mine/com.fglauncher.app.OutroApp --ez claro true"); Thread.sleep(1_200); c.sinal(743); leitor.espera { Overs.fiveOpen }; shot("b02-painel-claro"); key(back)
+        sh("am start -W -f 0x10008000 -n $mine/com.fglauncher.app.OutroApp --ez claro true"); Thread.sleep(1_200); c.sinal(743); leitor.espera { Overs.fiveOpen }; shot("b02-painel-claro"); key(back)
     }
 
     @Test fun b03_tela_preta_e_de_fabrica() {
