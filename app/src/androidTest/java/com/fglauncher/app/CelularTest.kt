@@ -26,7 +26,7 @@ class CelularTest {
     private val hub by lazy { Hub.get(app) }
     private val ui = UiDevice.getInstance(ins)
     private fun sh(c: String) = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
-    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("screencap -p /data/local/tmp/telas/$name.png") }
+    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
     private fun log(s: String) = android.util.Log.i("FGTESTE", s)
     private fun acha(texto: String, ms: Long = 5_000): UiObject2? = ui.wait(Until.findObject(By.textContains(texto)), ms) ?: ui.findObject(By.descContains(texto))
     private fun teclado() = "mInputShown=true" in sh("dumpsys input_method")

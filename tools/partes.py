@@ -35,5 +35,5 @@ else:
     chosen = {k: v for k, v in ALL.items() if any(k == x or x == "vidro" and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV.
 AQUI = {"alvo": "android-tv", "arq": "x86", "perfil": "tv_1080p"}; LA = {"alvo": "google_apis", "arq": "x86_64", "perfil": "pixel_6"}
-print("partes=" + json.dumps([{"nome": k, "teste": t, "midia": m, **(LA if k in FONE else AQUI)} for k, (t, m) in chosen.items()]))
+print("partes=" + json.dumps([{"nome": k, "teste": t, "midia": m, **(LA if k in FONE else {**AQUI, "perfil": "tv_4k"} if k == "quatrok" else AQUI)} for k, (t, m) in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))

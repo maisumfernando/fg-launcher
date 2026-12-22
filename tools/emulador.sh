@@ -66,8 +66,12 @@ adb shell pm revoke com.fglauncher.app android.permission.WRITE_SECURE_SETTINGS
 adb install -r -g ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
 # No celular emulado, o Chrome abre direto na página, sem as perguntas do primeiro uso.
 if adb shell pm list packages | grep -q com.android.chrome; then adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent com.android.chrome; fi
-# A C6K entrega ao launcher uma tela de 4K: aqui, o aparelho já está assim quando o launcher abre.
-case "$TESTE" in *quatro_k*) adb shell wm size 3840x2160; adb shell wm density 640; adb shell wm size; adb shell wm density; sleep 3;; esac
 adb logcat -G 8M; adb logcat -c
-timeout 1900 adb shell am instrument -w -e class "'$TESTE'" com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
+timeout 1000 adb shell am instrument -w -e class "'$TESTE'" com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
+if [ "${PIPESTATUS[0]}" = 124 ]; then
+  # Parou no meio: o que cada linha estava fazendo diz onde.
+  echo "PARADO"; adb shell ps -A | grep -i "screencap\|input\|fglauncher"
+  adb shell "su 0 kill -3 \$(pidof com.fglauncher.app)"; sleep 4
+  adb shell "su 0 sh -c 'cat /data/anr/*'" | awk '/^"main"|^"Instr/{f=1} /^$/{f=0} f' | head -90
+fi
 fim
