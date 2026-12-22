@@ -74,7 +74,18 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
         }
     }
 
+    /** Aplicativos inventados, para os testes de tela não dependerem do que há no aparelho. */
+    internal fun demo(list: List<AppEntry>, covers: Map<String, AppArt>, inputs: List<InputEntry>) {
+        frozen = true
+        list.forEach { labels[it.pkg] = it.label }
+        covers.forEach { (p, a) -> arts.put(p, a) }
+        state.value = list
+        inputState.value = inputs
+    }
+    private var frozen = false
+
     suspend fun load() {
+        if (frozen) return
         val list = withContext(Dispatchers.IO) {
             val tv = query(Intent.CATEGORY_LEANBACK_LAUNCHER).associateBy { it.activityInfo.packageName }
             val phone = query(Intent.CATEGORY_LAUNCHER).associateBy { it.activityInfo.packageName }
@@ -95,6 +106,7 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
     private fun query(category: String): List<ResolveInfo> = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), 0)
 
     private suspend fun loadInputs() = withContext(Dispatchers.IO) {
+        if (frozen) return@withContext
         inputState.value = runCatching {
             val manager = app.getSystemService(TvInputManager::class.java) ?: return@runCatching emptyList()
             manager.tvInputList.filter { it.parentId == null || it.type == TvInputInfo.TYPE_HDMI }.filter { it.isPassthroughInput || it.type == TvInputInfo.TYPE_TUNER }.map { i ->
