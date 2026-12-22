@@ -51,6 +51,7 @@ import com.fglauncher.app.ui.kit.Button
 import com.fglauncher.app.ui.kit.Chip
 import com.fglauncher.app.ui.kit.Empty
 import com.fglauncher.app.ui.kit.Glass
+import com.fglauncher.app.ui.kit.enterOn
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Line
 import com.fglauncher.app.ui.kit.LocalModals
@@ -203,14 +204,16 @@ fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: 
     // Os favoritos primeiro: é quase sempre um deles que se quer num botão.
     val apps = remember(all) { all.sortedBy { a -> conf.favorites.indexOf(a.pkg).let { if (it < 0) Int.MAX_VALUE else it } } }
     fun done(id: String) { close(); onPick(id) }
+    val spots = remember { com.fglauncher.app.ui.kit.Spots() }
+    @Composable fun Tab(id: String, label: String) = Chip(label, tab == id, requester = spots[id], onFocus = { tab = id }) { tab = id }
     Glass(Modifier.width(620.dp).height(470.dp)) {
         Column(Modifier.padding(24.dp), Arrangement.spacedBy(12.dp)) {
             Txt(title, Type.title, lines = 1)
-            LazyRow(Modifier.keepFocus(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for ((id, label) in listOf("fixed" to t("Ações"), "apps" to t("Aplicativos")).let { if (start == "apps") it.reversed() else it }) item(key = id) { Chip(label, tab == id, onFocus = { tab = id }) { tab = id } }
-                item { Chip(t("Painéis"), tab == "five", onFocus = { tab = "five" }) { tab = "five" } }
-                if (inputs.isNotEmpty() || conf.cameras.isNotEmpty() || conf.macros.isNotEmpty() || conf.learned.isNotEmpty()) item { Chip(t("Meus itens"), tab == "mine", onFocus = { tab = "mine" }) { tab = "mine" } }
-                item { Chip(t("Mais opções"), tab == "more", onFocus = { tab = "more" }) { tab = "more" } }
+            LazyRow(Modifier.enterOn { spots[tab] }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((id, label) in listOf("fixed" to t("Ações"), "apps" to t("Aplicativos")).let { if (start == "apps") it.reversed() else it }) item(key = id) { Tab(id, label) }
+                item(key = "five") { Tab("five", t("Painéis")) }
+                if (inputs.isNotEmpty() || conf.cameras.isNotEmpty() || conf.macros.isNotEmpty() || conf.learned.isNotEmpty()) item(key = "mine") { Tab("mine", t("Meus itens")) }
+                item(key = "more") { Tab("more", t("Mais opções")) }
             }
             LazyColumn(Modifier.fillMaxWidth().keepFocus(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (none != null) item(key = "none") { Line(none, glyph = Ic.undo) { close(); onNone() } }
