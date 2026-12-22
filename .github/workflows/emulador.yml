@@ -1,5 +1,5 @@
 # Abre o launcher num Android TV emulado, passa pelas telas com teclas de controle remoto e guarda as capturas.
-# Roda quando pedido ou quando a mensagem do commit traz [telas]; com [cine], só a câmera do FG Cine.
+# Roda quando pedido ou quando a mensagem do commit traz [telas]; com [cine], só a câmera do FG Cine; com [novo], só o que mudou nesta versão.
 name: Testar no emulador
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       teste:
-        description: "Um teste só, por exemplo t01_inicio"
+        description: "Um teste só, por exemplo com.fglauncher.app.TelasTest#t01_inicio"
         required: false
 permissions:
   contents: read
@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   telas:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[telas]') || contains(github.event.head_commit.message, '[cine]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[telas]') || contains(github.event.head_commit.message, '[cine]') || contains(github.event.head_commit.message, '[novo]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -38,7 +38,7 @@ jobs:
       - name: Passar pelas telas
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          TESTE: ${{ github.event.inputs.teste }}
+          TESTE: ${{ github.event.inputs.teste || (contains(github.event.head_commit.message, '[novo]') && 'com.fglauncher.app.NovidadesTest') || '' }}
           SO_CINE: ${{ contains(github.event.head_commit.message, '[cine]') && '1' || '' }}
         with:
           api-level: 34

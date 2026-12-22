@@ -199,9 +199,11 @@ class Units(private val sdp: Sdp, private val onUnit: (ByteArray, Boolean, Long)
         if (d[0].toInt() and 0x10 != 0 && at + 4 <= size) at += 4 + ((d[at + 2].toInt() and 255 shl 8) or (d[at + 3].toInt() and 255)) * 4
         val end = if (d[0].toInt() and 0x20 != 0) size - (d[size - 1].toInt() and 255) else size
         if (at >= end) return
-        if (next >= 0 && seq != next) hurt = true
+        // O pacote perdido pode ser do quadro que terminava ou do que começa: nenhum dos dois é confiável.
+        val lost = next >= 0 && seq != next
         next = seq + 1 and 0xFFFF
-        if (stamp >= 0 && ts != stamp) flush()
+        if (lost) hurt = true
+        if (stamp >= 0 && ts != stamp) { flush(); hurt = lost }
         stamp = ts
         val k = kind(d[at])
         when {

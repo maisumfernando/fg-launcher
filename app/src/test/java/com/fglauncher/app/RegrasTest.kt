@@ -39,8 +39,8 @@ class RegrasTest {
         }
     }
 
-    @Test fun `sao dezessete temas com texto legivel no claro e no escuro`() {
-        assertEquals(17, Themes.all.map { it.id }.toSet().size)
+    @Test fun `sao dezenove temas com texto legivel no claro e no escuro`() {
+        assertEquals(19, Themes.all.map { it.id }.toSet().size)
         for (t in Themes.all) for (dark in listOf(true, false)) {
             val p = Palette.of(t, dark)
             assertTrue("${t.id} texto", Oklch.contrast(p.text, p.base) >= 7)
@@ -54,6 +54,14 @@ class RegrasTest {
         val c = Config(theme = "acai", favorites = listOf("a", "b"), pinHash = Store.hash("1234"))
         assertEquals(c, Store.json.decodeFromString(Config.serializer(), Store.json.encodeToString(Config.serializer(), c)))
         assertEquals("cafe", Store.json.decodeFromString(Config.serializer(), """{"campoNovo":1}""").theme)
+    }
+
+    @Test fun `quem vem da versao anterior nao perde as fileiras nem o fundo`() {
+        val old = """{"onboarded":true,"photoSource":"pexels","ambient":"AERIAL","shortcuts":["search"],"rows":[{"id":"fav","kind":"FAVORITES","title":"Favoritos"},{"id":"now","kind":"NOW","title":"Para agora"},{"id":"recents","kind":"RECENTS","title":"Usados há pouco","visible":false}]}"""
+        val c = Store.json.decodeFromString(Config.serializer(), old).current()
+        assertEquals("bing", c.photoSource); assertEquals(com.fglauncher.app.core.AmbientKind.LIVING, c.ambient); assertTrue("tools" in c.shortcuts)
+        assertEquals(listOf("Favoritos", "Abertos recentemente", "Mais usados neste horário"), c.rows.map { it.title }); assertEquals(listOf(true, true, false), c.rows.map { it.visible })
+        assertEquals(c, c.current())
     }
 
     @Test fun `a mola chega ao destino em qualquer taxa de quadros`() {

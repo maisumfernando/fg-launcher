@@ -71,26 +71,20 @@ class TelasTest {
         ins.runOnMainSync { I18n.load(app, "pt-BR") }
     }
 
-    private val base = Config(onboarded = true, language = "pt-BR", favorites = apps.map { it.pkg }.take(7), calmAfter = 0, city = "São Paulo", lat = -23.55, lon = -46.63,
-        uses = apps.takeLast(4).mapIndexed { i, a -> a.pkg to AppUse(9 - i, System.currentTimeMillis() - i * 60_000, List(24) { 5 - i }) }.toMap(), clickSound = false, homeGuard = false)
+    private val base = start
 
     @Test fun t01_inicio() {
         home(); shot("01-inicio", 4_000)
         key(right, right); shot("02-inicio-foco")
         hold(ok); shot("03-menu-do-app"); key(back)
         key(up); shot("04-topo"); key(right, right); shot("05-topo-foco")
-        key(down, down); shot("06-para-agora"); key(down); shot("07-atalhos"); key(down); shot("08-entradas")
+        key(down, down); shot("06-recentes"); key(down); shot("07-atalhos"); key(down); shot("08-entradas")
     }
 
     @Test fun t02_primeiro_uso() {
         conf { Config(language = "pt-BR", favorites = apps.map { it.pkg }.take(6), clickSound = false) }
         home(); shot("10-boas-vindas", 2_500)
         key(ok); shot("11-favoritos", 1_600); key(ok); shot("12-permissoes", 1_600)
-        // Como numa Google TV com o aplicativo instalado por arquivo: a pessoa foi ligar o assistente e a TV não deixou.
-        hub.tv.fromFile = true; hub.tv.askedHelper = true; ins.runOnMainSync { hub.tv.refresh() }
-        android.util.Log.i("FGTESTE", "restrito=${hub.tv.access.value.restricted}")
-        key(up, right, gap = 500); key(up, up, up, up, up, up); key(ok); shot("13-bloqueado", 1_800); key(down, ok, gap = 700); shot("14-pela-tv", 1_200); key(back, back, gap = 600)
-        hub.tv.fromFile = false; ins.runOnMainSync { hub.tv.refresh() }
     }
 
     @Test fun t03_lugares() {
@@ -113,10 +107,8 @@ class TelasTest {
     }
 
     @Test fun t05_papel_de_parede() {
-        home(); open(Place.AMBIENT); shot("50-fundos-vivos", 1_800)
-        key(right); shot("51-fotografias", 9_000)
+        home(); open(Place.AMBIENT); shot("50-fotografias", 9_000)
         key(down, down, down, right); shot("52-fotografia-foco", 2_500)
-        key(up, up, up, right, gap = 400); shot("53-aereos", 1_200)
         key(back)
         for (l in listOf("fumaca", "dunas", "aurora", "lanternas")) { conf { it.copy(living = l) }; shot("54-$l", 5_000) }
         conf { it.copy(ambient = AmbientKind.PHOTO, photoSource = "commons") }; shot("55-inicio-foto", 16_000)
@@ -126,7 +118,7 @@ class TelasTest {
         ins.runOnMainSync { hub.events.tryEmit(UiEvent.Calm) }; shot("57-aereo", 26_000); key(back)
         val list = runBlocking { runCatching { hub.aerial.list() }.getOrDefault(emptyList()) }
         android.util.Log.i("FGTESTE", "aereos=${list.size} ${list.take(12).map { it.title + "|" + it.credit }}")
-        for (s in listOf("commons", "nasa", "met", "cleveland", "picsum")) runBlocking { val r = runCatching { hub.photos.page(s, "", 0).size }; android.util.Log.i("FGTESTE", "acervo $s: ${r.getOrNull() ?: r.exceptionOrNull()}"); val f = runCatching { hub.photos.page(s, "", 0).firstOrNull()?.let { hub.photos.file(it)?.length() } }; android.util.Log.i("FGTESTE", "imagem $s: ${f.getOrNull() ?: f.exceptionOrNull()}") }
+        for (s in listOf("commons", "nasa", "met", "cleveland")) runBlocking { val r = runCatching { hub.photos.page(s, "", 0).size }; android.util.Log.i("FGTESTE", "acervo $s: ${r.getOrNull() ?: r.exceptionOrNull()}"); val f = runCatching { hub.photos.page(s, "", 0).firstOrNull()?.let { hub.photos.file(it)?.length() } }; android.util.Log.i("FGTESTE", "imagem $s: ${f.getOrNull() ?: f.exceptionOrNull()}") }
     }
 
     @Test fun t06_cameras() {
@@ -231,6 +223,8 @@ class TelasTest {
             Demo("noticia", "Agora News", AppKind.NEWS, 0xFF37474F.toInt(), 0xFF151C20.toInt(), "linhas"), Demo("infantil", "Turminha", AppKind.VIDEO, 0xFFEC6A9C.toInt(), 0xFF8E2458.toInt(), "balao"),
             Demo("aula", "Sala de Aula", AppKind.TOOL, 0xFF00838F.toInt(), 0xFF003F47.toInt(), "linhas"), Demo("clima", "Tempo Certo", AppKind.TOOL, 0xFF4FA3D9.toInt(), 0xFF1E5078.toInt(), "sol"), Demo("podcast", "Prosa", AppKind.MUSIC, 0xFFD2691E.toInt(), 0xFF5A2A0C.toInt(), "ondas"), Demo("arcade", "Fliper", AppKind.GAME, 0xFFC62828.toInt(), 0xFF301010.toInt(), "bloco"),
         )
+        internal val start get() = Config(onboarded = true, language = "pt-BR", favorites = apps.map { it.pkg }.take(7), calmAfter = 0, city = "São Paulo", lat = -23.55, lon = -46.63,
+            uses = apps.takeLast(4).mapIndexed { i, a -> a.pkg to AppUse(9 - i, System.currentTimeMillis() - i * 60_000, List(24) { 5 - i }) }.toMap(), clickSound = false, homeGuard = false)
         val apps = demo.mapIndexed { i, d -> AppEntry("demo.${d.id}", d.name, d.kind, true, false, 1_000_000L * i) }
         val inputs = listOf(InputEntry("h1", "HDMI 1", true, true), InputEntry("h2", "HDMI 2", true, false), InputEntry("h3", "HDMI 3", true, false), InputEntry("t", "TV aberta", false, true))
         val covers = demo.associate { d -> "demo.${d.id}" to AppArt(cover(d, 480, 270, true), cover(d, 192, 192, false), d.a) }

@@ -104,6 +104,9 @@ fun AddressQr(text: String, size: Dp) {
 /** Pede um texto. O teclado é do próprio launcher, já aberto, e o código para usar o celular fica sempre à vista. */
 fun Modals.type(title: String, start: String = "", hint: String = "", kind: Typing = Typing.TEXT, action: String? = null, onDone: (String) -> Unit) = open { close -> TypeWindow(title, start, hint, kind, action, close, onDone) }
 
+/** Uma janela de IP como a das câmeras, para os testes. */
+internal fun Modals.typeForTest(onDone: (String) -> Unit) = type("IP da câmera", "", "Exemplo: 192.168.1.50", Typing.IP, onDone = onDone)
+
 @Composable
 private fun BoxScope.TypeWindow(title: String, start: String, hint: String, kind: Typing, action: String?, close: () -> Unit, onDone: (String) -> Unit) {
     val hub = Hub.get(LocalContext.current)

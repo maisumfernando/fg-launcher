@@ -3,5 +3,7 @@
     <application>
         <!-- Um aplicativo qualquer na frente do launcher. O nome completo vale para o pacote dos testes. -->
         <activity android:name="com.fglauncher.app.OutroApp" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+        <!-- Um campo de texto e uma página com outro, para conferir se o que vem do celular entra em qualquer aplicativo. -->
+        <activity android:name="com.fglauncher.app.OutroCampo" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
     </application>
 </manifest>

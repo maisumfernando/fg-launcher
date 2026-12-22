@@ -34,6 +34,9 @@ for k,l in g:
 open('lista.m3u','w').write('\n'.join(o)); open('guia.xml','w').write('\n'.join(x)+'</tv>')
 P
 (python3 -m http.server 8000 > http.log 2>&1 &)
+# Duas câmeras com manias: uma só aceita UDP e fecha a conexão ao pedir a senha; a outra só não diz como o vídeo foi codificado.
+ffmpeg -y -loglevel error -i quintal.mp4 -c:v libx264 -g 15 -bf 0 -b:v 2M -f h264 teimosa.h264
+(python3 "$GITHUB_WORKSPACE/tools/camera_teimosa.py" 8555 teimosa.h264 udp fecha > teimosa.log 2>&1 &); (python3 "$GITHUB_WORKSPACE/tools/camera_teimosa.py" 8556 teimosa.h264 tcp > teimosa2.log 2>&1 &)
 mkdir -p midia; for i in 1 2 3; do cp $C/capa$i.jpg .; done
 t=("Estrada de Terra" "Café Coado" "Fim de Tarde"); for i in 1 2 3; do ffmpeg -y -loglevel error -f lavfi -i "sine=frequency=$((180*i)):duration=60" -i capa$i.jpg -map 0 -map 1 -c:a libmp3lame -b:a 96k -id3v2_version 3 -metadata title="${t[$((i-1))]}" -metadata artist="Trio Buriti" -metadata album="Caminhos" "midia/0$i ${t[$((i-1))]}.mp3"; cp capa$i.jpg midia/viagem-$i.jpg; done
 cp simples.mp4 "midia/Passeio no parque.mp4"; mkdir -p "midia/Viagem 2026" && cp midia/viagem-1.jpg "midia/Viagem 2026/"
@@ -42,8 +45,9 @@ cd "$GITHUB_WORKSPACE"
 adb install -r -g app/build/outputs/apk/completa/debug/app-completa-debug.apk && adb install -r app/build/outputs/apk/androidTest/completa/debug/app-completa-debug-androidTest.apk
 adb install -r -g ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
 adb logcat -c
-timeout 1900 adb shell am instrument -w -e class $([ -n "$TESTE" ] && echo "com.fglauncher.app.TelasTest#$TESTE" || echo com.fglauncher.app.TelasTest,com.fglauncher.app.CineTest) com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
+timeout 1900 adb shell am instrument -w -e class $([ -n "$TESTE" ] && echo "$TESTE" || echo com.fglauncher.app.NovidadesTest,com.fglauncher.app.TelasTest,com.fglauncher.app.CineTest) com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
 mkdir -p telas; adb pull /data/local/tmp/telas/. telas > /dev/null
+[ "$TESTE" = com.fglauncher.app.NovidadesTest ] && { cat /tmp/srv/teimosa.log | sort | uniq -c > telas/teimosa.txt; adb logcat -d -s FGTESTE:I FG:W AndroidRuntime:E > telas/log.txt; adb logcat -d | grep -E "ExoPlayer|E/.*fglauncher|MediaCodec.*E " | tail -40 >> telas/log.txt; pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; pkill -f camera_teimosa; exit 0; }
 # A versão de publicação, reduzida pelo R8, precisa abrir e andar sozinha.
 R=com.fglauncher.app.teste; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk
 adb shell am start -W -n $R/com.fglauncher.app.MainActivity; sleep 6; adb exec-out screencap -p > telas/r1.png
@@ -55,4 +59,4 @@ adb shell pidof $R && echo "RELEASE VIVA" >> /tmp/resultado.txt
 adb logcat -d -s FGTESTE:I FG:W AndroidRuntime:E > telas/log.txt; adb logcat -d | grep -E "ExoPlayer|E/.*fglauncher|SkRuntimeEffect|RuntimeShader" | tail -60 >> telas/log.txt
 ls telas | wc -l
 # Nada pode continuar rodando, ou a etapa não termina.
-pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; true
+pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; pkill -f camera_teimosa; true

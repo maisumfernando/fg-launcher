@@ -87,6 +87,8 @@ class MainActivity : ComponentActivity() {
     @Volatile private var touched = 0L
     private var calm by mutableStateOf(false)
     private var place by mutableStateOf(Place.HOME)
+    /** Em que tela o launcher está. */
+    val where: Place get() = place
     private var homeAgain by mutableLongStateOf(0L)
 
     override fun onCreate(state: Bundle?) {
