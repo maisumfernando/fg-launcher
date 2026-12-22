@@ -140,9 +140,9 @@ class FilesActivity : ScreenActivity() {
                         LazyColumn(Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(end = 40.dp, top = 6.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             itemsIndexed(list.orEmpty(), key = { _, e -> e.file.path }) { i, e ->
                                 val on = e.file in chosen
-                                Line(e.name, glyph = if (on) Ic.checkSquare else e.kind.glyph, requester = if (i == 0) first else null, onFocus = { focused = e }, onLong = { modals.open { close -> FileMenu(e, chosen.ifEmpty { setOf(e.file) }, close, { chosen = if (on) chosen - e.file else chosen + e.file }, { move -> clip = chosen.ifEmpty { setOf(e.file) } to move; chosen = emptySet(); hub.toast(t("Agora abra a pasta de destino e escolha \"para cá\" no alto")) }, { tick++; chosen = emptySet() }) } }, end = { ink ->
-                                    Txt(if (e.kind == FileKind.FOLDER) t("{0} itens", e.count) else FilesRepo.size(e.size), Type.small, ink.copy(alpha = 0.75f))
-                                    Txt(DateFormat.getDateInstance(DateFormat.SHORT, I18n.locale).format(Date(e.modified)), Type.small, ink.copy(alpha = 0.75f), Modifier.width(74.dp))
+                                Line(e.name, glyph = if (on) Ic.checkSquare else e.kind.glyph, requester = if (i == 0) first else null, onFocus = { focused = e }, onLong = { modals.open { close -> FileMenu(e, chosen.ifEmpty { setOf(e.file) }, close, { chosen = if (on) chosen - e.file else chosen + e.file }, { move -> clip = chosen.ifEmpty { setOf(e.file) } to move; chosen = emptySet(); hub.toast(t("Agora abra a pasta de destino e escolha \"para cá\" no alto")) }, { tick++; chosen = emptySet() }) } }, end = { heat ->
+                                    Txt(if (e.kind == FileKind.FOLDER) t("{0} itens", e.count) else FilesRepo.size(e.size), Type.small, Fg.c.muted, heat = heat, hot = Fg.c.onAccent)
+                                    Txt(DateFormat.getDateInstance(DateFormat.SHORT, I18n.locale).format(Date(e.modified)), Type.small, Fg.c.muted, Modifier.width(74.dp), heat = heat, hot = Fg.c.onAccent)
                                 }) { if (chosen.isNotEmpty()) chosen = if (on) chosen - e.file else chosen + e.file else play(e) }
                             }
                         }
