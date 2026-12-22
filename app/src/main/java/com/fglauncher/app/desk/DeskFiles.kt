@@ -87,7 +87,7 @@ fun openFile(hub: Hub, desk: Desk, f: File, among: List<File> = emptyList()) {
             FileKind.VIDEO -> { desk.away = true; val l = among.ifEmpty { listOf(f) }.map { it.path }; PlayerActivity.play(hub.app, FileKind.VIDEO, l, l.indexOf(f.path)) }
             FileKind.APP -> hub.files.install(f)
             FileKind.LIST -> if (!hub.files.openWith(f)) hub.toast(t("Nenhum aplicativo abre este arquivo"))
-            else -> if (ext in setOf("doc", "xls", "xlsx", "ppt", "pptx", "ods", "odp")) hub.toast(t("Este formato só abre na internet. Em Escrever e estudar, abra uma planilha e importe o arquivo.")) else if (!hub.files.openWith(f)) hub.toast(t("Nenhum aplicativo abre este arquivo"))
+            else -> if (ext in setOf("doc", "xls", "xlsx", "ppt", "pptx", "ods", "odp")) hub.toast(t("Este formato só abre na internet. Em Estudar e trabalhar, abra uma planilha e importe o arquivo.")) else if (!hub.files.openWith(f)) hub.toast(t("Nenhum aplicativo abre este arquivo"))
         }
     }
 }

@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.Http
 import com.fglauncher.app.core.Store
+import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -27,6 +28,10 @@ data class Picture(val id: String, val name: String, val place: String, val auth
 
 /** Os papéis de parede da mesa. */
 object Pictures {
+    /** Os nomes do acervo, que moram em paisagens/lista.json, para entrarem na tradução. */
+    @Suppress("unused")
+    private val names = listOf(k("Vila de Reine"), k("Espelho em Flakstad"), k("Fiorde de Geiranger"), k("Aurora em Lofoten"), k("Geleira em Svalbard"), k("Lago Hanhijärvi"), k("Aurora em Saana"), k("Ilha no lago Isojärvi"), k("Entardecer em Bisajärvi"), k("Outono em Pallastunturi"), k("Lago na trilha Kungsleden"), k("Outono em Skäralid"), k("Cachoeira Múlafossur"), k("Cachoeira Skógafoss"), k("Ilhas Faroé"))
+
     private var list: List<Picture>? = null
     fun all(hub: Hub): List<Picture> = list ?: runCatching { hub.app.assets.open("paisagens/lista.json").bufferedReader().use { Store.json.decodeFromString(ListSerializer(Picture.serializer()), it.readText()) } }.getOrDefault(emptyList()).also { list = it }
     fun of(hub: Hub, wall: String) = all(hub).firstOrNull { "pic:" + it.id == wall }
