@@ -56,7 +56,7 @@ class NovidadesTest {
     private val ui get() = UiDevice.getInstance(ins)
 
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
-    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
+    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); leitor.cortados().ifEmpty { null }?.let { log("LETRA CORTADA em $name: $it") } }
     private fun key(vararg codes: Int, gap: Long = 260) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
     private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(200) }
     private fun home() { ins.runOnMainSync { Actions.home(app) }; repeat(40) { if (!MainActivity.visible) Thread.sleep(250) }; Thread.sleep(1_500) }
@@ -438,7 +438,7 @@ class NovidadesTest {
         fun jogo(id: String) { ins.runOnMainSync { ToolsActivity.open(app, id) }; leitor.espera(15_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && (leitor.foco() != null || id == "tucano") } }
         jogo("games"); shot("n15-jogos", 1_500); c.aperta(right, ok, gap = 600); leitor.espera(9_000) { leitor.tem("OK bate as asas") }; shot("n15-tucano-pronto", 1_500); c.aperta(ok)
         com.fglauncher.app.ui.games.pilot = { f -> val g = f.gates.firstOrNull { it.x > 235f }; f.y > (if (g == null) 250f else (g.top + g.foot) / 2 + 26f) && f.speedY > -60f }; shot("n15-tucano", 5_000); com.fglauncher.app.ui.games.pilot = null
-        c.aperta(back, gap = 700); c.aperta(back, gap = 700); jogo("ladrilhos"); shot("n15-ladrilhos", 1_500); assertNotNull("foco nos ladrilhos", leitor.foco())
+        c.aperta(back, gap = 700); c.aperta(back, gap = 700); jogo("ladrilhos"); shot("n15-ladrilhos", 1_500); assertTrue("ladrilhos na tela", leitor.tem("Complete fileiras e colunas"))
         home(); assertTrue("o início segue vivo depois do jogo", leitor.espera(9_000) { leitor.foco() != null }); shot("n15-inicio-depois", 2_000); open(Place.SETTINGS); shot("n15-ajustes", 2_000); assertTrue(leitor.espera(5_000) { leitor.foco() != null }); c.close()
     }
 
