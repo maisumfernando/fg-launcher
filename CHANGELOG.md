@@ -58,6 +58,7 @@ Ponteiro
 
 Janelas e remapeamento
 - Em toda janela com uma lista, a seta para baixo agora chega aos botões que ficam embaixo dela, como "Novo botão", "Adicionar" e "Criar macro"
+- Uma janela aberta por cima de outra assume o controle na hora: dá para trocar, limitar e remover um botão remapeado
 - "Novo botão" pode ser escolhido sempre. Se faltar o assistente do controle, o launcher diz por quê, ajuda a ligar e continua de onde você parou
 
 Jogos e ferramentas

@@ -475,6 +475,7 @@ class NovidadesTest {
             val chegou = LinkedHashSet<String>(); fun nota() { foco().let { if (it in pe) chegou += it } }
             nota(); repeat(4) { c.aperta(left); nota() }; repeat(5) { c.aperta(right); nota() }
             log("pé de $nome: chegou a $chegou, passando por ${caminho.map { it.substringBefore(" | ").take(22) }}")
+            if (nome.startsWith("Botões") && caminho.last() != "Novo botão") falhas += "$nome: a seta para baixo cai em \"${caminho.last()}\", e não em \"Novo botão\""
             (pe - chegou).forEach { falhas += "$nome: não chega a \"$it\"" }; if (chegou.size < pe.size) shot("n17-${nome.replace(' ', '-').replace(",", "")}", 0)
             c.aperta(back, back, gap = 400)
         }
@@ -496,9 +497,42 @@ class NovidadesTest {
         log("janelas com pé: ${falhas.size} falhas"); assertEquals("botões que o controle não alcança", emptyList<String>(), falhas)
     }
 
+    /** Uma janela aberta por cima de outra assume o controle na hora, e devolve o foco ao item certo quando fecha, mesmo numa TV engasgada. */
+    @Test fun n20_janela_sobre_janela() {
+        helper(); val c = Controle(ins); val falhas = ArrayList<String>(); var caso = ""
+        fun foco() = leitor.foco()?.texto.orEmpty()
+        fun botoes() = leitor.pecas().filter { it.botao }.map { it.texto }.toSet()
+        fun falha(o: String) { falhas += "$caso: $o"; log("falha em $caso: $o"); shot("n20-falha-${falhas.size}", 0) }
+        fun espera(onde: String, ms: Long = 6_000): Boolean = leitor.espera(ms) { foco().startsWith(onde) }.also { if (!it) falha("esperava o foco em \"$onde\", e ele está em \"${foco()}\"") }
+        fun desce(ate: String): Boolean { for (i in 1..30) { if (foco().startsWith(ate)) return true; c.aperta(down, gap = 200) }; falha("as setas não chegam a \"$ate\"; o foco está em \"${foco()}\""); return false }
+        /** Aperta, e o foco precisa ir para algo que não existia antes: a janela nova. As setas continuam nela, e Voltar devolve ao item de antes. */
+        fun porCima(nome: String, fica: Boolean = false, segura: Long = 40) {
+            caso = nome; val antes = botoes(); val item = foco(); c.aperta(ok, hold = segura, gap = 150)
+            if (!leitor.espera(6_000) { foco().let { it.isNotEmpty() && it !in antes } }) return falha("abriu, mas o controle continua atrás, em \"${foco()}\"")
+            repeat(2) { c.aperta(down, gap = 200); foco().let { if (it in antes || it.isEmpty()) falha("a seta foi parar em \"$it\", atrás da janela") } }
+            log("$nome: o controle foi para \"${foco()}\""); if (fica) return
+            c.aperta(back, gap = 500); if (!leitor.espera(4_000) { foco() == item }) falha("ao fechar, o foco foi para \"${foco()}\", e não voltou a \"$item\"")
+        }
+        fun mostra(content: @androidx.compose.runtime.Composable (() -> Unit) -> Unit) { home(); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { content(close) } }) }; Thread.sleep(1_600) }
+        fun regra() = hub.store.now.buttons.firstOrNull()
+        // As outras janelas que abrem por cima de uma lista.
+        val macro = com.fglauncher.app.core.Macro("m1", "Noite de filme", listOf("panel", "last")); conf { it.copy(macros = listOf(macro), buttons = emptyList()) }
+        mostra { close -> com.fglauncher.app.ui.settings.RowsEditor(hub, close) }; porCima("opções de uma fileira", segura = 900); desce("Pronto"); c.aperta(left, gap = 250); porCima("nome do grupo")
+        mostra { close -> com.fglauncher.app.ui.settings.ListEditor(hub, close, "Blocos do painel rápido", { it.panel }) { k, l -> k.copy(panel = l) } }; desce("Pronto"); c.aperta(left, gap = 250); porCima("adicionar um bloco")
+        mostra { close -> com.fglauncher.app.ui.settings.MacrosEditor(hub, close) }; porCima("passos da macro", fica = true); for (i in 1..4) { if (foco() in setOf("Adicionar passo", "Testar", "Pronto")) break; c.aperta(down, gap = 200) }; c.aperta(left, left, gap = 200); porCima("adicionar um passo", fica = true); c.aperta(up, up, up, gap = 200); c.aperta(right, right, right, gap = 250); caso = "esperar"; c.aperta(down, gap = 300); espera("Esperar"); porCima("quarta janela, a duração")
+        mostra { close -> com.fglauncher.app.ui.settings.DnsSheet(hub, close) { } }; if (desce("Outro endereço")) porCima("endereço do DNS")
+        // Na tela inicial e nos ajustes, a primeira janela também abre por cima de uma lista.
+        home(); porCima("menu de um aplicativo", segura = 900)
+        com.fglauncher.app.ui.settings.openAt.value = "inicio"; open(Place.SETTINGS); Thread.sleep(700); c.aperta(right, gap = 400); repeat(9) { c.aperta(up, gap = 120) }; porCima("fileiras, nos ajustes")
+        c.close(); log("janela sobre janela: ${falhas.size} falhas"); assertEquals("janela sobre janela", emptyList<String>(), falhas)
+    }
+
     /** Nenhuma janela tem beco sem saída: anda-se por ela inteira só com as setas, e todo botão que aparece é alcançado. */
-    @Test fun n19_becos() {
-        val c = Controle(ins); val falhas = ArrayList<String>(); com.fglauncher.app.games.GameBook.open(app)
+    @Test fun n19_becos_a() = becos(0)
+    @Test fun n19_becos_b() = becos(1)
+    @Test fun n19_becos_c() = becos(2)
+    private fun becos(parte: Int) {
+        val c = Controle(ins); val falhas = ArrayList<String>()
         fun varre(nome: String, fora: Set<String>, lados: Int) {
             val visto = LinkedHashSet<String>(); val chegou = HashSet<String>(); var foco = ""
             fun nota() { val p = leitor.pecas().filter { it.botao && it.texto.isNotBlank() }; p.forEach { if (it.texto !in fora) visto += it.texto }; foco = p.filter { it.foco }.minByOrNull { it.caixa.width * it.caixa.height }?.texto.orEmpty(); if (foco.isNotEmpty()) chegou += foco }
@@ -515,10 +549,13 @@ class NovidadesTest {
         }
         fun pelas(nome: String, lados: Int = 3, abre: com.fglauncher.app.ui.kit.Modals.() -> Unit) = janela(nome, lados) { _ -> val m = com.fglauncher.app.ui.kit.LocalModals.current; androidx.compose.runtime.LaunchedEffect(Unit) { m.stack.clear(); m.abre() } }
         conf { it.copy(macros = listOf(com.fglauncher.app.core.Macro("m1", "Noite de filme", listOf("panel", "last"))), buttons = listOf(com.fglauncher.app.core.ButtonRule(KeyEvent.KEYCODE_PROG_RED, com.fglauncher.app.core.Press.LONG, "panel"))) }
+        if (parte == 0) {
         janela("Escolha do relógio") { close -> ClockSheet(hub, close) }
         janela("O que deve acontecer") { close -> com.fglauncher.app.ui.ActionPicker(hub, close) { } }
         janela("Permissões") { close -> com.fglauncher.app.ui.settings.PermissionsSheet(hub, close) }
         janela("Chave que se desliga") { close -> com.fglauncher.app.ui.settings.RestrictedSheet(hub, close) }
+        }
+        if (parte == 1) {
         janela("Liberar tudo") { close -> com.fglauncher.app.ui.UnlockSheet(hub, close) }
         janela("Usar o celular") { close -> com.fglauncher.app.ui.PhoneSheet(hub, close) }
         janela("Apoiar") { close -> com.fglauncher.app.ui.settings.SupportSheet(hub, close) }
@@ -526,6 +563,8 @@ class NovidadesTest {
         janela("Avisos do celular") { close -> com.fglauncher.app.ui.settings.PhoneNotices(hub, close) }
         janela("Detalhes da rede") { close -> com.fglauncher.app.ui.settings.NetDetails(hub, close) }
         janela("FG Cine") { close -> com.fglauncher.app.ui.CineSheet(hub, close) }
+        }
+        if (parte == 2) {
         pelas("Teclado", 12) { typeForTest { } }
         pelas("Pergunta") { confirm("Pergunta de teste", "Um texto qualquer.", "Apagar") { } }
         pelas("Lista de escolhas") { pick("Escolha de teste", (1..14).map { it to "Opção $it" }, 9) { } }
@@ -533,7 +572,9 @@ class NovidadesTest {
         ins.runOnMainSync { CameraActivity.open(app) }; Thread.sleep(2_200); c.aperta(ok); Thread.sleep(2_500); varre("Adicionar câmera", emptySet(), 3)
         for (i in 1..12) { if (leitor.foco()?.texto == "Digitar o IP") break; c.aperta(if (i < 7) down else left, gap = 200) }; c.aperta(ok); Thread.sleep(1_200); varre("Marca da câmera", setOf("Digitar o IP", "Preencher pelo celular", "Fechar", "Adicionar câmera") + leitor.pecas().filter { it.botao && "Tuya" in it.texto }.map { it.texto }, 2)
         for (i in 1..30) { val antes = leitor.foco()?.texto; c.aperta(up, gap = 150); if (leitor.foco()?.texto == antes) break }; c.aperta(ok); Thread.sleep(1_200); if (!leitor.tem("IP da câmera")) falhas += "o formulário da câmera não abriu" else varre("Formulário da câmera", leitor.pecas().filter { it.botao && it.texto.substringBefore(" | ") !in setOf("IP da câmera", "Usuário", "Testar e adicionar", "Voltar") }.map { it.texto }.toSet(), 3)
-        c.aperta(back, back, back, back, gap = 350); c.close()
+        c.aperta(back, back, back, back, gap = 350)
+        }
+        c.close()
         log("becos: ${falhas.size}"); assertEquals("becos sem saída", emptyList<String>(), falhas)
     }
 

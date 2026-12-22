@@ -252,4 +252,15 @@ class BotoesTelasTest {
         // Remover um botão devolve o foco à lista.
         key(left); desce("Botão com um nome", up); key(right); desce("Remover este botão"); key(ok); leitor.espera { leitor.tem("volta a fazer o que fazia de fábrica") }; shot("b09-remover"); desce("Remover"); key(ok); Thread.sleep(800); assertNotNull("foco depois de remover", leitor.foco()); assertFalse(Keymap.all(hub.store.now).any { it.scan == 747 }); shot("b09-removido", 200)
     }
+
+    /** Uma TV engasgada: a tela só anda aos trancos, e a pessoa aperta sem esperar a janela aparecer. O que ela aperta vale na janela nova. */
+    @Test fun b10_tv_engasgada() {
+        helper(); conf { it.copy(remotes = listOf(marca), buttons = listOf(rule(Press.SHORT, "app:$mine"))) }; abre(); desce("Botão da marca", up); key(right, gap = 600); assertTrue(foco(), "Um toque" in foco())
+        val main = android.os.Handler(android.os.Looper.getMainLooper()); val pesa = java.util.concurrent.atomic.AtomicBoolean(true)
+        main.post(object : Runnable { override fun run() { if (pesa.get()) { Thread.sleep(130); main.postDelayed(this, 25) } } })
+        try {
+            key(ok, down, down, gap = 70); assertTrue("o controle está na janela nova: ${foco()}", leitor.espera(12_000) { leitor.tem("Botão da marca, um toque") && foco().isNotEmpty() && "toque" !in foco() }); log("engasgada: ${foco()}"); shot("b10-engasgada", 0)
+            key(back, gap = 1_200); assertTrue("volta ao mesmo item: ${foco()}", leitor.espera(9_000) { "Um toque" in foco() })
+        } finally { pesa.set(false) }
+    }
 }

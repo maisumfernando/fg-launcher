@@ -13,7 +13,7 @@ NOVO = {
     "fundos": (n("n09_fundos_e_temas"), "1"), "musica": (n("n11_musica"), "1"),
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""), "quatrok": (n("n15_quatro_k"), ""),
-    "ponteiro": (n("n14_ponteiro"), ""), "idiomas": (n("n16_idiomas"), ""), "pe": (n("n17_botoes_do_pe"), ""), "becos": (n("n19_becos"), ""),
+    "ponteiro": (n("n14_ponteiro"), ""), "idiomas": (n("n16_idiomas"), ""), "pe": (n("n17_botoes_do_pe"), ""), "sobre": (n("n20_janela_sobre_janela"), ""), "becosa": (n("n19_becos_a"), ""), "becosb": (n("n19_becos_b"), ""), "becosc": (n("n19_becos_c"), ""),
 }
 # O modo desktop, da 1.3. O Android 12 é o da TCL C6K, que entrega ao aplicativo uma tela de 4K.
 D = "com.fglauncher.app.SondaDesktopTest"
@@ -45,7 +45,7 @@ def b(*names): return ",".join(f"{B}#{x}" for x in names)
 BOTOES = {
     "botoes": (b("b01_quatro_toques", "b02_painel_de_cinco", "b03_tela_preta_e_de_fabrica"), "", 31),
     "botoestroca": (b("b04_botao_que_a_tv_reserva", "b05_botao_que_chega_e_abre"), "", 31),
-    "botoesajuste": (b("b06_ligar_o_assistente", "b07_criar_um_botao", "b08_criar_um_painel", "b09_paginas"), "", 31),
+    "botoesajuste": (b("b06_ligar_o_assistente", "b07_criar_um_botao", "b08_criar_um_painel", "b09_paginas", "b10_tv_engasgada"), "", 31),
     "botoes14": (B, ""), "botoes4k": (b("b02_painel_de_cinco", "b07_criar_um_botao", "b09_paginas"), "", 31, "tv_4k"),
     "botoesfraca": (b("b06_ligar_o_assistente", "b09_paginas"), "", 26, "tv_1080p", 2, 1024),
 }
@@ -74,7 +74,7 @@ elif "[telas]" in message or not message: chosen = ALL
 elif "[cine]" in message: chosen = {"cine": ALL["cine"]}
 else:
     some = re.search(r"\[novo:([\w,]+)\]", message)
-    chosen = {k: v for k, v in ALL.items() if any(k == x or x == "vidro" and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
+    chosen = {k: v for k, v in ALL.items() if any(k == x or x in ("vidro", "becos") and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 # Na tela do reprodutor de músicas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
