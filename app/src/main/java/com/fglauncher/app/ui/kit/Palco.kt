@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.Choreographer
 import android.view.PixelCopy
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -66,8 +67,8 @@ class Palco(context: Context) : FrameLayout(context), SurfaceHolder.Callback2, V
         invalidate()
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); viewTreeObserver.addOnDrawListener(this) }
-    override fun onDetachedFromWindow() { viewTreeObserver.removeOnDrawListener(this); shut(); super.onDetachedFromWindow() }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); viewTreeObserver.addOnDrawListener(this); Pulse.onWake = ::beat }
+    override fun onDetachedFromWindow() { Pulse.onWake = null; viewTreeObserver.removeOnDrawListener(this); shut(); super.onDetachedFromWindow() }
 
     override fun surfaceCreated(h: SurfaceHolder) { alive = true }
 
@@ -84,21 +85,41 @@ class Palco(context: Context) : FrameLayout(context), SurfaceHolder.Callback2, V
 
     private fun fail(e: Throwable) { Log.w("FG", "palco desligado", e); failed = true; want = 0; shut(); screen.visibility = View.GONE; invalidate() }
 
-    /** Chamado a cada quadro, antes de a janela se redesenhar. */
-    override fun onDraw() = paint()
+    /** A janela vai se redesenhar por conta própria, por exemplo depois de um novo arranjo: o palco vai junto. */
+    override fun onDraw() { dirty = false; paint() }
+
+    // ---- O compasso ----
+
+    private var dirty = false
+    private var queued = false
+    private var vsync = 0L
+
+    /** Depois de tudo o que o quadro tinha para calcular, pinta. Se nada mudou, o compasso para. */
+    private val finish = Runnable {
+        queued = false
+        if (dirty && pen != null) { dirty = false; paint(); beat() }
+    }
+    private val frame = Choreographer.FrameCallback { now -> vsync = now; main.postAtFrontOfQueue(finish) }
+
+    private fun beat() { if (!queued && pen != null) { queued = true; Choreographer.getInstance().postFrameCallback(frame) } }
+
+    /**
+     * Algo mudou dentro da interface. No caminho comum isso acorda a janela inteira; com o palco ligado, basta pintar aqui,
+     * e a janela de 4K nem fica sabendo.
+     */
+    override fun onDescendantInvalidated(child: View, target: View) {
+        if (pen == null || child !== content) return super.onDescendantInvalidated(child, target)
+        dirty = true
+        beat()
+    }
 
     private fun paint() {
         val p = pen ?: return
-        if (++n4 % 40 == 0) { Log.i("FG", "palco: tela=$n1 conteudo=$n2 janela=$n3 pinturas=$n4 decor=${rootView.isDirty} eu=${isDirty}"); n1 = 0; n2 = 0; n3 = 0 }
         if (Build.VERSION.SDK_INT < 29 || width == 0 || !alive) return
-        runCatching { p.paint(p.w / width.toFloat()) { c -> drawChild(c, content, drawingTime) } }.onFailure(::fail)
+        runCatching { p.paint(p.w / width.toFloat(), vsync) { c -> drawChild(c, content, drawingTime) } }.onFailure(::fail)
     }
 
-    private var n1 = 0; private var n2 = 0; private var n3 = 0; private var n4 = 0
-    override fun onDescendantInvalidated(child: View, target: View) { if (child === screen) n1++ else n2++; super.onDescendantInvalidated(child, target) }
-
     override fun dispatchDraw(canvas: Canvas) {
-        n3++
         // Com o palco ligado, a janela comum fica vazia: tudo já foi pintado na outra superfície.
         if (pen != null) drawChild(canvas, screen, drawingTime) else super.dispatchDraw(canvas)
     }
@@ -111,10 +132,10 @@ class Palco(context: Context) : FrameLayout(context), SurfaceHolder.Callback2, V
             setLightSourceGeometry(w / 2f, 0f, 600f, 800f); setLightSourceAlpha(0.04f, 0.16f); start()
         }
 
-        fun paint(scale: Float, draw: (Canvas) -> Unit) {
+        fun paint(scale: Float, vsync: Long, draw: (Canvas) -> Unit) {
             val c = root.beginRecording(w, h)
             try { c.scale(scale, scale); draw(c) } finally { root.endRecording() }
-            renderer.createRenderRequest().setVsyncTime(System.nanoTime()).syncAndDraw()
+            renderer.createRenderRequest().setVsyncTime(if (System.nanoTime() - vsync in 0..40_000_000L) vsync else System.nanoTime()).syncAndDraw()
         }
 
         fun close() { renderer.stop(); renderer.setSurface(null); renderer.destroy(); root.discardDisplayList() }

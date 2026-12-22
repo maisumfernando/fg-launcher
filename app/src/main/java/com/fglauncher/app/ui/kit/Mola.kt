@@ -28,10 +28,12 @@ object Pulse : Choreographer.FrameCallback {
     var pace = 1f
     /** Duração de um quadro na taxa atual da tela. */
     var frame = 16_666_667L
+    /** Avisado quando um movimento começa, para o desenho sair no mesmo quadro. */
+    var onWake: (() -> Unit)? = null
 
     fun wake(m: Moving) {
         if (m !in live) live += m
-        if (!posted) { posted = true; last = 0L; Choreographer.getInstance().postFrameCallback(this) }
+        if (!posted) { posted = true; last = 0L; Choreographer.getInstance().postFrameCallback(this); onWake?.invoke() }
     }
 
     override fun doFrame(now: Long) {
