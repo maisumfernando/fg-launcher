@@ -46,8 +46,8 @@ class RtpSession(private val url: String, private val udp: Boolean, private val 
      * por até um minuto. Fala pela rede: não pode ser chamado da linha da tela.
      */
     fun leave() {
-        closed = true
-        if (session.isNotEmpty()) runCatching { send("TEARDOWN", base.ifEmpty { clean }); Thread.sleep(30) }
+        // O aviso vai antes de tudo: marcada como encerrada, a linha que lê as imagens fecharia a conexão na frente dele.
+        if (!closed && session.isNotEmpty()) runCatching { send("TEARDOWN", base.ifEmpty { clean }); Thread.sleep(60) }
         close()
     }
 

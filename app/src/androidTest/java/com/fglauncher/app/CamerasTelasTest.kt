@@ -108,7 +108,7 @@ class CamerasTelasTest {
         segura(); assertTrue("segurar OK abre o menu", ate { leitor.tem("Pôr nos favoritos") }); shot("c01-menu"); vai("Pôr nos favoritos"); key(ok); assertTrue(ate { "cam:c1" in hub.store.now.favorites }); assertTrue("o menu acompanha", ate { leitor.tem("Tirar dos favoritos") }); key(back)
         assertTrue("volta à câmera", ate { "Quintal" in foco() })
         // A mesma câmera nos dois lugares usa uma conversa só.
-        key(KeyEvent.KEYCODE_HOME); assertTrue(ate { MainActivity.current?.where == Place.HOME }); Thread.sleep(900); vai("Quintal", right); shot("c01-nos-favoritos", 1_500)
+        home(); assertTrue(ate { MainActivity.current?.where == Place.HOME }); Thread.sleep(900); vai("Quintal", right); shot("c01-nos-favoritos", 1_500)
         assertTrue("ao vivo nos favoritos", ate(12_000) { mood(quintal) == Mood.LIVE } && anda(quintal)); assertTrue("uma conversa por câmera: ${hub.previews.open}", hub.previews.open <= 3)
         // Mudar de lugar.
         val before = hub.store.now.favorites.indexOf("cam:c1"); segura(); vai("Mover", up); key(ok); assertTrue(ate { leitor.tem("Setas para mover") }); key(left, left, left); shot("c01-movendo", 300); key(ok); assertEquals(before - 3, hub.store.now.favorites.indexOf("cam:c1")); assertTrue("o foco vai junto: ${foco()}", "Quintal" in foco()); shot("c01-movida")
@@ -122,7 +122,7 @@ class CamerasTelasTest {
         // Pelos ajustes.
         com.fglauncher.app.ui.settings.openAt.value = "inicio"; ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; Thread.sleep(1_500); key(right); vai("Câmeras na tela inicial"); key(ok); assertTrue(ate { leitor.tem("Prévia ao vivo") }); vai("Garagem"); key(ok); assertTrue(ate { "cam:c2" in hub.store.now.favorites }); shot("c01-ajustes")
         vai("Prévia ao vivo", up); key(ok); assertTrue(ate { !hub.store.now.cameraLive }); shot("c01-ajustes-desligada"); key(ok); assertTrue(ate { hub.store.now.cameraLive })
-        vai("Pronto"); key(ok); key(KeyEvent.KEYCODE_HOME); Thread.sleep(1_000)
+        vai("Pronto"); key(ok); home(); Thread.sleep(1_000)
         // Remover a câmera tira o favorito e a imagem guardada.
         assertTrue(ate(12_000) { mood(garagem) == Mood.LIVE }); conf { it.without("c2") }; assertTrue("a imagem sai junto", ate { Stills.read(app, "c2") == null }); assertTrue("cam:c2" !in hub.store.now.favorites)
     }
@@ -151,7 +151,7 @@ class CamerasTelasTest {
         fun fechou(quando: String) { val t = System.currentTimeMillis(); assertTrue("$quando encerra as conversas", ate(2_500) { hub.previews.open == 0 }); log("$quando: encerrou em ${System.currentTimeMillis() - t} ms") }
         fun voltou(quando: String) { val t = System.currentTimeMillis(); assertTrue("$quando volta ao vivo", ate(14_000) { mood(quintal) == Mood.LIVE } && anda(quintal)); log("$quando: ao vivo em ${System.currentTimeMillis() - t} ms") }
         sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroApp"); fechou("outro aplicativo"); home(); voltou("de volta do aplicativo")
-        ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; fechou("ajustes"); key(KeyEvent.KEYCODE_HOME); voltou("de volta dos ajustes")
+        ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; fechou("ajustes"); home(); voltou("de volta dos ajustes")
         ins.runOnMainSync { hub.events.tryEmit(UiEvent.Calm) }; fechou("modo calmo"); key(back); voltou("de volta do modo calmo")
         sh("am start -n com.android.systemui/.Somnambulator"); fechou("proteção de tela"); Thread.sleep(2_500); shot("c03-protecao", 0); for (i in 1..3) { if (MainActivity.visible) break; key(back); ate(2_500) { MainActivity.visible } }; if (!MainActivity.visible) home(); voltou("de volta da proteção de tela")
         sh("input keyevent 223"); fechou("tela apagada"); sh("input keyevent 224"); Thread.sleep(1_200); sh("wm dismiss-keyguard"); if (!MainActivity.visible) home(); voltou("tela acesa")
@@ -163,7 +163,7 @@ class CamerasTelasTest {
         // A imagem guardada continua lá mesmo que o Android limpe os provisórios.
         assertTrue("guardada", ate { Stills.read(app, "c1") != null }); app.cacheDir.listFiles()?.forEach { it.deleteRecursively() }; assertNotNull(Stills.read(app, "c1"))
         // Aberta em tela cheia, ela renova a imagem na saída.
-        val seen = hub.previews.of("c1").seen; key(KeyEvent.KEYCODE_HOME); Thread.sleep(800); vai("Quintal", left, 8); key(ok); assertTrue(ate { Front.now is CameraActivity }); Thread.sleep(7_000); key(back); assertTrue(ate { MainActivity.visible }); assertTrue("a miniatura é a da última vez que abriu", ate { hub.previews.of("c1").seen > seen + 3_000 }); shot("c03-ultima-vez")
+        val seen = hub.previews.of("c1").seen; home(); Thread.sleep(800); vai("Quintal", left, 8); key(ok); assertTrue(ate { Front.now is CameraActivity }); Thread.sleep(7_000); key(back); assertTrue(ate { MainActivity.visible }); assertTrue("a miniatura é a da última vez que abriu", ate { hub.previews.of("c1").seen > seen + 3_000 }); shot("c03-ultima-vez")
         // Sem nome embaixo, e nos outros formatos.
         conf { it.copy(cameraLive = true, showLabels = false) }; voltou("ligada de novo"); shot("c03-sem-nome"); conf { it.copy(showLabels = true, cardShape = CardShape.SQUARE) }; shot("c03-quadrado", 1_500); conf { it.copy(cardShape = CardShape.CIRCLE, cardSize = 120) }; shot("c03-circulo", 1_500); conf { it.copy(cardShape = CardShape.BANNER, cardSize = 70) }; shot("c03-pequeno", 1_500)
     }

@@ -2,6 +2,7 @@ package com.fglauncher.app
 
 import com.fglauncher.app.camera.Dye
 import com.fglauncher.app.camera.Lag
+import com.fglauncher.app.camera.RtpSession
 import com.fglauncher.app.core.Camera
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.Lens
@@ -11,9 +12,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.nio.ByteBuffer
 import java.util.Calendar
 import java.util.Locale
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlin.math.abs
 
 /** As contas das câmeras na tela inicial que não dependem do Android. */
@@ -81,5 +87,30 @@ class CamerasTest {
         fun at(d: Int, h: Int, m: Int, s: Int = 7) = Calendar.getInstance().apply { clear(); set(2026, Calendar.DECEMBER, d, h, m, s) }.timeInMillis
         assertEquals("14:32", stamp(at(22, 14, 32), at(22, 18, 0), true, false, pt)); assertEquals("14:32:07", stamp(at(22, 14, 32), at(22, 18, 0), true, true, pt))
         assertTrue(stamp(at(21, 23, 59), at(22, 0, 1), true, false, pt).startsWith("21/12"))
+    }
+
+    /** As câmeras baratas aceitam uma pessoa por vez: sem o aviso de saída, a vaga fica presa, e a tela cheia não abre depois da miniatura. */
+    @Test fun avisaACameraAoSair() = repeat(12) {
+        val said = LinkedBlockingQueue<String>()
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            thread(isDaemon = true) {
+                val c = server.accept(); val r = c.getInputStream().bufferedReader(Charsets.ISO_8859_1); val o = c.getOutputStream()
+                runCatching {
+                    while (true) {
+                        val m = (r.readLine() ?: break).substringBefore(' '); var seq = ""
+                        while (true) { val l = r.readLine() ?: break; if (l.isEmpty()) break; if (l.startsWith("CSeq")) seq = l }
+                        said.put(m)
+                        val body = if (m == "DESCRIBE") "v=0\r\nm=video 0 RTP/AVP 96\r\na=rtpmap:96 H264/90000\r\na=control:track1\r\n" else ""
+                        synchronized(o) { o.write("RTSP/1.0 200 OK\r\n$seq\r\nSession: 9;timeout=60\r\nContent-Length: ${body.length}\r\n\r\n$body".toByteArray()); o.flush() }
+                        if (m == "PLAY") thread(isDaemon = true) { runCatching { while (true) { synchronized(o) { o.write(byteArrayOf(36, 0, 0, 13, -128, 96, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 9)); o.flush() }; Thread.sleep(2) } } }
+                    }
+                }
+                said.put("fechou")
+            }
+            val s = RtpSession("rtsp://127.0.0.1:${server.localPort}/onvif1", false, {}, { _, _, _ -> }); val run = thread(isDaemon = true) { runCatching { s.run() } }
+            assertEquals(listOf("OPTIONS", "DESCRIBE", "SETUP", "PLAY"), List(4) { said.poll(5, TimeUnit.SECONDS) })
+            Thread.sleep(20); s.leave(); run.join(5_000)
+            assertEquals("avisa antes de fechar", listOf("TEARDOWN", "fechou"), List(2) { said.poll(5, TimeUnit.SECONDS) })
+        }
     }
 }
