@@ -41,6 +41,8 @@ class CamerasTest {
         Dye().paint(plane(8, 4, row = 12) { x, y -> if ((x + y) % 2 == 0) 235 else 16 }, gray, gray, Dye.Cut(0, 0, 8, 4), 2, false, false, out)
         out.forEach { near(Triple(127, 127, 127), rgb(it)) }
         assertEquals(1, Dye.step(640)); assertEquals(1, Dye.step(704)); assertEquals(2, Dye.step(1280)); assertEquals(3, Dye.step(1920)); assertEquals(4, Dye.step(2560))
+        // Não mais pontos do que o cartão mostra: 334 de largura numa TV de 1080p, 668 numa de 4K.
+        assertEquals(2, Dye.step(640, 334)); assertEquals(1, Dye.step(640, 668)); assertEquals(4, Dye.step(1280, 334)); assertEquals(1, Dye.step(352, 334))
     }
 
     @Test fun soALenteEscolhida() {

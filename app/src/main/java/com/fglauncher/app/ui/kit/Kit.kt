@@ -53,6 +53,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -328,7 +329,12 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
     val root = remember { FocusRequester() }
     val count = modals.stack.size
     val nest = remember { Nest() }
-    LaunchedEffect(count) { if (count == 0 && !nest.back()) runCatching { root.requestFocus() } }
+    LaunchedEffect(count) {
+        if (count > 0) return@LaunchedEffect
+        // Se a tela de trás mudou enquanto a janela estava aberta, o item pode levar alguns quadros para aceitar o foco.
+        repeat(6) { android.util.Log.i("FGTESTE", "volta $it ${nest.back()}"); if (nest.back()) return@LaunchedEffect; withFrameNanos { } }
+        runCatching { root.requestFocus() }
+    }
     androidx.compose.runtime.CompositionLocalProvider(LocalModals provides modals) {
         Box(modifier.fillMaxSize()) {
             HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier)) { CompositionLocalProvider(LocalNest provides nest) { content() } } }

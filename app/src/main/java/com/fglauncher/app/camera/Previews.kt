@@ -75,7 +75,7 @@ class Preview internal constructor(val id: String) {
  */
 class Previews(private val hub: Hub) {
     /** Um cartão na tela. A mesma câmera pode ter dois, nos favoritos e na fileira dela, e a conversa é uma só. */
-    class Spot(val id: String) { var rank = 0f; var seen = false; var focused = false }
+    class Spot(val id: String) { var rank = 0f; var seen = false; var focused = false; var wide = 0 }
 
     private val main = Handler(Looper.getMainLooper())
     private val all = HashMap<String, Preview>()
@@ -149,32 +149,34 @@ class Previews(private val hub: Hub) {
     private val settling = Runnable { settle() }
     private fun later(ms: Long = 160) { main.removeCallbacks(settling); main.postDelayed(settling, ms) }
 
+    private data class Wish(val cam: Camera, val focused: Boolean, val rank: Float, val wide: Int)
     private fun settle() {
         main.removeCallbacks(settling)
         val c = hub.store.now
         val now = SystemClock.elapsedRealtime()
-        val up = if (!onStage || covered || !c.cameraLive) emptyList() else spots.filter { it.seen }.groupBy { it.id }.mapNotNull { (id, s) -> c.cameras.firstOrNull { it.id == id }?.let { cam -> Triple(cam, s.any { it.focused }, s.minOf { it.rank }) } }
-            .sortedWith(compareBy({ !it.second }, { it.third }))
+        val up = if (!onStage || covered || !c.cameraLive) emptyList() else spots.filter { it.seen }.groupBy { it.id }.mapNotNull { (id, s) -> c.cameras.firstOrNull { it.id == id }?.let { cam -> Wish(cam, s.any { it.focused }, s.minOf { it.rank }, s.maxOf { it.wide }) } }
+            .sortedWith(compareBy({ !it.focused }, { it.rank }))
         // As que não respondem não gastam a vez de ninguém.
         var lively = 0; var count = 0
-        for ((cam, focused) in up) {
+        for ((cam, focused, _, wide) in up) {
             val p = of(cam.id)
             val stamp = stamp(cam)
             if (p.refused == stamp && now - p.refusedAt < 600_000) { p.mood = Mood.LOCKED; looks.remove(cam.id)?.end(); continue }
-            if (count >= room.most || p.tooBig == stamp) { looks.remove(cam.id)?.end(); continue }
+            // Além do limite, só até ter uma primeira imagem para mostrar.
+            if (count >= room.most && p.any || p.tooBig == stamp) { looks.remove(cam.id)?.end(); continue }
             val whole = !p.mood.trouble && lively < room.lively
             if (!p.mood.trouble) { count++; if (whole) lively++ }
             val old = looks[cam.id]?.takeIf { it.isAlive && it.stamp == stamp } ?: run { looks.remove(cam.id)?.end(); Look(cam, p, stamp).also { looks[cam.id] = it; it.start() } }
-            old.aim(whole, focused, cam.lens); old.idle = 0L
+            old.aim(whole, focused, cam.lens, wide); old.idle = 0L
         }
         if (looks.isNotEmpty()) { main.removeCallbacks(pulse); main.postDelayed(pulse, 2_000) }
-        val wanted = up.map { it.first.id }.toSet()
+        val wanted = up.map { it.cam.id }.toSet()
         for (id in looks.keys.filter { it !in wanted }) {
             val l = looks.getValue(id)
             // Rolar a tela e voltar não pode custar uma conversa nova. Sair dela encerra tudo.
             val patient = onStage && !covered && c.cameraLive && c.cameras.any { it.id == id }
             if (l.idle == 0L) l.idle = now
-            if (!patient || now - l.idle > 6_000) { looks.remove(id); l.end() } else { l.aim(false, false, l.lens); later(6_200) }
+            if (!patient || now - l.idle > 6_000) { looks.remove(id); l.end() } else { l.aim(false, false, l.lens, l.wide); later(6_200) }
         }
     }
 
@@ -191,6 +193,7 @@ class Previews(private val hub: Hub) {
         @Volatile private var whole = false
         @Volatile private var focused = false
         @Volatile var lens = cam.lens; private set
+        @Volatile var wide = 0; private set
         @Volatile private var eye: Eye? = null
         @Volatile private var got = false
         var idle = 0L
@@ -198,8 +201,8 @@ class Previews(private val hub: Hub) {
 
         fun facts() = eye?.let { "${it.w}x${it.h} por ${it.name.ifEmpty { "circuito de vídeo" }}, recebidos ${it.fed}, pintados ${it.painted}, ${if (it.all && !it.heavy) "todos os quadros" else "só inteiros"}" }
 
-        fun aim(whole: Boolean, focused: Boolean, lens: com.fglauncher.app.core.Lens) {
-            this.whole = whole; this.focused = focused; this.lens = lens
+        fun aim(whole: Boolean, focused: Boolean, lens: com.fglauncher.app.core.Lens, wide: Int) {
+            this.whole = whole; this.focused = focused; this.lens = lens; this.wide = wide
             eye?.let(::set)
         }
         private var before = -1; private var still = 0
@@ -209,7 +212,7 @@ class Previews(private val hub: Hub) {
             if (fed != before) { before = fed; still = 0; return }
             if (++still >= 2 && p.mood == Mood.LIVE) { p.seen = System.currentTimeMillis() - 4_000; p.mood = Mood.WAKING }
         }
-        private fun set(e: Eye) { e.all = whole; e.lens = lens; e.every = if (focused) 60 else 100 }
+        private fun set(e: Eye) { e.all = whole; e.lens = lens; e.need = wide; e.every = if (focused) 60 else 100 }
 
         fun end() {
             if (!live) return
@@ -278,7 +281,7 @@ class Previews(private val hub: Hub) {
             val img = b.asImageBitmap()
             say {
                 p.front = img; p.tick.intValue++
-                if (!p.any) p.any = true
+                if (!p.any) { p.any = true; later() }
                 if (m == Mood.SLOW) p.seen = System.currentTimeMillis()
                 if (p.mood != m) { p.mood = m; later() }
             }

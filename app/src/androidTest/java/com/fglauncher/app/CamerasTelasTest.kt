@@ -135,8 +135,7 @@ class CamerasTelasTest {
         assertTrue("pergunta o nome", ate(15_000) { leitor.tem("Funcionou. Que nome dar a ela?") }); shot("c02-nome"); vai("Garagem"); key(ok)
         assertTrue("oferece a tela inicial", ate { leitor.tem("Pôr Garagem na tela inicial?") }); assertTrue("com o foco no sim: ${foco()}", "Pôr nos favoritos" in foco()); shot("c02-oferta"); key(ok)
         val c = hub.store.now.cameras.single(); assertEquals("Garagem", c.name); assertTrue(ate { Config.CAM + c.id in hub.store.now.favorites })
-        // Sair da pergunta do nome com Voltar também leva à dos favoritos.
-        shot("c02-na-tela", 3_000); home(); assertTrue(ate(12_000) { mood(c) == Mood.LIVE }); shot("c02-inicio")
+        shot("c02-na-tela", 3_000); home(); vai("Garagem", right); assertTrue("ao vivo no fim da fileira", ate(12_000) { mood(c) == Mood.LIVE }); shot("c02-inicio")
     }
 
     /** Ao vivo só quando alguém vê, e nunca no circuito de vídeo da TV. */
@@ -144,7 +143,7 @@ class CamerasTelasTest {
         favs(quintal, garagem, sala, portao); home()
         for (c in listOf(quintal, garagem, sala, portao)) assertTrue("${c.name} ao vivo", ate(14_000) { mood(c) == Mood.LIVE } && anda(c))
         shot("c03-ao-vivo-1", 200); shot("c03-ao-vivo-2", 900)
-        listOf(quintal, garagem, sala, portao).forEach { val f = hub.previews.look(it.id); log("${it.name}: $f"); assertTrue("decodificador do processador: $f", "google" in f.orEmpty().lowercase() || "c2.android" in f.orEmpty()) }
+        listOf(quintal, garagem, sala, portao).forEach { val f = hub.previews.look(it.id); log("${it.name}: $f"); assertTrue("decodificador do processador: $f", "OMX.google" in f.orEmpty() || "c2.android" in f.orEmpty()) }
         // Com um vídeo tocando por cima, no circuito de vídeo da TV, nada muda para ele.
         sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS allow"); sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService"); sh("settings put secure accessibility_enabled 1"); assertTrue(ate(8_000) { HelperService.instance != null })
         ins.runOnMainSync { HelperService.instance?.floatCamera(rua) }; Thread.sleep(6_000); assertTrue("as miniaturas seguem com o vídeo", anda(quintal)); shot("c03-com-video", 200); ins.runOnMainSync { HelperService.instance?.floatCamera(rua) }
@@ -202,10 +201,10 @@ class CamerasTelasTest {
     @Test fun c05_lentes() {
         val pesada = cam("g1", "Pesada", "", "g_quintal"); val enorme = cam("g2", "Enorme", "", "g_rua")
         favs(portao, varanda, pesada, enorme); home()
-        assertTrue("as duas lentes", ate(14_000) { mood(portao) == Mood.LIVE }); assertEquals("640x720", pic(portao)!!.let { "${it.width}x${it.height}" }); assertTrue("H.265", ate(14_000) { mood(varanda) == Mood.LIVE } && anda(varanda))
+        assertTrue("as duas lentes", ate(14_000) { mood(portao) == Mood.LIVE }); pic(portao)!!.let { log("duas lentes: ${it.width}x${it.height}"); assertTrue("as duas, uma sobre a outra", it.height in it.width + 1..it.width * 5 / 4) }; assertTrue("H.265", ate(14_000) { mood(varanda) == Mood.LIVE } && anda(varanda))
         for (c in listOf(pesada, enorme)) { assertTrue("${c.name} se renova", ate(20_000) { mood(c) == Mood.SLOW }); val p = hub.previews.of(c.id); val n = p.tick.intValue; Thread.sleep(9_000); log("${c.name}: ${p.tick.intValue - n} imagens em 9 s, ${hub.previews.look(c.id)}, ${pic(c)!!.width}x${pic(c)!!.height}"); assertTrue(p.tick.intValue - n in 3..8) }
         shot("c05-tipos")
-        for ((lens, nome) in listOf(Lens.TOP to "cima", Lens.BOTTOM to "baixo")) { conf { c -> c.copy(cameras = c.cameras.map { if (it.id == "c5") it.copy(lens = lens) else it }) }; assertTrue("só a lente de $nome", ate(6_000) { pic(portao)?.let { it.width == 640 && it.height == 360 } == true }); shot("c05-lente-$nome", 900) }
+        for ((lens, nome) in listOf(Lens.TOP to "cima", Lens.BOTTOM to "baixo")) { conf { c -> c.copy(cameras = c.cameras.map { if (it.id == "c5") it.copy(lens = lens) else it }) }; assertTrue("só a lente de $nome", ate(6_000) { pic(portao)?.let { it.width * 9 / 16 == it.height } == true }); shot("c05-lente-$nome", 900) }
         assertTrue("o quadrado está na de baixo", anda(portao))
         // A imagem que fica da tela cheia tem a mesma forma, sem esticar.
         conf { it.copy(cameraLive = false) }; vai("Portão", left, 8); key(ok); assertTrue(ate { mostraVideo() }); Thread.sleep(3_500); key(back); assertTrue(ate { MainActivity.visible }); Thread.sleep(600); pic(portao)!!.let { log("da tela cheia: ${it.width}x${it.height}"); assertTrue("deitada: ${it.width}x${it.height}", it.width > it.height * 1.6) }; shot("c05-da-tela-cheia")
@@ -253,6 +252,20 @@ class CamerasTelasTest {
             ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { _ -> Column { eight.take(n).chunked(2).forEach { l -> Row { l.forEach { c -> CameraView(hub, c, Modifier.size(138.dp, 78.dp), high = false) } } } } }) }; Thread.sleep(9_000); mede("como era, $n ao vivo"); shot("c06-antes-$n", 100)
             ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(1_500)
         }
+    }
+
+    /** Uma TV sem fôlego, com outros aplicativos ocupando todos os núcleos: navegar vem primeiro, e a miniatura cede. */
+    @Test fun c09_engasgada_leveza() {
+        val four = arrayOf(quintal, garagem, sala, rua); val busy = java.io.File(app.filesDir, "ocupa.sh"); val cores = Runtime.getRuntime().availableProcessors()
+        busy.writeText("for i in ${(1..cores * 2).joinToString(" ")}; do timeout 32 sh -c 'while :; do :; done' & done\nwait\n")
+        for (live in listOf(false, true)) {
+            favs(*four, live = live); home(); if (live) ate(20_000) { mood(quintal) == Mood.LIVE } else Thread.sleep(3_000)
+            val hog = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand("su 0 sh ${busy.path}"); Thread.sleep(9_000)
+            sh("dumpsys gfxinfo ${app.packageName} reset"); val t = System.currentTimeMillis(); repeat(3) { sh("input keyevent $right $right $right $left $left $left") }; val dt = System.currentTimeMillis() - t
+            custo("engasgada, prévia ${if (live) "ligada" else "desligada"}"); log("PESO engasgada, prévia ${if (live) "ligada" else "desligada"}: 18 teclas em $dt ms; ${four.map { "${it.name} ${mood(it)} ${hub.previews.look(it.id)}" }}")
+            Thread.sleep(16_000); hog.close(); Thread.sleep(3_000)
+        }
+        assertTrue("depois do aperto, a miniatura continua", ate(20_000) { mood(quintal) == Mood.LIVE || mood(quintal) == Mood.SLOW })
     }
 
     /** Os textos novos em todos os idiomas, sem letra cortada. */

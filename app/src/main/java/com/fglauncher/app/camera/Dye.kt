@@ -48,6 +48,7 @@ internal class Dye {
                 read(y, (cut.y + oy * step + s) * y.row + cut.x * y.step, line, wide * y.step)
                 var at = 0
                 if (step == 1 && y.step == 1) for (x in 0 until w) sums[x] = line[x].toInt() and 255
+                else if (step == 2 && y.step == 1) for (x in 0 until w) { sums[x] += (line[at].toInt() and 255) + (line[at + 1].toInt() and 255); at += 2 }
                 else for (x in 0 until w) { var t = 0; for (n in 0 until step) { t += line[at].toInt() and 255; at += y.step }; sums[x] += t }
             }
             val cy = (cut.y + oy * step) / 2
@@ -70,8 +71,11 @@ internal class Dye {
     private fun read(p: Plane, at: Int, to: ByteArray, n: Int) { val d = p.data; if (at >= d.limit()) return; d.position(at); d.get(to, 0, n.coerceAtMost(d.limit() - at)) }
 
     companion object {
-        /** Quantos pontos do quadro cabem em um da miniatura, para ela ficar com até [most] de largura. */
-        fun step(w: Int, most: Int = 704): Int = ((w + most - 1) / most).coerceAtLeast(1)
+        /**
+         * Quantos pontos do quadro cabem em um da miniatura. Ela nunca passa de 704 de largura e não precisa ter mais pontos do
+         * que o cartão mostra, [need]: numa TV de 1080p, isso é um quarto do trabalho.
+         */
+        fun step(w: Int, need: Int = 0): Int = maxOf(1, (w + 703) / 704, if (need > 0) w * 10 / (need * 9) else 1)
 
         fun cut(w: Int, h: Int, lens: com.fglauncher.app.core.Lens): Cut = when (lens) {
             com.fglauncher.app.core.Lens.TOP -> Cut(0, 0, w, h / 2)

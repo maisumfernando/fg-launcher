@@ -26,6 +26,8 @@ internal class Eye(private val light: Int, private val most: Int, private val on
     @Volatile var lens = Lens.BOTH
     /** Intervalo mínimo entre duas imagens, em milésimos de segundo. */
     @Volatile var every = 100
+    /** Quantos pontos de largura o cartão tem na tela. */
+    @Volatile var need = 0
     /** Enquanto for verdadeiro, decodifica sem desenhar: a pessoa está navegando, e a tela é toda dela. */
     var hold: () -> Boolean = { false }
 
@@ -35,7 +37,10 @@ internal class Eye(private val light: Int, private val most: Int, private val on
     var painted = 0; private set
     var fed = 0; private set
     /** Só quadros inteiros, porque a câmera não oferece uma imagem leve ou porque o processador não deu conta. */
-    var heavy = false; private set
+    val heavy get() = big || SystemClock.elapsedRealtime() < tired
+    private var big = false
+    @Volatile private var tired = 0L
+    private var rest = 60_000L
 
     private var codec: MediaCodec? = null
     private var h265 = false
@@ -57,16 +62,20 @@ internal class Eye(private val light: Int, private val most: Int, private val on
             return
         }
         if (!rolling) { if (!key) return; rolling = true; pace.reset() }
-        if (!pace.keep(time, key)) { if (pace.falls >= 3) heavy = true; return }
+        if (!pace.keep(time, key)) {
+            // O processador está ocupado demais: um tempo só com os inteiros, e depois outra tentativa. Cada recaída dobra a espera.
+            if (pace.falls >= 3) { tired = SystemClock.elapsedRealtime() + rest; rest = (rest * 2).coerceAtMost(600_000); pace = Lag() }
+            return
+        }
         feed(c, data, time, if (key) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0); drain(c, 0)
     }
 
-    private val pace = Lag()
+    private var pace = Lag()
 
     private fun open(first: ByteArray): MediaCodec {
         sizeOf(first, h265).let { w = it.first; h = it.second }
         if (w * h > most) throw TooBig(w, h)
-        heavy = w * h > light
+        big = w * h > light
         val mime = if (h265) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC
         val f = MediaFormat.createVideoFormat(mime, w, h).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
@@ -129,7 +138,7 @@ internal class Eye(private val light: Int, private val most: Int, private val on
     private fun paint(i: Image) {
         val r = i.cropRect
         val cut = Dye.cut(r.width(), r.height(), lens).let { it.copy(x = it.x + r.left, y = it.y + r.top) }
-        val step = Dye.step(cut.w)
+        val step = Dye.step(cut.w, need)
         val ow = cut.w / step; val oh = cut.h / step
         if (ow < 2 || oh < 2) return
         if (dots.size != ow * oh) { dots = IntArray(ow * oh); wrap = IntBuffer.wrap(dots) }
@@ -152,7 +161,8 @@ internal class Eye(private val light: Int, private val most: Int, private val on
             found.getOrPut(mime) {
                 runCatching {
                     MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { i -> !i.isEncoder && i.supportedTypes.any { it.equals(mime, true) } }
-                        .firstOrNull { if (Build.VERSION.SDK_INT >= 29) it.isSoftwareOnly else it.name.startsWith("OMX.google.", true) || it.name.startsWith("c2.android.", true) }?.name
+                        // Nem toda TV marca os do Android como "só no processador": alguns só não dizem que usam o circuito.
+                        .firstOrNull { it.name.startsWith("c2.android.", true) || it.name.startsWith("OMX.google.", true) || Build.VERSION.SDK_INT >= 29 && (it.isSoftwareOnly || !it.isHardwareAccelerated) }?.name
                 }.getOrNull()
             }
         }
