@@ -19,7 +19,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
 /** Uma janela com Compose dentro, criada por um serviço, por cima do aplicativo que estiver aberto. */
 @SuppressLint("ViewConstructor")
-class OverlayWindow(context: Context, private val windows: WindowManager, params: WindowManager.LayoutParams, private val onBack: (() -> Unit)? = null, content: @Composable () -> Unit) {
+class OverlayWindow(context: Context, private val windows: WindowManager, private val params: WindowManager.LayoutParams, private val onBack: (() -> Unit)? = null, content: @Composable () -> Unit) {
     private val owner = object : LifecycleOwner, SavedStateRegistryOwner {
         val registry = LifecycleRegistry(this)
         val saved = SavedStateRegistryController.create(this)
@@ -37,15 +37,25 @@ class OverlayWindow(context: Context, private val windows: WindowManager, params
         }
     }
 
+    /** O Android aceitou a janela. */
+    val shown: Boolean
+
     init {
         owner.saved.performRestore(null)
         owner.registry.currentState = Lifecycle.State.CREATED
         root.setViewTreeLifecycleOwner(owner)
         root.setViewTreeSavedStateRegistryOwner(owner)
         root.addView(ComposeView(context).apply { setContent { androidx.compose.runtime.CompositionLocalProvider(com.fglauncher.app.ui.kit.LocalSolid provides true, content = content) } }, FrameLayout.LayoutParams(params.width.coerceAtLeast(-1), params.height))
-        runCatching { windows.addView(root, params) }
+        shown = runCatching { windows.addView(root, params) }.isSuccess
         owner.registry.currentState = Lifecycle.State.RESUMED
         root.requestFocus(View.FOCUS_DOWN)
+    }
+
+    /** Muda o tamanho ou o lugar da janela aberta. */
+    fun move(change: WindowManager.LayoutParams.() -> Unit) {
+        params.change()
+        (root.getChildAt(0)?.layoutParams)?.let { it.width = params.width.coerceAtLeast(-1); it.height = params.height; root.getChildAt(0).layoutParams = it }
+        runCatching { windows.updateViewLayout(root, params) }
     }
 
     fun close() {

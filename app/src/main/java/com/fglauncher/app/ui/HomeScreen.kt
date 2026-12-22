@@ -78,6 +78,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     val c = Fg.c
     val apps by hub.apps.all.collectAsState()
     val inputs by hub.apps.inputs.collectAsState()
+    val cine = rememberCinePhone(hub)
     val modals = LocalModals.current
     val active = LocalActive.current
     val first = remember { FocusRequester() }
@@ -100,7 +101,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
             RowKind.INPUTS -> inputs.isNotEmpty()
             RowKind.CONTINUE -> continueList.isNotEmpty()
             RowKind.SHORTCUTS -> conf.shortcuts.isNotEmpty()
-            RowKind.CAMERAS -> conf.cameras.isNotEmpty()
+            RowKind.CAMERAS -> conf.cameras.isNotEmpty() || cine != null
         }
     }
     LaunchedEffect(again) {
@@ -141,7 +142,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                             val state = shortcutState(hub, id)
                             GlyphCard(a.glyph, a.title, state, on = state != null, onFocus = { onGlow(null) }, onLong = { modals.open { close -> ShortcutMenu(hub, id, close) } }) { Actions.run(hub, id) }
                         } }
-                        RowKind.CAMERAS -> conf.cameras.map { cam -> Piece(cam.id) { CameraCard(hub, cam) { CameraActivity.open(hub.app, cam.id) } } }
+                        RowKind.CAMERAS -> listOfNotNull(cine?.let { name -> Piece("cine") { GlyphCard(Ic.record, name, t("Ao vivo"), on = true, onFocus = { onGlow(null) }) { hub.cine.open(com.fglauncher.app.cine.CineWhere.FULL) } } }) + conf.cameras.map { cam -> Piece(cam.id) { CameraCard(hub, cam) { CameraActivity.open(hub.app, cam.id) } } }
                         RowKind.CONTINUE -> continueList.map { p -> Piece(p.id) { ProgramTile(p, onFocus = { onGlow(null) }) { hub.apps.openProgram(p) } } }
                     })
                 } }

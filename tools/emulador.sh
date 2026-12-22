@@ -3,6 +3,12 @@
 set -x
 adb shell settings put global window_animation_scale 1; adb shell settings put global package_verifier_enable 0
 adb shell input keyevent 82; adb shell svc power stayon true
+if [ -n "$SO_CINE" ]; then
+  adb install -r -g app/build/outputs/apk/completa/debug/app-completa-debug.apk && adb install -r app/build/outputs/apk/androidTest/completa/debug/app-completa-debug-androidTest.apk
+  adb logcat -c; timeout 900 adb shell am instrument -w -e class com.fglauncher.app.CineTest com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
+  mkdir -p telas; adb pull /data/local/tmp/telas/. telas > /dev/null
+  adb logcat -d -s FGTESTE:I FG:I AndroidRuntime:E > telas/log.txt; adb logcat -d | grep -E "E/.*fglauncher|MediaCodec.*(E|W) |BadToken" | tail -40 >> telas/log.txt; exit 0
+fi
 mkdir -p /tmp/srv/hls && cd /tmp/srv
 # Cenas desenhadas (tools/cenas) fazem o papel das câmeras. A dupla empilha duas imagens, como as de duas lentes.
 C="$GITHUB_WORKSPACE/tools/cenas"; T="drawtext=text='%{localtime\\:%d/%m/%Y %H\\\\\:%M\\\\\:%S}':x=34:y=30:fontsize=34:fontcolor=white:shadowcolor=black@0.6:shadowx=2:shadowy=2"
@@ -36,7 +42,7 @@ cd "$GITHUB_WORKSPACE"
 adb install -r -g app/build/outputs/apk/completa/debug/app-completa-debug.apk && adb install -r app/build/outputs/apk/androidTest/completa/debug/app-completa-debug-androidTest.apk
 adb install -r -g ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
 adb logcat -c
-timeout 1500 adb shell am instrument -w -e class com.fglauncher.app.TelasTest${TESTE:+#$TESTE} com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
+timeout 1900 adb shell am instrument -w -e class $([ -n "$TESTE" ] && echo "com.fglauncher.app.TelasTest#$TESTE" || echo com.fglauncher.app.TelasTest,com.fglauncher.app.CineTest) com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
 mkdir -p telas; adb pull /data/local/tmp/telas/. telas > /dev/null
 # A versão de publicação, reduzida pelo R8, precisa abrir e andar sozinha.
 R=com.fglauncher.app.teste; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk

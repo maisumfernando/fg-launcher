@@ -180,6 +180,14 @@ data class Config(
     val quietFrom: Int = -1,
     val quietTo: Int = -1,
 
+    // Câmera do FG Cine
+    val cineOn: Boolean = true,
+    /** O que fazer quando o aplicativo abre no celular: "ask", "full", "float" ou "none". */
+    val cineOpen: String = "ask",
+    val cineSize: Int = 1,
+    /** Canto da janela pequena, a partir do de baixo à direita, no sentido do relógio. */
+    val cineCorner: Int = 0,
+
     // Canais (IPTV)
     val playlists: List<Playlist> = emptyList(),
     val channelFavorites: List<String> = emptyList(),

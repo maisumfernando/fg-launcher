@@ -147,6 +147,7 @@ class MainActivity : ComponentActivity() {
                             is UiEvent.Toast -> toast = e.text
                             is UiEvent.Calm -> { modals.closeAll(); calm = true }
                             is UiEvent.Text -> Unit
+                            is UiEvent.Show -> { calm = false; modals.open(e.content) }
                         }
                     }
                 }

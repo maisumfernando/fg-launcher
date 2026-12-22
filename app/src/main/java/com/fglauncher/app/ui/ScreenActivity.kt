@@ -42,6 +42,9 @@ abstract class ScreenActivity : ComponentActivity() {
 
     @Composable protected abstract fun Content()
 
+    /** Efeitos que precisam das janelas da tela, mas não desenham nada. */
+    @Composable protected open fun Over() {}
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -53,7 +56,7 @@ abstract class ScreenActivity : ComponentActivity() {
                     LaunchedEffect(Unit) { hub.events.collect { if (it is UiEvent.Toast) toast = it.text } }
                     LaunchedEffect(toast) { if (toast != null) { delay(3_600); toast = null } }
                     Box(Modifier.fillMaxSize().background(Fg.c.base)) {
-                        Stage { Content() }
+                        Stage { Content(); Over() }
                         toast?.let { Glass(Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp), corner = 40.dp) { Txt(it, Type.label, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp), lines = 2) } }
                     }
                 }

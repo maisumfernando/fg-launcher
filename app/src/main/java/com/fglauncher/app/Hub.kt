@@ -25,6 +25,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.io.File
 
@@ -34,6 +37,8 @@ sealed class UiEvent {
     data class Toast(val text: String) : UiEvent()
     data class Text(val text: String) : UiEvent()
     data object Calm : UiEvent()
+    /** Uma janela pronta, para abrir por cima da tela em que a pessoa estiver. */
+    class Show(val content: @androidx.compose.runtime.Composable (close: () -> Unit) -> Unit) : UiEvent()
 }
 
 enum class Place { HOME, APPS, AMBIENT, SETTINGS, CENTRAL, SEARCH, PHONE, SPEED, SUPPORT }
@@ -56,6 +61,8 @@ class Hub(val app: Context) {
     val files = FilesRepo(app)
     val sleep = SleepTimer(app, tv, scope)
     val phone by lazy { PhonePanel(this) }
+    /** A câmera do FG Cine nesta TV. */
+    val cine by lazy { com.fglauncher.app.cine.Cine(this) }
 
     fun toast(text: String) { events.tryEmit(UiEvent.Toast(text)) }
 
@@ -78,6 +85,8 @@ class FgApp : Application(), SingletonImageLoader.Factory {
         val hub = Hub.get(this)
         I18n.load(this, hub.store.now.language)
         if (hub.store.now.phoneNotices) hub.phone.start()
+        // A espera pelo FG Cine começa depois que a tela inicial já está de pé.
+        hub.scope.launch { kotlinx.coroutines.delay(1_800); hub.store.config.map { it.cineOn }.distinctUntilChanged().collect { on -> if (on) hub.cine.start() else hub.cine.stop() } }
     }
 
     /**

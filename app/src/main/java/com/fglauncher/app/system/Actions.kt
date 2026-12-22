@@ -11,6 +11,7 @@ import com.fglauncher.app.Hub
 import com.fglauncher.app.MainActivity
 import com.fglauncher.app.Place
 import com.fglauncher.app.UiEvent
+import com.fglauncher.app.cine.CineWhere
 import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.core.Http
 import com.fglauncher.app.core.LightMode
@@ -50,6 +51,7 @@ object Actions {
         ActionInfo("ambient", k("Papéis de parede"), Ic.image, gFg),
         ActionInfo("settings", k("Ajustes"), Ic.gear, gFg),
         ActionInfo("cameras", k("Câmeras"), Ic.camera, gFg),
+        ActionInfo("cine", k("Câmera do FG Cine"), Ic.record, gFg, k("Janela pequena, tela cheia ou fechada")),
         ActionInfo("files", k("Arquivos e pendrive"), Ic.folder, gFg),
         ActionInfo("player", k("O que está tocando"), Ic.music, gFg),
         ActionInfo("listen", k("Ouvir pelo celular"), Ic.headphones, gFg, k("O som da TV nos fones de cada pessoa")),
@@ -128,6 +130,14 @@ object Actions {
             "speed" -> show(hub, Place.SPEED)
             "notices" -> panel(hub)
             "cameras" -> com.fglauncher.app.ui.CameraActivity.open(app)
+            "cine" -> hub.cine.state.value.let { s ->
+                when {
+                    s.phone == null && s.where == CineWhere.NONE -> { if (!MainActivity.visible) { home(app); delay(700) }; hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.CineSheet(hub, close) }) }
+                    s.where == CineWhere.NONE -> hub.cine.open(if (Floats.can(hub)) CineWhere.FLOAT else CineWhere.FULL)
+                    s.where == CineWhere.FLOAT -> hub.cine.open(CineWhere.FULL)
+                    else -> hub.cine.close()
+                }
+            }
             "files" -> com.fglauncher.app.ui.FilesActivity.open(app)
             "player" -> com.fglauncher.app.ui.PlayerActivity.nowPlaying(app)
             "listen" -> com.fglauncher.app.remote.ListenActivity.toggle(app)

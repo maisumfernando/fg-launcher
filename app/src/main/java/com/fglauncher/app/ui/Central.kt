@@ -101,6 +101,7 @@ private fun Panel(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { Bud(Ic.gear, t("Ajustes")) { onClose(); onPlace(Place.SETTINGS) }; Bud(Ic.power, t("Desligar")) { onClose(); Actions.run(hub, "off") } }
                 }
             }
+            item(key = "cine") { CineCard(hub, onClose) }
             playing?.let { p -> item { PlayingCard(p) { onClose(); PlayerActivity.nowPlaying(hub.app) } } }
             item {
                 SliderLine(t("Volume"), volume * 100 / top, 0..100, (100 / top).coerceAtLeast(1), glyph = if (volume == 0) Ic.mute else Ic.volume, requester = first, bar = 80.dp) { v ->

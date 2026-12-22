@@ -145,6 +145,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
 
         Section("celular", t("Celular"), Ic.phone, t("Controle, teclado, envio de arquivos, avisos e som, sem depender de internet."), items = listOf(
             Item(t("Usar o celular"), t("Mostra o código para ler com a câmera"), Ic.qr) { hub.events.tryEmit(UiEvent.Open(Place.PHONE)) },
+            Item(t("Câmera do FG Cine"), t("Veja na TV a imagem do celular enquanto você se grava"), Ic.record) { m.open { close -> com.fglauncher.app.ui.CineSheet(hub, close) } },
             Item(t("Notificações do celular na TV"), t("Com o aplicativo FG Ponte no Android"), Ic.bell, on = c.phoneNotices) { m.open { close -> PhoneNotices(hub, close) } },
             Item(t("Esconder o texto dos avisos do celular"), t("Mostra só o nome do aplicativo"), Ic.eyeOff, on = c.noticePrivate) { set { it.copy(noticePrivate = !it.noticePrivate) } },
             Item(t("Tempo do aviso na tela"), glyph = Ic.hourglass, slide = Range(c.noticeSeconds, 3..20, 1, " s") { v -> set { it.copy(noticeSeconds = v) } }),

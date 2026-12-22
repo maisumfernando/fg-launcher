@@ -1,5 +1,5 @@
 # Abre o launcher num Android TV emulado, passa pelas telas com teclas de controle remoto e guarda as capturas.
-# Roda quando pedido ou quando a mensagem do commit traz [telas].
+# Roda quando pedido ou quando a mensagem do commit traz [telas]; com [cine], só a câmera do FG Cine.
 name: Testar no emulador
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   telas:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[telas]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[telas]') || contains(github.event.head_commit.message, '[cine]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -39,6 +39,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           TESTE: ${{ github.event.inputs.teste }}
+          SO_CINE: ${{ contains(github.event.head_commit.message, '[cine]') && '1' || '' }}
         with:
           api-level: 34
           target: android-tv
