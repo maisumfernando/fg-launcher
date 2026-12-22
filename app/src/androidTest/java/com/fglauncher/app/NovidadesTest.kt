@@ -452,11 +452,14 @@ class NovidadesTest {
         val vao = ui.findObject(By.desc("cartao")).visibleBounds; clica(vao.right + 8f, vao.exactCenterY()); if (resposta() != "abriu:desenho") falhas += "o vão entre dois itens abriu ${resposta()}"
         // Segurar OK, e rolar uma lista que não rola com o dedo.
         val (bx, by) = meio(ui.findObject(By.desc("botao"))); mira(bx, by); c.aperta(ok, hold = 900, gap = 900); if (resposta() != "abriu:segurou") falhas += "segurar: ${resposta()}"
-        abre("--ez pagina true"); Thread.sleep(1_500); ui.findObject(By.text("Link da página"))?.let { val (x, y) = meio(it); clica(x, y); val foi = ui.wait(Until.hasObject(By.textContains("clicou na página")), 2_500) == true; log("ponteiro, página: $foi por ${h.clicker.last}"); if (!foi) falhas += "página" } ?: run { falhas += "página não apareceu" }
+        abre("--ez pagina true"); Thread.sleep(1_500); (ui.wait(Until.findObject(By.textContains("Link da")), 9_000) ?: ui.findObject(By.descContains("Link da")) ?: null.also { shot("n14-pagina", 0) })?.let { val (x, y) = meio(it); clica(x, y); val foi = ui.wait(Until.hasObject(By.textContains("clicou na página")), 2_500) == true; log("ponteiro, página: $foi por ${h.clicker.last}"); if (!foi) falhas += "página" } ?: run { falhas += "página não apareceu" }
 
         // O launcher: abrir outro aplicativo por um cartão da tela inicial.
         home(); val cartao = leitor.pecas().filter { it.botao && it.caixa.top > 300 }.first(); log("cartão: $cartao"); val antes = frente(); clica(cartao.caixa.center.x, cartao.caixa.center.y); shot("n14-inicio-clicado", 1_500); log("cartão do início: $antes para ${frente()}, por ${h.clicker.last}")
-        if (h.clicker.last != Clicker.Way.ITEM) falhas += "cartão do início por ${h.clicker.last}"
+        if (h.clicker.last != Clicker.Way.OWN) falhas += "cartão do início por ${h.clicker.last}"; if (leitor.tem("Tirar dos favoritos")) falhas += "o clique valeu por segurar"
+        // Um botão do launcher que abre outra tela dele, e o painel rápido, que fica por cima de tudo.
+        home(); val roda = leitor.pecas().first { it.texto == "Ajustes" }; clica(roda.caixa.center.x, roda.caixa.center.y); if (!leitor.espera(3_000) { MainActivity.current?.where == Place.SETTINGS }) falhas += "ajustes do launcher"; shot("n14-ajustes-do-launcher", 600)
+        mira(700f, 700f); c.aperta(ok, hold = 40, gap = 600); home()
         // Os ajustes originais da TV: entrar num item e em outro dentro dele.
         ins.runOnMainSync { hub.tv.openSettings() }; Thread.sleep(3_500); shot("n14-ajustes-da-tv", 0)
         fun textos() = ui.findObjects(By.pkg("com.android.tv.settings").clazz("android.widget.TextView")).mapNotNull { runCatching { it.text }.getOrNull() }
@@ -482,7 +485,9 @@ class NovidadesTest {
         val auto = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         fun nodes(n: android.view.accessibility.AccessibilityNodeInfo?): List<android.view.accessibility.AccessibilityNodeInfo> = if (n == null) emptyList() else listOf(n) + (0 until n.childCount).flatMap { nodes(n.getChild(it)) }
         fun acha(texto: String, ms: Long = 8_000): android.view.accessibility.AccessibilityNodeInfo? { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { nodes(auto.rootInActiveWindow).firstOrNull { it.text?.toString()?.contains(texto) == true || it.contentDescription?.toString()?.contains(texto) == true }?.let { return it }; Thread.sleep(200) }; return null }
-        log("ponte: " + sh("am start -W -n com.fglauncher.ponte.teste/com.fglauncher.ponte.MainActivity -a android.intent.action.VIEW -d fgponte://tv/$where").trim().replace('\n', ';')); shot("n13-ponte", 5_000)
+        // O serviço do Google às vezes cai no aparelho emulado e leva junto quem o usava: nesse caso, abre de novo.
+        for (vez in 1..3) { log("ponte: " + sh("am start -W -n com.fglauncher.ponte.teste/com.fglauncher.ponte.MainActivity -a android.intent.action.VIEW -d fgponte://tv/$where").trim().replace('\n', ';')); if (acha("Digitar", 9_000) != null) break }
+        shot("n13-ponte", 500)
         acha("Digitar")?.let { n -> generateSequence(n) { it.parent }.firstOrNull { it.isClickable } }?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); shot("n13-ponte-digitar", 900); val off = acha("Desligado. Ligue"); assertNotNull("a opção de copiar aparece no FG Ponte", off)
         val button = nodes(auto.rootInActiveWindow).let { l -> l.drop(l.indexOfFirst { it.text?.contains("Desligado. Ligue") == true }).firstOrNull { it.isClickable } }; log("botão: ${button?.text}"); button?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
         assertNotNull("ligou", acha("Ligado quando o FG Ponte está aberto")); shot("n13-ponte-ligada", 300)

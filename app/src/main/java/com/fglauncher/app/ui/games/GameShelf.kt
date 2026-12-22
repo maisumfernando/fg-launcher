@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
@@ -83,7 +84,7 @@ private fun GameCard(g: Game, modifier: Modifier, requester: FocusRequester?, on
 private fun Digits() {
     val c = Fg.c
     Ltr {
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(mix(c.surface, c.accent, 0.20f), mix(c.surface, c.second, 0.16f)))), Alignment.Center) {
+        Box(Modifier.fillMaxSize().clearAndSetSemantics { }.background(Brush.linearGradient(listOf(mix(c.surface, c.accent, 0.20f), mix(c.surface, c.second, 0.16f)))), Alignment.Center) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(Triple("2", Color(0xFFE8B36B), -7f), Triple("0", Color(0xFFE58A5B), 5f), Triple("4", Color(0xFF7CB98A), -4f), Triple("8", Color(0xFF7FA6DA), 8f)).forEachIndexed { i, (d, tone, tilt) ->
                     Box(Modifier.graphicsLayer { rotationZ = tilt; translationY = (if (i % 2 == 0) -9f else 9f).dp.toPx() }.size(57.dp).background(Brush.verticalGradient(listOf(mix(tone, Color.White, 0.18f), tone)), RoundedCornerShape(13.dp)), Alignment.Center) { Txt(d, Type.hero, Color(0xFF1C130C), lines = 1) }
