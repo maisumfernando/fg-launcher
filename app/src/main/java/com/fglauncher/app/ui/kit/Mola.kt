@@ -22,6 +22,8 @@ interface Moving { fun step(dt: Float): Boolean }
 object Pulse : Choreographer.FrameCallback {
     private val live = ArrayList<Moving>()
     private var posted = false
+    /** Há algum movimento em curso. */
+    val busy: Boolean get() = posted
     private var last = 0L
 
     /** 1 é o andamento normal; menor é mais rápido; 0 corta direto para o fim. */

@@ -59,6 +59,8 @@ data class DeskConf(
     /** Autor e licença da foto escolhida no acervo da Wikipédia, que a licença pede para mostrar. */
     val wallNote: String = "",
     val wallDim: Int = 0,
+    /** Numa tela de 4K, mostrar tudo em 4K quando nada se mexe. */
+    val fine: Boolean = true,
     /** Troca sozinha entre as fotos do acervo, em minutos; 0 não troca. */
     val wallEvery: Int = 0,
 
@@ -167,6 +169,8 @@ class Desk(private val hub: Hub) {
     fun edit(change: (DeskConf) -> DeskConf) = hub.store.edit { it.copy(desk = change(it.desk)) }
 
     private val total by lazy { val m = android.app.ActivityManager.MemoryInfo(); hub.app.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(m); (m.totalMem shr 20).toInt() }
+    /** A imagem em repouso pede uns 60 MB a mais de memória de vídeo: só em TVs que os têm de sobra. */
+    val canFine: Boolean get() = total >= 1_800
     val limits: Limits get() = Limits.of(total).let { l -> if (conf.pages > 0) l.copy(pages = conf.pages) else l }
 
     val downloads = Downloads(hub, this)

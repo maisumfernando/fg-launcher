@@ -174,7 +174,7 @@ fun DeskFiles(hub: Hub, w: Win, pick: Choosing? = null) {
                     Rule()
                     if (on.size == 1) Item(t("Mudar o nome"), Ic.pencil, hint = "F2") { close(); naming = e.file }
                     if (on.size == 1) Item(t("Pôr na área de trabalho"), Ic.layout) { close(); desk.floor.put("file:${e.file.path}", e.name) }
-                    if (e.kind == FileKind.PHOTO && on.size == 1) Item(t("Usar como papel de parede"), Ic.image) { close(); desk.edit { it.copy(wall = "file:${e.file.path}") } }
+                    if (e.kind == FileKind.PHOTO && on.size == 1) Item(t("Usar como papel de parede"), Ic.image) { close(); Pictures.own(hub, desk, e.file) }
                     Item(t("Apagar"), Ic.trash, danger = true) { close(); delete(on) }
                 }
             }

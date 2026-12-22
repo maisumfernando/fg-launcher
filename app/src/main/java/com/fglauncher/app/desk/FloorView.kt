@@ -1,12 +1,12 @@
 package com.fglauncher.app.desk
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,18 +27,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.fglauncher.app.Hub
@@ -50,8 +54,10 @@ import com.fglauncher.app.ui.Backdrop
 import com.fglauncher.app.ui.kit.Backing
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.LocalShade
+import com.fglauncher.app.ui.kit.Palco
 import com.fglauncher.app.ui.kit.Txt
 import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
@@ -168,11 +174,20 @@ private fun Wall(hub: Hub, desk: Desk) {
     val conf = Fg.conf.desk; val wall = conf.wall
     if (wall.isEmpty()) { val backing = remember { mutableStateOf<Backing?>(null) }; val dark = remember { mutableStateOf(false) }; Backdrop(hub, veiled = false, glow = { null }, backing = backing, darkWall = dark); Dim(conf.wallDim); return }
     if (wall.startsWith("color:")) { Box(Modifier.fillMaxSize().background(colorOf(wall))); return }
-    val m = LocalContext.current.resources.displayMetrics; val wide = minOf(m.widthPixels, 1920)
-    val pic by produceState<ImageBitmap?>(null, wall) { value = Pictures.load(hub, wall, wide) ?: value }
+    // Duas medidas da mesma foto: a do desenho em movimento e, numa tela de 4K, a que aparece com todos os pontos em repouso.
+    val full = LocalContext.current.resources.displayMetrics.widthPixels; val desktop = LocalContext.current as? android.app.Activity; val palco = remember { desktop?.let(Palco::of) }
+    val wide = palco?.planned?.takeIf { it > 0 } ?: full
+    val pic by produceState<ImageBitmap?>(null, wall, wide) { if (value == null) value = Pictures.of(hub, wall)?.let { Pictures.mini(hub, it) }; value = Pictures.load(hub, wall, wide) ?: value }
+    val big by produceState<ImageBitmap?>(null, wall, wide, palco?.crisp) { value = null; if (palco?.crisp == true && wide < full) { kotlinx.coroutines.delay(900); value = Pictures.load(hub, wall, full) } }
     LaunchedEffect(conf.wallEvery, wall) { if (conf.wallEvery > 0 && wall.startsWith("pic:")) { kotlinx.coroutines.delay(conf.wallEvery * 60_000L); Pictures.after(hub, wall)?.let { n -> desk.edit { it.copy(wall = n) } } } }
-    Box(Modifier.fillMaxSize().background(Fg.c.deep)) { pic?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+    Box(Modifier.fillMaxSize().background(Fg.c.deep)) { Spacer(Modifier.fillMaxSize().drawBehind { (big?.takeIf { Palco.whole.value } ?: pic)?.let { cover(it) } }) }
     Dim(conf.wallDim)
+}
+
+/** Enche a tela com a foto, sem deformar: sobra o que não couber, igual dos dois lados. */
+private fun DrawScope.cover(b: ImageBitmap) {
+    val k = max(size.width / b.width, size.height / b.height); val w = size.width / k; val h = size.height / k
+    drawImage(b, IntOffset(((b.width - w) / 2).roundToInt(), ((b.height - h) / 2).roundToInt()), IntSize(w.roundToInt().coerceAtMost(b.width), h.roundToInt().coerceAtMost(b.height)), dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium)
 }
 
 @Composable private fun Dim(v: Int) { if (v > 0) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = v / 100f))) }

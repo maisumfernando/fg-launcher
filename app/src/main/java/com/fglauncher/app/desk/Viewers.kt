@@ -108,16 +108,16 @@ fun PhotoView(hub: Hub, w: Win) {
         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).background(Color(0xB3111111), RoundedCornerShape(20.dp)).padding(horizontal = 6.dp, vertical = 3.dp), Arrangement.spacedBy(2.dp)) {
             val ink = Color.White
             Tap(Ic.arrowLeft, t("Anterior"), tone = ink, enabled = all.size > 1) { step(-1) }; Tap(Ic.minus, t("Diminuir"), tone = ink) { zoom = (zoom / 1.3f).coerceAtLeast(1f); if (zoom == 1f) at = Offset.Zero }; Tap(Ic.plus, t("Aumentar"), tone = ink) { zoom = (zoom * 1.3f).coerceAtMost(8f) }
-            Tap(Ic.refresh, t("Girar"), tone = ink) { turn = (turn + 1) % 4 }; Tap(Ic.image, t("Usar como papel de parede"), tone = ink) { desk.edit { it.copy(wall = "file:${file.path}") } }; Tap(Ic.arrowRight, t("Seguinte"), tone = ink, enabled = all.size > 1) { step(1) }
+            Tap(Ic.refresh, t("Girar"), tone = ink) { turn = (turn + 1) % 4 }; Tap(Ic.image, t("Usar como papel de parede"), tone = ink) { Pictures.own(hub, desk, file) }; Tap(Ic.arrowRight, t("Seguinte"), tone = ink, enabled = all.size > 1) { step(1) }
         }
     }
 }
 
 /** Lê uma foto no tamanho em que vai ser vista e já de pé: a câmera guarda deitada e anota o lado. */
-fun photo(f: File, side: Int): ImageBitmap? = runCatching {
+fun photo(f: File, side: Int, best: Boolean = false): ImageBitmap? = runCatching {
     val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; BitmapFactory.decodeFile(f.path, o)
     var s = 1; while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= side) s *= 2
-    val b = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s; inPreferredConfig = Bitmap.Config.RGB_565 }) ?: return null
+    val b = BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s; inPreferredConfig = if (best) Bitmap.Config.ARGB_8888 else Bitmap.Config.RGB_565 }) ?: return null
     val turn = runCatching { when (android.media.ExifInterface(f.path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) { 3 -> 180f; 6 -> 90f; 8 -> 270f; else -> 0f } }.getOrDefault(0f)
     (if (turn == 0f) b else Bitmap.createBitmap(b, 0, 0, b.width, b.height, android.graphics.Matrix().apply { postRotate(turn) }, true)).asImageBitmap()
 }.getOrNull()

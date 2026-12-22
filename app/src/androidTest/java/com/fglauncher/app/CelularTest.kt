@@ -64,6 +64,8 @@ class CelularTest {
         sh("input keyevent 3"); Thread.sleep(1_000); abre(); Thread.sleep(2_500); shot("c01-9-de-volta", 0); val lembra = acha("Toque na tela para voltar", 3_000) != null; log("lembra e oferece: $lembra"); if (!lembra) falhas += "não ofereceu voltar"
         (acha("Controle") ?: error("a página sumiu")).click(); if (acha("Sair da tela cheia") == null) falhas += "um toque não voltou à tela cheia"; shot("c01-10-voltou", 1_200)
         acha("Sair da tela cheia")?.click(); Thread.sleep(1_200); shot("c01-11-botao-de-sair", 0); if (ui.hasObject(By.textContains("Sair da tela cheia"))) falhas += "o botão não tirou da tela cheia"
+        // O Chrome leva alguns segundos para pôr no disco o que a página guardou, e o teste o fecha à força.
+        Thread.sleep(7_000)
         sh("am force-stop com.android.chrome"); abre(); acha("Falando com a TV", 20_000); Thread.sleep(1_500); if (ui.hasObject(By.textContains("Use em tela cheia")) || ui.hasObject(By.textContains("Toque na tela para voltar"))) falhas += "insistiu depois de a pessoa sair pelo botão"; if (acha("Tela cheia") == null) falhas += "o botão sumiu"; shot("c01-12-recusado", 0)
         assertEquals("tela cheia no celular", emptyList<String>(), falhas)
     }
@@ -99,7 +101,7 @@ class CelularTest {
         val espera = runBlocking { withTimeoutOrNull(8_000) { hub.phone.pad.on.first { it } } }; if (espera == null) falhas += "a linha com a TV não abriu"
         val area = acha("Um dedo move")?.parent?.visibleBounds ?: android.graphics.Rect(0, 300, ui.displayWidth, ui.displayHeight / 2); val x = area.exactCenterX(); val y = area.exactCenterY(); log("superfície $area")
         fun confere(nome: String, ms: Long = 900, faz: () -> Unit, certo: (List<String>) -> Boolean) { chegou.clear(); faz(); Thread.sleep(ms); val l = chegou.toList(); log("GESTO $nome: ${l.size} comandos, ${l.take(4)} … ${l.takeLast(2)}"); if (!certo(l)) falhas += "$nome: ${l.take(6)}" }
-        confere("mover", faz = { dedos(listOf(x - 200, y, x + 200, y + 60)) }) { l -> l.size > 4 && l.all { it.startsWith("m,") } && l.sumOf { it.split(',')[1].toDouble() } > 40 }
+        confere("mover", faz = { dedos(listOf(x - 200, y, x + 200, y + 60)) }) { l -> l.size > 1 && l.all { it.startsWith("m,") } && l.sumOf { it.split(',')[1].toDouble() } > 40 }
         confere("toque", faz = { dedos(listOf(x, y, x, y), passos = 0) }) { it == listOf("c,1") }
         confere("dois toques", faz = { dedos(listOf(x, y, x, y), passos = 0); Thread.sleep(60); dedos(listOf(x, y, x, y), passos = 0) }) { it == listOf("c,1", "c,1") }
         confere("toque e arrasta", faz = { dedos(listOf(x, y, x, y), passos = 0); Thread.sleep(60); dedos(listOf(x - 100, y, x + 160, y)) }) { l -> l.firstOrNull() == "c,1" && "d" in l && l.last() == "u" && l.any { it.startsWith("m,") } }

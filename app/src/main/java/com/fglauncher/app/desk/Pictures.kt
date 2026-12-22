@@ -4,11 +4,14 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.Http
 import com.fglauncher.app.core.Store
+import com.fglauncher.app.core.t
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -25,9 +28,6 @@ data class Picture(val id: String, val name: String, val place: String, val auth
 /** Os papéis de parede da mesa. */
 object Pictures {
     private var list: List<Picture>? = null
-    /** Com este começa quem nunca escolheu outro. */
-    const val FIRST = ""
-
     fun all(hub: Hub): List<Picture> = list ?: runCatching { hub.app.assets.open("paisagens/lista.json").bufferedReader().use { Store.json.decodeFromString(ListSerializer(Picture.serializer()), it.readText()) } }.getOrDefault(emptyList()).also { list = it }
     fun of(hub: Hub, wall: String) = all(hub).firstOrNull { "pic:" + it.id == wall }
 
@@ -41,7 +41,7 @@ object Pictures {
 
     /** A imagem no tamanho da tela. Fica só na memória de vídeo, e não também na do aplicativo: numa TV fraca isso conta. */
     suspend fun load(hub: Hub, wall: String, wide: Int): ImageBitmap? = withContext(Dispatchers.IO) {
-        if (wall.startsWith("file:")) return@withContext photo(File(wall.substring(5)), wide)
+        if (wall.startsWith("file:")) return@withContext photo(File(wall.substring(5)), wide, best = true)?.let { b -> if (Build.VERSION.SDK_INT >= 28) b.asAndroidBitmap().copy(Bitmap.Config.HARDWARE, false)?.asImageBitmap() ?: b else b }
         val p = of(hub, wall) ?: return@withContext null
         if (!here(hub, p) && !fetch(hub, p)) return@withContext mini(hub, p)
         fun read(o: BitmapFactory.Options) = (if (p.url.isEmpty()) hub.app.assets.open("paisagens/${p.id}.webp") else kept(hub, p).inputStream()).use { BitmapFactory.decodeStream(it, null, o) }
@@ -52,6 +52,9 @@ object Pictures {
 
     /** Guarda a foto escolhida fora da pasta temporária, que o Android esvazia quando quer. Só a de agora fica. */
     suspend fun keep(hub: Hub, f: File): File? = withContext(Dispatchers.IO) { val dir = File(hub.app.filesDir, "fundo-da-mesa").apply { mkdirs() }; val to = File(dir, f.name); runCatching { f.copyTo(to, overwrite = true) }.getOrNull()?.also { dir.listFiles().orEmpty().filter { it != to }.forEach { it.delete() } } }
+
+    /** Usa uma foto da pessoa. Ela é copiada para a TV: o pendrive de onde veio pode sair a qualquer hora. */
+    fun own(hub: Hub, desk: Desk, f: File) { hub.scope.launch { val k = keep(hub, f); if (k == null) hub.toast(t("A foto não pôde ser copiada para a TV")) else desk.edit { it.copy(wall = "file:${k.path}", wallNote = "") } } }
 
     /** A seguinte, entre as que já estão na TV. */
     fun after(hub: Hub, wall: String): String? { val l = all(hub).filter { here(hub, it) }; val i = l.indexOfFirst { "pic:" + it.id == wall }; return if (l.size < 2) null else "pic:" + l[(i + 1) % l.size].id }

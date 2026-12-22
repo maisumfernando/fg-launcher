@@ -131,7 +131,7 @@ private fun ColumnScope.Walls(hub: Hub, desk: Desk) {
     Txt(t("Outros fundos"), Type.heading)
     Row(Modifier.padding(vertical = 4.dp), Arrangement.spacedBy(8.dp)) {
         Word(t("O mesmo do launcher"), Ic.house, on = conf.wall.isEmpty()) { desk.edit { it.copy(wall = "") } }
-        Word(t("Uma foto minha"), Ic.folder, on = conf.wall.startsWith("file:")) { desk.choosing = Choosing(false, listOf("image/*")) { l -> l.firstOrNull()?.let { f -> desk.edit { it.copy(wall = "file:${f.path}") } } } }
+        Word(t("Uma foto minha"), Ic.folder, on = conf.wall.startsWith("file:")) { desk.choosing = Choosing(false, listOf("image/*")) { l -> l.firstOrNull()?.let { f -> Pictures.own(hub, desk, f) } } }
     }
     Row(Modifier.padding(vertical = 4.dp), Arrangement.spacedBy(9.dp)) { COLORS.forEach { hex -> Swatch(hex, conf.wall == "color:$hex") { desk.edit { it.copy(wall = "color:$hex") } } } }
     Dial(t("Escurecer o fundo"), conf.wallDim, 0..70, t("Ajuda a ler os nomes dos ícones")) { v -> desk.edit { it.copy(wallDim = v) } }
@@ -245,6 +245,8 @@ private fun ColumnScope.Speed(hub: Hub, desk: Desk) {
     Txt(t("Esta TV"), Type.heading)
     Txt(facts, Type.text, c.muted)
     Txt(t("Até {0} janelas abertas e {1} páginas acordadas ao mesmo tempo, pela memória que ela tem.", desk.limits.windows, desk.limits.pages), Type.text, c.muted)
+    val screen = LocalContext.current as? android.app.Activity
+    if (desk.canFine && remember { screen?.let { com.fglauncher.app.ui.kit.Palco.of(it) }?.planned ?: 0 } > 0) Switch(Fg.conf.desk.fine, t("Imagem em 4K quando parada"), t("Fotos e letras usam todos os pontos da tela quando nada se mexe. Em movimento, a imagem fica mais leve."), Ic.monitorPlay) { v -> desk.edit { it.copy(fine = v) } }
     Rule()
     Txt(t("Medir a fluidez"), Type.heading)
     Txt(t("Uma janela passeia sozinha pela tela por alguns segundos, muda de tamanho e se fecha. Não mexa no ponteiro enquanto isso."), Type.text, c.muted)

@@ -30,6 +30,7 @@ import com.fglauncher.app.ui.ScreenActivity
 import com.fglauncher.app.ui.kit.Lead
 import com.fglauncher.app.ui.kit.LocalModals
 import com.fglauncher.app.ui.kit.Modals
+import com.fglauncher.app.ui.kit.Palco
 import com.fglauncher.app.ui.kit.type
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -75,6 +76,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     override fun Content() {
         val m = LocalModals.current; modals = m
         LaunchedEffect(Unit) { hub.events.collect { if (it is UiEvent.Show) m.open { close -> it.content(close) } } }
+        val fine = com.fglauncher.app.theme.Fg.conf.desk.fine; LaunchedEffect(fine) { Palco.of(this@DesktopActivity)?.crisp = fine && desk.canFine }
         LaunchedEffect(Unit) { hub.phone.pad.on.collect { devices.phone = it } }
         LaunchedEffect(Unit) { withFrame(); android.util.Log.i("FG", "mesa pronta em ${SystemClock.uptimeMillis() - born} ms"); runCatching { reportFullyDrawn() } }
         DeskShell(hub, desk, devices, ::exit)
@@ -93,7 +95,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
 
     override fun onWindowFocusChanged(has: Boolean) {
         super.onWindowFocusChanged(has)
-        if (has && !cursor.on && !mouse()) cursor.show()
+        if (has && !cursor.on && !mouse) cursor.show()
         if (!has) calm()
     }
 
@@ -125,7 +127,11 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     /** Volta para a tela da TV e desmonta a mesa. */
     private fun exit() { if (Ending.ready(desk)) { Actions.home(this); finish() } }
 
-    private fun mouse() = devices.mice.isNotEmpty()
+    /**
+     * Quem mexeu por último foi um mouse de verdade: o ponteiro é o do Android, e o nosso fica guardado. Não basta haver um
+     * mouse ligado, porque alguns controles de TV se apresentam como mouse sem ser.
+     */
+    private var mouse = false
 
     // ---- Descanso da tela ----
 
@@ -164,7 +170,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         val d = density(); val x = cursor.x / d; val y = cursor.y / d; if (x < w.x || x > w.x + w.w || y < w.y + Geometry.BAR || y > w.y + w.h) return
         game = w; cursor.hide(); hub.toast(t("As setas agora são do jogo. Voltar devolve o ponteiro."))
     }
-    private fun playing(): Boolean { val g = game ?: return false; if (g in desk.wins && desk.active === g && !g.small) return true; game = null; if (!mouse()) cursor.show(); return false }
+    private fun playing(): Boolean { val g = game ?: return false; if (g in desk.wins && desk.active === g && !g.small) return true; game = null; if (!mouse) cursor.show(); return false }
 
     private var parted = 0L
 
@@ -288,7 +294,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         val ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_BUTTON_A
         if (arrow != null) {
             if (ring != null) { if (down && e.repeatCount == 0) choose(code); return true }
-            cursor.show()
+            mouse = false; cursor.show()
             if (mode == Cursor.Mode.SCROLL && arrow.first != 0) { if (down) near(arrow.first); return true }
             if (down) glide.press(code, arrow.first, arrow.second) else glide.release(code)
             return true
@@ -317,7 +323,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
 
     // ---- Mouse de verdade ----
 
-    private fun real(e: MotionEvent) { if (!MouseEvents.real(e)) return; stir(); if (e.actionMasked == MotionEvent.ACTION_DOWN) Lead.keys = false; if (cursor.on) { if (hand.dragging) hand.release(); cursor.hide() }; if (game != null && e.actionMasked == MotionEvent.ACTION_DOWN) game = null }
+    private fun real(e: MotionEvent) { if (!MouseEvents.real(e)) return; mouse = true; stir(); if (e.actionMasked == MotionEvent.ACTION_DOWN) Lead.keys = false; if (cursor.on) { if (hand.dragging) hand.release(); cursor.hide() }; if (game != null && e.actionMasked == MotionEvent.ACTION_DOWN) game = null }
     override fun dispatchTouchEvent(e: MotionEvent): Boolean { real(e); return super.dispatchTouchEvent(e) }
     override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean { real(e); return super.dispatchGenericMotionEvent(e) }
 
@@ -325,7 +331,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
 
     override val where = "desk"
     override val typing get() = com.fglauncher.app.ui.kit.Ask.now.value != null || Quill.waiting(this)
-    override fun move(dx: Float, dy: Float) { stir(); if (game != null) game = null; cursor.show(); cursor.by(dx, dy) }
+    override fun move(dx: Float, dy: Float) { stir(); if (game != null) game = null; mouse = false; cursor.show(); cursor.by(dx, dy) }
     override fun press(button: Int) { stir(); Lead.keys = false; cursor.show(); cursor.pulse(); hand.press(button) }
     override fun release() { if (hand.dragging) hand.release() }
     override fun scroll(dx: Float, dy: Float) { stir(); hand.scroll(dx, dy) }
@@ -347,7 +353,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     override fun write(text: String) { com.fglauncher.app.ui.kit.Ask.now.value?.put(text) ?: Quill.write(this, text) }
     override fun erase(n: Int) = repeat(n) { com.fglauncher.app.ui.kit.Ask.now.value?.back() ?: Quill.erase(this) }
 
-    override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); if (!mouse() && !cursor.on) cursor.show() }
+    override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); if (!mouse && !cursor.on) cursor.show() }
 }
 
 /** Confere se dá para sair: um texto que não pôde ser guardado segura a porta. */
