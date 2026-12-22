@@ -28,4 +28,36 @@ Enquanto a pessoa navega (`Fluid.busy`), os quadros são decodificados, mas não
 
 ## Limites
 
-MEDIDAS
+`Previews.Room` diz quantas ficam ao vivo e quantas têm conversa aberta. As demais mostram só os quadros inteiros, que as câmeras mandam a cada um a quatro segundos, com a hora na etiqueta.
+
+| TV | Ao vivo | Com conversa aberta |
+| --- | --- | --- |
+| Até 1,5 GB de memória ou dois núcleos | 2 | 6 |
+| As outras | 4 | 9 |
+| Sem decodificador que rode no processador | 1, a do foco | 1 |
+
+Câmera sem transmissão leve, acima de 1280 por 720 (720 por 480 nas TVs modestas), também fica só com os quadros inteiros. Se o processador não acompanha três vezes em dois minutos, a câmera passa um minuto só com os inteiros e tenta de novo.
+
+## Medidas
+
+`c06_peso_leveza` e `c09_engasgada_leveza`, em `CamerasTelasTest`, com câmeras de mentira de 640 por 360, 15 quadros por segundo e 450 kbps. Os números são de TVs emuladas e do aplicativo de testes, sem as otimizações da versão publicada: servem para comparar um caso com o outro, e não para prever uma TV de verdade.
+
+TV de 1 GB e dois núcleos, Android 8. O processador e a memória somam o launcher e o decodificador; a porcentagem é sobre os dois núcleos.
+
+| Caso | Processador | Memória |
+| --- | --- | --- |
+| Prévia desligada, 4 câmeras | 0% | 118 MB |
+| 1 ao vivo | 8% | 111 MB |
+| 2 ao vivo | 14% | 117 MB |
+| 4 à vista, 2 delas ao vivo | 14% | 125 MB |
+| 8 à vista, 2 delas ao vivo | 15% | 134 MB |
+| 8 ao vivo, sem o limite | 49% | 160 MB |
+| 1 só com a transmissão pesada, de 1080p | 3% | 127 MB |
+| Reprodutor comum, 1 câmera (até a 1.3) | 9% | 120 MB |
+| Reprodutor comum, 4 câmeras | 28% | 146 MB |
+
+No emulador, o reprodutor comum também decodifica no processador. Numa TV de verdade, essa parte iria para o circuito de vídeo, que é justamente o que se quer deixar livre.
+
+Andar pela fileira não ficou mais lento: o trabalho da interface por quadro ficou entre 1 e 2 ms na metade dos quadros com a prévia ligada, e em 5 ms com ela desligada, medida primeiro, com o aplicativo ainda frio. Com todos os núcleos ocupados por outra coisa, 18 toques levaram 1,75 s com a prévia desligada e 1,86 s com ela ligada.
+
+Por isso a prévia vem ligada em todas as TVs.
