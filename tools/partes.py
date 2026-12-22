@@ -25,7 +25,7 @@ TUDO = {
     "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "")}
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
-DOZE = {k + "12": NOVO[k] for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "botao", "sobre", "original")}
+DOZE = {k + "12": NOVO[k] for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "botao", "sobre", "original", "cameras")}
 ALL = {**NOVO, **TUDO, **DOZE, **FONE}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
 if "#" in asked or "Test" in asked: chosen = {"celular" if "Celular" in asked else "pedido": (asked, "1")}
