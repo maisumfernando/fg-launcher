@@ -28,8 +28,8 @@ jobs:
       - name: Compilar as duas versões
         run: |
           mkdir -p /tmp/comparar
-          git worktree add -f /tmp/antiga v1.0
-          (cd /tmp/antiga && ./gradlew --no-daemon :app:assembleEnsaio -q) && cp /tmp/antiga/app/build/outputs/apk/ensaio/app-ensaio.apk /tmp/comparar/1-antes.apk
+          [[ "${{ contains(github.event.head_commit.message, '[so-agora]') }}" == true ]] || git worktree add -f /tmp/antiga v1.0
+          [ -d /tmp/antiga ] && (cd /tmp/antiga && ./gradlew --no-daemon :app:assembleEnsaio -q) && cp /tmp/antiga/app/build/outputs/apk/ensaio/app-ensaio.apk /tmp/comparar/1-antes.apk
           ./gradlew --no-daemon :app:assembleCompletaEnsaio -q && cp app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk /tmp/comparar/2-agora.apk
       - name: Medir
         uses: reactivecircus/android-emulator-runner@v2

@@ -89,11 +89,16 @@ class Palco(context: Context) : FrameLayout(context), SurfaceHolder.Callback2, V
 
     private fun paint() {
         val p = pen ?: return
+        if (++n4 % 40 == 0) { Log.i("FG", "palco: tela=$n1 conteudo=$n2 janela=$n3 pinturas=$n4 decor=${rootView.isDirty} eu=${isDirty}"); n1 = 0; n2 = 0; n3 = 0 }
         if (Build.VERSION.SDK_INT < 29 || width == 0 || !alive) return
         runCatching { p.paint(p.w / width.toFloat()) { c -> drawChild(c, content, drawingTime) } }.onFailure(::fail)
     }
 
+    private var n1 = 0; private var n2 = 0; private var n3 = 0; private var n4 = 0
+    override fun onDescendantInvalidated(child: View, target: View) { if (child === screen) n1++ else n2++; super.onDescendantInvalidated(child, target) }
+
     override fun dispatchDraw(canvas: Canvas) {
+        n3++
         // Com o palco ligado, a janela comum fica vazia: tudo já foi pintado na outra superfície.
         if (pen != null) drawChild(canvas, screen, drawingTime) else super.dispatchDraw(canvas)
     }
