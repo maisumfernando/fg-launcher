@@ -182,6 +182,10 @@ class BotoesTelasTest {
             val f = leitor.foco()?.texto ?: throw AssertionError("sem foco depois de $seen"); if (f == seen.lastOrNull()) break
             seen += f; if (foto != null) shot("$foto-${i + 10}", 300)
             key(right, gap = 420); val inside = leitor.foco()?.texto; key(left, gap = 420); val again = leitor.foco()?.texto
+            // Dentro da página, a seta para baixo chega a tudo o que há nela.
+            if (inside != null && inside != f) { key(right, gap = 420); val alcance = LinkedHashSet<String>(); val visto = LinkedHashSet<String>(); val meio = leitor.foco()!!.caixa.left - 20
+                for (n in 0 until 24) { val antes = foco(); alcance += antes; visto += leitor.pecas().filter { it.botao && it.caixa.left >= meio && it.caixa.height > 20 }.map { it.texto }; key(down, gap = 150); if (foco() == antes) break }
+                log("  alcança ${alcance.size} de ${visto.size}: ${(visto - alcance).map { it.take(24) }}"); for (n in 0 until 24) { val antes = foco(); key(up, gap = 80); if (foco() == antes) break }; key(left, gap = 420); if (foco() != f) key(left, gap = 420) }
             log("$f -> $inside"); assertEquals("a esquerda volta para o mesmo item", f, again); key(down, gap = 200)
         }
         return seen
