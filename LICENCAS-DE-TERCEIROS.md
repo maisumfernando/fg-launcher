@@ -26,9 +26,28 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 Copyright 2021 The Red Hat Project Authors. As fontes podem ser usadas e redistribuídas nos termos da [SIL Open Font License 1.1](https://openfontlicense.org).
 
+## Paisagens nórdicas do modo desktop
+
+Estas fotos acompanham o aplicativo, em `app/src/main/assets/paisagens`. Vieram do Wikimedia Commons e foram recortadas para 16:9 e reduzidas para 3840 × 2160, sem outra mudança. Elas continuam com a licença de cada autor, e não com a do código: quem redistribuir uma foto com licença CC BY-SA, ou uma versão dela, precisa manter o nome do autor e a mesma licença. O launcher mostra o autor e a licença ao lado de cada uma.
+
+| Foto | Autor | Licença | Original |
+| --- | --- | --- | --- |
+| [Espelho em Flakstad](https://commons.wikimedia.org/wiki/File:View_towards_Ryten_and_Middagstinden_over_K%C3%A5kersundet_in_Flakstad,_Nordland,_Norway,_2022_June.jpg), Noruega | Ximonic (Simo Räsänen) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 5850 × 2669 |
+| [Vila de Reine](https://commons.wikimedia.org/wiki/File:Houses_of_Reine_by_Gravdalsbukta,_Moskenes,_Nordland,_Norway,_2022_June.jpg), Noruega | Ximonic (Simo Räsänen) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 5000 × 3334 |
+| [Lago Hanhijärvi](https://commons.wikimedia.org/wiki/File:Pallastunturi_and_Hanhij%C3%A4rvi_in_Muonio,_Lapland,_Finland,_2023_September.jpg), Finlândia | Ximonic (Simo Räsänen) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 4120 × 2435 |
+| [Fiorde de Geiranger](https://commons.wikimedia.org/wiki/File:Geirangerfjord_from_%C3%98rnesvingen,_2013_June.jpg), Noruega | Ximonic (Simo Räsänen) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | 6520 × 3660 |
+| [Lago na trilha Kungsleden](https://commons.wikimedia.org/wiki/File:Stuor_D%C3%A1ht%C3%A1_lake_along_the_Kungsleden_trail_during_golden_hour_in_Kvikkjokk-Kabla_fj%C3%A4llurskog_%28DSCF2557%29.jpg), Suécia | Trougnouf (Benoit Brummer) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | 4364 × 2558 |
+| [Ilha no lago Isojärvi](https://commons.wikimedia.org/wiki/File:Isoj%C3%A4rvi_panorama_3.jpg), Finlândia | kallerna | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 8400 × 4000 |
+| [Aurora em Lofoten](https://commons.wikimedia.org/wiki/File:Lofoten,_Norway_%28Unsplash%29.jpg), Noruega | Johannes Groll | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 5059 × 3373 |
+| [Outono em Pallastunturi](https://commons.wikimedia.org/wiki/File:Vatikuru_of_Pallastunturi_in_autumn_colors,_Muonio,_Lapland,_Finland,_2021_September.jpg), Finlândia | Ximonic (Simo Räsänen) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | 5000 × 3333 |
+| [Geleira em Svalbard](https://commons.wikimedia.org/wiki/File:Evening_sun_in_Fair_Haven,_Svalbard.jpg), Noruega | AWeith | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 5716 × 3215 |
+| [Entardecer em Bisajärvi](https://commons.wikimedia.org/wiki/File:Spring_evening_at_Bisaj%C3%A4rvi_in_Sotunki,_Vantaa,_Finland,_2021_May_-_2.jpg), Finlândia | Ximonic (Simo Räsänen) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0) | 5000 × 3341 |
+| [Cachoeira Múlafossur](https://commons.wikimedia.org/wiki/File:M%C3%BAlafossur2.jpg), Ilhas Faroé | Ekrem Canli | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 5663 × 3775 |
+| [Outono em Skäralid](https://commons.wikimedia.org/wiki/File:Sk%C3%A4ralid_in_S%C3%B6der%C3%A5sen_National_Park_121020_01.jpg), Suécia | Auquamitzi | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | 4848 × 3227 |
+
 ## Imagens e vídeos que o launcher mostra
 
-Papéis de parede e vídeos aéreos não fazem parte do aplicativo: vêm, na hora, dos acervos abaixo, e o launcher mostra o autor e a licença de cada um.
+Fora as paisagens acima, papéis de parede e vídeos aéreos não fazem parte do aplicativo: vêm, na hora, dos acervos abaixo, e o launcher mostra o autor e a licença de cada um.
 
 - Wikimedia Commons: licença indicada em cada arquivo
 - NASA Image and Video Library: em geral, sem direitos autorais; veja as [diretrizes da NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/)

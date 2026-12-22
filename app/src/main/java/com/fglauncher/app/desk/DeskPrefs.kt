@@ -151,16 +151,11 @@ private fun <T> Grid3(list: List<T>, content: @Composable (T) -> Unit) = BoxWith
 
 @Composable
 private fun WallCard(hub: Hub, desk: Desk, p: Picture) {
-    val over = rememberOver(); val c = Fg.c; val on = Fg.conf.desk.wall == "pic:" + p.id; val scope = rememberCoroutineScope()
+    val over = rememberOver(); val c = Fg.c; val on = Fg.conf.desk.wall == "pic:" + p.id
     val mini by produceState<ImageBitmap?>(null, p.id) { value = Pictures.mini(hub, p) }
-    var part by remember { mutableStateOf<Float?>(null) }; var here by remember { mutableStateOf(Pictures.here(hub, p)) }
-    Column(Modifier.fillMaxWidth().wash(over, 14.dp).mouse(over, t(p.name)) {
-        if (part == null) scope.launch { part = 0f; val ok = Pictures.fetch(hub, p) { part = it }; part = null; here = Pictures.here(hub, p); if (ok) desk.edit { it.copy(wall = "pic:" + p.id) } else hub.toast(t("A foto não pôde ser baixada. Confira a internet da TV.")) }
-    }.padding(4.dp), Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().wash(over, 14.dp).mouse(over, t(p.name)) { desk.edit { it.copy(wall = "pic:" + p.id) } }.padding(4.dp), Arrangement.spacedBy(4.dp)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(11.dp)).background(c.raised).border(if (on) 3.dp else 0.dp, if (on) c.accent else Color.Transparent, RoundedCornerShape(11.dp))) {
             mini?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
-            part?.let { v -> Meter(v, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp).height(5.dp)) }
-            if (!here && part == null) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).background(Color(0xA6000000), CircleShape).padding(5.dp)) { Icon(Ic.download, 13.dp, Color.White) }
         }
         Txt("${t(p.name)}, ${t(p.place)}", Type.small, lines = 1)
     }

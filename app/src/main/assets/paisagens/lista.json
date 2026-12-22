@@ -1,0 +1,98 @@
+[
+ {
+  "id": "ryten",
+  "name": "Espelho em Flakstad",
+  "place": "Noruega",
+  "author": "Ximonic (Simo Räsänen)",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:View_towards_Ryten_and_Middagstinden_over_K%C3%A5kersundet_in_Flakstad,_Nordland,_Norway,_2022_June.jpg"
+ },
+ {
+  "id": "reine",
+  "name": "Vila de Reine",
+  "place": "Noruega",
+  "author": "Ximonic (Simo Räsänen)",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Houses_of_Reine_by_Gravdalsbukta,_Moskenes,_Nordland,_Norway,_2022_June.jpg"
+ },
+ {
+  "id": "pallas",
+  "name": "Lago Hanhijärvi",
+  "place": "Finlândia",
+  "author": "Ximonic (Simo Räsänen)",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pallastunturi_and_Hanhij%C3%A4rvi_in_Muonio,_Lapland,_Finland,_2023_September.jpg"
+ },
+ {
+  "id": "geiranger",
+  "name": "Fiorde de Geiranger",
+  "place": "Noruega",
+  "author": "Ximonic (Simo Räsänen)",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Geirangerfjord_from_%C3%98rnesvingen,_2013_June.jpg"
+ },
+ {
+  "id": "kungsleden",
+  "name": "Lago na trilha Kungsleden",
+  "place": "Suécia",
+  "author": "Trougnouf (Benoit Brummer)",
+  "license": "CC BY 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Stuor_D%C3%A1ht%C3%A1_lake_along_the_Kungsleden_trail_during_golden_hour_in_Kvikkjokk-Kabla_fj%C3%A4llurskog_(DSCF2557).jpg"
+ },
+ {
+  "id": "isojarvi",
+  "name": "Ilha no lago Isojärvi",
+  "place": "Finlândia",
+  "author": "kallerna",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Isoj%C3%A4rvi_panorama_3.jpg"
+ },
+ {
+  "id": "aurora",
+  "name": "Aurora em Lofoten",
+  "place": "Noruega",
+  "author": "Johannes Groll",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lofoten,_Norway_(Unsplash).jpg"
+ },
+ {
+  "id": "vatikuru",
+  "name": "Outono em Pallastunturi",
+  "place": "Finlândia",
+  "author": "Ximonic (Simo Räsänen)",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Vatikuru_of_Pallastunturi_in_autumn_colors,_Muonio,_Lapland,_Finland,_2021_September.jpg"
+ },
+ {
+  "id": "svalbard",
+  "name": "Geleira em Svalbard",
+  "place": "Noruega",
+  "author": "AWeith",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Evening_sun_in_Fair_Haven,_Svalbard.jpg"
+ },
+ {
+  "id": "bisajarvi",
+  "name": "Entardecer em Bisajärvi",
+  "place": "Finlândia",
+  "author": "Ximonic (Simo Räsänen)",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Spring_evening_at_Bisaj%C3%A4rvi_in_Sotunki,_Vantaa,_Finland,_2021_May_-_2.jpg"
+ },
+ {
+  "id": "mulafossur",
+  "name": "Cachoeira Múlafossur",
+  "place": "Ilhas Faroé",
+  "author": "Ekrem Canli",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:M%C3%BAlafossur2.jpg"
+ },
+ {
+  "id": "skaralid",
+  "name": "Outono em Skäralid",
+  "place": "Suécia",
+  "author": "Auquamitzi",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sk%C3%A4ralid_in_S%C3%B6der%C3%A5sen_National_Park_121020_01.jpg"
+ }
+]
