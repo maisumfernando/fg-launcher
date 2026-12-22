@@ -59,7 +59,11 @@ class MesaTelasTest {
     private fun shot(name: String, wait: Long = 700) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
     private fun key(vararg codes: Int, gap: Long = 220) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
     /** Segura a tecla de verdade. O comando do Android só finge, e em versões antigas solta na hora. */
-    private fun hold(code: Int, ms: Long = 900) { val t = SystemClock.uptimeMillis(); fun e(a: Int, n: Int = 0) = ins.uiAutomation.injectInputEvent(KeyEvent(t, SystemClock.uptimeMillis(), a, code, n, 0, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, android.view.InputDevice.SOURCE_DPAD), true); e(KeyEvent.ACTION_DOWN); Thread.sleep(ms); e(KeyEvent.ACTION_UP) }
+    private fun hold(code: Int, ms: Long = 900) {
+        val t = SystemClock.uptimeMillis()
+        fun send(action: Int) { ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).injectInputEvent(KeyEvent(t, SystemClock.uptimeMillis(), action, code, 0, 0, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, android.view.InputDevice.SOURCE_DPAD), true) }
+        send(KeyEvent.ACTION_DOWN); Thread.sleep(ms); send(KeyEvent.ACTION_UP)
+    }
     private fun log(s: String) = android.util.Log.i("FGTESTE", s)
     private fun <T> main(f: () -> T): T { var r: Any? = null; ins.runOnMainSync { r = f() }; @Suppress("UNCHECKED_CAST") return r as T }
     private fun conf(f: (DeskConf) -> DeskConf) { main { desk.edit(f) }; Thread.sleep(350) }
