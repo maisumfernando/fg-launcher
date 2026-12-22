@@ -129,6 +129,8 @@ class PdfTelasTest {
         // A busca, com o texto vindo do teclado da TV ou do celular.
         main { r.find("fotossintese") }; until("achou", 30_000) { r.hits.size == 3 }; main { r.stopFinding() }
         main { r.fitWidth(); r.night(true) }; shot("p02-10-escuro", 1_500); main { r.night(false) }
+        // A pinça do trackpad do celular, na tela normal da TV.
+        val seen = main { r.zoom }; main { for (i in 0..5) a.pinch(1.08f) }; Thread.sleep(300); assertTrue("a pinça aproximou: $seen para ${main { r.zoom }}", main { r.zoom } in seen + 40..seen + 75); assertEquals(69, main { r.page }); main { r.fitWidth() }; Thread.sleep(300)
         val p = main { r.page }; assertEquals("nada aberto por cima", 69, p); key(back); until("um Voltar sai do documento") { Front.now !is PdfActivity }; Thread.sleep(1_000); main { PdfActivity.open(app, book) }; until("abriu de novo", 20_000) { (Front.now as? PdfActivity)?.open?.let { it !== r } == true }; until("de onde parou") { (Front.now as PdfActivity).open!!.page == p }; shot("p02-11-de-volta", 1_300)
     }
 

@@ -62,6 +62,7 @@ import com.fglauncher.app.desk.said
 import com.fglauncher.app.pdf.PagesView
 import com.fglauncher.app.pdf.Reader
 import com.fglauncher.app.pdf.Trouble
+import com.fglauncher.app.pdf.leafed
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Bud
@@ -93,7 +94,7 @@ import java.io.File
  * lados trocam de página. OK abre as ferramentas, que se percorrem com as mesmas setas; Voltar fecha o que estiver aberto e,
  * depois, o documento.
  */
-class PdfActivity : ScreenActivity() {
+class PdfActivity : ScreenActivity(), com.fglauncher.app.remote.Pinched {
     override val staged = true
     private var path by mutableStateOf("")
     private var reader: Reader? = null
@@ -108,6 +109,10 @@ class PdfActivity : ScreenActivity() {
     private val rest = Handler(Looper.getMainLooper())
     private fun stir() { window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); rest.removeCallbacksAndMessages(null); rest.postDelayed({ window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }, 25 * 60_000L) }
     override fun dispatchKeyEvent(event: KeyEvent): Boolean { stir(); return super.dispatchKeyEvent(event) }
+
+    /** A pinça no trackpad do celular. Soma os passos pequenos até valerem um ponto de tamanho. */
+    private var spread = 1f
+    override fun pinch(by: Float) { val r = reader ?: return; spread *= by; val z = (r.zoom * spread).toInt(); if (kotlin.math.abs(z - r.zoom) >= 2) { r.zoomTo(z); spread = 1f } }
 
     @Composable
     override fun Content() {
@@ -169,7 +174,7 @@ class PdfActivity : ScreenActivity() {
         }
 
         Box(Modifier.fillMaxSize().background(if (r.dark || Fg.c.dark) Fg.c.deep else Fg.c.raised)) {
-            Box(Modifier.fillMaxSize().focusRequester(base).onPreviewKeyEvent { if (tools || finding) false else key(it.nativeKeyEvent) }.focusable()) { PagesView(r, Modifier.fillMaxSize(), pad = 0.dp, gap = 14.dp) }
+            Box(Modifier.fillMaxSize().focusRequester(base).onPreviewKeyEvent { if (tools || finding) false else key(it.nativeKeyEvent) }.focusable().leafed(r) { hint = false; if (!finding) tools = !tools }) { PagesView(r, Modifier.fillMaxSize(), pad = 0.dp, gap = 14.dp) }
 
             // Em que página se está: aparece ao mudar e some sozinho.
             if (!tools && !finding && !hint) AnimatedVisibility(shown, Modifier.align(Alignment.BottomEnd).padding(24.dp), enter = fadeIn(tween(120)), exit = fadeOut(tween(300))) { Box(Modifier.background(Color(0xCC181210), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 7.dp)) { Txt("${r.page + 1} / ${r.count}", Type.label, Color.White, lines = 1) } }

@@ -36,6 +36,9 @@ interface PadTarget {
     fun leave() {}
 }
 
+/** Uma tela de TV com algo que se aproxima com dois dedos. */
+fun interface Pinched { fun pinch(by: Float) }
+
 /** As outras telas do launcher: início, ajustes, câmeras, canais. O ponteiro aparece quando o dedo encosta no celular e some sozinho. */
 class ScreenTarget(private val hub: Hub, private val a: Activity) : PadTarget {
     private val hand = OwnHand(a)
@@ -50,8 +53,8 @@ class ScreenTarget(private val hub: Hub, private val a: Activity) : PadTarget {
     override fun press(button: Int) { stir(); cursor.pulse(); hand.press(button) }
     override fun release() = hand.release()
     override fun scroll(dx: Float, dy: Float) { stir(); hand.scroll(dx, dy) }
-    // As telas de TV têm o tamanho certo para a distância: a pinça não tem o que aumentar nelas.
-    override fun pinch(phase: Int, by: Float) = Unit
+    // As telas de TV têm o tamanho certo para a distância: a pinça só tem o que aumentar num documento.
+    override fun pinch(phase: Int, by: Float) { if (phase == 1) (a as? Pinched)?.pinch(by) }
     override fun sweep(way: String) = when (way) { "up" -> Actions.run(hub, "panel"); "down" -> Actions.run(hub, "home"); else -> Actions.run(hub, "last") }
     override fun key(code: Int, meta: Int) { if (Ask.now.value != null && code == KeyEvent.KEYCODE_ENTER) Ask.now.value?.finish() else if (meta == 0 && a is MainActivity) a.press(code) else Quill.key(a, code, meta) }
     override fun write(text: String) { Ask.now.value?.put(text) ?: Quill.write(a, text) }

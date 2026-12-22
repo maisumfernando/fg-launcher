@@ -44,6 +44,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.t
@@ -52,6 +53,7 @@ import com.fglauncher.app.pdf.PagesView
 import com.fglauncher.app.pdf.Reader
 import com.fglauncher.app.pdf.Reading
 import com.fglauncher.app.pdf.Trouble
+import com.fglauncher.app.pdf.leafed
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Busy
@@ -91,7 +93,7 @@ private fun Document(hub: Hub, w: Win, r: Reader) {
     val desk = LocalDesk.current; val c = Fg.c; val full = desk.cinema === w
     var aside by remember(r) { mutableStateOf(Aside.NONE) }
     var finding by remember(r) { mutableStateOf(false) }; var writing by remember { mutableStateOf(false) }
-    var low by remember { mutableStateOf(false) }
+    var low by remember { mutableStateOf(false) }; val density = LocalDensity.current
     // A janela só repete o tamanho da folha, para o menu dela; quem manda é o documento.
     LaunchedEffect(r, r.zoom) { w.zoom = r.zoom }
     LaunchedEffect(r) { if (r.resumed) hub.toast(t("Continuando na página {0}", r.page + 1)) }
@@ -108,22 +110,7 @@ private fun Document(hub: Hub, w: Win, r: Reader) {
         if (finding && !full) FindBar(r, { writing = it }) { finding = false; r.stopFinding() }
         Row(Modifier.weight(1f).fillMaxWidth()) {
             if (aside != Aside.NONE && !full) Side(r, aside, { aside = it }) { r.go(it) }
-            Box(Modifier.weight(1f).fillMaxHeight().background(if (c.dark || r.dark) c.deep else c.raised).pointerInput(r) {
-                awaitPointerEventScope {
-                    var from: Offset? = null
-                    while (true) {
-                        val e = awaitPointerEvent(PointerEventPass.Initial); val p = e.changes.first()
-                        when (e.type) {
-                            // Ctrl e a rodinha aproximam para onde o ponteiro está.
-                            PointerEventType.Scroll -> if (e.keyboardModifiers.isCtrlPressed) { p.consume(); val z = r.zoom * (if (p.scrollDelta.y > 0) 0.9f else 1.112f); r.zoomTo(z.toInt() + if (p.scrollDelta.y > 0) 0 else 1, p.position.x, p.position.y) }
-                            PointerEventType.Press -> if (e.buttons.isPrimaryPressed) from = p.position
-                            PointerEventType.Move -> { low = p.position.y > size.height - 96.dp.toPx(); from?.let { f -> r.drag(p.position.x - f.x, p.position.y - f.y); from = p.position } }
-                            PointerEventType.Release -> from = null
-                            PointerEventType.Exit -> { from = null; low = false }
-                        }
-                    }
-                }
-            }) {
+            Box(Modifier.weight(1f).fillMaxHeight().background(if (c.dark || r.dark) c.deep else c.raised).leafed(r, onHover = { y, h -> low = y > h - 96 * density.density })) {
                 PagesView(r, Modifier.fillMaxSize().thumb(r.listState))
                 if (full) Floating(r, low) { desk.toggleCinema(w) }
             }
