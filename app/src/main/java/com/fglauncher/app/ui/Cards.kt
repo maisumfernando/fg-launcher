@@ -35,6 +35,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
@@ -99,7 +101,7 @@ fun AppCard(hub: Hub, pkg: String, modifier: Modifier = Modifier, width: Dp = ca
     val round = conf.cardShape == CardShape.CIRCLE
     val height = if (banner) width * 0.5625f else width
     Column(modifier.width(width), Arrangement.spacedBy(9.dp), Alignment.CenterHorizontally) {
-        CardFrame(touch, Modifier.size(width, height), if (round) height / 2 else conf.corner.dp, requester, moving, onLong, { onFocus(color) }, onClick) {
+        CardFrame(touch, Modifier.semantics { contentDescription = name }.size(width, height), if (round) height / 2 else conf.corner.dp, requester, moving, onLong, { onFocus(color) }, onClick) {
             if (banner && art?.banner != null) Image(remember(art) { art.banner.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else if (art != null) {
                 if (banner) Row(Modifier.fillMaxSize().background(remember(color) { cover(color) }).padding(horizontal = 12.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {

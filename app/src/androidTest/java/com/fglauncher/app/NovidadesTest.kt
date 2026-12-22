@@ -318,8 +318,8 @@ class NovidadesTest {
         val all = leitor.pecas(); val shot = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
         val root = MainActivity.current?.window?.decorView ?: return emptyList(); val k = shot.width / root.width.toFloat()
         val focus = all.filter { it.foco && it.botao }.map { it.caixa }
-        fun part(v: Int) = Math.pow(v / 255.0, 2.2)
-        fun lum(p: Int) = 0.2126 * part(p shr 16 and 255) + 0.7152 * part(p shr 8 and 255) + 0.0722 * part(p and 255)
+        val part = DoubleArray(256) { Math.pow(it / 255.0, 2.2) }
+        fun lum(p: Int) = 0.2126 * part[p shr 16 and 255] + 0.7152 * part[p shr 8 and 255] + 0.0722 * part[p and 255]
         return all.filter { a -> !a.botao && a.texto.length > 2 && a.caixa.height in 10f..60f && focus.none { f -> f.overlaps(a.caixa) } }.mapNotNull { a ->
             val x0 = (a.caixa.left * k).toInt().coerceIn(0, shot.width - 1); val x1 = (a.caixa.right * k).toInt().coerceIn(0, shot.width); val y0 = (a.caixa.top * k).toInt().coerceIn(0, shot.height - 1); val y1 = (a.caixa.bottom * k).toInt().coerceIn(0, shot.height)
             if (x1 - x0 < 12 || y1 - y0 < 8) return@mapNotNull null
@@ -332,9 +332,14 @@ class NovidadesTest {
         }.sortedBy { it.first }.also { shot.recycle() }
     }
 
-    @Test fun n08_vidro_e_leitura() {
+    // Em três partes, para rodarem ao mesmo tempo, cada uma num aparelho.
+    @Test fun n08_vidro_liso_e_foto() = vidro("branco", "preto", foto = true)
+    @Test fun n08_vidro_xadrez() = vidro("xadrez")
+    @Test fun n08_vidro_cores_e_listras() = vidro("verde", "listras")
+
+    private fun vidro(vararg quais: String, foto: Boolean = false) {
         home(); val falhas = ArrayList<String>(); var medidos = 0
-        for ((nome, caminho) in paredes()) {
+        for ((nome, caminho) in paredes().filter { it.first in quais }) {
             ins.runOnMainSync { hub.photos.pin(com.fglauncher.app.data.Photo(caminho, "", "", "", caminho, caminho)) }
             for (luz in listOf(LightMode.DARK, LightMode.LIGHT)) {
                 conf { it.withTheme("vidro").copy(light = luz, ambient = AmbientKind.PHOTO, veil = 20, glass = 50) }; Thread.sleep(3_600)
@@ -349,18 +354,18 @@ class NovidadesTest {
                             c.filter { it.first < 3.0 }.forEach { falhas += "$nome ${luz.name} desfoque=$desfoque vidro=$forca $onde: %.1f \"%s\"".format(it.first, it.second.take(30)) }
                             if (foto) shot("n08-$nome-${luz.name.lowercase()}-$desfoque-$onde-$forca", 0)
                         }
-                        val foto = nome == "xadrez" || nome == "branco" || forca == 100
-                        mede("inicio", foto && forca != 40)
-                        ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; Thread.sleep(900); mede("ajustes", foto)
-                        if (forca == 70) { ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_300); mede("janela", foto) }
+                        val guarda = nome == "xadrez" || nome == "branco" || forca == 100
+                        mede("inicio", guarda && forca != 40)
+                        ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; Thread.sleep(900); mede("ajustes", guarda)
+                        if (forca == 70) { ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_300); mede("janela", guarda) }
                         ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(600)
                     }
                 }
             }
         }
         // E sobre uma fotografia de verdade, para olhar.
-        ins.runOnMainSync { hub.store.edit { it.copy(photoPinned = "", photoSource = "bing", light = LightMode.DARK, glassBlur = 60, glass = 30) } }; Thread.sleep(9_000)
-        for (g in listOf(20, 60, 100)) { conf { it.copy(glass = g) }; shot("n08-foto-$g-inicio", 900); open(Place.SETTINGS); com.fglauncher.app.ui.settings.openAt.value = "aparencia"; key(right, down); shot("n08-foto-$g-ajustes", 900); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(500) }
+        if (foto) ins.runOnMainSync { hub.store.edit { it.copy(photoPinned = "", photoSource = "bing", light = LightMode.DARK, glassBlur = 60, glass = 30) } }; if (foto) Thread.sleep(9_000)
+        if (foto) for (g in listOf(20, 60, 100)) { conf { it.copy(glass = g) }; shot("n08-foto-$g-inicio", 900); open(Place.SETTINGS); com.fglauncher.app.ui.settings.openAt.value = "aparencia"; key(right, down); shot("n08-foto-$g-ajustes", 900); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(500) }
         hub.photos.mine.listFiles().orEmpty().filter { it.name.startsWith("teste-") }.forEach { it.delete() }
         log("vidro: $medidos textos medidos, ${falhas.size} abaixo do mínimo"); falhas.take(40).forEach { log(it) }
         assertEquals("todo texto se lê", emptyList<String>(), falhas.take(8))
@@ -394,7 +399,7 @@ class NovidadesTest {
         fun jogo(id: String, wait: Long = 1_800) { val t0 = System.currentTimeMillis(); ins.runOnMainSync { ToolsActivity.open(app, id) }; leitor.espera(9_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && leitor.foco() != null || id == "tucano" }; log("$id abriu em ${System.currentTimeMillis() - t0} ms"); Thread.sleep(wait) }
         fun nota(chave: String, v: String) { ins.runOnMainSync { book.put(chave, v) } }
         // A prateleira: chega-se por um atalho, e as setas passam por tudo.
-        home(); jogo("games", 600); assertTrue("foco num jogo: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().startsWith("2048")); shot("n12-prateleira", 300)
+        home(); jogo("games", 600); assertTrue("foco num jogo: ${leitor.foco()}", "| 2048 |" in leitor.foco()?.texto.orEmpty()); shot("n12-prateleira", 300)
         c.aperta(right); Thread.sleep(300); assertTrue(leitor.foco()?.texto.orEmpty().startsWith("Voo do tucano")); c.aperta(right); Thread.sleep(300); assertTrue(leitor.foco()?.texto.orEmpty().startsWith("Ladrilhos")); shot("n12-prateleira-ladrilhos", 500)
         c.aperta(up); Thread.sleep(300); log("em cima: ${leitor.foco()}"); assertTrue("as abas alcançam", leitor.foco()?.texto in setOf("Jogos", "Ferramentas"))
 
@@ -403,7 +408,7 @@ class NovidadesTest {
         for (i in 0 until 60) { c.aperta(listOf(left, down, right, down)[i % 4], gap = 95); if (i == 37) shot("n12-2048-meio", 60) }
         val antes = book.text("2048-partida"); shot("n12-2048-depois", 300); c.aperta(ok, hold = 900, gap = 500); assertTrue("segurar OK desfaz", book.text("2048-partida") != antes)
         c.aperta(ok); Thread.sleep(700); assertTrue(leitor.tem("Desfazer o último lance")); shot("n12-2048-menu", 200); c.aperta(back); Thread.sleep(500); assertTrue("volta ao tabuleiro", !leitor.tem("Desfazer o último lance"))
-        c.aperta(back); Thread.sleep(900); assertTrue("volta à prateleira no jogo de antes: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().startsWith("2048"))
+        c.aperta(back); Thread.sleep(900); assertTrue("volta à prateleira no jogo de antes: ${leitor.foco()}", "| 2048 |" in leitor.foco()?.texto.orEmpty())
         nota("2048-partida", "18200;1024,512,256,128,1024,64,32,16,2,4,8,4,0,0,2,0"); c.aperta(ok); Thread.sleep(1_200); c.aperta(down); shot("n12-2048-vitoria", 900); assertTrue("chegou a 2048", ",2048" in book.text("2048-partida") || ";2048" in book.text("2048-partida")); c.aperta(back)
         nota("2048-partida", "900;2,4,8,16,32,64,128,256,8,16,512,1024,32,64,128,0"); jogo("2048"); c.aperta(right, gap = 2_200); log("fim do 2048: ${book.text("2048-partida")}, ${leitor.textos().filter { it.isNotBlank() }.take(9)}"); shot("n12-2048-fim", 300); c.aperta(back); c.aperta(back); Thread.sleep(500)
 
@@ -445,7 +450,8 @@ class NovidadesTest {
         ins.runOnMainSync { h.togglePointer() }; Thread.sleep(500); abre()
         for (a in alvos) {
             val o = ui.findObject(By.desc(a)); val (x, y) = meio(o); clica(x, y); var vezes = 1
-            while (resposta() != "abriu:$a" && vezes < 4) { c.aperta(ok, gap = 900); vezes++ }
+            fun veio() = leitor.espera(1_600) { resposta() == "abriu:$a" }
+            while (!veio() && vezes < 4) { c.aperta(ok, gap = 100); vezes++ }
             val foi = resposta() == "abriu:$a"; log("ponteiro, $a: ${if (foi) "abriu" else "FALHOU"} em $vezes clique(s), por ${h.clicker.last}"); if (!foi || vezes > (if (a == "falso") 2 else 1)) falhas += "$a em $vezes"
         }
         shot("n14-alvos", 100)
@@ -458,7 +464,7 @@ class NovidadesTest {
         home(); val cartao = leitor.pecas().filter { it.botao && it.caixa.top > 300 }.first(); log("cartão: $cartao"); val antes = frente(); clica(cartao.caixa.center.x, cartao.caixa.center.y); shot("n14-inicio-clicado", 1_500); log("cartão do início: $antes para ${frente()}, por ${h.clicker.last}")
         if (h.clicker.last != Clicker.Way.OWN) falhas += "cartão do início por ${h.clicker.last}"; if (leitor.tem("Tirar dos favoritos")) falhas += "o clique valeu por segurar"
         // Um botão do launcher que abre outra tela dele, e o painel rápido, que fica por cima de tudo.
-        home(); val roda = leitor.pecas().first { it.texto == "Ajustes" }; clica(roda.caixa.center.x, roda.caixa.center.y); if (!leitor.espera(3_000) { MainActivity.current?.where == Place.SETTINGS }) falhas += "ajustes do launcher"; shot("n14-ajustes-do-launcher", 600)
+        home(); val roda = leitor.pecas().first { it.botao && it.texto.startsWith("Ajustes") }; clica(roda.caixa.center.x, roda.caixa.center.y); if (!leitor.espera(3_000) { MainActivity.current?.where == Place.SETTINGS }) falhas += "ajustes do launcher"; shot("n14-ajustes-do-launcher", 600)
         mira(700f, 700f); c.aperta(ok, hold = 40, gap = 600); home()
         // Os ajustes originais da TV: entrar num item e em outro dentro dele.
         ins.runOnMainSync { hub.tv.openSettings() }; Thread.sleep(3_500); shot("n14-ajustes-da-tv", 0)
@@ -484,16 +490,18 @@ class NovidadesTest {
         val ip = java.net.NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() }.first { it is java.net.Inet4Address && it.isSiteLocalAddress }.hostAddress; val where = "$ip:${address.substringAfter(':').substringBefore('/')}/$key"
         val auto = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
         fun nodes(n: android.view.accessibility.AccessibilityNodeInfo?): List<android.view.accessibility.AccessibilityNodeInfo> = if (n == null) emptyList() else listOf(n) + (0 until n.childCount).flatMap { nodes(n.getChild(it)) }
-        fun acha(texto: String, ms: Long = 8_000): android.view.accessibility.AccessibilityNodeInfo? { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { nodes(auto.rootInActiveWindow).firstOrNull { it.text?.toString()?.contains(texto) == true || it.contentDescription?.toString()?.contains(texto) == true }?.let { return it }; Thread.sleep(200) }; return null }
+        val comJanelas = auto.serviceInfo.apply { flags = flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }; auto.serviceInfo = comJanelas
+        fun tudo() = auto.windows.flatMap { nodes(it.root) }.ifEmpty { nodes(auto.rootInActiveWindow) }
+        fun acha(texto: String, ms: Long = 8_000): android.view.accessibility.AccessibilityNodeInfo? { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { tudo().firstOrNull { it.text?.toString()?.contains(texto, true) == true || it.contentDescription?.toString()?.contains(texto, true) == true }?.let { return it }; Thread.sleep(200) }; return null }
         // O serviço do Google às vezes cai no aparelho emulado e leva junto quem o usava: nesse caso, abre de novo.
         for (vez in 1..3) { log("ponte: " + sh("am start -W -n com.fglauncher.ponte.teste/com.fglauncher.ponte.MainActivity -a android.intent.action.VIEW -d fgponte://tv/$where").trim().replace('\n', ';')); if (acha("Digitar", 9_000) != null) break }
         shot("n13-ponte", 500)
         acha("Digitar")?.let { n -> generateSequence(n) { it.parent }.firstOrNull { it.isClickable } }?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); shot("n13-ponte-digitar", 900); val off = acha("Desligado. Ligue"); assertNotNull("a opção de copiar aparece no FG Ponte", off)
-        val button = nodes(auto.rootInActiveWindow).let { l -> l.drop(l.indexOfFirst { it.text?.contains("Desligado. Ligue") == true }).firstOrNull { it.isClickable } }; log("botão: ${button?.text}"); button?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
+        val button = tudo().let { l -> l.drop(l.indexOfFirst { it.text?.contains("Desligado. Ligue") == true }).firstOrNull { it.isClickable } }; log("botão: ${button?.text}"); button?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
         assertNotNull("ligou", acha("Ligado quando o FG Ponte está aberto")); shot("n13-ponte-ligada", 300)
         sh("appops set com.fglauncher.ponte.teste ACCESS_RESTRICTED_SETTINGS allow"); sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService:com.fglauncher.ponte.teste/com.fglauncher.ponte.Copiou"); Thread.sleep(2_500)
         ins.runOnMainSync { Clip.forget() }; sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroCampo --activity-clear-task --es copiar 'receita-de-pao-de-queijo'"); Thread.sleep(2_000)
-        val copy = acha("Copiar"); assertNotNull(copy); copy!!.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); val before = System.currentTimeMillis()
+        val copy = acha("Copiar"); if (copy == null) { shot("n13-sem-copiar", 0); log("na tela: ${tudo().mapNotNull { it.text }.take(12)}") }; assertNotNull("o botão de copiar", copy); copy!!.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); val before = System.currentTimeMillis()
         assertTrue("chegou sozinho", leitor.espera(6_000) { Clip.all.value.firstOrNull() == "receita-de-pao-de-queijo" }); log("copiado no outro aplicativo, na TV em ${System.currentTimeMillis() - before} ms")
         // Um campo aberto na TV e a opção de colar sozinho.
         conf { it.copy(clipPaste = true) }; acha("Buscar filmes")?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_FOCUS); phone("ask?v="); ins.runOnMainSync { Clip.forget() }
