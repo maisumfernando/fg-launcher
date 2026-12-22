@@ -66,10 +66,10 @@ object Overs {
         }
         w.keys = ::fiveKey
         window = w; live = state
-        wait()
+        rewind()
     }
 
-    private fun wait() { main.removeCallbacks(rest); main.postDelayed(rest, 12_000) }
+    private fun rewind() { main.removeCallbacks(rest); main.postDelayed(rest, 12_000) }
 
     /** Uma tecla com o painel aberto. Vem do assistente, antes de chegar ao aplicativo, ou da própria janela. */
     fun fiveKey(e: KeyEvent): Boolean {
@@ -90,7 +90,7 @@ object Overs {
     fun use(s: LiveFive, arm: Arm, close: () -> Unit = ::closeFive) {
         val h = hub ?: return
         val id = s.five.at(arm)
-        if (s === live) wait()
+        if (s === live) rewind()
         s.hit = arm; s.hits++
         if (id.isEmpty()) { main.postDelayed({ if (s.hit == arm) s.hit = null }, 160); return }
         if (s.five.stay) { Actions.run(h, id); main.postDelayed({ s.hit = null }, 170); return }
