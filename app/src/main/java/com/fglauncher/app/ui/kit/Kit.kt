@@ -393,7 +393,8 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
     CompositionLocalProvider(LocalSolid provides true, LocalBacking provides seen) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
         // O Compose usa Voltar para sair de grupos de foco; aqui Voltar fecha a janela, sempre.
         val n = e.nativeKeyEvent
-        if (!top) return@onPreviewKeyEvent modals.guard(n.keyCode)
+        // Pergunta à pilha, e não ao último desenho: numa TV engasgada, a tecla chega antes de a janela nova aparecer.
+        if (modals.stack.lastOrNull() !== entry) return@onPreviewKeyEvent modals.guard(n.keyCode)
         if (n.keyCode != android.view.KeyEvent.KEYCODE_BACK) return@onPreviewKeyEvent false
         if (n.action == android.view.KeyEvent.ACTION_DOWN) armed[0] = true else if (armed[0]) { armed[0] = false; onClose() }
         true

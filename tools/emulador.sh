@@ -56,16 +56,18 @@ if [ "$TESTE" = publicacao ]; then
   adb shell am start -W -n $R/com.fglauncher.app.MainActivity; foto r1 6
   adb shell input keyevent 23; foto r2 3; adb shell input keyevent 23; foto r3 3
   adb shell input keyevent 20 20 23; foto r4 4; adb shell input keyevent 4; sleep 2
-  for a in ui.CameraActivity ui.ChannelsActivity ui.FilesActivity ui.PlayerActivity ui.tools.ToolsActivity; do adb shell "su 0 am start -W -n $R/com.fglauncher.app.$a"; foto "r-${a##*.}" 3; done
-  for t in calc timer convert calendar score draw sounds lamp 2048 tucano ladrilhos games; do adb shell "su 0 am start -W -n $R/com.fglauncher.app.ui.tools.ToolsActivity --es tool $t"; foto "r-$t" 2; done
-  # A mesa também: abre, e cada janela é aberta pelo nome do ícone, com um clique de mouse.
-  toca() { adb shell uiautomator dump /sdcard/u.xml > /dev/null; set -- $(adb exec-out cat /sdcard/u.xml | python3 -c "import re,sys; m=re.search(r'(?:text|content-desc)=\"'+sys.argv[1]+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]', sys.stdin.read()); print(*((int(m[1])+int(m[3]))//2, (int(m[2])+int(m[4]))//2) if m else '')" "$1"); [ -n "$2" ] && adb shell input mouse tap $1 $2; }
-  adb shell "su 0 am start -W -n $R/com.fglauncher.app.desk.DesktopActivity"; foto r-mesa1 6; toca Começar; foto r-mesa2 3
+  # Abre uma tela pelo nome. Se o Android recusar, o teste falha: antes, ele seguia fotografando a tela inicial.
+  abre() { local a="$1"; shift; adb shell am start -W -n "$R/com.fglauncher.app.$a" "$@" | tee /tmp/abre.txt; grep -q "Status: ok" /tmp/abre.txt || echo "$a" >> /tmp/recusadas.txt; }
+  for a in ui.CameraActivity ui.ChannelsActivity ui.FilesActivity ui.PlayerActivity ui.tools.ToolsActivity; do abre $a; foto "r-${a##*.}" 3; done
+  for t in calc timer convert calendar score draw sounds lamp 2048 tucano ladrilhos games; do abre ui.tools.ToolsActivity --es tool $t; foto "r-$t" 2; done
+  # A mesa também: abre, e cada janela é aberta pelo nome do ícone, com um clique de mouse. O aparelho emulado está em inglês.
+  toca() { local n; n=$(python3 -c "import json,sys; print(json.load(open('app/src/main/assets/i18n/en-US.json'))[sys.argv[1]])" "$1"); adb shell uiautomator dump /sdcard/u.xml > /dev/null; set -- $(adb exec-out cat /sdcard/u.xml | python3 -c "import re,sys; m=re.search(r'(?:text|content-desc)=\"'+re.escape(sys.argv[1])+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]', sys.stdin.read()); print(*((int(m[1])+int(m[3]))//2, (int(m[2])+int(m[4]))//2) if m else '')" "$n"); if [ -n "$2" ]; then adb shell input mouse tap $1 $2; else echo "sem $n" >> /tmp/recusadas.txt; fi; }
+  abre desk.DesktopActivity; foto r-mesa1 6; toca Começar; foto r-mesa2 3
   for n in Escrever Navegador Arquivos Calculadora "Estudar e trabalhar"; do toca "$n"; foto "r-mesa-${n%% *}" 4; done
   # O leitor de PDF, na tela da TV: abrir, as ferramentas e o sumário.
-  adb push app/src/test/resources/pdf/simples.pdf /data/local/tmp/apostila.pdf > /dev/null
-  adb shell "su 0 sh -c 'd=/data/data/$R/files; cp /data/local/tmp/apostila.pdf \$d/apostila.pdf; chmod 644 \$d/apostila.pdf; chown \$(stat -c %u:%g \$d) \$d/apostila.pdf; restorecon \$d/apostila.pdf'"
-  adb shell "su 0 am start -W -n $R/com.fglauncher.app.ui.PdfActivity --es arquivo /data/data/$R/files/apostila.pdf"; foto r-pdf1 4; adb shell input keyevent 23; foto r-pdf2 2; adb shell input keyevent 22 23; foto r-pdf3 3
+  D=/sdcard/Android/data/$R/files; adb shell mkdir -p $D; adb push app/src/test/resources/pdf/simples.pdf $D/apostila.pdf
+  abre ui.PdfActivity --es arquivo $D/apostila.pdf; foto r-pdf1 4; adb shell input keyevent 23; foto r-pdf2 2; adb shell input keyevent 22 23; foto r-pdf3 3
+  [ -s /tmp/recusadas.txt ] && { echo "NÃO ABRIU:"; cat /tmp/recusadas.txt; fim; }
   adb shell pidof $R && ! adb logcat -d | grep -q "FATAL EXCEPTION" && echo "PUBLICACAO VIVA" > /tmp/resultado.txt
   fim
 fi
@@ -79,7 +81,7 @@ if adb shell pm list packages | grep -q com.android.chrome; then adb shell "echo
 case "$TESTE" in *quatro_k*) adb shell wm size 3840x2160; adb shell wm density 640; adb shell wm size; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell wm dismiss-keyguard; sleep 3;; esac
 # Num aparelho comum, a tela inicial de fábrica para de responder e cobre tudo com um aviso.
 adb shell settings put global hide_error_dialogs 1
-if adb shell pm list packages -e | grep -q nexuslauncher; then adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher; sleep 6; fi
+if adb shell pm list packages -e | grep -q nexuslauncher; then adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher; sleep 15; fi
 # Num aparelho comum, os serviços do Google travam o emulador e, ao cair, levam junto quem estiver com uma página aberta.
 [ -n "$TELA" ] && { set -- $TELA; adb shell wm size $1; adb shell wm density $2; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put global hide_error_dialogs 1; adb shell pm disable-user --user 0 com.google.android.gms; sleep 10; adb shell wm dismiss-keyguard; }
 adb logcat -G 8M; adb logcat -c
@@ -87,8 +89,10 @@ adb logcat -G 8M; adb logcat -c
 # velocidade, não: olhar também gasta.
 case "$TESTE" in *leveza*) ;; *) (while [ ! -f /tmp/acabou ]; do date +%T; timeout 8 adb shell "head -3 /proc/meminfo | tr '\n' ' '; echo; top -b -q -n 1 -m 6 -o PID,RES,%CPU,CMDLINE"; echo "saida $?"; sleep 6; done > /tmp/vigia.txt 2>&1 &);; esac
 LIMITE=420000; case "$TESTE" in *m14_idiomas*) LIMITE=1200000;; esac
-timeout 1500 adb shell am instrument -w -e timeout_msec $LIMITE -e class "'$TESTE'" com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
-saida="${PIPESTATUS[0]}"
+corre() { timeout 1500 adb shell am instrument -w -e timeout_msec $LIMITE -e class "'$TESTE'" com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt; saida="${PIPESTATUS[0]}"; }
+corre
+# Se o Android ainda trocava de tela inicial, ele recusa o começo do teste. Só esse caso se repete.
+if grep -q "sync mode without a sync group" /tmp/resultado.txt; then sleep 10; corre; fi
 # O próprio emulador às vezes cai com som ou vídeo. Aqui se vê se foi ele, e em que parte, ou se foi o launcher.
 if ! timeout 10 adb shell true; then echo "EMULADOR CAIU"; pgrep -af qemu | cut -c1-80; sudo dmesg | grep -i "segfault\|killed\|qemu\|trap" | tail -5; tail -24 /tmp/vigia.txt | cut -c1-150; free -m; ls -d /tmp/android-*/emu-crash* 2> /dev/null; fi
 if [ "$saida" = 124 ]; then

@@ -36,6 +36,7 @@ import com.fglauncher.app.ui.kit.Txt
 @Composable
 fun RingView(a: DesktopActivity) {
     val r = a.ring ?: return
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { a.ringGone() } }
     val base = LocalDensity.current; val c = Fg.c
     val k = remember { Mola(0f, 900f, 0.82f) }; LaunchedEffect(r) { k.jump(0f); k.to(1f) }
     CompositionLocalProvider(LocalDensity provides Density(base.density * Fg.conf.desk.scale / 100f, base.fontScale)) {

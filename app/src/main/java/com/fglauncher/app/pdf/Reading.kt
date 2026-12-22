@@ -19,6 +19,8 @@ data class Reading(
     val marks: List<Int> = emptyList(), val time: Long = 0,
     /** O tamanho na tela da TV, lida de longe. */
     val sofa: Int = 100, val sofaWhole: Boolean = false,
+    /** A folha que está no alto da janela. [page] é a que se lê, que pode ser a de baixo. */
+    val top: Int = -1,
 ) { val name: String get() = path.substringAfterLast('/') }
 
 /** A memória de leitura, num arquivo pequeno do próprio launcher. Nada dela sai da TV. */

@@ -25,6 +25,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.BiasAbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -234,7 +235,7 @@ private fun BoxScope.Grips(w: Win) {
     }
     // O cantinho riscado, para quem procura onde pegar.
     val tone = Fg.c.muted.copy(alpha = 0.7f)
-    Canvas(Modifier.align(Alignment.BottomEnd).padding((EDGE + 5).dp).size(8.dp)) { for (i in 0..1) { val k = size.width * (i * 0.5f); drawLine(tone, Offset(size.width, k), Offset(k, size.height), 1.4f.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round) } }
+    Canvas(Modifier.align(AbsoluteAlignment.BottomRight).padding((EDGE + 5).dp).size(8.dp)) { for (i in 0..1) { val k = size.width * (i * 0.5f); drawLine(tone, Offset(size.width, k), Offset(k, size.height), 1.4f.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round) } }
 }
 
 @Composable
