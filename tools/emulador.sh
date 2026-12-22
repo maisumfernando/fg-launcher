@@ -1,14 +1,10 @@
 #!/bin/bash
 # Roda dentro do emulador já ligado: serviços de mentira na máquina, mídias de exemplo, testes e capturas.
+# TESTE diz o que rodar; MIDIA, se os testes precisam das câmeras, dos canais e das músicas de mentira.
 set -x
 adb shell settings put global window_animation_scale 1; adb shell settings put global package_verifier_enable 0
 adb shell input keyevent 82; adb shell svc power stayon true
-if [ -n "$SO_CINE" ]; then
-  adb install -r -g app/build/outputs/apk/completa/debug/app-completa-debug.apk && adb install -r app/build/outputs/apk/androidTest/completa/debug/app-completa-debug-androidTest.apk
-  adb logcat -c; timeout 900 adb shell am instrument -w -e class com.fglauncher.app.CineTest com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
-  mkdir -p telas; adb pull /data/local/tmp/telas/. telas > /dev/null
-  adb logcat -d -s FGTESTE:I FG:I AndroidRuntime:E > telas/log.txt; adb logcat -d | grep -E "E/.*fglauncher|MediaCodec.*(E|W) |BadToken" | tail -40 >> telas/log.txt; exit 0
-fi
+if [ -n "$MIDIA" ]; then
 mkdir -p /tmp/srv/hls && cd /tmp/srv
 # Cenas desenhadas (tools/cenas) fazem o papel das câmeras. A dupla empilha duas imagens, como as de duas lentes.
 C="$GITHUB_WORKSPACE/tools/cenas"; T="drawtext=text='%{localtime\\:%d/%m/%Y %H\\\\\:%M\\\\\:%S}':x=34:y=30:fontsize=34:fontcolor=white:shadowcolor=black@0.6:shadowx=2:shadowy=2"
@@ -42,21 +38,30 @@ t=("Estrada de Terra" "Café Coado" "Fim de Tarde"); for i in 1 2 3; do ffmpeg -
 cp simples.mp4 "midia/Passeio no parque.mp4"; mkdir -p "midia/Viagem 2026" && cp midia/viagem-1.jpg "midia/Viagem 2026/"
 adb push midia /sdcard/Midia > /dev/null
 cd "$GITHUB_WORKSPACE"
+fi
+fim() {
+  mkdir -p telas; adb pull /data/local/tmp/telas/. telas > /dev/null
+  [ -n "$MIDIA" ] && sort /tmp/srv/teimosa.log | uniq -c > telas/teimosa.txt
+  adb logcat -d -v brief -s FGTESTE:I > telas/fg.txt
+  # De cada queda, o começo já diz tudo: o resto da pilha só enche o registro.
+  adb logcat -d -v threadtime | python3 tools/quedas.py > telas/log.txt
+  # Nada pode continuar rodando, ou a etapa não termina.
+  pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; pkill -f camera_teimosa; exit 0
+}
+if [ "$TESTE" = publicacao ]; then
+  # A versão de publicação, reduzida pelo R8, precisa abrir e andar sozinha.
+  R=com.fglauncher.app.teste; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk
+  mkdir -p telas; adb logcat -c; foto() { sleep "$2"; adb exec-out screencap -p > "telas/$1.png"; }
+  adb shell am start -W -n $R/com.fglauncher.app.MainActivity; foto r1 6
+  adb shell input keyevent 23; foto r2 3; adb shell input keyevent 23; foto r3 3
+  adb shell input keyevent 20 20 23; foto r4 4; adb shell input keyevent 4; sleep 2
+  for a in ui.CameraActivity ui.ChannelsActivity ui.FilesActivity ui.PlayerActivity ui.tools.ToolsActivity; do adb shell "su 0 am start -W -n $R/com.fglauncher.app.$a"; foto "r-${a##*.}" 3; done
+  for t in calc timer convert calendar score draw sounds lamp g2048 tucano encaixe; do adb shell "su 0 am start -W -n $R/com.fglauncher.app.ui.tools.ToolsActivity --es tool $t"; foto "r-$t" 2; done
+  adb shell pidof $R && ! adb logcat -d | grep -q "FATAL EXCEPTION" && echo "PUBLICACAO VIVA" > /tmp/resultado.txt
+  fim
+fi
 adb install -r -g app/build/outputs/apk/completa/debug/app-completa-debug.apk && adb install -r app/build/outputs/apk/androidTest/completa/debug/app-completa-debug-androidTest.apk
 adb install -r -g ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
-adb logcat -c
-timeout 1900 adb shell am instrument -w -e class $([ -n "$TESTE" ] && echo "$TESTE" || echo com.fglauncher.app.NovidadesTest,com.fglauncher.app.TelasTest,com.fglauncher.app.CineTest) com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
-mkdir -p telas; adb pull /data/local/tmp/telas/. telas > /dev/null
-[ "$TESTE" = com.fglauncher.app.NovidadesTest ] && { cat /tmp/srv/teimosa.log | sort | uniq -c > telas/teimosa.txt; adb logcat -d -v brief -s FGTESTE:I > telas/fg.txt; adb logcat -d -s FG:W AndroidRuntime:E > telas/log.txt; adb logcat -d | grep -E "ExoPlayer|E/.*fglauncher|MediaCodec.*E " | tail -40 >> telas/log.txt; pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; pkill -f camera_teimosa; exit 0; }
-# A versão de publicação, reduzida pelo R8, precisa abrir e andar sozinha.
-R=com.fglauncher.app.teste; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk
-adb shell am start -W -n $R/com.fglauncher.app.MainActivity; sleep 6; adb exec-out screencap -p > telas/r1.png
-adb shell input keyevent 23; sleep 3; adb exec-out screencap -p > telas/r2.png; adb shell input keyevent 23; sleep 3; adb exec-out screencap -p > telas/r3.png
-adb shell input keyevent 20 20 20 20 23; sleep 4; adb exec-out screencap -p > telas/r4.png; adb shell input keyevent 4; sleep 2
-adb shell am start -W -n $R/com.fglauncher.app.ui.CameraActivity; sleep 3; adb exec-out screencap -p > telas/r5.png
-adb shell am start -W -n $R/com.fglauncher.app.ui.ChannelsActivity; sleep 3; adb exec-out screencap -p > telas/r6.png
-adb shell pidof $R && echo "RELEASE VIVA" >> /tmp/resultado.txt
-adb logcat -d -v brief -s FGTESTE:I > telas/fg.txt; adb logcat -d -s FG:W AndroidRuntime:E > telas/log.txt; adb logcat -d | grep -E "ExoPlayer|E/.*fglauncher|SkRuntimeEffect|RuntimeShader" | tail -60 >> telas/log.txt
-ls telas | wc -l
-# Nada pode continuar rodando, ou a etapa não termina.
-pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; pkill -f camera_teimosa; true
+adb logcat -G 8M; adb logcat -c
+timeout 1900 adb shell am instrument -w -e class "'$TESTE'" com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
+fim

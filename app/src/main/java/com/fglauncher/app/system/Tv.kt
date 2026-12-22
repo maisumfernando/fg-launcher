@@ -128,11 +128,14 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         if (sh("cmd package compile -m speed -f $me")?.contains("Success") == true) notes.edit().putLong("compilado", mark).apply()
     }
 
+    /** Só nos testes: faz de conta que as opções do desenvolvedor e a depuração estão assim, porque desligá-las de verdade derrubaria o teste. */
+    internal var staged: Pair<Boolean, Boolean>? = null
+
     /** As opções do desenvolvedor já aparecem nos ajustes da TV? */
-    val developer: Boolean get() = debugging || runCatching { Settings.Global.getInt(resolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1 }.getOrDefault(false)
+    val developer: Boolean get() = staged?.first ?: debugging || runCatching { Settings.Global.getInt(resolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1 }.getOrDefault(false)
 
     /** A depuração USB da TV está ligada? */
-    val debugging: Boolean get() = runCatching { Settings.Global.getInt(resolver, Settings.Global.ADB_ENABLED, 0) == 1 }.getOrDefault(false)
+    val debugging: Boolean get() = staged?.second ?: runCatching { Settings.Global.getInt(resolver, Settings.Global.ADB_ENABLED, 0) == 1 }.getOrDefault(false)
 
     /**
      * Desliga a depuração USB. As licenças já dadas continuam valendo; deixá-la ligada só abriria uma porta à toa. Precisa da

@@ -27,7 +27,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -66,8 +69,9 @@ fun HeroClock(time: String, day: String, weather: Weather?, modifier: Modifier =
         if (conf.greeting && !short) Txt(greeting(conf.owner), Type.heading, c.accent)
         val room = when (conf.hero) { HeroSize.TALL -> 1f; HeroSize.MEDIUM -> 0.66f; HeroSize.SHORT -> 0.42f }
         val size = conf.clockSize / 100f * when (conf.clock) { ClockStyle.COMPACT -> 0.36f; ClockStyle.STACKED -> room * 0.84f; else -> room }
-        val style = Type.clock.copy(fontSize = Type.clock.fontSize * size, lineHeight = Type.clock.lineHeight * size * if (stacked) 0.86f else 1f, fontWeight = if (conf.clock == ClockStyle.LIGHT) FontWeight(300) else Type.clock.fontWeight)
-        if (stacked) { Txt(time.substringBefore(':'), style, lines = 1); Txt(time.substringAfter(':'), style, c.accent, lines = 1) } else Txt(time, style, lines = 1)
+        val style = Type.clock.copy(fontSize = Type.clock.fontSize * size, lineHeight = Type.clock.lineHeight * size * if (stacked) 0.83f else 1f, fontWeight = if (conf.clock == ClockStyle.LIGHT) FontWeight(300) else Type.clock.fontWeight)
+        // Um texto só, de duas linhas: assim a distância entre a hora e os minutos é a que se pede, sem a folga que sobra em volta de cada linha solta.
+        if (stacked) Txt(buildAnnotatedString { append(time.substringBefore(':')); append('\n'); withStyle(SpanStyle(color = c.accent)) { append(time.substringAfter(':')) } }, style, Modifier.padding(top = 2.dp)) else Txt(time, style, lines = 1)
         Row(Modifier.padding(start = 3.dp, top = if (stacked) 6.dp else 2.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
             if (conf.showDate) Txt(day, Type.heading, c.text.copy(alpha = 0.86f), lines = 1)
             weather?.let { w ->

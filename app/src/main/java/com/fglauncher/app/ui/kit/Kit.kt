@@ -75,6 +75,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -105,15 +106,22 @@ val LocalShade = compositionLocalOf<androidx.compose.ui.graphics.Shadow?> { null
  */
 @Composable
 fun Txt(text: String, style: TextStyle = Type.text, color: Color = Fg.c.text, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, align: TextAlign? = null, slide: Boolean = false, heat: Mola? = null, hot: Color = color) {
-    // Sobre foto ou vídeo, o tom apagado some: ali ele chega mais perto do texto principal.
+    // Sobre foto, vídeo ou vidro bem transparente, o tom apagado some: ali ele chega mais perto do texto principal.
     val shade = LocalShade.current
-    val tone = if (shade != null && color == Fg.c.muted) lerp(color, Fg.c.text, 0.62f) else color
+    val tone = if (color != Fg.c.muted) color else if (shade != null) lerp(color, Fg.c.text, 0.62f) else if (Fg.conf.glass > 0) Tone.soft(Fg.c, Fg.conf.glass / 100f) else color
     BasicText(
         text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 300) else Modifier),
         style.copy(color = tone, textAlign = align ?: style.textAlign, shadow = style.shadow ?: shade?.takeIf { kotlin.math.abs(it.color.luminance() - tone.luminance()) > 0.12f }),
         maxLines = lines, overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis,
         color = if (heat == null) null else ColorProducer { lerp(tone, hot, heat.value.coerceIn(0f, 1f)) },
     )
+}
+
+/** Um texto com mais de uma cor. */
+@Composable
+fun Txt(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier, color: Color = Fg.c.text) {
+    val shade = LocalShade.current
+    BasicText(text, modifier, style.copy(color = color, shadow = style.shadow ?: shade?.takeIf { kotlin.math.abs(it.color.luminance() - color.luminance()) > 0.12f }), softWrap = false)
 }
 
 @Composable

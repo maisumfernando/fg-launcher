@@ -27,6 +27,7 @@ import com.fglauncher.app.system.HelperService
 import com.fglauncher.app.ui.CameraActivity
 import com.fglauncher.app.ui.ClockSheet
 import com.fglauncher.app.ui.kit.Ask
+import com.fglauncher.app.ui.kit.confirm
 import com.fglauncher.app.ui.kit.typeForTest
 import com.fglauncher.app.ui.settings.withTheme
 import com.fglauncher.app.ui.tools.ToolsActivity
@@ -93,37 +94,126 @@ class NovidadesTest {
         assertNotNull("assistente ligado", HelperService.instance)
     }
 
+    private val leitor by lazy { Leitor(ins) }
+
+    /** Todo lugar de onde se aperta Início, e uma palavra que só existe nele. */
+    private fun lugares(controle: Controle): List<Triple<String, String, () -> Unit>> {
+        fun seta(vararg k: Int) = controle.aperta(*k)
+        fun ajustes(id: String) { com.fglauncher.app.ui.settings.openAt.value = id; open(Place.SETTINGS) }
+        return listOf(
+            Triple("ajustes, na lista", "Tela inicial", { ajustes("inicio") }),
+            Triple("ajustes, dentro da seção", "Tela inicial", { ajustes("controle"); seta(right, down, down) }),
+            Triple("ajustes, janela do relógio", "Só uma prévia", { ajustes("inicio"); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_200); seta(down) }),
+            Triple("ajustes, escolha numa lista", "Cancelar", { ajustes("aparencia"); seta(right); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { _ -> val m = com.fglauncher.app.ui.kit.LocalModals.current; androidx.compose.runtime.LaunchedEffect(Unit) { m.confirm("Pergunta de teste", "Cancelar ou seguir", "Seguir") {} } }) }; Thread.sleep(900) }),
+            Triple("ajustes, digitando", "", { ajustes("sistema"); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { _ -> val m = com.fglauncher.app.ui.kit.LocalModals.current; androidx.compose.runtime.LaunchedEffect(Unit) { m.stack.clear(); m.typeForTest { } } }) }; Thread.sleep(1_200) }),
+            Triple("aplicativos", "", { open(Place.APPS); seta(down, right) }),
+            Triple("papéis de parede", "", { open(Place.AMBIENT); seta(right) }),
+            Triple("busca", "", { open(Place.SEARCH); seta(right) }),
+            Triple("painel rápido", "", { open(Place.CENTRAL); seta(down) }),
+            Triple("usar o celular", "", { open(Place.PHONE) }),
+            Triple("ferramentas", "", { ins.runOnMainSync { ToolsActivity.open(app) }; Thread.sleep(1_800); seta(right) }),
+            Triple("calculadora", "", { ins.runOnMainSync { ToolsActivity.open(app, "calc") }; Thread.sleep(1_800) }),
+            Triple("câmeras", "", { ins.runOnMainSync { CameraActivity.open(app) }; Thread.sleep(1_800) }),
+            Triple("canais", "", { ins.runOnMainSync { com.fglauncher.app.ui.ChannelsActivity.open(app) }; Thread.sleep(1_800) }),
+            Triple("arquivos", "", { ins.runOnMainSync { com.fglauncher.app.ui.FilesActivity.open(app) }; Thread.sleep(1_800) }),
+            Triple("ajustes originais da TV", "", { ajustes("sistema"); ins.runOnMainSync { hub.tv.openSettings() }; Thread.sleep(2_500) }),
+            Triple("outro aplicativo", "", { ajustes("sistema"); log("abre: " + sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroApp").trim()); Thread.sleep(1_500) }),
+        )
+    }
+
+    /** Aperta Início em cada lugar. Tem de cair na tela inicial, sem janela aberta e com o foco num aplicativo. */
+    private fun inicioDeTodoLugar(modo: String, controle: Controle): List<String> = lugares(controle).mapNotNull { (nome, palavra, abre) ->
+        home(); runCatching { abre() }.onFailure { log("$modo, $nome: não abriu, $it") }
+        val fora = !MainActivity.visible || MainActivity.current?.where != Place.HOME || leitor.pecas().none { it.foco } || (palavra.isNotEmpty() && leitor.tem(palavra))
+        val before = System.currentTimeMillis(); controle.aperta(KeyEvent.KEYCODE_HOME, gap = 0)
+        fun chegou() = MainActivity.visible && MainActivity.current?.where == Place.HOME && leitor.tem("Favoritos") && leitor.foco() != null && (palavra.isEmpty() || !leitor.tem(palavra))
+        val ok = leitor.espera(5_000, ::chegou); val ms = System.currentTimeMillis() - before; Thread.sleep(1_200); val fica = chegou()
+        log("$modo, $nome: ${if (ok && fica) "início em $ms ms" else "FALHOU"} (estava fora=$fora, visível=${MainActivity.visible}, em=${MainActivity.current?.where}, foco=${leitor.foco()})")
+        if (ok && fica) null else { shot("n01-falha-$modo-${nome.replace(Regex("[^a-z]+"), "-")}", 0); "$modo, $nome" }
+    }
+
     @Test fun n01_inicio_e_botao_home() {
-        home(); shot("n01-inicio", 3_000); key(down, down); shot("n01-recentes")
-        for (p in listOf(Place.SETTINGS, Place.APPS, Place.AMBIENT)) { open(p); assertEquals(p, MainActivity.current?.where); key(right, down); key(KeyEvent.KEYCODE_HOME, gap = 1_800); log("home em $p: ${MainActivity.current?.where} visivel=${MainActivity.visible}"); if (!MainActivity.visible) home() }
-        // O caminho do assistente: a tela original aparece e o launcher volta. Tem de voltar para o começo.
-        open(Place.SETTINGS); ins.runOnMainSync { Actions.home(app) }; Thread.sleep(1_200)
-        assertEquals("Início sai dos ajustes", Place.HOME, MainActivity.current?.where)
+        home(); shot("n01-inicio", 3_000)
+        Controle(ins).use { c ->
+            c.aperta(down); Thread.sleep(400); val teve = leitor.foco(); c.aperta(up); assertNotNull("o controle de teste mexe no foco", teve)
+            // Do jeito que a maioria usa: o assistente ligado e a tela original ainda instalada.
+            helper(); val falhas = inicioDeTodoLugar("assistente", c).toMutableList()
+            // Do jeito de quem fez do launcher a tela inicial da TV, com o assistente desligado.
+            conf { it.copy(helperOn = false, helperKeep = false) }; sh("settings put secure enabled_accessibility_services ''"); Thread.sleep(1_500); ins.runOnMainSync { hub.tv.refresh() }
+            log("padrão: " + sh("cmd package set-home-activity ${app.packageName}/.MainActivity").trim() + ", é a inicial: ${hub.tv.isHome()}, assistente: ${HelperService.instance != null}")
+            falhas += inicioDeTodoLugar("inicial", c)
+            // Duas vezes seguidas, e no meio da troca de tela, também.
+            open(Place.SETTINGS); c.aperta(KeyEvent.KEYCODE_HOME, KeyEvent.KEYCODE_HOME, gap = 90); if (!leitor.espera(4_000) { MainActivity.current?.where == Place.HOME }) falhas += "duas vezes"
+            ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; Thread.sleep(60); c.aperta(KeyEvent.KEYCODE_HOME, gap = 0); Thread.sleep(2_500); if (MainActivity.current?.where != Place.HOME) falhas += "no meio da troca"
+            assertEquals("Início sempre volta ao começo", emptyList<String>(), falhas)
+        }
     }
 
     @Test fun n02_relogio() {
         home(); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }
-        shot("n02-escolha", 1_800); key(down, down); shot("n02-escolha-empilhado"); key(down); shot("n02-escolha-discreto"); key(back)
-        for (h in HeroSize.entries) { conf { it.copy(clock = ClockStyle.STACKED, hero = h, greeting = h == HeroSize.MEDIUM, owner = "Ana") }; shot("n02-empilhado-${h.name.lowercase()}", 1_200) }
+        shot("n02-escolha", 1_800)
+        for (s in listOf("leve", "empilhado", "discreto", "sem")) { key(down); shot("n02-escolha-$s", 500) }
+        key(back)
+        // Nada pode encostar em nada, em nenhuma combinação de formato, altura e tamanho.
+        val falhas = ArrayList<String>(); var contas = 0
+        for (s in ClockStyle.entries) for (h in HeroSize.entries) for (size in listOf(60, 100, 140)) for (text in listOf(85, 130)) for (hi in listOf(false, true)) {
+            conf { it.copy(clock = s, hero = h, clockSize = size, textScale = text, greeting = hi, owner = "Maria Aparecida") }; Thread.sleep(120)
+            val all = leitor.pecas(); val name = "$s $h $size% texto=$text saudação=$hi"; contas++
+            val clock = all.filter { !it.botao && Regex("\\d{1,2}[:\n]\\d{2}").matches(it.texto) }
+            if (s != ClockStyle.HIDDEN && clock.size != 1) falhas += "$name: relógio aparece ${clock.size} vezes"
+            val loose = all.filter { !it.botao && it.texto.isNotBlank() }; val buttons = all.filter { it.botao }
+            for ((i, a) in loose.withIndex()) {
+                if (a.caixa.top < 0 || a.caixa.left < 0) falhas += "$name: $a sai da tela"
+                for (b in loose.drop(i + 1)) if (toca(a.caixa, b.caixa)) falhas += "$name: $a encosta em $b"
+            }
+            for (a in clock) for (b in buttons) if (toca(a.caixa, b.caixa)) falhas += "$name: $a encosta em $b"
+        }
+        log("relógio: $contas combinações, ${falhas.size} falhas"); falhas.take(30).forEach { log(it) }
+        for (h in HeroSize.entries) { conf { it.copy(clock = ClockStyle.STACKED, hero = h, clockSize = 100, textScale = 100, greeting = h == HeroSize.MEDIUM, owner = "Ana") }; shot("n02-empilhado-${h.name.lowercase()}", 1_200) }
         conf { it.copy(hero = HeroSize.TALL, clockSize = 140, textScale = 115) }; shot("n02-empilhado-140", 1_200)
-        conf { it.copy(clock = ClockStyle.WIDE) }; shot("n02-amplo-140", 1_000)
+        for (s in listOf(ClockStyle.WIDE, ClockStyle.LIGHT, ClockStyle.COMPACT)) { conf { it.copy(clock = s, clockSize = 140, textScale = 115, greeting = true) }; shot("n02-${s.name.lowercase()}-140", 1_000) }
+        assertEquals("nada cortado nem sobreposto", emptyList<String>(), falhas.take(5))
     }
+    private fun toca(a: androidx.compose.ui.geometry.Rect, b: androidx.compose.ui.geometry.Rect) = minOf(a.right, b.right) - maxOf(a.left, b.left) > 2 && minOf(a.bottom, b.bottom) - maxOf(a.top, b.top) > 2
 
     @Test fun n03_permissoes() {
-        hub.tv.fromFile = true
+        val c = Controle(ins); val passos = ArrayList<String>()
+        fun foco() = leitor.foco()?.texto.orEmpty()
+        /** Aperta e confere onde o foco caiu. Sem foco, o controle deixaria de responder: é a falha que não pode existir. */
+        fun vai(onde: String, vararg k: Int, espera: String) { c.aperta(*k); val ok = leitor.espera(2_500) { espera in foco() }; passos += "$onde → \"${foco()}\"${if (ok) "" else " (esperava \"$espera\")"}"; log(passos.last()) ; if (!ok) shot("n03-falha-${passos.size}", 0) }
+        fun ve(texto: String, ms: Long = 5_000): Boolean = leitor.espera(ms) { leitor.tem(texto) }.also { if (!it) { log("não apareceu: $texto; na tela: ${leitor.textos().filter { x -> x.isNotBlank() }.take(14)}"); passos += "(não apareceu $texto)"; shot("n03-falta-${passos.size}", 0) } }
+        sh("appops set ${app.packageName} SYSTEM_ALERT_WINDOW deny"); sh("appops set ${app.packageName} MANAGE_EXTERNAL_STORAGE deny")
+        hub.tv.fromFile = true; hub.tv.staged = false to false
         conf { Config(language = "pt-BR", favorites = TelasTest.apps.map { it.pkg }.take(6), clickSound = false) }
-        home(); for (i in 0..5) { if (ui.hasObject(By.text("O que o launcher pode fazer"))) break; key(ok, gap = 1_700) }; shot("n03-escolha")
-        key(ok); shot("n03-tudo", 1_500); key(right); shot("n03-tudo-direita"); key(left, up, down); shot("n03-tudo-de-volta")
-        key(ok); shot("n03-aceite", 4_000)
-        // A janela "Permitir a depuração?" da TV: aceita como a pessoa aceitaria.
-        ui.findObject(By.res("android:id/button1"))?.click() ?: run { key(down, down, ok) }
-        repeat(30) { if (!hub.tv.access.value.secure) Thread.sleep(700) }
-        log("depuracao: ${hub.tv.access.value}"); shot("n03-pronto", 3_000)
-        if (!MainActivity.visible) home()
-        hub.tv.fromFile = true; ins.runOnMainSync { hub.tv.refresh() }
-        key(back, gap = 900); shot("n03-escolha-depois"); key(down, ok, gap = 900); shot("n03-uma-por-uma"); key(down, down); shot("n03-uma-por-uma-foco")
-        ins.runOnMainSync { hub.events.tryEmit(UiEvent.Toast("")) }
-        hub.tv.fromFile = false
+        home(); ve("Escolha a cara da sua TV"); vai("boas-vindas", espera = "Continuar"); c.aperta(ok); ve("Estes ficam na tela inicial"); vai("favoritos", espera = "Continuar"); c.aperta(ok)
+        ve("O que o launcher pode fazer"); vai("escolha", espera = "Liberar tudo"); shot("n03-escolha")
+        vai("escolha, baixo", down, espera = "Escolher uma por uma"); vai("escolha, baixo", down, espera = "Deixar para depois"); vai("escolha, baixo", down, espera = "Começar a usar"); vai("escolha, direita", right, espera = "Voltar"); vai("escolha, cima", up, espera = "Deixar para depois"); vai("escolha, cima", up, up, espera = "Liberar tudo"); vai("escolha, cima no topo", up, espera = "Liberar tudo"); vai("escolha, lados", left, right, espera = "Liberar tudo")
+        // Um por um, com ida e volta aos ajustes da TV.
+        vai("entra em uma por uma", down, espera = "Escolher uma por uma"); c.aperta(ok); ve("Uma por uma"); vai("lista", espera = "Assistente do controle"); shot("n03-uma-por-uma")
+        c.aperta(ok); ve("configura"); shot("n03-restrita"); passos += "janela da chave travada: foco em \"${foco()}\""; c.aperta(back); vai("volta da janela", espera = "Assistente do controle")
+        vai("lista, baixo", down, espera = "Aparecer sobre"); c.aperta(ok); Thread.sleep(2_500); log("ajuste da TV na frente: launcher visível=${MainActivity.visible}"); shot("n03-ajuste-da-tv", 0)
+        sh("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow"); sh("input keyevent 4"); if (!leitor.espera(3_000) { MainActivity.visible }) sh("input keyevent 4"); leitor.espera(3_000) { MainActivity.visible }
+        vai("volta do ajuste da TV", espera = "Aparecer sobre"); assertTrue("a chave acompanha", leitor.espera(4_000) { hub.tv.access.value.overlay })
+        repeat(12) { c.aperta(down, gap = 120) }; passos += "fim da lista: \"${foco()}\""; assertTrue("foco no fim da lista", foco().isNotEmpty()); shot("n03-fim-da-lista", 300)
+        repeat(14) { c.aperta(up, gap = 120) }; vai("de volta ao começo da lista", espera = "Assistente do controle"); vai("esquerda", left, espera = "Voltar às opções"); vai("direita", right, espera = "Assistente do controle"); c.aperta(back); ve("O que o launcher pode fazer"); vai("volta às opções", espera = "Liberar tudo")
+        // Tudo de uma vez. A TV é que diz em que passo se está.
+        c.aperta(ok); ve("Vou abrir a tela"); vai("passo 1", espera = "Abrir a tela Sobre"); shot("n03-passo-1"); vai("passo 1, direita", right, espera = "Agora não"); vai("passo 1, esquerda", left, espera = "Abrir a tela Sobre"); vai("passo 1, cima e baixo", up, down, espera = "Abrir a tela Sobre")
+        c.aperta(ok); Thread.sleep(2_500); shot("n03-passo-1-tv", 0); hub.tv.staged = true to false
+        assertTrue("o launcher volta sozinho depois do passo 1", leitor.espera(6_000) { MainActivity.visible }); ve("Vou abrir as opções do desenvolvedor"); vai("passo 2", espera = "Abrir as opções"); shot("n03-passo-2")
+        c.aperta(ok); Thread.sleep(2_500); shot("n03-passo-2-tv", 0); hub.tv.staged = true to true
+        assertTrue("o launcher volta sozinho depois do passo 2", leitor.espera(6_000) { MainActivity.visible }); ve("Aperte o botão abaixo"); vai("passo 3", espera = "Continuar"); shot("n03-passo-3")
+        c.aperta(ok); shot("n03-pedido-da-tv", 3_000)
+        // Recusar não pode travar nada: o aviso aparece e o botão continua com o foco.
+        ui.findObject(By.res("android:id/button2"))?.click() ?: log("sem botão de recusar"); if (ve("O pedido não foi aceito", 9_000)) { vai("depois de recusar", espera = "Continuar"); shot("n03-recusado") }
+        c.aperta(ok); Thread.sleep(3_000); ui.findObject(By.res("android:id/button1"))?.click() ?: run { log("sem botão de aceitar"); shot("n03-sem-janela", 0) }
+        assertTrue("liberou", leitor.espera(30_000) { hub.tv.access.value.secure && hub.tv.access.value.helper }); ve("Tudo liberado", 20_000); if (!MainActivity.visible) home()
+        vai("pronto", espera = "Desligar a depuração"); shot("n03-pronto"); vai("pronto, direita", right, espera = "Manter ligada"); c.aperta(ok); ve("O que o launcher pode fazer"); vai("depois de tudo", espera = "Liberar tudo"); shot("n03-escolha-depois")
+        log("licenças: ${hub.tv.access.value}")
+        // E continua ligado: o assistente responde e a chave não se apaga sozinha.
+        Thread.sleep(4_000); ins.runOnMainSync { hub.tv.refresh() }; assertNotNull("assistente vivo", HelperService.instance); assertTrue(hub.tv.access.value.helper)
+        c.aperta(down, down); vai("começar", down, espera = "Começar a usar"); c.aperta(ok); assertTrue("chega à tela inicial", leitor.espera(5_000) { leitor.tem("Favoritos") && leitor.foco() != null }); shot("n03-fim")
+        hub.tv.fromFile = false; hub.tv.staged = null; c.close()
+        assertEquals("todo passo com o foco certo", emptyList<String>(), passos.filter { "(esperava" in it || "(não apareceu" in it })
     }
 
     @Test fun n04_digitar_no_launcher() {
@@ -154,7 +244,8 @@ class NovidadesTest {
     @Test fun n05_digitar_e_colar_em_outro_aplicativo() {
         helper()
         for (web in listOf(false, true)) {
-            sh("am start -W -n com.fglauncher.app.test/com.fglauncher.app.OutroCampo --activity-clear-task --activity-new-task --ez pagina $web"); Thread.sleep(3_500)
+            log("abre: " + sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroCampo --activity-clear-task --ez pagina $web").trim().replace('\n', ';')); Thread.sleep(3_500)
+            if (MainActivity.visible || sh("dumpsys activity activities").lines().none { "ResumedActivity" in it && "OutroCampo" in it }) log("na frente: " + sh("dumpsys activity activities").lines().filter { "ResumedActivity" in it }.joinToString { it.trim() } + "; processo: " + sh("pidof ${app.packageName}.test"))
             val ask = phone("ask?v="); log("campo de fora (página=$web): $ask")
             ins.runOnMainSync { HelperService.instance?.let { h -> log("janelas=${h.getWindows().map { "${it.type}:${it.root?.packageName}" }} ativa=${h.rootInActiveWindow?.packageName} frente=${com.fglauncher.app.remote.Front.now} foco=${h.rootInActiveWindow?.findFocus(1)?.className}") } ?: log("sem assistente") }
             shot("n05-aberto-$web", 200)
@@ -200,11 +291,69 @@ class NovidadesTest {
         tool("lamp"); key(right); shot("n07-luminaria"); key(back)
     }
 
+    /** Papéis de parede escolhidos para atrapalhar: branco puro, xadrez, verde forte, meio-tom com listras e preto. */
+    private fun paredes(): List<Pair<String, String>> {
+        val w = 1920; val h = 1080; val p = android.graphics.Paint()
+        fun make(name: String, draw: (android.graphics.Canvas) -> Unit): Pair<String, String> { val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888); draw(android.graphics.Canvas(b)); val f = java.io.File(hub.photos.mine, "teste-$name.png"); f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }; return name to f.path }
+        return listOf(
+            make("branco") { it.drawColor(-1) },
+            make("xadrez") { c -> c.drawColor(-1); p.color = 0xFF000000.toInt(); for (x in 0 until 16) for (y in 0 until 9) if ((x + y) % 2 == 0) c.drawRect(x * 120f, y * 120f, x * 120f + 120, y * 120f + 120, p) },
+            make("verde") { c -> c.drawColor(0xFF00E040.toInt()); p.color = 0xFFFFE600.toInt(); for (i in 0 until 8) c.drawCircle(i * 280f, 540f + 300 * (i % 2), 130f, p) },
+            make("listras") { c -> c.drawColor(0xFF7A8896.toInt()); p.color = 0xFFC9D3DC.toInt(); for (i in 0 until 24) if (i % 2 == 0) c.drawRect(i * 80f, 0f, i * 80f + 80, 1080f, p) },
+            make("preto") { it.drawColor(0xFF000000.toInt()) },
+        )
+    }
+
+    /** O contraste de cada texto com o que ficou atrás dele, medido na própria imagem da tela. */
+    private fun contrastes(): List<Pair<Double, String>> {
+        val all = leitor.pecas(); val shot = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        val root = MainActivity.current?.window?.decorView ?: return emptyList(); val k = shot.width / root.width.toFloat()
+        val focus = all.filter { it.foco && it.botao }.map { it.caixa }
+        fun lum(p: Int): Double { fun l(v: Int) = Math.pow(v / 255.0, 2.2); return 0.2126 * l(p shr 16 and 255) + 0.7152 * l(p shr 8 and 255) + 0.0722 * l(p and 255) }
+        return all.filter { a -> !a.botao && a.texto.length > 2 && a.caixa.height in 10f..60f && focus.none { f -> f.overlaps(a.caixa) } }.mapNotNull { a ->
+            val x0 = (a.caixa.left * k).toInt().coerceIn(0, shot.width - 1); val x1 = (a.caixa.right * k).toInt().coerceIn(0, shot.width); val y0 = (a.caixa.top * k).toInt().coerceIn(0, shot.height - 1); val y1 = (a.caixa.bottom * k).toInt().coerceIn(0, shot.height)
+            if (x1 - x0 < 12 || y1 - y0 < 8) return@mapNotNull null
+            val px = IntArray((x1 - x0) * (y1 - y0)); shot.getPixels(px, 0, x1 - x0, x0, y0, x1 - x0, y1 - y0)
+            val l = DoubleArray(px.size) { lum(px[it]) }.also { it.sort() }
+            // A letra ocupa pouco da caixa: o fundo é a maior parte, e a letra, a ponta oposta a ele.
+            val dark = Math.abs(l[(l.size * 0.995).toInt()] - l[l.size / 2]) > Math.abs(l[(l.size * 0.005).toInt()] - l[l.size / 2])
+            val ink = if (dark) l[(l.size * 0.995).toInt()] else l[(l.size * 0.005).toInt()]; val back = if (dark) l[(l.size * 0.66).toInt()] else l[(l.size * 0.34).toInt()]
+            (maxOf(ink, back) + 0.05) / (minOf(ink, back) + 0.05) to a.texto
+        }.sortedBy { it.first }.also { shot.recycle() }
+    }
+
     @Test fun n08_vidro_e_leitura() {
-        home(); conf { it.withTheme("vidro").copy(light = LightMode.DARK, ambient = AmbientKind.PHOTO, photoSource = "bing") }; Thread.sleep(14_000)
-        for (g in listOf(10, 50, 100)) { conf { it.copy(glass = g) }; key(up); shot("n08-vidro-$g-topo", 1_500); key(down); open(Place.SETTINGS); shot("n08-vidro-$g-ajustes", 1_500); key(back, gap = 700) }
-        conf { it.copy(glass = 80, glassBlur = 0) }; open(Place.SETTINGS); key(right); shot("n08-vidro-sem-desfoque", 1_800); key(back, back, gap = 700)
-        conf { it.copy(light = LightMode.LIGHT, glassBlur = 60, glass = 100) }; Thread.sleep(2_500); open(Place.SETTINGS); shot("n08-vidro-claro", 1_800); key(back)
+        home(); val falhas = ArrayList<String>(); var medidos = 0
+        for ((nome, caminho) in paredes()) {
+            ins.runOnMainSync { hub.photos.pin(com.fglauncher.app.data.Photo(caminho, "", "", "", caminho, caminho)) }
+            for (luz in listOf(LightMode.DARK, LightMode.LIGHT)) {
+                conf { it.withTheme("vidro").copy(light = luz, ambient = AmbientKind.PHOTO, veil = 20, glass = 50) }; Thread.sleep(3_600)
+                for (desfoque in listOf(60, 0)) {
+                    if (desfoque == 0 && nome != "xadrez" && nome != "listras") continue
+                    conf { it.copy(glassBlur = desfoque) }; Thread.sleep(700)
+                    for (forca in listOf(10, 40, 70, 100)) {
+                        conf { it.copy(glass = forca) }; Thread.sleep(500)
+                        fun mede(onde: String, foto: Boolean) {
+                            val c = contrastes(); medidos += c.size; val pior = c.take(3).joinToString { "%.1f \"%s\"".format(it.first, it.second.take(24)) }
+                            log("$nome ${luz.name} desfoque=$desfoque vidro=$forca $onde: ${c.size} textos, piores $pior")
+                            c.filter { it.first < 3.0 }.forEach { falhas += "$nome ${luz.name} desfoque=$desfoque vidro=$forca $onde: %.1f \"%s\"".format(it.first, it.second.take(30)) }
+                            if (foto) shot("n08-$nome-${luz.name.lowercase()}-$desfoque-$onde-$forca", 0)
+                        }
+                        val foto = nome == "xadrez" || nome == "branco" || forca == 100
+                        mede("inicio", foto && forca != 40)
+                        ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; Thread.sleep(900); mede("ajustes", foto)
+                        if (forca == 70) { ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_300); mede("janela", foto) }
+                        ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(600)
+                    }
+                }
+            }
+        }
+        // E sobre uma fotografia de verdade, para olhar.
+        ins.runOnMainSync { hub.store.edit { it.copy(photoPinned = "", photoSource = "bing", light = LightMode.DARK, glassBlur = 60, glass = 30) } }; Thread.sleep(9_000)
+        for (g in listOf(20, 60, 100)) { conf { it.copy(glass = g) }; shot("n08-foto-$g-inicio", 900); open(Place.SETTINGS); com.fglauncher.app.ui.settings.openAt.value = "aparencia"; key(right, down); shot("n08-foto-$g-ajustes", 900); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(500) }
+        hub.photos.mine.listFiles().orEmpty().filter { it.name.startsWith("teste-") }.forEach { it.delete() }
+        log("vidro: $medidos textos medidos, ${falhas.size} abaixo do mínimo"); falhas.take(40).forEach { log(it) }
+        assertEquals("todo texto se lê", emptyList<String>(), falhas.take(8))
     }
 
     @Test fun n09_fundos_e_temas() {

@@ -84,11 +84,11 @@ import com.fglauncher.app.theme.Palette
 import com.fglauncher.app.theme.Themes
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Backing
-import com.fglauncher.app.ui.kit.cover
 import com.fglauncher.app.ui.kit.Mola
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.frost
 import com.fglauncher.app.ui.kit.rememberMola
+import com.fglauncher.app.ui.kit.Tone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -128,7 +128,7 @@ fun Backdrop(hub: Hub, veiled: Boolean, glow: () -> Color?, backing: MutableStat
         }
         if (conf.tintFromApp) Reflection(glow)
         val calm = rememberMola(if (veiled) 1f else 0f, 420f)
-        val wash = c.deep.copy(alpha = if (conf.glass > 0) (backing.value?.let { cover(it.extreme(0f, 0f, 1f, 1f, c.dark), c.deep, c) } ?: 0.6f).coerceIn(0.42f, 0.88f) else if (c.dark) 0.80f else 0.76f)
+        val wash = c.deep.copy(alpha = if (conf.glass > 0) (backing.value?.let { Tone.cover(it.extreme(0f, 0f, 1f, 1f, c.dark), c.deep, c) } ?: 0.6f).coerceIn(0.42f, 0.88f) else if (c.dark) 0.80f else 0.76f)
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = calm.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.background(wash))
     }
 }

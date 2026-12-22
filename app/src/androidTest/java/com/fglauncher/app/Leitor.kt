@@ -1,0 +1,63 @@
+package com.fglauncher.app
+
+import android.app.Instrumentation
+import android.app.UiAutomation
+import android.os.ParcelFileDescriptor
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inspector.WindowInspector
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+
+/**
+ * Lê as telas do launcher por dentro: os textos à mostra, onde cada um está e qual item tem o foco. A ferramenta comum só
+ * enxerga isso com um leitor de tela ligado, e o launcher em teste não pode depender de um.
+ */
+class Leitor(private val ins: Instrumentation) {
+    /** Um texto ou um botão à mostra. */
+    class Peca(val texto: String, val caixa: Rect, val botao: Boolean, val foco: Boolean) { override fun toString() = "\"$texto\" em ${caixa.left.toInt()},${caixa.top.toInt()} a ${caixa.right.toInt()},${caixa.bottom.toInt()}" }
+
+    private fun roots(v: View): List<RootForTest> = (if (v is RootForTest) listOf(v) else emptyList()) + (if (v is ViewGroup) (0 until v.childCount).flatMap { roots(v.getChildAt(it)) } else emptyList())
+    private fun words(n: SemanticsNode): List<String> = (n.config.getOrNull(SemanticsProperties.Text)?.map { it.text } ?: emptyList()) + (n.config.getOrNull(SemanticsProperties.ContentDescription) ?: emptyList()) + n.children.flatMap(::words)
+
+    /** Só o que está mesmo na tela: o que fica pronto nos bastidores não conta. */
+    fun pecas(): List<Peca> {
+        val out = ArrayList<Peca>()
+        ins.runOnMainSync {
+            for (w in WindowInspector.getGlobalWindowViews()) if (w.isShown && w.hasWindowFocus()) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
+                if (!n.layoutInfo.isPlaced || n.boundsInRoot.isEmpty) continue
+                val own = (n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }).orEmpty()
+                val button = n.config.getOrNull(SemanticsActions.OnClick) != null; val focus = n.config.getOrNull(SemanticsProperties.Focused) == true
+                if (own.isEmpty() && !button && !focus) continue
+                val at = n.positionInRoot
+                out += Peca(if (button || focus) words(n).joinToString(" | ") else own, Rect(at.x, at.y, at.x + n.size.width, at.y + n.size.height), button, focus)
+            }
+        }
+        return out
+    }
+    fun textos() = pecas().map { it.texto }
+    fun tem(texto: String) = pecas().any { texto in it.texto }
+    /** O item em foco, ou nulo se o foco se perdeu. O grupo que envolve a tela também recebe foco, mas não é um item. */
+    fun foco(): Peca? = pecas().filter { it.foco && it.botao }.minByOrNull { it.caixa.width * it.caixa.height }
+    fun espera(ms: Long = 4_000, ok: () -> Boolean): Boolean { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { if (ok()) return true; Thread.sleep(60) }; return ok() }
+}
+
+/**
+ * Um controle remoto de verdade para o Android: os botões entram pelo mesmo caminho dos de um controle ligado à TV, e por
+ * isso passam pelo assistente do launcher. O comando "input keyevent" pula essa parte.
+ */
+class Controle(ins: Instrumentation) : AutoCloseable {
+    private val pipes = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommandRw("uinput -")
+    private val out = ParcelFileDescriptor.AutoCloseOutputStream(pipes[1])
+    private val codes = mapOf(KeyEvent.KEYCODE_HOME to 172, KeyEvent.KEYCODE_BACK to 158, KeyEvent.KEYCODE_DPAD_UP to 103, KeyEvent.KEYCODE_DPAD_DOWN to 108, KeyEvent.KEYCODE_DPAD_LEFT to 105, KeyEvent.KEYCODE_DPAD_RIGHT to 106, KeyEvent.KEYCODE_DPAD_CENTER to 353, KeyEvent.KEYCODE_MENU to 139)
+    init { say("""{"id":1,"command":"register","name":"Controle de teste","vid":6353,"pid":11330,"bus":"bluetooth","configuration":[{"type":100,"data":[1]},{"type":101,"data":[${codes.values.joinToString(",")}]}]}"""); Thread.sleep(1_500) }
+    private fun say(s: String) { out.write((s + "\n").toByteArray()); out.flush() }
+    fun aperta(vararg keys: Int, gap: Long = 180, hold: Long = 40) = keys.forEach { k -> val c = codes.getValue(k); say("""{"id":1,"command":"inject","events":[1,$c,1,0,0,0]}"""); Thread.sleep(hold); say("""{"id":1,"command":"inject","events":[1,$c,0,0,0,0]}"""); Thread.sleep(gap) }
+    override fun close() { runCatching { out.close() }; runCatching { pipes[0].close() } }
+}

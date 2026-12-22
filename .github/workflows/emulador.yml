@@ -1,5 +1,6 @@
-# Abre o launcher num Android TV emulado, passa pelas telas com teclas de controle remoto e guarda as capturas.
-# Roda quando pedido ou quando a mensagem do commit traz [telas]; com [cine], só a câmera do FG Cine; com [novo], só o que mudou nesta versão.
+# Abre o launcher em Android TVs emulados, passa pelas telas com teclas de controle remoto e guarda as capturas.
+# Compila uma vez e testa por partes, cada parte no seu aparelho. Roda quando pedido ou quando a mensagem do commit traz
+# [telas] (tudo), [cine] (a câmera do FG Cine), [novo] (o que mudou nesta versão) ou [novo:casa,vidro] (só essas partes).
 name: Testar no emulador
 on:
   push:
@@ -7,18 +8,20 @@ on:
   workflow_dispatch:
     inputs:
       teste:
-        description: "Um teste só, por exemplo com.fglauncher.app.TelasTest#t01_inicio"
+        description: "Partes (casa,vidro) ou um teste só, por exemplo com.fglauncher.app.TelasTest#t01_inicio"
         required: false
 permissions:
   contents: read
 concurrency:
-  group: emulador-${{ github.sha }}
+  group: emulador-${{ github.sha }}-${{ github.event.inputs.teste || 'envio' }}
   cancel-in-progress: true
 jobs:
-  telas:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[telas]') || contains(github.event.head_commit.message, '[cine]') || contains(github.event.head_commit.message, '[novo]')
+  montar:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[telas]') || contains(github.event.head_commit.message, '[cine]') || contains(github.event.head_commit.message, '[novo')
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
+    outputs:
+      partes: ${{ steps.partes.outputs.partes }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,20 +29,55 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - name: O que testar
+        id: partes
+        env:
+          PEDIDO: ${{ github.event.inputs.teste }}
+          MENSAGEM: ${{ github.event.head_commit.message }}
+        run: python3 tools/partes.py >> "$GITHUB_OUTPUT"
       - name: Plataforma do Android
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" | tail -3
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Compilar
         run: ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest :app:assembleCompletaEnsaio :ponte:assembleEnsaio
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aplicativos
+          path: |
+            app/build/outputs/apk/**/*.apk
+            ponte/build/outputs/apk/**/*.apk
+          retention-days: 14
+      - name: Aplicativos no registro
+        if: contains(github.event.head_commit.message, '[apk]')
+        run: python3 tools/aplicativos_no_registro.py app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
+  telas:
+    needs: montar
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(needs.montar.outputs.partes) }}
+    name: ${{ matrix.parte.nome }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: aplicativos
+          path: .
+      - name: Preparar
+        run: |
+          ls -R app/build/outputs/apk ponte/build/outputs/apk | grep apk$
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          [ -z "${{ matrix.parte.midia }}" ] || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; }
+          pip install --quiet pillow
       - name: Passar pelas telas
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          TESTE: ${{ github.event.inputs.teste || (contains(github.event.head_commit.message, '[novo]') && 'com.fglauncher.app.NovidadesTest') || '' }}
-          SO_CINE: ${{ contains(github.event.head_commit.message, '[cine]') && '1' || '' }}
+          TESTE: ${{ matrix.parte.teste }}
+          MIDIA: ${{ matrix.parte.midia }}
         with:
           api-level: 34
           target: android-tv
@@ -52,11 +90,13 @@ jobs:
           script: bash tools/emulador.sh
       - name: Capturas no registro
         if: always()
-        run: pip install --quiet pillow && python3 tools/capturas_no_registro.py telas
+        run: python3 tools/capturas_no_registro.py telas
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: telas
+          name: telas-${{ matrix.parte.nome }}
           path: telas/
           if-no-files-found: warn
           retention-days: 14
+      - name: Resultado
+        run: grep -q "^OK (" /tmp/resultado.txt || grep -q "PUBLICACAO VIVA" /tmp/resultado.txt
