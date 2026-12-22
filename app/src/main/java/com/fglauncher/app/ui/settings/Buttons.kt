@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,8 +50,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.fglauncher.app.BuildConfig
 import com.fglauncher.app.Hub
+import com.fglauncher.app.MainActivity
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.Five
 import com.fglauncher.app.core.I18n
@@ -89,15 +93,60 @@ import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.type
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.UUID
 
-/** Liga ou desliga o assistente do controle, pelo caminho que esta TV aceitar. */
-fun flipHelper(hub: Hub, m: Modals) {
-    val tv = hub.tv; val a = tv.access.value
+/** A chave do assistente: vira na hora quando o launcher tem licença; quando não tem, abre a tela da TV onde ela fica. */
+fun switchHelper(hub: Hub, modals: Modals) {
+    val a = hub.tv.access.value
+    if (a.secure) hub.tv.setHelper(!a.helper)
+    else if (a.restricted) modals.open { close -> RestrictedSheet(hub, close) }
+    else { hub.tv.askedHelper = true; if (!hub.tv.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) hub.tv.openSettings() }
+}
+
+/**
+ * Nada aqui funciona sem o assistente. Com ele ligado, segue direto; sem ele, a janela explica o que falta, liga e continua de
+ * onde a pessoa parou.
+ */
+private fun withHelper(hub: Hub, m: Modals, next: () -> Unit) {
     if (BuildConfig.LEVE) m.info(t("Edição leve"), t("A edição completa instala por cima desta e mantém tudo o que você ajustou. Ela está no site do FG Launcher."), Ic.house)
-    else if (a.secure) tv.setHelper(!a.helper)
-    else if (a.restricted) m.open { close -> RestrictedSheet(hub, close) }
-    else { tv.askedHelper = true; if (!tv.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) tv.openSettings() }
+    else if (hub.tv.access.value.helper && HelperService.instance != null) next()
+    else m.open { close -> TurnOnHelper(hub, close, next) }
+}
+
+/** Falta o assistente: diz por quê, liga, espera ele acordar e só então segue com [next]. */
+@Composable
+private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit) {
+    val modals = LocalModals.current
+    val access by hub.tv.access.collectAsState()
+    // O passo a passo das permissões pode abrir por cima desta janela. Enquanto ele estiver lá, ela espera.
+    val depth = remember { modals.stack.size }
+    val front = modals.stack.size == depth
+    var asleep by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh() }
+    LaunchedEffect(Unit) {
+        var before = hub.tv.access.value.helper
+        while (true) {
+            delay(600); hub.tv.refresh()
+            val now = hub.tv.access.value.helper
+            // Ligou nas telas da TV: o launcher volta sozinho para a frente.
+            if (now && !before && !MainActivity.visible) { delay(900); runCatching { Actions.home(hub.app, reset = false) } }
+            before = now
+        }
+    }
+    LaunchedEffect(access.helper, front) {
+        asleep = false
+        if (!access.helper || !front) return@LaunchedEffect
+        while (!MainActivity.visible) delay(150)
+        repeat(40) { if (HelperService.instance != null) { close(); next(); return@LaunchedEffect }; delay(150) }
+        asleep = true
+    }
+    Sheet(t("Falta ligar o assistente do controle"), if (asleep) t("A chave está ligada, mas a TV ainda não iniciou o assistente. Desligue e ligue a chave de novo ou reinicie a TV.") else t("É ele que percebe qual botão você aperta. Assim que ligar, você continua daqui."), glyph = Ic.house) {
+        Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp)) {
+            Button(if (asleep) t("Tentar de novo") else t("Ligar agora"), Ic.check, primary = true) { if (asleep && access.secure) { hub.tv.setHelper(false); hub.scope.launch { delay(500); hub.tv.setHelper(true) } } else if (asleep) { if (!hub.tv.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) hub.tv.openSettings() } else if (!access.helper) switchHelper(hub, modals) }
+            Button(t("Agora não")) { close() }
+        }
+    }
 }
 
 /** Combinações prontas, para quem não quer pensar: escolhe uma e já está usando. */
@@ -143,8 +192,10 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
     val conf = Fg.conf
     val modals = LocalModals.current
     val on = hub.tv.access.collectAsState().value.helper
+    // A chave pode já estar ligada, e o assistente ainda acordando.
+    val awake by produceState(HelperService.instance != null, on) { while (on && HelperService.instance == null) delay(200); value = on }
     val buttons = remember(conf.buttons, conf.remotes) { Keymap.all(conf) }
-    var at by remember { mutableStateOf(start.ifEmpty { if (!on) "ligar" else buttons.firstOrNull()?.let(::idOf) ?: "new" }) }
+    var at by remember { mutableStateOf(start.ifEmpty { buttons.firstOrNull()?.let(::idOf) ?: "new" }) }
     /** Depois de criar algo, o foco vai para a lista e segue para a página. */
     var go by remember { mutableStateOf<String?>(null) }
     val item = remember { FocusRequester() }
@@ -159,11 +210,8 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
 
     LaunchedEffect(Unit) { repeat(30) { if (runCatching { item.requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) } }
     LaunchedEffect(go) { val to = go ?: return@LaunchedEffect; at = to; repeat(30) { delay(24); if (runCatching { inside.requestFocus() }.isSuccess) { go = null; return@LaunchedEffect } }; go = null }
-    /** Sem o assistente, tudo o que cria algo leva primeiro a ligá-lo. */
-    fun whenOn(what: () -> Unit) { if (on) what() else go = "ligar" }
-    fun add() = whenOn { capture(hub, modals, onDone = { go = it }) }
-    fun panel() = whenOn { newFive(hub, modals) { go = "f:$it" } }
-    LaunchedEffect(on) { if (on && at == "ligar") go = "new" }
+    fun add() = withHelper(hub, modals) { capture(hub, modals, onDone = { go = it }) }
+    fun panel() = withHelper(hub, modals) { newFive(hub, modals) { go = "f:$it" } }
     fun first(id: String) = if (at == id) item else null
 
     Glass(Modifier.width(892.dp).height(494.dp), corner = 30.dp) {
@@ -175,7 +223,7 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
                     state, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     item(key = "titulo") { Txt(t("Botões do controle"), Type.title, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp), lines = 1) }
-                    if (!on) item(key = "ligar") { Line(t("Ligar o assistente do controle"), t("Sem ele, a TV não deixa ouvir os botões"), Ic.warning, tone = Fg.c.second, requester = first("ligar"), onFocus = { at = "ligar" }) { go = "ligar" } }
+                    if (!on) item(key = "ligar") { Line(t("Ligar o assistente do controle"), t("Sem ele, a TV não deixa ouvir os botões"), Ic.warning, tone = Fg.c.second, requester = first("ligar"), onFocus = { at = "ligar" }) { withHelper(hub, modals) { go = "new" } } }
                     item(key = "new") { Line(t("Novo botão"), glyph = Ic.plus, requester = first("new"), onFocus = { at = "new" }) { add() } }
                     items(buttons, key = { idOf(it) }) { b ->
                         val id = idOf(b)
@@ -195,14 +243,14 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
             CompositionLocalProvider(LocalNest provides right) {
                 Box(Modifier.weight(1f).fillMaxHeight().focusProperties { onExit = { if (requestedFocusDirection == away) list.requestFocus() } }.focusGroup()) {
                     key(at) {
-                        val what = at.substringBefore(':')
-                        if (!on && what !in setOf("b", "s", "f")) TurnOn(hub, inside) else when (what) {
+                        when (at.substringBefore(':')) {
                             "b" -> buttons.firstOrNull { idOf(it) == at }?.let { ButtonPage(hub, it, inside) { at = "new"; go = null; runCatching { list.requestFocus() } } }
                             "s" -> conf.swaps.firstOrNull { "s:" + it.app == at }?.let { SwapPage(hub, it, inside) { at = "new"; runCatching { list.requestFocus() } } }
                             "f" -> conf.fives.firstOrNull { "f:" + it.id == at }?.let { FivePage(hub, it, inside, onButton = { go = it }) { at = "five"; runCatching { list.requestFocus() } } }
                             "ideas" -> IdeasPage(hub, inside)
                             "plain" -> PlainPage(hub, inside)
-                            "test" -> TestPage(hub, inside) { pkg -> offerSwap(hub, modals, pkg) { go = it } }
+                            "test" -> if (!awake) Words(t("Testar o controle"), listOf(t("Falta ligar o assistente do controle"))) { Button(t("Ligar o assistente do controle"), Ic.house, primary = true, requester = inside) { withHelper(hub, modals) { } } }
+                            else TestPage(hub, inside) { pkg -> offerSwap(hub, modals, pkg) { go = it } }
                             "five" -> Words(t("Cinco funções num botão só"), listOf(t("O painel aparece por cima de qualquer aplicativo, com uma função em cada seta e outra no OK."), t("Você abre com o botão que escolher e aperta a direção: dois apertos, e pronto."), t("Serve para aplicativos, volume, captura de tela, câmeras e tudo o mais que o launcher faz."))) { Button(t("Criar um painel"), Ic.plus, primary = true, requester = inside) { panel() } }
                             else -> Words(t("Dê uma função a qualquer botão"), listOf(t("1. Aperte OK aqui embaixo."), t("2. Aperte o botão que você quer mudar, como o do Globoplay ou o da Netflix."), t("3. Escolha o que ele abre com um toque, dois, três e segurando. Pode ser um aplicativo, a captura de tela, um painel ou outra coisa."))) { Button(t("Novo botão"), Ic.plus, primary = true, requester = inside) { add() } }
                         }
@@ -218,21 +266,6 @@ private fun Words(title: String, lines: List<String>, foot: @Composable () -> Un
     Txt(title, Type.title)
     lines.forEach { Txt(it, Type.text, Fg.c.muted) }
     Row(Modifier.padding(top = 10.dp)) { foot() }
-}
-
-/** O primeiro passo de tudo: sem o assistente ligado, nenhum botão chega ao launcher. */
-@Composable
-private fun TurnOn(hub: Hub, inside: FocusRequester) {
-    val modals = LocalModals.current
-    val access by hub.tv.access.collectAsState()
-    Words(
-        t("Primeiro, ligue o assistente do controle"),
-        listOf(t("É a parte do launcher que ouve os botões. Com ele desligado, a TV não deixa mudar nenhum.")) + when {
-            BuildConfig.LEVE -> listOf(t("Ele só existe na edição completa."))
-            access.secure || access.restricted -> listOf(t("Aperte OK aqui embaixo."))
-            else -> listOf(t("1. Aperte OK aqui embaixo. A TV abre a tela de acessibilidade."), t("2. Entre em FG Launcher e ligue a chave."), t("3. O launcher volta sozinho para esta janela."))
-        },
-    ) { Button(t("Ligar agora"), Ic.power, primary = true, requester = inside) { flipHelper(hub, modals) } }
 }
 
 @Composable
@@ -397,12 +430,12 @@ private fun FivePage(hub: Hub, f: Five, inside: FocusRequester, onButton: (Strin
         }
         item(key = "botao") {
             Line(t("Pôr num botão"), t("Escolha o botão e o toque que abrem o painel"), Ic.keyboard) {
-                if (HelperService.instance == null) flipHelper(hub, modals) else modals.open { close ->
+                withHelper(hub, modals) { modals.open { close ->
                     CaptureSheet(hub, close, onApp = { pkg -> close(); hub.store.edit { c -> c.copy(swaps = c.swaps.filterNot { it.app == pkg } + Swap(pkg, "five:" + f.id)) }; onButton("s:$pkg") }) { b ->
                         close()
                         modals.pick(Keys.nameOf(hub, b), Press.entries.map { it to t(it.label) }, Press.LONG, text = t("Que toque deve acionar?")) { p -> hub.store.edit { c -> Keymap.put(c, Keymap.all(c).firstOrNull { it.same(b) } ?: b, p, "", "five:" + f.id) }; hub.toast(t("Pronto. Experimente o botão.")) }
                     }
-                }
+                } }
             }
         }
         item(key = "ver") { Line(t("Ver como fica"), glyph = Ic.eye) { Actions.run(hub, "five:" + f.id) } }
@@ -418,14 +451,15 @@ private fun FivePage(hub: Hub, f: Five, inside: FocusRequester, onButton: (Strin
 @Composable
 private fun IdeasPage(hub: Hub, inside: FocusRequester) {
     val conf = Fg.conf
+    val modals = LocalModals.current
     fun does(i: Idea) = Keymap.rule(conf, RemoteButton(i.key), i.press)
     fun match(i: Idea, a: String?) = a != null && (a == i.action || i.action == "five" && a.startsWith("five:"))
     Page(t("Ideias prontas"), t("OK liga e desliga. O toque simples de cada botão continua como sempre.")) {
         itemsIndexed(ideas, key = { _, i -> i.label }) { n, i ->
             val now = does(i); val on = match(i, now)
             Line(t(i.label), if (now != null && !on) t("Hoje faz: {0}", Actions.info(hub, now).title) else null, Ic.magic, on = on, requester = if (n == 0) inside else null) {
-                val action = if (on) null else if (i.action == "five") "five:" + (hub.store.now.fives.firstOrNull()?.id ?: makeFive(hub, "apps")) else i.action
-                hub.store.edit { c -> Keymap.put(c, Keymap.all(c).firstOrNull { it.key == i.key && it.scan == 0 } ?: RemoteButton(i.key), i.press, "", action) }
+                fun put(action: String?) = hub.store.edit { c -> Keymap.put(c, Keymap.all(c).firstOrNull { it.key == i.key && it.scan == 0 } ?: RemoteButton(i.key), i.press, "", action) }
+                if (on) put(null) else withHelper(hub, modals) { put(if (i.action == "five") "five:" + (hub.store.now.fives.firstOrNull()?.id ?: makeFive(hub, "apps")) else i.action) }
             }
         }
     }

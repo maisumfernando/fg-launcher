@@ -187,14 +187,25 @@ class BotoesTelasTest {
         return seen
     }
 
+    private fun ve(texto: String, ms: Long = 7_000) { if (!leitor.espera(ms) { leitor.tem(texto) }) { shot("falha-${texto.take(14).replace(' ', '-')}", 0); throw AssertionError("não apareceu \"$texto\"; na tela: ${leitor.textos().filter { it.isNotBlank() }.take(12)}") } }
+    private fun foco() = leitor.foco()?.texto.orEmpty()
+
+    /** Sem o assistente, nada se guarda sem funcionar, e não há beco sem saída: a janela explica, ajuda a ligar e continua. */
     @Test fun b06_ligar_o_assistente() {
         helper(false); abre(); shot("b06-desligado")
-        assertTrue("diz que falta ligar", leitor.tem("Primeiro, ligue o assistente do controle"))
-        val all = percorre(null); assertTrue("Novo botão ao alcance: $all", all.any { "Novo botão" in it }); assertTrue(all.any { "Aplicativos sem mudança" in it })
-        // Novo botão, sem o assistente, leva a ligá-lo.
-        repeat(30) { key(up, gap = 90) }; desce("Novo botão"); key(ok, gap = 700); assertTrue("leva a ligar: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().contains("Ligar agora")); shot("b06-leva-a-ligar", 200)
-        // Ligado na tela de acessibilidade, a janela segue sozinha para o próximo passo.
-        if (Build.VERSION.SDK_INT >= 31) { helper(); assertTrue("segue para o botão: ${leitor.foco()}", leitor.espera { leitor.foco()?.texto.orEmpty().contains("Novo botão") && leitor.tem("Dê uma função a qualquer botão") }); shot("b06-ligado") }
+        val all = percorre(null); assertTrue("Novo botão ao alcance: $all", all.any { "Novo botão" in it }); assertTrue(all.any { "Aplicativos sem mudança" in it }); assertTrue(all.any { "Ligar o assistente" in it })
+        if (Build.VERSION.SDK_INT < 31) return
+        // Sem licença para ligar daqui: a TV abre a tela dela, a pessoa vira a chave, e o launcher volta sozinho para continuar.
+        assertFalse("ainda sem licença", hub.tv.access.value.secure)
+        desce("Novo botão", up); key(ok); ve("Falta ligar o assistente do controle"); Thread.sleep(700); shot("b06-explica", 0); assertTrue("o foco começa em ${foco()}", "Ligar agora" in foco()); key(ok)
+        assertTrue("a tela da TV abre", leitor.espera(8_000) { !MainActivity.visible }); Thread.sleep(2_000); shot("b06-tela-da-tv", 0); helper()
+        assertTrue("o launcher volta sozinho", leitor.espera(12_000) { MainActivity.visible }); ve("Aperte o botão do controle", 12_000); shot("b06-continua", 300)
+        c.sinal(743); ve("Botão 743"); assertEquals(1, Keymap.all(hub.store.now).size)
+        // Uma ideia pronta também espera: recusar não guarda nada.
+        helper(false); abre(); desce("Ideias prontas", up); key(right, gap = 500); key(ok); ve("Falta ligar o assistente do controle"); Thread.sleep(700); key(right, ok); Thread.sleep(700); assertTrue("não guarda uma regra que não funciona", hub.store.now.buttons.isEmpty())
+        // Com licença, liga na hora e guarda.
+        sh("pm grant ${app.packageName} android.permission.WRITE_SECURE_SETTINGS"); ins.runOnMainSync { hub.tv.refresh() }; key(ok); ve("Falta ligar o assistente do controle"); Thread.sleep(700); key(ok)
+        assertTrue("liga e guarda", leitor.espera(9_000) { hub.store.now.buttons.size == 1 }); shot("b06-ligado")
     }
 
     @Test fun b07_criar_um_botao() {

@@ -13,7 +13,7 @@ NOVO = {
     "fundos": (n("n09_fundos_e_temas"), "1"), "musica": (n("n11_musica"), "1"),
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""), "quatrok": (n("n15_quatro_k"), ""),
-    "ponteiro": (n("n14_ponteiro"), ""), "idiomas": (n("n16_idiomas"), ""),
+    "ponteiro": (n("n14_ponteiro"), ""), "idiomas": (n("n16_idiomas"), ""), "pe": (n("n17_botoes_do_pe"), ""),
 }
 # O modo desktop, da 1.3. O Android 12 é o da TCL C6K, que entrega ao aplicativo uma tela de 4K.
 D = "com.fglauncher.app.SondaDesktopTest"
