@@ -68,7 +68,7 @@ adb install -r -g ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
 # No celular emulado, o Chrome abre direto na página, sem as perguntas do primeiro uso.
 if adb shell pm list packages | grep -q com.android.chrome; then adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent com.android.chrome; fi
 # A C6K entrega o painel inteiro, de 3840x2160, ao launcher. Aqui também, desde antes de ele abrir.
-case "$TESTE" in *quatro_k*) adb shell wm size 3840x2160; adb shell wm density 640; adb shell wm size; adb shell settings put global hide_error_dialogs 1; adb shell wm dismiss-keyguard; sleep 3;; esac
+case "$TESTE" in *quatro_k*) adb shell wm size 3840x2160; adb shell wm density 640; adb shell wm size; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell wm dismiss-keyguard; sleep 3;; esac
 adb logcat -G 8M; adb logcat -c
 # De tempos em tempos, como vai o aparelho: se ele parar de responder, isto diz o que o sufocou.
 (while [ ! -f /tmp/acabou ]; do date +%T; timeout 8 adb shell "head -3 /proc/meminfo | tr '\n' ' '; echo; top -b -q -n 1 -m 6 -o PID,RES,%CPU,CMDLINE"; echo "saida $?"; sleep 6; done > /tmp/vigia.txt 2>&1 &)
