@@ -221,6 +221,16 @@ class BotoesTelasTest {
     @Test fun b07_criar_um_botao() {
         helper(); abre(); shot("b07-comeco"); desce("Novo botão"); key(ok); assertTrue("espera o botão", leitor.espera { leitor.tem("Aperte o botão do controle") }); shot("b07-esperando")
         c.sinal(743); assertTrue("reconhece", leitor.espera { leitor.tem("Botão 743") && leitor.tem("Um toque") }); shot("b07-botao"); assertTrue("com o foco no primeiro toque: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().contains("Um toque"))
+        // A janela de escolha: as cinco abas ao alcance, e em cada uma a seta para baixo passa por tudo.
+        key(ok); leitor.espera { leitor.tem("Botão 743, ") }; Thread.sleep(700)
+        for (aba in listOf("Aplicativos", "Ações", "Painéis", "Meus itens", "Mais opções")) {
+            for (n in 0 until 5) { if (foco() == aba) break; key(right, gap = 260) }; assertEquals("aba ao alcance", aba, foco()); Thread.sleep(300); shot("b07-aba-${aba.take(4)}", 0)
+            val alcance = LinkedHashSet<String>(); val visto = LinkedHashSet<String>(); val alto = leitor.foco()!!.caixa.bottom
+            for (n in 0 until 60) { val antes = foco(); key(down, gap = 110); if (foco() == antes) break; alcance += foco(); visto += leitor.pecas().filter { it.botao && it.caixa.top > alto && it.caixa.height > 20 }.map { it.texto } }
+            log("aba $aba: alcança ${alcance.size} de ${visto.size}"); assertEquals("fora do alcance em $aba", emptyList<String>(), (visto - alcance).filter { v -> alcance.none { it.substringBefore(" | ") == v.substringBefore(" | ") } })
+            for (n in 0 until 60) { val antes = foco(); key(up, gap = 80); if (foco() == antes) break }
+        }
+        key(back, gap = 700); assertTrue("fechar volta à linha: ${foco()}", "Um toque" in foco())
         for ((press, wish) in listOf("Um toque" to "Minha Música", "Dois toques" to "TV da Marca", "Três toques" to "Cine Praça")) {
             desce(press); key(ok); leitor.espera { leitor.tem("Botão 743, ") }; if (press == "Um toque") shot("b07-escolher"); desce(wish); key(ok); assertTrue(press, leitor.espera { leitor.pecas().any { it.foco && press in it.texto && wish in it.texto } })
         }

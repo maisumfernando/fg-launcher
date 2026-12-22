@@ -551,7 +551,6 @@ class NovidadesTest {
         conf { it.copy(macros = listOf(com.fglauncher.app.core.Macro("m1", "Noite de filme", listOf("panel", "last"))), buttons = listOf(com.fglauncher.app.core.ButtonRule(KeyEvent.KEYCODE_PROG_RED, com.fglauncher.app.core.Press.LONG, "panel"))) }
         if (parte == 0) {
         janela("Escolha do relógio") { close -> ClockSheet(hub, close) }
-        janela("O que deve acontecer") { close -> com.fglauncher.app.ui.ActionPicker(hub, close) { } }
         janela("Permissões") { close -> com.fglauncher.app.ui.settings.PermissionsSheet(hub, close) }
         janela("Chave que se desliga") { close -> com.fglauncher.app.ui.settings.RestrictedSheet(hub, close) }
         }
