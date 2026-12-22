@@ -30,7 +30,6 @@ import com.fglauncher.app.ui.HomeCameras
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Test
@@ -44,6 +43,7 @@ import org.junit.runners.MethodSorters
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class CamerasTelasTest {
+    private companion object { var told = false }
     private val ins = InstrumentationRegistry.getInstrumentation()
     private val app = ins.targetContext.applicationContext
     private val hub get() = Hub.get(app)
@@ -61,6 +61,14 @@ class CamerasTelasTest {
     private var remote: Controle? = null
     private fun key(vararg k: Int, gap: Long = 300) { if (Build.VERSION.SDK_INT >= 31) (remote ?: Controle(ins).also { remote = it }).aperta(*k, gap = gap) else k.forEach { sh("input keyevent $it"); Thread.sleep(gap) } }
     private fun segura() { (remote ?: Controle(ins).also { remote = it }).aperta(ok, hold = 900, gap = 700) }
+    /** Como o de sempre, mas uma falha deixa a foto da tela e o que se sabe das câmeras. */
+    private fun assertTrue(msg: String, good: Boolean) {
+        if (good) return
+        shot("falha-" + msg.take(40).filter { it.isLetterOrDigit() || it == ' ' }.trim().replace(' ', '-'), 0)
+        log("FALHA $msg; foco \"${if (Build.VERSION.SDK_INT >= 29) foco() else ""}\"; na frente ${Front.now?.javaClass?.simpleName}; abertas ${hub.previews.open}; ${hub.store.now.cameras.map { "${it.name} ${mood(it)} ${hub.previews.of(it.id).tries} ${hub.previews.look(it.id)}" }}")
+        org.junit.Assert.assertTrue(msg, false)
+    }
+    private fun assertTrue(good: Boolean) = assertTrue("linha " + Throwable().stackTrace.firstOrNull { it.methodName.startsWith("c0") }?.lineNumber, good)
     private fun foco() = leitor.foco()?.texto.orEmpty()
     /** Anda com esta seta até o foco cair num item com este texto. */
     private fun vai(texto: String, seta: Int = down, vezes: Int = 14) { repeat(vezes) { if (texto in foco()) return; key(seta, gap = 320) }; if (texto !in foco()) shot("falha-vai-${texto.take(14).replace(' ', '-')}", 0); assertTrue("chega a \"$texto\"; o foco está em \"${foco()}\"", texto in foco()) }
@@ -89,6 +97,7 @@ class CamerasTelasTest {
         ins.runOnMainSync { hub.apps.demo(TelasTest.apps, TelasTest.covers, TelasTest.inputs) }
         conf { TelasTest.start }
         ins.runOnMainSync { I18n.load(app, "pt-BR") }
+        if (!told) { told = true; log("decodificadores: " + android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.filter { i -> !i.isEncoder && i.supportedTypes.any { it in setOf("video/avc", "video/hevc") } }.joinToString { i -> i.name + (if (Build.VERSION.SDK_INT >= 29) " (no processador ${i.isSoftwareOnly}, no circuito ${i.isHardwareAccelerated})" else "") }); log("vagas ${hub.previews.room.lively} de ${hub.previews.room.most}, núcleos ${Runtime.getRuntime().availableProcessors()}") }
     }
     @After fun end() { remote?.close(); remote = null }
 

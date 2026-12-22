@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -79,6 +80,7 @@ import com.fglauncher.app.ui.kit.Glass
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Line
+import com.fglauncher.app.ui.kit.enterAt
 import com.fglauncher.app.ui.kit.LocalModals
 import com.fglauncher.app.ui.kit.OnBack
 import com.fglauncher.app.ui.kit.PeekBud
@@ -429,6 +431,7 @@ private fun CameraForm(hub: Hub, b: Brand, f: Found?, edit: Camera? = null, onEn
             nameCamera(hub, modals, done.camera, if (tested) t("Funcionou. Que nome dar a ela?") else t("Que nome dar à câmera?"))
         }
     }
+    val fields = remember { FocusRequester() }; val go = remember { FocusRequester() }
     Glass(Modifier.width(820.dp).height(480.dp)) {
         Row(Modifier.padding(26.dp), Arrangement.spacedBy(30.dp)) {
             Column(Modifier.width(330.dp), Arrangement.spacedBy(11.dp)) {
@@ -436,16 +439,18 @@ private fun CameraForm(hub: Hub, b: Brand, f: Found?, edit: Camera? = null, onEn
                 b.steps.forEachIndexed { i, s -> Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) { Txt("${i + 1}", Type.label, Fg.c.accent); Txt(t(s), Type.text, Fg.c.muted) } }
             }
             Column(Modifier.weight(1f).keepFocus(), Arrangement.spacedBy(3.dp)) {
-                Line(t("IP da câmera"), glyph = Ic.wifi, value = if (host.isBlank()) t("Digitar") else veiled(host)) { modals.type(t("IP da câmera"), host, t("Exemplo: 192.168.1.50. Também aceita um endereço rtsp:// completo."), Typing.IP) { host = it } }
-                Line(t("Usuário"), glyph = Ic.user, value = user.ifBlank { t("Digitar") }) { modals.type(t("Usuário"), user) { user = it } }
-                Line(t(b.secret), glyph = Ic.key, value = if (pass.isEmpty()) t("Digitar") else "•".repeat(pass.length.coerceAtMost(12))) { modals.type(t(b.secret), pass, kind = Typing.SECRET) { pass = it } }
-                if (b.channels && edit == null) Line(t("Canal"), t("Em gravadores, o número da câmera"), Ic.list, if (channel == 0) t("Todos") else "$channel") { modals.pick(t("Canal"), listOf(0 to t("Todos")) + (1..32).map { it to "$it" }, channel) { channel = it } }
+                Column(Modifier.focusRequester(fields).keepFocus(), Arrangement.spacedBy(3.dp)) {
+                    Line(t("IP da câmera"), glyph = Ic.wifi, value = if (host.isBlank()) t("Digitar") else veiled(host)) { modals.type(t("IP da câmera"), host, t("Exemplo: 192.168.1.50. Também aceita um endereço rtsp:// completo."), Typing.IP) { host = it } }
+                    Line(t("Usuário"), glyph = Ic.user, value = user.ifBlank { t("Digitar") }) { modals.type(t("Usuário"), user) { user = it } }
+                    Line(t(b.secret), glyph = Ic.key, value = if (pass.isEmpty()) t("Digitar") else "•".repeat(pass.length.coerceAtMost(12))) { modals.type(t(b.secret), pass, kind = Typing.SECRET) { pass = it } }
+                    if (b.channels && edit == null) Line(t("Canal"), t("Em gravadores, o número da câmera"), Ic.list, if (channel == 0) t("Todos") else "$channel") { modals.pick(t("Canal"), listOf(0 to t("Todos")) + (1..32).map { it to "$it" }, channel) { channel = it } }
+                }
                 Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), Alignment.CenterStart) {
                     if (state != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Busy(26.dp); Txt(state.orEmpty(), Type.label) }
                     else error?.let { Txt(it, Type.text, Fg.c.danger, lines = 4) }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(if (edit == null) t("Testar e adicionar") else t("Testar e salvar"), Ic.check, primary = true, enabled = state == null) {
+                Row(Modifier.enterAt(go, fields), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+                    Button(if (edit == null) t("Testar e adicionar") else t("Testar e salvar"), Ic.check, primary = true, enabled = state == null, requester = go) {
                         error = null
                         state = t("Procurando o vídeo da câmera…")
                         scope.launch {

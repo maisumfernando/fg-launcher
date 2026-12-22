@@ -253,7 +253,7 @@ class Previews(private val hub: Hub) {
         private fun watch(url: String, udp: Boolean): Throwable? {
             p.tries++
             var kept = SystemClock.elapsedRealtime()
-            val e = Eye(room.light, room.biggest) { b -> show(b); val now = SystemClock.elapsedRealtime(); if (now - kept > 180_000) { kept = now; Stills.keep(hub.app, cam.id, b) } }
+            val e = Eye(room.light, room.biggest) { b -> show(b); val now = SystemClock.elapsedRealtime(); if (now - kept > 180_000) { kept = now; store(b) } }
             e.hold = { Fluid.busy(280) }
             set(e); eye = e
             val s = runCatching { RtpSession(url, udp, e::type, e::unit) }.getOrElse { return it }
@@ -263,10 +263,13 @@ class Previews(private val hub: Hub) {
             main.postDelayed(dog, 18_000)
             val end = runCatching { s.run() }.exceptionOrNull()
             main.removeCallbacks(dog)
-            if (got) e.front?.let { Stills.keep(hub.app, cam.id, it) }
+            if (got) e.front?.let(::store)
             e.close()
             return end
         }
+
+        /** Guarda a imagem, a não ser que a câmera tenha acabado de ser removida. */
+        private fun store(b: Bitmap) { if (hub.store.now.cameras.any { it.id == cam.id }) Stills.keep(hub.app, cam.id, b) }
 
         private fun show(b: Bitmap) {
             got = true
