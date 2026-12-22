@@ -160,7 +160,7 @@ class PlayerActivity : ScreenActivity() {
                     Canvas(Modifier.align(Alignment.CenterStart).size(280.dp).graphicsLayer { translationX = (20 + 108 * out).dp.toPx(); rotationZ = if (playing) turn else 0f }) {
                         drawCircle(Color(0xFF0C0A09))
                         for (i in 0..8) drawCircle(Color.White.copy(alpha = 0.055f), size.width * (0.47f - i * 0.03f), style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
-                        drawArc(Brush.sweepGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.13f), Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.10f), Color.Transparent)), 0f, 360f, true)
+                        drawCircle(Brush.sweepGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.13f), Color.Transparent, Color.Transparent, Color.White.copy(alpha = 0.10f), Color.Transparent)))
                         drawCircle(accentOf, size.width * 0.16f); drawCircle(Color(0xFF0C0A09), size.width * 0.02f)
                     }
                     Box(Modifier.align(Alignment.CenterStart).size(292.dp).shadow(26.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(Fg.c.raised), Alignment.Center) { if (art != null) Image(art, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Icon(Ic.disc, 110.dp, Fg.c.accent) }
