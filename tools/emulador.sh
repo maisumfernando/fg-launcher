@@ -66,6 +66,8 @@ adb shell pm revoke com.fglauncher.app android.permission.WRITE_SECURE_SETTINGS
 adb install -r -g ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
 # No celular emulado, o Chrome abre direto na página, sem as perguntas do primeiro uso.
 if adb shell pm list packages | grep -q com.android.chrome; then adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent com.android.chrome; fi
+# Num painel de 4K, o Android TV costuma dar 1080p aos aplicativos. A C6K dá 4K: aqui também, desde antes de o launcher abrir.
+case "$TESTE" in *quatro_k*) adb shell wm size 3840x2160; adb shell wm density 640; adb shell wm size; sleep 3;; esac
 adb logcat -G 8M; adb logcat -c
 timeout 1000 adb shell am instrument -w -e class "'$TESTE'" com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
 if [ "${PIPESTATUS[0]}" = 124 ]; then
