@@ -51,7 +51,7 @@ fim() {
 }
 if [ "$TESTE" = publicacao ]; then
   # A versão de publicação, reduzida pelo R8, precisa abrir e andar sozinha.
-  R=com.fglauncher.app.teste; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk
+  R=com.fglauncher.app.teste13; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk
   mkdir -p telas; adb logcat -c; foto() { sleep "$2"; adb exec-out screencap -p > "telas/$1.png"; }
   adb shell am start -W -n $R/com.fglauncher.app.MainActivity; foto r1 6
   adb shell input keyevent 23; foto r2 3; adb shell input keyevent 23; foto r3 3
