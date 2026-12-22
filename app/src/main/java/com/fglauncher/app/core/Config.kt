@@ -235,7 +235,7 @@ data class Config(
         photoSource = if (photoSource in setOf("pexels", "unsplash", "picsum")) "bing" else photoSource,
         photoTopic = if (photoSource in setOf("pexels", "unsplash", "picsum")) "" else photoTopic,
         rows = renamed(),
-        shortcuts = if ("tools" !in shortcuts && rows.any { it.title == "Para agora" }) shortcuts + "tools" + "games" else if (!desk.known && "desktop" !in shortcuts) shortcuts + "desktop" else shortcuts,
+        shortcuts = shortcuts.let { if ("tools" !in it && rows.any { r -> r.title == "Para agora" }) it + "tools" + "games" else it }.let { if (!desk.known && "desktop" !in it) it + "desktop" else it },
         desk = if (desk.known) desk else desk.copy(known = true),
         aerialSources = (aerialSources - "pexels").let { if (it == setOf("commons") || it.isEmpty()) setOf("jetson", "fourcade") else it },
     )
