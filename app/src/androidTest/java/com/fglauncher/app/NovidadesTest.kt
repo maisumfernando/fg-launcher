@@ -515,6 +515,8 @@ class NovidadesTest {
         }
         fun mostra(content: @androidx.compose.runtime.Composable (() -> Unit) -> Unit) { home(); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { content(close) } }) }; Thread.sleep(1_600) }
         fun regra() = hub.store.now.buttons.firstOrNull()
+        // Na primeira abertura, o "ir para o início" do teste pode chegar depois da janela e fechá-la.
+        home(); leitor.espera(9_000) { leitor.pecas().count { it.botao } > 8 }; Thread.sleep(3_000)
         // As outras janelas que abrem por cima de uma lista.
         val macro = com.fglauncher.app.core.Macro("m1", "Noite de filme", listOf("panel", "last")); conf { it.copy(macros = listOf(macro), buttons = emptyList()) }
         mostra { close -> com.fglauncher.app.ui.settings.RowsEditor(hub, close) }; porCima("opções de uma fileira", segura = 900); desce("Pronto"); c.aperta(left, gap = 250); porCima("nome do grupo")

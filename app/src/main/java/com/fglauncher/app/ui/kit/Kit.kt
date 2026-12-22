@@ -380,7 +380,8 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
     SideEffect { nest.over = !top }
     LaunchedEffect(top, lost) {
         if (!top) return@LaunchedEffect
-        if (lost > 0) { delay(60); if (entry.held) return@LaunchedEffect }
+        // Voltando de uma janela de cima, o sistema pode já ter dado o foco a um item qualquer daqui: isso não basta.
+        if (lost > 0 && !nest.coming) { delay(60); if (entry.held) return@LaunchedEffect }
         if (nest.restore()) return@LaunchedEffect
         repeat(120) { if (entry.held) return@LaunchedEffect; runCatching { entry.focus.requestFocus() }; delay(if (it < 20) 16 else 50) }
     }

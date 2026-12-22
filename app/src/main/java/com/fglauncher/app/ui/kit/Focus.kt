@@ -274,7 +274,9 @@ class Nest(private val outer: Nest? = null) {
      */
     internal var over = false
         set(v) { if (field && !v) coming = true; field = v }
-    private var coming = false
+    /** A janela de cima fechou, e o foco ainda não voltou ao item de antes. */
+    internal var coming = false
+        private set
     private var late: (() -> Unit)? = null
     private val shut: Nest? get() = if (over || coming) this else outer?.shut
     /** [seen] é o que o item faz ao ganhar o foco. */
