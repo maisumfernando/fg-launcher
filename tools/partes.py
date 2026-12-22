@@ -10,12 +10,19 @@ NOVO = {
     "cameras": (n("n06_cameras"), "1"),
     "ferramentas": (n("n07_ferramentas", "n10_enderecos_escondidos"), ""),
     "vidro": (n("n08_vidro_liso_e_foto"), ""), "vidroxadrez": (n("n08_vidro_xadrez"), ""), "vidrocores": (n("n08_vidro_cores_e_listras"), ""),
-    "fundos": (n("n09_fundos_e_temas", "n11_musica"), "1"),
+    "fundos": (n("n09_fundos_e_temas"), "1"), "musica": (n("n11_musica"), "1"),
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""), "quatrok": (n("n15_quatro_k"), ""),
     "ponteiro": (n("n14_ponteiro"), ""),
 }
-TUDO = {"telas": ("com.fglauncher.app.TelasTest", "1"), "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "")}
+T = "com.fglauncher.app.TelasTest"
+def t(*names): return ",".join(f"{T}#{x}" for x in names)
+TUDO = {
+    "telas1": (t("t01_inicio", "t02_primeiro_uso", "t03_lugares", "t04_ajustes", "t12_idiomas"), "1"),
+    "telas2": (t("t05_papel_de_parede", "t06_cameras"), "1"),
+    "telas3": (t("t07_canais", "t08_arquivos_e_midia"), "1"),
+    "telas4": (t("t09_assistente", "t10_temas", "t11_ponte"), "1"),
+    "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "")}
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 ALL = {**NOVO, **TUDO, **FONE}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
