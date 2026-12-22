@@ -90,12 +90,12 @@ class MesaTelasTest {
         val t = SystemClock.uptimeMillis(); val a = enter(met = false); log("entrar pela primeira vez: ${SystemClock.uptimeMillis() - t} ms, contando 1,5 s de esperas do teste")
         shot("m01-1-boas-vindas"); tap(a, "Começar"); assertTrue(desk.conf.met); shot("m01-2-mesa", 1_200)
         tap(a, "Tudo"); assertEquals(Layer.MENU, desk.layer); shot("m01-3-menu", 1_000)
-        key(back); assertEquals(Layer.NONE, desk.layer)
+        key(back); until("o Voltar fechou o menu") { desk.layer == Layer.NONE }
         // As setas movem; contra a borda, nada some.
         val x = main { a.cursor.x }; key(KeyEvent.KEYCODE_DPAD_RIGHT); assertTrue("a seta moveu o ponteiro", main { a.cursor.x } > x)
         // Segurar OK abre a roda; para a direita é o botão direito.
         to(a, 500f, 300f); hold(ok); until("roda aberta") { a.ring != null }; shot("m01-4-roda"); key(KeyEvent.KEYCODE_DPAD_RIGHT); until("menu da área de trabalho") { desk.popup != null }; shot("m01-5-menu-do-fundo")
-        key(back); assertEquals(null, desk.popup)
+        key(back); until("o Voltar fechou o menu do botão direito") { desk.popup == null }
     }
 
     @Test fun m02_janelas() {

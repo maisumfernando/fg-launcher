@@ -83,6 +83,7 @@ jobs:
         env:
           TESTE: ${{ matrix.parte.teste }}
           MIDIA: ${{ matrix.parte.midia }}
+          TELA: ${{ matrix.parte.tela }}
         with:
           api-level: ${{ matrix.parte.api }}
           target: ${{ matrix.parte.alvo }}

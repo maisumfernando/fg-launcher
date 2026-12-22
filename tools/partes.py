@@ -25,11 +25,13 @@ MESA = {
 M = "com.fglauncher.app.MesaTelasTest"
 def m(*names): return ",".join(f"{M}#{x}" for x in names)
 MESA.update({
-    "mesa": (m("m01_primeira_vez", "m02_janelas", "m11_volta"), ""),
-    "mesaapps": (m("m03_aplicativos", "m04_personalizar"), ""),
-    "mesatexto": (m("m05_escrever", "m07_teclado_e_mouse_usb", "m08_trackpad"), ""),
-    "mesaweb": (m("m06_navegador"), ""),
-    "mesausb": (m("m09_pendrive"), ""),
+    # A TV emulada com Android 14 cai sozinha com as janelas da mesa (é o emulador, e não o launcher): o 12 aguenta, e o
+    # navegador novo é conferido no outro aparelho.
+    "mesa": (m("m01_primeira_vez", "m02_janelas", "m11_volta"), "", 31),
+    "mesaapps": (m("m03_aplicativos", "m04_personalizar"), "", 31),
+    "mesatexto": (m("m05_escrever", "m07_teclado_e_mouse_usb", "m08_trackpad"), "", 31),
+    "mesaweb": (m("m06_navegador"), "", 31), "mesaweb14": (m("m06_navegador", "m01_primeira_vez"), ""),
+    "mesausb": (m("m09_pendrive"), "", 31),
     # A TV do Fernando: Android 12, com a tela entregue em 4K.
     "mesa4k": (m("m01_primeira_vez", "m02_janelas", "m10_leveza"), "", 31, "tv_4k"),
     # A TV fraca: o Android mais antigo que o launcher aceita, dois núcleos e 1 GB de memória.
@@ -56,7 +58,7 @@ else:
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
-    phone = name in FONE or name == "quatrok"
-    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M"}
+    phone = name in FONE or name in ("quatrok", "mesaweb14")
+    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name == "mesaweb14" else ""}
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))

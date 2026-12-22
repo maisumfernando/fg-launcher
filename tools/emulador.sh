@@ -40,11 +40,11 @@ adb push midia /sdcard/Midia > /dev/null
 cd "$GITHUB_WORKSPACE"
 fi
 fim() {
-  mkdir -p telas; adb pull /data/local/tmp/telas/. telas > /dev/null
+  mkdir -p telas; timeout 90 adb pull /data/local/tmp/telas/. telas > /dev/null
   [ -n "$MIDIA" ] && sort /tmp/srv/teimosa.log | uniq -c > telas/teimosa.txt
-  adb logcat -d -v brief -s FGTESTE:I > telas/fg.txt
+  timeout 60 adb logcat -d -v brief -s FGTESTE:I > telas/fg.txt
   # De cada queda, o começo já diz tudo: o resto da pilha só enche o registro.
-  adb logcat -d -v threadtime | python3 tools/quedas.py > telas/log.txt
+  timeout 60 adb logcat -d -v threadtime | python3 tools/quedas.py > telas/log.txt
   # Nada pode continuar rodando, ou a etapa não termina.
   pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; pkill -f camera_teimosa; exit 0
 }
@@ -68,6 +68,7 @@ adb install -r -g ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
 if adb shell pm list packages | grep -q com.android.chrome; then adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent com.android.chrome; fi
 # A C6K entrega o painel inteiro, de 3840x2160, ao launcher. Aqui também, desde antes de ele abrir.
 case "$TESTE" in *quatro_k*) adb shell wm size 3840x2160; adb shell wm density 640; adb shell wm size; sleep 3;; esac
+[ -n "$TELA" ] && { set -- $TELA; adb shell wm size $1; adb shell wm density $2; sleep 3; }
 adb logcat -G 8M; adb logcat -c
 timeout 1500 adb shell am instrument -w -e timeout_msec 420000 -e class "'$TESTE'" com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
 if [ "${PIPESTATUS[0]}" = 124 ]; then
