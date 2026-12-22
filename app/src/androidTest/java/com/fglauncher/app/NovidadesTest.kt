@@ -630,30 +630,36 @@ class NovidadesTest {
         conf { it.copy(homeGuard = false) }; ins.runOnMainSync { app.startActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).setPackage("com.google.android.tvlauncher").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }; Thread.sleep(4_000); shot("n14-tela-original", 0)
         val outros = ui.findObjects(By.pkg("com.google.android.tvlauncher").focusable(true)).filter { it.visibleBounds.width() in 60..500 && it.visibleBounds.height() in 40..320 && it.childCount >= 0 }
         log("tela original: ${frente()}, ${outros.size} itens: ${outros.take(8).map { runCatching { "${it.contentDescription ?: it.text} ${it.visibleBounds.toShortString()}" }.getOrNull() }}")
-        outros.lastOrNull()?.let { o -> val era = frente(); val (x, y) = meio(o); clica(x, y); Thread.sleep(2_500); log("tela original: $era para ${frente()}, por ${h.clicker.last}"); shot("n14-tela-original-clicada", 0); if (era == frente()) falhas += "tela original" }
+        // Os vídeos sugeridos mudam de um dia para o outro e têm teste próprio (n21): aqui, o botão dos ajustes.
+        (outros.firstOrNull { it.contentDescription?.startsWith("Settings") == true } ?: outros.lastOrNull())?.let { o -> val era = frente(); val (x, y) = meio(o); clica(x, y); Thread.sleep(2_500); log("tela original: $era para ${frente()}, por ${h.clicker.last}"); shot("n14-tela-original-clicada", 0); if (era == frente()) falhas += "tela original" }
         ins.runOnMainSync { h.togglePointer() }; conf { it.copy(homeGuard = true) }; home(); c.close()
         assertEquals("o ponteiro clica em tudo", emptyList<String>(), falhas)
     }
 
-    /** Um vídeo sugerido na tela original da TV: o ponteiro precisa abrir o que o controle abre, em no máximo dois cliques. */
+    /** Um vídeo sugerido na tela original da TV: o ponteiro precisa fazer o que o OK do controle faz, em no máximo dois cliques. */
     @Test fun n21_tela_original() {
         helper(); val h = HelperService.instance!!; val c = Controle(ins); val casa = "com.google.android.tvlauncher"
+        val auto = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        fun nodes(n: android.view.accessibility.AccessibilityNodeInfo?): List<android.view.accessibility.AccessibilityNodeInfo> = if (n == null) emptyList() else listOf(n) + (0 until n.childCount).flatMap { nodes(n.getChild(it)) }
         fun frente() = sh("dumpsys activity activities").lineSequence().firstOrNull { "ResumedActivity" in it && "u0 " in it }?.substringAfter("u0 ")?.substringBefore(' ').orEmpty()
-        fun abre() { ins.runOnMainSync { app.startActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).setPackage(casa).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }; Thread.sleep(4_500) }
-        fun videos() = ui.findObjects(By.pkg(casa).focusable(true)).filter { it.visibleBounds.width() in 300..640 && it.visibleBounds.height() in 180..360 }
-        conf { it.copy(homeGuard = false) }; log("youtube: " + sh("dumpsys package com.google.android.youtube.tv").lines().filter { "versionName" in it || "enabled=" in it }.take(3).joinToString(" ") { it.trim() })
-        // Só com o controle: é a referência do que este aparelho abre.
-        abre(); for (i in 1..8) { if (videos().any { it.isFocused }) break; c.aperta(if (i % 3 == 0) right else down, gap = 500) }
-        val era = frente(); log("vídeo em foco: ${videos().any { it.isFocused }}"); shot("n21-foco", 0); c.aperta(ok, gap = 4_000); val controle = frente() != era; log("só com o controle: $era para ${frente()}"); shot("n21-controle", 0)
-        c.aperta(back, back, gap = 700); abre(); ins.runOnMainSync { h.togglePointer() }; Thread.sleep(500)
-        val alvo = videos().firstOrNull(); var vezes = 0; var foi = false
-        if (alvo == null) log("sem vídeo na tela original") else {
-            val b = alvo.visibleBounds; ins.runOnMainSync { h.pointAt(b.exactCenterX(), b.exactCenterY()) }; Thread.sleep(600)
-            while (!foi && vezes < 3) { vezes++; c.aperta(ok, gap = 3_500); foi = frente() != era; log("clique $vezes: por ${h.clicker.last}, na frente ${frente()}"); shot("n21-clique-$vezes", 0) }
-            log("como foi: ${h.clicker.diary}")
+        fun caixa(n: android.view.accessibility.AccessibilityNodeInfo) = android.graphics.Rect().also(n::getBoundsInScreen)
+        fun video() = nodes(auto.rootInActiveWindow).firstOrNull { it.packageName == casa && it.isFocusable && it.isClickable && caixa(it).let { b -> b.width() in 300..640 && b.height() in 180..360 && b.left < 700 } }
+        fun abre(): android.view.accessibility.AccessibilityNodeInfo? {
+            ins.runOnMainSync { app.startActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).setPackage(casa).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }; Thread.sleep(4_000)
+            repeat(12) { video()?.let { Thread.sleep(1_500); return video() }; Thread.sleep(1_000) }; return null
         }
-        ins.runOnMainSync { h.togglePointer() }; conf { it.copy(homeGuard = true) }; home(); c.close()
-        if (controle && alvo != null) assertTrue("o ponteiro não abriu o vídeo que o controle abre", foi && vezes <= 2)
+        /** O que aconteceu: outra tela passou pela frente, ou o menu do cartão apareceu. No aparelho emulado, o YouTube não roda. */
+        fun deu(era: String): String { val fim = System.currentTimeMillis() + 5_000; while (System.currentTimeMillis() < fim) { frente().let { if (it.isNotEmpty() && it != era) return it }; if (nodes(auto.rootInActiveWindow).any { it.text?.toString() == "Open" }) return "menu do cartão"; Thread.sleep(60) }; return "" }
+        conf { it.copy(homeGuard = false) }
+        // A referência: o OK do controle num cartão que está em foco.
+        var alvo = abre(); val era = frente(); if (alvo == null) { log("sem vídeo na tela original"); shot("n21-sem-video", 0); conf { it.copy(homeGuard = true) }; home(); c.close(); return }
+        alvo.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_FOCUS); Thread.sleep(2_000); c.aperta(ok, gap = 0); val controle = deu(era); log("com o controle: \"$controle\""); shot("n21-controle", 300)
+        c.aperta(back, back, gap = 900); home(); alvo = abre(); log("antes do ponteiro, em foco: ${alvo?.isFocused}")
+        ins.runOnMainSync { h.togglePointer() }; Thread.sleep(500); val b = caixa(alvo!!); ins.runOnMainSync { h.pointAt(b.exactCenterX(), b.exactCenterY()) }; Thread.sleep(700)
+        var vezes = 0; var ponteiro = ""
+        while (ponteiro.isEmpty() && vezes < 3) { vezes++; c.aperta(ok, gap = 0); ponteiro = deu(era); log("clique $vezes: \"$ponteiro\" por ${h.clicker.last}"); shot("n21-clique-$vezes", 300) }
+        ins.runOnMainSync { h.togglePointer() }; c.aperta(back, gap = 700); conf { it.copy(homeGuard = true) }; home(); c.close()
+        if (controle.isNotEmpty()) assertTrue("o controle deu em \"$controle\", e o ponteiro em \"$ponteiro\" depois de $vezes", ponteiro.isNotEmpty() && vezes <= 2)
     }
 
     /** O FG Ponte, no papel do celular: copiou lá, já está aqui. E, com o campo da TV aberto, já aparece escrito. */
