@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -85,9 +86,14 @@ fun ActionIcon(hub: Hub, id: String, size: Dp, tint: Color = Fg.c.accent, heat: 
     else Icon(Actions.info(hub, id).glyph, size * 0.86f, tint, heat = heat, hot = hot)
 }
 
-private val WIDE = 160.dp
+private val WIDE = 178.dp
 private val MIDDLE = 122.dp
 private val TALL = 76.dp
+private val GAP = 8.dp
+private val AIR = 48.dp
+/** O tamanho da janela vai escrito: sem ele, o Android a corta na largura de um diálogo. */
+val FIVE_WIDTH = WIDE * 2 + MIDDLE + GAP * 2 + AIR * 2
+val FIVE_HEIGHT = TALL * 3 + GAP * 2 + AIR * 2
 
 /** A direção de cada lado a partir do meio, para o painel se abrir de dentro para fora. */
 private fun Arm.way(): Pair<Int, Int> = when (this) { Arm.UP -> 0 to -1; Arm.DOWN -> 0 to 1; Arm.LEFT -> -1 to 0; Arm.RIGHT -> 1 to 0; Arm.CENTER -> 0 to 0 }
@@ -98,9 +104,9 @@ fun Arm.title(): String = when (this) { Arm.UP -> t("Seta para cima"); Arm.DOWN 
 /** A cruz: cada lado fica onde está a seta que o aciona. Esquerda é esquerda em qualquer idioma. */
 @Composable
 fun FiveCross(modifier: Modifier = Modifier, tile: @Composable (Arm, Modifier) -> Unit) = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-    Column(modifier, Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+    Column(modifier, Arrangement.spacedBy(GAP), Alignment.CenterHorizontally) {
         tile(Arm.UP, Modifier.size(WIDE, TALL))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { tile(Arm.LEFT, Modifier.size(WIDE, TALL)); tile(Arm.CENTER, Modifier.size(MIDDLE, TALL)); tile(Arm.RIGHT, Modifier.size(WIDE, TALL)) }
+        Row(horizontalArrangement = Arrangement.spacedBy(GAP)) { tile(Arm.LEFT, Modifier.size(WIDE, TALL)); tile(Arm.CENTER, Modifier.size(MIDDLE, TALL)); tile(Arm.RIGHT, Modifier.size(WIDE, TALL)) }
         tile(Arm.DOWN, Modifier.size(WIDE, TALL))
     }
 }
@@ -118,7 +124,7 @@ fun FiveFace(hub: Hub, arm: Arm, id: String, heat: Mola, empty: String? = null) 
         if (arm == Arm.CENTER) Column(Modifier.align(Alignment.Center).padding(horizontal = 14.dp), Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
             if (info != null) ActionIcon(hub, id, 28.dp, c.accent, heat, hot) else if (empty != null) Icon(Ic.plus, 20.dp, c.muted, heat = heat, hot = hot)
             if (info != null || empty != null) Txt(info?.title ?: empty.orEmpty(), Type.small, if (info != null) c.text else c.muted, lines = 1, align = TextAlign.Center, heat = heat, hot = hot)
-        } else Row(Modifier.align(Alignment.Center).padding(horizontal = 24.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        } else Row(Modifier.align(Alignment.Center).padding(start = if (arm == Arm.LEFT) 25.dp else 14.dp, end = if (arm == Arm.RIGHT) 25.dp else 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             if (info != null) ActionIcon(hub, id, 34.dp, c.accent, heat, hot) else if (empty != null) Icon(Ic.plus, 20.dp, c.muted, heat = heat, hot = hot)
             if (info != null || empty != null) Txt(info?.title ?: empty.orEmpty(), Type.small.copy(fontSize = Type.small.fontSize * 1.06f), if (info != null) c.text else c.muted, lines = 2, heat = heat, hot = hot)
         }
@@ -138,9 +144,13 @@ fun FivePanel(hub: Hub, live: LiveFive, close: (() -> Unit)? = null) = Floating(
     val five = live.five
     Box(
         (if (close == null) Modifier else Modifier.onPreviewKeyEvent { e -> val n = e.nativeKeyEvent; val a = Overs.arm(n.keyCode) ?: return@onPreviewKeyEvent false; if (n.action == android.view.KeyEvent.ACTION_DOWN && n.repeatCount == 0) Overs.use(live, a, close); true }.focusRequester(own).focusable())
-            // Uma sombra larga e macia: separa o painel de uma cena clara sem escurecer a tela inteira.
-            .drawBehind { val a = k.value.coerceIn(0f, 1f); drawRect(Brush.radialGradient(0f to deep.copy(alpha = 0.55f * a), 0.62f to deep.copy(alpha = 0.26f * a), 1f to Color.Transparent, radius = size.maxDimension * 0.54f)) }
-            .padding(horizontal = 46.dp, vertical = 40.dp),
+            // Uma sombra larga e macia, em elipse: some antes da borda da janela e separa o painel de uma cena clara.
+            .drawBehind {
+                val a = k.value.coerceIn(0f, 1f); val r = size.width / 2
+                scale(1f, size.height / size.width) { drawCircle(Brush.radialGradient(0f to deep.copy(alpha = 0.6f * a), 0.58f to deep.copy(alpha = 0.34f * a), 0.8f to deep.copy(alpha = 0.1f * a), 1f to Color.Transparent, center = center, radius = r), r) }
+            }
+            .size(FIVE_WIDTH, FIVE_HEIGHT),
+        Alignment.Center,
     ) {
         FiveCross { arm, size ->
             val heat = remember { Mola(0f, 2200f) }

@@ -21,6 +21,8 @@ import com.fglauncher.app.core.Five
 import com.fglauncher.app.core.Side
 import com.fglauncher.app.core.t
 import com.fglauncher.app.ui.AppStrip
+import com.fglauncher.app.ui.FIVE_HEIGHT
+import com.fglauncher.app.ui.FIVE_WIDTH
 import com.fglauncher.app.ui.FivePanel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -57,6 +59,8 @@ object Overs {
         val state = LiveFive(five)
         val side = five.side
         val w = Floats.open(h, focus = true, onBack = ::closeFive, place = {
+            val d = h.app.resources.displayMetrics.density
+            width = (FIVE_WIDTH.value * d).toInt(); height = (FIVE_HEIGHT.value * d).toInt()
             gravity = when (side) { Side.LEFT -> Gravity.CENTER_VERTICAL or Gravity.LEFT; Side.RIGHT -> Gravity.CENTER_VERTICAL or Gravity.RIGHT; Side.CENTER -> Gravity.CENTER }
         }) { FivePanel(h, state) }
         if (w == null) {
@@ -145,6 +149,9 @@ object Overs {
 
     /** Espera a tela ficar limpa antes de fotografá-la ou de escrever nela. */
     suspend fun clear() { val left = 420 - (SystemClock.uptimeMillis() - gone); if (left > 0) delay(left) }
+
+    /** Há uma janela destas com o foco. Um "voltar" agora fecharia a janela, e não o aplicativo de baixo. */
+    val holding: Boolean get() = window != null || strip != null
 
     fun closeAll() { closeFive(); closeStrip(); light() }
 }

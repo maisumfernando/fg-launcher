@@ -9,7 +9,7 @@ import java.lang.ref.WeakReference
 object Front {
     private var ref = WeakReference<Activity>(null)
     val now: Activity? get() = ref.get()?.takeIf { !it.isFinishing }
-    fun enter(a: Activity) { ref = WeakReference(a) }
+    fun enter(a: Activity) { ref = WeakReference(a); com.fglauncher.app.system.HelperService.instance?.entered() }
     fun leave(a: Activity) { if (ref.get() === a) ref = WeakReference(null) }
 
     fun press(a: Activity, code: Int) = BaseInputConnection(a.window.decorView, true).run { sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code)); sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code)) }

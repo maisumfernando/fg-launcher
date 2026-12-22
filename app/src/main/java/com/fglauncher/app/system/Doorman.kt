@@ -80,8 +80,10 @@ class Doorman(private val hub: Hub, private val service: HelperService) {
                 return@launch
             }
             val stopped = hub.tv.access.value.hasShell && hub.tv.sh("am force-stop $pkg") != null
-            if (!stopped) service.back()
-            for (i in 0 until 8) { delay(110); if (service.front != pkg) break }
+            // Com um painel por cima, "voltar" fecharia o painel: o que estava aberto volta à frente por outro caminho.
+            val quiet = Overs.holding || service.panelOpen
+            if (!stopped && !quiet) service.back()
+            if (stopped || !quiet) for (i in 0 until 8) { delay(110); if (service.front != pkg) break }
             if (service.front == pkg) { if (before.isEmpty() || !hub.apps.launch(before)) Actions.home(hub.app); delay(500) }
             real = service.front?.takeIf { it != hub.tv.me }.orEmpty()
             if (run && action != null) Actions.run(hub, action)

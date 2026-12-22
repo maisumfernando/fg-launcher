@@ -97,12 +97,12 @@ class HelperService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == "android" || pkg == "com.android.systemui" || "inputmethod" in pkg) return
-        // Uma janela do launcher por cima de outro aplicativo não é o launcher na frente.
-        if (pkg == packageName && com.fglauncher.app.remote.Front.now == null) return
+        // Uma janela do launcher por cima de outro aplicativo não é o launcher na frente. Quando é uma tela dele, ela mesma avisa.
+        if (pkg == packageName) { if (com.fglauncher.app.remote.Front.now != null) entered(); return }
         val before = front
         front = pkg
-        door.front(pkg, pkg == packageName, hub.apps.all.value.any { it.pkg == pkg })
-        if (pkg != packageName && pkg !in Tv.STOCK && pkg != before) hub.apps.onFront(pkg)
+        door.front(pkg, false, hub.apps.all.value.any { it.pkg == pkg })
+        if (pkg !in Tv.STOCK && pkg != before) hub.apps.onFront(pkg)
         // Sem a depuração, o botão Início ainda abre a tela original: o assistente troca de volta na hora.
         if (pkg in Tv.STOCK && "setupwraith" !in pkg && hub.store.now.homeGuard && hub.store.now.onboarded) Actions.home(this)
     }
@@ -119,6 +119,9 @@ class HelperService : AccessibilityService() {
         if (from?.first !== c.buttons || from?.second !== c.remotes) { known = Keymap.all(c); from = c.buttons to c.remotes }
         return known
     }
+
+    /** Uma tela do launcher veio para a frente. */
+    fun entered() { front = packageName; door.front(packageName, mine = true, known = false) }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
@@ -465,6 +468,8 @@ class HelperService : AccessibilityService() {
         val lp = params(touch = true, focus = true)
         panel = OverlayWindow(this, windows, lp, onBack = ::closePanel) { CentralPanel(hub, floating = true, onClose = ::closePanel) }
     }
+
+    internal val panelOpen: Boolean get() = panel != null
 
     fun closePanel() { panel?.close(); panel = null }
 

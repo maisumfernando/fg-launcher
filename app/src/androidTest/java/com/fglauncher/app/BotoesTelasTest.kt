@@ -94,7 +94,7 @@ class BotoesTelasTest {
     @Test fun b01_quatro_toques() {
         helper()
         conf { it.copy(remotes = listOf(marca), fives = listOf(panel), buttons = listOf(rule(Press.SHORT, "app:$mine"), rule(Press.DOUBLE, "five:p1"), rule(Press.TRIPLE, "strip"), rule(Press.LONG, "screenshot"))) }
-        home()
+        home(); c
         c.sinal(743); fica(mine, "um toque abre o escolhido")
         c.sinal(743, 2); assertTrue("dois toques abrem o painel", leitor.espera { Overs.fiveOpen }); shot("b01-painel")
         key(back); assertTrue("Voltar fecha o painel", leitor.espera { !Overs.fiveOpen }); assertEquals("e só ele", mine, front)
@@ -112,7 +112,7 @@ class BotoesTelasTest {
         conf { it.copy(remotes = listOf(marca), fives = listOf(panel), buttons = listOf(rule(Press.SHORT, "five:p1"))) }
         home(); tvAbre(mine); Thread.sleep(1_500); val foco = embaixo(); log("foco embaixo: $foco")
         audio.setStreamVolume(AudioManager.STREAM_MUSIC, 3, 0)
-        val t0 = System.nanoTime(); c.sinal(743, gap = 0); leitor.espera { Overs.fiveOpen }; log("painel aberto em ${(System.nanoTime() - t0) / 1_000_000} ms"); shot("b02-painel")
+        c; val t0 = System.nanoTime(); c.sinal(743, gap = 0); leitor.espera { Overs.fiveOpen }; log("painel aberto em ${(System.nanoTime() - t0) / 1_000_000} ms"); shot("b02-painel")
         key(right); assertTrue("direita aumenta o volume", leitor.espera { volume() == 4 }); assertTrue("e o painel fecha", leitor.espera { !Overs.fiveOpen })
         assertEquals("a seta não chega ao aplicativo", foco, embaixo())
         // O mesmo botão fecha.
@@ -171,7 +171,7 @@ class BotoesTelasTest {
         assertTrue("o painel continua", Overs.fiveOpen)
     }
 
-    private fun ajuste(nome: String) { com.fglauncher.app.ui.settings.openAt.value = "controle"; ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; Thread.sleep(1_500); key(right); desce(nome) }
+    private fun ajuste(nome: String) { com.fglauncher.app.ui.settings.openAt.value = "controle"; ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; Thread.sleep(1_500); key(right, gap = 500); repeat(12) { key(up, gap = 110) }; desce(nome) }
     /** Desce até o item com este texto. Se o foco parar antes, a tela tem um beco sem saída. */
     private fun desce(nome: String, tecla: Int = down) { for (i in 0 until 40) { if (leitor.foco()?.texto.orEmpty().contains(nome)) return; key(tecla, gap = 170) }; shot("falha-foco-${nome.take(12).replace(' ', '-')}", 0); throw AssertionError("não cheguei a \"$nome\": parou em \"${leitor.foco()?.texto}\"; à mostra ${leitor.textos()}") }
     private fun abre() { home(); ajuste("Remapear botões"); key(ok); assertTrue("a janela abre", leitor.espera { leitor.tem("Botões do controle") }); Thread.sleep(700) }
