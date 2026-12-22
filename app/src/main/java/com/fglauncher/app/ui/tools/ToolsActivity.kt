@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -139,7 +140,8 @@ val LocalEmbedded = staticCompositionLocalOf { false }
 /** O alto de cada ferramenta: o nome e a hora. */
 @Composable
 internal fun ToolFrame(title: String, content: @Composable () -> Unit) = Column(Modifier.fillMaxSize().then(if (LocalEmbedded.current) Modifier.padding(16.dp) else Modifier.padding(start = 44.dp, end = 44.dp, top = 28.dp, bottom = 26.dp)), Arrangement.spacedBy(16.dp)) {
-    if (!LocalEmbedded.current) Row(Modifier.fillMaxWidth().height(44.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(title, Type.hero, lines = 1); Txt(rememberClock().first, Type.title, Fg.c.muted) }
+    // A letra é mais alta do que a faixa: sem isto, o "g" de Jogos perderia a perna.
+    if (!LocalEmbedded.current) Row(Modifier.fillMaxWidth().height(44.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(title, Type.hero, modifier = Modifier.wrapContentHeight(unbounded = true), lines = 1); Txt(rememberClock().first, Type.title, Fg.c.muted) }
     content()
 }
 

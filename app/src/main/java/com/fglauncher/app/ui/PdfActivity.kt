@@ -82,6 +82,7 @@ import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.rememberTouch
 import com.fglauncher.app.ui.kit.tv
+import com.fglauncher.app.ui.kit.type
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -179,7 +180,7 @@ class PdfActivity : ScreenActivity() {
 
     @Composable private fun Say(key: String, does: String) = Row(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) { Txt(key, Type.label, Fg.c.accent, lines = 1); Txt(does, Type.text, lines = 1) }
 
-    private fun ask(modals: Modals, r: Reader, onGo: () -> Unit) = with(com.fglauncher.app.ui.kit.Typing.TEXT) { modals.type(t("Procurar no documento"), r.asked, t("Palavra ou frase"), this, t("Procurar")) { q -> if (q.isNotBlank()) { r.find(q); onGo() } } }
+    private fun ask(modals: Modals, r: Reader, onGo: () -> Unit) = modals.type(t("Procurar no documento"), r.asked, t("Palavra ou frase"), action = t("Procurar")) { q -> if (q.isNotBlank()) { r.find(q); onGo() } }
 
     /** A barra de ferramentas. O nome de cada botão aparece quando ele recebe o foco. */
     @Composable

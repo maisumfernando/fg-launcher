@@ -126,7 +126,12 @@ fun WindowFrame(w: Win) {
         }
         if (!full && w.zone != Zone.FULL) Grips(w)
     }
-    LaunchedEffect(active) { if (active && !w.small && !held[0]) runCatching { w.focus.requestFocus() } }
+    val host = androidx.activity.compose.LocalActivity.current
+    LaunchedEffect(active) {
+        if (active && !w.small && !held[0]) runCatching { w.focus.requestFocus() }
+        // Quem escrevia noutra janela deixou o teclado da tela aberto: aqui ele só cobriria o que se quer ver.
+        if (active && host != null) { kotlinx.coroutines.delay(250); if (!com.fglauncher.app.mouse.Quill.waiting(host)) host.getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(host.window.decorView.windowToken, 0) }
+    }
 }
 
 @Composable

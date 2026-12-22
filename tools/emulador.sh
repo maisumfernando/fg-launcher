@@ -79,7 +79,10 @@ adb logcat -G 8M; adb logcat -c
 # velocidade, não: olhar também gasta.
 case "$TESTE" in *leveza*) ;; *) (while [ ! -f /tmp/acabou ]; do date +%T; timeout 8 adb shell "head -3 /proc/meminfo | tr '\n' ' '; echo; top -b -q -n 1 -m 6 -o PID,RES,%CPU,CMDLINE"; echo "saida $?"; sleep 6; done > /tmp/vigia.txt 2>&1 &);; esac
 timeout 1500 adb shell am instrument -w -e timeout_msec 420000 -e class "'$TESTE'" com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
-if [ "${PIPESTATUS[0]}" = 124 ]; then
+saida="${PIPESTATUS[0]}"
+# O próprio emulador às vezes cai com som ou vídeo. Aqui se vê se foi ele, e em que parte, ou se foi o launcher.
+if ! timeout 10 adb shell true; then echo "EMULADOR CAIU"; pgrep -af qemu | cut -c1-80; sudo dmesg | grep -i "segfault\|killed\|qemu\|trap" | tail -5; tail -24 /tmp/vigia.txt | cut -c1-150; free -m; ls -d /tmp/android-*/emu-crash* 2> /dev/null; fi
+if [ "$saida" = 124 ]; then
   # Parou no meio: o que cada linha estava fazendo diz onde.
   echo "PARADO"; adb devices; tail -60 /tmp/vigia.txt | cut -c1-160; ps aux --sort=-%cpu | head -5 | cut -c1-160; free -m
   timeout 20 adb shell ps -A | grep -i "screencap\|input\|fglauncher"

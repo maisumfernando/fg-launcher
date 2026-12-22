@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -334,9 +335,11 @@ internal fun SoundsTool(hub: Hub) {
             } } }
         }
         SliderLine(t("Volume"), volume, 5..100, 5, glyph = Ic.volume) { volume = it; Sounds.volume = it / 100f }
-        Row(Modifier.keepFocus(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Txt(t("Tocar por"), Type.label, Fg.c.muted, Modifier.padding(start = 16.dp, end = 6.dp)); listOf(15, 30, 60, 120, 0).forEach { m -> Chip(if (m == 0) t("Sem parar") else t("{0} min", m), span == m) { span = m; time() } } }
+        Row(Modifier.fillMaxWidth().keepFocus(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Txt(t("Tocar por"), Type.label, Fg.c.muted, Modifier.padding(start = 16.dp, end = 6.dp)); listOf(15, 30, 60, 120, 0).forEach { m -> Chip(if (m == 0) t("Sem parar") else t("{0} min", m), span == m) { span = m; time() } }
+            Spacer(Modifier.weight(1f)); Button(t("Escurecer a tela"), Ic.moon) { night = true }
+        }
         Line(t("Desligar a TV no fim"), if (span == 0) t("Escolha um tempo acima") else null, Ic.power, on = off && span > 0) { off = !off; if (!off) hub.sleep.cancel() else time() }
-        Button(t("Escurecer a tela"), Ic.moon) { night = true }
     }
 }
 

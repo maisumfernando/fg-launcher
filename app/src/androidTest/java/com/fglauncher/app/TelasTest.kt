@@ -54,7 +54,7 @@ class TelasTest {
     private val hub get() = Hub.get(app)
 
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
-    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
+    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); runCatching { Leitor(ins).cortados() }.getOrDefault(emptyList()).ifEmpty { null }?.let { android.util.Log.i("FGTESTE", "LETRA CORTADA em $name: $it") } }
     private fun key(vararg codes: Int, gap: Long = 260) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
     private fun hold(code: Int) { sh("input keyevent --longpress $code"); Thread.sleep(500) }
     private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(200) }
@@ -160,7 +160,7 @@ class TelasTest {
         val root = File("/sdcard/Midia")
         val music = root.listFiles().orEmpty().filter { it.extension == "mp3" }.map { it.path }.sorted()
         android.util.Log.i("FGTESTE", "midia=${root.list()?.toList()}")
-        if (music.isNotEmpty()) { ins.runOnMainSync { PlayerActivity.play(app, FileKind.MUSIC, music, 0) }; shot("81-musica", 4_000) }
+        android.util.Log.i("FGTESTE", "musicas=${music.size}")  // o reprodutor de músicas tem o próprio teste, o n11
         ins.runOnMainSync { PlayerActivity.play(app, FileKind.VIDEO, root.listFiles().orEmpty().filter { it.extension == "mp4" }.map { it.path }, 0) }; shot("82-video", 3_000)
         ins.runOnMainSync { PlayerActivity.play(app, FileKind.PHOTO, root.listFiles().orEmpty().filter { it.extension == "jpg" }.map { it.path }, 0) }; shot("83-foto", 3_000); key(back)
     }

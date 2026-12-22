@@ -171,13 +171,13 @@ internal fun FloorGame() {
                         }
                     }
                 }
-                Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 4.dp), Arrangement.spacedBy(13.dp)) {
+                Column(Modifier.weight(1f).fillMaxHeight().padding(vertical = 2.dp), Arrangement.spacedBy(11.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Score(t("Pontos"), "${floor.score}", Modifier.weight(1f), strong = true); Score(t("Recorde"), "${GameBook.number(GameBook.FLOOR)}", Modifier.weight(1f)); Score(t("Fileiras"), "${floor.lines}", Modifier.weight(1f)) }
                     Ltr {
                         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
                             for (i in 0..2) {
                                 val p = floor.hand[i]; val here = slot == i
-                                Box(Modifier.weight(1f).height(124.dp).background(if (here) c.raised else c.surface, RoundedCornerShape(20.dp)).border(if (here) 3.dp else 1.dp, if (here) c.accent else c.line, RoundedCornerShape(20.dp)), Alignment.Center) {
+                                Box(Modifier.weight(1f).height(112.dp).background(if (here) c.raised else c.surface, RoundedCornerShape(20.dp)).border(if (here) 3.dp else 1.dp, if (here) c.accent else c.line, RoundedCornerShape(20.dp)), Alignment.Center) {
                                     if (p != null && !(held && here)) Canvas(Modifier.fillMaxSize()) {
                                         val s = min(0.54f, min(100f / (p.width * CELL), 92f / (p.height * CELL))); val w = p.width * CELL * s; val h = p.height * CELL * s; val dw = size.width / density; val dh = size.height / density
                                         scale(density, density, Offset.Zero) { rotate(if (here) spin.value else 0f, Offset(dw / 2, dh / 2)) { with(art) { piece(p, (dw - w) / 2, (dh - h) / 2, s) } } }
