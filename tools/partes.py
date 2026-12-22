@@ -46,7 +46,9 @@ BOTOES = {
     "botoes": (b("b01_quatro_toques", "b02_painel_de_cinco", "b03_tela_preta_e_de_fabrica"), "", 31),
     "botoestroca": (b("b04_botao_que_a_tv_reserva", "b05_botao_que_chega_e_abre"), "", 31),
     "botoesajuste": (b("b06_ligar_o_assistente", "b07_criar_um_botao", "b08_criar_um_painel", "b09_paginas", "b10_tv_engasgada"), "", 31),
-    "botoes14": (B, ""), "botoes4k": (b("b02_painel_de_cinco", "b07_criar_um_botao", "b09_paginas"), "", 31, "tv_4k"),
+    "botoes14": (b("b01_quatro_toques", "b02_painel_de_cinco", "b03_tela_preta_e_de_fabrica", "b04_botao_que_a_tv_reserva", "b05_botao_que_chega_e_abre"), ""),
+    "botoesajuste14": (b("b06_ligar_o_assistente", "b07_criar_um_botao", "b08_criar_um_painel", "b09_paginas", "b10_tv_engasgada"), ""),
+    "botoesidiomas": (b("b11_idiomas"), "", 31), "botoes4k": (b("b02_painel_de_cinco", "b07_criar_um_botao", "b09_paginas"), "", 31, "tv_4k"),
     "botoesfraca": (b("b06_ligar_o_assistente", "b09_paginas"), "", 26, "tv_1080p", 2, 1024),
 }
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.

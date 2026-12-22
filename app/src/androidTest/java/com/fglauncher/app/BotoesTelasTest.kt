@@ -4,6 +4,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -278,5 +279,25 @@ class BotoesTelasTest {
             key(ok, down, down, gap = 70); assertTrue("o controle está na janela nova: ${foco()}", leitor.espera(12_000) { leitor.tem("Botão da marca, um toque") && foco().isNotEmpty() && "toque" !in foco() }); log("engasgada: ${foco()}"); shot("b10-engasgada", 0)
             key(back, gap = 1_200); assertTrue("volta ao mesmo item: ${foco()}", leitor.espera(9_000) { "Um toque" in foco() })
         } finally { pesa.set(false) }
+    }
+
+    /** As janelas novas em cada idioma: nenhuma letra cortada, nenhum botão pela metade. */
+    @Test fun b11_idiomas() {
+        helper(); val falhas = ArrayList<String>(); val curtos = LinkedHashMap<String, String>(); var vistas = 0
+        fun confere(onde: String, foto: Boolean) {
+            Thread.sleep(750); vistas++; if (foto) shot("b11-$onde", 0)
+            val ruins = leitor.cortados().filter { Regex("\\p{L}").containsMatchIn(it.substringBeforeLast(" (")) }; if (ruins.isNotEmpty()) falhas += "$onde: $ruins"
+            leitor.encurtados().forEach { curtos.putIfAbsent(it, onde) }
+        }
+        conf { it.copy(remotes = listOf(marca), fives = listOf(panel), swaps = listOf(Swap(brand, "app:$mine")), plainApps = setOf("demo.jogo"), buttons = listOf(rule(Press.SHORT, "screenshot"), rule(Press.DOUBLE, "five:p1"), rule(Press.LONG, "key:${KeyEvent.KEYCODE_MENU}"))) }
+        for (l in I18n.available(app).filter { it.base == null }) {
+            conf { it.copy(language = l.tag) }; home()
+            for ((nome, inicio) in listOf("botao" to "b:0/743", "painel" to "f:p1", "troca" to "s:$brand", "ideias" to "ideas", "teste" to "test", "sem" to "plain", "novo" to "new")) {
+                ins.runOnMainSync { hub.events.tryEmit(com.fglauncher.app.UiEvent.Show { close -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), androidx.compose.ui.Alignment.Center) { com.fglauncher.app.ui.settings.ButtonsWindow(hub, close, inicio) } }) }
+                confere("${l.tag}-$nome", nome == "botao" || nome == "painel" || nome == "ideias" && l.tag in listOf("de-DE", "ru-RU")); key(back, gap = 350)
+            }
+        }
+        log("telas conferidas em todos os idiomas: $vistas, com letra cortada: ${falhas.size}"); falhas.forEach { log("cortada: $it") }; curtos.forEach { (t, onde) -> log("encurtado em $onde: $t") }
+        assertEquals("letra cortada", emptyList<String>(), falhas)
     }
 }
