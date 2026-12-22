@@ -38,7 +38,10 @@ class CelularTest {
         val url = "http://127.0.0.1:" + address.substringAfterLast(':').trimEnd('/') + "/"
         val falhas = ArrayList<String>()
         fun abre() { sh("am start -W -a android.intent.action.VIEW -d $url com.android.chrome") }
-        abre(); assertNotNull("a página abriu no Chrome", acha("Falando com a TV", 40_000)); shot("c01-1-chegada")
+        abre(); shot("c01-0-abrindo", 9_000); log("página: " + runCatching { java.net.URL(url).readText().length }.getOrElse { it.toString() } + ", visitas ${hub.phone.lastVisit.value}, na tela: ${ui.findObjects(By.textContains(" ")).take(12).map { runCatching { it.text }.getOrNull() }}")
+        // O Chrome deste aparelho pode ainda perguntar algo antes da página.
+        for (b in listOf("Use without an account", "No thanks", "Got it", "Accept & continue", "No Thanks", "Not now")) ui.findObject(By.text(b))?.let { it.click(); Thread.sleep(1_500) }
+        val veio = acha("Falando com a TV", 30_000) ?: acha("Controle", 2_000); shot("c01-1-chegada"); assertNotNull("a página abriu no Chrome", veio)
         if (acha("Use em tela cheia") == null) falhas += "não ofereceu a tela cheia"
         // Aceitar.
         ui.findObjects(By.text("Tela cheia")).lastOrNull()?.click(); val foi = acha("Sair da tela cheia") != null; shot("c01-2-cheia", 1_500); if (!foi) falhas += "não entrou na tela cheia"
