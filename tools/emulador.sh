@@ -62,6 +62,10 @@ if [ "$TESTE" = publicacao ]; then
   toca() { adb shell uiautomator dump /sdcard/u.xml > /dev/null; set -- $(adb exec-out cat /sdcard/u.xml | python3 -c "import re,sys; m=re.search(r'(?:text|content-desc)=\"'+sys.argv[1]+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]', sys.stdin.read()); print(*((int(m[1])+int(m[3]))//2, (int(m[2])+int(m[4]))//2) if m else '')" "$1"); [ -n "$2" ] && adb shell input mouse tap $1 $2; }
   adb shell "su 0 am start -W -n $R/com.fglauncher.app.desk.DesktopActivity"; foto r-mesa1 6; toca Começar; foto r-mesa2 3
   for n in Escrever Navegador Arquivos Calculadora "Estudar e trabalhar"; do toca "$n"; foto "r-mesa-${n%% *}" 4; done
+  # O leitor de PDF, na tela da TV: abrir, as ferramentas e o sumário.
+  adb push app/src/test/resources/pdf/simples.pdf /data/local/tmp/apostila.pdf > /dev/null
+  adb shell "su 0 sh -c 'd=/data/data/$R/files; cp /data/local/tmp/apostila.pdf \$d/apostila.pdf; chmod 644 \$d/apostila.pdf; chown \$(stat -c %u:%g \$d) \$d/apostila.pdf; restorecon \$d/apostila.pdf'"
+  adb shell "su 0 am start -W -n $R/com.fglauncher.app.ui.PdfActivity --es arquivo /data/data/$R/files/apostila.pdf"; foto r-pdf1 4; adb shell input keyevent 23; foto r-pdf2 2; adb shell input keyevent 22 23; foto r-pdf3 3
   adb shell pidof $R && ! adb logcat -d | grep -q "FATAL EXCEPTION" && echo "PUBLICACAO VIVA" > /tmp/resultado.txt
   fim
 fi
