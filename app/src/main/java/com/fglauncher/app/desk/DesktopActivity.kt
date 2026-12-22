@@ -6,10 +6,12 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.Choreographer
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +29,7 @@ import com.fglauncher.app.mouse.Quill
 import com.fglauncher.app.remote.PadTarget
 import com.fglauncher.app.system.Actions
 import com.fglauncher.app.ui.ScreenActivity
+import com.fglauncher.app.ui.kit.Glow
 import com.fglauncher.app.ui.kit.Lead
 import com.fglauncher.app.ui.kit.LocalModals
 import com.fglauncher.app.ui.kit.Modals
@@ -77,6 +80,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         val m = LocalModals.current; modals = m
         LaunchedEffect(Unit) { hub.events.collect { if (it is UiEvent.Show) m.open { close -> it.content(close) } } }
         val fine = com.fglauncher.app.theme.Fg.conf.desk.fine; LaunchedEffect(fine) { Palco.of(this@DesktopActivity)?.crisp = fine && desk.canFine }
+        LaunchedEffect(Unit) { Palco.of(this@DesktopActivity)?.early = ::early }
         LaunchedEffect(Unit) { hub.phone.pad.on.collect { devices.phone = it } }
         LaunchedEffect(Unit) { withFrame(); android.util.Log.i("FG", "mesa pronta em ${SystemClock.uptimeMillis() - born} ms"); runCatching { reportFullyDrawn() } }
         DeskShell(hub, desk, devices, ::exit)
@@ -197,14 +201,18 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     /** As quatro direções da roda, mais OK. Cada escolha já faz o que diz. */
     fun choose(key: Int) {
         ring = null
-        when (key) {
+        // Neste instante a roda ainda está na tela, por cima do que a pessoa quer alcançar: a escolha espera ela sair.
+        later { when (key) {
             KeyEvent.KEYCODE_DPAD_UP -> { mode(Cursor.Mode.SCROLL); hub.toast(t("Setas rolam e aproximam. OK termina.")) }
             KeyEvent.KEYCODE_DPAD_RIGHT -> { cursor.pulse(); hand.click(MouseEvents.RIGHT) }
             KeyEvent.KEYCODE_DPAD_DOWN -> { mode(Cursor.Mode.DRAG); hand.press(); hub.toast(t("Leve com as setas. OK solta.")) }
             KeyEvent.KEYCODE_DPAD_LEFT -> ask()
             else -> { cursor.pulse(); hand.click(); main.postDelayed({ hand.click() }, 90) }
-        }
+        } }
     }
+
+    /** Depois que a tela tiver mostrado o que acabou de mudar. */
+    private fun later(f: () -> Unit) { val c = Choreographer.getInstance(); c.postFrameCallback { c.postFrameCallback { main.post { if (!isFinishing) f() } } } }
 
     /** Escreve com o teclado do launcher, que também aceita o celular, no campo em que o ponteiro está. */
     private fun ask() {
@@ -238,11 +246,36 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         return true
     }
 
+    // ---- O teclado da tela ----
+
+    /**
+     * O teclado da TV só entra em cena para quem está com o controle. Para quem escreve num teclado de verdade ou no
+     * celular, ele cobriria metade da mesa e ainda ficaria com as letras.
+     */
+    private var soft = true
+    private fun soft(on: Boolean) {
+        if (soft == on) return
+        soft = on
+        if (on) window.clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+        else { getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(window.decorView.windowToken, 0); window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM) }
+    }
+
+    /** As teclas de um teclado de verdade são lidas aqui, antes de o teclado da tela poder ficar com elas. */
+    private fun early(e: KeyEvent): Boolean {
+        if (e.flags and KeyEvent.FLAG_SOFT_KEYBOARD != 0 || !fromBoard(e)) return false
+        if (dispatchKeyEvent(e)) return true
+        passed = e
+        return false
+    }
+    private var passed: KeyEvent? = null
+
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        // Já passou por aqui e não era de ninguém: segue para o Android, que cuida do volume e do resto.
+        if (e === passed) { passed = null; return false }
         stir()
         // O que o próprio launcher escreve, vindo do celular ou do teclado da tela, vai direto ao campo.
         if (e.flags and KeyEvent.FLAG_SOFT_KEYBOARD != 0) return shortcut(e) || super.dispatchKeyEvent(e)
-        if (fromBoard(e)) return typed(e)
+        if (fromBoard(e)) { soft(false); devices.typed = true; return typed(e) }
         if (Quill.waiting(this) && lettered(e)) return typed(e)
         return remote(e)
     }
@@ -253,6 +286,8 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         if (!down && eaten.remove(e.scanCode * 1_000 + e.keyCode)) return true
         if (e.keyCode == KeyEvent.KEYCODE_BACK) { if (!down) back(); return true }
         if (shortcut(e)) { if (down) eaten += e.scanCode * 1_000 + e.keyCode; return true }
+        // Com o menu aberto, a primeira letra já é busca.
+        if (down && desk.layer == Layer.MENU && !Quill.waiting(this) && e.unicodeChar > 32 && !e.isCtrlPressed && !e.isAltPressed) { desk.seek += e.unicodeChar.toChar(); return true }
         if (down && Quill.waiting(this) && brazilian(e.device)) {
             val s = abnt.read(e)
             if (s != null) { if (s.isNotEmpty()) Quill.write(this, s); eaten += e.scanCode * 1_000 + e.keyCode; return true }
@@ -294,12 +329,13 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         val ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_BUTTON_A
         if (arrow != null) {
             if (ring != null) { if (down && e.repeatCount == 0) choose(code); return true }
-            mouse = false; cursor.show()
+            mouse = false; soft(true); cursor.show()
             if (mode == Cursor.Mode.SCROLL && arrow.first != 0) { if (down) near(arrow.first); return true }
             if (down) glide.press(code, arrow.first, arrow.second) else glide.release(code)
             return true
         }
         if (ok) {
+            soft(true)
             main.removeCallbacks(hold)
             if (ring != null) { if (down && e.repeatCount == 0) choose(code); return true }
             if (mode != Cursor.Mode.POINT) { if (!down) { if (hand.dragging) hand.release(); mode(Cursor.Mode.POINT) }; return true }
@@ -323,7 +359,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
 
     // ---- Mouse de verdade ----
 
-    private fun real(e: MotionEvent) { if (!MouseEvents.real(e)) return; mouse = true; stir(); if (e.actionMasked == MotionEvent.ACTION_DOWN) Lead.keys = false; if (cursor.on) { if (hand.dragging) hand.release(); cursor.hide() }; if (game != null && e.actionMasked == MotionEvent.ACTION_DOWN) game = null }
+    private fun real(e: MotionEvent) { if (MouseEvents.real(e)) Glow.sweep(e.rawX, e.rawY); if (!MouseEvents.real(e)) return; mouse = true; stir(); if (e.actionMasked == MotionEvent.ACTION_DOWN) Lead.keys = false; if (cursor.on) { if (hand.dragging) hand.release(); cursor.hide() }; if (game != null && e.actionMasked == MotionEvent.ACTION_DOWN) game = null }
     override fun dispatchTouchEvent(e: MotionEvent): Boolean { real(e); return super.dispatchTouchEvent(e) }
     override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean { real(e); return super.dispatchGenericMotionEvent(e) }
 
@@ -331,8 +367,8 @@ class DesktopActivity : ScreenActivity(), PadTarget {
 
     override val where = "desk"
     override val typing get() = com.fglauncher.app.ui.kit.Ask.now.value != null || Quill.waiting(this)
-    override fun move(dx: Float, dy: Float) { stir(); if (game != null) game = null; mouse = false; cursor.show(); cursor.by(dx, dy) }
-    override fun press(button: Int) { stir(); Lead.keys = false; cursor.show(); cursor.pulse(); hand.press(button) }
+    override fun move(dx: Float, dy: Float) { stir(); soft(false); if (game != null) game = null; mouse = false; cursor.show(); cursor.by(dx, dy) }
+    override fun press(button: Int) { stir(); soft(false); Lead.keys = false; cursor.show(); cursor.pulse(); hand.press(button) }
     override fun release() { if (hand.dragging) hand.release() }
     override fun scroll(dx: Float, dy: Float) { stir(); hand.scroll(dx, dy) }
 

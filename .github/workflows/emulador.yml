@@ -92,7 +92,7 @@ jobs:
           cores: ${{ matrix.parte.nucleos }}
           ram-size: ${{ matrix.parte.memoria }}
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu ${{ matrix.parte.video }} -no-snapshot -noaudio -no-boot-anim
           script: bash tools/emulador.sh
       - name: Capturas no registro
         if: always()

@@ -119,6 +119,7 @@ private fun Study(hub: Hub) {
             Word(t("Escrever sem internet"), Ic.pencil, primary = true) { desk.open("write") }
             Word(t("Novo endereço"), Ic.plus) { adding = !adding }
         }
+        EngineNote(hub, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
         if (adding) AddSite(desk) { adding = false }
         LazyVerticalGrid(GridCells.Adaptive(220.dp), Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp).thumb(state), state, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (conf.sites.isNotEmpty()) { item(span = { GridItemSpan(maxLineSpan) }) { Caption(t("Seus endereços")) }; items(conf.sites, key = { "s" + it.url }) { s -> LinkCard(hub, desk, Link(s.name, hostOf(s.url), s.url, Ic.globe), true) } }

@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
+import com.fglauncher.app.ui.kit.Glow
 import com.fglauncher.app.ui.kit.Glyph
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Mola
@@ -124,13 +125,14 @@ fun Modifier.mouse(over: Over, label: String? = null, tip: Boolean = false, enab
     val double by rememberUpdatedState(onDouble)
     val middle by rememberUpdatedState(onMiddle)
     val spot = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val lit = remember(over) { Glow.Lit({ spot[0] }) { over.enter(false) } }
     val tips = LocalTips.current
     val density = LocalDensity.current.density
     if (tip && label != null) LaunchedEffect(over.inside, over.presses, label) {
         if (over.inside && over.presses == 0) { delay(520); spot[0]?.takeIf { it.isAttached }?.let { val p = it.localToRoot(Offset(it.size.width / 2f, it.size.height.toFloat())); tips.x = p.x / density; tips.y = p.y / density; tips.top = (p.y - it.size.height) / density; tips.text = label } }
         else if (tips.text == label) tips.text = null
     }
-    DisposableEffect(Unit) { onDispose { over.enter(false); if (tips.text == label) tips.text = null } }
+    DisposableEffect(Unit) { onDispose { Glow.drop(lit); over.enter(false); if (tips.text == label) tips.text = null } }
     return this.onGloballyPositioned { spot[0] = it }
         .pointerInput(enabled) {
             if (!enabled) return@pointerInput
@@ -142,8 +144,8 @@ fun Modifier.mouse(over: Over, label: String? = null, tip: Boolean = false, enab
                 while (true) {
                     val e = awaitPointerEvent(); val p = e.changes.first()
                     when (e.type) {
-                        PointerEventType.Enter -> over.enter(true)
-                        PointerEventType.Exit -> over.enter(false)
+                        PointerEventType.Enter -> { over.enter(true); Glow.add(lit) }
+                        PointerEventType.Exit -> { over.enter(false); Glow.drop(lit) }
                         PointerEventType.Press -> if (!p.isConsumed) { p.consume(); if (tips.text == label) tips.text = null; start = p.position; which = when { e.buttons.isSecondaryPressed -> 2; e.buttons.isTertiaryPressed -> 3; else -> 1 }; over.press(true); hold = if (which == 1 && pull != null) root(p.position) else null; moved = false }
                         PointerEventType.Move -> { val h = hold; val d = pull
                             if (h != null && d != null) { val at = root(p.position); if (!moved && (at - h).getDistance() > 7f) { moved = true; start = null; over.press(false); d.start() }; if (moved) { p.consume(); d.by(at.x - h.x, at.y - h.y, at.x, at.y) } }

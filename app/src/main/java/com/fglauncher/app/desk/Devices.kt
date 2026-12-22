@@ -26,6 +26,8 @@ class Devices(context: Context) : InputManager.InputDeviceListener {
         private set
     /** Um celular está servindo de trackpad agora. */
     var phone by mutableStateOf(false)
+    /** Alguém já escreveu num teclado de verdade. Só então dá para abrir campos sem chamar o teclado da tela. */
+    var typed by mutableStateOf(false)
     /** Avisado quando um aparelho novo aparece. */
     var onNew: ((Thing) -> Unit)? = null
 

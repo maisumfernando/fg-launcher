@@ -146,6 +146,8 @@ class Desk(private val hub: Hub) {
     var room by mutableStateOf(Area(0f, 0f, 1230f, 620f))
         private set
     private var above by mutableStateOf(Layer.NONE)
+    /** Letras digitadas com o menu aberto, à espera de o campo de busca as receber. */
+    var seek by mutableStateOf("")
     var layer: Layer
         get() = above
         set(v) { above = v; if (v == Layer.OVERVIEW) popup = null; lift.to(if (v == Layer.OVERVIEW) 1f else 0f) }

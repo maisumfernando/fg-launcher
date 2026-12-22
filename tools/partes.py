@@ -60,6 +60,6 @@ else:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
     phone = name in FONE or name in ("quatrok", "mesaweb14", "mesalinks14")
-    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14") else ""}
+    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else "swiftshader_indirect"}
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))

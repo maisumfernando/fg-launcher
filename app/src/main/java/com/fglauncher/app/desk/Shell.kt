@@ -230,8 +230,10 @@ private fun Menu(hub: Hub, desk: Desk, leave: () -> Unit) {
     val whole = LocalScreen.current; val c = Fg.c; val devices = LocalDevices.current
     var ask by remember { mutableStateOf("") }
     val field = remember { FocusRequester() }
+    val activity = LocalContext.current as? android.app.Activity
     // Com teclado, já se pode escrever. Sem ele, pedir o foco abriria o teclado da TV por cima de tudo.
-    LaunchedEffect(Unit) { if (devices.boards.isNotEmpty()) { delay(60); runCatching { field.requestFocus() } } }
+    LaunchedEffect(Unit) { desk.seek = ""; if (devices.typed) { delay(60); runCatching { field.requestFocus() } } }
+    LaunchedEffect(desk.seek) { if (desk.seek.isNotEmpty()) { runCatching { field.requestFocus() }; delay(40); val s = desk.seek; desk.seek = ""; activity?.let { com.fglauncher.app.mouse.Quill.write(it, s) } } }
     val apps by hub.apps.all.collectAsState()
     val plain = remember(ask) { fold(ask) }
     val mine = Catalog.all.filter { !it.hidden && (plain.isEmpty() || plain in fold(t(it.title))) }

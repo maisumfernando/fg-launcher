@@ -46,6 +46,7 @@ import com.fglauncher.app.files.Entry
 import com.fglauncher.app.files.FileKind
 import com.fglauncher.app.files.FilesRepo
 import com.fglauncher.app.files.SortBy
+import com.fglauncher.app.files.howMany
 import com.fglauncher.app.files.Volume
 import com.fglauncher.app.system.Permissions
 import com.fglauncher.app.theme.Fg
@@ -141,7 +142,7 @@ class FilesActivity : ScreenActivity() {
                             itemsIndexed(list.orEmpty(), key = { _, e -> e.file.path }) { i, e ->
                                 val on = e.file in chosen
                                 Line(e.name, glyph = if (on) Ic.checkSquare else e.kind.glyph, requester = if (i == 0) first else null, onFocus = { focused = e }, onLong = { modals.open { close -> FileMenu(e, chosen.ifEmpty { setOf(e.file) }, close, { chosen = if (on) chosen - e.file else chosen + e.file }, { move -> clip = chosen.ifEmpty { setOf(e.file) } to move; chosen = emptySet(); hub.toast(t("Agora abra a pasta de destino e escolha \"para cá\" no alto")) }, { tick++; chosen = emptySet() }) } }, end = { heat ->
-                                    Txt(if (e.kind == FileKind.FOLDER) t("{0} itens", e.count) else FilesRepo.size(e.size), Type.small, Fg.c.muted, heat = heat, hot = Fg.c.onAccent)
+                                    Txt(if (e.kind == FileKind.FOLDER) howMany(e.count) else FilesRepo.size(e.size), Type.small, Fg.c.muted, heat = heat, hot = Fg.c.onAccent)
                                     Txt(DateFormat.getDateInstance(DateFormat.SHORT, I18n.locale).format(Date(e.modified)), Type.small, Fg.c.muted, Modifier.width(74.dp), heat = heat, hot = Fg.c.onAccent)
                                 }) { if (chosen.isNotEmpty()) chosen = if (on) chosen - e.file else chosen + e.file else play(e) }
                             }
@@ -164,7 +165,7 @@ class FilesActivity : ScreenActivity() {
             if (e.kind != FileKind.FOLDER) item { Line(t("Compartilhar"), glyph = Ic.share) { close(); if (!hub.files.share(files.toList())) hub.toast(t("Nenhum aplicativo recebe este arquivo")) } }
             if (e.kind != FileKind.FOLDER) item { Line(t("Abrir com outro aplicativo"), glyph = Ic.openOut) { close(); if (!hub.files.openWith(e.file)) hub.toast(t("Nenhum aplicativo abre este arquivo")) } }
             if (e.kind == FileKind.PHOTO) item { Line(t("Usar como papel de parede"), glyph = Ic.image) { close(); hub.scope.launch { val to = File(hub.photos.mine, e.file.name); runCatching { e.file.copyTo(to, overwrite = true) }; hub.photos.pin(com.fglauncher.app.data.Photo(to.path, to.nameWithoutExtension, "", "", to.path, to.path)); hub.toast(t("Papel de parede trocado")) } } }
-            item { Line(t("Detalhes"), glyph = Ic.info) { close(); modals.info(e.name, listOf(e.file.parent, if (e.kind == FileKind.FOLDER) t("{0} itens", e.count) else FilesRepo.size(e.size), DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, I18n.locale).format(Date(e.modified))).joinToString("\n"), Ic.file) } }
+            item { Line(t("Detalhes"), glyph = Ic.info) { close(); modals.info(e.name, listOf(e.file.parent, if (e.kind == FileKind.FOLDER) howMany(e.count) else FilesRepo.size(e.size), DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, I18n.locale).format(Date(e.modified))).joinToString("\n"), Ic.file) } }
             item { Line(t("Apagar"), glyph = Ic.trash) { close(); modals.confirm(if (files.size > 1) t("Apagar {0} itens?", files.size) else t("Apagar {0}?", e.name), t("Não há lixeira: o que for apagado não volta."), t("Apagar"), danger = true) { hub.scope.launch { if (!hub.files.delete(files)) hub.toast(t("Alguns itens não puderam ser apagados")); onChanged() } } } }
         }
     }

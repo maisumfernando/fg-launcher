@@ -27,10 +27,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -160,6 +162,17 @@ private fun Page(tabs: Tabs, tab: Tab, w: Win) {
     }
 }
 
+/** Só aparece nas TVs em que o motor de internet ficou para trás. */
+@Composable
+fun EngineNote(hub: Hub, modifier: Modifier = Modifier) {
+    val desk = LocalDesk.current; val old = remember { Engine.old(hub.app) }
+    if (old) Row(modifier.fillMaxWidth().background(Fg.c.raised, RoundedCornerShape(12.dp)).padding(start = 14.dp, end = 8.dp, top = 7.dp, bottom = 7.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Icon(Ic.info, 18.dp, Fg.c.accent)
+        Txt(t("O navegador desta TV está desatualizado, e alguns sites não abrem. A atualização é gratuita, na loja da TV."), Type.small, modifier = Modifier.weight(1f), lines = 2)
+        Word(t("Atualizar"), Ic.download) { desk.away = true; if (!Engine.update(hub)) { desk.away = false; hub.toast(t("Esta TV não tem a loja para atualizar")) } }
+    }
+}
+
 /** A página de uma aba nova: busca e os lugares de sempre. */
 @Composable
 private fun StartPage(hub: Hub, tabs: Tabs) {
@@ -169,11 +182,14 @@ private fun StartPage(hub: Hub, tabs: Tabs) {
     Column(Modifier.fillMaxSize().thumb(scroll).verticalScroll(scroll).padding(horizontal = 36.dp, vertical = 30.dp), Arrangement.spacedBy(20.dp), Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.bean, 34.dp, c.accent, true); Txt(t("O que você procura?"), Type.title, lines = 1) }
         Input(ask, { ask = it }, Modifier.widthIn(max = 560.dp).fillMaxWidth().height(44.dp), t("Endereço ou assunto"), Ic.search, style = Type.label, url = true) { tabs.go(ask) }
+        EngineNote(hub)
         val sites = conf.sites.map { Link(it.name, hostOf(it.url), it.url, Ic.globe) }
+        // Um grupo por quadro: numa TV lenta, a janela aparece na hora e os atalhos chegam em seguida.
+        var most by remember { mutableIntStateOf(0) }; LaunchedEffect(Unit) { repeat(Links.groups.size + 1) { withFrameNanos { }; most++ } }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val cols = (maxWidth / 132.dp).toInt().coerceIn(2, 8)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                (listOf(t("Favoritos") to sites) + Links.groups.map { t(it.title) to it.links }).filter { it.second.isNotEmpty() }.forEach { (title, links) ->
+                (listOf(t("Favoritos") to sites) + Links.groups.map { t(it.title) to it.links }).filter { it.second.isNotEmpty() }.take(most).forEach { (title, links) ->
                     Caption(title)
                     links.chunked(cols).forEach { line -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { line.forEach { l -> SiteTile(l, Modifier.weight(1f), { x, y -> desk.popup = Popup(x, y) { close -> SiteMenu(desk, l, close) } }) { tabs.go(l.url) } }; repeat(cols - line.size) { Spacer(Modifier.weight(1f)) } } }
                 }

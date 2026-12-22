@@ -3,6 +3,7 @@ package com.fglauncher.app.desk
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
@@ -61,6 +62,18 @@ class Tab(start: String) {
     internal var scripted = 0
     internal var used = 0L
     val blank get() = url.isEmpty()
+}
+
+/**
+ * O motor de internet da TV. Ele é do Android, e não do launcher, e se atualiza pela loja. Nos muito antigos, sites como o
+ * WhatsApp e as planilhas do CryptPad se recusam a abrir, e a pessoa precisa saber por quê.
+ */
+object Engine {
+    private const val ENOUGH = 110
+    private fun pack(c: Context) = runCatching { WebViewCompat.getCurrentWebViewPackage(c) }.getOrNull()
+    fun old(c: Context): Boolean = pack(c)?.versionName?.substringBefore('.')?.toIntOrNull()?.let { it < ENOUGH } == true
+    /** Abre a página dele na loja. Falso quando a TV não tem loja. */
+    fun update(hub: Hub): Boolean = pack(hub.app)?.let { hub.tv.open(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${it.packageName}"))) } == true
 }
 
 /** As abas de uma janela do navegador. */

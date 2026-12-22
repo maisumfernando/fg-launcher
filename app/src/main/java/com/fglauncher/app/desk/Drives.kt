@@ -52,6 +52,7 @@ class Drives(private val hub: Hub, private val desk: Desk) {
                     // O aviso chega um pouco antes de a pasta existir.
                     if (came) delay(500)
                     val was = list; read(); turn++
+                    left = left.filter { r -> list.none { it.root.path == r } }.toSet()
                     if (i.action == Intent.ACTION_MEDIA_UNMOUNTABLE || i.action == Intent.ACTION_MEDIA_NOFS) { strange = t("A TV não lê o formato deste aparelho. Num computador, formate em exFAT ou FAT32, depois de copiar o que há nele."); hub.toast(strange!!) }
                     else if (came) { strange = null; fresh = list.firstOrNull { it.root.path == path } ?: list.firstOrNull { n -> was.none { it.root == n.root } } }
                     else { if (fresh?.root?.path == path) fresh = null; was.filter { o -> list.none { it.root == o.root } }.forEach { gone(it) } }
@@ -67,7 +68,13 @@ class Drives(private val hub: Hub, private val desk: Desk) {
 
     suspend fun read() { list = withContext(Dispatchers.IO) { runCatching { hub.files.volumes().filter { it.removable } }.getOrDefault(emptyList()) } }
 
+    /** Onde estavam os que saíram. A pasta ainda existe por uns instantes, e quem a mostra precisa saber que ela morreu. */
+    var left by mutableStateOf<Set<String>>(emptySet())
+        private set
+    fun lost(f: File) = !f.exists() || left.any { f.path == it || f.path.startsWith("$it/") }
+
     private fun gone(v: Volume) {
+        left = left + v.root.path
         val lost = jobs.filter { it.busy && (it.to.path.startsWith(v.root.path) || it.from.any { f -> f.path.startsWith(v.root.path) }) }
         lost.forEach { it.stop(); it.error = t("{0} foi retirado antes de terminar", v.name) }
         hub.toast(if (lost.isEmpty()) t("{0} foi retirado", v.name) else t("{0} saiu no meio de uma cópia. O que faltava não foi copiado.", v.name))
@@ -114,9 +121,15 @@ class Drives(private val hub: Hub, private val desk: Desk) {
             try {
                 val r = withContext(Dispatchers.IO) { runCatching { run(m) } }
                 r.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
-                if (r.isSuccess) { m.done = true; hub.toast(if (move) t("Movido para {0}", to.name) else t("Copiado para {0}", to.name)) } else if (m.error == null) { m.error = r.exceptionOrNull()?.message?.takeIf { it.startsWith("!") }?.drop(1) ?: t("A cópia não terminou. O original está inteiro."); hub.toast(m.error!!) }
+                if (r.isSuccess) { m.done = true; hub.toast(if (move) t("Movido para {0}", called(to)) else t("Copiado para {0}", called(to))) } else if (m.error == null) { m.error = r.exceptionOrNull()?.message?.takeIf { it.startsWith("!") }?.drop(1) ?: t("A cópia não terminou. O original está inteiro."); hub.toast(m.error!!) }
             } catch (e: kotlinx.coroutines.CancellationException) { if (m.error == null) m.error = t("Cancelado") } finally { turn++; read(); after() }
         }
+    }
+
+    /** O nome que a pessoa vê para uma pasta: o do pendrive, ou o da lista de lugares. */
+    private fun called(f: File): String {
+        fun pub(d: String) = f == android.os.Environment.getExternalStoragePublicDirectory(d)
+        return list.firstOrNull { it.root == f }?.name ?: when { pub("Download") -> t("Downloads"); pub("Documents") -> t("Documentos"); pub("Pictures") -> t("Fotos"); pub("Music") -> t("Músicas"); pub("Movies") -> t("Vídeos"); else -> f.name }
     }
 
     private suspend fun run(m: Move) {

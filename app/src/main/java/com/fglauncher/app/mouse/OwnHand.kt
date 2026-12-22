@@ -75,6 +75,7 @@ class OwnHand(private val activity: Activity) : Hand {
         val v = under(x, y)
         if (v !== over) { over?.let { send(it, MotionEvent.ACTION_HOVER_EXIT) }; over = v; v?.let { send(it, MotionEvent.ACTION_HOVER_ENTER) } }
         v?.let { send(it, MotionEvent.ACTION_HOVER_MOVE) }
+        com.fglauncher.app.ui.kit.Glow.sweep(x, y)
     }
 
     override fun press(button: Int) {
@@ -109,5 +110,5 @@ class OwnHand(private val activity: Activity) : Hand {
     }
 
     /** O ponteiro saiu da tela: nada mais fica aceso embaixo dele. */
-    fun leave() { if (held != null) release(); over?.let { send(it, MotionEvent.ACTION_HOVER_EXIT) }; over = null }
+    fun leave() { com.fglauncher.app.ui.kit.Glow.sweep(-1f, -1f); if (held != null) release(); over?.let { send(it, MotionEvent.ACTION_HOVER_EXIT) }; over = null }
 }

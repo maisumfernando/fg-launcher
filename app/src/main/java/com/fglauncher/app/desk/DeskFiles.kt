@@ -56,6 +56,7 @@ import com.fglauncher.app.core.t
 import com.fglauncher.app.files.Entry
 import com.fglauncher.app.files.FileKind
 import com.fglauncher.app.files.SortBy
+import com.fglauncher.app.files.howMany
 import com.fglauncher.app.system.Permissions
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
@@ -117,7 +118,7 @@ fun DeskFiles(hub: Hub, w: Win, pick: Choosing? = null) {
     var here by remember { mutableStateOf(w.arg.takeIf { it.isNotEmpty() && pick == null }?.let(::File) ?: spots.first().root) }
     LaunchedEffect(w.arg) { if (pick == null && w.arg.isNotEmpty() && w.arg != here.path) here = File(w.arg) }
     // O pendrive saiu: a janela volta para um lugar que existe, em vez de ficar vazia.
-    LaunchedEffect(drives.turn, spots) { if (!here.exists()) { here = spots.first().root.also { it.mkdirs() } } }
+    LaunchedEffect(drives.turn, drives.left, spots) { if (drives.lost(here)) { here = spots.first().root.also { it.mkdirs() } } }
     LaunchedEffect(here) { if (pick == null) { w.arg = here.path; w.title = nameOf(here, spots, drives); desk.save() } }
     var sort by remember { mutableStateOf(SortBy.NAME) }
     var tiles by remember { mutableStateOf(false) }
@@ -130,7 +131,7 @@ fun DeskFiles(hub: Hub, w: Win, pick: Choosing? = null) {
     val past = remember { ArrayList<File>() }
     fun go(f: File) { if (f != here) { past += here; here = f; ask = "" } }
     fun up(): Boolean { val p = here.parentFile; if (spots.any { it.root == here } || drives.list.any { it.root == here } || p == null || !p.canRead()) return false; go(p); return true }
-    fun back(): Boolean { while (past.isNotEmpty()) { val f = past.removeAt(past.lastIndex); if (f.exists()) { here = f; return true } }; return up() }
+    fun back(): Boolean { while (past.isNotEmpty()) { val f = past.removeAt(past.lastIndex); if (!drives.lost(f)) { here = f; return true } }; return up() }
     fun toggle(f: File) { chosen = if (f in chosen) chosen - f else if (pick != null && !pick.many) setOf(f) else chosen + f }
     fun open(e: Entry) { if (e.kind == FileKind.FOLDER) go(e.file) else if (pick != null) { if (pick.many) toggle(e.file) else pick.done(listOf(e.file)) } else openFile(hub, desk, e.file, list.filter { it.kind == e.kind }.map { it.file }) }
     fun paste() { val (files, move) = drives.clip ?: return; if (move) drives.clip = null; drives.send(files, here, move) }
@@ -268,7 +269,7 @@ private fun FileRow(hub: Hub, e: Entry, on: Boolean, naming: Boolean, onRight: (
         Mark(on, over.inside, onMark)
         Icon(if (e.file.extension.equals("pdf", true)) Ic.file else e.kind.glyph, 19.dp, toneOf(e.kind).let { if (c.dark) androidx.compose.ui.graphics.lerp(it, Color.White, 0.3f) else it }, true)
         if (naming) Rename(e.name, Modifier.weight(1f), onName) else Txt(e.name, Type.text, modifier = Modifier.weight(1f), lines = 1)
-        Txt(if (e.kind == FileKind.FOLDER) t("{0} itens", e.count) else heft(e.size), Type.small, c.muted, Modifier.width(74.dp), lines = 1, align = TextAlign.End)
+        Txt(if (e.kind == FileKind.FOLDER) howMany(e.count) else heft(e.size), Type.small, c.muted, Modifier.width(74.dp), lines = 1, align = TextAlign.End)
         Txt(date.format(Date(e.modified)), Type.small, c.muted, Modifier.width(76.dp), lines = 1, align = TextAlign.End)
     }
     @Suppress("UNUSED_EXPRESSION") hub

@@ -96,6 +96,10 @@ class Palco(context: Context) : FrameLayout(context), SurfaceHolder.Callback2, V
         runCatching { p.paint(p.w / width.toFloat(), System.nanoTime(), { main.post { if (fineOn) lift(true) } }) { c -> drawChild(c, content, drawingTime) } }.onFailure { Log.w("FG", "sem imagem em repouso", it); fineOn = false; crisp = false }
     }
 
+    /** Quem quiser ver uma tecla antes do teclado da tela. Verdadeiro fica com ela. */
+    var early: ((android.view.KeyEvent) -> Boolean)? = null
+    override fun dispatchKeyEventPreIme(e: android.view.KeyEvent) = early?.invoke(e) == true || super.dispatchKeyEventPreIme(e)
+
     /** Largura do desenho em pontos, ou 0 quando o palco está desligado. */
     val width1: Int get() = if (pen != null) want else 0
 

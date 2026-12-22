@@ -87,7 +87,7 @@ class MesaTelasTest {
     private fun to(a: DesktopActivity, x: Float, y: Float) = main { a.cursor.to(x * px(a), y * px(a)) }
     private fun open(id: String, arg: String = ""): Win { val w = main { desk.open(id, arg) }; assertNotNull("abriu $id", w); Thread.sleep(700); return w!! }
 
-    @Before fun ready() { Configurator.getInstance().setWaitForIdleTimeout(0); sh("mkdir -p /data/local/tmp/telas"); sh("settings put global hide_error_dialogs 1"); sh("appops set com.fglauncher.app MANAGE_EXTERNAL_STORAGE allow") }
+    @Before fun ready() { Configurator.getInstance().setWaitForIdleTimeout(0); sh("mkdir -p /data/local/tmp/telas"); sh("settings put global hide_error_dialogs 1"); sh("appops set com.fglauncher.app MANAGE_EXTERNAL_STORAGE allow"); File(app.filesDir, "textos").deleteRecursively() }
     @After fun out() { main { (Front.now as? DesktopActivity)?.finish() }; Thread.sleep(400) }
 
     @Test fun m01_primeira_vez() {
@@ -233,8 +233,8 @@ class MesaTelasTest {
         main { desk.drives.send(listOf(from), v.root, false) }; until("copiou", 60_000) { desk.drives.jobs.first().let { it.done || it.error != null } }; val job = desk.drives.jobs.first(); log("cópia: pronta=${job.done} erro=${job.error}"); assertTrue(job.done)
         assertEquals(24L shl 20, File(v.root, "copia/grande.bin").length()); assertEquals("ação", File(v.root, "copia/trabalho.txt").readText()); shot("m09-3-copiado", 900)
         // Retirado no meio de uma cópia: a mesa avisa, não trava, e não deixa um arquivo pela metade com cara de inteiro.
-        File(from, "enorme.bin").outputStream().use { o -> val b = ByteArray(1 shl 20); repeat(160) { o.write(b) } }
-        main { desk.drives.send(listOf(File(from, "enorme.bin")), v.root, false) }; Thread.sleep(350); log("tirar: " + sh("sm set-virtual-disk false")); until("percebeu a retirada", 25_000) { desk.drives.list.isEmpty() }; Thread.sleep(800)
+        File(from, "enorme.bin").outputStream().use { o -> val b = ByteArray(1 shl 20); repeat(400) { o.write(b) } }
+        main { desk.drives.send(listOf(File(from, "enorme.bin")), v.root, false) }; Thread.sleep(200); log("no meio: ${desk.drives.jobs.first().part}"); log("tirar: " + sh("sm set-virtual-disk false")); until("percebeu a retirada", 25_000) { desk.drives.list.isEmpty() }; Thread.sleep(1_800)
         log("cópia interrompida: ${desk.drives.jobs.first().let { "pronta=${it.done} erro=${it.error}" }}"); shot("m09-4-retirado", 0); assertTrue(main { desk.wins.all { !it.arg.startsWith(v.root.path) } })
     }
 
@@ -244,7 +244,7 @@ class MesaTelasTest {
         val before = Pace.memory(); val t = SystemClock.uptimeMillis(); main { hub.store.edit { Config(language = "pt-BR", onboarded = true, desk = DeskConf(met = true, known = true, restore = false)) }; I18n.load(app, "pt-BR"); Desk.enter(hub) }
         until("mesa aberta", 30_000) { (Front.now as? DesktopActivity)?.cursor?.on == true }; log("LEVEZA ${Pace.facts(hub)}"); log("LEVEZA entrar: ${SystemClock.uptimeMillis() - t} ms até o ponteiro aparecer")
         Thread.sleep(2_500); log("LEVEZA memória antes de entrar $before MB, com a mesa vazia ${Pace.memory()} MB")
-        val one = measure("uma janela"); for (i in listOf("write", "files", "calc")) open(i); Thread.sleep(1_500); log("LEVEZA memória com três janelas ${Pace.memory()} MB"); val four = measure("com mais três abertas")
+        sh("dumpsys gfxinfo com.fglauncher.app reset"); val one = measure("uma janela"); cost("uma janela"); for (i in listOf("write", "files", "calc")) open(i); Thread.sleep(1_500); log("LEVEZA memória com três janelas ${Pace.memory()} MB"); sh("dumpsys gfxinfo com.fglauncher.app reset"); val four = measure("com mais três abertas"); cost("com mais três abertas")
         shot("m10-carregada", 300)
         // Parada, a mesa não pode gastar nada: nem um quadro.
         sh("dumpsys gfxinfo com.fglauncher.app reset"); val c0 = cpu(); Thread.sleep(8_000); val c1 = cpu(); val idle = Regex("Total frames rendered: (\\d+)").find(sh("dumpsys gfxinfo com.fglauncher.app"))?.groupValues?.get(1); log("LEVEZA parada por 8 s: $idle quadros, ${c1 - c0} ms de processador")
@@ -252,12 +252,24 @@ class MesaTelasTest {
         log("LEVEZA resumo: $one | $four")
     }
     private fun cpu() = android.os.Process.getElapsedCpuTime()
+    /**
+     * Quanto cada quadro custa ao processador, sem contar a pintura: no emulador quem pinta é o próprio processador, e numa TV
+     * é a placa de vídeo. As contas são do Android, coluna a coluna.
+     */
+    private fun cost(name: String) {
+        val rows = sh("dumpsys gfxinfo com.fglauncher.app framestats").lines().map { it.trimEnd(',').split(',') }
+        val head = rows.firstOrNull { "IntendedVsync" in it } ?: return; fun col(n: String) = head.indexOf(n)
+        val input = col("HandleInputStart"); val sync = col("SyncStart"); val issue = col("IssueDrawCommandsStart"); if (input < 0 || sync < 0 || issue < 0) return
+        val all = rows.filter { it.size == head.size && it[0] == "0" }.mapNotNull { r -> runCatching { (r[sync].toLong() - r[input].toLong()) / 1e6f to (r[issue].toLong() - r[sync].toLong()) / 1e6f }.getOrNull() }.filter { it.first in 0f..2_000f && it.second in 0f..2_000f }
+        if (all.isEmpty()) return; val ui = all.map { it.first }.sorted(); val up = all.map { it.second }.sorted()
+        log("LEVEZA $name, por quadro: interface ${"%.1f".format(ui[ui.size / 2])} ms na metade e ${"%.1f".format(ui[ui.size * 9 / 10])} ms em 90%; envio ${"%.1f".format(up[up.size / 2])} ms; ${all.size} quadros")
+    }
     private fun measure(name: String): Pace { var p: Pace? = null; val job = java.util.concurrent.CountDownLatch(1); ins.runOnMainSync { hub.scope.launch { p = Pace.measure(hub, desk, 10); job.countDown() } }; job.await(60, java.util.concurrent.TimeUnit.SECONDS); log("LEVEZA $name: $p"); return p!! }
 
     @Test fun m11_volta() {
         // As janelas voltam como estavam, e o botão Início leva à tela da TV sem perder nada.
         val a = enter { it.copy(restore = true) }; val w = open("calc"); main { desk.place(w, Zone.RIGHT) }; val f = open("write"); Thread.sleep(500); val ids = desk.wins.map { it.app to it.zone }
-        key(KeyEvent.KEYCODE_HOME); Thread.sleep(2_500); assertTrue("Início mostra a tela da TV", Front.now is MainActivity); main { Desk.enter(hub) }; until("de volta") { Front.now is DesktopActivity }; Thread.sleep(800); assertEquals(ids, desk.wins.map { it.app to it.zone })
+        sh("cmd package set-home-activity com.fglauncher.app/.MainActivity"); key(KeyEvent.KEYCODE_HOME); Thread.sleep(2_500); assertTrue("Início mostra a tela da TV", Front.now is MainActivity); main { Desk.enter(hub) }; until("de volta") { Front.now is DesktopActivity }; Thread.sleep(800); assertEquals(ids, desk.wins.map { it.app to it.zone })
         main { a.finish() }; Thread.sleep(2_500); assertEquals(0, desk.wins.size); main { Desk.enter(hub) }; until("restaurou") { desk.wins.size == 2 }; Thread.sleep(900); shot("m11-restaurada"); assertEquals(ids.toSet(), desk.wins.map { it.app to it.zone }.toSet()); assertTrue(f !in desk.wins)
         // Voltar duas vezes sai.
         key(back, gap = 300); key(back); until("saiu") { Front.now !is DesktopActivity }

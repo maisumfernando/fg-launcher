@@ -187,6 +187,25 @@ val LocalHover = compositionLocalOf { false }
  */
 object Lead { var keys by mutableStateOf(false) }
 
+/**
+ * O que está aceso sob o ponteiro. Depois de um clique, o Compose nem sempre avisa que o ponteiro foi embora, e o botão
+ * ficaria aceso. Por isso, a cada movimento, quem está aceso confere se o ponteiro ainda está sobre ele.
+ */
+object Glow {
+    class Lit(val spot: () -> LayoutCoordinates?, val off: () -> Unit)
+    private val lit = ArrayList<Lit>()
+    fun add(l: Lit) { if (l !in lit) lit += l }
+    fun drop(l: Lit) { lit -= l }
+    /** O ponteiro está neste ponto da tela. */
+    fun sweep(x: Float, y: Float) {
+        for (i in lit.indices.reversed()) {
+            val l = lit.getOrNull(i) ?: continue; val s = l.spot()?.takeIf { it.isAttached }
+            val at = s?.localToScreen(Offset.Zero); val to = s?.localToScreen(Offset(s.size.width.toFloat(), s.size.height.toFloat()))
+            if (at == null || to == null || x < at.x - 1 || y < at.y - 1 || x > to.x + 1 || y > to.y + 1) { lit.remove(l); l.off() }
+        }
+    }
+}
+
 /** Falso nas telas que ficam prontas nos bastidores, à espera de serem abertas. */
 val LocalActive = compositionLocalOf { true }
 
@@ -355,13 +374,16 @@ private fun Modifier.hovered(corner: Dp, enabled: Boolean, onRight: () -> Unit):
     val heat = remember { Mola(0f, 1800f) }
     val hue = Fg.c.accent
     val right by rememberUpdatedState(onRight)
-    return drawWithContent { drawContent(); val a = heat.value.coerceIn(0f, 1f) * 0.15f; if (a > 0.004f) drawRoundRect(hue.copy(alpha = a), cornerRadius = CornerRadius(corner.toPx())) }
+    val spot = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val lit = remember { Glow.Lit({ spot[0] }) { heat.to(0f) } }
+    DisposableEffect(Unit) { onDispose { Glow.drop(lit) } }
+    return onGloballyPositioned { spot[0] = it }.drawWithContent { drawContent(); val a = heat.value.coerceIn(0f, 1f) * 0.15f; if (a > 0.004f) drawRoundRect(hue.copy(alpha = a), cornerRadius = CornerRadius(corner.toPx())) }
         .pointerInput(enabled) {
             if (enabled) awaitPointerEventScope { while (true) {
                 val e = awaitPointerEvent(PointerEventPass.Initial)
                 when (e.type) {
-                    PointerEventType.Enter -> heat.to(1f)
-                    PointerEventType.Exit -> heat.to(0f)
+                    PointerEventType.Enter -> { heat.to(1f); Glow.add(lit) }
+                    PointerEventType.Exit -> { heat.to(0f); Glow.drop(lit) }
                     PointerEventType.Press -> if (e.buttons.isSecondaryPressed) { e.changes.forEach { it.consume() }; right() }
                 }
             } }

@@ -17,6 +17,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
+/** Quantas coisas há numa pasta. */
+fun howMany(n: Int): String = if (n == 1) t("1 item") else t("{0} itens", n)
+
 enum class FileKind(val glyph: Glyph) { FOLDER(Ic.folder), PHOTO(Ic.image), VIDEO(Ic.film), MUSIC(Ic.music), APP(Ic.box), LIST(Ic.list), TEXT(Ic.newspaper), OTHER(Ic.copy) }
 
 data class Volume(val name: String, val root: File, val removable: Boolean, val free: Long, val total: Long)
