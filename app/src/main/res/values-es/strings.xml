@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">FG Launcher</string>
     <string name="helper_name">Asistente del control, FG Launcher</string>
-    <string name="helper_text">Abre FG Launcher con el botón Inicio, reasigna los botones del control y muestra el panel rápido y las cámaras sobre otras aplicaciones. No lee ni guarda lo que aparece en la pantalla.</string>
+    <string name="helper_text">Abre FG Launcher con el botón Inicio, reasigna los botones del control y muestra el panel rápido y las cámaras sobre otras aplicaciones. Solo usa el campo de texto en foco, cuando escribes desde el celular. Nada de lo que aparece en pantalla se guarda.</string>
     <string name="screensaver_name">FG Launcher: videos aéreos</string>
 </resources>

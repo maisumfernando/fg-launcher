@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title">将手机连接到电视</string>
+    <string name="steps">在电视上打开 FG Launcher，进入“设置”、“手机”，用这部手机的相机扫描二维码。</string>
+    <string name="manual">或输入电视上显示的地址</string>
+    <string name="connect">连接</string>
+    <string name="notices">在电视上显示这部手机的通知</string>
+    <string name="notices_on">电视通知：已开启</string>
+    <string name="notices_off">电视通知：已关闭</string>
+    <string name="change">更换电视</string>
+    <string name="away">电视没有响应。它开着并在同一 Wi-Fi 吗？</string>
+    <string name="again">重试</string>
+    <string name="listening">在这部手机上播放电视声音</string>
+    <string name="stop">停止</string>
+</resources>

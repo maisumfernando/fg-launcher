@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title">फ़ोन को टीवी से जोड़ें</string>
+    <string name="steps">टीवी पर FG Launcher खोलें, सेटिंग, फ़ोन में जाएँ और इस फ़ोन के कैमरे से कोड स्कैन करें।</string>
+    <string name="manual">या टीवी पर दिख रहा पता लिखें</string>
+    <string name="connect">कनेक्ट करें</string>
+    <string name="notices">इस फ़ोन की सूचनाएँ टीवी पर दिखाएँ</string>
+    <string name="notices_on">टीवी पर सूचनाएँ: चालू</string>
+    <string name="notices_off">टीवी पर सूचनाएँ: बंद</string>
+    <string name="change">टीवी बदलें</string>
+    <string name="away">टीवी ने जवाब नहीं दिया। क्या वह चालू है और उसी Wi-Fi पर है?</string>
+    <string name="again">फिर कोशिश करें</string>
+    <string name="listening">इस फ़ोन पर टीवी की आवाज़</string>
+    <string name="stop">रोकें</string>
+</resources>

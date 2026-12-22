@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="helper_name">Assistant de la télécommande, FG Launcher</string>
+    <string name="helper_text">Ouvre FG Launcher avec la touche Accueil, réattribue les touches et affiche le panneau rapide et les caméras par-dessus les applications. Il n\'utilise que le champ de texte actif, quand vous écrivez depuis le téléphone. Rien de ce qui est à l\'écran n\'est conservé.</string>
+    <string name="screensaver_name">FG Launcher : vidéos aériennes</string>
+</resources>

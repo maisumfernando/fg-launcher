@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="helper_name">遥控助手，FG Launcher</string>
+    <string name="helper_text">用主页键打开 FG Launcher，重新设置按键，并在应用上方显示快捷面板和摄像头。仅在你用手机输入时使用当前文本框。不保存屏幕上的任何内容。</string>
+    <string name="screensaver_name">FG Launcher：航拍视频</string>
+</resources>

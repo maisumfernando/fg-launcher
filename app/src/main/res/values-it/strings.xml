@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="helper_name">Assistente del telecomando, FG Launcher</string>
+    <string name="helper_text">Apre FG Launcher con il tasto Home, riassegna i tasti e mostra il pannello rapido e le telecamere sopra le app. Usa solo il campo di testo attivo, quando scrivi dal telefono. Nulla di ciò che appare sullo schermo viene conservato.</string>
+    <string name="screensaver_name">FG Launcher: video aerei</string>
+</resources>

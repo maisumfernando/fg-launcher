@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title">スマホをテレビにつなぐ</string>
+    <string name="steps">テレビで FG Launcher を開き、「設定」、「スマホ」に進み、このスマホのカメラでコードを読み取ってください。</string>
+    <string name="manual">またはテレビに表示されたアドレスを入力</string>
+    <string name="connect">接続</string>
+    <string name="notices">このスマホの通知をテレビに表示</string>
+    <string name="notices_on">テレビへの通知: オン</string>
+    <string name="notices_off">テレビへの通知: オフ</string>
+    <string name="change">テレビを変更</string>
+    <string name="away">テレビから応答がありません。電源が入っていて、同じ Wi-Fi にありますか？</string>
+    <string name="again">もう一度</string>
+    <string name="listening">テレビの音をこのスマホで</string>
+    <string name="stop">停止</string>
+</resources>

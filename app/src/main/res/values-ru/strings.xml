@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="helper_name">Помощник пульта, FG Launcher</string>
+    <string name="helper_text">Открывает FG Launcher кнопкой «Домой», переназначает кнопки и показывает быструю панель и камеры поверх приложений. Использует только активное текстовое поле, когда вы печатаете с телефона. Ничего с экрана не сохраняется.</string>
+    <string name="screensaver_name">FG Launcher: видео с воздуха</string>
+</resources>

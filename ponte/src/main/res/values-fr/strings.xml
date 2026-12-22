@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title">Reliez le téléphone à la TV</string>
+    <string name="steps">Sur la TV, ouvrez FG Launcher, puis Réglages, Téléphone, et scannez le code avec l\'appareil photo de ce téléphone.</string>
+    <string name="manual">Ou saisissez l\'adresse affichée sur la TV</string>
+    <string name="connect">Connecter</string>
+    <string name="notices">Afficher les notifications de ce téléphone sur la TV</string>
+    <string name="notices_on">Avis sur la TV : activés</string>
+    <string name="notices_off">Avis sur la TV : désactivés</string>
+    <string name="change">Changer de TV</string>
+    <string name="away">La TV n\'a pas répondu. Est-elle allumée et sur le même Wi-Fi ?</string>
+    <string name="again">Réessayer</string>
+    <string name="listening">Son de la TV sur ce téléphone</string>
+    <string name="stop">Arrêter</string>
+</resources>

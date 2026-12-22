@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title">Hubungkan ponsel ke TV</string>
+    <string name="steps">Di TV, buka FG Launcher, masuk ke Pengaturan, Ponsel, lalu pindai kode dengan kamera ponsel ini.</string>
+    <string name="manual">Atau ketik alamat yang tampil di TV</string>
+    <string name="connect">Sambungkan</string>
+    <string name="notices">Tampilkan notifikasi ponsel ini di TV</string>
+    <string name="notices_on">Notifikasi di TV: menyala</string>
+    <string name="notices_off">Notifikasi di TV: mati</string>
+    <string name="change">Ganti TV</string>
+    <string name="away">TV tidak menjawab. Apakah menyala dan di Wi-Fi yang sama?</string>
+    <string name="again">Coba lagi</string>
+    <string name="listening">Suara TV di ponsel ini</string>
+    <string name="stop">Berhenti</string>
+</resources>

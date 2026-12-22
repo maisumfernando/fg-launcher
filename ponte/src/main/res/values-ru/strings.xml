@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title">Подключите телефон к ТВ</string>
+    <string name="steps">На ТВ откройте FG Launcher, «Настройки», «Телефон» и отсканируйте код камерой этого телефона.</string>
+    <string name="manual">Или введите адрес, показанный на ТВ</string>
+    <string name="connect">Подключить</string>
+    <string name="notices">Показывать уведомления телефона на ТВ</string>
+    <string name="notices_on">Уведомления на ТВ: включены</string>
+    <string name="notices_off">Уведомления на ТВ: выключены</string>
+    <string name="change">Сменить ТВ</string>
+    <string name="away">ТВ не ответил. Он включён и в той же сети Wi-Fi?</string>
+    <string name="again">Повторить</string>
+    <string name="listening">Звук ТВ на этом телефоне</string>
+    <string name="stop">Стоп</string>
+</resources>

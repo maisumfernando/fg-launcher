@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FG Launcher</string>
-    <string name="helper_name">Assistente do controle, FG Launcher</string>
-    <string name="helper_text">Abre o FG Launcher com o botão Início, remapeia os botões do controle e mostra o painel rápido e as câmeras por cima dos aplicativos. Não lê nem guarda o que aparece na tela.</string>
-    <string name="screensaver_name">FG Launcher: vídeos aéreos</string>
+    <string name="helper_name">Remote helper, FG Launcher</string>
+    <string name="helper_text">Opens FG Launcher with the Home button, remaps remote buttons and shows the quick panel and cameras over other apps. It only uses the focused text field, when you type from the phone. Nothing on the screen is stored.</string>
+    <string name="screensaver_name">FG Launcher: aerial videos</string>
 </resources>

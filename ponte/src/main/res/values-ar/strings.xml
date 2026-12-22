@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title">صِل الهاتف بالتلفاز</string>
+    <string name="steps">على التلفاز افتح FG Launcher وادخل إلى الإعدادات، الهاتف، وامسح الرمز بكاميرا هذا الهاتف.</string>
+    <string name="manual">أو اكتب العنوان الظاهر على التلفاز</string>
+    <string name="connect">اتصال</string>
+    <string name="notices">عرض إشعارات هذا الهاتف على التلفاز</string>
+    <string name="notices_on">الإشعارات على التلفاز: مفعّلة</string>
+    <string name="notices_off">الإشعارات على التلفاز: متوقفة</string>
+    <string name="change">تغيير التلفاز</string>
+    <string name="away">لم يستجب التلفاز. هل هو قيد التشغيل وعلى شبكة Wi-Fi نفسها؟</string>
+    <string name="again">إعادة المحاولة</string>
+    <string name="listening">صوت التلفاز على هذا الهاتف</string>
+    <string name="stop">إيقاف</string>
+</resources>

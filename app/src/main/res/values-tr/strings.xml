@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="helper_name">Kumanda yardımcısı, FG Launcher</string>
+    <string name="helper_text">Ana Ekran tuşuyla FG Launcher\'ı açar, tuşları yeniden atar, hızlı paneli ve kameraları uygulamaların üzerinde gösterir. Yalnızca telefondan yazarken etkin metin alanını kullanır. Ekrandaki hiçbir şey saklanmaz.</string>
+    <string name="screensaver_name">FG Launcher: havadan videolar</string>
+</resources>

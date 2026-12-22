@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title">Handy mit dem TV verbinden</string>
+    <string name="steps">Öffne auf dem TV FG Launcher, dann Einstellungen, Handy, und scanne den Code mit der Kamera dieses Handys.</string>
+    <string name="manual">Oder gib die Adresse ein, die der TV zeigt</string>
+    <string name="connect">Verbinden</string>
+    <string name="notices">Benachrichtigungen dieses Handys auf dem TV zeigen</string>
+    <string name="notices_on">Hinweise auf dem TV: an</string>
+    <string name="notices_off">Hinweise auf dem TV: aus</string>
+    <string name="change">TV wechseln</string>
+    <string name="away">Der TV hat nicht geantwortet. Ist er an und im selben WLAN?</string>
+    <string name="again">Erneut versuchen</string>
+    <string name="listening">TV-Ton auf diesem Handy</string>
+    <string name="stop">Stopp</string>
+</resources>

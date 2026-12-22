@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title">Telefonu TV\'ye bağlayın</string>
+    <string name="steps">TV\'de FG Launcher\'ı açın, Ayarlar, Telefon bölümüne girin ve kodu bu telefonun kamerasıyla okutun.</string>
+    <string name="manual">Veya TV\'de görünen adresi yazın</string>
+    <string name="connect">Bağlan</string>
+    <string name="notices">Bu telefonun bildirimlerini TV\'de göster</string>
+    <string name="notices_on">TV\'de bildirimler: açık</string>
+    <string name="notices_off">TV\'de bildirimler: kapalı</string>
+    <string name="change">TV\'yi değiştir</string>
+    <string name="away">TV yanıt vermedi. Açık mı ve aynı Wi-Fi\'da mı?</string>
+    <string name="again">Yeniden dene</string>
+    <string name="listening">TV sesi bu telefonda</string>
+    <string name="stop">Durdur</string>
+</resources>

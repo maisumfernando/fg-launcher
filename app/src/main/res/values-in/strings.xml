@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="helper_name">Asisten remote, FG Launcher</string>
+    <string name="helper_text">Membuka FG Launcher dengan tombol Beranda, mengatur ulang tombol, serta menampilkan panel cepat dan kamera di atas aplikasi. Hanya memakai kolom teks yang aktif saat Anda mengetik dari ponsel. Tidak ada isi layar yang disimpan.</string>
+    <string name="screensaver_name">FG Launcher: video udara</string>
+</resources>

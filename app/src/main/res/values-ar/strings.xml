@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="helper_name">مساعد جهاز التحكم، FG Launcher</string>
+    <string name="helper_text">يفتح FG Launcher بزر الرئيسية، ويعيد تعيين الأزرار، ويعرض اللوحة السريعة والكاميرات فوق التطبيقات. يستخدم حقل النص النشط فقط عندما تكتب من الهاتف. لا يُحفظ أي شيء من الشاشة.</string>
+    <string name="screensaver_name">FG Launcher: فيديوهات جوية</string>
+</resources>

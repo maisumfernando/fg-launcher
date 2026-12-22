@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FG Ponte</string>
-    <string name="title">Ligue o celular à TV</string>
-    <string name="steps">Na TV, abra o FG Launcher, entre em Ajustes, Celular, e leia o código com a câmera deste celular.</string>
-    <string name="manual">Ou digite o endereço que aparece na TV</string>
-    <string name="connect">Conectar</string>
-    <string name="notices">Mostrar as notificações deste celular na TV</string>
-    <string name="notices_on">Avisos na TV: ligados</string>
-    <string name="notices_off">Avisos na TV: desligados</string>
-    <string name="change">Trocar de TV</string>
-    <string name="away">A TV não respondeu. Ela está ligada e na mesma rede Wi-Fi?</string>
-    <string name="again">Tentar de novo</string>
-    <string name="listening">Som da TV neste celular</string>
-    <string name="stop">Parar</string>
+    <string name="title">Connect your phone to the TV</string>
+    <string name="steps">On the TV, open FG Launcher, go to Settings, Phone, and scan the code with this phone\'s camera.</string>
+    <string name="manual">Or type the address shown on the TV</string>
+    <string name="connect">Connect</string>
+    <string name="notices">Show this phone\'s notifications on the TV</string>
+    <string name="notices_on">Notifications on TV: on</string>
+    <string name="notices_off">Notifications on TV: off</string>
+    <string name="change">Change TV</string>
+    <string name="away">The TV did not answer. Is it on and on the same Wi-Fi?</string>
+    <string name="again">Try again</string>
+    <string name="listening">TV sound on this phone</string>
+    <string name="stop">Stop</string>
 </resources>

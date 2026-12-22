@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="helper_name">रिमोट सहायक, FG Launcher</string>
+    <string name="helper_text">होम बटन से FG Launcher खोलता है, बटन बदलता है और ऐप के ऊपर क्विक पैनल व कैमरे दिखाता है। फ़ोन से लिखते समय सिर्फ़ चालू टेक्स्ट बॉक्स इस्तेमाल करता है। स्क्रीन की कोई चीज़ सहेजी नहीं जाती।</string>
+    <string name="screensaver_name">FG Launcher: हवाई वीडियो</string>
+</resources>

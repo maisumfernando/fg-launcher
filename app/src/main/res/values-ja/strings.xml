@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="helper_name">リモコンアシスタント、FG Launcher</string>
+    <string name="helper_text">ホームボタンで FG Launcher を開き、ボタンを割り当て直し、クイックパネルとカメラをアプリの上に表示します。スマホから入力するときに、選択中の入力欄だけを使います。画面の内容は保存しません。</string>
+    <string name="screensaver_name">FG Launcher: 空撮映像</string>
+</resources>
