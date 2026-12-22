@@ -512,7 +512,7 @@ class NovidadesTest {
         fun desliga() { sh("settings delete secure enabled_accessibility_services"); repeat(30) { if (HelperService.instance != null) Thread.sleep(200) }; ins.runOnMainSync { hub.tv.askedHelper = false; hub.tv.refresh() } }
         fun liga() { sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS allow"); sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService"); sh("settings put secure accessibility_enabled 1") }
         fun regras() = hub.store.now.buttons
-        fun abre(nome: String) { caso = nome; conf { it.copy(buttons = emptyList()) }; home(); com.fglauncher.app.ui.settings.openAt.value = "controle"; open(Place.SETTINGS); Thread.sleep(700); c.aperta(right, gap = 500); desce("Remapear botões"); c.aperta(ok); ve("Ideias prontas"); Thread.sleep(900) }
+        fun abre(nome: String) { caso = nome; conf { it.copy(buttons = emptyList()) }; home(); com.fglauncher.app.ui.settings.openAt.value = "controle"; open(Place.SETTINGS); Thread.sleep(700); c.aperta(right, gap = 500); repeat(9) { c.aperta(up, gap = 130) }; desce("Remapear botões"); c.aperta(ok); ve("Ideias prontas"); Thread.sleep(900) }
         fun escolhe() {
             if (!ve("Aperte o botão do controle", 12_000)) return; shot("n18-aperte", 400); c.aperta(vermelho); if (!ve("Que toque deve acionar?")) return; shot("n18-toque", 400)
             c.aperta(ok); if (!ve("O que deve acontecer?")) return; Thread.sleep(900); c.aperta(down, gap = 400); c.aperta(ok)
