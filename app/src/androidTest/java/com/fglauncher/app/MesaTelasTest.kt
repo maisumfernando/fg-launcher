@@ -278,7 +278,7 @@ class MesaTelasTest {
     // ---- Leveza ----
 
     @Test fun m10_leveza() {
-        val before = Pace.memory(); val t = SystemClock.uptimeMillis(); main { hub.store.edit { Config(language = "pt-BR", onboarded = true, desk = DeskConf(met = true, known = true, restore = false)) }; I18n.load(app, tag); Desk.enter(hub) }
+        val before = Pace.memory(); val t = SystemClock.uptimeMillis(); main { hub.store.edit { Config(language = "pt-BR", onboarded = true, desk = DeskConf(met = true, known = true, restore = false)) }; I18n.load(app, "pt-BR"); Desk.enter(hub) }
         until("mesa aberta", 30_000) { (Front.now as? DesktopActivity)?.cursor?.on == true }; log("LEVEZA ${Pace.facts(hub)}"); log("LEVEZA entrar: ${SystemClock.uptimeMillis() - t} ms até o ponteiro aparecer")
         Thread.sleep(2_500); log("LEVEZA memória antes de entrar $before MB, com a mesa vazia ${Pace.memory()} MB")
         sh("dumpsys gfxinfo com.fglauncher.app reset"); val one = measure("uma janela"); cost("uma janela"); for (i in listOf("write", "files", "calc")) open(i); Thread.sleep(1_500); log("LEVEZA memória com três janelas ${Pace.memory()} MB"); sh("dumpsys gfxinfo com.fglauncher.app reset"); val four = measure("com mais três abertas"); cost("com mais três abertas")
