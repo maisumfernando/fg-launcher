@@ -68,6 +68,9 @@ private val FALLS = listOf(
 
 private fun title(score: Int) = when { score < 3 -> k("Saiu do ninho"); score < 10 -> k("Aprendiz de voo"); score < 25 -> k("Bico firme"); score < 50 -> k("Dono do céu"); score < 100 -> k("Lenda do cerrado"); else -> k("Isso já é um avião") }
 
+/** Só nos testes: quem bate as asas no lugar da pessoa. */
+internal var pilot: ((Flight) -> Boolean)? = null
+
 @Composable
 internal fun FlightGame() {
     val speaker = rememberSpeaker()
@@ -117,6 +120,7 @@ internal fun FlightGame() {
         while (true) withFrameNanos { now ->
             val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceIn(0f, 0.1f); last = now
             if (!paused) {
+                pilot?.let { if (it(flight)) flight.flap() }
                 flight.step(dt); while (flight.beats.isNotEmpty()) react(flight.beats.removeFirst())
                 puffs.removeAll { !it.step(dt) }; downAt += dt
                 if (flight.phase != phase) { phase = flight.phase; if (phase == Flight.Phase.DOWN) land() }

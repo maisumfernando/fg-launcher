@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -95,10 +96,10 @@ fun HomePreview(conf: Config, weather: Weather?, width: Dp) {
         Box(Modifier.size(960.dp, 540.dp).clip(RoundedCornerShape(34.dp)).background(Brush.linearGradient(listOf(c.raised, c.base, c.deep))).border(3.dp, c.line, RoundedCornerShape(34.dp))) {
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(18.dp)) {
                 Box(Modifier.fillMaxWidth().heightIn(min = conf.heroHeight).padding(start = 52.dp, end = 44.dp, top = 30.dp)) {
-                    Row(Modifier.align(Alignment.TopEnd), Arrangement.spacedBy(9.dp)) { repeat(6) { Box(Modifier.size(42.dp).background(c.surface, CircleShape)) } }
+                    Row(Modifier.align(Alignment.TopEnd), Arrangement.spacedBy(9.dp)) { repeat(6) { Box(Modifier.size(42.dp).background(lerp(c.raised, c.text, 0.07f), CircleShape)) } }
                     HeroClock(time, day, weather, Modifier.align(Alignment.BottomStart))
                 }
-                repeat(3) { r -> Row(Modifier.padding(start = 52.dp), Arrangement.spacedBy(14.dp)) { repeat(7) { i -> Box(Modifier.size(142.dp, 80.dp).background(if (r == 0 && i == 0) c.accent else c.surface, RoundedCornerShape(conf.corner.dp))) } } }
+                repeat(3) { r -> Row(Modifier.padding(start = 52.dp), Arrangement.spacedBy(14.dp)) { repeat(7) { i -> Box(Modifier.size(142.dp, 80.dp).background(if (r == 0 && i == 0) c.accent else lerp(c.raised, c.text, 0.07f), RoundedCornerShape(conf.corner.dp))) } } }
             }
         }
     }

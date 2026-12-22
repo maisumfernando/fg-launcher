@@ -11,6 +11,7 @@ NOVO = {
     "ferramentas": (n("n07_ferramentas", "n10_enderecos_escondidos"), ""),
     "vidro": (n("n08_vidro_e_leitura"), ""),
     "fundos": (n("n09_fundos_e_temas", "n11_musica"), "1"),
+    "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""),
 }
 TUDO = {"telas": ("com.fglauncher.app.TelasTest", "1"), "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "")}

@@ -1,9 +1,12 @@
 package com.fglauncher.app;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.webkit.WebView;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 
@@ -30,6 +33,14 @@ public class OutroCampo extends Activity {
             field.setSingleLine(true);
             page.addView(field);
             field.requestFocus();
+            String text = getIntent().getStringExtra("copiar");
+            if (text != null) {
+                // Como o botão "Copiar" de qualquer aplicativo de celular.
+                Button copy = new Button(this);
+                copy.setText("Copiar");
+                copy.setOnClickListener(v -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("texto", text)));
+                page.addView(copy);
+            }
         }
         setContentView(page);
     }

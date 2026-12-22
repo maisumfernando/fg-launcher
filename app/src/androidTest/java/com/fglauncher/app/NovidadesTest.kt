@@ -379,4 +379,62 @@ class NovidadesTest {
         ins.runOnMainSync { com.fglauncher.app.ui.PlayerActivity.play(app, com.fglauncher.app.files.FileKind.MUSIC, music, 0) }
         shot("n11-musica-1", 5_000); shot("n11-musica-2", 400); shot("n11-musica-3", 400); key(KeyEvent.KEYCODE_MEDIA_NEXT); shot("n11-musica-outra", 5_000); key(back)
     }
+
+    @Test fun n12_jogos() {
+        val c = Controle(ins); val book = com.fglauncher.app.games.GameBook; book.open(app)
+        fun jogo(id: String, wait: Long = 1_800) { ins.runOnMainSync { ToolsActivity.open(app, id) }; Thread.sleep(wait) }
+        fun nota(chave: String, v: String) { ins.runOnMainSync { book.put(chave, v) } }
+        // A prateleira: chega-se por um atalho, e as setas passam por tudo.
+        home(); jogo("games", 2_500); assertTrue("foco num jogo: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().startsWith("2048")); shot("n12-prateleira", 300)
+        c.aperta(right); Thread.sleep(300); assertTrue(leitor.foco()?.texto.orEmpty().startsWith("Voo do tucano")); c.aperta(right); Thread.sleep(300); assertTrue(leitor.foco()?.texto.orEmpty().startsWith("Ladrilhos")); shot("n12-prateleira-ladrilhos", 500)
+        c.aperta(up); Thread.sleep(300); log("em cima: ${leitor.foco()}"); assertTrue("as abas alcançam", leitor.foco()?.texto in setOf("Jogos", "Ferramentas"))
+
+        // 2048
+        c.aperta(down); Thread.sleep(300); c.aperta(left, left); c.aperta(ok); Thread.sleep(1_200); assertTrue(leitor.tem("Junte os números iguais")); shot("n12-2048-comeco", 200)
+        for (i in 0 until 60) { c.aperta(listOf(left, down, right, down)[i % 4], gap = 95); if (i == 37) shot("n12-2048-meio", 60) }
+        val antes = book.text("2048-partida"); shot("n12-2048-depois", 300); c.aperta(ok, hold = 900, gap = 500); assertTrue("segurar OK desfaz", book.text("2048-partida") != antes)
+        c.aperta(ok); Thread.sleep(700); assertTrue(leitor.tem("Desfazer o último lance")); shot("n12-2048-menu", 200); c.aperta(back); Thread.sleep(500); assertTrue("volta ao tabuleiro", !leitor.tem("Desfazer o último lance"))
+        c.aperta(back); Thread.sleep(900); assertTrue("volta à prateleira no jogo de antes: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().startsWith("2048"))
+        nota("2048-partida", "18200;1024,512,256,128,1024,64,32,16,2,4,8,4,0,0,2,0"); c.aperta(ok); Thread.sleep(1_200); c.aperta(down); shot("n12-2048-vitoria", 900); assertTrue("chegou a 2048", ",2048" in book.text("2048-partida") || ";2048" in book.text("2048-partida")); c.aperta(back)
+        nota("2048-partida", "900;2,4,8,16,32,64,128,256,8,16,512,1024,32,64,128,0"); jogo("2048"); c.aperta(right, gap = 2_200); log("fim do 2048: ${book.text("2048-partida")}, ${leitor.textos().filter { it.isNotBlank() }.take(9)}"); shot("n12-2048-fim", 300); c.aperta(back); c.aperta(back); Thread.sleep(500)
+
+        // Tucano: um piloto automático joga, para ver o cenário mudar.
+        val sozinho = { f: com.fglauncher.app.games.Flight -> val g = f.gates.firstOrNull { it.x > 235f }; f.y > (if (g == null) 250f else (g.top + g.foot) / 2 + 26f) && f.speedY > -60f }
+        jogo("tucano", 3_500); shot("n12-tucano-pronto", 100); c.aperta(ok); com.fglauncher.app.ui.games.pilot = sozinho
+        shot("n12-tucano-1", 6_000); shot("n12-tucano-2", 6_000); c.aperta(back, gap = 500); assertTrue("Voltar pausa", leitor.tem("Pausado")); shot("n12-tucano-pausa", 100); c.aperta(ok); shot("n12-tucano-3", 11_000); shot("n12-tucano-4", 12_000)
+        com.fglauncher.app.ui.games.pilot = null; assertTrue("caiu", leitor.espera(8_000) { leitor.tem("OK voa de novo") }); shot("n12-tucano-queda", 300); log("recorde ${book.number("tucano")}, pequis ${book.number("pequis")}, ${leitor.textos().filter { it.isNotBlank() }}"); assertTrue(book.number("tucano") > 5 && book.number("pequis") > 0)
+        c.aperta(right, gap = 400); shot("n12-tucano-chapeu", 200); Thread.sleep(600); c.aperta(ok, gap = 500); assertTrue("começa de novo", leitor.tem("OK bate as asas")); c.aperta(back); Thread.sleep(700); assertTrue(leitor.foco()?.texto.orEmpty().startsWith("Voo do tucano"))
+
+        // Ladrilhos
+        nota("ladrilhos-partida", ""); jogo("ladrilhos"); shot("n12-ladrilhos-comeco", 200)
+        c.aperta(down, gap = 300); c.aperta(ok, gap = 500); assertTrue("pegou a peça", leitor.tem("OK assenta")); c.aperta(left, left, down, down, down, down, down, gap = 90); shot("n12-ladrilhos-na-mao", 200); c.aperta(ok, gap = 500); assertTrue("assentou", !leitor.tem("OK assenta"))
+        c.aperta(ok, gap = 400); c.aperta(ok, hold = 900, gap = 400); shot("n12-ladrilhos-girada", 200); c.aperta(back, gap = 500); assertTrue("Voltar devolve", leitor.tem("OK pega a peça"))
+        nota("ladrilhos-partida", "120,5,1,1;1111111022334400220303041111000100000000003300000044000000550000;0.0.1,3.0.2,5.0.4"); jogo("calc", 900); jogo("ladrilhos"); c.aperta(ok, gap = 300); for (i in 0..7) c.aperta(up, right, gap = 60); shot("n12-ladrilhos-quase", 200); c.aperta(ok, gap = 60); shot("n12-ladrilhos-pronta", 60); shot("n12-ladrilhos-depois", 900)
+        log("ladrilhos: ${book.text("ladrilhos-partida")} ${leitor.textos().filter { it.isNotBlank() }.take(14)}"); assertTrue("ganhou troca e pontos", leitor.tem("Você ganhou uma troca"))
+        c.aperta(right, right, right, gap = 200); shot("n12-ladrilhos-troca", 200); c.aperta(ok, gap = 500); assertTrue("trocou", leitor.tem("Peças novas na mão")); c.aperta(back)
+
+        // Numa TV de 4K, a tela inteira passa pela superfície menor.
+        sh("wm size 3840x2160"); sh("wm density 640"); Thread.sleep(3_000); home(); jogo("games", 3_000); shot("n12-4k-prateleira", 200); assertNotNull(leitor.foco()); c.aperta(right, ok, gap = 500); c.aperta(back, gap = 300); jogo("tucano", 4_500); c.aperta(ok); com.fglauncher.app.ui.games.pilot = sozinho; shot("n12-4k-tucano", 5_000); com.fglauncher.app.ui.games.pilot = null
+        jogo("ladrilhos"); shot("n12-4k-ladrilhos", 300); home(); shot("n12-4k-inicio", 1_500); assertNotNull("o início segue vivo depois do jogo", leitor.foco()); sh("wm size reset"); sh("wm density reset"); c.close()
+    }
+
+    /** O FG Ponte, no papel do celular: copiou lá, já está aqui. E, com o campo da TV aberto, já aparece escrito. */
+    @Test fun n13_copia_do_celular() {
+        helper(); home(); phone("ask?v="); val address = hub.phone.address.value!!.removePrefix("http://").trimEnd('/'); val key = address.substringAfterLast('/')
+        val ip = java.net.NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() }.first { it is java.net.Inet4Address && it.isSiteLocalAddress }.hostAddress; val where = "$ip:${address.substringAfter(':').substringBefore('/')}/$key"
+        val auto = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        fun nodes(n: android.view.accessibility.AccessibilityNodeInfo?): List<android.view.accessibility.AccessibilityNodeInfo> = if (n == null) emptyList() else listOf(n) + (0 until n.childCount).flatMap { nodes(n.getChild(it)) }
+        fun acha(texto: String, ms: Long = 8_000): android.view.accessibility.AccessibilityNodeInfo? { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { nodes(auto.rootInActiveWindow).firstOrNull { it.text?.toString()?.contains(texto) == true || it.contentDescription?.toString()?.contains(texto) == true }?.let { return it }; Thread.sleep(200) }; return null }
+        log("ponte: " + sh("am start -W -n com.fglauncher.ponte.teste/com.fglauncher.ponte.MainActivity -a android.intent.action.VIEW -d fgponte://tv/$where").trim().replace('\n', ';')); shot("n13-ponte", 5_000)
+        val off = acha("Desligado. Ligue"); assertNotNull("a opção de copiar aparece no FG Ponte", off)
+        val button = nodes(auto.rootInActiveWindow).let { l -> l.drop(l.indexOfFirst { it.text?.contains("Desligado. Ligue") == true }).firstOrNull { it.isClickable } }; log("botão: ${button?.text}"); button?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
+        assertNotNull("ligou", acha("Ligado quando o FG Ponte está aberto")); shot("n13-ponte-ligada", 300)
+        sh("appops set com.fglauncher.ponte.teste ACCESS_RESTRICTED_SETTINGS allow"); sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService:com.fglauncher.ponte.teste/com.fglauncher.ponte.Copiou"); Thread.sleep(2_500)
+        ins.runOnMainSync { Clip.forget() }; sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroCampo --activity-clear-task --es copiar 'receita-de-pao-de-queijo'"); Thread.sleep(2_000)
+        val copy = acha("Copiar"); assertNotNull(copy); copy!!.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); val before = System.currentTimeMillis()
+        assertTrue("chegou sozinho", leitor.espera(6_000) { Clip.all.value.firstOrNull() == "receita-de-pao-de-queijo" }); log("copiado no outro aplicativo, na TV em ${System.currentTimeMillis() - before} ms")
+        // Um campo aberto na TV e a opção de colar sozinho.
+        conf { it.copy(clipPaste = true) }; acha("Buscar filmes")?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_FOCUS); phone("ask?v="); ins.runOnMainSync { Clip.forget() }
+        log("chega e cola: " + phone("clip", "Bacurau")); assertTrue("colou sozinho", ui.wait(Until.hasObject(By.textContains("Bacurau")), 4_000)); shot("n13-colado-sozinho"); conf { it.copy(clipPaste = false) }
+    }
 }
