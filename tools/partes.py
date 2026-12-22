@@ -31,7 +31,7 @@ MESA.update({
     "mesaapps": (m("m03_aplicativos", "m04_personalizar", "m13_em_uso"), "", 31),
     "mesaidiomas": (m("m14_idiomas"), "", 31),
     "mesatexto": (m("m05_escrever", "m07_teclado_e_mouse_usb", "m08_trackpad"), "", 31),
-    "mesaweb": (m("m06_navegador"), "", 31), "mesaweb14": (m("m06_navegador", "m01_primeira_vez"), ""),
+    "mesaweb": (m("m06_navegador"), "", 31), "mesaweb14": (m("m06_navegador"), ""),
     "mesalinks": (m("m12_servicos"), "", 31), "mesalinks14": (m("m12_servicos"), ""),
     "mesausb": (m("m09_pendrive"), "", 31),
     # A TV do Fernando: Android 12, com a tela entregue em 4K.

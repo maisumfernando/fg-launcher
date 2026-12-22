@@ -96,7 +96,7 @@ private fun Document(hub: Hub, w: Win, r: Reader) {
     var low by remember { mutableStateOf(false) }; val density = LocalDensity.current
     // A janela só repete o tamanho da folha, para o menu dela; quem manda é o documento.
     LaunchedEffect(r, r.zoom) { w.zoom = r.zoom }
-    LaunchedEffect(r) { if (r.resumed) hub.toast(t("Continuando na página {0}", r.page + 1)) }
+    LaunchedEffect(r) { if (r.resumed) hub.toast(t("Continuando na página {0}", r.left + 1)) }
     DisposableEffect(w, r) {
         w.keys = { e -> keys(e, r, writing, { finding = true }, { desk.toggleCinema(w) }) { ask(desk, w, r) } }
         var spread = 1f

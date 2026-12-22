@@ -110,8 +110,8 @@ class MesaTelasTest {
         for (n in listOf("7", "8")) tap(a, n, 150); shot("m02-2-conta")
         tap(a, "Maximizar"); assertEquals(Zone.FULL, w.zone); shot("m02-3-maximizada"); tap(a, "Restaurar"); assertEquals(Zone.FREE, w.zone)
         // Arrastar pela roda até a borda da esquerda: encaixa na metade.
-        to(a, w.x + 200f, w.y + 14f); hold(ok); until("roda") { a.ring != null }; key(KeyEvent.KEYCODE_DPAD_DOWN); Thread.sleep(900)
-        main { a.cursor.to(a.cursor.x - 60f, a.cursor.y + 40f) }; Thread.sleep(100); main { a.cursor.to(1f, a.resources.displayMetrics.heightPixels * 0.4f) }; Thread.sleep(250); shot("m02-4-encaixe", 0); key(ok); Thread.sleep(600)
+        to(a, w.x + 200f, w.y + 14f); hold(ok); until("roda") { a.ring != null }; log("roda em ${a.cursor.x}, ${a.cursor.y}, ${px(a)} pontos por medida, janela ${w.box}"); key(KeyEvent.KEYCODE_DPAD_DOWN); Thread.sleep(900)
+        main { a.cursor.to(a.cursor.x - 60f, a.cursor.y + 40f) }; Thread.sleep(100); log("depois de andar um pouco: ${w.box}, ponteiro ${a.cursor.x}, ${a.cursor.y}"); main { a.cursor.to(1f, a.resources.displayMetrics.heightPixels * 0.4f) }; Thread.sleep(250); shot("m02-4-encaixe", 0); key(ok); Thread.sleep(600)
         assertEquals("encaixou na metade", Zone.LEFT, w.zone); shot("m02-5-metade")
         tap(a, "Minimizar"); assertTrue(w.small); shot("m02-6-minimizada"); tap(a, "Calculadora"); assertTrue(!w.small)
         open("write"); open("files"); open("calendar"); shot("m02-7-quatro-janelas", 1_500)
