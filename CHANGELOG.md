@@ -1,5 +1,35 @@
 # Novidades
 
+## 1.2
+
+Relógio, botão Início e vidro
+- O relógio tem prévia de verdade na escolha do formato, e nenhum formato fica cortado ou encostado em outro texto, em qualquer tamanho
+- O botão Início volta ao começo do launcher de qualquer lugar: ajustes, janelas, ferramentas, câmeras e outros aplicativos. Segurar Início abre o painel rápido
+- O vidro ganhou controle de intensidade e de desfoque, e a cor do texto acompanha o tema e o que está atrás dele
+
+Primeiro uso
+- As permissões têm dois caminhos claros: liberar tudo de uma vez, com um passo de cada vez, ou escolher uma por uma. O foco nunca se perde, e o launcher volta sozinho quando a TV muda
+- Aviso e solução para as TVs que desligam sozinhas a chave de acessibilidade
+
+Celular
+- Digitar pelo celular funciona em qualquer aplicativo com campo de texto, inclusive em páginas da internet, e o que se escreve aparece na hora
+- "Colar" no painel rápido e no teclado do launcher, para pôr em qualquer campo o texto copiado no celular
+- FG Ponte manda sozinho para a TV o que se copia no celular, se você ligar essa opção
+- A página do celular abre em tela cheia com um toque, e lembra a escolha
+
+Ponteiro
+- O clique funciona em todo aplicativo: aciona o item embaixo do ponteiro, e não só toca na tela. Segurar OK vale por segurar o item, e empurrar o ponteiro contra a borda rola a tela
+
+Jogos e ferramentas
+- Três jogos sem internet e sem anúncio: 2048, Voo do tucano e Ladrilhos
+- Calculadora, timer e cronômetro, conversor, calendário, placar, sorteio, sons para dormir e luminária
+
+Imagens e câmeras
+- Foto do dia do Bing, Wallhaven e comunidades do Lemmy entre os papéis de parede, e os vídeos aéreos da Apple
+- Temas com fundos parados e mais leves, e "Abertos recentemente" com "Mais usados neste horário"
+- Câmeras que só aceitam UDP, ou que fecham a conexão ao pedir a senha, agora abrem, e dá para trazer todas as de um gravador de uma vez
+- Opção de esconder os endereços da rede para quem mostra ou grava a tela
+
 ## 1.1
 
 - Interface refeita por dentro para ficar fluida: rolagem, foco e troca de telas não esperam mais pelo desenho do fundo

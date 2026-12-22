@@ -72,7 +72,10 @@ fun Unlock(hub: Hub, connect: Boolean = false, onDone: () -> Unit) {
     val stage = remember(access, tick, finished) {
         when { finished -> Stage.DONE; access.hasShell -> Stage.GRANT; hub.tv.debugging -> Stage.ACCEPT; hub.tv.developer -> Stage.USB; else -> Stage.DEVELOPER }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh(); tick++ }
+    // O pedido da TV cobre o launcher. Se ele sai da tela e nada foi aceito, o passo volta a oferecer o botão em vez de esperar.
+    val covered = remember { booleanArrayOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { covered[0] = busy && stage == Stage.ACCEPT }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh(); tick++; if (covered[0]) { covered[0] = false; hub.scope.launch { delay(2_500); hub.tv.giveUp() } } }
     // Enquanto a pessoa está nas telas da TV, o launcher só olha se a chave já virou. Virou, ele volta para a frente.
     LaunchedEffect(Unit) {
         var before = hub.tv.developer to hub.tv.debugging

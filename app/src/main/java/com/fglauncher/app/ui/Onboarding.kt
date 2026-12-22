@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -76,11 +77,12 @@ fun Onboarding(hub: Hub) {
     LaunchedEffect(step) { if (step < 2) repeat(20) { delay(60); if (runCatching { go.requestFocus() }.isSuccess) return@LaunchedEffect } }
     OnBack(step > 0) { step-- }
     val top = remember { FocusRequester() }
+    val body = remember { FocusRequester() }
     fun finish() = hub.store.edit { it.copy(onboarded = true, favorites = it.favorites.ifEmpty { hub.apps.suggested() }) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 64.dp, vertical = 40.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { repeat(3) { i -> val w = ease(if (i == step) 30f else 9f); Box(Modifier.width(w.dp).height(6.dp).background(if (i <= step) Fg.c.accent else Fg.c.line, CircleShape)) } }
-        AnimatedContent(step, Modifier.weight(1f).fillMaxWidth(), transitionSpec = { val d = if (targetState > initialState) 1 else -1; (fadeIn(tween(320, 60)) + slideInHorizontally(tween(380)) { it / 7 * d }) togetherWith (fadeOut(tween(160)) + slideOutHorizontally(tween(260)) { -it / 9 * d }) }, label = "passo") { s ->
+        AnimatedContent(step, Modifier.weight(1f).fillMaxWidth().focusRequester(body).keepFocus(), transitionSpec = { val d = if (targetState > initialState) 1 else -1; (fadeIn(tween(320, 60)) + slideInHorizontally(tween(380)) { it / 7 * d }) togetherWith (fadeOut(tween(160)) + slideOutHorizontally(tween(260)) { -it / 9 * d }) }, label = "passo") { s ->
             when (s) {
                 0 -> Column(Modifier.padding(top = 22.dp), Arrangement.spacedBy(10.dp)) {
                     Txt(t("Escolha a cara da sua TV"), Type.hero)
@@ -105,7 +107,7 @@ fun Onboarding(hub: Hub) {
                 else -> Grants(hub, top) { finish() }
             }
         }
-        Row(Modifier.padding(top = 12.dp).enterAt(go), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
+        Row(Modifier.padding(top = 12.dp).enterAt(go, body), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
             Button(if (step < 2) t("Continuar") else t("Começar a usar"), if (step < 2) Ic.arrowRight else Ic.check, primary = true, requester = go) { if (step < 2) step++ else finish() }
             if (step == 0) { Button(I18n.current.name, Ic.translate) { modals.pick(t("Idioma do launcher"), I18n.available(hub.app).map { it.tag to it.name }, I18n.current.tag) { v -> hub.store.edit { it.copy(language = v) }; I18n.load(hub.app, v) } }; Button(conf.city.ifBlank { t("Cidade do clima") }, Ic.cloudSun) { askCity(hub, modals) } }
             if (step > 0) Button(t("Voltar"), Ic.arrowLeft) { step-- }
