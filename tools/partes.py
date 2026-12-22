@@ -10,7 +10,7 @@ NOVO = {
     "cameras": (n("n06_cameras"), "1"),
     "ferramentas": (n("n07_ferramentas", "n10_enderecos_escondidos"), ""),
     "vidro": (n("n08_vidro_liso_e_foto"), ""), "vidroxadrez": (n("n08_vidro_xadrez"), ""), "vidrocores": (n("n08_vidro_cores_e_listras"), ""),
-    "fundos": (n("n09_fundos_e_temas"), "1"), "musica": (n("n11_musica"), "1"), "musicagpu": (n("n11_musica"), "1"),
+    "fundos": (n("n09_fundos_e_temas"), "1"), "musica": (n("n11_musica"), "1"),
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""), "quatrok": (n("n15_quatro_k"), ""),
     "ponteiro": (n("n14_ponteiro"), ""), "idiomas": (n("n16_idiomas"), ""),
@@ -36,8 +36,8 @@ else:
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 AQUI = {"alvo": "android-tv", "arq": "x86", "perfil": "tv_1080p"}; LA = {"alvo": "google_apis", "arq": "x86_64", "perfil": "pixel_6"}
-# Com música por muitos segundos, o emulador trava quase sempre, e ele mesmo se encerra: aqui, outros jeitos de ligar o som e a imagem.
+# Na tela do reprodutor de músicas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
 COMUM = "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim"
-OUTRO = {"musica": COMUM.replace(" -noaudio", ""), "musicagpu": COMUM.replace("swiftshader_indirect", "swangle_indirect")}
+OUTRO = {"musica": COMUM.replace("swiftshader_indirect", "swangle_indirect")}
 print("partes=" + json.dumps([{"nome": k, "teste": t, "midia": m, "opcoes": OUTRO.get(k, COMUM), **(LA if k in FONE or k == "quatrok" else AQUI)} for k, (t, m) in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))
