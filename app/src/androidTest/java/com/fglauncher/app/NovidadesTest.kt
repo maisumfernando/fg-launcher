@@ -635,6 +635,27 @@ class NovidadesTest {
         assertEquals("o ponteiro clica em tudo", emptyList<String>(), falhas)
     }
 
+    /** Um vídeo sugerido na tela original da TV: o ponteiro precisa abrir o que o controle abre, em no máximo dois cliques. */
+    @Test fun n21_tela_original() {
+        helper(); val h = HelperService.instance!!; val c = Controle(ins); val casa = "com.google.android.tvlauncher"
+        fun frente() = sh("dumpsys activity activities").lineSequence().firstOrNull { "ResumedActivity" in it && "u0 " in it }?.substringAfter("u0 ")?.substringBefore(' ').orEmpty()
+        fun abre() { ins.runOnMainSync { app.startActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).setPackage(casa).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }; Thread.sleep(4_500) }
+        fun videos() = ui.findObjects(By.pkg(casa).focusable(true)).filter { it.visibleBounds.width() in 300..640 && it.visibleBounds.height() in 180..360 }
+        conf { it.copy(homeGuard = false) }; log("youtube: " + sh("dumpsys package com.google.android.youtube.tv").lines().filter { "versionName" in it || "enabled=" in it }.take(3).joinToString(" ") { it.trim() })
+        // Só com o controle: é a referência do que este aparelho abre.
+        abre(); for (i in 1..8) { if (videos().any { it.isFocused }) break; c.aperta(if (i % 3 == 0) right else down, gap = 500) }
+        val era = frente(); log("vídeo em foco: ${videos().any { it.isFocused }}"); shot("n21-foco", 0); c.aperta(ok, gap = 4_000); val controle = frente() != era; log("só com o controle: $era para ${frente()}"); shot("n21-controle", 0)
+        c.aperta(back, back, gap = 700); abre(); ins.runOnMainSync { h.togglePointer() }; Thread.sleep(500)
+        val alvo = videos().firstOrNull(); var vezes = 0; var foi = false
+        if (alvo == null) log("sem vídeo na tela original") else {
+            val b = alvo.visibleBounds; ins.runOnMainSync { h.pointAt(b.exactCenterX(), b.exactCenterY()) }; Thread.sleep(600)
+            while (!foi && vezes < 3) { vezes++; c.aperta(ok, gap = 3_500); foi = frente() != era; log("clique $vezes: por ${h.clicker.last}, na frente ${frente()}"); shot("n21-clique-$vezes", 0) }
+            log("como foi: ${h.clicker.diary}")
+        }
+        ins.runOnMainSync { h.togglePointer() }; conf { it.copy(homeGuard = true) }; home(); c.close()
+        if (controle && alvo != null) assertTrue("o ponteiro não abriu o vídeo que o controle abre", foi && vezes <= 2)
+    }
+
     /** O FG Ponte, no papel do celular: copiou lá, já está aqui. E, com o campo da TV aberto, já aparece escrito. */
     @Test fun n13_copia_do_celular() {
         helper(); home(); phone("ask?v="); val address = hub.phone.address.value!!.removePrefix("http://").trimEnd('/'); val key = address.substringAfterLast('/')
