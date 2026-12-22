@@ -309,7 +309,8 @@ class NovidadesTest {
         val all = leitor.pecas(); val shot = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false)
         val root = MainActivity.current?.window?.decorView ?: return emptyList(); val k = shot.width / root.width.toFloat()
         val focus = all.filter { it.foco && it.botao }.map { it.caixa }
-        fun lum(p: Int): Double { fun l(v: Int) = Math.pow(v / 255.0, 2.2); return 0.2126 * l(p shr 16 and 255) + 0.7152 * l(p shr 8 and 255) + 0.0722 * l(p and 255) }
+        fun part(v: Int) = Math.pow(v / 255.0, 2.2)
+        fun lum(p: Int) = 0.2126 * part(p shr 16 and 255) + 0.7152 * part(p shr 8 and 255) + 0.0722 * part(p and 255)
         return all.filter { a -> !a.botao && a.texto.length > 2 && a.caixa.height in 10f..60f && focus.none { f -> f.overlaps(a.caixa) } }.mapNotNull { a ->
             val x0 = (a.caixa.left * k).toInt().coerceIn(0, shot.width - 1); val x1 = (a.caixa.right * k).toInt().coerceIn(0, shot.width); val y0 = (a.caixa.top * k).toInt().coerceIn(0, shot.height - 1); val y1 = (a.caixa.bottom * k).toInt().coerceIn(0, shot.height)
             if (x1 - x0 < 12 || y1 - y0 < 8) return@mapNotNull null
