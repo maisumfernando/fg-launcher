@@ -61,7 +61,7 @@ Precisa do JDK 17 e do Android SDK 37.
 
 `app/` é o launcher, `ponte/` é o FG Ponte e `docs/` é o site. As traduções ficam em `app/src/main/assets/i18n`, com o português como chave; `python3 tools/textos.py conferir` mostra o que falta. O teste em emulador passa por todas as telas com teclas de controle remoto (`tools/emulador.sh`).
 
-Achou um problema ou quer melhorar uma tradução? [Abra um relato](https://github.com/maisumfernando/fg-launcher/issues).
+Achou um problema ou um erro de tradução? [Abra um relato](https://github.com/maisumfernando/fg-launcher/issues).
 
 ## Privacidade
 
@@ -70,6 +70,10 @@ Sem conta, sem anúncios e sem coleta de dados. A [página de privacidade](https
 ## Apoiar
 
 O projeto é gratuito. Quem quiser pode apoiar o canal [Fernando Godinho](https://www.youtube.com/results?search_query=Fernando+Godinho) com um Pix para `fjgs@outlook.com`.
+
+## Colaboradores
+
+Este projeto não aceita colaboradores externos. Só Fernando Godinho e o Claude, inclusive no Claude Duet, trabalham neste código.
 
 ## Licença
 

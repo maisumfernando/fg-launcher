@@ -62,6 +62,8 @@ if [ "$TESTE" = publicacao ]; then
 fi
 adb install -r -g app/build/outputs/apk/completa/debug/app-completa-debug.apk && adb install -r app/build/outputs/apk/androidTest/completa/debug/app-completa-debug-androidTest.apk
 adb install -r -g ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
+# No celular emulado, o Chrome abre direto na página, sem as perguntas do primeiro uso.
+if adb shell pm list packages | grep -q com.android.chrome; then adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent com.android.chrome; fi
 adb logcat -G 8M; adb logcat -c
 timeout 1900 adb shell am instrument -w -e class "'$TESTE'" com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
 fim

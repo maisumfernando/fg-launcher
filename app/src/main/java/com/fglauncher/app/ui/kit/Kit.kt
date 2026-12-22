@@ -312,6 +312,12 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
 @Composable
 fun Modifier.keepFocus(): Modifier = this.then(Modifier.focusRestorerCompat()).focusGroup()
 
+/** Uma fileira de botões em que se entra sempre pelo mesmo, venha o foco de onde vier: sem isso, a seta cairia no mais próximo. */
+fun Modifier.enterAt(main: FocusRequester): Modifier = this.focusProperties { onEnter = { main.requestFocus() } }.focusGroup()
+
+/** Para onde a seta da esquerda leva quem sai desta lista. */
+fun Modifier.leftTo(to: FocusRequester): Modifier = this.focusProperties { onExit = { if (requestedFocusDirection == androidx.compose.ui.focus.FocusDirection.Left) to.requestFocus() } }
+
 @Composable
 private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, content: @Composable BoxScope.() -> Unit) {
     val onClose: () -> Unit = { modals.stack.remove(entry) }

@@ -13,6 +13,7 @@ NOVO = {
     "fundos": (n("n09_fundos_e_temas", "n11_musica"), "1"),
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""),
+    "ponteiro": (n("n14_ponteiro"), ""),
 }
 # O modo desktop, da 1.3. O Android 12 é o da TCL C6K, que entrega ao aplicativo uma tela de 4K.
 D = "com.fglauncher.app.SondaDesktopTest"
@@ -22,14 +23,19 @@ MESA = {
     "sonda4k": (f"{D}#s01_paginas", "", 31, "tv_4k"),
 }
 TUDO = {"telas": ("com.fglauncher.app.TelasTest", "1"), "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "")}
-ALL = {**NOVO, **MESA, **TUDO}
+FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
+ALL = {**NOVO, **MESA, **TUDO, **FONE}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
-if "#" in asked or "Test" in asked: chosen = {"pedido": (asked, "1")}
+if "#" in asked or "Test" in asked: chosen = {"celular" if "Celular" in asked else "pedido": (asked, "1")}
 elif asked: chosen = {k: ALL[k] for k in asked.split(",") if k in ALL}
 elif "[telas]" in message or not message: chosen = ALL
 elif "[cine]" in message: chosen = {"cine": ALL["cine"]}
 else:
     some = re.search(r"\[novo:([\w,]+)\]", message)
     chosen = {k: ALL[k] for k in some.group(1).split(",") if k in ALL} if some else NOVO
-def part(name, test, media, api=34, profile="tv_1080p"): return {"nome": name, "teste": test, "midia": media, "api": api, "perfil": profile}
+# A página do celular é testada num celular, com o Chrome; o resto, numa TV.
+def part(name, test, media, api=34, profile="tv_1080p"):
+    phone = name in FONE
+    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile}
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
+print("iphone=" + ("sim" if "celular" in chosen else ""))
