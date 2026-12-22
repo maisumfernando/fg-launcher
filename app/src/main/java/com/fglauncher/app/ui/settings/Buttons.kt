@@ -237,7 +237,7 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
             CompositionLocalProvider(LocalNest provides whole) {
                 LazyColumn(
                     Modifier.width(284.dp).fillMaxHeight()
-                        .focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) spot(at).requestFocus() }; onExit = { if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } }.focusGroup(),
+                        .focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) runCatching { spot(at).requestFocus() } }; onExit = { if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } }.focusGroup(),
                     state, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     item(key = "titulo") { Txt(t("Botões do controle"), Type.title, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp), lines = 1) }
@@ -260,7 +260,7 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
             }
             Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 26.dp).background(Fg.c.line))
             CompositionLocalProvider(LocalNest provides whole) {
-                Box(Modifier.weight(1f).fillMaxHeight().focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) inside.requestFocus() }; onExit = { if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } }.focusGroup()) {
+                Box(Modifier.weight(1f).fillMaxHeight().focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) runCatching { inside.requestFocus() } }; onExit = { if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } }.focusGroup()) {
                     key(at) {
                         when (at.substringBefore(':')) {
                             "b" -> buttons.firstOrNull { idOf(it) == at }?.let { ButtonPage(hub, it, inside) { go = null; land = "new" } }
@@ -416,8 +416,9 @@ private fun CaptureSheet(hub: Hub, close: () -> Unit, onApp: (String) -> Unit, o
             h.capture = null
             val b = RemoteButton(e.keyCode, if (Keys.plain(e.keyCode)) 0 else e.scanCode)
             // Há TVs em que o botão chega aqui e, mesmo assim, o aplicativo da marca abre. Por alguns segundos, fica-se de olho.
-            h.door.caught = { pkg -> h.door.caught = null; hub.store.edit { c -> Keymap.keep(c, (c.remotes.firstOrNull { it.same(b) } ?: b).copy(opens = pkg)) } }
-            main.postDelayed({ h.door.caught = null }, 5_000)
+            val watch: (String) -> Unit = { pkg -> h.door.caught = null; hub.store.edit { c -> Keymap.keep(c, (c.remotes.firstOrNull { it.same(b) } ?: b).copy(opens = pkg)) } }
+            h.door.caught = watch
+            main.postDelayed({ if (h.door.caught === watch) h.door.caught = null }, 5_000)
             onKey(b)
         }
         onDispose { if (h?.capture != null) { h.capture = null; h.door.caught = null } }
