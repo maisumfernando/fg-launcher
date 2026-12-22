@@ -24,7 +24,9 @@ TUDO = {
     "telas4": (t("t09_assistente", "t10_temas", "t11_ponte"), "1"),
     "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "")}
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
-ALL = {**NOVO, **TUDO, **FONE}
+# A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
+DOZE = {k + "12": NOVO[k] for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "botao", "sobre")}
+ALL = {**NOVO, **TUDO, **DOZE, **FONE}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
 if "#" in asked or "Test" in asked: chosen = {"celular" if "Celular" in asked else "pedido": (asked, "1")}
 elif asked: chosen = {k: ALL[k] for k in asked.split(",") if k in ALL}
@@ -39,5 +41,5 @@ AQUI = {"alvo": "android-tv", "arq": "x86", "perfil": "tv_1080p"}; LA = {"alvo":
 # Na tela do reprodutor de músicas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
 COMUM = "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim"
 OUTRO = {"musica": COMUM.replace("swiftshader_indirect", "swangle_indirect")}
-print("partes=" + json.dumps([{"nome": k, "teste": t, "midia": m, "opcoes": OUTRO.get(k, COMUM), **(LA if k in FONE or k == "quatrok" else AQUI)} for k, (t, m) in chosen.items()]))
+print("partes=" + json.dumps([{"nome": k, "teste": t, "midia": m, "api": 31 if k in DOZE else 34, "opcoes": OUTRO.get(k, COMUM), **(LA if k in FONE or k == "quatrok" else AQUI)} for k, (t, m) in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))
