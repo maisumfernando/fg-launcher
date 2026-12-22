@@ -160,7 +160,7 @@ class TelasTest {
         val root = File("/sdcard/Midia")
         val music = root.listFiles().orEmpty().filter { it.extension == "mp3" }.map { it.path }.sorted()
         android.util.Log.i("FGTESTE", "midia=${root.list()?.toList()}")
-        if (music.isNotEmpty()) { ins.runOnMainSync { PlayerActivity.play(app, FileKind.MUSIC, music, 0) }; shot("81-musica", 4_000) }
+        android.util.Log.i("FGTESTE", "musicas=${music.size}")  // o reprodutor de músicas tem o próprio teste, o n11
         ins.runOnMainSync { PlayerActivity.play(app, FileKind.VIDEO, root.listFiles().orEmpty().filter { it.extension == "mp4" }.map { it.path }, 0) }; shot("82-video", 3_000)
         ins.runOnMainSync { PlayerActivity.play(app, FileKind.PHOTO, root.listFiles().orEmpty().filter { it.extension == "jpg" }.map { it.path }, 0) }; shot("83-foto", 3_000); key(back)
     }
