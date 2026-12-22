@@ -160,28 +160,32 @@ private fun BoxScope.Reflection(glow: () -> Color?) {
     })
 }
 
-/** O fundo do tema: uma imagem parada, pintada uma vez pelo [ArtRoom]. Ao trocar de tema, a nova aparece por cima da antiga. */
+/**
+ * O fundo do tema: uma imagem parada, pintada uma vez pelo [ArtRoom]. Ao trocar de tema, a nova aparece por cima da antiga. Do
+ * claro para o escuro, ou o contrário, a antiga sai na hora: a letra já mudou de cor e sumiria sobre ela.
+ */
 @Composable
 fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<Backing?>? = null) {
     val (w, h) = wallSize().let { (w, h) -> if (w > 1920) 1920 to 1920 * h / w else w to h }
     val glass = Fg.conf.glass > 0
     val blur = Fg.conf.glassBlur
-    val layers = remember { mutableStateListOf<ImageBitmap>() }
+    val dim = look.dark
+    val layers = remember { mutableStateListOf<Pair<ImageBitmap, Boolean>>() }
     var last by remember { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(look, w, h) {
         val b = ArtRoom.still(look, w, h) ?: return@LaunchedEffect
         last = b
-        layers += b.asImageBitmap()
+        layers += b.asImageBitmap() to dim
         if (layers.size > 1) { delay(900); while (layers.size > 1) layers.removeAt(0) }
     }
     if (backing != null) LaunchedEffect(last, glass, blur) { backing.value = if (glass) last?.let { withContext(Dispatchers.Default) { frost(it, blur) } } else null }
     // Enquanto a primeira não chega, um degradê simples nas mesmas cores.
     val top = Color(look.base); val bottom = Color(look.deep)
     Box(modifier.drawWithCache { val b = Brush.linearGradient(listOf(top, bottom), Offset.Zero, Offset(size.width * 0.5f, size.height)); onDrawBehind { drawRect(b) } }) {
-        layers.forEachIndexed { i, b -> key(b) {
+        layers.forEachIndexed { i, (b, forDim) -> key(b) {
             val k = remember { Mola(if (i == 0 && layers.size == 1 && last == null) 1f else 0f, 60f) }
             LaunchedEffect(Unit) { k.to(1f) }
-            Image(b, null, Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }, contentScale = ContentScale.FillBounds)
+            Image(b, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (forDim == dim) k.value.coerceIn(0f, 1f) else 0f; compositingStrategy = CompositingStrategy.ModulateAlpha }, contentScale = ContentScale.FillBounds)
         } }
     }
 }
