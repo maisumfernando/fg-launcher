@@ -103,6 +103,9 @@ class Win(val id: Int, val app: String, arg: String, box: Area) {
     var keys: ((android.view.KeyEvent) -> Boolean)? = null
     /** A pinça do trackpad, com o fator de cada passo. Falso quando a janela não tem o que aproximar. */
     var pinch: ((Float) -> Boolean)? = null
+    /** Quem tem um tamanho próprio, como uma folha de PDF, responde aqui aos pedidos de aumentar, diminuir e, com 0, voltar ao normal. */
+    var sizer: ((Int) -> Unit)? = null
+    fun size(by: Int) { sizer?.invoke(by) ?: run { zoom = if (by == 0) 100 else zoomStep(zoom, by) } }
     /** O que Voltar faz dentro da janela, por exemplo voltar uma página. Falso quando não há para onde. */
     var backwards: (() -> Boolean)? = null
     /** Chamado quando a janela vai fechar; devolve falso para segurar, por exemplo, uma nota que não pôde ser guardada. */

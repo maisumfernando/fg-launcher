@@ -73,10 +73,10 @@ class MesaTelasTest {
 
     private fun until(what: String, ms: Long = 12_000, f: () -> Boolean) { val end = SystemClock.uptimeMillis() + ms; while (SystemClock.uptimeMillis() < end) { if (main(f)) return; Thread.sleep(120) }; shot("falha", 0); error("não aconteceu: $what") }
 
-    private fun enter(met: Boolean = true, change: (DeskConf) -> DeskConf = { it }): DesktopActivity {
+    private fun enter(met: Boolean = true, tag: String = "pt-BR", change: (DeskConf) -> DeskConf = { it }): DesktopActivity {
         main { (Front.now as? DesktopActivity)?.finish() }; Thread.sleep(500)
         File(app.filesDir, "desk-session.json").delete()
-        main { hub.store.edit { Config(language = "pt-BR", onboarded = true, clickSound = false, desk = change(DeskConf(met = met, known = true, restore = false))) }; I18n.load(app, "pt-BR"); Desk.enter(hub) }
+        main { hub.store.edit { Config(language = tag, onboarded = true, clickSound = false, desk = change(DeskConf(met = met, known = true, restore = false))) }; I18n.load(app, tag); Desk.enter(hub) }
         for (i in 0 until 160) { Thread.sleep(150); (Front.now as? DesktopActivity)?.let { a -> until("ponteiro à vista") { a.cursor.on }; Thread.sleep(900); return a } }
         error("a mesa não abriu")
     }
@@ -95,7 +95,8 @@ class MesaTelasTest {
     @Test fun m01_primeira_vez() {
         val t = SystemClock.uptimeMillis(); val a = enter(met = false); log("entrar pela primeira vez: ${SystemClock.uptimeMillis() - t} ms, contando 1,5 s de esperas do teste")
         shot("m01-1-boas-vindas"); tap(a, "Começar"); assertTrue(desk.conf.met); shot("m01-2-mesa", 1_200)
-        tap(a, "Tudo"); assertEquals(Layer.MENU, desk.layer); shot("m01-3-menu", 1_000)
+        // Na primeira abertura, a barra ainda ganha os aplicativos favoritos, e o botão anda um pouco para o lado.
+        for (i in 0..2) if (desk.layer != Layer.MENU) tap(a, "Tudo", 700); assertEquals(Layer.MENU, desk.layer); shot("m01-3-menu", 1_000)
         key(back); until("o Voltar fechou o menu") { desk.layer == Layer.NONE }
         // As setas movem; contra a borda, nada some.
         val x = main { a.cursor.x }; key(KeyEvent.KEYCODE_DPAD_RIGHT); assertTrue("a seta moveu o ponteiro", main { a.cursor.x } > x)
@@ -139,6 +140,27 @@ class MesaTelasTest {
         at(open("files", school.path), 0.40f, 0.05f, 0.50f, 0.56f); val shelf = com.fglauncher.app.desk.Shelf(hub); val f = shelf.fresh(); shelf.save(f, com.fglauncher.app.desk.Shelf.Text(doc)); at(open("write", f.path), 0.09f, 0.16f, 0.53f, 0.74f)
         val c = open("calc"); at(c, 0.66f, 0.36f, 0.28f, 0.56f); val k = main { c.box }; (Front.now as DesktopActivity).let { a -> for (d in listOf("2", "4", "0", "×", "1", "5", "%", "=")) tap(a, d); to(a, k.x + k.w * 0.4f, k.y + k.h * 0.93f) }
         shot("m13-em-uso", 1_500)
+    }
+
+    @Test fun m14_idiomas() {
+        // Todas as telas da mesa e do leitor em cada idioma: nenhuma letra pode sair cortada, e o que terminou em reticências fica anotado.
+        val pdf = File(app.cacheDir, "Folha.pdf"); android.graphics.pdf.PdfDocument().apply { repeat(3) { val g = startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, it + 1).create()); g.canvas.drawText("Página ${it + 1}", 60f, 90f, android.graphics.Paint().apply { textSize = 28f }); finishPage(g) }; pdf.outputStream().use(::writeTo); close() }
+        val reads = Leitor(ins); val bad = ArrayList<String>(); val short = LinkedHashSet<String>(); var seen = 0
+        fun look(tag: String, where: String, wait: Long) {
+            Thread.sleep(wait); seen++; val cut = reads.cortados().filter { Regex("\\p{L}").containsMatchIn(it.substringBeforeLast(" (")) }
+            if (cut.isNotEmpty()) { bad += "$tag $where: $cut" }; reads.encurtados().forEach { short += "$tag $where: $it" }
+            if (cut.isNotEmpty() || tag in setOf("de-DE", "ar") || tag == "ja-JP" && where in setOf("write", "pdf", "tv")) shot("m14-$tag-$where", 0)
+        }
+        for (l in I18n.available(app).filter { it.base == null && it.tag != "pt-BR" }) {
+            val a = enter(tag = l.tag)
+            for (x in listOf("write", "files", "browser", "study", "calc", "devices", "help")) { val w = open(x); look(l.tag, x, 500); main { desk.close(w) }; Thread.sleep(200) }
+            val w = open("pdf", pdf.path); look(l.tag, "pdf", 900); main { desk.close(w) }; val e = open("pdf"); look(l.tag, "estante", 900); main { desk.close(e) }
+            val c = open("prefs"); for (q in listOf("wall", "floor", "dock", "windows", "pointer", "browser", "speed")) { main { c.arg = q }; look(l.tag, "prefs-$q", 450) }; main { desk.close(c) }
+            main { desk.layer = Layer.MENU }; look(l.tag, "menu", 700); main { desk.layer = Layer.NONE; a.finish() }; Thread.sleep(900)
+            main { com.fglauncher.app.ui.PdfActivity.open(app, pdf) }; until("o leitor em ${l.tag}") { (Front.now as? com.fglauncher.app.ui.PdfActivity)?.open != null }; look(l.tag, "tv", 900); key(ok); look(l.tag, "tv-ferramentas", 900); main { Front.now?.finish() }; Thread.sleep(600)
+        }
+        log("telas conferidas: $seen, com letra cortada: ${bad.size}"); bad.forEach { log("cortada: $it") }; short.forEach { log("reticências: $it") }
+        assertEquals("letra cortada", emptyList<String>(), bad)
     }
 
     @Test fun m04_personalizar() {
@@ -283,7 +305,8 @@ class MesaTelasTest {
 
     @Test fun m11_volta() {
         // As janelas voltam como estavam, e o botão Início leva à tela da TV sem perder nada.
-        val a = enter { it.copy(restore = true) }; val w = open("calc"); main { desk.place(w, Zone.RIGHT) }; val f = open("write"); Thread.sleep(500); val ids = desk.wins.map { it.app to it.zone }
+        // As janelas do teste anterior ainda podem estar sendo guardadas: começa da mesa vazia.
+        Thread.sleep(1_500); val a = enter { it.copy(restore = true) }; main { desk.closeAll() }; until("mesa vazia") { desk.wins.isEmpty() }; val w = open("calc"); main { desk.place(w, Zone.RIGHT) }; val f = open("write"); Thread.sleep(500); val ids = desk.wins.map { it.app to it.zone }
         log("início: " + sh("cmd package set-home-activity com.fglauncher.app/.MainActivity").trim()); sh("am start -a android.intent.action.MAIN -c android.intent.category.HOME -n com.fglauncher.app/.MainActivity"); Thread.sleep(2_500); assertTrue("Início mostra a tela da TV", Front.now is MainActivity); main { Desk.enter(hub) }; until("de volta") { Front.now is DesktopActivity }; Thread.sleep(800); assertEquals(ids, desk.wins.map { it.app to it.zone })
         main { a.finish() }; Thread.sleep(2_500); assertEquals(0, desk.wins.size); main { Desk.enter(hub) }; until("restaurou") { desk.wins.size == 2 }; Thread.sleep(900); shot("m11-restaurada"); assertEquals(ids.toSet(), desk.wins.map { it.app to it.zone }.toSet()); assertTrue(f !in desk.wins)
         // Voltar duas vezes sai.

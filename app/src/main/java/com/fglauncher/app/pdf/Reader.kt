@@ -43,6 +43,11 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -199,12 +204,18 @@ class Reader private constructor(private val hub: Hub, val origin: File, private
         hunt?.cancel(); hits.clear(); at = -1; asked = what.trim(); blank = false; if (asked.isEmpty()) { searching = false; return }
         searching = true; val from = page; val q = asked
         hunt = scope.launch {
-            var any = false
+            var any = false; var before = 0
             val fine = read { true } != null
             if (fine) for (k in 0 until count) {
                 val i = (from + k) % count
                 val r = read { b -> val x = text(b, i); any = any || !x.empty; x.find(q) } ?: break
-                if (r.isNotEmpty()) { r.forEach { hits += Hit(i, it) }; if (at < 0) { at = 0; reveal() } }
+                if (r.isNotEmpty()) {
+                    // A lista fica na ordem do livro; o que está em destaque não muda quando surgem outros antes dele.
+                    val to = if (i >= from) hits.size else before
+                    hits.addAll(to, r.map { Hit(i, it) })
+                    if (at < 0) { at = to; reveal() } else if (at >= to) at += r.size
+                    if (i < from) before += r.size
+                }
                 if (hits.size >= 3_000) break
             }
             blank = !any; searching = false
@@ -270,6 +281,26 @@ class Reader private constructor(private val hub: Hub, val origin: File, private
                 val p = runCatching { Pages(file, Load.of(hub.app)) }.getOrNull()
                 if (p == null) { val shut = runCatching { PdfBook.open(file)?.use { it.locked } }.getOrNull() == true; Passage.drop(file, hub.app); return@withContext Opened(null, if (shut) Trouble.LOCKED else Trouble.BROKEN) }
                 withContext(Dispatchers.Main) { Opened(Reader(hub, f, file, p, was, sofa), null) }
+            }
+        }
+    }
+}
+
+/**
+ * O mouse, ou o dedo no trackpad do celular, sobre as folhas: arrastar passeia, e Ctrl com a rodinha aproxima para onde o
+ * ponteiro está. [onHover] diz a altura do ponteiro, e [onTap], que houve um clique sem arrastar.
+ */
+fun Modifier.leafed(r: Reader, onHover: (y: Float, height: Int) -> Unit = { _, _ -> }, onTap: (() -> Unit)? = null): Modifier = pointerInput(r) {
+    awaitPointerEventScope {
+        var from: Offset? = null; var gone = 0f
+        while (true) {
+            val e = awaitPointerEvent(PointerEventPass.Initial); val p = e.changes.first()
+            when (e.type) {
+                PointerEventType.Scroll -> if (e.keyboardModifiers.isCtrlPressed) { p.consume(); val z = r.zoom * (if (p.scrollDelta.y > 0) 0.9f else 1.112f); r.zoomTo(z.toInt() + if (p.scrollDelta.y > 0) 0 else 1, p.position.x, p.position.y) }
+                PointerEventType.Press -> if (e.buttons.isPrimaryPressed) { from = p.position; gone = 0f }
+                PointerEventType.Move -> { onHover(p.position.y, size.height); from?.let { f -> val d = p.position - f; gone += d.getDistance(); r.drag(d.x, d.y); from = p.position } }
+                PointerEventType.Release -> { if (from != null && gone < 12f) onTap?.invoke(); from = null }
+                PointerEventType.Exit -> { from = null; onHover(0f, size.height) }
             }
         }
     }

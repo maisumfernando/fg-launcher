@@ -204,11 +204,14 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     /** As quatro direções da roda, mais OK. Cada escolha já faz o que diz. */
     fun choose(key: Int) {
         ring = null
-        // Neste instante a roda ainda está na tela, por cima do que a pessoa quer alcançar: a escolha espera ela sair.
+        // Neste instante a roda ainda está na tela, por cima do que a pessoa quer alcançar: a escolha espera ela sair. Se o
+        // ponteiro andar nesse meio-tempo, ela continua valendo para onde a roda foi aberta.
+        val x = cursor.x; val y = cursor.y
+        fun here(f: () -> Unit) { val nx = cursor.x; val ny = cursor.y; val went = nx != x || ny != y; if (went) hand.move(x, y); f(); if (went) hand.move(nx, ny) }
         later { when (key) {
             KeyEvent.KEYCODE_DPAD_UP -> { mode(Cursor.Mode.SCROLL); hub.toast(t("Setas rolam e aproximam. OK termina.")) }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> { cursor.pulse(); hand.click(MouseEvents.RIGHT) }
-            KeyEvent.KEYCODE_DPAD_DOWN -> { mode(Cursor.Mode.DRAG); hand.press(); hub.toast(t("Leve com as setas. OK solta.")) }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> { cursor.pulse(); here { hand.click(MouseEvents.RIGHT) } }
+            KeyEvent.KEYCODE_DPAD_DOWN -> { mode(Cursor.Mode.DRAG); here { hand.press() }; hub.toast(t("Leve com as setas. OK solta.")) }
             KeyEvent.KEYCODE_DPAD_LEFT -> ask()
             else -> { cursor.pulse(); hand.click(); main.postDelayed({ hand.click() }, 90) }
         } }
@@ -318,7 +321,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         if (hit != null) { if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) hit(); return true }
         if (e.action != KeyEvent.ACTION_DOWN || busy || desk.popup != null || desk.layer != Layer.NONE || w == null) return false
         if (w.keys?.invoke(e) == true) return true
-        if (ctrl && !alt && w.own !is Tabs) when (e.keyCode) { KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_NUMPAD_ADD -> { w.zoom = zoomStep(w.zoom, 1); return true }; KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> { w.zoom = zoomStep(w.zoom, -1); return true }; KeyEvent.KEYCODE_0 -> { w.zoom = 100; return true } }
+        if (ctrl && !alt && w.own !is Tabs) when (e.keyCode) { KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_NUMPAD_ADD -> { w.size(1); return true }; KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> { w.size(-1); return true }; KeyEvent.KEYCODE_0 -> { w.size(0); return true } }
         return false
     }
 
@@ -358,7 +361,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     }
 
     /** No modo de rolar, as setas dos lados aproximam e afastam o conteúdo da janela. */
-    private fun near(by: Int) { desk.active?.let { it.zoom = zoomStep(it.zoom, by); desk.save() } }
+    private fun near(by: Int) { desk.active?.let { it.size(by); desk.save() } }
 
     // ---- Mouse de verdade ----
 
@@ -384,7 +387,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         if (w.pinch?.invoke(by) == true) return
         // Nas outras janelas, a pinça muda o tamanho do conteúdo em degraus.
         spread *= by
-        if (spread > 1.16f) { w.zoom = zoomStep(w.zoom, 1); spread = 1f } else if (spread < 0.86f) { w.zoom = zoomStep(w.zoom, -1); spread = 1f }
+        if (spread > 1.16f) { w.size(1); spread = 1f } else if (spread < 0.86f) { w.size(-1); spread = 1f }
     }
 
     override fun sweep(way: String) { stir(); when (way) { "up" -> desk.layer = if (desk.layer == Layer.OVERVIEW) Layer.NONE else Layer.OVERVIEW; "down" -> if (desk.layer != Layer.NONE) desk.layer = Layer.NONE else desk.bare(); "left" -> desk.cycle(1); else -> desk.cycle(-1) } }

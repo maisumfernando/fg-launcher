@@ -181,7 +181,7 @@ private fun Tools(hub: Hub, desk: Desk, w: Win, paper: Paper, list: () -> Unit) 
         Tap(Ic.list, t("Lista com marcadores"), 28.dp, on = kind == Kind.BULLET) { act { make(Kind.BULLET) } }
         val over = rememberOver(); Box(Modifier.size(28.dp).wash(over, 8.dp, kind == Kind.NUMBER).mouse(over, t("Lista numerada"), tip = true) { act { make(Kind.NUMBER) } }, Alignment.Center) { Txt("1.", Type.small.copy(fontWeight = FontWeight(700)), if (kind == Kind.NUMBER) c.accent else c.text) }
         if (w.w > 620) { Spacer(Modifier.width(4.dp)); lay(Side.LEFT, t("À esquerda")); lay(Side.CENTER, t("No centro")); lay(Side.RIGHT, t("À direita")) }
-        if (w.w > 560) { Spacer(Modifier.width(4.dp)); Tap(Ic.undo, t("Desfazer"), 28.dp) { act { onTextContextMenuItem(android.R.id.undo) } } }
+        if (w.w > 700 || w.w in 560f..620f) { Spacer(Modifier.width(4.dp)); Tap(Ic.undo, t("Desfazer"), 28.dp) { act { onTextContextMenuItem(android.R.id.undo) } } }
         Spacer(Modifier.weight(1f))
         val keep = { paper.flush(); desk.popup = Popup(w.x + w.w - 330, w.y + 80) { close -> SavePanel(hub, paper, close) } }
         if (w.w > 720) Word(t("Guardar cópia"), Ic.download, primary = true, onClick = keep) else Tap(Ic.download, t("Guardar cópia"), tone = c.accent, onClick = keep)

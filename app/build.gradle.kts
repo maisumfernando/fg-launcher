@@ -59,10 +59,11 @@ android {
             // Televisores usam processadores ARM; o debug, usado no emulador, mantém todos.
             ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         }
-        // Para experimentar antes de publicar: igual ao oficial, com outro nome de pacote. Instala-se ao lado dele.
+        // Para experimentar antes de publicar: igual ao oficial, com outro nome de pacote. Instala-se ao lado dele e das
+        // experiências das outras versões, porque cada uma é assinada por uma chave provisória diferente.
         create("ensaio") {
             initWith(getByName("release"))
-            applicationIdSuffix = ".teste"
+            applicationIdSuffix = ".teste14"
             versionNameSuffix = "-teste"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"

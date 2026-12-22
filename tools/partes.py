@@ -29,6 +29,7 @@ MESA.update({
     # navegador novo é conferido no outro aparelho.
     "mesa": (m("m01_primeira_vez", "m02_janelas", "m11_volta"), "", 31),
     "mesaapps": (m("m03_aplicativos", "m04_personalizar", "m13_em_uso"), "", 31),
+    "mesaidiomas": (m("m14_idiomas"), "", 31),
     "mesatexto": (m("m05_escrever", "m07_teclado_e_mouse_usb", "m08_trackpad"), "", 31),
     "mesaweb": (m("m06_navegador"), "", 31), "mesaweb14": (m("m06_navegador", "m01_primeira_vez"), ""),
     "mesalinks": (m("m12_servicos"), "", 31), "mesalinks14": (m("m12_servicos"), ""),
