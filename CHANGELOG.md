@@ -1,5 +1,21 @@
 # Novidades
 
+## 1.3
+
+Modo desktop
+- A TV vira um computador simples: área de trabalho, barra de aplicativos e janelas que se movem, mudam de tamanho, minimizam, maximizam e se encaixam nas metades e nos cantos. Funciona com mouse e teclado USB ou Bluetooth, com o celular ou só com o controle da TV
+- Navegador com abas, favoritos e downloads, que usa o motor de internet do próprio Android e pede aos sites a página de computador
+- Editor de textos que abre e salva Word, PDF e texto simples, sem conta e sem internet
+- Gerenciador de arquivos com vários pendrives, cartões e hubs ao mesmo tempo: copiar, mover, renomear, procurar e tirar com segurança. Ele avisa quando um pendrive sai antes da hora
+- Calculadora, fotos, leitor de PDF, música, jogos e as outras ferramentas em janelas, lembretes e tarefas na área de trabalho, e atalhos para serviços gratuitos de estudo e escritório
+- Doze paisagens da Noruega, da Finlândia e dos vizinhos em 4K, com autor e licença
+- Área de trabalho do seu jeito: papel de parede, tamanho dos ícones, pastas, a barra embaixo ou dos lados, nove widgets e um botão que volta tudo ao de fábrica
+- Pensado para TVs modestas: as janelas são desenhadas numa imagem mais leve enquanto algo se mexe e ganham todos os pontos da tela quando param
+
+Celular como trackpad
+- O mesmo código QR agora abre um trackpad, que serve para o celular e para o tablet, em tela cheia, no Android e no iPhone
+- Um dedo move e clica, dois rolam e dão zoom, três trocam de janela, e o teclado do celular escreve na TV
+
 ## 1.2
 
 Relógio, botão Início e vidro

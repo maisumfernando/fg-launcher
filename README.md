@@ -15,7 +15,9 @@
 
 **Controle.** Cada botão aceita um toque, dois, três ou segurar, em qualquer lugar ou só dentro de um aplicativo. Há macros, um painel rápido que abre por cima de qualquer aplicativo e um ponteiro que clica nos itens da TV como um mouse. Início volta ao começo de qualquer lugar.
 
-**Celular.** O código na tela abre uma página servida pela própria TV: controle, teclado para qualquer campo de texto da TV, envio de fotos e aplicativos, cadastro de câmeras e o som da TV no fone de cada pessoa. Com um toque, ela ocupa o celular inteiro. O [FG Ponte](https://maisumfernando.github.io/fg-launcher/ponte.html), opcional, mostra na TV as notificações do Android e, se você quiser, leva sozinho para a TV o texto que você copia no celular.
+**Celular.** O código na tela abre uma página servida pela própria TV: controle, trackpad com gestos, teclado para qualquer campo de texto da TV, envio de fotos e aplicativos, cadastro de câmeras e o som da TV no fone de cada pessoa. Com um toque, ela ocupa o celular inteiro. O [FG Ponte](https://maisumfernando.github.io/fg-launcher/ponte.html), opcional, mostra na TV as notificações do Android e, se você quiser, leva sozinho para a TV o texto que você copia no celular.
+
+**Modo desktop.** Um botão transforma a TV num computador simples, para estudar ou resolver algo sem um computador por perto: janelas que mudam de tamanho e se encaixam, barra de aplicativos, navegador com abas, editor de textos que abre e salva Word e PDF, gerenciador de arquivos para pendrives, cartões e hubs USB, calculadora, lembretes, tarefas, fotos e atalhos para serviços gratuitos de escritório e estudo. Aceita mouse e teclado USB ou Bluetooth, o celular como trackpad ou só o controle da TV. A área de trabalho tem widgets, pastas e doze paisagens nórdicas em 4K. Os aplicativos da TV continuam abrindo em tela cheia, porque o Android TV não os deixa em janelas.
 
 **Câmeras.** Procura câmeras na rede, mostra o passo a passo de cada marca e testa o endereço RTSP. Suporta duas lentes, mosaico e janela flutuante.
 
@@ -39,7 +41,7 @@ O [site](https://maisumfernando.github.io/fg-launcher/#instalar) mostra três ca
 
 ### Conferir o arquivo
 
-Os APKs de cada versão são compilados pelo GitHub Actions a partir deste código e assinados com a chave do projeto, que não fica no GitHub. Têm cerca de 3 MB. A impressão digital do certificado (SHA-256) é:
+Os APKs de cada versão são compilados pelo GitHub Actions a partir deste código e assinados com a chave do projeto, que não fica no GitHub. Têm cerca de 21 MB, quase tudo das doze paisagens em 4K. A impressão digital do certificado (SHA-256) é:
 
 ```
 B7:75:52:6E:6B:3E:CA:C1:D2:B2:6E:35:88:11:D6:32:89:19:15:D9:4D:6F:FA:F2:3E:11:B4:7B:E7:D8:81:68
