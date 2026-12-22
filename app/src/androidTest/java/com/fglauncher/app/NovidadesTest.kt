@@ -123,28 +123,34 @@ class NovidadesTest {
 
     /** Aperta Início em cada lugar. Tem de cair na tela inicial, sem janela aberta e com o foco num aplicativo. */
     private fun inicioDeTodoLugar(modo: String, controle: Controle): List<String> = lugares(controle).mapNotNull { (nome, palavra, abre) ->
-        home(); runCatching { abre() }.onFailure { log("$modo, $nome: não abriu, $it") }
-        val fora = !MainActivity.visible || MainActivity.current?.where != Place.HOME || leitor.pecas().none { it.foco } || (palavra.isNotEmpty() && leitor.tem(palavra))
+        home(); val inicio = leitor.textos().toSet(); runCatching { abre() }.onFailure { log("$modo, $nome: não abriu, $it") }
+        val fora = !MainActivity.visible || MainActivity.current?.where != Place.HOME || (leitor.textos().toSet() - inicio).size > 2
         val before = System.currentTimeMillis(); controle.aperta(KeyEvent.KEYCODE_HOME, gap = 0)
-        fun chegou() = MainActivity.visible && MainActivity.current?.where == Place.HOME && leitor.tem("Favoritos") && leitor.foco() != null && (palavra.isEmpty() || !leitor.tem(palavra))
+        // A mesma tela do começo, com o mesmo que havia nela (só a hora pode ter mudado) e um item em foco.
+        fun chegou() = MainActivity.visible && MainActivity.current?.where == Place.HOME && leitor.foco() != null && (leitor.textos().toSet() - inicio).size <= 2 && (palavra.isEmpty() || !leitor.tem(palavra))
         val ok = leitor.espera(5_000, ::chegou); val ms = System.currentTimeMillis() - before; Thread.sleep(1_200); val fica = chegou()
+        if (!fora) log("$modo, $nome: não chegou a sair do início")
         log("$modo, $nome: ${if (ok && fica) "início em $ms ms" else "FALHOU"} (estava fora=$fora, visível=${MainActivity.visible}, em=${MainActivity.current?.where}, foco=${leitor.foco()})")
         if (ok && fica) null else { shot("n01-falha-$modo-${nome.replace(Regex("[^a-z]+"), "-")}", 0); "$modo, $nome" }
     }
 
     @Test fun n01_inicio_e_botao_home() {
-        home(); shot("n01-inicio", 3_000)
+        conf { it.copy(homeGuard = true) }; home(); shot("n01-inicio", 3_000)
         Controle(ins).use { c ->
             c.aperta(down); Thread.sleep(400); val teve = leitor.foco(); c.aperta(up); assertNotNull("o controle de teste mexe no foco", teve)
             // Do jeito que a maioria usa: o assistente ligado e a tela original ainda instalada.
             helper(); val falhas = inicioDeTodoLugar("assistente", c).toMutableList()
             // Do jeito de quem fez do launcher a tela inicial da TV, com o assistente desligado.
             conf { it.copy(helperOn = false, helperKeep = false) }; sh("settings put secure enabled_accessibility_services ''"); Thread.sleep(1_500); ins.runOnMainSync { hub.tv.refresh() }
-            log("padrão: " + sh("cmd package set-home-activity ${app.packageName}/.MainActivity").trim() + ", é a inicial: ${hub.tv.isHome()}, assistente: ${HelperService.instance != null}")
+            val outra = "com.google.android.tvlauncher"; sh("pm disable-user --user 0 $outra"); sh("cmd package set-home-activity ${app.packageName}/.MainActivity"); Thread.sleep(1_500)
+            log("é a inicial: ${hub.tv.isHome()}, assistente: ${HelperService.instance != null}")
             falhas += inicioDeTodoLugar("inicial", c)
             // Duas vezes seguidas, e no meio da troca de tela, também.
             open(Place.SETTINGS); c.aperta(KeyEvent.KEYCODE_HOME, KeyEvent.KEYCODE_HOME, gap = 90); if (!leitor.espera(4_000) { MainActivity.current?.where == Place.HOME }) falhas += "duas vezes"
             ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; Thread.sleep(60); c.aperta(KeyEvent.KEYCODE_HOME, gap = 0); Thread.sleep(2_500); if (MainActivity.current?.where != Place.HOME) falhas += "no meio da troca"
+            sh("pm enable $outra")
+            // Segurar Início, com o assistente, abre o painel rápido por cima de qualquer aplicativo.
+            helper(); sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroApp"); Thread.sleep(1_500); c.aperta(KeyEvent.KEYCODE_HOME, hold = 1_000, gap = 1_200); shot("n01-segurar-inicio", 300); c.aperta(KeyEvent.KEYCODE_HOME, gap = 1_500); if (!MainActivity.visible) falhas += "início com o painel aberto"
             assertEquals("Início sempre volta ao começo", emptyList<String>(), falhas)
         }
     }
@@ -211,7 +217,7 @@ class NovidadesTest {
         log("licenças: ${hub.tv.access.value}")
         // E continua ligado: o assistente responde e a chave não se apaga sozinha.
         Thread.sleep(4_000); ins.runOnMainSync { hub.tv.refresh() }; assertNotNull("assistente vivo", HelperService.instance); assertTrue(hub.tv.access.value.helper)
-        c.aperta(down, down); vai("começar", down, espera = "Começar a usar"); c.aperta(ok); assertTrue("chega à tela inicial", leitor.espera(5_000) { leitor.tem("Favoritos") && leitor.foco() != null }); shot("n03-fim")
+        c.aperta(down, down); vai("começar", down, espera = "Começar a usar"); c.aperta(ok); assertTrue("chega à tela inicial", leitor.espera(5_000) { MainActivity.current?.where == Place.HOME && leitor.foco() != null && !leitor.tem("Começar a usar") }); shot("n03-fim")
         hub.tv.fromFile = false; hub.tv.staged = null; c.close()
         assertEquals("todo passo com o foco certo", emptyList<String>(), passos.filter { "(esperava" in it || "(não apareceu" in it })
     }

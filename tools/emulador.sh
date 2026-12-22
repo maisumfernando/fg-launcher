@@ -56,7 +56,7 @@ if [ "$TESTE" = publicacao ]; then
   adb shell input keyevent 23; foto r2 3; adb shell input keyevent 23; foto r3 3
   adb shell input keyevent 20 20 23; foto r4 4; adb shell input keyevent 4; sleep 2
   for a in ui.CameraActivity ui.ChannelsActivity ui.FilesActivity ui.PlayerActivity ui.tools.ToolsActivity; do adb shell "su 0 am start -W -n $R/com.fglauncher.app.$a"; foto "r-${a##*.}" 3; done
-  for t in calc timer convert calendar score draw sounds lamp g2048 tucano encaixe; do adb shell "su 0 am start -W -n $R/com.fglauncher.app.ui.tools.ToolsActivity --es tool $t"; foto "r-$t" 2; done
+  for t in calc timer convert calendar score draw sounds lamp 2048 tucano ladrilhos games; do adb shell "su 0 am start -W -n $R/com.fglauncher.app.ui.tools.ToolsActivity --es tool $t"; foto "r-$t" 2; done
   adb shell pidof $R && ! adb logcat -d | grep -q "FATAL EXCEPTION" && echo "PUBLICACAO VIVA" > /tmp/resultado.txt
   fim
 fi

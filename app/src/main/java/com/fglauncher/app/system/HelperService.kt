@@ -111,10 +111,13 @@ class HelperService : AccessibilityService() {
         val local = conf.buttons.filter { it.key == code && it.app == here && here.isNotEmpty() }
         val rules = local.ifEmpty { conf.buttons.filter { it.key == code && it.app.isEmpty() } }
         if (rules.isEmpty()) {
-            // Início com o launcher já na tela: volta ao começo na hora, sem a tela original piscar no caminho.
-            val mine = com.fglauncher.app.remote.Front.now
-            if (code != KeyEvent.KEYCODE_HOME || mine == null || !conf.onboarded) return false
-            if (event.action == KeyEvent.ACTION_UP) MainActivity.current?.takeIf { MainActivity.visible }?.press(code) ?: Actions.home(this)
+            // Início, de qualquer lugar: vai direto para o começo do launcher, sem a tela original piscar no caminho. Se a TV não
+            // entregar esta tecla ao assistente, vale o outro caminho: a tela original aparece, e o launcher passa à frente dela.
+            if (code != KeyEvent.KEYCODE_HOME || !conf.onboarded || !conf.homeGuard && com.fglauncher.app.remote.Front.now == null) return false
+            when (event.action) {
+                KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) { homeHeld = false; main.removeCallbacks(homeLong); main.postDelayed(homeLong, 650) }
+                KeyEvent.ACTION_UP -> { main.removeCallbacks(homeLong); if (!homeHeld) goHome() }
+            }
             return true
         }
         val track = tracks.getOrPut(code) { Track() }
@@ -143,6 +146,15 @@ class HelperService : AccessibilityService() {
             }
         }
         return true
+    }
+
+    private var homeHeld = false
+    /** Segurar Início abre o painel rápido por cima do que estiver aberto, como nas TVs com Google. */
+    private val homeLong = Runnable { homeHeld = true; Actions.run(hub, "panel") }
+
+    private fun goHome() {
+        closePanel()
+        MainActivity.current?.takeIf { MainActivity.visible }?.press(KeyEvent.KEYCODE_HOME) ?: Actions.home(this)
     }
 
     /** Devolve ao botão a função de fábrica quando só o toque longo ou duplo foi remapeado. */
