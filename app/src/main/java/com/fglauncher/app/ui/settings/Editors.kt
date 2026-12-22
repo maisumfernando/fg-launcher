@@ -1,5 +1,7 @@
 package com.fglauncher.app.ui.settings
 
+import android.content.Intent
+import android.provider.Settings
 import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +35,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.fglauncher.app.BuildConfig
 import com.fglauncher.app.Hub
+import com.fglauncher.app.MainActivity
 import com.fglauncher.app.core.ButtonRule
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.Macro
@@ -54,13 +60,17 @@ import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Line
 import com.fglauncher.app.ui.kit.LocalModals
+import com.fglauncher.app.ui.kit.Modals
 import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Txt
+import com.fglauncher.app.ui.kit.info
 import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.rememberTouch
 import com.fglauncher.app.ui.kit.tv
 import com.fglauncher.app.ui.kit.type
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 @Composable
@@ -139,8 +149,15 @@ fun ButtonsEditor(hub: Hub, close: () -> Unit) {
     val modals = LocalModals.current
     val on = hub.tv.access.collectAsState().value.helper
     fun save(l: List<ButtonRule>) = hub.store.edit { it.copy(buttons = l) }
-    Tall(t("Botões do controle"), if (on) t("Escolha uma ideia pronta ou aperte \"Novo botão\".") else t("Ligue primeiro o assistente do controle, em Controle e botões."), width = 640, foot = {
-        Button(t("Novo botão"), Ic.plus, primary = on, enabled = on) { modals.open { c2 -> CaptureButton(hub, c2) } }
+    // Nada aqui funciona sem o assistente. Em vez de apagar o botão, que o controle então pula sem dizer por quê, a escolha
+    // explica o que falta, liga e continua de onde parou.
+    fun withHelper(then: () -> Unit) {
+        if (BuildConfig.LEVE) modals.info(t("Edição leve"), t("A edição completa instala por cima desta e mantém tudo o que você ajustou. Ela está no site do FG Launcher."), Ic.house)
+        else if (hub.tv.access.value.helper && HelperService.instance != null) then()
+        else modals.open { c2 -> TurnOnHelper(hub, c2, then) }
+    }
+    Tall(t("Botões do controle"), if (on || rules.isEmpty()) t("Escolha uma ideia pronta ou aperte \"Novo botão\".") else t("Ligue primeiro o assistente do controle, em Controle e botões."), width = 640, foot = {
+        Button(t("Novo botão"), Ic.plus, primary = true) { withHelper { modals.open { c2 -> CaptureButton(hub, c2) } } }
         Button(t("Fechar")) { close() }
     }) {
         itemsIndexed(rules) { _, r ->
@@ -159,7 +176,50 @@ fun ButtonsEditor(hub: Hub, close: () -> Unit) {
         }
         val left = ideas.filter { (_, at, _) -> rules.none { it.key == at.first && it.press == at.second && it.app.isEmpty() } }
         if (left.isNotEmpty()) item { Txt(t("Ideias prontas"), Type.heading, modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp)) }
-        itemsIndexed(left) { _, (label, at, action) -> Line(t(label), glyph = Ic.magic, end = { heat -> Icon(Ic.plus, 17.dp, Fg.c.muted, heat = heat, hot = Fg.c.onAccent) }) { save(hub.store.now.buttons + ButtonRule(at.first, at.second, action)) } }
+        itemsIndexed(left) { _, (label, at, action) -> Line(t(label), glyph = Ic.magic, end = { heat -> Icon(Ic.plus, 17.dp, Fg.c.muted, heat = heat, hot = Fg.c.onAccent) }) { withHelper { save(hub.store.now.buttons + ButtonRule(at.first, at.second, action)) } } }
+    }
+}
+
+/** A chave do assistente: vira na hora quando o launcher tem licença; quando não tem, abre a tela da TV onde ela fica. */
+fun switchHelper(hub: Hub, modals: Modals) {
+    val a = hub.tv.access.value
+    if (a.secure) hub.tv.setHelper(!a.helper)
+    else if (a.restricted) modals.open { close -> RestrictedSheet(hub, close) }
+    else { hub.tv.askedHelper = true; if (!hub.tv.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) hub.tv.openSettings() }
+}
+
+/** Falta o assistente: diz por quê, liga, espera ele acordar e só então segue com [next]. */
+@Composable
+private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit) {
+    val modals = LocalModals.current
+    val access by hub.tv.access.collectAsState()
+    // O passo a passo das permissões pode abrir por cima desta janela. Enquanto ele estiver lá, ela espera.
+    val depth = remember { modals.stack.size }
+    val front = modals.stack.size == depth
+    var asleep by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh() }
+    LaunchedEffect(Unit) {
+        var before = hub.tv.access.value.helper
+        while (true) {
+            delay(600); hub.tv.refresh()
+            val now = hub.tv.access.value.helper
+            // Ligou nas telas da TV: o launcher volta sozinho para a frente.
+            if (now && !before && !MainActivity.visible) { delay(900); runCatching { Actions.home(hub.app, reset = false) } }
+            before = now
+        }
+    }
+    LaunchedEffect(access.helper, front) {
+        asleep = false
+        if (!access.helper || !front) return@LaunchedEffect
+        while (!MainActivity.visible) delay(150)
+        repeat(40) { if (HelperService.instance != null) { close(); next(); return@LaunchedEffect }; delay(150) }
+        asleep = true
+    }
+    Sheet(t("Falta ligar o assistente do controle"), if (asleep) t("A chave está ligada, mas a TV ainda não iniciou o assistente. Desligue e ligue a chave de novo ou reinicie a TV.") else t("É ele que percebe qual botão você aperta. Assim que ligar, você continua daqui."), glyph = Ic.house) {
+        Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp)) {
+            Button(if (asleep) t("Tentar de novo") else t("Ligar agora"), Ic.check, primary = true) { if (asleep && access.secure) { hub.tv.setHelper(false); hub.scope.launch { delay(500); hub.tv.setHelper(true) } } else if (asleep) { if (!hub.tv.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) hub.tv.openSettings() } else if (!access.helper) switchHelper(hub, modals) }
+            Button(t("Agora não")) { close() }
+        }
     }
 }
 

@@ -21,6 +21,9 @@ Celular
 Ponteiro
 - O clique aciona o item que está embaixo do ponteiro, e não só toca na tela: agora abre aplicativos, ajustes e os itens da tela original da TV. Segurar OK vale por segurar o item, e empurrar o ponteiro contra a borda rola a tela
 
+Remapear botões
+- "Novo botão" pode ser escolhido sempre. Se faltar o assistente do controle, o launcher diz por quê, ajuda a ligar e continua de onde você parou
+
 Jogos e ferramentas
 - Três jogos sem internet e sem anúncio: 2048, Voo do tucano e Ladrilhos
 - Calculadora, timer e cronômetro, conversor, calendário, placar, sorteio, sons para dormir e luminária

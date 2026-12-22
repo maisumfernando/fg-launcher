@@ -502,6 +502,37 @@ class NovidadesTest {
         log("janelas com pé: ${falhas.size} falhas"); assertEquals("botões que o controle não alcança", emptyList<String>(), falhas)
     }
 
+    /** "Novo botão" do começo ao fim, só com o controle. Sem o assistente, ele explica, ajuda a ligar e segue; com ele, vai direto. */
+    @Test fun n18_novo_botao() {
+        val c = Controle(ins); val falhas = ArrayList<String>(); val vermelho = KeyEvent.KEYCODE_PROG_RED; var caso = ""
+        fun foco() = leitor.foco()?.texto.orEmpty()
+        fun ve(texto: String, ms: Long = 7_000): Boolean = leitor.espera(ms) { leitor.tem(texto) }.also { if (!it) { falhas += "$caso: não apareceu \"$texto\"; na tela: ${leitor.textos().filter { x -> x.isNotBlank() }.take(8)}"; shot("n18-falha-${falhas.size}", 0) } }
+        fun desce(ate: String) { for (i in 1..30) { if (foco().startsWith(ate)) return; c.aperta(down, gap = 230) }; falhas += "$caso: as setas não chegam a \"$ate\"; o foco parou em \"${foco()}\""; shot("n18-falha-${falhas.size}", 0) }
+        fun desliga() { sh("settings delete secure enabled_accessibility_services"); repeat(30) { if (HelperService.instance != null) Thread.sleep(200) }; ins.runOnMainSync { hub.tv.askedHelper = false; hub.tv.refresh() } }
+        fun liga() { sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS allow"); sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService"); sh("settings put secure accessibility_enabled 1") }
+        fun regras() = hub.store.now.buttons
+        fun abre(nome: String) { caso = nome; conf { it.copy(buttons = emptyList()) }; home(); com.fglauncher.app.ui.settings.openAt.value = "controle"; open(Place.SETTINGS); Thread.sleep(700); c.aperta(right, gap = 500); desce("Remapear botões"); c.aperta(ok); ve("Ideias prontas"); Thread.sleep(900) }
+        fun escolhe() {
+            if (!ve("Aperte o botão do controle", 12_000)) return; shot("n18-aperte", 400); c.aperta(vermelho); if (!ve("Que toque deve acionar?")) return; shot("n18-toque", 400)
+            c.aperta(ok); if (!ve("O que deve acontecer?")) return; Thread.sleep(900); c.aperta(down, gap = 400); c.aperta(ok)
+            if (!leitor.espera(5_000) { regras().any { it.key == vermelho } }) falhas += "$caso: o botão não ficou guardado: ${regras()}"; Thread.sleep(700); shot("n18-pronto", 0); log("$caso: guardou ${regras()}; foco de volta em ${foco()}")
+        }
+        // 1. Sem o assistente e sem licença para ligar daqui: a TV abre a tela dela, a pessoa vira a chave, e o launcher volta sozinho para continuar.
+        desliga(); abre("desligado, pela tela da TV"); shot("n18-janela", 0); desce("Novo botão"); shot("n18-no-botao", 300); c.aperta(ok); ve("Falta ligar o assistente do controle"); Thread.sleep(700)
+        if (foco() != "Ligar agora") falhas += "$caso: o foco começa em ${foco()}"; shot("n18-explica", 0); c.aperta(ok)
+        repeat(30) { if (MainActivity.visible) Thread.sleep(200) }; if (MainActivity.visible) falhas += "$caso: a tela da TV não abriu"; Thread.sleep(2_500); shot("n18-tela-da-tv", 0); liga()
+        repeat(60) { if (!MainActivity.visible) Thread.sleep(200) }; if (!MainActivity.visible) falhas += "$caso: o launcher não voltou sozinho"; escolhe()
+        // 2. Uma ideia pronta também não pode ser guardada sem funcionar. Recusar não guarda nada; aceitar liga na hora, com licença, e guarda.
+        desliga(); abre("desligado, ideia pronta"); c.aperta(ok); ve("Falta ligar o assistente do controle"); Thread.sleep(700); c.aperta(right, gap = 400); c.aperta(ok); Thread.sleep(900); if (regras().isNotEmpty()) falhas += "$caso: guardou uma regra que não funciona"
+        sh("pm grant ${app.packageName} android.permission.WRITE_SECURE_SETTINGS"); ins.runOnMainSync { hub.tv.refresh() }
+        c.aperta(ok); ve("Falta ligar o assistente do controle"); Thread.sleep(700); c.aperta(ok); if (!leitor.espera(9_000) { regras().size == 1 }) falhas += "$caso: ligou e não guardou"; log("$caso: ${regras()}")
+        // 3. Com licença: liga na hora e já pede o botão.
+        desliga(); abre("desligado, com licença"); desce("Novo botão"); c.aperta(ok); ve("Falta ligar o assistente do controle"); Thread.sleep(700); c.aperta(ok); escolhe()
+        // 4. Com o assistente ligado, vai direto.
+        abre("ligado"); desce("Novo botão"); c.aperta(ok); escolhe(); c.close()
+        log("novo botão: ${falhas.size} falhas"); falhas.forEach { log("falha: $it") }; assertEquals("novo botão", emptyList<String>(), falhas)
+    }
+
     /** O ponteiro clica no que a TV tem: no launcher, em outros aplicativos feitos de vários jeitos, nos ajustes da TV e na tela inicial original. */
     @Test fun n14_ponteiro() {
         helper(); val h = HelperService.instance!!; val c = Controle(ins); val falhas = ArrayList<String>()
