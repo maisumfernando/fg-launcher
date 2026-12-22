@@ -133,8 +133,8 @@ internal class Eye(private val light: Int, private val most: Int, private val on
     private val dye = Dye()
     private var dots = IntArray(0)
     private var wrap: IntBuffer = IntBuffer.wrap(dots)
-    /** Três telas em rodízio: enquanto uma está à vista, a outra pode ser pintada sem que ninguém veja a tinta fresca. */
-    private val sheets = arrayOfNulls<Bitmap>(3)
+    /** Quatro telas em rodízio: a que está à vista e a que espera a vez não são pintadas por cima. */
+    private val sheets = arrayOfNulls<Bitmap>(4)
     private var turn = 0
     /** A imagem mais recente. */
     var front: Bitmap? = null; private set
@@ -148,7 +148,7 @@ internal class Eye(private val light: Int, private val most: Int, private val on
         if (dots.size != ow * oh) { dots = IntArray(ow * oh); wrap = IntBuffer.wrap(dots) }
         fun plane(n: Int) = i.planes[n].let { Dye.Plane(it.buffer, it.rowStride, it.pixelStride) }
         dye.paint(plane(0), plane(1), plane(2), cut, step, full, hd, dots)
-        turn = (turn + 1) % 3
+        turn = (turn + 1) % 4
         val b = sheets[turn]?.takeIf { it.width == ow && it.height == oh } ?: Bitmap.createBitmap(ow, oh, Bitmap.Config.ARGB_8888).also { it.setHasAlpha(false); sheets[turn] = it }
         wrap.rewind(); b.copyPixelsFromBuffer(wrap)
         front = b; painted++
