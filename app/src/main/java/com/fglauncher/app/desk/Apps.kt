@@ -47,6 +47,7 @@ import com.fglauncher.app.ui.tools.Calculator
 import com.fglauncher.app.ui.tools.Converter
 import com.fglauncher.app.ui.tools.DrawTool
 import com.fglauncher.app.ui.tools.LocalEmbedded
+import com.fglauncher.app.ui.tools.LocalShrink
 import com.fglauncher.app.ui.tools.Scoreboard
 import com.fglauncher.app.ui.tools.SoundsTool
 import com.fglauncher.app.ui.tools.TimerTool
@@ -87,7 +88,7 @@ private fun ToolHost(hub: Hub, w: Win) = BoxWithConstraints(Modifier.fillMaxSize
     val (dw, dh) = when (w.app) { "tucano" -> 960f to 540f; "ladrilhos" -> 904f to 470f; "calendar" -> 904f to 470f; "calc" -> 860f to 440f; else -> 904f to 458f }
     val d = LocalDensity.current
     val k = min(maxWidth.value / dw, maxHeight.value / dh).coerceIn(0.35f, 1.7f)
-    CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale), LocalEmbedded provides true, LocalHover provides true) {
+    CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale), LocalEmbedded provides true, LocalShrink provides k, LocalHover provides true) {
         // Cada janela tem o seu realce: ele não pode passar por cima das outras.
         HaloHost(Modifier.fillMaxSize()) {
             when (w.app) {

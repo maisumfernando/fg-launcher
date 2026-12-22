@@ -296,6 +296,18 @@ class MesaTelasTest {
         main { (Front.now as DesktopActivity).finish() }; Thread.sleep(3_000); main { Runtime.getRuntime().gc() }; Thread.sleep(1_500); val d0 = cpu(); Thread.sleep(6_000); log("LEVEZA depois de sair: ${Pace.memory()} MB, janelas ${desk.wins.size}, ${cpu() - d0} ms de processador em 6 s"); assertEquals(0, desk.wins.size)
         log("LEVEZA resumo: $one | $four")
     }
+    /** Quanto cada janela demora entre o clique e o primeiro desenho dela, na primeira vez e na segunda. */
+    @Test fun m15_aberturas() {
+        enter(); Thread.sleep(3_000); val e0 = SystemClock.uptimeMillis(); com.fglauncher.app.desk.Engine.old(app); log("ABRIR perguntar a versão do navegador: ${SystemClock.uptimeMillis() - e0} ms")
+        fun time(id: String): Long {
+            val done = java.util.concurrent.CountDownLatch(1); var t0 = 0L; var t1 = 0L
+            ins.runOnMainSync { t0 = SystemClock.uptimeMillis(); desk.open(id); val c = android.view.Choreographer.getInstance(); c.postFrameCallback { c.postFrameCallback { t1 = SystemClock.uptimeMillis(); done.countDown() } } }
+            done.await(30, java.util.concurrent.TimeUnit.SECONDS); Thread.sleep(900); main { desk.closeAll() }; Thread.sleep(500); return t1 - t0
+        }
+        val all = Catalog.all.filter { !it.hidden }.map { x -> val one = time(x.id); val two = time(x.id); log("ABRIR ${x.id}: $one ms na primeira vez, $two ms depois"); x.id to two }
+        // Folga grande, porque o emulador pinta com o processador. Mais que isto é defeito.
+        assertEquals("janelas lentas para abrir", emptyList<Any>(), all.filter { it.second > 900 })
+    }
     private fun cpu() = android.os.Process.getElapsedCpuTime()
     /**
      * Quanto cada quadro custa ao processador, sem contar a pintura: no emulador quem pinta é o próprio processador, e numa TV

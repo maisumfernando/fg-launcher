@@ -136,6 +136,8 @@ private fun ToolCard(x: Tool, requester: FocusRequester?, onClick: () -> Unit) {
 
 /** A ferramenta está dentro de uma janela, que já tem o nome no alto. */
 val LocalEmbedded = staticCompositionLocalOf { false }
+/** Quanto a janela do modo desktop encolheu a ferramenta: 1 é o tamanho natural. */
+val LocalShrink = staticCompositionLocalOf { 1f }
 
 /** O alto de cada ferramenta: o nome e a hora. */
 @Composable

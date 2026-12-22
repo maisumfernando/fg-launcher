@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -54,7 +55,9 @@ import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Palco
 import com.fglauncher.app.ui.kit.Txt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /** As abas da janela, criadas quando ela abre. */
@@ -165,7 +168,7 @@ private fun Page(tabs: Tabs, tab: Tab, w: Win) {
 /** Só aparece nas TVs em que o motor de internet ficou para trás. */
 @Composable
 fun EngineNote(hub: Hub, modifier: Modifier = Modifier) {
-    val desk = LocalDesk.current; val old = remember { Engine.old(hub.app) }
+    val desk = LocalDesk.current; val old by produceState(Engine.behind) { value = withContext(Dispatchers.Default) { Engine.old(hub.app) } }
     if (old) Row(modifier.fillMaxWidth().background(Fg.c.raised, RoundedCornerShape(12.dp)).padding(start = 14.dp, end = 8.dp, top = 7.dp, bottom = 7.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
         Icon(Ic.info, 18.dp, Fg.c.accent)
         Txt(t("O navegador desta TV está desatualizado, e alguns sites não abrem. A atualização é gratuita, na loja da TV."), Type.small, modifier = Modifier.weight(1f), lines = 2)
