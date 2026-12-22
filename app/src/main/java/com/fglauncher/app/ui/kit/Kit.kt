@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -57,7 +59,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusEnterExitScope
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -135,8 +136,11 @@ fun Txt(text: String, style: TextStyle = Type.text, color: Color = Fg.c.text, mo
  */
 private fun DrawScope.lift(text: TextLayoutResult?, shade: Shadow) {
     if (text == null) return
-    val wide = (text.layoutInput.style.fontSize.toPx() * 0.33f).coerceIn(3.dp.toPx(), 9.dp.toPx())
-    drawText(text, shade.color.copy(alpha = 0.30f), shadow = Shadow(shade.color, blurRadius = wide * 2.2f), drawStyle = Stroke(wide, join = StrokeJoin.Round))
+    val type = text.layoutInput.style.fontSize
+    val wide = (type.toPx() * 0.33f).coerceIn(3.dp.toPx(), 9.dp.toPx())
+    // Letra grande já se lê sozinha: nela, o contorno é só um sopro.
+    val big = ((type.value - 20f) / 50f).coerceIn(0f, 1f)
+    drawText(text, shade.color.copy(alpha = 0.30f - 0.22f * big), shadow = Shadow(shade.color.copy(alpha = 1f - 0.62f * big), blurRadius = wide * 2.2f), drawStyle = Stroke(wide * (1f - 0.35f * big), join = StrokeJoin.Round))
 }
 
 /** Um texto com mais de uma cor. */
@@ -337,33 +341,27 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
 fun Modifier.keepFocus(): Modifier = this.then(Modifier.focusRestorerCompat()).focusGroup()
 
 /**
- * Como o [keepFocus], e ainda decide o que fazer nas saídas. Ficam no mesmo grupo de propósito: um segundo "ao sair" por fora
- * dele esconderia a memória do primeiro, e o foco não voltaria ao item certo depois de uma janela.
- */
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-private fun Modifier.keepFocus(enter: FocusEnterExitScope.() -> Boolean, exit: FocusEnterExitScope.() -> Unit): Modifier {
-    val me = remember { FocusRequester() }
-    return focusRequester(me).focusProperties {
-        onEnter = { if (!enter()) me.restoreFocusedChild() }
-        onExit = { me.saveFocusedChild(); exit() }
-    }.focusGroup()
-}
-
-/**
  * Uma fileira de botões em que se entra sempre pelo mesmo, venha a seta de onde vier: sem isso, ela cairia no mais próximo.
  * Para cima, volta-se ao que está em [above], no item de antes.
  */
 @OptIn(ExperimentalComposeUiApi::class)
-@Composable
-fun Modifier.enterAt(main: FocusRequester, above: FocusRequester): Modifier = keepFocus(
-    enter = { (requestedFocusDirection != FocusDirection.Enter).also { if (it) main.requestFocus() } },
-    exit = { if (requestedFocusDirection == FocusDirection.Up) above.requestFocus() },
-)
+fun Modifier.enterAt(main: FocusRequester, above: FocusRequester): Modifier = this.focusProperties {
+    onEnter = { if (requestedFocusDirection != FocusDirection.Enter) main.requestFocus() }
+    onExit = { if (requestedFocusDirection == FocusDirection.Up) above.requestFocus() }
+}.focusGroup()
 
-/** Uma lista que lembra o item de antes, e para onde a seta da esquerda leva quem sai dela. */
+/** Uma lista em que a seta volta ao item de antes, e da qual a seta da esquerda sai para [to]. */
 @Composable
-fun Modifier.leftTo(to: FocusRequester): Modifier = keepFocus(enter = { false }, exit = { if (requestedFocusDirection == FocusDirection.Left) to.requestFocus() })
+fun SideList(to: FocusRequester, modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
+    val outer = LocalNest.current
+    val nest = remember(outer) { Nest(outer) }
+    CompositionLocalProvider(LocalNest provides nest) {
+        LazyColumn(
+            modifier.focusProperties { onEnter = { nest.back() }; onExit = { if (requestedFocusDirection == FocusDirection.Left) to.requestFocus() } }.focusGroup(),
+            verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(bottom = 12.dp), content = content,
+        )
+    }
+}
 
 @Composable
 private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, content: @Composable BoxScope.() -> Unit) {
