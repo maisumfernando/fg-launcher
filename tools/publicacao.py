@@ -1,0 +1,59 @@
+"""Anda pela versão de publicação, reduzida pelo R8, como quem usa a TV: abre cada tela, jogo e ferramenta pelo nome que
+aparece, fotografa e confere que a tela mudou. É o mesmo arquivo que se instala na TV; os outros testes usam a versão de testes."""
+import io, json, os, pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
+from PIL import Image, ImageChops
+R = os.environ.get("PACOTE", "com.fglauncher.app.teste"); OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True)
+EN = json.load(open("app/src/main/assets/i18n/en-US.json", encoding="utf-8")); falhas = []
+
+def adb(*a, limite=60): return subprocess.run(["adb", *a], capture_output=True, timeout=limite).stdout
+def sh(c): return adb("shell", c).decode("utf-8", "replace")
+def foto(): return Image.open(io.BytesIO(adb("exec-out", "screencap", "-p"))).convert("RGB")
+def pecas():
+    for _ in range(4):
+        sh("rm -f /sdcard/t.xml; uiautomator dump /sdcard/t.xml"); x = sh("cat /sdcard/t.xml")
+        if "<hierarchy" in x:
+            nos = ET.fromstring(x[x.index("<hierarchy"):x.index("</hierarchy>") + 12]).iter("node")
+            return [((n.get("text") or n.get("content-desc") or "").strip(), [int(v) for v in re.findall(r"\d+", n.get("bounds"))]) for n in nos]
+        time.sleep(1)
+    return []
+def acha(nome):
+    alvo = EN.get(nome, nome)
+    for _ in range(3):
+        for texto, (x0, y0, x1, y1) in pecas():
+            if texto == alvo and x1 > x0 and y1 > y0 and y1 <= 1080: return (x0 + x1) // 2, (y0 + y1) // 2
+        time.sleep(1)
+def mudou(a, b):
+    d = ImageChops.difference(a.resize((192, 108)), b.resize((192, 108))).convert("L"); return sum(1 for v in d.getdata() if v > 14) / (192 * 108)
+def abre(nome, arquivo, espera=2.5):
+    onde = acha(nome)
+    if not onde: falhas.append(f"{nome}: não apareceu"); foto().save(OUT / f"{arquivo}-falta.png"); return False
+    antes = foto(); sh(f"input tap {onde[0]} {onde[1]}"); time.sleep(espera); depois = foto(); depois.save(OUT / f"{arquivo}.png"); quanto = mudou(antes, depois)
+    print(f"{nome}: {quanto:.0%} da tela mudou", flush=True)
+    if quanto < 0.03: falhas.append(f"{nome}: a tela não mudou")
+    return True
+def volta(vezes=1):
+    for _ in range(vezes): sh("input keyevent 4"); time.sleep(1.2)
+
+adb("logcat", "-c"); sh(f"am start -W -n {R}/com.fglauncher.app.MainActivity"); time.sleep(6)
+# Primeiro uso: aparência, favoritos e permissões, só com o controle.
+for i, teclas in enumerate(["23", "23", "20 20 23"]): foto().save(OUT / f"r{i + 1}.png"); sh(f"input keyevent {teclas}"); time.sleep(3)
+time.sleep(2); foto().save(OUT / "r4-inicio.png")
+if abre("Ferramentas", "r-ferramentas"):
+    for n, f in [("Calculadora", "calculadora"), ("Timer e cronômetro", "timer"), ("Conversor", "conversor"), ("Calendário", "calendario"), ("Placar", "placar"), ("Sorteio", "sorteio"), ("Sons para dormir", "sons"), ("Luminária", "luminaria")]:
+        if abre(n, f"r-{f}"): volta()
+    volta()
+if abre("Jogos", "r-jogos"):
+    for n, f in [("2048", "2048"), ("Voo do tucano", "tucano"), ("Ladrilhos", "ladrilhos")]:
+        if abre(n, f"r-{f}", 3): volta()
+    volta()
+if abre("Ajustes", "r-ajustes"):
+    if abre("Controle e botões", "r-controle") and abre("Remapear botões", "r-remapear") and abre("Novo botão", "r-novo-botao"): volta(2)
+    if abre("Mais recursos", "r-recursos"):
+        for n, f in [("Câmeras de segurança", "cameras"), ("Arquivos e pendrive", "arquivos"), ("O que está tocando", "tocando"), ("Canais", "canais")]:
+            if abre(n, f"r-{f}", 3): volta()
+quedas = adb("logcat", "-d").decode("utf-8", "replace"); caiu = [l for l in quedas.splitlines() if "FATAL EXCEPTION" in l or "Process: " + R in l]
+if caiu: falhas.append("caiu: " + "; ".join(caiu[:4]))
+if not sh(f"pidof {R}").strip(): falhas.append("o launcher não está mais aberto")
+print("publicação:", len(falhas), "falhas"); [print("falha:", f) for f in falhas]
+if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
+sys.exit(0)

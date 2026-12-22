@@ -52,14 +52,10 @@ fim() {
 if [ "$TESTE" = publicacao ]; then
   # A versão de publicação, reduzida pelo R8, precisa abrir e andar sozinha.
   R=com.fglauncher.app.teste13; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk
-  mkdir -p telas; adb logcat -c; foto() { sleep "$2"; adb exec-out screencap -p > "telas/$1.png"; }
-  adb shell am start -W -n $R/com.fglauncher.app.MainActivity; foto r1 6
-  adb shell input keyevent 23; foto r2 3; adb shell input keyevent 23; foto r3 3
-  adb shell input keyevent 20 20 23; foto r4 4; adb shell input keyevent 4; sleep 2
-  # Abre uma tela pelo nome. Se o Android recusar, o teste falha: antes, ele seguia fotografando a tela inicial.
+  PACOTE=$R timeout 540 python3 tools/publicacao.py; [ -s /tmp/resultado.txt ] || fim; rm -f /tmp/resultado.txt
+  # Daqui em diante, o que é da 1.3. Se o Android recusar uma tela, o teste falha.
+  mkdir -p telas; foto() { sleep "$2"; adb exec-out screencap -p > "telas/$1.png"; }
   abre() { local a="$1"; shift; adb shell am start -W -n "$R/com.fglauncher.app.$a" "$@" | tee /tmp/abre.txt; grep -q "Status: ok" /tmp/abre.txt || echo "$a" >> /tmp/recusadas.txt; }
-  for a in ui.CameraActivity ui.ChannelsActivity ui.FilesActivity ui.PlayerActivity ui.tools.ToolsActivity; do abre $a; foto "r-${a##*.}" 3; done
-  for t in calc timer convert calendar score draw sounds lamp 2048 tucano ladrilhos games; do abre ui.tools.ToolsActivity --es tool $t; foto "r-$t" 2; done
   # A mesa também: abre, e cada janela é aberta pelo nome do ícone, com um clique de mouse. O aparelho emulado está em inglês.
   toca() { local n; n=$(python3 -c "import json,sys; print(json.load(open('app/src/main/assets/i18n/en-US.json'))[sys.argv[1]])" "$1"); adb shell uiautomator dump /sdcard/u.xml > /dev/null; set -- $(adb exec-out cat /sdcard/u.xml | python3 -c "import re,sys; m=re.search(r'(?:text|content-desc)=\"'+re.escape(sys.argv[1])+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]', sys.stdin.read()); print(*((int(m[1])+int(m[3]))//2, (int(m[2])+int(m[4]))//2) if m else '')" "$n"); if [ -n "$2" ]; then adb shell input mouse tap $1 $2; else echo "sem $n" >> /tmp/recusadas.txt; fi; }
   abre desk.DesktopActivity; foto r-mesa1 6; toca Começar; foto r-mesa2 3
