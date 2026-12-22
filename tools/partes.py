@@ -33,7 +33,8 @@ elif "[cine]" in message: chosen = {"cine": ALL["cine"]}
 else:
     some = re.search(r"\[novo:([\w,]+)\]", message)
     chosen = {k: v for k, v in ALL.items() if any(k == x or x == "vidro" and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
-# A página do celular é testada num celular, com o Chrome; o resto, numa TV.
+# A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
+# a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 AQUI = {"alvo": "android-tv", "arq": "x86", "perfil": "tv_1080p"}; LA = {"alvo": "google_apis", "arq": "x86_64", "perfil": "pixel_6"}
-print("partes=" + json.dumps([{"nome": k, "teste": t, "midia": m, **(LA if k in FONE else {**AQUI, "perfil": "tv_4k"} if k == "quatrok" else AQUI)} for k, (t, m) in chosen.items()]))
+print("partes=" + json.dumps([{"nome": k, "teste": t, "midia": m, **(LA if k in FONE or k == "quatrok" else AQUI)} for k, (t, m) in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))
