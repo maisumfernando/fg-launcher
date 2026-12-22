@@ -146,7 +146,7 @@ private val STAY = setOf("sleep", "mute", "volup", "voldown", "theme", "light", 
 @Composable
 fun PlayingCard(p: NowPlaying, onOpen: () -> Unit) {
     val position = rememberPosition(p)
-    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(20.dp)).background(Fg.c.raised.copy(alpha = 0.6f)).padding(12.dp), Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(20.dp)).background(Fg.c.raised.copy(alpha = 0.6f)), Arrangement.Top) { HaloHost(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(54.dp).clip(RoundedCornerShape(12.dp)).background(Fg.c.line), Alignment.Center) { if (p.art != null) Image(p.art.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Icon(Ic.music, 24.dp, Fg.c.accent, true) }
             Column(Modifier.weight(1f)) { Txt(p.title, Type.label, lines = 1, slide = true); if (p.artist.isNotBlank()) Txt(p.artist, Type.small, Fg.c.muted, lines = 1) }
@@ -158,7 +158,7 @@ fun PlayingCard(p: NowPlaying, onOpen: () -> Unit) {
             Bud(Ic.next, t("Próxima")) { p.controller.transportControls.skipToNext() }
             Bud(Ic.openOut, t("Ampliar"), onClick = onOpen)
         }
-    }
+    } } }
 }
 
 @Composable

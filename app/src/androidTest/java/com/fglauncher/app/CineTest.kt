@@ -220,7 +220,7 @@ class CineTest {
         ins.runOnMainSync { hub.store.edit { it.copy(cineCorner = 2, cineSize = 2) } }; shot("c14-outro-canto-grande", 1_500)
         ins.runOnMainSync { hub.store.edit { it.copy(cineCorner = 0, cineSize = 1) } }
         home(); shot("c15-janela-sobre-o-launcher", 1_500)
-        ins.runOnMainSync { hub.pending.value = Place.CENTRAL }; shot("c16-painel-rapido", 3_000); key(back)
+        ins.runOnMainSync { hub.pending.value = Place.CENTRAL }; shot("c16-painel-rapido", 9_000); key(back)
         ins.runOnMainSync { hub.cine.open(CineWhere.FULL) }; Thread.sleep(2_000); until("de volta à tela cheia") { yes(hub.cine.state.value.picture) }; shot("c17-de-volta-a-tela-cheia", 5_500)
 
         // A rede cai, e volta sozinha.

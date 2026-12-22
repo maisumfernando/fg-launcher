@@ -403,7 +403,7 @@ fun CineCard(hub: Hub, first: FocusRequester? = null, onClose: () -> Unit) {
     val s by hub.cine.state.collectAsState()
     val phone = s.phone ?: return
     val small = s.where == CineWhere.FLOAT
-    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(20.dp)).background(Fg.c.raised.copy(alpha = 0.6f)).padding(12.dp), Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(20.dp)).background(Fg.c.raised.copy(alpha = 0.6f)), Arrangement.Top) { HaloHost(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(42.dp).background(Fg.c.line, CircleShape), Alignment.Center) { Icon(Ic.record, 21.dp, if (s.camera.recording) Fg.c.danger else Fg.c.accent, true) }
             Column(Modifier.weight(1f)) { Txt(phone.name, Type.label, lines = 1, slide = true); Txt(if (s.camera.recording) t("Gravando") else t("Câmera do FG Cine"), Type.small, Fg.c.muted, lines = 1) }
@@ -418,7 +418,7 @@ fun CineCard(hub: Hub, first: FocusRequester? = null, onClose: () -> Unit) {
             if (s.camera.ready) Bud(if (s.camera.recording) Ic.stop else if (s.camera.photo) Ic.camera else Ic.record, if (s.camera.recording) t("Parar") else if (s.camera.photo) t("Fotografar") else t("Gravar")) { hub.cine.shutter() }
             if (small) Bud(Ic.x, t("Fechar")) { hub.cine.close() }
         }
-    }
+    } } }
 }
 
 /** Ajustes e explicação, num lugar só. */
