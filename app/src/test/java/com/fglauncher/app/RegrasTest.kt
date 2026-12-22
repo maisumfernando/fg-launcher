@@ -15,6 +15,8 @@ import com.fglauncher.app.system.Tv
 import com.fglauncher.app.theme.Oklch
 import com.fglauncher.app.theme.Palette
 import com.fglauncher.app.theme.Themes
+import com.fglauncher.app.ui.kit.Mola
+import com.fglauncher.app.ui.settings.withTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -37,21 +39,42 @@ class RegrasTest {
         }
     }
 
-    @Test fun `sao quinze temas com texto legivel no claro e no escuro`() {
-        assertEquals(15, Themes.all.map { it.id }.toSet().size)
+    @Test fun `sao vinte temas com texto legivel no claro e no escuro`() {
+        assertEquals(20, Themes.all.map { it.id }.toSet().size)
         for (t in Themes.all) for (dark in listOf(true, false)) {
             val p = Palette.of(t, dark)
             assertTrue("${t.id} texto", Oklch.contrast(p.text, p.base) >= 7)
             assertTrue("${t.id} apoio", Oklch.contrast(p.muted, p.raised) >= 4.5)
             assertTrue("${t.id} foco", Oklch.contrast(p.onAccent, p.accent) >= 4.5)
             assertTrue("${t.id} destaque", Oklch.contrast(p.accent, p.surface) >= 4.5)
+            assertEquals(4, p.inks.size)
         }
     }
 
     @Test fun `a configuracao vai e volta sem perder nada`() {
         val c = Config(theme = "acai", favorites = listOf("a", "b"), pinHash = Store.hash("1234"))
         assertEquals(c, Store.json.decodeFromString(Config.serializer(), Store.json.encodeToString(Config.serializer(), c)))
-        assertEquals("cafe", Store.json.decodeFromString(Config.serializer(), """{"campoNovo":1}""").theme)
+        assertEquals("primavera", Store.json.decodeFromString(Config.serializer(), """{"campoNovo":1}""").theme)
+    }
+
+    @Test fun `a mola chega ao destino em qualquer taxa de quadros`() {
+        for (hz in listOf(24, 60, 144)) for (damp in listOf(0.8f, 1f)) {
+            val m = Mola(0f, 900f, damp)
+            m.jump(1f); m.jump(0f)
+            var n = 0
+            val goal = Mola::class.java.getDeclaredField("goal").apply { isAccessible = true }
+            goal.setFloat(m, 1f)
+            while (m.step(1f / hz) && n < hz) n++
+            assertEquals(1f, m.value, 0.001f)
+            assertTrue("$hz Hz levou $n quadros", n < hz * 0.6f)
+        }
+    }
+
+    @Test fun `o tema de vidro liga o efeito e desliga ao sair`() {
+        val glass = Config().withTheme("vidro")
+        assertEquals(70, glass.glass)
+        assertEquals("brisa", glass.living)
+        assertEquals(Config(), glass.withTheme("primavera"))
     }
 
     @Test fun `a lista M3U real e lida com grupos, numeros e cabecalhos`() {

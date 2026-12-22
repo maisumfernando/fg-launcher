@@ -1,6 +1,8 @@
 package com.fglauncher.app.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,12 +22,14 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -84,22 +89,24 @@ fun AmbientScreen(hub: Hub) {
 @Composable
 private fun LivingTab(hub: Hub) {
     val conf = Fg.conf
-    Column(Modifier.padding(horizontal = 52.dp, vertical = 16.dp), Arrangement.spacedBy(20.dp)) {
-        Row(Modifier.keepFocus(), Arrangement.spacedBy(18.dp)) {
+    Column(Modifier.padding(vertical = 10.dp), Arrangement.spacedBy(16.dp)) {
+        Pivot(0.10f) { Row(Modifier.fillMaxWidth().keepFocus().horizontalScroll(rememberScrollState()).padding(horizontal = 52.dp, vertical = 8.dp), Arrangement.spacedBy(18.dp)) {
             livings.forEach { l ->
                 val touch = rememberTouch()
                 val on = conf.ambient == AmbientKind.LIVING && conf.living == l.id
                 Column(Modifier.width(196.dp), Arrangement.spacedBy(10.dp)) {
                     CardFrame(touch, Modifier.size(196.dp, 110.dp), conf.corner.dp, onClick = { hub.store.edit { it.copy(ambient = AmbientKind.LIVING, living = l.id) } }) {
-                        LivingArt(l.id, Modifier.fillMaxSize(), moving = touch.focused)
+                        val look = rememberLook(l.id)
+                        val still by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, look) { value = ArtRoom.still(look, 588, 330, 40f)?.asImageBitmap() }
+                        still?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                         if (on) Icon(Ic.checkCircle, 22.dp, Fg.c.accent, true, Modifier.align(Alignment.TopEnd).padding(8.dp))
                     }
                     Txt(t(l.name), Type.label)
                     Txt(t(l.note), Type.small, Fg.c.muted)
                 }
             }
-        }
-        Column(Modifier.width(560.dp), Arrangement.spacedBy(2.dp)) {
+        } }
+        Column(Modifier.padding(horizontal = 52.dp).width(560.dp), Arrangement.spacedBy(2.dp)) {
             Txt(t("As cores acompanham o tema escolhido."), Type.small, Fg.c.muted, Modifier.padding(start = 16.dp, bottom = 6.dp))
             Line(t("Usar uma cor lisa"), t("O mais leve para TVs antigas"), Ic.drop, on = conf.ambient == AmbientKind.PLAIN) { hub.store.edit { it.copy(ambient = if (it.ambient == AmbientKind.PLAIN) AmbientKind.LIVING else AmbientKind.PLAIN) } }
         }
@@ -148,7 +155,7 @@ private fun PhotoTab(hub: Hub) {
                     val touch = rememberTouch()
                     CardFrame(touch, Modifier.fillMaxWidth().aspectRatio(16f / 9), conf.corner.dp, onLong = { modals.open { close -> PhotoMenu(hub, p, close) } }, onClick = { hub.scope.launch { hub.toast(t("Aplicando…")); if (hub.photos.file(p) != null) hub.photos.pin(p) else hub.toast(t("Esta imagem não pôde ser baixada")) } }) {
                         AsyncImage(p.thumb, p.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        if (touch.focused && (p.author.isNotBlank() || p.title.isNotBlank())) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)))).padding(9.dp)) { Txt(listOf(p.title, p.author).filter { it.isNotBlank() }.joinToString(". "), Type.small, Color.White, lines = 1) }
+                        if (touch.rested && (p.author.isNotBlank() || p.title.isNotBlank())) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)))).padding(9.dp)) { Txt(listOf(p.title, p.author).filter { it.isNotBlank() }.joinToString(". "), Type.small, Color.White, lines = 1) }
                         if (conf.photoPinned.startsWith(p.id + "\u001f")) Icon(Ic.checkCircle, 20.dp, Fg.c.accent, true, Modifier.align(Alignment.TopEnd).padding(7.dp))
                     }
                 }

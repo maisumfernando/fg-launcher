@@ -236,7 +236,7 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
             val banner = custom?.let { android.graphics.BitmapFactory.decodeFile(it) }
                 ?: (runCatching { pm.getLeanbackLaunchIntentForPackage(pkg)?.component?.let(pm::getActivityBanner) }.getOrNull() ?: pm.getApplicationBanner(info))?.let { bitmap(it, 480, 270) }
             val icon = info.loadIcon(pm)?.let { bitmap(it, 192, 192) }
-            AppArt(banner, icon, dominant(icon ?: banner)).also { arts.put(pkg + custom.orEmpty(), it) }
+            AppArt(banner?.let(::fast), icon?.let(::fast), dominant(icon ?: banner)).also { arts.put(pkg + custom.orEmpty(), it) }
         }.getOrNull()
     }
 
@@ -250,6 +250,9 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
         } else { d.setBounds(0, 0, w, h); d.draw(canvas) }
         return out
     }
+
+    /** Deixa a capa já na memória da placa de vídeo: sem isso, a primeira vez que ela aparece na tela custa um tranco. */
+    private fun fast(b: Bitmap): Bitmap = runCatching { b.copy(Bitmap.Config.HARDWARE, false) }.getOrNull() ?: b.also { it.prepareToDraw() }
 
     private fun dominant(b: Bitmap?): Int {
         if (b == null) return 0xFF5A4636.toInt()
@@ -283,6 +286,16 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
     }
 
     companion object {
+        /** O matiz que mais aparece numa imagem, de 0 a 359, ou -1 se ela quase não tem cor. */
+        fun hueOf(b: Bitmap): Int = runCatching {
+            val soft = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
+            val small = Bitmap.createScaledBitmap(soft, 40, 24, true)
+            val sum = DoubleArray(36)
+            for (y in 0 until 24) for (x in 0 until 40) { val (l, c, h) = com.fglauncher.app.theme.Oklch.of(small.getPixel(x, y)); if (l in 0.15..0.95 && c > 0.025) sum[(h / 10).toInt().coerceIn(0, 35)] += c }
+            val at = sum.indices.maxBy { sum[it] + 0.6 * (sum[(it + 1) % 36] + sum[(it + 35) % 36]) }
+            if (sum.sum() < 4) -1 else at * 10 + 5
+        }.getOrDefault(-1)
+
         val KNOWN = listOf(
             "com.google.android.youtube.tv", "com.netflix.ninja", "com.globo.globotv", "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus", "com.wbd.stream", "com.hbo.hbonow",
             "com.apple.atve.androidtv.appletv", "com.cbs.ca", "com.cbs.ott", "com.spotify.tv.android", "deezer.android.tv", "com.google.android.youtube.tvmusic", "com.plexapp.android", "org.videolan.vlc", "com.crunchyroll.crunchyroid", "tv.pluto.android", "com.mubi", "com.stremio.one", "org.xbmc.kodi",

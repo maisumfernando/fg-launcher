@@ -4,10 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -41,30 +38,38 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -85,34 +90,49 @@ import com.fglauncher.app.core.Store
 import com.fglauncher.app.core.t
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** Sombra leve nos textos que ficam direto sobre foto ou vídeo. */
 val LocalShade = compositionLocalOf<androidx.compose.ui.graphics.Shadow?> { null }
 
+/**
+ * Um texto. Quando acompanha um item do controle, [heat] leva a cor de [color] a [hot] só na hora de desenhar, sem refazer
+ * a tela.
+ */
 @Composable
-fun Txt(text: String, style: TextStyle = Type.text, color: Color = Fg.c.text, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, align: TextAlign? = null, slide: Boolean = false) {
+fun Txt(text: String, style: TextStyle = Type.text, color: Color = Fg.c.text, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, align: TextAlign? = null, slide: Boolean = false, heat: Mola? = null, hot: Color = color) {
     // Sobre foto ou vídeo, o tom apagado some: ali ele chega mais perto do texto principal.
-    val tone = if (LocalShade.current != null && color == Fg.c.muted) androidx.compose.ui.graphics.lerp(color, Fg.c.text, 0.62f) else color
-    BasicText(text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 700) else Modifier), style.copy(color = tone, textAlign = align ?: style.textAlign, shadow = style.shadow ?: LocalShade.current?.takeIf { kotlin.math.abs(it.color.luminance() - tone.luminance()) > 0.12f }), maxLines = lines, overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis)
+    val shade = LocalShade.current
+    val tone = if (shade != null && color == Fg.c.muted) lerp(color, Fg.c.text, 0.62f) else color
+    BasicText(
+        text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 300) else Modifier),
+        style.copy(color = tone, textAlign = align ?: style.textAlign, shadow = style.shadow ?: shade?.takeIf { kotlin.math.abs(it.color.luminance() - tone.luminance()) > 0.12f }),
+        maxLines = lines, overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis,
+        color = if (heat == null) null else ColorProducer { lerp(tone, hot, heat.value.coerceIn(0f, 1f)) },
+    )
 }
 
 @Composable
-fun Icon(glyph: Glyph, size: Dp = 22.dp, tint: Color = Fg.c.text, solid: Boolean = false, modifier: Modifier = Modifier) {
-    val path = if (solid) glyph.filled else glyph.outline
-    Canvas(modifier.size(size)) { scale(this.size.width / 256f, this.size.height / 256f, androidx.compose.ui.geometry.Offset.Zero) { drawPath(path, tint) } }
+fun Icon(glyph: Glyph, size: Dp = 22.dp, tint: Color = Fg.c.text, solid: Boolean = false, modifier: Modifier = Modifier, heat: Mola? = null, hot: Color = tint) {
+    Canvas(modifier.size(size)) {
+        val k = heat?.value?.coerceIn(0f, 1f) ?: 0f
+        scale(this.size.width / 256f, this.size.height / 256f, androidx.compose.ui.geometry.Offset.Zero) { drawPath(if (solid || k > 0.5f) glyph.filled else glyph.outline, lerp(tint, hot, k)) }
+    }
 }
 
-/** Mola ou corte seco, conforme o movimento escolhido nos ajustes. */
+/** Mola para o que muda raramente: aqui o valor passa pela composição. O que segue o foco usa [Touch.heat]. */
 @Composable
-fun ease(target: Float, stiff: Float = Spring.StiffnessMediumLow, damping: Float = 0.78f): Float {
-    val m = Fg.conf.motion
-    val v by animateFloatAsState(target, if (m == Motion.REDUCED) tween(0) else spring(damping, stiff / m.factor.coerceAtLeast(0.3f)), label = "mola")
-    return v
-}
+fun ease(target: Float, stiff: Float = 420f, damping: Float = 0.9f): Float = rememberMola(target, stiff, damping).value
 
 @Composable
-fun tint(target: Color): Color { val v by animateColorAsState(target, tween(160), label = "cor"); return v }
+fun tint(target: Color): Color { val v by animateColorAsState(target, tween(if (Fg.conf.motion == Motion.REDUCED) 0 else 140), label = "cor"); return v }
+
+/** O corpo de um item apertável: afunda ao toque, e o fundo dele dá lugar ao realce que chega por baixo. */
+fun Modifier.body(touch: Touch, corner: Dp, back: Color, enabled: Boolean = true, sink: Float = 0.05f): Modifier = graphicsLayer {
+    val s = 1f - sink * touch.push.value; scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f; clip = true; shape = RoundedCornerShape(corner)
+}.drawBehind { val a = back.alpha * (1f - touch.heat.value.coerceIn(0f, 1f)); if (a > 0.004f) drawRect(back.copy(alpha = a)) }
 
 // ---- Botões ----
 
@@ -120,119 +140,117 @@ fun tint(target: Color): Color { val v by animateColorAsState(target, tween(160)
 fun Button(label: String, glyph: Glyph? = null, primary: Boolean = false, danger: Boolean = false, enabled: Boolean = true, requester: FocusRequester? = null, modifier: Modifier = Modifier, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val touch = rememberTouch()
     val c = Fg.c
-    val ink = tint(when { touch.focused -> c.onAccent; danger -> c.danger; primary -> c.accent; else -> c.text })
-    val s = ease(if (touch.pressed) 0.95f else 1f)
+    val ink = when { danger -> c.danger; primary -> c.accent; else -> c.text }
     Row(
-        modifier.graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f }.clip(RoundedCornerShape(50)).background(if (touch.focused) Color.Transparent else c.raised.copy(alpha = 0.72f))
+        modifier.body(touch, 40.dp, if (c.dark) c.raised.copy(alpha = 0.78f) else c.raised, enabled)
             .tv(touch, corner = 40.dp, fill = true, enabled = enabled, requester = requester, onLong = onLong, onClick = onClick).padding(horizontal = 18.dp, vertical = 10.dp),
         Arrangement.spacedBy(9.dp), Alignment.CenterVertically,
     ) {
-        if (glyph != null) Icon(glyph, 18.dp, ink, touch.focused || primary)
-        Txt(label, Type.label, ink, lines = 1)
+        if (glyph != null) Icon(glyph, 18.dp, ink, primary, heat = touch.heat, hot = c.onAccent)
+        Txt(label, Type.label, ink, lines = 1, heat = touch.heat, hot = c.onAccent)
     }
 }
 
 /** Botão só de ícone, que se abre e mostra o nome quando recebe o foco. */
 @Composable
-fun Bud(glyph: Glyph, label: String, on: Boolean = false, badge: Int = 0, requester: FocusRequester? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+fun Bud(glyph: Glyph, label: String, on: Boolean = false, badge: Int = 0, requester: FocusRequester? = null, tone: Color = Color.Unspecified, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val touch = rememberTouch()
     val c = Fg.c
-    val open = ease(if (touch.focused) 1f else 0f)
-    val ink = tint(if (touch.focused) c.onAccent else if (on) c.accent else c.text)
+    val ink = if (on) c.accent else tone.takeOrElse { c.text }
     Box {
-        Row(Modifier.clip(CircleShape).background(if (touch.focused) Color.Transparent else c.glassLow).tv(touch, corner = 40.dp, fill = true, requester = requester, onLong = onLong, onClick = onClick).semantics { contentDescription = label }.height(42.dp).padding(horizontal = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(glyph, 20.dp, ink, touch.focused || on)
-            Unfold(open) { Txt(label, Type.label, ink, Modifier.padding(start = 9.dp, end = 5.dp), lines = 1) }
+        Row(
+            Modifier.then(if (Fg.conf.glass > 0) Modifier.pane(40.dp, strong = false) else Modifier).body(touch, 40.dp, if (Fg.conf.glass > 0) Color.Transparent else c.glassLow, sink = 0f)
+                .tv(touch, corner = 40.dp, fill = true, requester = requester, onLong = onLong, onClick = onClick).semantics { contentDescription = label }.height(42.dp).padding(horizontal = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(glyph, 20.dp, ink, on, heat = touch.heat, hot = c.onAccent)
+            Unfold(touch.heat) { Txt(label, Type.label, c.onAccent, Modifier.padding(start = 9.dp, end = 5.dp), lines = 1) }
         }
-        if (badge > 0) Box(Modifier.align(Alignment.TopEnd).size(16.dp).background(c.second, CircleShape), Alignment.Center) { Txt(if (badge > 9) "9+" else "$badge", Type.small.copy(fontSize = Type.small.fontSize * 0.75f), c.deep) }
+        if (badge > 0) Box(Modifier.align(Alignment.TopEnd).size(16.dp).background(c.second, CircleShape), Alignment.Center) { Txt(if (badge > 9) "9+" else "$badge", Type.small.copy(fontSize = Type.small.fontSize * 0.75f), if (c.dark) c.deep else Color.White) }
     }
 }
 
 /** Revela o conteúdo na horizontal, sem empurrar o texto para outra linha. */
 @Composable
-fun Unfold(amount: Float, content: @Composable () -> Unit) = androidx.compose.ui.layout.Layout(content, Modifier.graphicsLayer { alpha = amount.coerceIn(0f, 1f); clip = true }) { m, k ->
+fun Unfold(amount: Mola, content: @Composable () -> Unit) = Layout(content, Modifier.graphicsLayer { alpha = (amount.value * 1.6f - 0.6f).coerceIn(0f, 1f); clip = true; compositingStrategy = CompositingStrategy.ModulateAlpha }) { m, k ->
     val p = m.firstOrNull()?.measure(k.copy(minWidth = 0))
-    val w = ((p?.width ?: 0) * amount.coerceIn(0f, 1.1f)).toInt()
-    layout(w, p?.height ?: 0) { p?.place(0, 0) }
+    layout(((p?.width ?: 0) * amount.value.coerceIn(0f, 1f)).toInt(), p?.height ?: 0) { p?.place(0, 0) }
 }
 
 @Composable
 fun Chip(label: String, on: Boolean, glyph: Glyph? = null, requester: FocusRequester? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
     val touch = rememberTouch()
     val c = Fg.c
-    val ink = tint(if (touch.focused) c.onAccent else if (on) c.accent else c.muted)
-    Row(Modifier.clip(CircleShape).background(if (touch.focused) Color.Transparent else if (on) c.accent.copy(alpha = 0.16f) else c.raised.copy(alpha = 0.55f)).tv(touch, corner = 40.dp, fill = true, requester = requester, onFocus = onFocus, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
-        if (glyph != null) Icon(glyph, 16.dp, ink, on || touch.focused)
-        Txt(label, Type.label.copy(fontSize = Type.small.fontSize * 1.1f), ink, lines = 1)
+    val ink = if (on) c.accent else c.muted
+    Row(Modifier.body(touch, 40.dp, if (on) lerp(c.surface, c.accent, 0.16f) else c.glassLow, sink = 0.03f).tv(touch, corner = 40.dp, fill = true, requester = requester, onFocus = onFocus, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+        if (glyph != null) Icon(glyph, 16.dp, ink, on, heat = touch.heat, hot = c.onAccent)
+        Txt(label, Type.label.copy(fontSize = Type.small.fontSize * 1.1f), ink, lines = 1, heat = touch.heat, hot = c.onAccent)
     }
 }
 
 /** Uma linha de ajuste: ícone, título, explicação e, à direita, o valor atual. */
 @Composable
-fun Line(title: String, detail: String? = null, glyph: Glyph? = null, value: String? = null, locked: Boolean = false, on: Boolean? = null, requester: FocusRequester? = null, modifier: Modifier = Modifier, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onKey: ((Int) -> Boolean)? = null, end: (@Composable RowScope.(Color) -> Unit)? = null, onClick: () -> Unit) {
+fun Line(title: String, detail: String? = null, glyph: Glyph? = null, value: String? = null, locked: Boolean = false, on: Boolean? = null, requester: FocusRequester? = null, modifier: Modifier = Modifier, tone: Color = Color.Unspecified, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onKey: ((Int) -> Boolean)? = null, end: (@Composable RowScope.(Mola) -> Unit)? = null, onClick: () -> Unit) {
     val touch = rememberTouch()
     val c = Fg.c
-    val ink = tint(if (touch.focused) c.onAccent else c.text)
-    val soft = tint(if (touch.focused) c.onAccent.copy(alpha = 0.78f) else c.muted)
+    val heat = touch.heat
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).then(if (onKey != null) Modifier.onPreviewKeyEvent { e -> e.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN && onKey(e.nativeKeyEvent.keyCode) } else Modifier)
+        modifier.fillMaxWidth().body(touch, 16.dp, Color.Transparent, sink = 0.012f).then(if (onKey != null) Modifier.onPreviewKeyEvent { e -> e.nativeKeyEvent.action == android.view.KeyEvent.ACTION_DOWN && onKey(e.nativeKeyEvent.keyCode) } else Modifier)
             .tv(touch, corner = 16.dp, fill = true, requester = requester, onLong = onLong, onFocus = onFocus, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp).defaultMinSize(minHeight = 36.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
-        if (glyph != null) Icon(glyph, 21.dp, if (touch.focused) ink else c.accent, touch.focused)
+        if (glyph != null) Icon(glyph, 21.dp, tone.takeOrElse { c.accent }, heat = heat, hot = c.onAccent)
         Column(Modifier.weight(1f)) {
-            Txt(title, Type.label, ink, lines = 1, slide = touch.focused)
-            if (!detail.isNullOrEmpty()) Txt(detail, Type.small, soft, lines = 2)
+            Txt(title, Type.label, c.text, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)
+            if (!detail.isNullOrEmpty()) Txt(detail, Type.small, c.muted, lines = 2, heat = heat, hot = c.onAccent.copy(alpha = 0.82f))
         }
-        if (value != null) Txt(value, Type.label, if (touch.focused) ink else c.accent, Modifier.fillMaxWidth(0.42f), lines = 1, align = TextAlign.End)
-        end?.invoke(this, ink)
-        if (on != null) Toggle(on, touch.focused)
-        if (locked) Icon(Ic.lock, 16.dp, soft)
+        if (value != null) Txt(value, Type.label, c.accent, Modifier.fillMaxWidth(0.42f), lines = 1, align = TextAlign.End, heat = heat, hot = c.onAccent)
+        end?.invoke(this, heat)
+        if (on != null) Toggle(on, heat)
+        if (locked) Icon(Ic.lock, 16.dp, c.muted, heat = heat, hot = c.onAccent)
     }
 }
 
 @Composable
-fun Toggle(on: Boolean, focused: Boolean) {
+fun Toggle(on: Boolean, heat: Mola) {
     val c = Fg.c
-    val x = ease(if (on) 1f else 0f)
-    val track = tint(if (focused) c.onAccent.copy(alpha = if (on) 0.9f else 0.35f) else if (on) c.accent else c.line)
-    val knob = tint(if (focused) c.accent else if (on) c.onAccent else c.muted)
+    val x = rememberMola(if (on) 1f else 0f, 1100f, 0.8f)
     Canvas(Modifier.size(42.dp, 24.dp)) {
-        drawRoundRect(track, cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height))
+        val k = x.value; val h = heat.value.coerceIn(0f, 1f); val o = k.coerceIn(0f, 1f)
+        drawRoundRect(lerp(lerp(c.line, c.accent, o), c.onAccent.copy(alpha = 0.35f + 0.55f * o), h), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height))
         val r = size.height / 2 - 3.5.dp.toPx()
-        drawCircle(knob, r * (0.86f + 0.14f * x), androidx.compose.ui.geometry.Offset(size.height / 2 + (size.width - size.height) * x, size.height / 2))
+        drawCircle(lerp(lerp(if (c.dark) c.muted else Color.White, c.onAccent, o), c.accent, h), r * (0.86f + 0.14f * o), androidx.compose.ui.geometry.Offset(size.height / 2 + (size.width - size.height) * k, size.height / 2))
     }
 }
 
 /** Controle deslizante: esquerda e direita mudam na hora. */
 @Composable
-fun SliderLine(title: String, value: Int, range: IntRange, step: Int, unit: String = "%", glyph: Glyph? = null, detail: String? = null, requester: FocusRequester? = null, bar: Dp = 190.dp, onChange: (Int) -> Unit) {
-    val part = ease((value - range.first).toFloat() / (range.last - range.first).coerceAtLeast(1), Spring.StiffnessMedium, 0.9f)
-    Line(title, detail, glyph, requester = requester, onKey = { k ->
+fun SliderLine(title: String, value: Int, range: IntRange, step: Int, unit: String = "%", glyph: Glyph? = null, detail: String? = null, requester: FocusRequester? = null, bar: Dp = 190.dp, tone: Color = Color.Unspecified, onChange: (Int) -> Unit) {
+    val part = rememberMola((value - range.first).toFloat() / (range.last - range.first).coerceAtLeast(1), 1400f, 0.9f)
+    val c = Fg.c
+    Line(title, detail, glyph, requester = requester, tone = tone, onKey = { k ->
         when (k) {
             android.view.KeyEvent.KEYCODE_DPAD_LEFT -> { if (value > range.first) onChange((value - step).coerceAtLeast(range.first)); true }
             android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> { if (value < range.last) onChange((value + step).coerceAtMost(range.last)); true }
             else -> false
         }
-    }, end = { ink ->
+    }, end = { heat ->
         Canvas(Modifier.size(bar, 8.dp)) {
-            val r = androidx.compose.ui.geometry.CornerRadius(size.height)
-            drawRoundRect(ink.copy(alpha = 0.22f), cornerRadius = r)
-            drawRoundRect(ink, size = size.copy(width = (size.width * part).coerceAtLeast(size.height)), cornerRadius = r)
+            val r = androidx.compose.ui.geometry.CornerRadius(size.height); val h = heat.value.coerceIn(0f, 1f)
+            drawRoundRect(lerp(c.line, c.onAccent.copy(alpha = 0.28f), h), cornerRadius = r)
+            drawRoundRect(lerp(tone.takeOrElse { c.accent }, c.onAccent, h), size = size.copy(width = (size.width * part.value).coerceIn(size.height, size.width)), cornerRadius = r)
         }
-        Txt("$value$unit", Type.label, ink, Modifier.width(54.dp), lines = 1, align = TextAlign.End)
+        Txt("$value$unit", Type.label, c.text, Modifier.width(54.dp), lines = 1, align = TextAlign.End, heat = heat, hot = c.onAccent)
     }) { onChange(if (value + step > range.last) range.first else value + step) }
 }
 
 @Composable
 fun Glass(modifier: Modifier = Modifier, corner: Dp = 26.dp, strong: Boolean = true, content: @Composable BoxScope.() -> Unit) {
-    val c = Fg.c
-    val solid = LocalSolid.current
-    Box(modifier.clip(RoundedCornerShape(corner)).background(if (solid) c.surface.copy(alpha = 0.985f) else if (strong) c.glass else c.glassLow).border(1.dp, Brush.verticalGradient(listOf(c.text.copy(alpha = if (c.dark) 0.13f else 0.35f), c.text.copy(alpha = 0.02f))), RoundedCornerShape(corner)), propagateMinConstraints = true) { androidx.compose.runtime.CompositionLocalProvider(LocalShade provides null) { HaloHost(content = content) } }
+    Box(modifier.pane(corner, strong), propagateMinConstraints = true) { CompositionLocalProvider(LocalShade provides null) { HaloHost(content = content) } }
 }
 
-/** Dentro de uma janela, o vidro fica opaco: o texto de trás não pode atravessar. */
-val LocalSolid = compositionLocalOf { false }
+/** Dentro de uma janela, a superfície comum fica opaca: o texto de trás não pode atravessar. O vidro líquido não precisa: ele borra. */
+val LocalSolid = staticCompositionLocalOf { false }
 
 @Composable
 fun Heading(text: String, modifier: Modifier = Modifier) = Txt(text, Type.heading, modifier = modifier)
@@ -270,22 +288,31 @@ fun Modifier.keepFocus(): Modifier = this.then(Modifier.focusRestorerCompat()).f
 
 @Composable
 private fun ModalFrame(top: Boolean, onClose: () -> Unit, content: @Composable BoxScope.() -> Unit) {
-    var shown by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { shown = true }
-    LaunchedEffect(top) { if (top) { repeat(12) { if (runCatching { focus.requestFocus() }.isSuccess) return@LaunchedEffect; delay(30) } } }
-    val a = ease(if (shown) 1f else 0f, Spring.StiffnessMedium, 0.86f)
-    val shade = Fg.c.deep
+    val glass = Fg.conf.glass > 0
+    val k = remember { Mola(0f, 900f, 0.92f) }
+    LaunchedEffect(Unit) { k.to(1f) }
+    LaunchedEffect(top) { if (top) { repeat(12) { if (runCatching { focus.requestFocus() }.isSuccess) return@LaunchedEffect; delay(16) } } }
     OnBack(top, onClose)
-    var armed by remember { mutableStateOf(false) }
-    androidx.compose.runtime.CompositionLocalProvider(LocalSolid provides true) { HaloHost(Modifier.fillMaxSize().background(shade.copy(alpha = 0.72f * a.coerceIn(0f, 1f))).onPreviewKeyEvent { e ->
+    val armed = remember { booleanArrayOf(false) }
+    // No vidro, a janela mostra o que estava atrás dela no instante em que abriu.
+    val base = LocalBacking.current
+    val behind = remember { mutableStateOf<Backing?>(null) }
+    val seen = remember { derivedStateOf { behind.value ?: base.value } }
+    val activity = LocalContext.current as? android.app.Activity
+    if (glass) LaunchedEffect(Unit) { if (activity != null && base.value != null) Palco.shot(activity)?.let { b -> behind.value = withContext(Dispatchers.Default) { frost(b) } } }
+    val shade = if (Fg.c.dark || glass) Color.Black.copy(alpha = if (glass) 0.22f else 0.60f) else lerp(Fg.c.text, Fg.c.accent, 0.2f).copy(alpha = 0.34f)
+    CompositionLocalProvider(LocalSolid provides true, LocalBacking provides seen) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
         // O Compose usa Voltar para sair de grupos de foco; aqui Voltar fecha a janela, sempre.
-        val k = e.nativeKeyEvent
-        if (k.keyCode != android.view.KeyEvent.KEYCODE_BACK) return@onPreviewKeyEvent false
-        if (k.action == android.view.KeyEvent.ACTION_DOWN) armed = true else if (armed) { armed = false; onClose() }
+        val n = e.nativeKeyEvent
+        if (n.keyCode != android.view.KeyEvent.KEYCODE_BACK) return@onPreviewKeyEvent false
+        if (n.action == android.view.KeyEvent.ACTION_DOWN) armed[0] = true else if (armed[0]) { armed[0] = false; onClose() }
         true
     }) {
-        Box(Modifier.fillMaxSize().focusRequester(focus).keepFocus().focusProperties { onExit = { cancelFocusChange() } }.graphicsLayer { alpha = a.coerceIn(0f, 1f); scaleX = 0.94f + 0.06f * a; scaleY = 0.94f + 0.06f * a; translationY = (1 - a) * 26.dp.toPx() }, Alignment.Center, content = content)
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.background(shade))
+        HaloHost(Modifier.fillMaxSize().graphicsLayer { val a = k.value; alpha = a.coerceIn(0f, 1f); scaleX = 0.95f + 0.05f * a; scaleY = 0.95f + 0.05f * a; translationY = (1 - a) * 22.dp.toPx(); compositingStrategy = CompositingStrategy.ModulateAlpha }) {
+            Box(Modifier.fillMaxSize().focusRequester(focus).keepFocus().focusProperties { onExit = { cancelFocusChange() } }, Alignment.Center, content = content)
+        }
     } }
 }
 
@@ -321,7 +348,7 @@ fun <T> Modals.pick(title: String, options: List<Pair<T, String>>, current: T?, 
         val state = rememberLazyListState((start - 2).coerceAtLeast(0))
         LaunchedEffect(Unit) { delay(60); runCatching { first.requestFocus() } }
         LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            itemsIndexed(options) { i, (v, label) -> Line(label, notes[v], requester = if (i == start) first else null, end = { ink -> if (v == current) Icon(Ic.check, 18.dp, ink, true) }) { close(); onPick(v) } }
+            itemsIndexed(options) { i, (v, label) -> Line(label, notes[v], requester = if (i == start) first else null, end = { heat -> if (v == current) Icon(Ic.check, 18.dp, Fg.c.accent, true, heat = heat, hot = Fg.c.onAccent) }) { close(); onPick(v) } }
         }
     }
 }
@@ -383,9 +410,9 @@ fun Modals.pin(title: String, check: String?, onDone: (String) -> Unit) = open {
 @Composable
 private fun PinKey(d: Char, onClick: () -> Unit) {
     val touch = rememberTouch()
-    val ink = tint(if (touch.focused) Fg.c.onAccent else Fg.c.text)
-    Box(Modifier.size(74.dp, 48.dp).clip(RoundedCornerShape(16.dp)).background(if (touch.focused) Color.Transparent else Fg.c.raised.copy(alpha = 0.6f)).tv(touch, corner = 16.dp, fill = true, onClick = onClick), Alignment.Center) {
-        when (d) { 'x' -> Icon(Ic.x, 18.dp, ink); '<' -> Icon(Ic.backspace, 20.dp, ink); else -> Txt("$d", Type.heading, ink) }
+    val hot = Fg.c.onAccent
+    Box(Modifier.size(74.dp, 48.dp).body(touch, 16.dp, Fg.c.raised).tv(touch, corner = 16.dp, fill = true, onClick = onClick), Alignment.Center) {
+        when (d) { 'x' -> Icon(Ic.x, 18.dp, heat = touch.heat, hot = hot); '<' -> Icon(Ic.backspace, 20.dp, heat = touch.heat, hot = hot); else -> Txt("$d", Type.heading, heat = touch.heat, hot = hot) }
     }
 }
 
@@ -412,12 +439,12 @@ fun Qr(text: String, size: Dp, modifier: Modifier = Modifier) {
 
 @Composable
 fun Meter(part: Float, modifier: Modifier = Modifier, color: Color = Fg.c.accent) {
-    val v = ease(part.coerceIn(0f, 1f), Spring.StiffnessLow, 1f)
+    val v = rememberMola(part.coerceIn(0f, 1f), 200f)
     val back = Fg.c.line
     Canvas(modifier.height(7.dp)) {
         val r = androidx.compose.ui.geometry.CornerRadius(size.height)
         drawRoundRect(back, cornerRadius = r)
-        if (v > 0) drawRoundRect(color, size = size.copy(width = (size.width * v).coerceAtLeast(size.height)), cornerRadius = r)
+        if (v.value > 0) drawRoundRect(color, size = size.copy(width = (size.width * v.value).coerceIn(size.height, size.width)), cornerRadius = r)
     }
 }
 

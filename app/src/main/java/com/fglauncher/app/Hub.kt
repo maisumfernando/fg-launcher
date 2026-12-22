@@ -74,6 +74,7 @@ class FgApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         guardCrashes()
+        com.fglauncher.app.ui.ArtRoom.attach(this)
         val hub = Hub.get(this)
         I18n.load(this, hub.store.now.language)
         if (hub.store.now.phoneNotices) hub.phone.start()

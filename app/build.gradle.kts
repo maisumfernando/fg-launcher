@@ -26,9 +26,17 @@ android {
         applicationId = "com.fglauncher.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Duas edições do mesmo aplicativo. A leve sai sem o assistente do controle e sem a leitura de avisos, as duas
+    // permissões que fazem o Play Protect recusar aplicativos instalados por arquivo.
+    flavorDimensions += "edicao"
+    productFlavors {
+        create("completa") { dimension = "edicao"; isDefault = true; buildConfigField("boolean", "LEVE", "false") }
+        create("leve") { dimension = "edicao"; buildConfigField("boolean", "LEVE", "true") }
     }
 
     signingConfigs {

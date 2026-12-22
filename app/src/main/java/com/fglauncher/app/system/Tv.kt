@@ -16,6 +16,7 @@ import com.fglauncher.app.MainActivity
 import com.fglauncher.app.core.Store
 import com.fglauncher.app.core.k
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -109,6 +110,18 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
     }
 
     /** Executa um comando pela depuração local. Devolve nulo se não houver conexão. */
+    /**
+     * Pede ao Android que compile o launcher por inteiro, uma vez por versão. Sem isso ele faz o mesmo sozinho, mas só depois
+     * de algumas horas com a TV parada.
+     */
+    fun compile() = scope.launch {
+        val notes = app.getSharedPreferences("placa", Context.MODE_PRIVATE)
+        val mark = runCatching { app.packageManager.getPackageInfo(me, 0).lastUpdateTime }.getOrDefault(0)
+        if (!state.value.hasShell || notes.getLong("compilado", 0) == mark) return@launch
+        delay(20_000)
+        if (sh("cmd package compile -m speed -f $me")?.contains("Success") == true) notes.edit().putLong("compilado", mark).apply()
+    }
+
     suspend fun sh(command: String): String? {
         if (!shell.connected) {
             if (state.value.hasShell) state.update { it.copy(shell = DebugShell.State.Off) }

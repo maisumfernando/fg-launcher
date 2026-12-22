@@ -104,8 +104,12 @@ data class Config(
     val language: String = "",
 
     // Aparência
-    val theme: String = "cafe",
-    val light: LightMode = LightMode.DARK,
+    val theme: String = "primavera",
+    val light: LightMode = LightMode.LIGHT,
+    /** Intensidade do vidro líquido nas janelas e nos blocos; 0 é a superfície comum. */
+    val glass: Int = 0,
+    /** Matiz que predomina na foto de fundo, para o tema "Da foto"; -1 enquanto não houve foto. */
+    val photoHue: Int = -1,
     val motion: Motion = Motion.FLUID,
     val cardShape: CardShape = CardShape.BANNER,
     val cardSize: Int = 100,
@@ -115,6 +119,10 @@ data class Config(
     val textScale: Int = 100,
     val focusGlow: Boolean = true,
     val clickSound: Boolean = true,
+    /** Largura em pixels em que a interface é desenhada: 0 deixa o launcher escolher o que a TV aguenta com folga. */
+    val sharpness: Int = 0,
+    /** Taxa da tela pedida ao sistema, em quadros por segundo: 0 não pede nada. */
+    val rate: Int = 0,
 
     // Tela inicial
     val clock: ClockStyle = ClockStyle.WIDE,
@@ -132,13 +140,13 @@ data class Config(
 
     // Papel de parede e vídeos
     val ambient: AmbientKind = AmbientKind.LIVING,
-    val living: String = "crema",
+    val living: String = "fitas",
     val photoSource: String = "commons",
     val photoTopic: String = "",
     val photoEvery: Int = 30,
     val photoPinned: String = "",
     val photoFavorites: List<String> = emptyList(),
-    val veil: Int = 45,
+    val veil: Int = 40,
     val artFrame: Boolean = false,
     val aerialSources: Set<String> = setOf("commons"),
     val aerialQuality: String = "4K",

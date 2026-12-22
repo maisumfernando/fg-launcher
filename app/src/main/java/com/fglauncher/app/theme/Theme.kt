@@ -1,12 +1,9 @@
 package com.fglauncher.app.theme
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -23,12 +20,13 @@ import androidx.compose.ui.unit.sp
 import com.fglauncher.app.R
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.LightMode
-import com.fglauncher.app.core.Motion
+import com.fglauncher.app.ui.kit.Pulse
 import java.util.Calendar
 
 @Immutable
 data class Colors(
     val dark: Boolean,
+    val party: Boolean,
     val base: Color,
     val surface: Color,
     val raised: Color,
@@ -38,13 +36,21 @@ data class Colors(
     val accent: Color,
     val onAccent: Color,
     val second: Color,
+    val third: Color,
+    val fourth: Color,
     val deep: Color,
-    val swirl: Color,
     val danger: Color,
 ) {
     /** Vidro: a superfície deixa passar um pouco do papel de parede. */
-    val glass: Color get() = surface.copy(alpha = if (dark) 0.80f else 0.84f)
-    val glassLow: Color get() = surface.copy(alpha = if (dark) 0.52f else 0.62f)
+    val glass: Color = surface.copy(alpha = if (dark) 0.86f else 0.90f)
+    val glassLow: Color = surface.copy(alpha = if (dark) 0.56f else 0.74f)
+
+    /** A cor de um ícone numa fila: nos temas de várias cores elas se alternam; nos outros é sempre o destaque. */
+    fun hue(i: Int): Color = if (!party) accent else when (i.mod(4)) { 0 -> accent; 1 -> second; 2 -> third; else -> fourth }
+
+    companion object {
+        fun of(p: Palette) = Colors(p.dark, p.party, Color(p.base), Color(p.surface), Color(p.raised), Color(p.line), Color(p.text), Color(p.muted), Color(p.accent), Color(p.onAccent), Color(p.second), Color(p.third), Color(p.fourth), Color(p.deep), Color(p.danger))
+    }
 }
 
 @OptIn(ExperimentalTextApi::class)
@@ -65,7 +71,8 @@ object Type {
     val small = TextStyle(fontFamily = body, fontWeight = FontWeight(500), fontSize = 12.sp, lineHeight = 16.sp)
 }
 
-val LocalColors = compositionLocalOf<Colors> { error("Sem tema") }
+val LocalColors = staticCompositionLocalOf<Colors> { error("Sem tema") }
+val LocalPalette = staticCompositionLocalOf<Palette> { error("Sem tema") }
 val LocalConfig = staticCompositionLocalOf { Config() }
 
 /** Atalhos de leitura: `Fg.c.accent`, `Fg.conf.corner`. */
@@ -83,12 +90,10 @@ fun Config.isDark(now: Calendar = Calendar.getInstance()): Boolean = when (light
 
 @Composable
 fun FgTheme(config: Config, dark: Boolean = config.isDark(), content: @Composable () -> Unit) {
-    val p = remember(config.theme, dark) { Palette.of(Themes.byId(config.theme), dark) }
-    // A troca de tema derrete uma paleta na outra, em vez de piscar.
-    val spec = tween<Color>(if (config.motion == Motion.REDUCED) 0 else 620)
-    @Composable fun a(v: Int): Color { val x by animateColorAsState(Color(v), spec, label = "tema"); return x }
-    val colors = Colors(dark, a(p.base), a(p.surface), a(p.raised), a(p.line), a(p.text), a(p.muted), a(p.accent), a(p.onAccent), a(p.second), a(p.deep), a(p.swirl), a(p.danger))
+    val p = remember(config.theme, config.photoHue.takeIf { config.theme == "papel" }, dark) { Palette.of(Themes.of(config.theme, config.photoHue), dark) }
+    val colors = remember(p) { Colors.of(p) }
+    SideEffect { Pulse.pace = config.motion.factor }
     val d = LocalDensity.current
     val density = remember(d, config.textScale) { Density(d.density, d.fontScale * config.textScale / 100f) }
-    CompositionLocalProvider(LocalColors provides colors, LocalConfig provides config, LocalDensity provides density, content = content)
+    CompositionLocalProvider(LocalPalette provides p, LocalColors provides colors, LocalConfig provides config, LocalDensity provides density, content = content)
 }

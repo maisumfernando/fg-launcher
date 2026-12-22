@@ -24,14 +24,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,11 +48,13 @@ import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Glyph
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
+import com.fglauncher.app.ui.kit.Mola
 import com.fglauncher.app.ui.kit.Touch
 import com.fglauncher.app.ui.kit.Txt
-import com.fglauncher.app.ui.kit.ease
+import com.fglauncher.app.ui.kit.body
+import com.fglauncher.app.ui.kit.pane
+import com.fglauncher.app.ui.kit.rememberMola
 import com.fglauncher.app.ui.kit.rememberTouch
-import com.fglauncher.app.ui.kit.tint
 import com.fglauncher.app.ui.kit.tv
 import kotlinx.coroutines.delay
 import java.text.DateFormat
@@ -96,19 +100,16 @@ fun AppCard(hub: Hub, pkg: String, modifier: Modifier = Modifier, width: Dp = ca
     val height = if (banner) width * 0.5625f else width
     Column(modifier.width(width), Arrangement.spacedBy(9.dp), Alignment.CenterHorizontally) {
         CardFrame(touch, Modifier.size(width, height), if (round) height / 2 else conf.corner.dp, requester, moving, onLong, { onFocus(color) }, onClick) {
-            if (banner && art?.banner != null) Image(art.banner.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            if (banner && art?.banner != null) Image(remember(art) { art.banner.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else if (art != null) {
-                if (banner) Row(Modifier.fillMaxSize().background(cover(color)).padding(horizontal = 12.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-                    art.icon?.let { Image(it.asImageBitmap(), null, Modifier.size(height * 0.50f).clip(RoundedCornerShape(10.dp))) }
+                if (banner) Row(Modifier.fillMaxSize().background(remember(color) { cover(color) }).padding(horizontal = 12.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+                    art.icon?.let { Image(remember(it) { it.asImageBitmap() }, null, Modifier.size(height * 0.50f).clip(RoundedCornerShape(10.dp))) }
                     Txt(name, Type.label.copy(fontSize = Type.small.fontSize, lineHeight = Type.small.lineHeight), Color.White, lines = 3)
-                } else art.icon?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                } else art.icon?.let { Image(remember(it) { it.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             }
             if (pkg in conf.locked) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape), Alignment.Center) { Icon(Ic.lock, 12.dp, Color.White, true) }
         }
-        if (conf.showLabels) {
-            val a = ease(if (touch.focused || moving) 1f else 0.62f)
-            Txt(name, Type.small, Fg.c.text.copy(alpha = a.coerceIn(0f, 1f)), Modifier.fillMaxWidth(), lines = 1, align = TextAlign.Center, slide = touch.focused)
-        }
+        if (conf.showLabels) Txt(name, Type.small, Fg.c.text.copy(alpha = if (Fg.c.dark) 0.66f else 0.74f), Modifier.fillMaxWidth(), lines = 1, align = TextAlign.Center, slide = touch.rested, heat = touch.heat, hot = Fg.c.text)
     }
 }
 
@@ -116,47 +117,57 @@ fun AppCard(hub: Hub, pkg: String, modifier: Modifier = Modifier, width: Dp = ca
 private fun cover(c: Color): Brush {
     val argb = android.graphics.Color.rgb((c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt())
     val (_, chroma, hue) = Oklch.of(argb)
-    return Brush.linearGradient(listOf(Color(Oklch.argb(0.46, chroma.coerceAtMost(0.13), hue)), Color(Oklch.argb(0.27, chroma.coerceAtMost(0.09), hue))))
+    return Brush.linearGradient(listOf(Color(Oklch.argb(0.52, chroma.coerceAtMost(0.17), hue)), Color(Oklch.argb(0.40, chroma.coerceAtMost(0.15), hue + 12))))
 }
 
-/** Cartão de base: cresce em foco, afunda ao apertar e recebe uma passada de luz. */
+/** Cartão de base: cresce em foco, afunda ao apertar e recebe uma passada de luz. Nada disso refaz o conteúdo dele. */
 @Composable
 fun CardFrame(touch: Touch, modifier: Modifier, corner: Dp, requester: FocusRequester? = null, moving: Boolean = false, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     val grow = 1.09f
-    val s = ease(when { touch.pressed -> 1.02f; moving -> 1.16f; touch.focused -> grow; else -> 1f })
-    val shine = ease(if (touch.focused) 1f else 0f, 60f, 1f)
+    val lift = rememberMola(if (moving) 1f else 0f, 700f, 0.8f)
+    val still = Fg.conf.motion == com.fglauncher.app.core.Motion.REDUCED
     Box(
         modifier.tv(touch, corner, grow = if (moving) 1.16f else grow, requester = requester, onLong = onLong, onFocus = onFocus, onClick = onClick)
-            .graphicsLayer { scaleX = s; scaleY = s; shape = RoundedCornerShape(corner); clip = true }.background(Fg.c.raised)
-            .drawWithContent {
-                drawContent()
-                // A luz atravessa a capa uma vez, na chegada do foco.
-                if (shine > 0.02f && shine < 0.98f) {
-                    val x = size.width * (shine * 2.2f - 0.6f)
-                    drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.26f), Color.Transparent), Offset(x - size.width * 0.35f, 0f), Offset(x, size.height * 0.8f)))
-                }
-            },
-        content = content,
-    )
+            .graphicsLayer { val s = 1f + (grow - 1f) * touch.heat.value + 0.07f * lift.value - 0.06f * touch.push.value; scaleX = s; scaleY = s; shape = RoundedCornerShape(corner); clip = true }.background(Fg.c.raised),
+    ) {
+        content()
+        // A luz atravessa a capa uma vez, na chegada do foco. É uma faixa pronta que desliza.
+        if (!still) Box(Modifier.matchParentSize().graphicsLayer {
+            val k = touch.heat.value
+            alpha = if (touch.heat.goal > 0.5f && k > 0.02f && k < 0.985f) 1f else 0f
+            translationX = size.width * (k * 1.9f - 0.95f); compositingStrategy = CompositingStrategy.ModulateAlpha
+        }.background(Shine))
+    }
 }
 
-/** Cartão de ação, entrada ou câmera: ícone em cima, nome embaixo. */
+private val Shine = Brush.linearGradient(0.30f to Color.Transparent, 0.5f to Color.White.copy(alpha = 0.34f), 0.70f to Color.Transparent)
+
+/** Cartão de ação, entrada ou câmera: ícone em cima, nome embaixo. [tone] dá cor ao ícone e um banho leve ao cartão. */
 @Composable
-fun GlyphCard(glyph: Glyph, label: String, detail: String? = null, on: Boolean = false, width: Dp = 116.dp, height: Dp = 74.dp, requester: FocusRequester? = null, moving: Boolean = false, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
+fun GlyphCard(glyph: Glyph, label: String, detail: String? = null, on: Boolean = false, width: Dp = 116.dp, height: Dp = 74.dp, requester: FocusRequester? = null, moving: Boolean = false, tone: Color = Fg.c.accent, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
     val touch = rememberTouch()
     val c = Fg.c
-    val ink = tint(if (touch.focused) c.onAccent else if (on) c.accent else c.text)
-    val s = ease(if (touch.pressed) 0.95f else if (moving) 1.1f else 1f)
+    val glass = Fg.conf.glass > 0
+    val hot = c.onAccent
+    val back = if (glass) Color.Transparent else if (on) lerp(c.surface, tone, if (c.dark) 0.30f else 0.22f) else lerp(c.surface, tone, if (c.dark) 0.12f else 0.09f).copy(alpha = if (c.dark) 0.82f else 0.90f)
     Column(
-        Modifier.size(width, height).graphicsLayer { scaleX = s; scaleY = s }.clip(RoundedCornerShape(18.dp)).background(if (touch.focused) Color.Transparent else c.glassLow).tv(touch, 18.dp, fill = true, requester = requester, onLong = onLong, onFocus = onFocus, onClick = onClick).padding(12.dp),
+        Modifier.size(width, height).then(if (glass) Modifier.pane(18.dp, strong = false) else Modifier).body(touch, 18.dp, back).tv(touch, 18.dp, fill = true, requester = requester, onLong = onLong, onFocus = onFocus, onClick = onClick).padding(12.dp),
         Arrangement.SpaceBetween,
     ) {
-        Icon(glyph, 22.dp, ink, touch.focused || on)
+        Icon(glyph, 22.dp, tone, on || c.party, heat = touch.heat, hot = hot)
         Column {
-            Txt(label, Type.small, ink, lines = if (detail == null) 2 else 1)
-            if (detail != null) Txt(detail, Type.small.copy(fontSize = Type.small.fontSize * 0.86f), if (touch.focused) ink.copy(alpha = 0.8f) else c.muted, lines = 1)
+            Txt(label, Type.small, c.text, lines = if (detail == null) 2 else 1, heat = touch.heat, hot = hot)
+            if (detail != null) Txt(detail, Type.small.copy(fontSize = Type.small.fontSize * 0.86f), c.muted, lines = 1, heat = touch.heat, hot = hot.copy(alpha = 0.85f))
         }
     }
+}
+
+/** Um item que trocou de lugar desliza até o novo, em vez de saltar. */
+@Composable
+fun Modifier.glide(): Modifier {
+    val x = remember { Mola(0f, 500f, 0.85f, 0.5f) }
+    val last = remember { floatArrayOf(Float.NaN) }
+    return onPlaced { val at = it.positionInParent().x; if (!last[0].isNaN() && last[0] != at) x.push(last[0] - at); last[0] = at }.graphicsLayer { translationX = x.value }
 }
 
 fun greeting(name: String): String {

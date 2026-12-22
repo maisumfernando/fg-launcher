@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,9 +56,9 @@ import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Line
 import com.fglauncher.app.ui.kit.Meter
+import com.fglauncher.app.ui.kit.Mola
 import com.fglauncher.app.ui.kit.SliderLine
 import com.fglauncher.app.ui.kit.Txt
-import com.fglauncher.app.ui.kit.ease
 import com.fglauncher.app.ui.kit.keepFocus
 import kotlinx.coroutines.delay
 import java.text.DateFormat
@@ -90,10 +91,9 @@ private fun Panel(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit) {
     val ends by hub.sleep.endsAt.collectAsState()
     val listening by SoundShare.active.collectAsState()
     val first = remember { FocusRequester() }
-    var shown by remember { mutableStateOf(false) }
-    val x = ease(if (shown) 0f else 1f, 320f, 0.84f)
-    LaunchedEffect(Unit) { shown = true; repeat(12) { delay(40); if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect } }
-    Glass(Modifier.padding(22.dp).width(372.dp).fillMaxHeight().graphicsLayer { translationX = x * 400.dp.toPx() }, corner = 30.dp) {
+    val x = remember { Mola(1f, 520f, 0.92f) }
+    LaunchedEffect(Unit) { x.to(0f); repeat(12) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) } }
+    Glass(Modifier.padding(22.dp).width(372.dp).fillMaxHeight().graphicsLayer { translationX = x.value * 400.dp.toPx() }, corner = 30.dp) {
         LazyColumn(Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, bottom = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -112,12 +112,12 @@ private fun Panel(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit) {
             item { SliderLine(t("Luz quente"), conf.warmth, 0..100, 10, glyph = Ic.sunrise, bar = 80.dp) { v -> hub.store.edit { it.copy(warmth = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
             item { SliderLine(t("Escurecer"), conf.dim, 0..90, 10, glyph = Ic.moon, bar = 80.dp) { v -> hub.store.edit { it.copy(dim = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
             val tiles = conf.panel.filter { it != "volume" && it != "warm" && it != "dim" }
-            items(tiles.chunked(3)) { trio ->
+            itemsIndexed(tiles.chunked(3)) { line, trio ->
                 Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp)) {
-                    trio.forEach { id ->
+                    trio.forEachIndexed { n, id ->
                         val a = Actions.info(hub, id)
                         val state = when (id) { "sleep" -> ends?.let { t("{0} min", hub.sleep.minutesLeft) }; "listen" -> if (listening) t("Ligado") else null; else -> null }
-                        GlyphCard(a.glyph, a.title, state, on = state != null, width = 108.dp, height = 78.dp) { if (id !in STAY) onClose(); Actions.run(hub, id) }
+                        GlyphCard(a.glyph, a.title, state, on = state != null, width = 108.dp, height = 78.dp, tone = Fg.c.hue(line * 3 + n)) { if (id !in STAY) onClose(); Actions.run(hub, id) }
                     }
                 }
             }
@@ -165,10 +165,9 @@ fun rememberPosition(p: NowPlaying): Long {
 fun NoticeToast(hub: Hub, n: Notice) {
     val conf by hub.store.config.collectAsState()
     FgTheme(conf) {
-        var shown by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { shown = true; delay(conf.noticeSeconds * 1000L - 420); shown = false }
-        val a = ease(if (shown) 1f else 0f, 380f, 0.8f)
-        Glass(Modifier.fillMaxWidth().graphicsLayer { alpha = a.coerceIn(0f, 1f); translationX = (1 - a) * 90.dp.toPx() }, corner = 22.dp) {
+        val a = remember { Mola(0f, 520f, 0.86f) }
+        LaunchedEffect(Unit) { a.to(1f); delay(conf.noticeSeconds * 1000L - 420); a.to(0f) }
+        Glass(Modifier.fillMaxWidth().graphicsLayer { alpha = a.value.coerceIn(0f, 1f); translationX = (1 - a.value) * 90.dp.toPx() }, corner = 22.dp) {
             Row(Modifier.padding(16.dp), Arrangement.spacedBy(14.dp)) {
                 Icon(if (n.fromPhone) Ic.phone else Ic.bell, 24.dp, Fg.c.accent, true)
                 Column {

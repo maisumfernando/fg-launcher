@@ -147,7 +147,7 @@ class PhonePanel(private val hub: Hub) {
 
     private fun status() = buildJsonObject {
         val c = hub.store.now
-        val p = Palette.of(Themes.byId(c.theme), c.isDark())
+        val p = Palette.of(Themes.of(c.theme, c.photoHue), c.isDark())
         fun hex(v: Int) = "#%06X".format(v and 0xFFFFFF)
         put("base", hex(p.base)); put("surface", hex(p.surface)); put("raised", hex(p.raised)); put("text", hex(p.text)); put("muted", hex(p.muted)); put("accent", hex(p.accent)); put("onAccent", hex(p.onAccent)); put("line", hex(p.line))
         put("playing", Notices.playing.value?.let { "${it.title}${if (it.artist.isBlank()) "" else ", " + it.artist}" }.orEmpty())

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A edição leve não declara o assistente do controle nem a leitura de avisos. Sem eles, o Play Protect não recusa a instalação por arquivo. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <service android:name=".system.HelperService" tools:node="remove" />
+        <service android:name=".system.NoticeService" tools:node="remove" />
+    </application>
+</manifest>

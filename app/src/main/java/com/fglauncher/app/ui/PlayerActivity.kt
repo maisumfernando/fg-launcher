@@ -150,7 +150,7 @@ class PlayerActivity : ScreenActivity() {
         val out = ease(if (playing) 1f else 0.25f, 60f, 1f)
         Box(Modifier.fillMaxSize()) {
             // A capa ampliada e muito reduzida vira um borrão barato: a TV só estica 24 pontos de cor.
-            AnimatedContent(art, transitionSpec = { fadeIn(tween(900)) togetherWith fadeOut(tween(900)) }, label = "cor") { a -> if (a != null) { val soft = remember(a) { android.graphics.Bitmap.createScaledBitmap(a.asAndroidBitmap(), 24, 24, true).asImageBitmap() }; Image(soft, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.75f) } else LivingArt("crema", Modifier.fillMaxSize()) }
+            AnimatedContent(art, transitionSpec = { fadeIn(tween(900)) togetherWith fadeOut(tween(900)) }, label = "cor") { a -> if (a != null) { val soft = remember(a) { android.graphics.Bitmap.createScaledBitmap(a.asAndroidBitmap(), 24, 24, true).asImageBitmap() }; Image(soft, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.75f) } else LivingWall(rememberLook(Fg.conf.living), Modifier.fillMaxSize()) }
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Fg.c.deep.copy(alpha = 0.45f), Fg.c.deep.copy(alpha = 0.88f)))))
             HaloHost(Modifier.fillMaxSize()) { Row(Modifier.fillMaxSize().padding(horizontal = 72.dp), Arrangement.spacedBy(64.dp), Alignment.CenterVertically) {
                 Box(Modifier.width(400.dp).height(300.dp)) {

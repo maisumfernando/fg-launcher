@@ -24,11 +24,12 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" | tail -3
-      - run: ./gradlew --no-daemon testDebugUnitTest :app:assembleRelease :ponte:assembleRelease
+      - run: ./gradlew --no-daemon testCompletaDebugUnitTest :app:assembleCompletaRelease :app:assembleLeveRelease :ponte:assembleRelease
       - name: Deixar para assinar
         run: |
           V="${GITHUB_REF_NAME#lancar/}"; D=$(mktemp -d)
-          cp app/build/outputs/apk/release/app-release-unsigned.apk "$D/FG-Launcher.apk"
+          cp app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk "$D/FG-Launcher.apk"
+          cp app/build/outputs/apk/leve/release/app-leve-release-unsigned.apk "$D/FG-Launcher-Leve.apk"
           cp ponte/build/outputs/apk/release/ponte-release-unsigned.apk "$D/FG-Ponte.apk"
           cp "$ANDROID_HOME/build-tools/37.0.0/lib/apksigner.jar" "$D/"
           echo "$GITHUB_SHA" > "$D/origem.txt"; (cd "$D" && sha256sum *.apk | tee SOMAS.txt)
@@ -45,10 +46,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="${GITHUB_REF_NAME#publicar/}"; S=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          for a in FG-Launcher.apk FG-Ponte.apk; do "$S/apksigner" verify --print-certs "$a" | tee "$a.txt"; grep -q "SHA-256 digest: $(tr -d ': \n' < impressao.txt | tr A-F a-f)" "$a.txt"; "$S/zipalign" -c 4 "$a"; done
+          for a in FG-Launcher.apk FG-Launcher-Leve.apk FG-Ponte.apk; do "$S/apksigner" verify --print-certs "$a" | tee "$a.txt"; grep -q "SHA-256 digest: $(tr -d ': \n' < impressao.txt | tr A-F a-f)" "$a.txt"; "$S/zipalign" -c 4 "$a"; done
           "$S/aapt2" dump badging FG-Launcher.apk | grep "versionName='$V'"
-          gh release create "v$V" FG-Launcher.apk FG-Ponte.apk SOMAS.txt --target "$(cat origem.txt)" --title "FG Launcher $V" --notes-file notas.md --latest
+          ! "$S/aapt2" dump xmltree --file AndroidManifest.xml FG-Launcher-Leve.apk | grep -E "BIND_ACCESSIBILITY|BIND_NOTIFICATION_LISTENER"
+          gh release create "v$V" FG-Launcher.apk FG-Launcher-Leve.apk FG-Ponte.apk SOMAS.txt --target "$(cat origem.txt)" --title "FG Launcher $V" --notes-file notas.md --latest
           sleep 5
-          for u in https://github.com/$GITHUB_REPOSITORY/releases/latest/download/FG-Launcher.apk https://github.com/$GITHUB_REPOSITORY/releases/latest/download/FG-Ponte.apk; do curl -fsSL -o /tmp/x.apk "$u"; sha256sum /tmp/x.apk; done
+          for u in https://github.com/$GITHUB_REPOSITORY/releases/latest/download/FG-Launcher.apk https://github.com/$GITHUB_REPOSITORY/releases/latest/download/FG-Launcher-Leve.apk https://github.com/$GITHUB_REPOSITORY/releases/latest/download/FG-Ponte.apk; do curl -fsSL -o /tmp/x.apk "$u"; sha256sum /tmp/x.apk; done
           for p in "" ponte.html privacidade.html assets/pix.svg assets/telas/02-inicio-foco.webp; do curl -fsS -o /dev/null -w "%{http_code} $p\n" "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/$p"; done
           git push origin --delete "publicar/$V" "assinar/$V" "lancar/$V" || true

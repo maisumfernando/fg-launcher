@@ -2,7 +2,7 @@
 name: Medir fluidez
 on:
   push:
-    branches: [fluidez]
+    branches: ['ensaio/**']
 permissions:
   contents: read
 concurrency:
@@ -30,7 +30,7 @@ jobs:
           mkdir -p /tmp/comparar
           git worktree add -f /tmp/antiga v1.0
           (cd /tmp/antiga && ./gradlew --no-daemon :app:assembleEnsaio -q) && cp /tmp/antiga/app/build/outputs/apk/ensaio/app-ensaio.apk /tmp/comparar/1-antes.apk
-          ./gradlew --no-daemon :app:assembleEnsaio -q && cp app/build/outputs/apk/ensaio/app-ensaio.apk /tmp/comparar/2-agora.apk
+          ./gradlew --no-daemon :app:assembleCompletaEnsaio -q && cp app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk /tmp/comparar/2-agora.apk
       - name: Medir
         uses: reactivecircus/android-emulator-runner@v2
         with:

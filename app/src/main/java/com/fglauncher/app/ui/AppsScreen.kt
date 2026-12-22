@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,6 +58,8 @@ import com.fglauncher.app.ui.kit.Modals
 import com.fglauncher.app.ui.kit.Pivot
 import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Txt
+import com.fglauncher.app.ui.kit.LocalActive
+import com.fglauncher.app.ui.kit.body
 import com.fglauncher.app.ui.kit.confirm
 import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.pick
@@ -93,7 +96,9 @@ fun AppsScreen(hub: Hub) {
             else -> all.filter { it.pkg !in conf.hidden && it.kind.name == filter }
         }
     }
-    LaunchedEffect(Unit) { repeat(20) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(40) } }
+    val active = LocalActive.current
+    val grid = rememberLazyGridState()
+    LaunchedEffect(active) { if (active) { filter = ""; grid.scrollToItem(0); repeat(20) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) } } }
     Column(Modifier.fillMaxSize()) {
         ScreenTitle(t("Aplicativos"))
         LazyRow(Modifier.keepFocus(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -103,9 +108,9 @@ fun AppsScreen(hub: Hub) {
             if (conf.hidden.isNotEmpty()) item { Chip(t("Escondidos"), filter == "hidden", Ic.eyeOff) { filter = "hidden" } }
         }
         Pivot(0.32f) {
-            LazyVerticalGrid(GridCells.Adaptive(cardWidth() + 4.dp), Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(start = 52.dp, end = 52.dp, top = 18.dp, bottom = 70.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            LazyVerticalGrid(GridCells.Adaptive(cardWidth() + 4.dp), Modifier.fillMaxSize().keepFocus(), grid, contentPadding = PaddingValues(start = 52.dp, end = 52.dp, top = 18.dp, bottom = 70.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 itemsIndexed(shown, key = { _, a -> a.pkg }) { i, a ->
-                    AppCard(hub, a.pkg, Modifier.animateItem(), requester = if (i == 0) first else null, onLong = { modals.open { close -> AppMenu(hub, a.pkg, null, close, null) } }) { openApp(hub, modals, a.pkg) }
+                    AppCard(hub, a.pkg, requester = if (i == 0) first else null, onLong = { modals.open { close -> AppMenu(hub, a.pkg, null, close, null) } }) { openApp(hub, modals, a.pkg) }
                 }
             }
         }
@@ -286,7 +291,6 @@ fun SearchScreen(hub: Hub, onOpen: (Place) -> Unit) {
 @Composable
 private fun KeyCap(label: String, requester: FocusRequester?, onClick: () -> Unit) {
     val touch = com.fglauncher.app.ui.kit.rememberTouch()
-    val ink = com.fglauncher.app.ui.kit.tint(if (touch.focused) Fg.c.onAccent else Fg.c.text)
-    Box(Modifier.size(46.dp, 40.dp).tv(touch, 12.dp, fill = true, requester = requester, onClick = onClick), Alignment.Center) { Txt(label, Type.heading, ink) }
+    Box(Modifier.size(46.dp, 40.dp).body(touch, 12.dp, Fg.c.glassLow).tv(touch, 12.dp, fill = true, requester = requester, onClick = onClick), Alignment.Center) { Txt(label, Type.heading, heat = touch.heat, hot = Fg.c.onAccent) }
 }
 

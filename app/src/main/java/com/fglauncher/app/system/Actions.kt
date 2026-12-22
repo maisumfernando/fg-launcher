@@ -17,6 +17,7 @@ import com.fglauncher.app.core.LightMode
 import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
 import com.fglauncher.app.theme.Themes
+import com.fglauncher.app.ui.settings.withTheme
 import com.fglauncher.app.ui.kit.Glyph
 import com.fglauncher.app.ui.kit.Ic
 import kotlinx.coroutines.Dispatchers
@@ -132,7 +133,7 @@ object Actions {
             "listen" -> com.fglauncher.app.remote.ListenActivity.toggle(app)
             "channels" -> com.fglauncher.app.ui.ChannelsActivity.open(app)
             "screensaver" -> { home(app); hub.events.emit(UiEvent.Calm) }
-            "theme" -> hub.store.edit { c -> val i = Themes.all.indexOfFirst { it.id == c.theme }; c.copy(theme = Themes.all[(i + 1) % Themes.all.size].id) }
+            "theme" -> hub.store.edit { c -> val i = Themes.all.indexOfFirst { it.id == c.theme }; c.withTheme(Themes.all[(i + 1) % Themes.all.size].id) }
             "light" -> hub.store.edit { c -> c.copy(light = if (c.light == LightMode.LIGHT) LightMode.DARK else LightMode.LIGHT) }
             "nextphoto" -> { hub.store.edit { it.copy(ambient = if (it.ambient == AmbientKind.PLAIN) AmbientKind.PHOTO else it.ambient, photoPinned = "") }; hub.photos.next() }
             "off" -> if (!tv.screenOff()) needHelper(hub)
@@ -227,6 +228,6 @@ object Actions {
         return hub.tv.open(Intent(Intent.ACTION_VIEW, uri)) || hub.tv.open(Intent("com.android.tv.action.VIEW_INPUTS"))
     }
 
-    fun needHelper(hub: Hub) = hub.toast(t("Ligue o \"Assistente do controle\" em Ajustes, Controle e botões"))
+    fun needHelper(hub: Hub) = hub.toast(if (com.fglauncher.app.BuildConfig.LEVE) t("Isto só existe na edição completa do FG Launcher") else t("Ligue o \"Assistente do controle\" em Ajustes, Controle e botões"))
     fun needShell(hub: Hub) = hub.toast(t("Esta TV só permite isso pela conexão avançada, em Ajustes, Avançado"))
 }

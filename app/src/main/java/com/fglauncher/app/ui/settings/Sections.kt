@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,8 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -44,6 +47,7 @@ import com.fglauncher.app.system.Link
 import com.fglauncher.app.system.Net
 import com.fglauncher.app.system.Permissions
 import com.fglauncher.app.system.Screensaver
+import com.fglauncher.app.system.Sharpness
 import com.fglauncher.app.system.Space
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Palette
@@ -81,8 +85,9 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
         flag(space, key, default).let { on -> Item(title, detail, glyph, on = on) { put(space, key, if (on) "0" else "1", *fallback) } }
 
     return listOf(
-        Section("aparencia", t("Aparência"), Ic.palette, t("Quinze temas, cada um com versão clara e escura."), { ThemeGrid(hub) }, listOf(
+        Section("aparencia", t("Aparência"), Ic.palette, t("Vinte temas, cada um com versão clara e escura."), { ThemeGrid(hub) }, listOf(
             Item(t("Claro ou escuro"), glyph = Ic.sun, value = t(c.light.label)) { m.pick(t("Claro ou escuro"), LightMode.entries.map { it to t(it.label) }, c.light) { v -> set { it.copy(light = v) } } },
+            Item(t("Intensidade do vidro"), if (c.glass == 0) t("Desligado. Aumente para deixar janelas e blocos de vidro") else t("Mais intensidade, mais transparência e mais curva nas bordas"), Ic.drop, slide = Range(c.glass, 0..100, 5) { v -> set { it.copy(glass = v) } }),
             Item(t("Formato dos aplicativos"), glyph = Ic.apps, value = t(c.cardShape.label)) { m.pick(t("Formato dos aplicativos"), CardShape.entries.map { it to t(it.label) }, c.cardShape) { v -> set { it.copy(cardShape = v) } } },
             Item(t("Tamanho dos aplicativos"), glyph = Ic.frame, slide = Range(c.cardSize, 70..150, 10) { v -> set { it.copy(cardSize = v) } }),
             Item(t("Cantos"), glyph = Ic.square, slide = Range(c.corner, 0..34, 2, "") { v -> set { it.copy(corner = v) } }),
@@ -123,7 +128,8 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
         )),
 
         Section("controle", t("Controle e botões"), Ic.keyboard, t("Dê a cada botão do controle a função que você quiser, em qualquer aplicativo."), items = listOfNotNull(
-            Item(t("Assistente do controle"), if (a.helper) t("Ligado") else t("Necessário para as opções abaixo. A TV mostra um aviso do Android: é normal"), Ic.house, on = a.helper) { if (a.secure) tv.setHelper(!a.helper) else if (a.restricted) m.open { close -> RestrictedSheet(hub, close) } else { tv.askedHelper = true; screen(Settings.ACTION_ACCESSIBILITY_SETTINGS)() } },
+            if (BuildConfig.LEVE) Item(t("Assistente do controle"), t("Esta é a edição leve. O botão Início, o remapeamento e o painel por cima dos aplicativos estão na completa"), Ic.house) { m.info(t("Edição leve"), t("A edição completa instala por cima desta e mantém tudo o que você ajustou. Ela está no site do FG Launcher."), Ic.house) }
+            else Item(t("Assistente do controle"), if (a.helper) t("Ligado") else t("Necessário para as opções abaixo. A TV mostra um aviso do Android: é normal"), Ic.house, on = a.helper) { if (a.secure) tv.setHelper(!a.helper) else if (a.restricted) m.open { close -> RestrictedSheet(hub, close) } else { tv.askedHelper = true; screen(Settings.ACTION_ACCESSIBILITY_SETTINGS)() } },
             if (a.secure) Item(t("Religar o assistente sozinho"), t("Algumas TVs o desligam a cada reinício"), Ic.undo, on = c.helperKeep) { set { it.copy(helperKeep = !it.helperKeep) } } else null,
             Item(t("Remapear botões"), t("Um toque, dois, três ou segurar"), Ic.swap, if (c.buttons.isEmpty()) null else "${c.buttons.size}") { m.open { close -> ButtonsEditor(hub, close) } },
             Item(t("Macros"), t("Várias ações num toque só"), Ic.lightning, if (c.macros.isEmpty()) null else "${c.macros.size}") { m.open { close -> MacrosEditor(hub, close) } },
@@ -245,6 +251,14 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
         )),
 
         Section("avancado", t("Avançado"), Ic.terminal, t("Opcional. Nada do que você viu até aqui depende disto."), items = buildList {
+            val screen = hub.app.resources.displayMetrics.widthPixels
+            if (screen > 2100) add(Item(t("Nitidez da interface"), t("Desenhar em menos pontos deixa tudo mais rápido. A TV amplia"), Ic.monitorPlay, if (c.sharpness == 0) t("Automática") else "${c.sharpness} x ${c.sharpness * 9 / 16}") {
+                m.pick(t("Nitidez da interface"), listOf(0 to t("Automática"), 1920 to "1920 x 1080", 2560 to "2560 x 1440", screen to "$screen x ${screen * 9 / 16}"), c.sharpness, mapOf(0 to t("O launcher mede a placa de vídeo e escolhe"))) { v -> set { it.copy(sharpness = v) } }
+            })
+            val rates = com.fglauncher.app.MainActivity.current?.let(Sharpness::rates).orEmpty()
+            if (rates.size > 1) add(Item(t("Taxa da tela"), t("Mais quadros por segundo, se a TV aceitar"), Ic.lightning, if (c.rate == 0) t("Automática") else "${c.rate} Hz") {
+                m.pick(t("Taxa da tela"), listOf(0 to t("Automática")) + rates.map { it to "$it Hz" }, c.rate) { v -> val before = c.rate; set { it.copy(rate = v) }; if (v != before && v != 0) m.open { close -> KeepRate(close) { set { it.copy(rate = before) } } } }
+            })
             add(Item(t("Conexão avançada"), t("Para quem já usa as opções do desenvolvedor. Libera a troca de Wi-Fi e outros comandos aqui dentro"), Ic.terminal, if (a.hasShell) t("Ligada") else t("Desligada")) { m.open { close -> AdvancedSheet(hub, close) } })
             if (a.hasShell) add(Item(t("Desligar a conexão avançada"), glyph = Ic.x) { tv.disconnect(); java.io.File(hub.app.filesDir, "chave-depuracao").delete(); refresh() })
             add(Item(t("Opções do desenvolvedor"), glyph = Ic.wrench, run = screen(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)))
@@ -268,23 +282,44 @@ fun askCity(hub: Hub, m: Modals) = m.type(t("Sua cidade"), hint = t("Só o nome 
     }
 }
 
-/** Os quinze temas, com as cores de verdade. Escolher aplica na hora, e a TV inteira derrete de uma paleta para a outra. */
+/** Troca o tema. O de vidro liga o efeito e pede um fundo que apareça através dele; ao sair dele, tudo volta. */
+fun Config.withTheme(id: String): Config = copy(
+    theme = id,
+    glass = if (id == "vidro") (if (glass > 0) glass else 70) else if (theme == "vidro") 0 else glass,
+    living = if (id == "vidro" && living == "fitas") "brisa" else if (theme == "vidro" && id != "vidro" && living == "brisa") "fitas" else living,
+)
+
+/** Os temas, com as cores de verdade. Escolher aplica na hora. */
 @Composable
 fun ThemeGrid(hub: Hub, columns: Int = 4, cell: androidx.compose.ui.unit.Dp = 102.dp, dark: Boolean = Fg.c.dark) {
     val conf = Fg.conf
-    FlowRow(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 18.dp), Arrangement.spacedBy(13.dp), Arrangement.spacedBy(if (cell < 100.dp) 20.dp else 13.dp), maxItemsInEachRow = columns) {
+    FlowRow(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 18.dp), Arrangement.spacedBy(13.dp), Arrangement.spacedBy(if (cell < 100.dp) 18.dp else 13.dp), maxItemsInEachRow = columns) {
         Themes.all.forEach { th ->
-            val p = Palette.of(th, dark)
+            val p = remember(th, dark, conf.photoHue) { Palette.of(Themes.of(th.id, conf.photoHue), dark) }
             val touch = rememberTouch()
             Column(Modifier.width(cell), Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally) {
-                CardFrame(touch, Modifier.size(cell, cell * 0.61f), 14.dp, onClick = { hub.store.edit { it.copy(theme = th.id) } }) {
-                    Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(p.base), Color(p.base), Color(p.swirl)))))
-                    Box(Modifier.align(Alignment.BottomEnd).offset(10.dp, 12.dp).size(44.dp).background(Color(p.accent), CircleShape))
-                    Box(Modifier.align(Alignment.BottomEnd).offset((-24).dp, (-7).dp).size(15.dp).background(Color(p.second), CircleShape))
-                    if (conf.theme == th.id) Icon(Ic.checkCircle, 19.dp, Color(p.text), true, Modifier.align(Alignment.TopStart).padding(7.dp))
+                CardFrame(touch, Modifier.size(cell, cell * 0.64f), 14.dp, onClick = { hub.store.edit { it.withTheme(th.id) } }) {
+                    Canvas(Modifier.matchParentSize()) { swatch(p, th.id == "vidro") }
+                    if (conf.theme == th.id) Box(Modifier.align(Alignment.TopStart).padding(5.dp).size(19.dp).background(Color(p.accent), CircleShape), Alignment.Center) { Icon(Ic.check, 12.dp, Color(p.onAccent), true) }
                 }
-                Txt(th.name, Type.small, if (touch.focused || conf.theme == th.id) Fg.c.text else Fg.c.muted, lines = 1)
+                Txt(t(th.name), Type.small, if (conf.theme == th.id) Fg.c.text else Fg.c.muted, lines = 1, heat = touch.heat, hot = Fg.c.text)
             }
         }
     }
+}
+
+/** Uma amostra do tema: o fundo dele, com as quatro tintas em faixas. O de vidro ganha uma gota por cima. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.swatch(p: Palette, glass: Boolean) {
+    drawRect(Color(p.base))
+    val w = size.width; val h = size.height
+    for ((i, ink) in p.inks.withIndex()) {
+        val y = h * (0.30f + i * 0.21f)
+        val path = androidx.compose.ui.graphics.Path().apply { moveTo(w * 0.12f + i * w * 0.05f, h * 1.1f); cubicTo(w * 0.45f, h * 1.05f, w * 0.55f, y, w * 1.05f, y - h * 0.24f); lineTo(w * 1.05f, y - h * 0.02f); cubicTo(w * 0.62f, y + h * 0.22f, w * 0.55f, h * 1.1f, w * 0.30f + i * w * 0.05f, h * 1.1f); close() }
+        drawPath(path, Color(ink))
+    }
+    if (glass) {
+        val at = Offset(w * 0.34f, h * 0.30f); val s = androidx.compose.ui.geometry.Size(w * 0.52f, h * 0.42f); val r = androidx.compose.ui.geometry.CornerRadius(s.height / 2)
+        drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.72f), Color.White.copy(alpha = 0.28f)), at.y, at.y + s.height), at, s, r)
+        drawRoundRect(Color.White.copy(alpha = 0.9f), at, s, r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+    } else drawCircle(Color(p.accent), h * 0.13f, Offset(w * 0.17f, h * 0.68f))
 }

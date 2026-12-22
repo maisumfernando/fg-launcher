@@ -1,0 +1,12 @@
+# Diz ao Android para compilar de antemão o código da interface, em vez de interpretá-lo nas primeiras vezes.
+HSPLcom/fglauncher/app/**->**(**)**
+Lcom/fglauncher/app/**;
+HSPLandroidx/compose/**->**(**)**
+Landroidx/compose/**;
+HSPLandroidx/collection/**->**(**)**
+HSPLandroidx/lifecycle/**->**(**)**
+HSPLandroidx/activity/**->**(**)**
+HSPLkotlinx/coroutines/**->**(**)**
+Lkotlinx/coroutines/**;
+HSPLkotlin/**->**(**)**
+HSPLcoil3/**->**(**)**

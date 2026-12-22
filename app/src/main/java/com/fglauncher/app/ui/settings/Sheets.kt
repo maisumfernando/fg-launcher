@@ -138,7 +138,7 @@ fun WifiSheet(hub: Hub, close: () -> Unit) {
     Tall(t("Redes Wi-Fi"), foot = { Button(t("Fechar"), primary = true) { close() } }) {
         if (spots == null) item { Box(Modifier.fillMaxWidth().padding(50.dp), Alignment.Center) { Busy() } }
         items(spots.orEmpty(), key = { it.name }) { s ->
-            Line(s.name, if (s.name == net.name) t("Conectada") else if (s.saved != null) t("Salva") else null, Ic.wifi, end = { ink -> if (s.secure) Icon(Ic.lock, 15.dp, ink); Txt("▂▄▆█".take(s.level.coerceAtLeast(1)), Type.small, ink) }, onLong = { s.saved?.let { id -> modals.pick<Int>(s.name, listOf(1 to t("Esquecer esta rede")), null) { hub.scope.launch { hub.net.forget(id) } } } }) {
+            Line(s.name, if (s.name == net.name) t("Conectada") else if (s.saved != null) t("Salva") else null, Ic.wifi, end = { heat -> if (s.secure) Icon(Ic.lock, 15.dp, Fg.c.muted, heat = heat, hot = Fg.c.onAccent); Txt("▂▄▆█".take(s.level.coerceAtLeast(1)), Type.small, heat = heat, hot = Fg.c.onAccent) }, onLong = { s.saved?.let { id -> modals.pick<Int>(s.name, listOf(1 to t("Esquecer esta rede")), null) { hub.scope.launch { hub.net.forget(id) } } } }) {
                 if (!s.secure || s.saved != null) join(s, "") else modals.type(t("Senha de {0}", s.name), secret = true, action = t("Conectar")) { join(s, it) }
             }
         }
@@ -262,7 +262,7 @@ fun ScreenTime(hub: Hub, close: () -> Unit) {
     val top = list.maxOfOrNull { it.second } ?: 1
     fun h(m: Int) = if (m >= 60) "${m / 60} h ${m % 60} min" else "$m min"
     Tall(t("Tempo de tela"), t("Total: {0}", h(list.sumOf { it.second })), foot = { Chip(t("Hoje"), days == 1) { days = 1 }; Chip(t("7 dias"), days == 7) { days = 7 }; Chip(t("30 dias"), days == 30) { days = 30 }; Button(t("Fechar")) { close() } }) {
-        itemsIndexed(list, key = { _, p -> p.first }) { _, (pkg, m) -> Line(hub.apps.labelOf(pkg), glyph = Ic.apps, end = { ink -> Meter(m.toFloat() / top, Modifier.width(150.dp), ink); Txt(h(m), Type.label, ink, Modifier.width(96.dp)) }) { } }
+        itemsIndexed(list, key = { _, p -> p.first }) { _, (pkg, m) -> Line(hub.apps.labelOf(pkg), glyph = Ic.apps, end = { heat -> Meter(m.toFloat() / top, Modifier.width(150.dp), Fg.c.second); Txt(h(m), Type.label, modifier = Modifier.width(96.dp), heat = heat, hot = Fg.c.onAccent) }) { } }
     }
 }
 

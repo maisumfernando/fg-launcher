@@ -108,7 +108,7 @@ fun ListEditor(hub: Hub, close: () -> Unit, title: String, get: (Config) -> List
     }) {
         itemsIndexed(list, key = { _, id -> id }) { i, id ->
             val a = Actions.info(hub, id)
-            Line(a.title, glyph = a.glyph, modifier = Modifier.animateItem(), onKey = { k -> when (k) { KeyEvent.KEYCODE_DPAD_LEFT -> { save(list.moved(i, -1)); true }; KeyEvent.KEYCODE_DPAD_RIGHT -> { save(list.moved(i, 1)); true }; else -> false } }, end = { ink -> Icon(Ic.minus, 16.dp, ink) }) { save(list - id) }
+            Line(a.title, glyph = a.glyph, modifier = Modifier.animateItem(), onKey = { k -> when (k) { KeyEvent.KEYCODE_DPAD_LEFT -> { save(list.moved(i, -1)); true }; KeyEvent.KEYCODE_DPAD_RIGHT -> { save(list.moved(i, 1)); true }; else -> false } }, end = { heat -> Icon(Ic.minus, 16.dp, Fg.c.muted, heat = heat, hot = Fg.c.onAccent) }) { save(list - id) }
         }
     }
 }
@@ -145,7 +145,7 @@ fun ButtonsEditor(hub: Hub, close: () -> Unit) {
     }) {
         itemsIndexed(rules) { _, r ->
             val a = Actions.info(hub, r.action)
-            Line(keyName(r.key) + ", " + t(r.press.label).lowercase(), a.title + if (r.app.isEmpty()) "" else ". " + t("Só em {0}", hub.apps.labelOf(r.app)), a.glyph, end = { ink -> Icon(Ic.dots, 17.dp, ink, true) }) {
+            Line(keyName(r.key) + ", " + t(r.press.label).lowercase(), a.title + if (r.app.isEmpty()) "" else ". " + t("Só em {0}", hub.apps.labelOf(r.app)), a.glyph, end = { heat -> Icon(Ic.dots, 17.dp, Fg.c.muted, true, heat = heat, hot = Fg.c.onAccent) }) {
                 modals.pick<String>(keyName(r.key), listOf("act" to t("Trocar a ação"), "press" to t("Trocar o tipo de toque"), "app" to t("Valer só em um aplicativo"), "del" to t("Remover")), null) { v ->
                     fun swap(n: ButtonRule) = save(hub.store.now.buttons.map { if (it == r) n else it })
                     when (v) {
@@ -159,7 +159,7 @@ fun ButtonsEditor(hub: Hub, close: () -> Unit) {
         }
         val left = ideas.filter { (_, at, _) -> rules.none { it.key == at.first && it.press == at.second && it.app.isEmpty() } }
         if (left.isNotEmpty()) item { Txt(t("Ideias prontas"), Type.heading, modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp)) }
-        itemsIndexed(left) { _, (label, at, action) -> Line(t(label), glyph = Ic.magic, end = { ink -> Icon(Ic.plus, 17.dp, ink) }) { save(hub.store.now.buttons + ButtonRule(at.first, at.second, action)) } }
+        itemsIndexed(left) { _, (label, at, action) -> Line(t(label), glyph = Ic.magic, end = { heat -> Icon(Ic.plus, 17.dp, Fg.c.muted, heat = heat, hot = Fg.c.onAccent) }) { save(hub.store.now.buttons + ButtonRule(at.first, at.second, action)) } }
     }
 }
 
@@ -203,7 +203,7 @@ private fun MacroSteps(hub: Hub, id: String, close: () -> Unit) {
         Button(t("Testar"), Ic.play) { Actions.run(hub, "macro:$id") }
         Button(t("Pronto"), primary = m.steps.isNotEmpty()) { close() }
     }) {
-        itemsIndexed(m.steps) { i, s -> val a = Actions.info(hub, s); Line("${i + 1}. ${a.title}", glyph = a.glyph, onKey = { k -> when (k) { KeyEvent.KEYCODE_DPAD_LEFT -> { save(m.steps.moved(i, -1)); true }; KeyEvent.KEYCODE_DPAD_RIGHT -> { save(m.steps.moved(i, 1)); true }; else -> false } }, end = { ink -> Icon(Ic.minus, 16.dp, ink) }) { save(m.steps.filterIndexed { n, _ -> n != i }) } }
+        itemsIndexed(m.steps) { i, s -> val a = Actions.info(hub, s); Line("${i + 1}. ${a.title}", glyph = a.glyph, onKey = { k -> when (k) { KeyEvent.KEYCODE_DPAD_LEFT -> { save(m.steps.moved(i, -1)); true }; KeyEvent.KEYCODE_DPAD_RIGHT -> { save(m.steps.moved(i, 1)); true }; else -> false } }, end = { heat -> Icon(Ic.minus, 16.dp, Fg.c.muted, heat = heat, hot = Fg.c.onAccent) }) { save(m.steps.filterIndexed { n, _ -> n != i }) } }
     }
 }
 

@@ -186,7 +186,7 @@ fun CameraCard(hub: Hub, cam: Camera, width: Dp = 168.dp, onClick: () -> Unit) {
     val still by produceState<Bitmap?>(null, cam.id, stamp) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { BitmapFactory.decodeFile(thumb(hub, cam).path) } }
     var live by remember { mutableStateOf(false) }
     // Parou em cima por um instante: o cartão já mostra a câmera ao vivo.
-    LaunchedEffect(touch.focused) { live = false; if (touch.focused) { delay(700); live = true } }
+    LaunchedEffect(touch.rested) { live = touch.rested }
     Column(Modifier.width(width), Arrangement.spacedBy(9.dp)) {
         CardFrame(touch, Modifier.size(width, width * 0.5625f), Fg.conf.corner.dp, onClick = onClick) {
             still?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: Box(Modifier.fillMaxSize(), Alignment.Center) { Icon(Ic.camera, 30.dp, Fg.c.muted) }
@@ -307,7 +307,7 @@ private fun CameraMenu(hub: Hub, start: Camera, close: () -> Unit, onSteer: (() 
     Tall(c.name, width = 520, foot = { Button(t("Fechar"), primary = true) { close() } }) {
         if (onSteer != null) item { Line(t("Girar a câmera"), t("Com as setas do controle"), Ic.move) { close(); onSteer() } }
         item { Line(t("Câmera de duas lentes"), t("Uma fixa e outra que gira, na mesma imagem"), Ic.splitV, on = c.dual) { save(c.copy(dual = !c.dual, lens = if (!c.dual) Lens.TOP else Lens.BOTH)) } }
-        if (c.dual) items(Lens.entries) { l -> Line(t(l.label), glyph = Ic.eye, end = { ink -> if (c.lens == l) Icon(Ic.check, 17.dp, ink, true) }) { save(c.copy(lens = l)) } }
+        if (c.dual) items(Lens.entries) { l -> Line(t(l.label), glyph = Ic.eye, end = { heat -> if (c.lens == l) Icon(Ic.check, 17.dp, Fg.c.accent, true, heat = heat, hot = Fg.c.onAccent) }) { save(c.copy(lens = l)) } }
         if (Brands.secondLens(c).isNotEmpty()) item { Line(t("Adicionar a segunda lente"), t("Nesta marca, cada lente tem um endereço"), Ic.plus) { hub.store.edit { s -> s.copy(cameras = s.cameras + c.copy(id = c.id + "b", name = c.name + " 2", url = Brands.secondLens(c).first(), lowUrl = Brands.secondLens(c).getOrElse(1) { "" })) }; close() } }
         item { Line(t("Som da câmera"), glyph = Ic.volume, on = c.sound) { save(c.copy(sound = !c.sound)) } }
         item { Line(t("Flutuar sobre os aplicativos"), t("Continua no canto enquanto você assiste a outra coisa"), Ic.copy) { close(); com.fglauncher.app.system.Actions.run(hub, "camfloat:${c.id}") } }

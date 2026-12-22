@@ -2,24 +2,19 @@ package com.fglauncher.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.inputmethod.BaseInputConnection
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,22 +22,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.core.I18n
-import com.fglauncher.app.core.Motion
 import com.fglauncher.app.core.t
+import com.fglauncher.app.system.Fluid
+import com.fglauncher.app.system.Sharpness
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.FgTheme
+import com.fglauncher.app.theme.LocalConfig
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.theme.isDark
 import com.fglauncher.app.ui.AmbientScreen
@@ -51,13 +56,20 @@ import com.fglauncher.app.ui.Backdrop
 import com.fglauncher.app.ui.CalmScreen
 import com.fglauncher.app.ui.CentralPanel
 import com.fglauncher.app.ui.HomeScreen
+import com.fglauncher.app.ui.LocalDrawWidth
 import com.fglauncher.app.ui.Onboarding
 import com.fglauncher.app.ui.PhoneSheet
 import com.fglauncher.app.ui.SearchScreen
 import com.fglauncher.app.ui.SpeedSheet
+import com.fglauncher.app.ui.kit.Backing
 import com.fglauncher.app.ui.kit.Glass
+import com.fglauncher.app.ui.kit.LocalActive
+import com.fglauncher.app.ui.kit.LocalBacking
 import com.fglauncher.app.ui.kit.LocalModals
+import com.fglauncher.app.ui.kit.LocalShade
+import com.fglauncher.app.ui.kit.Mola
 import com.fglauncher.app.ui.kit.OnBack
+import com.fglauncher.app.ui.kit.Palco
 import com.fglauncher.app.ui.kit.Stage
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.pin
@@ -67,7 +79,7 @@ import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     private val hub by lazy { Hub.get(this) }
-    private var touched by mutableLongStateOf(0L)
+    @Volatile private var touched = 0L
     private var calm by mutableStateOf(false)
     private var place by mutableStateOf(Place.HOME)
     private var homeAgain by mutableLongStateOf(0L)
@@ -75,13 +87,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         touched = System.currentTimeMillis()
-        setContent {
+        val palco = Palco(this).also { it.tag = Palco.TAG }
+        setContentView(palco)
+        palco.content.setContent {
             val conf by hub.store.config.collectAsState()
             LaunchedEffect(conf.language) { if (conf.language.isNotEmpty() && conf.language != I18n.current.tag) I18n.load(this@MainActivity, conf.language) }
             // No claro automático, a hora decide: confere de minuto em minuto.
             var dark by remember { mutableStateOf(conf.isDark()) }
             LaunchedEffect(conf.light) { while (true) { dark = hub.store.now.isDark(); delay(60_000) } }
-            FgTheme(conf, dark) { CompositionLocalProvider(LocalLayoutDirection provides if (I18n.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) { Root() } }
+            // Em telas de 4K a interface é desenhada na largura que a placa de vídeo aguenta com folga. Sobre vídeo, na da tela.
+            val best by produceState(Sharpness.saved(this@MainActivity), conf.sharpness) { value = Sharpness.pick(this@MainActivity, conf.sharpness) }
+            val width = if (conf.ambient == AmbientKind.AERIAL || (calm && conf.calmStyle == AmbientKind.AERIAL)) 0 else best
+            LaunchedEffect(width) { palco.draw(width) }
+            LaunchedEffect(conf.rate) { Sharpness.rate(this@MainActivity, conf.rate) }
+            FgTheme(conf, dark) { CompositionLocalProvider(LocalDrawWidth provides best, LocalLayoutDirection provides if (I18n.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) { Root() } }
         }
         immersive()
     }
@@ -89,17 +108,17 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Root() {
         val conf = Fg.conf
-        var glow by remember { mutableStateOf<Color?>(null) }
         var toast by remember { mutableStateOf<String?>(null) }
         val pending by hub.pending.collectAsState()
 
-        LaunchedEffect(touched, conf.calmAfter, conf.onboarded) {
-            if (conf.calmAfter > 0 && conf.onboarded) { delay(conf.calmAfter * 60_000L); if (visible) calm = true }
+        LaunchedEffect(conf.calmAfter, conf.onboarded) {
+            while (conf.calmAfter > 0 && conf.onboarded) { delay(4_000); if (visible && !calm && System.currentTimeMillis() - touched > conf.calmAfter * 60_000L) calm = true }
         }
         LaunchedEffect(toast) { if (toast != null) { delay(3_600); toast = null } }
 
-        Box(Modifier.fillMaxSize()) {
-            if (!calm) Backdrop(hub, veiled = place != Place.HOME || !conf.onboarded, glow = glow.takeIf { place == Place.HOME && conf.tintFromApp })
+        val backing = remember { mutableStateOf<Backing?>(null) }
+        CompositionLocalProvider(LocalBacking provides backing) { Box(Modifier.fillMaxSize()) {
+            if (!calm) Backdrop(hub, veiled = place != Place.HOME || !conf.onboarded, glow = { glow.takeIf { place == Place.HOME } }, backing = backing)
             if (!conf.onboarded) Stage { Onboarding(hub) }
             else Stage {
                 val modals = LocalModals.current
@@ -127,22 +146,7 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(homeAgain) { if (homeAgain > 0) { modals.closeAll(); place = Place.HOME } }
                 OnBack(place != Place.HOME && modals.stack.isEmpty()) { place = Place.HOME }
                 OnBack(place == Place.HOME && modals.stack.isEmpty()) { homeAgain = System.nanoTime() }
-                val f = conf.motion.factor
-                AnimatedContent(
-                    place, Modifier.fillMaxSize(),
-                    transitionSpec = {
-                        if (conf.motion == Motion.REDUCED) fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                        else (fadeIn(tween((320 * f).toInt(), (70 * f).toInt())) + scaleIn(spring(0.86f, 320f), if (targetState == Place.HOME) 1.06f else 0.94f)) togetherWith (fadeOut(tween((170 * f).toInt())) + scaleOut(tween((240 * f).toInt()), if (targetState == Place.HOME) 0.95f else 1.05f))
-                    }, label = "lugar",
-                ) { where ->
-                    when (where) {
-                        Place.APPS -> AppsScreen(hub)
-                        Place.AMBIENT -> AmbientScreen(hub)
-                        Place.SETTINGS -> SettingsScreen(hub)
-                        Place.SEARCH -> SearchScreen(hub, ::go)
-                        else -> androidx.compose.runtime.CompositionLocalProvider(com.fglauncher.app.ui.kit.LocalShade provides if (conf.ambient == com.fglauncher.app.core.AmbientKind.PHOTO || conf.ambient == com.fglauncher.app.core.AmbientKind.AERIAL) androidx.compose.ui.graphics.Shadow(Fg.c.deep, blurRadius = 14f) else null) { HomeScreen(hub, homeAgain, onGlow = { glow = it }, onOpen = ::go) }
-                    }
-                }
+                Rooms(place, ::go)
             }
             AnimatedVisibility(calm, enter = fadeIn(tween(1_200)), exit = fadeOut(tween(260))) { CalmScreen(hub, conf.calmStyle) }
             AnimatedVisibility(toast != null, Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp), enter = fadeIn() + slideInVertically { it }, exit = fadeOut() + slideOutVertically { it }) {
@@ -150,11 +154,74 @@ class MainActivity : ComponentActivity() {
                 toast?.let { last = it }
                 Glass(corner = 40.dp) { Txt(last, Type.label, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp), lines = 2) }
             }
+        } }
+    }
+
+    /**
+     * As telas. A inicial nunca é desmontada; as de aplicativos e de ajustes são montadas nos bastidores, enquanto ninguém
+     * mexe no controle. Por isso abrir qualquer uma delas é imediato: ela só precisa aparecer.
+     */
+    @Composable
+    private fun Rooms(place: Place, go: (Place) -> Unit) {
+        val conf = Fg.conf
+        val kept = remember { mutableStateListOf(Place.HOME) }
+        val now = if (place in SCREENS) place else Place.HOME
+        LaunchedEffect(Unit) {
+            for (p in listOf(Place.APPS, Place.SETTINGS)) { delay(1_600); while (Fluid.busy(1_400) || !visible) delay(350); if (p !in kept) kept += p }
+        }
+        LaunchedEffect(now) { if (now !in kept) kept += now; delay(600); kept.removeAll { it != now && (it == Place.AMBIENT || it == Place.SEARCH) } }
+        (kept + now).distinct().forEach { where ->
+            key(where) {
+                Room(where == now) {
+                    when (where) {
+                        Place.APPS -> AppsScreen(hub)
+                        Place.AMBIENT -> AmbientScreen(hub)
+                        Place.SETTINGS -> SettingsScreen(hub)
+                        Place.SEARCH -> SearchScreen(hub, go)
+                        else -> CompositionLocalProvider(LocalShade provides if (conf.ambient == AmbientKind.PHOTO || conf.ambient == AmbientKind.AERIAL) Shadow(Fg.c.deep, blurRadius = 14f) else null) { HomeScreen(hub, homeAgain, onGlow = { glow = it }, onOpen = go) }
+                    }
+                }
+            }
         }
     }
 
+    private var glow by mutableStateOf<Color?>(null)
+
+    /** Uma tela. Quando não está à mostra continua montada, mas não é desenhada, não recebe foco e não acompanha mudanças. */
+    @Composable
+    private fun Room(active: Boolean, content: @Composable () -> Unit) {
+        val k = remember { Mola(0f, 620f) }
+        LaunchedEffect(active) { if (active) { if (k.value < 0.4f) k.jump(0f); k.to(1f) } else k.to(0f) }
+        val conf = Fg.conf
+        val held = remember { arrayOf(conf) }
+        if (active) held[0] = conf
+        val leaving by remember { derivedStateOf { k.value > 0.02f } }
+        Box(Modifier.fillMaxSize().layout { m, c ->
+            val p = m.measure(c)
+            layout(p.width, p.height) {
+                if (active || leaving) p.placeWithLayer(0, 0, if (active) 1f else 0f) {
+                    val v = k.value
+                    // Quem entra sobe um pouco e clareia; quem sai some em metade do tempo.
+                    alpha = if (active) (v * 1.5f).coerceIn(0f, 1f) else ((v - 0.45f) / 0.55f).coerceIn(0f, 1f)
+                    if (active) translationY = (1 - v) * 26.dp.toPx() else { scaleX = 0.985f + 0.015f * v; scaleY = scaleX }
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                }
+            }
+        }) { CompositionLocalProvider(LocalActive provides active, LocalConfig provides held[0], content = content) }
+    }
+
+    private var lastStep = 0L
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        Fluid.touch()
         touched = System.currentTimeMillis()
+        // Segurar uma seta manda uma rajada de repetições. Se a tela ainda não deu conta da anterior, a repetição é
+        // dispensada: assim o foco para no instante em que a pessoa solta o botão.
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount > 0 && event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) {
+            val now = SystemClock.uptimeMillis()
+            if (now - event.eventTime > 90 || now - lastStep < 62) return true
+            lastStep = now
+        }
         if (calm) {
             // A primeira tecla só acorda; não aciona nada por engano.
             if (event.action == KeyEvent.ACTION_UP) calm = false
@@ -186,6 +253,7 @@ class MainActivity : ComponentActivity() {
         current = this
         touched = System.currentTimeMillis()
         hub.tv.refresh()
+        hub.tv.compile()
         immersive()
     }
 
@@ -203,6 +271,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        private val SCREENS = setOf(Place.HOME, Place.APPS, Place.AMBIENT, Place.SETTINGS, Place.SEARCH)
         @Volatile var visible = false
             private set
         @Volatile var current: MainActivity? = null
