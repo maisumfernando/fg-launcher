@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.serialization.json.jsonObject
 import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
  * Idiomas. O texto em português do Brasil é a própria chave da tradução: o código continua legível e, quando falta uma
@@ -52,6 +53,9 @@ object I18n {
     )
 
     private var table by mutableStateOf<Map<String, String>>(emptyMap())
+    /** O idioma em uso, para quem não é tela. */
+    val now = MutableStateFlow(languages.first().tag)
+
     var current by mutableStateOf(languages.first())
         private set
     var locale: Locale by mutableStateOf(Locale.forLanguageTag("pt-BR"))
@@ -73,6 +77,7 @@ object I18n {
         table = merged
         locale = Locale.forLanguageTag(pick.tag)
         current = pick
+        now.value = pick.tag
     }
 
     fun available(context: Context): List<Language> {

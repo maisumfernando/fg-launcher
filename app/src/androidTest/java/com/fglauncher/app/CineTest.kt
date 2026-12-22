@@ -267,4 +267,16 @@ class CineTest {
         home(); ins.runOnMainSync { com.fglauncher.app.ui.settings.openAt.value = "celular"; hub.pending.value = Place.SETTINGS }; Thread.sleep(1_500); key(right, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, down, ok, gap = 500); shot("c34-ajustes-do-fg-cine", 1_200)
         ins.runOnMainSync { hub.cine.forget(phone.me.id) }; shot("c35-sem-celular", 900); key(back, back)
     }
+
+    /** Trocar o idioma refaz o clima na unidade dele, sem esperar a próxima consulta. */
+    @Test fun c_clima_na_unidade_do_idioma() {
+        ins.runOnMainSync {
+            I18n.load(app, "en-US")
+            hub.store.edit { it.copy(language = "en-US", city = "São Paulo", lat = -23.55, lon = -46.63, uses = TelasTest.apps.takeLast(4).mapIndexed { i, a -> a.pkg to com.fglauncher.app.core.AppUse(9 - i, System.currentTimeMillis() - i * 60_000, List(24) { 5 - i }) }.toMap()) }
+        }
+        until("clima em Fahrenheit", 40_000) { hub.weather.now.value?.takeIf { it.temp > 45 } }
+        ins.runOnMainSync { I18n.load(app, "pt-BR"); hub.store.edit { it.copy(language = "pt-BR") } }
+        until("clima em Celsius", 40_000) { hub.weather.now.value?.takeIf { it.temp < 45 } }
+        home(); key(right, right); shot("02-inicio-foco", 2_500)
+    }
 }

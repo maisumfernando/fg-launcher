@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.snapshotFlow
 
 data class Hour(val hour: Int, val temp: Int, val code: Int, val rain: Int)
 data class Weather(val temp: Int, val feels: Int, val code: Int, val day: Boolean, val max: Int, val min: Int, val rain: Int, val humidity: Int, val hours: List<Hour>, val sunrise: String, val sunset: String)
@@ -32,7 +31,7 @@ class WeatherRepo(private val store: Store, scope: CoroutineScope) {
 
     init {
         scope.launch {
-            combine(store.config.map { it.lat to it.lon }.distinctUntilChanged(), snapshotFlow { fahrenheit() }) { at, _ -> at }.collectLatest { (lat, lon) ->
+            combine(store.config.map { it.lat to it.lon }.distinctUntilChanged(), I18n.now.map { fahrenheit(it) }.distinctUntilChanged()) { at, _ -> at }.collectLatest { (lat, lon) ->
                 state.value = null
                 if (lat == 0.0 && lon == 0.0) return@collectLatest
                 while (true) {
@@ -43,7 +42,7 @@ class WeatherRepo(private val store: Store, scope: CoroutineScope) {
         }
     }
 
-    private fun fahrenheit() = I18n.current.tag == "en-US"
+    private fun fahrenheit(language: String = I18n.now.value) = language == "en-US"
 
     private suspend fun fetch(lat: Double, lon: Double): Weather {
         val unit = if (fahrenheit()) "&temperature_unit=fahrenheit" else ""
