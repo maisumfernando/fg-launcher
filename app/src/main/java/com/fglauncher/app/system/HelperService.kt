@@ -84,6 +84,7 @@ class HelperService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        if (pointer != null) clicker.stir(event)
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == "android" || pkg == "com.android.systemui" || "inputmethod" in pkg) return
@@ -192,12 +193,6 @@ class HelperService : AccessibilityService() {
         dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
     }
 
-    private fun swipe(x: Float, y: Float, dy: Float) {
-        val h = resources.displayMetrics.heightPixels.toFloat()
-        val path = Path().apply { moveTo(x, y); lineTo(x, (y + dy).coerceIn(1f, h - 1)) }
-        dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 260)).build(), null, null)
-    }
-
     // ---- Escrever nos aplicativos ----
 
     /** Um campo de texto aberto em outro aplicativo. Só o nome do aplicativo e a dica do campo; o que está escrito nele não é lido. */
@@ -297,14 +292,50 @@ class HelperService : AccessibilityService() {
 
     // ---- Ponteiro ----
 
+    internal val clicker by lazy { Clicker(this, hub) }
+    private var clicking: Job? = null
+
     fun togglePointer() {
-        pointer?.let { runCatching { windows.removeView(it) }; pointer = null; return }
+        pointer?.let { runCatching { windows.removeView(it) }; pointer = null; direction = null; main.removeCallbacks(holdClick); watch(false); return }
         val size = (46 * resources.displayMetrics.density).toInt()
         val lp = params(w = size, h = size).apply { gravity = Gravity.TOP or Gravity.START; x = resources.displayMetrics.widthPixels / 2; y = resources.displayMetrics.heightPixels / 2 }
         pointerParams = lp
         pointer = PointerView(this).also { runCatching { windows.addView(it, lp) } }
+        watch(true)
         hub.toast(com.fglauncher.app.core.t("Setas movem, OK clica, canal +/- rola, Voltar sai"))
     }
+
+    /** Só com o ponteiro na tela o assistente fica sabendo que algo mudou nela: é assim que vê se o clique deu resultado. */
+    private fun watch(on: Boolean) = runCatching {
+        serviceInfo = serviceInfo.apply {
+            val more = AccessibilityEvent.TYPE_WINDOWS_CHANGED or AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or AccessibilityEvent.TYPE_VIEW_SCROLLED
+            eventTypes = if (on) eventTypes or more else eventTypes and more.inv()
+            flags = if (on) flags or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS else flags and AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS.inv()
+        }
+    }
+
+    /** Põe o ponteiro num ponto da tela. */
+    fun pointAt(x: Float, y: Float) {
+        val lp = pointerParams ?: return
+        val view = pointer ?: return
+        px = x - tip; py = y - tip; lp.x = px.toInt(); lp.y = py.toInt()
+        runCatching { windows.updateViewLayout(view, lp) }
+    }
+
+    /** A ponta da seta, dentro do desenho dela. */
+    private val tip get() = 2 * resources.displayMetrics.density
+
+    private fun mouse(what: suspend Clicker.(Float, Float) -> Unit) {
+        val lp = pointerParams ?: return
+        val x = lp.x + tip; val y = lp.y + tip; val last = clicking
+        clicking = hub.scope.launch { last?.join(); clicker.what(x, y) }
+    }
+
+    private var pressing = false
+    private val holdClick = Runnable { if (pressing) { pressing = false; pointer?.pulse(); mouse { x, y -> hold(x, y) } } }
+
+    /** Empurrar o ponteiro contra a borda rola a tela para aquele lado: nem todo controle tem os botões de canal. */
+    private var pushed = 0f
 
     private var held = 0f
     private var tick = 0L
@@ -328,10 +359,16 @@ class HelperService : AccessibilityService() {
             return true
         }
         return when (e.keyCode) {
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { if (!down) { view.pulse(); tap(lp.x + 3f, lp.y + 3f) }; true }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                main.removeCallbacks(holdClick)
+                if (!down) { if (pressing) { view.pulse(); mouse { x, y -> click(x, y) } }; pressing = false }
+                else if (e.repeatCount == 0) { pressing = true; main.postDelayed(holdClick, 620) }
+                else if (pressing) main.postDelayed(holdClick, (620 - (e.eventTime - e.downTime)).coerceAtLeast(0))
+                true
+            }
             KeyEvent.KEYCODE_BACK -> { if (!down) togglePointer(); true }
-            KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> { if (!down) swipe(lp.x.toFloat(), lp.y.toFloat(), 420f); true }
-            KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { if (!down) swipe(lp.x.toFloat(), lp.y.toFloat(), -420f); true }
+            KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> { if (!down) mouse { x, y -> scroll(x, y, 0, -1) }; true }
+            KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> { if (!down) mouse { x, y -> scroll(x, y, 0, 1) }; true }
             else -> false
         }
     }
@@ -353,8 +390,11 @@ class HelperService : AccessibilityService() {
             val k = (held / 0.42f).coerceAtMost(1f)
             val m = resources.displayMetrics
             val step = m.widthPixels * (0.24f + 1.36f * k * k) * dt * hub.store.now.pointerSpeed / 100f
-            px = (px + dx * step).coerceIn(0f, m.widthPixels - 8f)
-            py = (py + dy * step).coerceIn(0f, m.heightPixels - 8f)
+            val fromX = px; val fromY = py
+            px = (px + dx * step).coerceIn(-tip, m.widthPixels - tip - 2f)
+            py = (py + dy * step).coerceIn(-tip, m.heightPixels - tip - 2f)
+            pushed = if (px == fromX && py == fromY) pushed + dt else 0f
+            if (pushed > 0.3f) { pushed = -0.35f; mouse { x, y -> scroll(x, y, dx, dy) } }
             lp.x = px.toInt(); lp.y = py.toInt()
             runCatching { windows.updateViewLayout(view, lp) }
             Choreographer.getInstance().postFrameCallback(this)
