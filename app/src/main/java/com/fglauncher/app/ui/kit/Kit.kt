@@ -38,8 +38,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
@@ -52,9 +52,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusEnterExitScope
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -63,12 +66,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.Layout
@@ -76,7 +83,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -98,7 +107,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** Sombra leve nos textos que ficam direto sobre foto ou vídeo. */
-val LocalShade = compositionLocalOf<androidx.compose.ui.graphics.Shadow?> { null }
+val LocalShade = compositionLocalOf<Shadow?> { null }
 
 /**
  * Um texto. Quando acompanha um item do controle, [heat] leva a cor de [color] a [hot] só na hora de desenhar, sem refazer
@@ -108,20 +117,34 @@ val LocalShade = compositionLocalOf<androidx.compose.ui.graphics.Shadow?> { null
 fun Txt(text: String, style: TextStyle = Type.text, color: Color = Fg.c.text, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, align: TextAlign? = null, slide: Boolean = false, heat: Mola? = null, hot: Color = color) {
     // Sobre foto, vídeo ou vidro bem transparente, o tom apagado some: ali ele chega mais perto do texto principal.
     val shade = LocalShade.current
-    val tone = if (color != Fg.c.muted) color else if (shade != null) lerp(color, Fg.c.text, 0.62f) else if (Fg.conf.glass > 0) Tone.soft(Fg.c, Fg.conf.glass / 100f) else color
+    val tone = if (color == Fg.c.accent && shade == null && Fg.conf.glass > 0) Tone.bright(Fg.c, Fg.conf.glass / 100f) else if (color != Fg.c.muted) color else if (shade != null) lerp(color, Fg.c.text, 0.62f) else if (Fg.conf.glass > 0) Tone.soft(Fg.c, Fg.conf.glass / 100f) else color
+    val over = shade?.takeIf { kotlin.math.abs(it.color.luminance() - tone.luminance()) > 0.12f }
+    val laid = remember { mutableStateOf<TextLayoutResult?>(null) }
     BasicText(
-        text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 300) else Modifier),
-        style.copy(color = tone, textAlign = align ?: style.textAlign, shadow = style.shadow ?: shade?.takeIf { kotlin.math.abs(it.color.luminance() - tone.luminance()) > 0.12f }),
+        text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 300) else Modifier).then(if (over != null) Modifier.drawBehind { lift(laid.value, over) } else Modifier),
+        style.copy(color = tone, textAlign = align ?: style.textAlign, shadow = style.shadow ?: over),
+        onTextLayout = if (over != null) { r -> laid.value = r } else null,
         maxLines = lines, overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis,
         color = if (heat == null) null else ColorProducer { lerp(tone, hot, heat.value.coerceIn(0f, 1f)) },
     )
 }
 
+/**
+ * Separa a letra de uma foto clara ou cheia de detalhes: um contorno largo e macio da cor oposta, por baixo dela. Só a sombra
+ * da letra, que é fina, não bastava sobre neve, areia ou um céu claro.
+ */
+private fun DrawScope.lift(text: TextLayoutResult?, shade: Shadow) {
+    if (text == null) return
+    val wide = (text.layoutInput.style.fontSize.toPx() * 0.33f).coerceIn(3.dp.toPx(), 9.dp.toPx())
+    drawText(text, shade.color.copy(alpha = 0.30f), shadow = Shadow(shade.color, blurRadius = wide * 2.2f), drawStyle = Stroke(wide, join = StrokeJoin.Round))
+}
+
 /** Um texto com mais de uma cor. */
 @Composable
 fun Txt(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier, color: Color = Fg.c.text) {
-    val shade = LocalShade.current
-    BasicText(text, modifier, style.copy(color = color, shadow = style.shadow ?: shade?.takeIf { kotlin.math.abs(it.color.luminance() - color.luminance()) > 0.12f }), softWrap = false)
+    val over = LocalShade.current?.takeIf { kotlin.math.abs(it.color.luminance() - color.luminance()) > 0.12f }
+    val laid = remember { mutableStateOf<TextLayoutResult?>(null) }
+    BasicText(text, if (over != null) modifier.drawBehind { lift(laid.value, over) } else modifier, style.copy(color = color, shadow = style.shadow ?: over), onTextLayout = if (over != null) { r -> laid.value = r } else null, softWrap = false)
 }
 
 @Composable
@@ -299,10 +322,11 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
     val modals = remember { Modals() }
     val root = remember { FocusRequester() }
     val count = modals.stack.size
-    LaunchedEffect(count) { if (count == 0) runCatching { root.requestFocus() } }
+    val nest = remember { Nest() }
+    LaunchedEffect(count) { if (count == 0 && !nest.back()) runCatching { root.requestFocus() } }
     androidx.compose.runtime.CompositionLocalProvider(LocalModals provides modals) {
         Box(modifier.fillMaxSize()) {
-            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier), content = content) }
+            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier)) { CompositionLocalProvider(LocalNest provides nest) { content() } } }
             modals.stack.toList().forEachIndexed { i, m -> key(m) { ModalFrame(modals, m, i == count - 1) { m.content(this) { modals.stack.remove(m) } } } }
         }
     }
@@ -312,11 +336,34 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
 @Composable
 fun Modifier.keepFocus(): Modifier = this.then(Modifier.focusRestorerCompat()).focusGroup()
 
-/** Uma fileira de botões em que se entra sempre pelo mesmo, venha o foco de onde vier: sem isso, a seta cairia no mais próximo. */
-fun Modifier.enterAt(main: FocusRequester): Modifier = this.focusProperties { onEnter = { main.requestFocus() } }.focusGroup()
+/**
+ * Como o [keepFocus], e ainda decide o que fazer nas saídas. Ficam no mesmo grupo de propósito: um segundo "ao sair" por fora
+ * dele esconderia a memória do primeiro, e o foco não voltaria ao item certo depois de uma janela.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun Modifier.keepFocus(enter: FocusEnterExitScope.() -> Boolean, exit: FocusEnterExitScope.() -> Unit): Modifier {
+    val me = remember { FocusRequester() }
+    return focusRequester(me).focusProperties {
+        onEnter = { if (!enter()) me.restoreFocusedChild() }
+        onExit = { me.saveFocusedChild(); exit() }
+    }.focusGroup()
+}
 
-/** Para onde a seta da esquerda leva quem sai desta lista. */
-fun Modifier.leftTo(to: FocusRequester): Modifier = this.focusProperties { onExit = { if (requestedFocusDirection == androidx.compose.ui.focus.FocusDirection.Left) to.requestFocus() } }
+/**
+ * Uma fileira de botões em que se entra sempre pelo mesmo, venha a seta de onde vier: sem isso, ela cairia no mais próximo.
+ * Para cima, volta-se ao que está em [above], no item de antes.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun Modifier.enterAt(main: FocusRequester, above: FocusRequester): Modifier = keepFocus(
+    enter = { (requestedFocusDirection != FocusDirection.Enter).also { if (it) main.requestFocus() } },
+    exit = { if (requestedFocusDirection == FocusDirection.Up) above.requestFocus() },
+)
+
+/** Uma lista que lembra o item de antes, e para onde a seta da esquerda leva quem sai dela. */
+@Composable
+fun Modifier.leftTo(to: FocusRequester): Modifier = keepFocus(enter = { false }, exit = { if (requestedFocusDirection == FocusDirection.Left) to.requestFocus() })
 
 @Composable
 private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, content: @Composable BoxScope.() -> Unit) {
@@ -324,9 +371,10 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
     val glass = Fg.conf.glass > 0
     val blur = Fg.conf.glassBlur
     val k = remember { Mola(0f, 900f, 0.92f) }
+    val nest = remember { Nest() }
     LaunchedEffect(Unit) { k.to(1f) }
     // Insiste até o foco estar de fato aqui dentro. Enquanto não está, nenhuma tecla passa para o que ficou atrás.
-    LaunchedEffect(top) { if (top) repeat(120) { if (entry.held) return@LaunchedEffect; runCatching { entry.focus.requestFocus() }; delay(if (it < 20) 16 else 50) } }
+    LaunchedEffect(top) { if (top && !nest.back()) repeat(120) { if (entry.held) return@LaunchedEffect; runCatching { entry.focus.requestFocus() }; delay(if (it < 20) 16 else 50) } }
     OnBack(top, onClose)
     val armed = remember { booleanArrayOf(false) }
     // No vidro, a janela mostra o que estava atrás dela no instante em que abriu.
@@ -346,7 +394,7 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
     }) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.background(shade))
         HaloHost(Modifier.fillMaxSize().graphicsLayer { val a = k.value; alpha = a.coerceIn(0f, 1f); scaleX = 0.95f + 0.05f * a; scaleY = 0.95f + 0.05f * a; translationY = (1 - a) * 22.dp.toPx(); compositingStrategy = CompositingStrategy.ModulateAlpha }) {
-            Box(Modifier.fillMaxSize().onFocusChanged { entry.held = it.hasFocus }.focusRequester(entry.focus).keepFocus().focusProperties { onExit = { cancelFocusChange() } }, Alignment.Center, content = content)
+            Box(Modifier.fillMaxSize().onFocusChanged { entry.held = it.hasFocus }.focusRequester(entry.focus).keepFocus().focusProperties { onExit = { cancelFocusChange() } }, Alignment.Center) { CompositionLocalProvider(LocalNest provides nest) { content() } }
         }
     } }
 }

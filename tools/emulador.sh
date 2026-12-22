@@ -61,6 +61,8 @@ if [ "$TESTE" = publicacao ]; then
   fim
 fi
 adb install -r -g app/build/outputs/apk/completa/debug/app-completa-debug.apk && adb install -r app/build/outputs/apk/androidTest/completa/debug/app-completa-debug-androidTest.apk
+# Liberada só quando o teste pede: com ela, o launcher acharia que a pessoa já passou pelas permissões.
+adb shell pm revoke com.fglauncher.app android.permission.WRITE_SECURE_SETTINGS
 adb install -r -g ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
 # No celular emulado, o Chrome abre direto na página, sem as perguntas do primeiro uso.
 if adb shell pm list packages | grep -q com.android.chrome; then adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent com.android.chrome; fi

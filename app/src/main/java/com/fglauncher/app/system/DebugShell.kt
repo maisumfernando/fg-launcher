@@ -42,12 +42,19 @@ class DebugShell(private val keyFile: File, private val deviceName: String = "FG
 
     val connected: Boolean get() = socket?.isConnected == true && socket?.isClosed == false
 
+    @Volatile private var refused = false
+
+    /** A janela do pedido fechou sem um sim. O Android não avisa a recusa: sem isto, a espera iria até o fim do prazo. */
+    fun giveUp() { refused = true; close() }
+
     /** Tenta a conexão. [onWaiting] avisa que o pedido de autorização está na tela. */
     suspend fun connect(port: Int, waitForApproval: Boolean, onWaiting: () -> Unit = {}): State = lock.withLock {
         withContext(Dispatchers.IO) {
             if (connected) return@withContext State.Ready
+            refused = false
             runCatching { handshake(port, waitForApproval, onWaiting) }.getOrElse { e ->
                 close()
+                if (refused) return@getOrElse State.WaitingApproval
                 when (e) {
                     is NotApproved -> State.WaitingApproval
                     is java.net.ConnectException -> State.Off

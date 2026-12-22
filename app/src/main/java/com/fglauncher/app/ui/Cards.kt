@@ -35,6 +35,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
@@ -48,6 +50,7 @@ import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Glyph
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
+import com.fglauncher.app.ui.kit.LocalShade
 import com.fglauncher.app.ui.kit.Mola
 import com.fglauncher.app.ui.kit.Touch
 import com.fglauncher.app.ui.kit.Txt
@@ -99,7 +102,7 @@ fun AppCard(hub: Hub, pkg: String, modifier: Modifier = Modifier, width: Dp = ca
     val round = conf.cardShape == CardShape.CIRCLE
     val height = if (banner) width * 0.5625f else width
     Column(modifier.width(width), Arrangement.spacedBy(9.dp), Alignment.CenterHorizontally) {
-        CardFrame(touch, Modifier.size(width, height), if (round) height / 2 else conf.corner.dp, requester, moving, onLong, { onFocus(color) }, onClick) {
+        CardFrame(touch, Modifier.semantics { contentDescription = name }.size(width, height), if (round) height / 2 else conf.corner.dp, requester, moving, onLong, { onFocus(color) }, onClick) {
             if (banner && art?.banner != null) Image(remember(art) { art.banner.asImageBitmap() }, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else if (art != null) {
                 if (banner) Row(Modifier.fillMaxSize().background(remember(color) { cover(color) }).padding(horizontal = 12.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
@@ -109,7 +112,7 @@ fun AppCard(hub: Hub, pkg: String, modifier: Modifier = Modifier, width: Dp = ca
             }
             if (pkg in conf.locked) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape), Alignment.Center) { Icon(Ic.lock, 12.dp, Color.White, true) }
         }
-        if (conf.showLabels) Txt(name, Type.small, Fg.c.text.copy(alpha = if (Fg.c.dark) 0.66f else 0.74f), Modifier.fillMaxWidth().graphicsLayer { translationY = 5.dp.toPx() * touch.heat.value }, lines = 1, align = TextAlign.Center, slide = touch.rested, heat = touch.heat, hot = Fg.c.text)
+        if (conf.showLabels) Txt(name, Type.small, Fg.c.text.copy(alpha = if (LocalShade.current != null) 0.94f else if (Fg.c.dark) 0.66f else 0.74f), Modifier.fillMaxWidth().graphicsLayer { translationY = 5.dp.toPx() * touch.heat.value }, lines = 1, align = TextAlign.Center, slide = touch.rested, heat = touch.heat, hot = Fg.c.text)
     }
 }
 

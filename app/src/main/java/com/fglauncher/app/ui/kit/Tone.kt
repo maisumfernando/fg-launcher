@@ -24,6 +24,9 @@ object Tone {
     /** O tom dos textos de apoio. Quanto mais transparente o vidro, mais ele se aproxima do texto principal. */
     fun soft(c: Colors, level: Float) = lerp(c.muted, c.text, 0.5f * level)
 
+    /** O destaque, quando é a cor de uma letra sobre o vidro. Quanto mais transparente o vidro, mais ele se aproxima do texto principal. */
+    fun bright(c: Colors, level: Float) = lerp(c.accent, c.text, 0.15f + (if (c.dark) 0.30f else 0.36f) * level)
+
     /** A claridade mais distante de [base] em que os textos do tema ainda se leem com folga. */
     fun limit(base: Color, c: Colors, level: Float): Float {
         val under = grey(base); val main = grey(c.text); val soft = grey(soft(c, level)); val softly = min(3.7f, ratio(soft, under) * 0.9f); val way = if (c.dark) 0.01f else -0.01f

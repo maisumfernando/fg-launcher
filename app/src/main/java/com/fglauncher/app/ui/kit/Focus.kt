@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
@@ -234,6 +235,19 @@ class Touch {
 @Composable fun rememberTouch() = remember { Touch() }
 
 /**
+ * Lembra o item em foco de uma camada da tela: o conteúdo ou uma janela por cima dele. Quando o que estava na frente fecha, o
+ * foco volta exatamente a esse item. Pedir o foco à tela inteira não serve: o Android escolheria o mais próximo do canto.
+ */
+class Nest {
+    private var at: FocusRequester? = null
+    private var touch: Touch? = null
+    internal fun mark(to: FocusRequester, by: Touch) { at = to; touch = by }
+    /** Verdadeiro se o item ainda existe e ficou com o foco. */
+    fun back(): Boolean { runCatching { at?.requestFocus() }; return touch?.focused == true }
+}
+val LocalNest = staticCompositionLocalOf<Nest?> { null }
+
+/**
  * Torna qualquer coisa clicável pelo controle remoto, pelo ponteiro e por leitores de tela, com o realce líquido.
  * [grow] é quanto o desenho cresce em foco, para o contorno acompanhar. Segurar OK chama [onLong].
  */
@@ -261,6 +275,7 @@ fun Modifier.tv(
     val spot = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val own = remember { FocusRequester() }
     val held = remember { booleanArrayOf(false) }
+    val nest = LocalNest.current
 
     fun aim() {
         val c = spot[0]?.takeIf { it.isAttached } ?: return
@@ -279,7 +294,7 @@ fun Modifier.tv(
         .onFocusChanged {
             if (it.isFocused == touch.focused) return@onFocusChanged
             touch.focus(it.isFocused)
-            if (it.isFocused) { aim(); if (sound) view.playSoundEffect(SoundEffectConstants.NAVIGATION_DOWN); focus?.invoke() } else halo?.leave(key)
+            if (it.isFocused) { nest?.mark(requester ?: own, touch); aim(); if (sound) view.playSoundEffect(SoundEffectConstants.NAVIGATION_DOWN); focus?.invoke() } else halo?.leave(key)
         }
         .onKeyEvent { e ->
             val n = e.nativeKeyEvent

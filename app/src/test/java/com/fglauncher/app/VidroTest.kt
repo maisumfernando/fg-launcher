@@ -22,6 +22,7 @@ class VidroTest {
             val c = Colors.of(Palette.of(t, dark)); val g = under(b / 20f, level / 100f, strong, c); val at = "${t.id} escuro=$dark intensidade=$level fundo=$b janela=$strong"
             assertTrue("texto: $at", Tone.ratio(Tone.grey(c.text), g) >= 5.2f)
             assertTrue("apoio: $at", Tone.ratio(Tone.grey(Tone.soft(c, level / 100f)), g) >= 3.4f)
+            assertTrue("destaque: $at", Tone.ratio(Tone.grey(Tone.bright(c, level / 100f)), g) >= 3f)
         }
     }
 

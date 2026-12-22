@@ -9,7 +9,7 @@ NOVO = {
     "texto": (n("n04_digitar_no_launcher", "n05_digitar_e_colar_em_outro_aplicativo"), ""),
     "cameras": (n("n06_cameras"), "1"),
     "ferramentas": (n("n07_ferramentas", "n10_enderecos_escondidos"), ""),
-    "vidro": (n("n08_vidro_e_leitura"), ""),
+    "vidro": (n("n08_vidro_liso_e_foto"), ""), "vidroxadrez": (n("n08_vidro_xadrez"), ""), "vidrocores": (n("n08_vidro_cores_e_listras"), ""),
     "fundos": (n("n09_fundos_e_temas", "n11_musica"), "1"),
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""),
@@ -32,7 +32,7 @@ elif "[telas]" in message or not message: chosen = ALL
 elif "[cine]" in message: chosen = {"cine": ALL["cine"]}
 else:
     some = re.search(r"\[novo:([\w,]+)\]", message)
-    chosen = {k: ALL[k] for k in some.group(1).split(",") if k in ALL} if some else NOVO
+    chosen = {k: v for k, v in ALL.items() if any(k == x or x == "vidro" and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV.
 def part(name, test, media, api=34, profile="tv_1080p"):
     phone = name in FONE

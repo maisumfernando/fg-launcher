@@ -110,6 +110,9 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         return result
     }
 
+    /** O pedido da TV saiu da tela sem resposta. */
+    fun giveUp() { if (state.value.shell is DebugShell.State.WaitingApproval) shell.giveUp() }
+
     fun disconnect() {
         shell.close()
         state.update { it.copy(shell = DebugShell.State.Off) }

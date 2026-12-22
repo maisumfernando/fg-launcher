@@ -7,21 +7,23 @@
 
 ## O que ele tem
 
-**Tela inicial.** Favoritos em foco assim que a TV liga, "Para agora" com o que a casa costuma abrir naquele horário, atalhos, entradas HDMI, câmeras e grupos. Tudo muda de lugar, some ou volta.
+**Tela inicial.** Favoritos em foco assim que a TV liga, "Mais usados neste horário" e "Abertos recentemente", atalhos, entradas HDMI, câmeras e grupos. Tudo muda de lugar, some ou volta.
 
-**Aparência.** Dezessete temas, cada um claro e escuro, um acabamento de vidro líquido com intensidade ajustável, fundos animados nas cores do tema, fotografias de acervos abertos, vídeos aéreos e modo galeria com moldura.
+**Aparência.** Dezenove temas, cada um claro e escuro, um acabamento de vidro líquido com intensidade e desfoque ajustáveis, fundos nas cores do tema, foto do dia do Bing, fotografias de acervos abertos, vídeos aéreos (inclusive os da Apple TV) e modo galeria com moldura. O relógio tem prévia de cada formato antes de aplicar.
 
 **Ajustes da TV.** Rede, Bluetooth, imagem e som, energia, acessibilidade e outros num lugar só. O valor original de cada ajuste fica anotado, e "Desfazer tudo" devolve a TV ao que era.
 
-**Controle.** Cada botão aceita um toque, dois, três ou segurar, em qualquer lugar ou só dentro de um aplicativo. Há macros, ponteiro na tela e um painel rápido que abre por cima de qualquer aplicativo.
+**Controle.** Cada botão aceita um toque, dois, três ou segurar, em qualquer lugar ou só dentro de um aplicativo. Há macros, um painel rápido que abre por cima de qualquer aplicativo e um ponteiro que clica nos itens da TV como um mouse. Início volta ao começo de qualquer lugar.
 
-**Celular.** O código na tela abre uma página servida pela própria TV: controle, teclado, envio de fotos e aplicativos, cadastro de câmeras e o som da TV no fone de cada pessoa. O [FG Ponte](https://maisumfernando.github.io/fg-launcher/ponte.html), opcional, mostra na TV as notificações do Android.
+**Celular.** O código na tela abre uma página servida pela própria TV: controle, teclado para qualquer campo de texto da TV, envio de fotos e aplicativos, cadastro de câmeras e o som da TV no fone de cada pessoa. Com um toque, ela ocupa o celular inteiro. O [FG Ponte](https://maisumfernando.github.io/fg-launcher/ponte.html), opcional, mostra na TV as notificações do Android e, se você quiser, leva sozinho para a TV o texto que você copia no celular.
 
 **Câmeras.** Procura câmeras na rede, mostra o passo a passo de cada marca e testa o endereço RTSP. Suporta duas lentes, mosaico e janela flutuante.
 
 **FG Cine na TV.** Quando o [FG Cine](https://github.com/maisumfernando/fg-cine) abre no celular, a TV reconhece e oferece a imagem limpa da câmera, com o perfil de cor, em tela cheia ou numa janela por cima dos outros aplicativos. Os botões aparecem com qualquer tecla do controle e somem sozinhos: gravar, parar, trocar a cor, espelhar e ouvir o som num fone. Precisa do FG Cine 0.7, que ainda não foi publicado.
 
 **Idiomas.** Dezenove, com variações por país: português do Brasil e de Portugal, inglês, espanhol, francês, alemão, italiano, turco, russo, árabe, híndi, indonésio, chinês e japonês.
+
+**Ferramentas e jogos.** Calculadora, timer, conversor de moedas e medidas, calendário, placar, sorteio, sons para dormir e luminária. E três jogos feitos para o controle, sem internet e sem anúncio: 2048, Voo do tucano e Ladrilhos.
 
 **Mídia.** Música, vídeo e fotos do pendrive, o que está tocando no Spotify e em outros aplicativos, gerenciador de arquivos e leitor de listas M3U com guia. O launcher não fornece canais nem listas.
 
