@@ -9,16 +9,17 @@ import com.fglauncher.app.core.list
 import com.fglauncher.app.core.num
 import com.fglauncher.app.core.str
 import com.fglauncher.app.core.t
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import java.io.File
 
 data class Aerial(val id: String, val title: String, val place: String, val night: Boolean, val uhd: String?, val hd: String?, val safe: String?, val credit: String, val points: Map<Int, String> = emptyMap())
 
-data class AerialSource(val id: String, val name: String, val note: String, val url: String = "", val categories: List<String> = emptyList())
+data class AerialSource(val id: String, val name: String, val note: String, val built: Boolean = false, val categories: List<String> = emptyList())
 
 /**
- * Vídeos aéreos em repetição, como os da Apple TV. De fábrica vêm do Wikimedia Commons, com licença Creative Commons e o
- * crédito do autor na tela. Também entende o formato aberto "entries.json", criado pelo projeto Aerial, para quem quiser
+ * Vídeos aéreos em repetição. As coleções tocam direto do servidor de quem as publica, com o crédito na tela. Também entende o formato aberto "entries.json", criado pelo projeto Aerial, para quem quiser
  * somar outras coleções. Nenhum vídeo acompanha o aplicativo.
  */
 class AerialRepo(private val app: Context, private val store: Store) {
@@ -26,14 +27,13 @@ class AerialRepo(private val app: Context, private val store: Store) {
 
     suspend fun list(): List<Aerial> {
         val c = store.now
-        val key = c.aerialSources.sorted().joinToString() + c.aerialCustom + c.keyPexels
+        val key = c.aerialSources.sorted().joinToString() + c.aerialCustom
         cache?.takeIf { it.first == key && it.second.isNotEmpty() }?.let { return it.second }
         val out = mutableListOf<Aerial>()
-        for (s in sources.filter { it.id in c.aerialSources && it.url.isNotEmpty() }) out += runCatching { parse(saved(s.id, s.url), s.name) }.getOrDefault(emptyList())
+        for (s in sources.filter { it.id in c.aerialSources && it.built }) out += runCatching { built(s) }.getOrDefault(emptyList())
         for (s in sources.filter { it.id in c.aerialSources && it.categories.isNotEmpty() }) for (cat in s.categories) out += runCatching { commons(saved(s.id + cat.hashCode(), commonsUrl(cat))) }.getOrDefault(emptyList())
         if ("mine" in c.aerialSources) out += local()
         if (c.aerialCustom.isNotBlank()) out += runCatching { custom(c.aerialCustom.trim()) }.getOrDefault(emptyList())
-        if ("pexels" in c.aerialSources && c.keyPexels.isNotBlank()) out += runCatching { pexels(c.keyPexels) }.getOrDefault(emptyList())
         val unique = out.distinctBy { it.id }
         cache = key to unique
         return unique
@@ -90,16 +90,20 @@ class AerialRepo(private val app: Context, private val store: Store) {
 
     private fun local(): List<Aerial> = File(app.filesDir, "meus-videos").listFiles().orEmpty().map { Aerial(it.path, it.nameWithoutExtension, "", false, it.path, null, null, "") }
 
-    private suspend fun pexels(key: String) = Http.json("https://api.pexels.com/videos/search?query=aerial%20landscape&orientation=landscape&size=large&per_page=40", mapOf("Authorization" to key))["videos"].list.mapNotNull { v ->
-        val files = v["video_files"].list.mapNotNull { f -> f["link"].str?.let { (f["width"].str?.toIntOrNull() ?: 0) to it } }
-        Aerial("px" + v["id"].str, "", "", false, files.filter { it.first >= 3000 }.maxByOrNull { it.first }?.second, files.filter { it.first in 1900..2600 }.maxByOrNull { it.first }?.second, null, "Pexels, " + v["user"]["name"].str.orEmpty())
+    /** As coleções que o launcher já conhece: um arquivo só com nomes e endereços. Os vídeos tocam direto do servidor de cada uma. */
+    private suspend fun built(s: AerialSource): List<Aerial> = withContext(Dispatchers.IO) {
+        val all = Store.json.parseToJsonElement(app.assets.open("aereos.json").bufferedReader().use { it.readText() })
+        val pt = com.fglauncher.app.core.I18n.current.tag.startsWith("pt")
+        fun url(v: String?) = v?.replace(Regex("^~"), "https://sylvan.apple.com/")?.replace(Regex("^\\^"), "https://github.com/")
+        all[s.id].list.map { a -> Aerial(s.id + a["i"].str, (if (pt) a["p"].str else null) ?: a["n"].str.orEmpty(), "", a["e"].str == "1", url(a["4"].str), url(a["2"].str), url(a["h"].str), s.name) }
     }
 
     companion object {
         val sources = listOf(
+            AerialSource("apple", "Apple TV", k("Os 158 vídeos da Apple TV: paisagens, cidades, fundo do mar e a Terra vista do espaço"), built = true),
+            AerialSource("jetson", "Jetson Creative", k("Cidades e estradas dos Estados Unidos, em 4K"), built = true),
+            AerialSource("fourcade", "Robin Fourcade", k("Noruega, Alpes e Ilha da Reunião, em 4K"), built = true),
             AerialSource("commons", "Wikimedia Commons", k("Voos em destaque, com licença livre"), categories = listOf("Featured media of drone videos", "Drone videos of bodies of water", "Drone videos from Iceland", "Drone videos of mountains", "Drone videos of beaches")),
-            AerialSource("fourcade", "Robin Fourcade", k("Noruega, Alpes e Ilha da Reunião, em 4K"), "https://raw.githubusercontent.com/RobinFrcd/AerialShots/master/entries.json"),
-            AerialSource("pexels", "Pexels", k("Com a sua chave gratuita")),
             AerialSource("mine", k("Meus vídeos"), k("Enviados pelo celular")),
         )
         fun place(a: Aerial, second: Int): String = a.points.entries.filter { it.key <= second }.maxByOrNull { it.key }?.value ?: listOf(a.title, a.place).filter { it.isNotBlank() }.distinct().joinToString(", ").ifEmpty { t("Vídeo aéreo") }

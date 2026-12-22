@@ -37,6 +37,9 @@ import com.fglauncher.app.ui.kit.Button
 import com.fglauncher.app.ui.kit.Glass
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
+import com.fglauncher.app.ui.kit.AddressQr
+import com.fglauncher.app.ui.kit.Peek
+import com.fglauncher.app.ui.kit.PeekBud
 import com.fglauncher.app.ui.kit.Qr
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.ease
@@ -52,7 +55,7 @@ fun PhoneSheet(hub: Hub, close: () -> Unit, section: String = "") {
     DisposableEffect(Unit) { onDispose { } }
     Glass(Modifier.width(760.dp)) {
         Row(Modifier.padding(34.dp), Arrangement.spacedBy(36.dp), Alignment.CenterVertically) {
-            Box(Modifier.size(248.dp), Alignment.Center) { if (address != null) Qr(address + section, 248.dp) else Busy() }
+            Box(Modifier.size(248.dp), Alignment.Center) { if (address != null) AddressQr(address + section, 248.dp) else Busy() }
             Column(Modifier.weight(1f), Arrangement.spacedBy(10.dp)) {
                 Txt(t("Use o celular na TV"), Type.hero)
                 Txt(t("Aponte a câmera do celular para o código. Abre uma página, sem instalar nada."), Type.text, Fg.c.muted)
@@ -61,8 +64,8 @@ fun PhoneSheet(hub: Hub, close: () -> Unit, section: String = "") {
                 Spacer(Modifier.height(4.dp))
                 if (address == null) Txt(t("A TV está sem rede. Conecte-a ao mesmo Wi-Fi do celular."), Type.small, Fg.c.danger)
                 else if (visit > opened) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.checkCircle, 20.dp, Fg.c.accent, true); Txt(t("Celular conectado"), Type.label, Fg.c.accent) }
-                else Txt(address.orEmpty(), Type.small, Fg.c.muted, lines = 2)
-                Button(t("Fechar")) { close() }
+                else Txt(if (Fg.conf.hideAddresses == 0 || Peek.on) address.orEmpty() else t("O endereço está escondido. O olho mostra."), Type.small, Fg.c.muted, lines = 2)
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) { Button(t("Fechar")) { close() }; PeekBud() }
             }
         }
     }

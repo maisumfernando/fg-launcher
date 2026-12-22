@@ -13,4 +13,8 @@
     <string name="again">Try again</string>
     <string name="listening">TV sound on this phone</string>
     <string name="stop">Stop</string>
+    <string name="send">Send to the TV</string>
+    <string name="sent">Sent to the TV</string>
+    <string name="copy_name">FG Ponte: copy and paste on the TV</string>
+    <string name="copy_text">When you tap Copy in any app on this phone, the copied text goes to your TV, on your home network, so you can paste it there. FG Ponte does not see what is on the screen and sends nothing to the internet. It only works with the option turned on in the app.</string>
 </resources>

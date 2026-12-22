@@ -57,6 +57,12 @@ object Actions {
         ActionInfo("listen", k("Ouvir pelo celular"), Ic.headphones, gFg, k("O som da TV nos fones de cada pessoa")),
         ActionInfo("channels", k("Canais"), Ic.tv, gFg),
         ActionInfo("phone", k("Usar o celular"), Ic.phone, gFg, k("Digitar, enviar fotos e aplicativos")),
+        ActionInfo("tools", k("Ferramentas"), Ic.wrench, gFg, k("Calculadora, timer, conversor, placar, sorteio e outras")),
+        ActionInfo("calc", k("Calculadora"), Ic.calculator, gFg),
+        ActionInfo("timer", k("Timer e cronômetro"), Ic.timer, gFg),
+        ActionInfo("sounds", k("Sons para dormir"), Ic.waves, gFg, k("Chuva, mar, vento e ventilador")),
+        ActionInfo("lamp", k("Luminária"), Ic.sun, gFg, k("A TV vira uma luz suave")),
+        ActionInfo("paste", k("Colar"), Ic.clipboard, gFg, k("Põe no campo aberto o texto copiado no celular")),
         ActionInfo("notices", k("Notificações"), Ic.bell, gFg),
         ActionInfo("screensaver", k("Proteção de tela"), Ic.film, gFg),
         ActionInfo("theme", k("Próximo tema"), Ic.palette, gFg),
@@ -138,6 +144,8 @@ object Actions {
                     else -> hub.cine.close()
                 }
             }
+            "tools" -> com.fglauncher.app.ui.tools.ToolsActivity.open(app)
+            "calc", "timer", "sounds", "lamp" -> com.fglauncher.app.ui.tools.ToolsActivity.open(app, id)
             "files" -> com.fglauncher.app.ui.FilesActivity.open(app)
             "player" -> com.fglauncher.app.ui.PlayerActivity.nowPlaying(app)
             "listen" -> com.fglauncher.app.remote.ListenActivity.toggle(app)
@@ -176,16 +184,25 @@ object Actions {
             "sh" -> tv.sh(arg)?.let { if (it.isNotBlank()) hub.toast(it.take(120)) } ?: needShell(hub)
             "key" -> hub.phone.key(arg.toIntOrNull() ?: 0).let { if (!it) needShell(hub) }
             "text" -> typeText(hub, arg)
+            "paste" -> {
+                val v = Clip.latest(hub)
+                // O painel rápido acabou de fechar: o campo do aplicativo precisa de um instante para retomar o foco.
+                if (v == null) hub.toast(t("Nada copiado ainda. Copie um texto no celular conectado.")) else { delay(420); if (!Clip.paste(hub, v)) hub.toast(Clip.why(hub)) }
+            }
             "tap" -> arg.split(',').mapNotNull { it.trim().toFloatOrNull() }.takeIf { it.size == 2 }?.let { (x, y) -> helper?.tap(x, y) ?: tv.sh("input tap ${x.toInt()} ${y.toInt()}") }
         }
     }
 
-    fun home(app: Context) = app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+    /**
+     * Traz o launcher para a frente. Com [reset], volta ao começo, como o botão Início: sem essa marca, ele reapareceria na tela
+     * em que estava, e quem apertasse Início dentro dos ajustes continuaria nos ajustes.
+     */
+    fun home(app: Context, reset: Boolean = true) = app.startActivity(Intent(app, MainActivity::class.java).apply { if (reset) { action = Intent.ACTION_MAIN; addCategory(Intent.CATEGORY_HOME) } }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP))
 
     /** Abre um lugar do launcher, mesmo que outro aplicativo esteja na frente. */
     fun show(hub: Hub, place: Place) {
         hub.pending.value = place
-        if (!MainActivity.visible) home(hub.app)
+        if (!MainActivity.visible) home(hub.app, reset = false)
     }
 
     private suspend fun panel(hub: Hub) {
@@ -210,9 +227,21 @@ object Actions {
         hub.toast(if (done) t("Captura guardada. Baixe pelo celular em \"Usar o celular\".") else t("Esta TV não permitiu a captura"))
     }
 
-    suspend fun typeText(hub: Hub, text: String): Boolean {
-        if (HelperService.instance?.typeText(text) == true) return true
-        return hub.tv.sh("input text ${Tv.quote(text.replace(" ", "%s"))}") != null
+    suspend fun typeText(hub: Hub, text: String, finish: Boolean = false): Boolean {
+        if (withContext(Dispatchers.IO) { HelperService.instance?.typeText(text, finish) == true }) return true
+        return keys(hub, text)
+    }
+
+    /**
+     * O último recurso: a conexão avançada aperta as letras uma a uma, como um teclado. Alcança até aplicativos com teclado
+     * próprio na tela, mas só sabe letras sem acento.
+     */
+    suspend fun keys(hub: Hub, text: String): Boolean {
+        if (!hub.tv.access.value.hasShell) return false
+        val plain = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").filter { it.code in 32..126 }
+        if (plain.isEmpty()) return false
+        val out = hub.tv.sh("input text ${Tv.quote(plain.replace(" ", "%s"))}") ?: return false
+        return "Exception" !in out && "Error" !in out
     }
 
     private suspend fun webhook(hub: Hub, arg: String) {

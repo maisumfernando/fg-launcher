@@ -12,4 +12,8 @@
     <string name="again">Coba lagi</string>
     <string name="listening">Suara TV di ponsel ini</string>
     <string name="stop">Berhenti</string>
+    <string name="send">Kirim ke TV</string>
+    <string name="sent">Terkirim ke TV</string>
+    <string name="copy_name">FG Ponte: salin di sini, tempel di TV</string>
+    <string name="copy_text">Saat Anda mengetuk Salin di aplikasi apa pun di ponsel ini, teks yang disalin dikirim ke TV melalui jaringan rumah agar bisa ditempel di sana. FG Ponte tidak melihat isi layar dan tidak mengirim apa pun ke internet. Hanya berfungsi jika opsinya diaktifkan di aplikasi.</string>
 </resources>

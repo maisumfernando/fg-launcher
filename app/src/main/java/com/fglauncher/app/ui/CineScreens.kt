@@ -127,7 +127,7 @@ object CineWindows {
     }
 
     /** Uma pergunta: dentro do launcher, se ele está na tela; senão, no canto, por cima do aplicativo aberto. */
-    private suspend fun put(hub: Hub, onBack: (() -> Unit)?, content: @Composable (close: () -> Unit) -> Unit): Boolean {
+    internal suspend fun put(hub: Hub, onBack: (() -> Unit)?, content: @Composable (close: () -> Unit) -> Unit): Boolean {
         if (MainActivity.visible) { hub.events.emit(UiEvent.Show(content)); return true }
         question?.close()
         fun shut() { question?.close(); question = null }
@@ -148,6 +148,22 @@ object CineWindows {
     }
 
     fun closeFloat() { small?.close(); small = null }
+    /**
+     * O celular saiu. A janela pequena passa a ouvir o controle para se fechar no primeiro botão. Se ela só perdeu o sinal, as
+     * setas devolvem o controle ao aplicativo de baixo, e a procura continua.
+     */
+    fun offerClose(hub: Hub, on: Boolean, lost: Boolean = false, onLeave: () -> Unit = {}) {
+        val w = small ?: return
+        w.keys = if (!on) null else { e ->
+            when {
+                e.keyCode in CineActivity.FREE_KEYS -> false
+                e.action != KeyEvent.ACTION_UP -> true
+                lost && e.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT -> { w.keys = null; w.listen(false); onLeave(); true }
+                else -> { hub.cine.close(); true }
+            }
+        }
+        w.listen(on)
+    }
     fun arrange(hub: Hub) { small?.move { spot(hub, hub.cine.state.value.size) } }
 
     /** Deitada ou em pé, a janela ocupa a mesma área: em pé ela só fica mais alta e mais estreita. */
@@ -229,6 +245,14 @@ private fun AskSheet(hub: Hub, ask: CineAsk, close: () -> Unit) {
 private fun FloatingCine(hub: Hub) {
     val s by hub.cine.state.collectAsState()
     val beside by CineWindows.beside.collectAsState()
+    var offer by remember { mutableStateOf(false) }
+    LaunchedEffect(s.trouble) {
+        offer = false; CineWindows.offerClose(hub, false)
+        val lost = s.trouble == CineTrouble.LOST
+        if (!lost && s.trouble != CineTrouble.CLOSED) return@LaunchedEffect
+        delay(if (lost) 4_000 else 500)
+        offer = true; CineWindows.offerClose(hub, true, lost) { offer = false }
+    }
     LaunchedEffect(s.size, Fg.conf.cineSize, Fg.conf.cineCorner, beside) { CineWindows.arrange(hub) }
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(Color.Black), Alignment.Center) {
         AndroidView({ context ->
@@ -242,13 +266,13 @@ private fun FloatingCine(hub: Hub) {
                 }
             }
         }, Modifier.fillMaxSize())
-        Status(s, small = true)
+        Status(s, small = true, offer = offer) { hub.cine.close() }
     }
 }
 
 /** O que dizer quando não há imagem. Com ela na tela, nada. */
 @Composable
-private fun Status(s: CineState, small: Boolean) {
+private fun Status(s: CineState, small: Boolean, offer: Boolean, onClose: () -> Unit) {
     // Uma falha de um instante não merece palavra nenhuma.
     var late by remember { mutableStateOf(false) }
     LaunchedEffect(s.picture, s.trouble) { late = false; if (!s.picture) { delay(if (s.trouble == CineTrouble.LOST) 1_500 else 500); late = true } }
@@ -259,10 +283,13 @@ private fun Status(s: CineState, small: Boolean) {
         CineTrouble.HELD, CineTrouble.STUCK -> s.reason
         CineTrouble.NONE -> t("Esperando a imagem do celular…")
     }
-    Column(Modifier.widthIn(max = if (small) 240.dp else 480.dp).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
+    val closer = remember { FocusRequester() }
+    LaunchedEffect(offer) { if (offer) repeat(20) { delay(40); if (runCatching { closer.requestFocus() }.isSuccess && it > 6) return@LaunchedEffect } }
+    HaloHost(Modifier.widthIn(max = if (small) 260.dp else 480.dp).background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(18.dp))) { Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
         if (s.trouble == CineTrouble.NONE || s.trouble == CineTrouble.LOST) Busy(if (small) 20.dp else 30.dp)
         Txt(text, if (small) Type.small else Type.label, Color.White, align = androidx.compose.ui.text.style.TextAlign.Center)
-    }
+        if (offer) Button(t("Fechar"), Ic.x, primary = true, requester = closer) { onClose() }
+    } }
 }
 
 /** A câmera em tela cheia: só a imagem. Os controles aparecem com qualquer botão e somem sozinhos. */
@@ -285,8 +312,16 @@ class CineActivity : ScreenActivity() {
         LaunchedEffect(Unit) { if (hub.cine.state.value.where != CineWhere.FULL && hub.cine.state.value.ask == null) hub.cine.open(CineWhere.FULL) }
         LaunchedEffect(s.where, s.ask) { if (s.where != CineWhere.FULL && s.ask == null) { if (s.where == CineWhere.FLOAT) delay(350); if (hub.cine.state.value.where != CineWhere.FULL) { leaving = true; finish() } } }
         LaunchedEffect(s.ask) { s.ask?.let { ask -> modals.open { close -> AskSheet(hub, ask, close) } } }
+        // O celular saiu: o botão de fechar já vem em foco, sem precisar acender os controles.
+        var offer by remember { mutableStateOf(false) }
+        LaunchedEffect(s.trouble) {
+            offer = false
+            if (s.trouble != CineTrouble.LOST && s.trouble != CineTrouble.CLOSED) return@LaunchedEffect
+            delay(if (s.trouble == CineTrouble.LOST) 4_000 else 500)
+            bar = false; picking = false; offer = true
+        }
         LaunchedEffect(wake, picking, modals.stack.size) { if (bar && !picking && modals.stack.isEmpty()) { delay(4_500); bar = false } }
-        LaunchedEffect(bar, picking) { if (picking) return@LaunchedEffect; repeat(16) { if (runCatching { (if (bar) controls else root).requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) } }
+        LaunchedEffect(bar, picking, offer) { if (picking || offer) return@LaunchedEffect; repeat(16) { if (runCatching { (if (bar) controls else root).requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) } }
         OnBack(modals.stack.isEmpty()) { if (picking) picking = false else hub.cine.close() }
 
         Box(Modifier.fillMaxSize().background(Color.Black).onPreviewKeyEvent { e ->
@@ -294,7 +329,7 @@ class CineActivity : ScreenActivity() {
             if (k.action == KeyEvent.ACTION_UP && eaten[0] == k.keyCode) { eaten[0] = 0; return@onPreviewKeyEvent true }
             if (k.action != KeyEvent.ACTION_DOWN || k.keyCode in FREE_KEYS) return@onPreviewKeyEvent false
             wake++
-            if (bar || picking) return@onPreviewKeyEvent false
+            if (bar || picking || offer) return@onPreviewKeyEvent false
             bar = true; eaten[0] = k.keyCode
             true
         }, Alignment.Center) {
@@ -309,7 +344,7 @@ class CineActivity : ScreenActivity() {
                 }
             }, Modifier.then(if (ratio >= 16f / 9) Modifier.fillMaxWidth() else Modifier.fillMaxHeight()).aspectRatio(ratio, matchHeightConstraintsFirst = ratio < 16f / 9))
             Box(Modifier.size(1.dp).focusRequester(root).focusable())
-            Status(s, small = false)
+            Status(s, small = false, offer = offer) { hub.cine.close() }
 
             AnimatedVisibility(bar && !picking, Modifier.align(Alignment.BottomCenter), enter = fadeIn(tween(160)) + slideInVertically { it / 4 }, exit = fadeOut(tween(260)) + slideOutVertically { it / 4 }) {
                 Bar(s, controls, onLook = { picking = true }, onSound = { sound(s) })
@@ -380,7 +415,7 @@ class CineActivity : ScreenActivity() {
 
     companion object {
         /** Volume e desligar continuam sendo da TV e não acendem nada. */
-        private val FREE_KEYS = setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_POWER, KeyEvent.KEYCODE_HOME)
+        internal val FREE_KEYS = setOf(KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_POWER, KeyEvent.KEYCODE_HOME)
         fun open(context: Context) = context.startActivity(Intent(context, CineActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

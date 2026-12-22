@@ -40,7 +40,7 @@ object Brands {
             k("Alguns modelos só transmitem pela nuvem da Intelbras e não aparecem aqui. Se a busca não encontrar a câmera, este é o motivo mais provável."), router)),
         Brand("intelbras", "Intelbras (VIP, MHDX, NVD)", main = listOf("/cam/realmonitor?channel={c}&subtype=0"), low = listOf("/cam/realmonitor?channel={c}&subtype=1"), channels = true, steps = listOf(
             k("Use o mesmo usuário e a mesma senha com que você entra no gravador ou na câmera."),
-            k("Em gravadores, cada câmera tem um número de canal. Cadastre um por vez, mudando o número."), router)),
+            k("Em gravadores, cada câmera tem um número de canal. Escolha \"Todos\" em Canal para trazer todas de uma vez."), router)),
         Brand("tapo", "TP-Link Tapo", user = "", main = listOf("/stream1"), low = listOf("/stream2"), second = listOf("/stream6", "/stream7"), onvif = listOf(2020), secret = k("Senha da conta da câmera"), steps = listOf(
             k("No aplicativo Tapo, abra a câmera, toque na engrenagem e entre em Configurações avançadas, Conta da câmera."),
             k("Crie um usuário e uma senha. São esses que você digita aqui, não os da sua conta TP-Link."),
@@ -57,7 +57,7 @@ object Brands {
             k("No aplicativo EZVIZ, em Configurações, Visualização ao vivo na rede local, confirme que o serviço local está ligado. Em alguns modelos também é preciso desligar a criptografia de imagem."), router)),
         Brand("hikvision", "Hikvision / HiLook", main = listOf("/Streaming/Channels/{c}01"), low = listOf("/Streaming/Channels/{c}02"), channels = true, steps = listOf(
             k("Use o usuário e a senha criados na ativação da câmera ou do gravador."),
-            k("Em gravadores, cada câmera tem um número de canal. Cadastre um por vez, mudando o número."), router)),
+            k("Em gravadores, cada câmera tem um número de canal. Escolha \"Todos\" em Canal para trazer todas de uma vez."), router)),
         Brand("dahua", "Dahua / Amcrest / Lorex", main = listOf("/cam/realmonitor?channel={c}&subtype=0"), low = listOf("/cam/realmonitor?channel={c}&subtype=1"), channels = true, steps = listOf(k("Use o usuário e a senha do aparelho."), router)),
         Brand("reolink", "Reolink", main = listOf("/Preview_0{c}_main", "/h264Preview_0{c}_main"), low = listOf("/Preview_0{c}_sub", "/h264Preview_0{c}_sub"), channels = true, onvif = listOf(8000), steps = listOf(
             k("No aplicativo Reolink, entre em Rede, Avançado, Configurações de portas e ligue RTSP e ONVIF. Em muitos modelos eles vêm desligados."),

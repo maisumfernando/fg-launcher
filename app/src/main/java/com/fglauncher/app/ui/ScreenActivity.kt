@@ -64,6 +64,9 @@ abstract class ScreenActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() { super.onResume(); com.fglauncher.app.remote.Front.enter(this) }
+    override fun onPause() { com.fglauncher.app.remote.Front.leave(this); super.onPause() }
+
     override fun onWindowFocusChanged(has: Boolean) {
         super.onWindowFocusChanged(has)
         if (!has) return

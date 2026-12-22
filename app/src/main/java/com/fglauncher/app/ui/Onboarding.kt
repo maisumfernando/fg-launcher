@@ -73,6 +73,7 @@ fun Onboarding(hub: Hub) {
     val go = remember(step) { FocusRequester() }
     LaunchedEffect(step) { repeat(20) { delay(60); if (runCatching { go.requestFocus() }.isSuccess) return@LaunchedEffect } }
     OnBack(step > 0) { step-- }
+    val top = remember { FocusRequester() }
     fun finish() = hub.store.edit { it.copy(onboarded = true, favorites = it.favorites.ifEmpty { hub.apps.suggested() }) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 64.dp, vertical = 40.dp)) {
@@ -99,46 +100,64 @@ fun Onboarding(hub: Hub) {
                         }
                     }
                 }
-                else -> Grants(hub)
+                else -> Grants(hub, top) { finish() }
             }
         }
         Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
-            Button(if (step < 2) t("Continuar") else t("Começar a usar"), if (step < 2) Ic.arrowRight else Ic.check, primary = true, requester = go) { if (step < 2) step++ else finish() }
+            Button(if (step < 2) t("Continuar") else t("Começar a usar"), if (step < 2) Ic.arrowRight else Ic.check, primary = true, requester = if (step < 2) go else null) { if (step < 2) step++ else finish() }
             if (step == 0) { Button(I18n.current.name, Ic.translate) { modals.pick(t("Idioma do launcher"), I18n.available(hub.app).map { it.tag to it.name }, I18n.current.tag) { v -> hub.store.edit { it.copy(language = v) }; I18n.load(hub.app, v) } }; Button(conf.city.ifBlank { t("Cidade do clima") }, Ic.cloudSun) { askCity(hub, modals) } }
             if (step > 0) Button(t("Voltar"), Ic.arrowLeft) { step-- }
         }
     }
 }
 
-/** As permissões, uma atrás da outra: cada volta da TV já abre a próxima que falta. */
+/**
+ * As permissões, em dois caminhos: tudo de uma vez, com um passo a passo, ou uma por uma. Cada volta da TV confere o que mudou.
+ * @param first quem recebe o foco ao chegar aqui.
+ */
 @Composable
-private fun Grants(hub: Hub) {
+private fun Grants(hub: Hub, first: FocusRequester, onNext: () -> Unit) {
     val access by hub.tv.access.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
-    var chain by remember { mutableStateOf(false) }
-    val asked = remember { mutableSetOf<String>() }
+    var way by rememberSaveable { mutableStateOf("") }
     val list = remember(access, tick) { Permissions.list(hub) }
     val modals = LocalModals.current
-    // As que o Android bloqueia em aplicativos instalados por arquivo ficam para o fim, com a explicação.
-    fun next(l: List<Permission>) {
-        val p = l.firstOrNull { !it.granted && !it.blocked && it.id !in asked && it.id != "listings" }
-        if (p != null) { asked += p.id; p.ask(); return }
-        chain = false
-        if (l.any { it.blocked }) modals.open { close -> RestrictedSheet(hub, close) }
-    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh(); tick++ }
-    LaunchedEffect(tick) { if (chain && tick > 0) { delay(450); hub.tv.refresh(); next(Permissions.list(hub)) } }
-    Row(Modifier.padding(top = 22.dp), Arrangement.spacedBy(40.dp)) {
-        Column(Modifier.width(300.dp), Arrangement.spacedBy(12.dp)) {
-            Txt(t("Deixe funcionar sozinho"), Type.hero)
-            Txt(t("A TV pede a sua confirmação para cada coisa. Toque em Permitir tudo: eu abro uma tela por vez, você liga \"FG Launcher\" e aperta Voltar."), Type.text, Fg.c.muted)
-            Txt(t("Nada é obrigatório, e tudo pode ser desligado depois."), Type.small, Fg.c.muted)
-            Spacer(Modifier.height(4.dp))
-            Button(if (list.count { it.granted } == 0) t("Permitir tudo") else t("Continuar permitindo"), Ic.shield, primary = true, enabled = list.any { !it.granted }) { asked.clear(); chain = true; next(list) }
-            if (android.os.Build.MANUFACTURER.equals("TCL", true)) Txt(t("Na TCL: se o launcher não abrir sozinho ao ligar a TV, abra o Safety Guard, Permission Shield, Auto Launch e libere o FG Launcher."), Type.small, Fg.c.muted)
+    // A TV às vezes grava a escolha só depois de a tela dela fechar.
+    LaunchedEffect(tick) { repeat(4) { delay(700); hub.tv.refresh() } }
+    OnBack(way.isNotEmpty()) { way = "" }
+    val given = list.count { it.granted }
+    val inner = remember(way) { FocusRequester() }
+    LaunchedEffect(way) { repeat(20) { delay(50); if (runCatching { (if (way.isEmpty()) first else inner).requestFocus() }.isSuccess && it > 3) return@LaunchedEffect } }
+    when (way) {
+        "all" -> Column(Modifier.padding(top = 22.dp), Arrangement.spacedBy(20.dp)) {
+            Txt(t("Liberar tudo de uma vez"), Type.hero)
+            Unlock(hub) { way = ""; tick++ }
         }
-        LazyColumn(Modifier.weight(1f).keepFocus(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            items(list, key = { it.id }) { p -> Line(t(p.title), t(p.why), p.glyph, on = p.granted) { chain = false; if (p.blocked) modals.open { close -> RestrictedSheet(hub, close) } else p.ask() } }
+        "one" -> Row(Modifier.padding(top = 22.dp), Arrangement.spacedBy(36.dp)) {
+            Column(Modifier.width(290.dp), Arrangement.spacedBy(12.dp)) {
+                Txt(t("Uma por uma"), Type.hero)
+                Txt(t("OK abre a tela da TV. Ligue \"FG Launcher\", confirme e aperte Voltar: a chave aqui acompanha."), Type.text, Fg.c.muted)
+                Txt(t("{0} de {1} liberadas", given, list.size), Type.label, Fg.c.accent)
+                Button(t("Voltar às opções"), Ic.arrowLeft) { way = "" }
+            }
+            LazyColumn(Modifier.weight(1f).keepFocus(), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 12.dp)) {
+                items(list, key = { it.id }) { p ->
+                    val held = p.blocked && !p.granted
+                    Line(t(p.title), if (held) t("A TV desliga esta chave sozinha até você autorizar. OK mostra como") else t(p.why), p.glyph, on = p.granted, requester = if (p.id == list.first().id) inner else null) { if (held) modals.open { close -> RestrictedSheet(hub, close) } else p.ask() }
+                }
+            }
+        }
+        else -> Column(Modifier.padding(top = 22.dp).width(760.dp), Arrangement.spacedBy(10.dp)) {
+            Txt(if (given == list.size) t("Está tudo liberado") else t("O que o launcher pode fazer"), Type.hero)
+            Txt(t("Para o botão Início abrir o launcher, mostrar avisos e abrir seus arquivos, a TV pede a sua permissão. Nada é obrigatório, e tudo pode ser desligado depois."), Type.text, Fg.c.muted)
+            Spacer(Modifier.height(6.dp))
+            Column(Modifier.keepFocus(), Arrangement.spacedBy(4.dp)) {
+                Line(t("Liberar tudo de uma vez"), if (hub.tv.guarded) t("Recomendado para esta TV: sem isso, ela desliga sozinha a chave do botão Início. Uns dois minutos, com um passo de cada vez") else t("Uns dois minutos, com um passo de cada vez. Só na primeira vez"), Ic.lightning, value = if (access.secure && access.helper) t("Feito") else null, requester = first) { way = "all" }
+                Line(t("Escolher uma por uma"), t("{0} de {1} liberadas", given, list.size), Ic.checkSquare) { way = "one" }
+                Line(t("Deixar para depois"), t("Fica em Ajustes, Privacidade e código, Permissões do launcher"), Ic.arrowRight) { onNext() }
+            }
+            if (android.os.Build.MANUFACTURER.equals("TCL", true)) Txt(t("Na TCL: se o launcher não abrir sozinho ao ligar a TV, abra o Safety Guard, Permission Shield, Auto Launch e libere o FG Launcher."), Type.small, Fg.c.muted, Modifier.padding(start = 16.dp, top = 8.dp))
         }
     }
 }

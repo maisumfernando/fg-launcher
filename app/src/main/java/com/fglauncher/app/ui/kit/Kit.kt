@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
@@ -165,7 +166,7 @@ fun Bud(glyph: Glyph, label: String, on: Boolean = false, badge: Int = 0, reques
     val ink = if (on) c.accent else tone.takeOrElse { c.text }
     Box {
         Row(
-            Modifier.then(if (Fg.conf.glass > 0) Modifier.pane(40.dp, strong = false) else Modifier).body(touch, 40.dp, if (Fg.conf.glass > 0) Color.Transparent else c.glassLow, sink = 0f)
+            Modifier.then(if (Fg.conf.glass > 0) Modifier.pane(40.dp, strong = false, heat = touch.heat) else Modifier).body(touch, 40.dp, if (Fg.conf.glass > 0) Color.Transparent else c.glassLow, sink = 0f)
                 .tv(touch, corner = 40.dp, fill = true, requester = requester, onLong = onLong, onClick = onClick).semantics { contentDescription = label }.height(42.dp).padding(horizontal = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -184,11 +185,11 @@ fun Unfold(amount: Mola, content: @Composable () -> Unit) = Layout(content, Modi
 }
 
 @Composable
-fun Chip(label: String, on: Boolean, glyph: Glyph? = null, requester: FocusRequester? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
+fun Chip(label: String, on: Boolean, glyph: Glyph? = null, requester: FocusRequester? = null, onFocus: (() -> Unit)? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val touch = rememberTouch()
     val c = Fg.c
     val ink = if (on) c.accent else c.muted
-    Row(Modifier.body(touch, 40.dp, if (on) lerp(c.surface, c.accent, 0.16f) else c.glassLow, sink = 0.03f).tv(touch, corner = 40.dp, fill = true, requester = requester, onFocus = onFocus, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+    Row(Modifier.body(touch, 40.dp, if (on) lerp(c.surface, c.accent, 0.16f) else c.glassLow, sink = 0.03f).tv(touch, corner = 40.dp, fill = true, requester = requester, onLong = onLong, onFocus = onFocus, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
         if (glyph != null) Icon(glyph, 16.dp, ink, on, heat = touch.heat, hot = c.onAccent)
         Txt(label, Type.label.copy(fontSize = Type.small.fontSize * 1.1f), ink, lines = 1, heat = touch.heat, hot = c.onAccent)
     }
@@ -265,9 +266,20 @@ fun Heading(text: String, modifier: Modifier = Modifier) = Txt(text, Type.headin
 
 /** Pilha de janelas de uma tela. Quem abre só chama [open]; o foco volta sozinho ao item de antes ao fechar. */
 class Modals {
-    class Entry(val content: @Composable (close: () -> Unit) -> Unit)
+    class Entry(val content: @Composable BoxScope.(close: () -> Unit) -> Unit) {
+        internal val focus = FocusRequester()
+        /** A janela tem mesmo o foco: pedir não basta, porque numa TV lenta o pedido pode chegar antes de ela existir. */
+        internal var held = false
+    }
     val stack = mutableStateListOf<Entry>()
-    fun open(content: @Composable (close: () -> Unit) -> Unit) { stack += Entry(content) }
+    fun open(content: @Composable BoxScope.(close: () -> Unit) -> Unit) { stack += Entry(content) }
+    /** Uma tecla chegou a quem está atrás de uma janela: ela não vale, e o foco vai para a janela da frente. */
+    internal fun guard(key: Int): Boolean {
+        val top = stack.lastOrNull() ?: return false
+        if (key == android.view.KeyEvent.KEYCODE_BACK || key in android.view.KeyEvent.KEYCODE_VOLUME_UP..android.view.KeyEvent.KEYCODE_VOLUME_DOWN) return false
+        runCatching { top.focus.requestFocus() }
+        return true
+    }
     fun closeAll() = stack.clear()
 }
 
@@ -282,8 +294,8 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
     LaunchedEffect(count) { if (count == 0) runCatching { root.requestFocus() } }
     androidx.compose.runtime.CompositionLocalProvider(LocalModals provides modals) {
         Box(modifier.fillMaxSize()) {
-            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier), content = content) }
-            modals.stack.toList().forEachIndexed { i, m -> key(m) { ModalFrame(i == count - 1, { modals.stack.remove(m) }) { m.content { modals.stack.remove(m) } } } }
+            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier), content = content) }
+            modals.stack.toList().forEachIndexed { i, m -> key(m) { ModalFrame(modals, m, i == count - 1) { m.content(this) { modals.stack.remove(m) } } } }
         }
     }
 }
@@ -293,12 +305,14 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
 fun Modifier.keepFocus(): Modifier = this.then(Modifier.focusRestorerCompat()).focusGroup()
 
 @Composable
-private fun ModalFrame(top: Boolean, onClose: () -> Unit, content: @Composable BoxScope.() -> Unit) {
-    val focus = remember { FocusRequester() }
+private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, content: @Composable BoxScope.() -> Unit) {
+    val onClose: () -> Unit = { modals.stack.remove(entry) }
     val glass = Fg.conf.glass > 0
+    val blur = Fg.conf.glassBlur
     val k = remember { Mola(0f, 900f, 0.92f) }
     LaunchedEffect(Unit) { k.to(1f) }
-    LaunchedEffect(top) { if (top) { repeat(12) { if (runCatching { focus.requestFocus() }.isSuccess) return@LaunchedEffect; delay(16) } } }
+    // Insiste até o foco estar de fato aqui dentro. Enquanto não está, nenhuma tecla passa para o que ficou atrás.
+    LaunchedEffect(top) { if (top) repeat(120) { if (entry.held) return@LaunchedEffect; runCatching { entry.focus.requestFocus() }; delay(if (it < 20) 16 else 50) } }
     OnBack(top, onClose)
     val armed = remember { booleanArrayOf(false) }
     // No vidro, a janela mostra o que estava atrás dela no instante em que abriu.
@@ -306,18 +320,19 @@ private fun ModalFrame(top: Boolean, onClose: () -> Unit, content: @Composable B
     val behind = remember { mutableStateOf<Backing?>(null) }
     val seen = remember { derivedStateOf { behind.value ?: base.value } }
     val activity = LocalContext.current as? android.app.Activity
-    if (glass) LaunchedEffect(Unit) { if (activity != null && base.value != null) Palco.shot(activity)?.let { b -> behind.value = withContext(Dispatchers.Default) { frost(b) } } }
+    if (glass) LaunchedEffect(Unit) { if (activity != null && base.value != null) Palco.shot(activity)?.let { b -> behind.value = withContext(Dispatchers.Default) { frost(b, blur) } } }
     val shade = if (Fg.c.dark || glass) Color.Black.copy(alpha = if (glass) 0.22f else 0.60f) else lerp(Fg.c.text, Fg.c.accent, 0.2f).copy(alpha = 0.34f)
     CompositionLocalProvider(LocalSolid provides true, LocalBacking provides seen) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
         // O Compose usa Voltar para sair de grupos de foco; aqui Voltar fecha a janela, sempre.
         val n = e.nativeKeyEvent
+        if (!top) return@onPreviewKeyEvent modals.guard(n.keyCode)
         if (n.keyCode != android.view.KeyEvent.KEYCODE_BACK) return@onPreviewKeyEvent false
         if (n.action == android.view.KeyEvent.ACTION_DOWN) armed[0] = true else if (armed[0]) { armed[0] = false; onClose() }
         true
     }) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.background(shade))
         HaloHost(Modifier.fillMaxSize().graphicsLayer { val a = k.value; alpha = a.coerceIn(0f, 1f); scaleX = 0.95f + 0.05f * a; scaleY = 0.95f + 0.05f * a; translationY = (1 - a) * 22.dp.toPx(); compositingStrategy = CompositingStrategy.ModulateAlpha }) {
-            Box(Modifier.fillMaxSize().focusRequester(focus).keepFocus().focusProperties { onExit = { cancelFocusChange() } }, Alignment.Center, content = content)
+            Box(Modifier.fillMaxSize().onFocusChanged { entry.held = it.hasFocus }.focusRequester(entry.focus).keepFocus().focusProperties { onExit = { cancelFocusChange() } }, Alignment.Center, content = content)
         }
     } }
 }
@@ -352,28 +367,10 @@ fun <T> Modals.pick(title: String, options: List<Pair<T, String>>, current: T?, 
         val start = options.indexOfFirst { it.first == current }.coerceAtLeast(0)
         val first = remember { FocusRequester() }
         val state = rememberLazyListState((start - 2).coerceAtLeast(0))
-        LaunchedEffect(Unit) { delay(60); runCatching { first.requestFocus() } }
-        LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        var there by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) { repeat(40) { runCatching { first.requestFocus() }; delay(30); if (there) return@LaunchedEffect } }
+        LazyColumn(Modifier.onFocusChanged { if (it.hasFocus) there = true }, state = state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             itemsIndexed(options) { i, (v, label) -> Line(label, notes[v], requester = if (i == start) first else null, end = { heat -> if (v == current) Icon(Ic.check, 18.dp, Fg.c.accent, true, heat = heat, hot = Fg.c.onAccent) }) { close(); onPick(v) } }
-        }
-    }
-}
-
-/** Campo de texto que também aceita o que for digitado no celular. */
-fun Modals.type(title: String, start: String = "", hint: String = "", secret: Boolean = false, number: Boolean = false, action: String? = null, onDone: (String) -> Unit) = open { close ->
-    val hub = Hub.get(LocalContext.current)
-    var v by remember { mutableStateOf(start) }
-    val field = remember { FocusRequester() }
-    val address by hub.phone.address.collectAsState()
-    LaunchedEffect(Unit) { hub.phone.key; hub.phone.start(); hub.events.collect { if (it is UiEvent.Text) v = it.text } }
-    LaunchedEffect(Unit) { delay(150); runCatching { field.requestFocus() } }
-    Sheet(title, hint.ifEmpty { null }, width = 640.dp) {
-        Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), Arrangement.spacedBy(14.dp)) {
-                Field(v, { v = it }, field, secret, number) { close(); onDone(v.trim()) }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Button(action ?: t("Pronto"), Ic.check, primary = true) { close(); onDone(v.trim()) }; Button(t("Cancelar")) { close() } }
-            }
-            if (address != null) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) { Qr(address + "#digitar", 118.dp); Txt(t("Digitar pelo celular"), Type.small, Fg.c.muted) }
         }
     }
 }

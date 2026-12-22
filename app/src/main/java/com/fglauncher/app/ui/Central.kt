@@ -45,6 +45,7 @@ import com.fglauncher.app.core.I18n
 import com.fglauncher.app.core.t
 import com.fglauncher.app.remote.SoundShare
 import com.fglauncher.app.system.Actions
+import com.fglauncher.app.system.Clip
 import com.fglauncher.app.system.Notice
 import com.fglauncher.app.system.Notices
 import com.fglauncher.app.system.NowPlaying
@@ -93,6 +94,7 @@ private fun Panel(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit) {
     val net by hub.net.now.collectAsState()
     val ends by hub.sleep.endsAt.collectAsState()
     val listening by SoundShare.active.collectAsState()
+    val copied by Clip.all.collectAsState()
     val first = remember { FocusRequester() }
     val x = remember { Mola(1f, 520f, 0.92f) }
     // Com a câmera do celular numa janela, é nela que se veio mexer.
@@ -117,6 +119,7 @@ private fun Panel(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit) {
                     volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
                 }
             }
+            copied.firstOrNull()?.let { text -> item(key = "colar") { Line(t("Colar"), text.replace(Regex("\\s+"), " ").take(60), Ic.clipboard, onLong = { Clip.forget() }) { onClose(); Actions.run(hub, "paste") } } }
             item { SliderLine(t("Luz quente"), conf.warmth, 0..100, 10, glyph = Ic.sunrise, bar = 80.dp) { v -> hub.store.edit { it.copy(warmth = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
             item { SliderLine(t("Escurecer"), conf.dim, 0..90, 10, glyph = Ic.moon, bar = 80.dp) { v -> hub.store.edit { it.copy(dim = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
             val tiles = conf.panel.filter { it != "volume" && it != "warm" && it != "dim" }

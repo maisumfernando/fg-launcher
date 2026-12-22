@@ -12,4 +12,8 @@
     <string name="again">重试</string>
     <string name="listening">在这部手机上播放电视声音</string>
     <string name="stop">停止</string>
+    <string name="send">发送到电视</string>
+    <string name="sent">已发送到电视</string>
+    <string name="copy_name">FG Ponte：在此复制，在电视上粘贴</string>
+    <string name="copy_text">当你在这部手机的任何应用中点按“复制”时，复制的文字会通过家庭网络发送到电视，以便在电视上粘贴。FG Ponte 看不到屏幕内容，也不会向互联网发送任何数据。只有在应用中打开此选项时才会工作。</string>
 </resources>

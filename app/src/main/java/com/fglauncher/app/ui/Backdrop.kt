@@ -28,11 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,11 +46,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
@@ -62,7 +58,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -78,7 +73,6 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.core.Http
-import com.fglauncher.app.core.Motion
 import com.fglauncher.app.data.Aerial
 import com.fglauncher.app.data.AerialRepo
 import com.fglauncher.app.data.AppsRepo
@@ -90,6 +84,7 @@ import com.fglauncher.app.theme.Palette
 import com.fglauncher.app.theme.Themes
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Backing
+import com.fglauncher.app.ui.kit.cover
 import com.fglauncher.app.ui.kit.Mola
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.frost
@@ -118,7 +113,7 @@ fun rememberLook(id: String, veil: Int = 0): Look {
 }
 
 /**
- * Tudo o que fica atrás da interface: fundo vivo, foto ou vídeo, com o véu de leitura já pintado neles, o reflexo do
+ * Tudo o que fica atrás da interface: fundo do tema ou foto, sempre parados e com o véu de leitura já pintado neles, o reflexo do
  * aplicativo em foco e a camada que acalma o fundo nas outras telas. Entrega em [backing] a cópia que o vidro usa.
  */
 @Composable
@@ -129,12 +124,11 @@ fun Backdrop(hub: Hub, veiled: Boolean, glow: () -> Color?, backing: MutableStat
         when (conf.ambient) {
             AmbientKind.LIVING -> LivingWall(rememberLook(conf.living, conf.veil), Modifier.fillMaxSize(), backing)
             AmbientKind.PHOTO -> PhotoWall(hub, conf.veil, backing, darkWall)
-            AmbientKind.AERIAL -> { AerialWall(hub) {}; Veil(conf.veil); LaunchedEffect(Unit) { backing.value = null; darkWall.value = true } }
-            AmbientKind.PLAIN -> LaunchedEffect(Unit) { backing.value = null }
+            else -> LaunchedEffect(Unit) { backing.value = null }
         }
-        if (conf.tintFromApp && conf.ambient != AmbientKind.AERIAL) Reflection(glow)
+        if (conf.tintFromApp) Reflection(glow)
         val calm = rememberMola(if (veiled) 1f else 0f, 420f)
-        val wash = c.deep.copy(alpha = if (conf.glass > 0) 0.42f else if (c.dark) 0.80f else 0.76f)
+        val wash = c.deep.copy(alpha = if (conf.glass > 0) (backing.value?.let { cover(it.extreme(0f, 0f, 1f, 1f, c.dark), c.deep, c) } ?: 0.6f).coerceIn(0.42f, 0.88f) else if (c.dark) 0.80f else 0.76f)
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = calm.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.background(wash))
     }
 }
@@ -142,17 +136,6 @@ fun Backdrop(hub: Hub, veiled: Boolean, glow: () -> Color?, backing: MutableStat
 /** O tom escuro do tema em uso, para o véu de fotos escuras e de vídeos. */
 @Composable
 private fun rememberDarkDeep(): Color { val conf = Fg.conf; return remember(conf.theme, conf.photoHue) { Color(Palette.of(Themes.of(conf.theme, conf.photoHue), true).deep) } }
-
-/** O véu para quando o fundo é um vídeo e não dá para pintá-lo antes. */
-@Composable
-private fun Veil(amount: Int) {
-    val v = amount / 100f
-    val deep = rememberDarkDeep()
-    Box(Modifier.fillMaxSize().drawWithCache {
-        val down = Brush.verticalGradient(0f to deep.copy(alpha = v * 0.75f), 0.42f to deep.copy(alpha = v * 0.60f), 1f to deep.copy(alpha = (v * 1.75f).coerceAtMost(0.94f)))
-        onDrawBehind { drawRect(down) }
-    })
-}
 
 /**
  * O reflexo, na base da tela, da cor do aplicativo em foco. Só aparece depois que o foco para: enquanto a pessoa passa pelos
@@ -177,32 +160,30 @@ private fun BoxScope.Reflection(glow: () -> Color?) {
     })
 }
 
-/** Um fundo vivo: imagens em resolução cheia que chegam prontas do [ArtRoom]. */
+/** O fundo do tema: uma imagem parada, pintada uma vez pelo [ArtRoom]. Ao trocar de tema, a nova aparece por cima da antiga. */
 @Composable
 fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<Backing?>? = null) {
-    val (w, h) = wallSize()
-    val still = Fg.conf.motion == Motion.REDUCED
+    val (w, h) = wallSize().let { (w, h) -> if (w > 1920) 1920 to 1920 * h / w else w to h }
     val glass = Fg.conf.glass > 0
-    val picture = remember { mutableStateOf<ImageBitmap?>(null) }
-    val live = remember(w, h) { ArtRoom.Live(w, h) { picture.value = it.asImageBitmap() } }
-    DisposableEffect(live) { onDispose { live.close() } }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { live.awake(false) }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { live.awake(true) }
-    LaunchedEffect(live, look, still) { live.moving = !still; live.show(look) }
-    if (backing != null) LaunchedEffect(look, glass) {
-        if (!glass) { backing.value = null; return@LaunchedEffect }
-        while (true) { ArtRoom.still(look, 480, 270)?.let { b -> backing.value = withContext(Dispatchers.Default) { frost(b) } }; do delay(6_000) while (Fluid.busy(3_000)) }
+    val blur = Fg.conf.glassBlur
+    val layers = remember { mutableStateListOf<ImageBitmap>() }
+    var last by remember { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(look, w, h) {
+        val b = ArtRoom.still(look, w, h) ?: return@LaunchedEffect
+        last = b
+        layers += b.asImageBitmap()
+        if (layers.size > 1) { delay(900); while (layers.size > 1) layers.removeAt(0) }
     }
-    val blank = Color(look.deep)
-    Canvas(modifier) { picture.value?.let { drawImage(it, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Low, blendMode = BlendMode.Src) } ?: drawRect(blank) }
-}
-
-/** Um relógio lento que só anda enquanto ninguém navega: move a foto sem disputar a placa de vídeo com a interface. */
-@Composable
-private fun rememberDrift(key: Any?, seconds: Int, on: Boolean): State<Float> {
-    val v = remember(key) { mutableFloatStateOf(0f) }
-    LaunchedEffect(key, on) { while (on && v.floatValue < 1f) { delay(66); if (!Fluid.busy(900)) v.floatValue = (v.floatValue + 0.066f / seconds).coerceAtMost(1f) } }
-    return v
+    if (backing != null) LaunchedEffect(last, glass, blur) { backing.value = if (glass) last?.let { withContext(Dispatchers.Default) { frost(it, blur) } } else null }
+    // Enquanto a primeira não chega, um degradê simples nas mesmas cores.
+    val top = Color(look.base); val bottom = Color(look.deep)
+    Box(modifier.drawWithCache { val b = Brush.linearGradient(listOf(top, bottom), Offset.Zero, Offset(size.width * 0.5f, size.height)); onDrawBehind { drawRect(b) } }) {
+        layers.forEachIndexed { i, b -> key(b) {
+            val k = remember { Mola(if (i == 0 && layers.size == 1 && last == null) 1f else 0f, 60f) }
+            LaunchedEffect(Unit) { k.to(1f) }
+            Image(b, null, Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }, contentScale = ContentScale.FillBounds)
+        } }
+    }
 }
 
 @Composable
@@ -258,7 +239,7 @@ private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? 
             darkWall?.value = dim
         }
     }
-    LaunchedEffect(ready, conf.glass > 0) { backing?.value = if (conf.glass > 0) ready?.let { withContext(Dispatchers.Default) { frost(it) } } else null }
+    LaunchedEffect(ready, conf.glass > 0, conf.glassBlur) { backing?.value = if (conf.glass > 0) ready?.let { withContext(Dispatchers.Default) { frost(it, conf.glassBlur) } } else null }
     // O matiz da foto alimenta o tema "Da foto".
     LaunchedEffect(shown?.first?.id) { shown?.let { s -> val hue = withContext(Dispatchers.Default) { AppsRepo.hueOf(s.second) }; if (hue >= 0 && hue != hub.store.now.photoHue) hub.store.edit { it.copy(photoHue = hue) } } }
     if (ready == null) LivingWall(rememberLook(conf.living, veil), Modifier.fillMaxSize())
@@ -267,15 +248,14 @@ private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? 
     LaunchedEffect(ready) { ready?.let { b -> layers += b; delay(1_500); while (layers.size > 1 && layers.first() !== b) layers.removeAt(0) } }
     layers.forEach { b ->
         key(b) {
-            val k = remember { Mola(0f, 14f) }
+            val k = remember { Mola(0f, 40f) }
             LaunchedEffect(Unit) { k.to(1f) }
-            val drift = rememberDrift(b, 90, conf.motion != Motion.REDUCED)
-            Image(remember(b) { b.asImageBitmap() }, null, Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); val z = 1f + 0.07f * drift.value; scaleX = z; scaleY = z; compositingStrategy = CompositingStrategy.ModulateAlpha }, contentScale = ContentScale.FillBounds)
+            Image(remember(b) { b.asImageBitmap() }, null, Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }, contentScale = ContentScale.FillBounds)
         }
     }
 }
 
-/** Vídeos em sequência, com escurecimento suave na troca. Sem internet, cai no fundo vivo. */
+/** Vídeos em sequência, com escurecimento suave na troca. Sem internet, cai no fundo do tema. */
 @OptIn(UnstableApi::class)
 @Composable
 fun AerialWall(hub: Hub, onPlace: (Pair<String, String>?) -> Unit) {

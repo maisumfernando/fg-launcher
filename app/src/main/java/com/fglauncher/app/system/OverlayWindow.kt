@@ -28,6 +28,7 @@ class OverlayWindow(context: Context, private val windows: WindowManager, privat
     }
     private val root = object : FrameLayout(context) {
         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+            if (keys?.invoke(event) == true) return true
             if (event.keyCode == KeyEvent.KEYCODE_BACK && onBack != null) {
                 if (super.dispatchKeyEvent(event)) return true
                 if (event.action == KeyEvent.ACTION_UP) onBack.invoke()
@@ -35,6 +36,18 @@ class OverlayWindow(context: Context, private val windows: WindowManager, privat
             }
             return super.dispatchKeyEvent(event)
         }
+    }
+
+    /** Botões do controle, antes de a janela os receber. Só chegam aqui com ela em foco: ver [listen]. */
+    var keys: ((KeyEvent) -> Boolean)? = null
+
+    /** Passa a receber os botões do controle, ou os devolve ao aplicativo de baixo. */
+    fun listen(on: Boolean) {
+        val quiet = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+        if ((params.flags and quiet == 0) == on) return
+        params.flags = if (on) (params.flags and quiet.inv()) or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL else (params.flags or quiet) and WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL.inv()
+        runCatching { windows.updateViewLayout(root, params) }
+        if (on) root.requestFocus(View.FOCUS_DOWN)
     }
 
     /** O Android aceitou a janela. */

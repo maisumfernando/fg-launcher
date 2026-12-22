@@ -12,4 +12,8 @@
     <string name="again">إعادة المحاولة</string>
     <string name="listening">صوت التلفاز على هذا الهاتف</string>
     <string name="stop">إيقاف</string>
+    <string name="send">إرسال إلى التلفاز</string>
+    <string name="sent">أُرسل إلى التلفاز</string>
+    <string name="copy_name">FG Ponte: انسخ هنا والصق على التلفاز</string>
+    <string name="copy_text">عندما تضغط على «نسخ» في أي تطبيق على هذا الهاتف، ينتقل النص المنسوخ إلى تلفازك عبر شبكة المنزل لتلصقه هناك. لا يرى FG Ponte محتوى الشاشات ولا يرسل أي شيء إلى الإنترنت. ولا يعمل إلا إذا كان الخيار مفعّلًا في التطبيق.</string>
 </resources>

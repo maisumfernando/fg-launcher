@@ -46,6 +46,7 @@ import com.fglauncher.app.UiEvent
 import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.core.t
 import com.fglauncher.app.data.AerialRepo
+import com.fglauncher.app.data.Community
 import com.fglauncher.app.data.Photo
 import com.fglauncher.app.data.PhotoRepo
 import com.fglauncher.app.theme.Fg
@@ -62,6 +63,7 @@ import com.fglauncher.app.ui.kit.Pivot
 import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.SliderLine
 import com.fglauncher.app.ui.kit.Txt
+import com.fglauncher.app.ui.kit.Typing
 import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.rememberTouch
@@ -69,12 +71,12 @@ import com.fglauncher.app.ui.kit.type
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Papéis de parede: fundos vivos, fotografias de acervos abertos e vídeos aéreos. Escolher já aplica. */
+/** Papéis de parede: fotografias de acervos abertos, fundos do tema e os vídeos da proteção de tela. Escolher já aplica. */
 @Composable
 fun AmbientScreen(hub: Hub) {
     val conf = Fg.conf
-    val tabs = listOf(AmbientKind.LIVING, AmbientKind.PHOTO, AmbientKind.AERIAL)
-    var tab by remember { mutableStateOf(conf.ambient.takeIf { it in tabs } ?: AmbientKind.LIVING) }
+    val tabs = listOf(AmbientKind.PHOTO, AmbientKind.LIVING, AmbientKind.AERIAL)
+    var tab by remember { mutableStateOf(AmbientKind.PHOTO) }
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { repeat(20) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(40) } }
     Column(Modifier.fillMaxSize()) {
@@ -97,7 +99,7 @@ private fun LivingTab(hub: Hub) {
                 Column(Modifier.width(196.dp), Arrangement.spacedBy(10.dp)) {
                     CardFrame(touch, Modifier.size(196.dp, 110.dp), conf.corner.dp, onClick = { hub.store.edit { it.copy(ambient = AmbientKind.LIVING, living = l.id) } }) {
                         val look = rememberLook(l.id)
-                        val still by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, look) { value = ArtRoom.still(look, 588, 330, 40f)?.asImageBitmap() }
+                        val still by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, look) { value = ArtRoom.still(look, 588, 330)?.asImageBitmap() }
                         still?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                         if (on) Icon(Ic.checkCircle, 22.dp, Fg.c.accent, true, Modifier.align(Alignment.TopEnd).padding(8.dp))
                     }
@@ -123,9 +125,9 @@ private fun PhotoTab(hub: Hub) {
     var page by remember { mutableStateOf(0) }
     var state by remember { mutableStateOf("load") }
     val s = PhotoRepo.sources.first { it.id == source }
-    LaunchedEffect(source, topic) {
+    var again by remember { mutableStateOf(0) }
+    LaunchedEffect(source, topic, again) {
         photos.clear(); page = 0; state = "load"
-        if (s.needsKey && (if (source == "pexels") conf.keyPexels else conf.keyUnsplash).isBlank()) { state = "key"; return@LaunchedEffect }
         delay(250)
         state = runCatching { photos += hub.photos.page(source, topic, 0) }.fold({ if (photos.isEmpty()) "empty" else "ok" }, { "error" })
     }
@@ -135,19 +137,23 @@ private fun PhotoTab(hub: Hub) {
     LaunchedEffect(nearEnd) { if (nearEnd && source !in setOf("mine", "liked")) page++ }
 
     LazyRow(Modifier.keepFocus(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(PhotoRepo.sources, key = { it.id }) { x -> Chip(t(x.name), x.id == source) { source = x.id; topic = "" } }
+        items(PhotoRepo.sources, key = { it.id }) { x -> Chip(t(x.name), x.id == source) { source = x.id; topic = if (x.id == "community") conf.photoTopic.takeIf { '@' in it } ?: (conf.communities + PhotoRepo.suggested).first() else "" } }
     }
     LazyRow(Modifier.keepFocus(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (source == "community") {
+            item { Chip(t("Procurar comunidade"), false, Ic.search) { modals.open { close -> FindCommunity(hub, close) { topic = it } } } }
+            items((conf.communities + PhotoRepo.suggested).distinct(), key = { it }) { id -> Chip(id.substringBefore('@'), id == topic, onLong = if (id in conf.communities) ({ hub.store.edit { it.copy(communities = it.communities - id) } }) else null) { topic = id } }
+        }
         items(s.topics, key = { it.second }) { (label, word) -> Chip(t(label), word == topic) { topic = word } }
         if (s.topics.size > 1) item { Chip(t("Outro tema"), topic.isNotEmpty() && s.topics.none { it.second == topic }, Ic.search) { modals.type(t("Que imagens você quer?"), hint = t("Em inglês há mais resultados")) { topic = it } } }
+        if (photos.isNotEmpty()) item { Chip(t("Surpresa"), false, Ic.magic) { hub.scope.launch { val p = photos.random(); hub.toast(t("Aplicando…")); if (hub.photos.file(p) != null) hub.photos.pin(p) else hub.toast(t("Esta imagem não pôde ser baixada")) } } }
         item { Chip(t("Trocar sozinho"), conf.photoEvery > 0 && conf.photoPinned.isEmpty() && conf.photoSource == source && conf.ambient == AmbientKind.PHOTO, Ic.shuffle) {
             modals.pick(t("Trocar a cada"), listOf(5 to t("5 minutos"), 15 to t("15 minutos"), 30 to t("30 minutos"), 60 to t("1 hora"), 180 to t("3 horas"), 1440 to t("1 dia")), conf.photoEvery) { m -> hub.store.edit { it.copy(photoEvery = m, photoSource = source, photoTopic = topic, photoPinned = "", ambient = AmbientKind.PHOTO) }; hub.toast(t("Pronto. As imagens deste acervo vão se revezar.")) }
         } }
     }
     when (state) {
         "load" -> Box(Modifier.fillMaxSize(), Alignment.Center) { Busy() }
-        "error" -> Box(Modifier.fillMaxSize(), Alignment.Center) { Empty(Ic.wifiOff, t("O acervo não respondeu"), t("Confira a internet da TV ou escolha outro acervo.")) }
-        "key" -> Box(Modifier.fillMaxSize(), Alignment.Center) { Empty(Ic.key, t("Falta a sua chave"), t("O {0} dá uma chave gratuita a quem se cadastra no site dele. Cole-a aqui pelo celular.", s.name), t("Colar a chave")) { modals.type(t("Chave do {0}", s.name)) { v -> hub.store.edit { if (source == "pexels") it.copy(keyPexels = v) else it.copy(keyUnsplash = v) }; topic = if (topic.isEmpty()) "landscape" else "" } } }
+        "error" -> Box(Modifier.fillMaxSize(), Alignment.Center) { Empty(Ic.wifiOff, t("O acervo não respondeu"), t("Confira a internet da TV ou escolha outro acervo."), t("Tentar de novo")) { again++ } }
         "empty" -> Box(Modifier.fillMaxSize(), Alignment.Center) { if (source == "mine") Empty(Ic.phone, t("Nenhuma foto ainda"), t("Abra \"Usar o celular\", leia o código e envie quantas fotos quiser."), t("Usar o celular")) { hub.events.tryEmit(UiEvent.Open(com.fglauncher.app.Place.PHONE)) } else Empty(Ic.image, t("Nada por aqui"), if (source == "liked") t("Segure OK sobre uma imagem para marcá-la como favorita.") else t("Tente outro tema.")) }
         else -> Pivot(0.25f) {
             LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxSize().keepFocus(), grid, PaddingValues(start = 52.dp, end = 52.dp, top = 14.dp, bottom = 60.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -172,25 +178,45 @@ private fun PhotoMenu(hub: Hub, p: Photo, close: () -> Unit) = Sheet(p.title.ifB
     if (p.full.startsWith("/")) Line(t("Apagar da TV"), glyph = Ic.trash) { java.io.File(p.full).delete(); hub.store.edit { if (it.photoPinned.startsWith(p.id)) it.copy(photoPinned = "") else it }; close() }
 }
 
+/** A busca de comunidades: digita-se um assunto, ou o nome que a pessoa já conhece do Reddit. */
+@Composable
+private fun FindCommunity(hub: Hub, close: () -> Unit, onPick: (String) -> Unit) {
+    val modals = LocalModals.current
+    var word by remember { mutableStateOf("") }
+    var list by remember { mutableStateOf<List<Community>?>(emptyList()) }
+    var failed by remember { mutableStateOf(false) }
+    fun ask() = modals.type(t("Que assunto você procura?"), word, t("Exemplo: EarthPorn, wallpapers, astronomy. Em inglês há mais resultados.")) { word = it }
+    LaunchedEffect(Unit) { ask() }
+    LaunchedEffect(word) { if (word.isNotBlank()) { list = null; failed = false; list = runCatching { hub.photos.communities(word) }.getOrElse { failed = true; emptyList() } } }
+    com.fglauncher.app.ui.settings.Tall(t("Procurar comunidade"), when {
+        failed -> t("A busca não respondeu. Tente de novo.")
+        word.isBlank() -> t("O Reddit fechou o acesso às imagens dele neste ano. Estas comunidades são do Lemmy, uma rede aberta com muitas das mesmas.")
+        list?.isEmpty() == true -> t("Nenhuma comunidade com esse nome.")
+        else -> t("Resultados para \"{0}\"", word)
+    }, foot = { Button(t("Outro assunto"), Ic.search, primary = list.isNullOrEmpty()) { ask() }; Button(t("Fechar")) { close() } }) {
+        if (list == null) item { Box(Modifier.fillMaxWidth().padding(50.dp), Alignment.Center) { Busy() } }
+        items(list.orEmpty(), key = { it.id }) { c -> Line(c.title.ifBlank { c.id }, t("{0} pessoas", "%,d".format(com.fglauncher.app.core.I18n.locale, c.people)) + ", " + c.id, Ic.image, on = c.id in Fg.conf.communities) { hub.store.edit { it.copy(communities = listOf(c.id) + (it.communities - c.id)) }; close(); onPick(c.id) } }
+    }
+}
+
+/** Os vídeos aéreos passam na proteção de tela. Cada coleção é um bloco: OK liga ou desliga. */
 @Composable
 private fun AerialTab(hub: Hub) {
     val conf = Fg.conf
     val modals = LocalModals.current
-    LazyColumn(Modifier.padding(horizontal = 52.dp).width(640.dp).keepFocus(), contentPadding = PaddingValues(top = 14.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    LazyColumn(Modifier.padding(horizontal = 52.dp).width(700.dp).keepFocus(), contentPadding = PaddingValues(top = 14.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         item {
-            Row(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Button(t("Ver agora"), Ic.play, primary = true) { hub.store.edit { it.copy(calmStyle = AmbientKind.AERIAL) }; hub.events.tryEmit(UiEvent.Calm) }
-                Button(if (conf.ambient == AmbientKind.AERIAL) t("Em uso atrás da tela inicial") else t("Usar atrás da tela inicial"), Ic.film) { hub.store.edit { it.copy(ambient = if (it.ambient == AmbientKind.AERIAL) AmbientKind.LIVING else AmbientKind.AERIAL) } }
+                Txt(if (conf.calmStyle != AmbientKind.AERIAL) t("A proteção de tela está mostrando outra coisa.") else if (conf.calmAfter == 0) t("Passam quando você escolher \"Ver agora\".") else t("Passam sozinhos depois de {0} min sem uso.", conf.calmAfter), Type.small, Fg.c.muted)
             }
         }
         items(AerialRepo.sources, key = { it.id }) { s ->
             val on = s.id in conf.aerialSources
-            Line(t(s.name), t(s.note), Ic.film, on = on) {
-                if (!on && s.id == "pexels" && conf.keyPexels.isBlank()) modals.type(t("Chave do {0}", "Pexels")) { v -> hub.store.edit { it.copy(keyPexels = v, aerialSources = it.aerialSources + "pexels") } }
-                else hub.store.edit { it.copy(aerialSources = if (on) it.aerialSources - s.id else it.aerialSources + s.id) }
-            }
+            Line(t(s.name), t(s.note), Ic.film, on = on) { hub.store.edit { it.copy(aerialSources = if (on) it.aerialSources - s.id else it.aerialSources + s.id, calmStyle = if (on) it.calmStyle else AmbientKind.AERIAL) } }
         }
-        item { Line(t("Somar outra coleção"), conf.aerialCustom.ifBlank { t("Link de um vídeo, de uma lista ou de uma fonte no formato do Aerial") }, Ic.link) { modals.type(t("Link da coleção"), conf.aerialCustom.ifBlank { "https://" }) { v -> hub.store.edit { it.copy(aerialCustom = if (v == "https://") "" else v) } } } }
+        if ("apple" in conf.aerialSources) item { Txt(t("Os vídeos da Apple são dela e tocam direto do servidor dela. O FG Launcher não tem ligação com a Apple, e ela pode tirá-los do ar."), Type.small, Fg.c.muted, Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
+        item { Line(t("Somar outra coleção"), conf.aerialCustom.ifBlank { t("Link de um vídeo, de uma lista ou de uma fonte no formato do Aerial") }, Ic.link) { modals.type(t("Link da coleção"), conf.aerialCustom.ifBlank { "https://" }, kind = Typing.URL) { v -> hub.store.edit { it.copy(aerialCustom = if (v == "https://") "" else v) } } } }
         item { Line(t("Qualidade"), t("Se o vídeo engasgar, use 1080p"), Ic.monitorPlay, conf.aerialQuality) { hub.store.edit { it.copy(aerialQuality = if (it.aerialQuality == "4K") "1080p" else "4K") } } }
         item { Line(t("Mostrar a hora"), glyph = Ic.clock, on = conf.aerialClock) { hub.store.edit { it.copy(aerialClock = !it.aerialClock) } } }
         item { Line(t("Mostrar o lugar e o autor"), glyph = Ic.info, on = conf.aerialPlace) { hub.store.edit { it.copy(aerialPlace = !it.aerialPlace) } } }

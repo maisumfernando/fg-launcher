@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 enum class LightMode(val label: String) { DARK(k("Escuro")), LIGHT(k("Claro")), AUTO(k("Automático, pelo horário")) }
 
-enum class AmbientKind(val label: String) { LIVING(k("Fundo vivo")), PHOTO(k("Fotografia")), AERIAL(k("Vídeo aéreo")), PLAIN(k("Cor lisa")) }
+enum class AmbientKind(val label: String) { LIVING(k("Fundo do tema")), PHOTO(k("Fotografia")), AERIAL(k("Vídeo aéreo")), PLAIN(k("Cor lisa")) }
 
 enum class CardShape(val label: String) { BANNER(k("Capa larga")), SQUARE(k("Quadrado")), CIRCLE(k("Círculo")) }
 
@@ -16,8 +16,8 @@ enum class HeroSize(val label: String, val fraction: Float) { TALL(k("Alto"), 0.
 
 enum class RowKind(val label: String) {
     FAVORITES(k("Favoritos")),
-    NOW(k("Para agora")),
-    RECENTS(k("Usados há pouco")),
+    NOW(k("Mais usados neste horário")),
+    RECENTS(k("Abertos recentemente")),
     INPUTS(k("Entradas")),
     CONTINUE(k("Continuar assistindo")),
     SHORTCUTS(k("Atalhos")),
@@ -79,6 +79,8 @@ data class Camera(
     val transport: String = "auto",
     val control: String = "",
     val profile: String = "",
+    /** O jeito de abrir que funcionou da última vez: ver [com.fglauncher.app.camera.Way]. */
+    val way: String = "",
 )
 
 /** Uma lista de canais. O conteúdo baixado fica num arquivo à parte: aqui só o que a pessoa escolheu. */
@@ -108,6 +110,8 @@ data class Config(
     val light: LightMode = LightMode.DARK,
     /** Intensidade do vidro líquido nas janelas e nos blocos; 0 é a superfície comum. */
     val glass: Int = 0,
+    /** Quanto o vidro borra o que está atrás dele. */
+    val glassBlur: Int = 60,
     /** Matiz que predomina na foto de fundo, para o tema "Da foto"; -1 enquanto não houve foto. */
     val photoHue: Int = -1,
     val motion: Motion = Motion.FLUID,
@@ -126,6 +130,7 @@ data class Config(
 
     // Tela inicial
     val clock: ClockStyle = ClockStyle.WIDE,
+    val clockSize: Int = 100,
     val clock24: Boolean = true,
     val showDate: Boolean = true,
     val greeting: Boolean = false,
@@ -141,21 +146,21 @@ data class Config(
     // Papel de parede e vídeos
     val ambient: AmbientKind = AmbientKind.LIVING,
     val living: String = "crema",
-    val photoSource: String = "commons",
+    val photoSource: String = "bing",
     val photoTopic: String = "",
     val photoEvery: Int = 30,
     val photoPinned: String = "",
     val photoFavorites: List<String> = emptyList(),
     val veil: Int = 35,
     val artFrame: Boolean = false,
-    val aerialSources: Set<String> = setOf("commons"),
+    /** Comunidades do Lemmy escolhidas pela pessoa, no formato nome@servidor. */
+    val communities: List<String> = emptyList(),
+    val aerialSources: Set<String> = setOf("jetson", "fourcade"),
     val aerialQuality: String = "4K",
     val aerialCustom: String = "",
     val aerialClock: Boolean = true,
     val aerialPlace: Boolean = true,
     val calmStyle: AmbientKind = AmbientKind.AERIAL,
-    val keyPexels: String = "",
-    val keyUnsplash: String = "",
 
     // Clima
     val city: String = "",
@@ -201,6 +206,10 @@ data class Config(
     val warmAuto: Boolean = false,
 
     // Privacidade
+    /** Esconder IPs e endereços na tela: 0 não esconde, 1 esconde o texto, 2 esconde também os códigos QR. */
+    val hideAddresses: Int = 1,
+    /** O texto copiado no celular entra sozinho no campo vazio que estiver aberto na TV. */
+    val clipPaste: Boolean = false,
     val pinHash: String = "",
     val locked: Set<String> = emptySet(),
     val lockSettings: Boolean = false,
@@ -217,17 +226,39 @@ data class Config(
     val helperOn: Boolean = false,
     val helperKeep: Boolean = true,
 ) {
+    /** Traz para hoje o que uma versão anterior deixou gravado: acervos que saíram e o vídeo atrás da tela inicial. */
+    fun current(): Config = copy(
+        ambient = if (ambient == AmbientKind.AERIAL) AmbientKind.LIVING else ambient,
+        photoSource = if (photoSource in setOf("pexels", "unsplash", "picsum")) "bing" else photoSource,
+        photoTopic = if (photoSource in setOf("pexels", "unsplash", "picsum")) "" else photoTopic,
+        rows = renamed(),
+        shortcuts = if ("tools" !in shortcuts && rows.any { it.title == "Para agora" }) shortcuts + "tools" else shortcuts,
+        aerialSources = (aerialSources - "pexels").let { if (it == setOf("commons") || it.isEmpty()) setOf("jetson", "fourcade") else it },
+    )
+
+    /** "Para agora" confundia. No lugar dela entra "Abertos recentemente", e quem já tinha mudado as fileiras mantém o que escolheu. */
+    private fun renamed(): List<RowSpec> {
+        val now = rows.indexOfFirst { it.kind == RowKind.NOW && it.title == "Para agora" }
+        val recent = rows.indexOfFirst { it.kind == RowKind.RECENTS && it.title == "Usados há pouco" }
+        if (now < 0 && recent < 0) return rows
+        val l = rows.toMutableList()
+        if (now >= 0) l[now] = l[now].copy(title = RowKind.NOW.label)
+        if (recent >= 0) l[recent] = l[recent].copy(title = RowKind.RECENTS.label)
+        if (now >= 0 && recent >= 0 && l[now].visible && !l[recent].visible) { val a = l[now].copy(visible = false); l[now] = l[recent].copy(visible = true); l[recent] = a }
+        return l
+    }
+
     companion object {
         val defaultRows = listOf(
             RowSpec("favorites", RowKind.FAVORITES, k("Favoritos")),
-            RowSpec("now", RowKind.NOW, k("Para agora")),
+            RowSpec("recents", RowKind.RECENTS, k("Abertos recentemente")),
             RowSpec("shortcuts", RowKind.SHORTCUTS, k("Atalhos")),
             RowSpec("cameras", RowKind.CAMERAS, k("Câmeras")),
             RowSpec("inputs", RowKind.INPUTS, k("Entradas")),
-            RowSpec("recents", RowKind.RECENTS, k("Usados há pouco"), visible = false),
+            RowSpec("now", RowKind.NOW, k("Mais usados neste horário"), visible = false),
             RowSpec("continue", RowKind.CONTINUE, k("Continuar assistindo"), visible = false),
         )
         val defaultPanel = listOf("volume", "warm", "sleep", "mute", "pointer", "screensaver", "last", "phone", "cameras", "off")
-        val defaultShortcuts = listOf("search", "sleep", "warm", "screensaver", "phone", "speed", "clean")
+        val defaultShortcuts = listOf("search", "tools", "sleep", "warm", "screensaver", "phone", "speed", "clean")
     }
 }

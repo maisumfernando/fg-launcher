@@ -35,6 +35,9 @@ label{display:block;font-weight:600;font-size:14px;margin:4px 2px 6px}
 #say{position:fixed;left:18px;right:18px;bottom:calc(100px + env(safe-area-inset-bottom));background:var(--text);color:var(--base);padding:13px 17px;border-radius:16px;font-weight:600;opacity:0;transform:translateY(14px);transition:.25s;pointer-events:none;max-width:524px;margin:auto}
 #say.on{opacity:1;transform:none}
 ol{margin:0 0 14px;padding-left:22px;color:var(--muted)}li{margin-bottom:6px}
+#elo{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:14px;font-weight:600;padding:2px 2px 6px}#elo i{width:10px;height:10px;border-radius:50%;background:var(--accent)}#elo.fora{color:var(--text)}#elo.fora i{background:#e5584a}
+#campo{position:relative}#campo button{position:absolute;right:6px;top:6px;height:42px;border:0;border-radius:12px;background:var(--raised);color:var(--text);font:600 13px system-ui;padding:0 14px}
+#pede{font-size:22px;font-weight:700;line-height:1.25;margin:2px 0 6px;color:var(--text)}#deu{min-height:24px;margin:12px 2px 0;font-weight:600;color:var(--text)}
 .shots{display:grid;grid-template-columns:1fr 1fr;gap:10px}.shots img{width:100%;border-radius:12px;display:block}
 .pulse{width:150px;height:150px;border-radius:50%;margin:22px auto;background:var(--accent);opacity:.25}
 .playing .pulse{animation:p 1.7s ease-in-out infinite;opacity:.9}@keyframes p{50%{transform:scale(1.14)}}
@@ -43,6 +46,7 @@ ol{margin:0 0 14px;padding-left:22px;color:var(--muted)}li{margin-bottom:6px}
 </head>
 <body>
 <main>
+<div id="elo" role="status"><i></i><span>{{Falando com a TV}}</span></div>
 <section id="controle" class="on">
   <h1>{{Controle}}</h1>
   <div class="pad"><button class="up" data-k="19" aria-label="{{Para cima}}">▲</button><button class="left" data-k="21" aria-label="{{Para a esquerda}}">◀</button><button class="ok" data-k="23">OK</button><button class="right" data-k="22" aria-label="{{Para a direita}}">▶</button><button class="down" data-k="20" aria-label="{{Para baixo}}">▼</button></div>
@@ -53,9 +57,23 @@ ol{margin:0 0 14px;padding-left:22px;color:var(--muted)}li{margin-bottom:6px}
 
 <section id="digitar">
   <h1>{{Digitar na TV}}</h1>
-  <p>{{Deixe o cursor num campo de texto da TV. O que você escrever aqui aparece lá.}}</p>
-  <textarea id="texto" rows="4" autocapitalize="off" autocomplete="off" aria-label="{{Texto}}"></textarea>
-  <button class="big" id="mandar">{{Enviar para a TV}}</button>
+  <div id="pedido" hidden>
+    <p id="pede"></p><p id="dica"></p>
+    <div id="campo"><input id="valor" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"><button id="ver" type="button" hidden>{{Mostrar}}</button></div>
+    <p>{{O que você escreve já aparece na TV.}}</p>
+    <button class="big" id="pronto">{{Pronto}}</button>
+  </div>
+  <div id="solto">
+    <p>{{Escreva e envie. O texto vai para o campo aberto na TV ou, se não houver nenhum, para a busca.}}</p>
+    <textarea id="texto" rows="4" autocapitalize="off" autocomplete="off" aria-label="{{Texto}}"></textarea>
+    <button class="big" id="mandar">{{Enviar para a TV}}</button>
+    <button class="big soft" id="colar" style="margin-top:10px">{{Colar no campo aberto}}</button>
+  </div>
+  <p id="deu" role="status"></p>
+  <h2>{{Copiar aqui, colar na TV}}</h2>
+  <div id="copiaapp" hidden><p id="copiatxt"></p><button class="big soft" id="copialiga"></button></div>
+  <p id="copiaweb">{{No navegador, o celular não deixa a página ver o que você copiou. Cole em um dos campos acima e o texto já vai para a TV. Com o aplicativo FG Ponte, ele vai sozinho.}} <a href="https://maisumfernando.github.io/fg-launcher/#ponte" target="_blank" rel="noopener" style="color:var(--accent)">{{Conhecer o FG Ponte}}</a></p>
+  <p>{{Na TV, "Colar" aparece no painel rápido e no teclado do launcher, e funciona em qualquer aplicativo com campo de texto.}}</p>
 </section>
 
 <section id="enviar">
@@ -106,12 +124,35 @@ ol{margin:0 0 14px;padding-left:22px;color:var(--muted)}li{margin-bottom:6px}
 const B=location.pathname.replace(/\/$/,'')+'/',$=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
 const MARCAS=/*MARCAS*/[];
 let calar;const say=m=>{if(!m)return;const s=$('#say');s.textContent=m;s.classList.add('on');clearTimeout(calar);calar=setTimeout(()=>s.classList.remove('on'),4200)};
-const pede=(u,o)=>fetch(B+u,o).then(r=>r.json()).then(j=>{say(j.message);return j}).catch(()=>{say('{{A TV não respondeu. Ela está ligada e na mesma rede?}}');return{}});
+const elo=(ok)=>{$('#elo').classList.toggle('fora',!ok);$('#elo span').textContent=ok?'{{Falando com a TV}}':'{{Sem resposta. O celular está no mesmo Wi-Fi da TV?}}'};
+/* Cada pedido tem prazo: Wi-Fi que engole pacote não pode deixar a página parada sem dizer nada. */
+const vai=(u,o,ms=7000)=>{const a=new AbortController,t=setTimeout(()=>a.abort(),ms);return fetch(B+u,{...o,signal:a.signal}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{elo(1);return j}).finally(()=>clearTimeout(t))};
+const pede=(u,o,ms)=>vai(u,o,ms).then(j=>{say(j.message);return j}).catch(()=>{elo(0);say('{{A TV não respondeu. Ela está ligada e na mesma rede?}}');return{}});
 const abre=s=>{$$('section').forEach(e=>e.classList.toggle('on',e.id===s));$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.s===s));if(s==='enviar')shots();scrollTo(0,0)};
 $$('nav button').forEach(b=>b.onclick=()=>{abre(b.dataset.s);history.replaceState(0,'','#'+b.dataset.s)});
-$$('[data-k]').forEach(b=>{let t;const vai=()=>{navigator.vibrate&&navigator.vibrate(8);pede('key?c='+b.dataset.k,{method:'POST'})};b.onpointerdown=e=>{e.preventDefault();vai();if(b.closest('.pad')&&!b.classList.contains('ok'))t=setTimeout(function r(){vai();t=setTimeout(r,170)},430)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(t)});
+$$('[data-k]').forEach(b=>{let t;const toca=()=>{navigator.vibrate&&navigator.vibrate(8);pede('key?c='+b.dataset.k,{method:'POST'})};b.onpointerdown=e=>{e.preventDefault();toca();if(b.closest('.pad')&&!b.classList.contains('ok'))t=setTimeout(function r(){toca();t=setTimeout(r,170)},430)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(t)});
 $$('[data-a]').forEach(b=>b.onclick=()=>pede('action?id='+b.dataset.a,{method:'POST'}));
-$('#mandar').onclick=()=>pede('text',{method:'POST',body:$('#texto').value}).then(j=>{if(j.ok)$('#texto').value=''});
+/* Digitar: a página fica à espera da TV. Abriu um campo lá, ele aparece aqui, e cada letra vai na hora. */
+let campo={id:'-'},fila=0,enviando=0,sujo=0;const deu=m=>$('#deu').textContent=m||'';
+const manda=async(fim)=>{if(campo.id==='-')return;const id=campo.id;if(enviando&&!fim){sujo=1;return}enviando=1;sujo=0;
+for(let n=0;n<3;n++){try{const j=await vai('text?id='+id+(fim?'':'&live=1'),{method:'POST',body:$('#valor').value},4000);if(fim){deu(j.message);if(j.ok&&navigator.vibrate)navigator.vibrate(12)}break}catch(e){if(n===2){elo(0);deu('{{A TV não respondeu. Ela está ligada e na mesma rede?}}')}}}
+enviando=0;if(sujo)manda()};
+$('#valor').oninput=()=>{clearTimeout(fila);fila=setTimeout(manda,120)};
+$('#valor').onkeydown=e=>{if(e.key==='Enter')$('#pronto').click()};
+$('#pronto').onclick=()=>{clearTimeout(fila);deu('{{Enviando…}}');manda(1)};
+$('#ver').onclick=()=>{const v=$('#valor'),o=v.type==='password';v.type=o?'text':'password';$('#ver').textContent=o?'{{Esconder}}':'{{Mostrar}}'};
+const mostra=a=>{const novo=a.id!==campo.id;campo=a;const tem=a.id!=='-';$('#pedido').hidden=!tem;$('#solto').hidden=tem;if(!novo||!tem)return;
+const v=$('#valor'),s=a.kind==='SECRET';$('#pede').textContent=a.title;$('#dica').textContent=a.hint;$('#dica').hidden=!a.hint;v.setAttribute('aria-label',a.title);
+v.type=s?'password':'text';v.inputMode={NUMBER:'numeric',IP:'decimal',URL:'url'}[a.kind]||'text';v.value=a.text;$('#ver').hidden=!s;$('#ver').textContent='{{Mostrar}}';v.style.paddingRight=s?'104px':'';
+deu();if(!document.hidden&&!$('#ouvir').classList.contains('playing')){abre('digitar');v.focus()}};
+(async()=>{let v='';for(;;){if(document.hidden){await new Promise(r=>document.addEventListener('visibilitychange',r,{once:true}));v=''}try{const a=await vai('ask?v='+encodeURIComponent(v),{},26000);v=a.id;mostra(a)}catch(e){elo(0);await new Promise(r=>setTimeout(r,2500))}}})();
+/* Copiar e colar: o que for colado aqui vai na hora para a área de transferência da TV. */
+const copia=(v,q='')=>v&&vai('clip'+q,{method:'POST',body:v},6000).then(j=>{deu(j.message);return j}).catch(()=>{elo(0);deu('{{A TV não respondeu. Ela está ligada e na mesma rede?}}')});
+for(const e of['#texto','#valor'])$(e).addEventListener('paste',x=>{const v=(x.clipboardData||window.clipboardData)?.getData('text');if(v&&$(e).type!=='password')copia(v,'?quiet=1')});
+$('#colar').onclick=()=>copia($('#texto').value,'?paste=1');
+const app=()=>{const f=window.FG;if(!f||!f.copia)return;const on=f.copia();$('#copiaapp').hidden=false;$('#copiaweb').hidden=true;$('#copiatxt').textContent=on==='sempre'?'{{Ligado. O que você copia em qualquer aplicativo do celular já vai para a TV.}}':on==='aberto'?'{{Ligado quando o FG Ponte está aberto. Para valer em qualquer aplicativo, ligue também a permissão.}}':'{{Desligado. Ligue para o texto que você copia no celular ir sozinho para a TV.}}';$('#copialiga').textContent=on==='nao'?'{{Ligar}}':on==='aberto'?'{{Valer em qualquer aplicativo}}':'{{Desligar}}'};
+$('#copialiga').onclick=()=>{window.FG.mudaCopia();setTimeout(app,400)};document.addEventListener('visibilitychange',()=>document.hidden||app());app();
+$('#mandar').onclick=async()=>{const v=$('#texto').value;if(!v)return;deu('{{Enviando…}}');const j=await pede('text',{method:'POST',body:v});deu(j.message||'{{A TV não respondeu. Ela está ligada e na mesma rede?}}');if(j.ok)$('#texto').value=''};
 const sobe=(f,k)=>new Promise(ok=>{const x=new XMLHttpRequest(),b=$('.bar');b.style.display='block';x.open('POST',B+'upload?kind='+k+'&name='+encodeURIComponent(f.name));x.upload.onprogress=e=>b.firstChild.style.width=100*e.loaded/e.total+'%';x.onload=()=>{b.style.display='none';try{say(JSON.parse(x.responseText).message)}catch(e){}ok()};x.onerror=()=>{b.style.display='none';say('{{O envio foi interrompido}}');ok()};x.send(f)});
 $$('[data-up]').forEach(i=>i.onchange=async()=>{for(const f of i.files)await sobe(f,i.dataset.up);i.value=''});
 const shots=()=>fetch(B+'shots').then(r=>r.json()).then(l=>{$('#shots').replaceChildren(...l.map(n=>{const a=document.createElement('a');a.href=B+'shots/'+encodeURIComponent(n);a.download=n;const g=new Image;g.src=a.href;g.loading='lazy';a.append(g);return a}))}).catch(()=>{});
@@ -120,8 +161,8 @@ $('#restaurar').onchange=async e=>{const j=await pede('config',{method:'POST',bo
 MARCAS.forEach(m=>$('#marca').add(new Option(m.name,m.id)));
 const marca=()=>{const m=MARCAS.find(m=>m.id===$('#marca').value);if(!m)return;$('#usuario').value=m.user;$('#lsenha').textContent=m.secret;$('#passos').replaceChildren(...m.steps.map(s=>{const l=document.createElement('li');l.textContent=s;return l}))};
 $('#marca').onchange=marca;marca();
-$('#cam').onclick=async e=>{e.target.disabled=true;say('{{Procurando o vídeo da câmera…}}');const j=await pede('camera',{method:'POST',body:JSON.stringify({brand:$('#marca').value,host:$('#ip').value,user:$('#usuario').value,password:$('#senha').value,name:$('#nome').value})});e.target.disabled=false;if(j.ok){$('#ip').value=$('#nome').value=''}};
-$('#lista').onclick=async e=>{e.target.disabled=true;say('{{Baixando a lista…}}');await pede('playlist',{method:'POST',body:JSON.stringify({name:$('#lnome').value,url:$('#lurl').value})});e.target.disabled=false};
+$('#cam').onclick=async e=>{e.target.disabled=true;say('{{Procurando o vídeo da câmera…}}');const j=await pede('camera',{method:'POST',body:JSON.stringify({brand:$('#marca').value,host:$('#ip').value,user:$('#usuario').value,password:$('#senha').value,name:$('#nome').value})},90000);e.target.disabled=false;if(j.ok){$('#ip').value=$('#nome').value=''}};
+$('#lista').onclick=async e=>{e.target.disabled=true;say('{{Baixando a lista…}}');await pede('playlist',{method:'POST',body:JSON.stringify({name:$('#lnome').value,url:$('#lurl').value})},120000);e.target.disabled=false};
 /* Som: PCM bruto pela rede, tocado em blocos agendados. A folga de 90 ms absorve a oscilação do Wi-Fi. */
 let ctx,parar;$('#tocar').onclick=async()=>{const b=$('#tocar'),s=$('#ouvir');if(parar){parar.abort();parar=null;ctx&&ctx.close();ctx=null;s.classList.remove('playing');b.textContent='{{Começar a ouvir}}';if(window.FG)FG.ouvir(false);return}
 if(window.FG){FG.ouvir(true);parar={abort(){}};s.classList.add('playing');b.textContent='{{Parar}}';return}
@@ -130,7 +171,7 @@ try{const st=await(await fetch(B+'state')).json();if(!st.listening){await pede('
 const r=await fetch(B+'listen',{signal:parar.signal}),l=r.body.getReader();let resto=new Uint8Array(0),quando=0;
 for(;;){const{done,value}=await l.read();if(done)break;const d=new Uint8Array(resto.length+value.length);d.set(resto);d.set(value,resto.length);const n=d.length>>2;resto=d.slice(n*4);if(!n)continue;const v=new DataView(d.buffer),a=ctx.createBuffer(2,n,48000),e=a.getChannelData(0),g=a.getChannelData(1);for(let i=0;i<n;i++){e[i]=v.getInt16(i*4,true)/32768;g[i]=v.getInt16(i*4+2,true)/32768}
 const f=ctx.createBufferSource();f.buffer=a;f.connect(ctx.destination);const agora=ctx.currentTime;if(quando<agora+.01||quando>agora+.4)quando=agora+.09;f.start(quando);quando+=a.duration}}catch(e){if(parar){say('{{O som foi interrompido}}');b.click()}}};
-const estado=()=>fetch(B+'state').then(r=>r.json()).then(s=>{for(const k of['base','surface','raised','text','muted','accent','onAccent','line'])document.documentElement.style.setProperty('--'+k,s[k]);$('#arrows').hidden=s.arrows}).catch(()=>{});
+const estado=()=>vai('state').then(s=>{for(const k of['base','surface','raised','text','muted','accent','onAccent','line'])document.documentElement.style.setProperty('--'+k,s[k]);$('#arrows').hidden=s.arrows}).catch(()=>elo(0));
 estado();setInterval(()=>document.hidden||estado(),6000);
 if(location.hash&&$(location.hash))abre(location.hash.slice(1));
 </script>

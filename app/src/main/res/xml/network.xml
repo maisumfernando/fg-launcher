@@ -2,4 +2,12 @@
 <!-- Câmeras e listas de canais da rede local costumam usar HTTP simples; os serviços do launcher usam sempre HTTPS. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true" />
+    <!-- O servidor dos vídeos da Apple TV usa o certificado da própria Apple, que o Android não traz. Vale só para ele. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">sylvan.apple.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/apple_root_ca" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>

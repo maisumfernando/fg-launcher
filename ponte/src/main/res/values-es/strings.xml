@@ -13,4 +13,8 @@
     <string name="again">Intentar de nuevo</string>
     <string name="listening">Sonido de la TV en este celular</string>
     <string name="stop">Detener</string>
+    <string name="send">Enviar a la TV</string>
+    <string name="sent">Enviado a la TV</string>
+    <string name="copy_name">FG Ponte: copiar aquí, pegar en la TV</string>
+    <string name="copy_text">Cuando tocas Copiar en cualquier aplicación de este teléfono, el texto copiado va a tu TV, por la red de tu casa, para pegarlo allí. FG Ponte no ve el contenido de las pantallas y no envía nada a internet. Solo funciona con la opción activada en la aplicación.</string>
 </resources>

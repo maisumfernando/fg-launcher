@@ -67,6 +67,7 @@ import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.pick
+import com.fglauncher.app.ui.kit.Typing
 import com.fglauncher.app.ui.kit.type
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -106,22 +107,21 @@ fun PermissionsSheet(hub: Hub, close: () -> Unit) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh(); tick++ }
     val list = remember(access, tick) { Permissions.list(hub) }
     Tall(t("Permissões do launcher"), t("Cada uma pode ser retirada quando quiser, nos ajustes da TV."), width = 640, foot = { Button(t("Fechar"), primary = true) { close() } }) {
-        items(list, key = { it.id }) { p -> Line(t(p.title), t(p.why), p.glyph, on = p.granted) { if (p.blocked) modals.open { done -> RestrictedSheet(hub, done) } else p.ask() } }
+        items(list, key = { it.id }) { p -> Line(t(p.title), t(p.why), p.glyph, on = p.granted) { if (p.blocked && !p.granted) modals.open { done -> RestrictedSheet(hub, done) } else p.ask() } }
     }
 }
 
-/** O Android protege o assistente e os avisos em aplicativos instalados por arquivo. Explica por quê e mostra os dois caminhos. */
+/** O Android desliga sozinho a chave do assistente em aplicativos instalados por arquivo. Explica por quê e mostra os dois caminhos. */
 @Composable
 fun RestrictedSheet(hub: Hub, close: () -> Unit) {
     val modals = LocalModals.current
     val access by hub.tv.access.collectAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh() }
-    val helper = remember { { Permissions.list(hub).first { it.id == "helper" }.ask() } }
     LaunchedEffect(access.helper) { if (access.helper) close() }
-    Sheet(t("A TV bloqueou por segurança"), t("Desde o Android 13, um aplicativo instalado por arquivo só pode ouvir os botões do controle e ler notificações depois de uma autorização a mais. É uma proteção contra aplicativos falsos e vale para tudo o que vem de fora da Play Store. O resto do launcher funciona sem isso."), width = 640.dp, glyph = Ic.shield) {
-        Line(t("Abrir as informações do aplicativo"), t("Se aparecer \"Permitir configurações restritas\", escolha e volte aqui"), Ic.info) { hub.tv.openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, hub.tv.me) }
-        Line(t("Autorizar pela própria TV"), t("Para quando a opção acima não aparece. Sem computador, em uns dois minutos"), Ic.terminal) { modals.open { done -> AdvancedSheet(hub, done) } }
-        Line(t("Tentar ligar de novo"), glyph = Ic.house) { helper() }
+    Sheet(t("Nesta TV, a chave se desliga sozinha"), t("Desde o Android 13, um aplicativo instalado por arquivo precisa de uma autorização a mais para ouvir o controle e ler notificações. Sem ela, você liga a chave e o Android a desliga em seguida. É uma proteção da TV contra aplicativos falsos."), width = 640.dp, glyph = Ic.shield) {
+        Line(t("Liberar tudo de uma vez"), t("O caminho mais certo. Eu mostro cada passo"), Ic.lightning) { modals.open { done -> com.fglauncher.app.ui.UnlockSheet(hub, done) } }
+        Line(t("Abrir as informações do aplicativo"), t("Algumas TVs têm ali a opção \"Permitir configurações restritas\". Se ela não aparecer, use a opção acima"), Ic.info) { hub.tv.openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, hub.tv.me) }
+        Line(t("Já autorizei, ligar a chave"), glyph = Ic.house) { hub.tv.askedHelper = true; hub.tv.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
         Line(t("Fechar"), glyph = Ic.x) { close() }
     }
 }
@@ -139,7 +139,7 @@ fun WifiSheet(hub: Hub, close: () -> Unit) {
         if (spots == null) item { Box(Modifier.fillMaxWidth().padding(50.dp), Alignment.Center) { Busy() } }
         items(spots.orEmpty(), key = { it.name }) { s ->
             Line(s.name, if (s.name == net.name) t("Conectada") else if (s.saved != null) t("Salva") else null, Ic.wifi, end = { heat -> if (s.secure) Icon(Ic.lock, 15.dp, Fg.c.muted, heat = heat, hot = Fg.c.onAccent); Txt("▂▄▆█".take(s.level.coerceAtLeast(1)), Type.small, heat = heat, hot = Fg.c.onAccent) }, onLong = { s.saved?.let { id -> modals.pick<Int>(s.name, listOf(1 to t("Esquecer esta rede")), null) { hub.scope.launch { hub.net.forget(id) } } } }) {
-                if (!s.secure || s.saved != null) join(s, "") else modals.type(t("Senha de {0}", s.name), secret = true, action = t("Conectar")) { join(s, it) }
+                if (!s.secure || s.saved != null) join(s, "") else modals.type(t("Senha de {0}", s.name), kind = Typing.SECRET, action = t("Conectar")) { join(s, it) }
             }
         }
     }
@@ -266,6 +266,17 @@ fun ScreenTime(hub: Hub, close: () -> Unit) {
     }
 }
 
+// ---- Rede ----
+
+@Composable
+fun NetDetails(hub: Hub, close: () -> Unit) {
+    val n by hub.net.now.collectAsState()
+    val c = Fg.conf.hideAddresses
+    Sheet(n.label.ifEmpty { t("Sem internet") }, listOf("IP: ${n.ip}", t("Roteador: {0}", n.gateway), "DNS: ${n.dns.joinToString(", ")}").joinToString("\n") { com.fglauncher.app.ui.kit.veil(it, c) } + "\n" + t("Velocidade do enlace: {0} Mbps", n.mbps), glyph = Ic.wifi) {
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) { Button(t("Entendi"), primary = true) { close() }; com.fglauncher.app.ui.kit.PeekBud() }
+    }
+}
+
 // ---- Notificações do celular ----
 
 @Composable
@@ -275,7 +286,7 @@ fun PhoneNotices(hub: Hub, close: () -> Unit) {
     LaunchedEffect(Unit) { hub.phone.key; hub.phone.start() }
     Glass(Modifier.width(760.dp)) {
         Row(Modifier.padding(30.dp), Arrangement.spacedBy(30.dp), Alignment.CenterVertically) {
-            Box(Modifier.size(220.dp), Alignment.Center) { if (address != null) Qr("https://maisumfernando.github.io/fg-launcher/ponte.html#" + address!!.removePrefix("http://"), 220.dp) else Busy() }
+            Box(Modifier.size(220.dp), Alignment.Center) { if (address != null) com.fglauncher.app.ui.kit.AddressQr("https://maisumfernando.github.io/fg-launcher/ponte.html#" + address!!.removePrefix("http://"), 220.dp) else Busy() }
             Column(Modifier.weight(1f), Arrangement.spacedBy(9.dp)) {
                 Txt(t("Avisos do celular na TV"), Type.title)
                 Txt(t("O Android não deixa uma página ler notificações, por isso é preciso um aplicativo pequeno no celular: o FG Ponte, também gratuito.\n\n1. Leia o código com a câmera do celular.\n2. Instale o FG Ponte e volte à página.\n3. Toque em Conectar e permita o acesso às notificações."), Type.text, Fg.c.muted)
@@ -289,27 +300,6 @@ fun PhoneNotices(hub: Hub, close: () -> Unit) {
 
 // ---- Conexão avançada ----
 
+/** Com a conexão aberta, mostra que está ligada e deixa desligar. Sem ela, é o passo a passo. */
 @Composable
-fun AdvancedSheet(hub: Hub, close: () -> Unit) {
-    val access by hub.tv.access.collectAsState()
-    val scope = rememberCoroutineScope()
-    val done = remember { mutableStateListOf<Pair<String, Boolean>>() }
-    var busy by remember { mutableStateOf(false) }
-    val s = access.shell
-    Sheet(t("Conexão avançada"), when (s) {
-        is DebugShell.State.Ready -> t("Ligada. Os ajustes que antes abriam a tela original agora mudam aqui mesmo.")
-        is DebugShell.State.WaitingApproval -> t("Olhe para a tela: o Android pergunta se permite a depuração. Marque \"Sempre permitir\" e aceite.")
-        is DebugShell.State.Failed -> t(s.reason)
-        else -> t("O launcher fala com a depuração da própria TV, sem computador e sem sair do aparelho.\n\n1. Nas Configurações da TV, em Sistema, Sobre, aperte OK sete vezes em \"Build do Android TV OS\".\n2. Em Opções do desenvolvedor, ligue \"Depuração USB\".\n3. Volte aqui e toque em Conectar.\n\nQuando terminar, você pode desligar a depuração: as licenças continuam.")
-    }, width = 620.dp, glyph = Ic.terminal) {
-        done.forEach { (label, ok) -> Row(Modifier.padding(start = 6.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Icon(if (ok) Ic.checkCircle else Ic.warning, 16.dp, if (ok) Fg.c.accent else Fg.c.danger, true); Txt(label, Type.small) } }
-        Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(9.dp)) {
-            if (s !is DebugShell.State.Ready) Button(if (busy) t("Conectando…") else t("Conectar"), primary = true, enabled = !busy) { busy = true; scope.launch { hub.tv.connect(ask = true); busy = false } }
-            else if (done.isEmpty() && !access.secure) Button(t("Liberar tudo o que o launcher usa"), Ic.check, primary = true, enabled = !busy) { busy = true; scope.launch { hub.tv.grantAll { step, ok -> done += t(step.title) to ok }; hub.tv.compile(now = true).join(); busy = false } }
-            // Com as licenças dadas, a depuração já cumpriu o papel dela: melhor não deixar a porta aberta.
-            else if (access.secure) Button(if (busy) t("Terminando…") else t("Desligar a depuração"), Ic.shield, primary = true, enabled = !busy) { if (hub.tv.stopDebugging()) { hub.toast(t("Depuração desligada. As permissões continuam valendo.")); close() } else hub.tv.open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
-            Button(t("Opções do desenvolvedor")) { hub.tv.open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) || hub.tv.openSettings(Settings.ACTION_DEVICE_INFO_SETTINGS) }
-            Button(t("Fechar")) { close() }
-        }
-    }
-}
+fun AdvancedSheet(hub: Hub, close: () -> Unit) = com.fglauncher.app.ui.UnlockSheet(hub, close, connect = true)

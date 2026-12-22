@@ -57,6 +57,12 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         app.packageManager.getInstallSourceInfo(app.packageName).packageSource in setOf(PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE, PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
     }.getOrDefault(false)
 
+    /**
+     * Nesta TV, a chave do assistente se desliga sozinha até a pessoa autorizar: é a proteção do Android para aplicativos
+     * instalados por arquivo. Saber disso antes evita que ela ligue a chave várias vezes sem entender por quê.
+     */
+    val guarded: Boolean get() = (fromFile || Build.VERSION.SDK_INT >= 33 && askedHelper) && !state.value.helper && !state.value.secure
+
     init {
         refresh()
         // Reconecta em silêncio se a pessoa já autorizou antes. Nunca pede autorização sozinho.
@@ -121,6 +127,9 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         if (!now) delay(20_000)
         if (sh("cmd package compile -m speed -f $me")?.contains("Success") == true) notes.edit().putLong("compilado", mark).apply()
     }
+
+    /** As opções do desenvolvedor já aparecem nos ajustes da TV? */
+    val developer: Boolean get() = debugging || runCatching { Settings.Global.getInt(resolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1 }.getOrDefault(false)
 
     /** A depuração USB da TV está ligada? */
     val debugging: Boolean get() = runCatching { Settings.Global.getInt(resolver, Settings.Global.ADB_ENABLED, 0) == 1 }.getOrDefault(false)

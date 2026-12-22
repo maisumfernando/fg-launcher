@@ -12,4 +12,8 @@
     <string name="again">Erneut versuchen</string>
     <string name="listening">TV-Ton auf diesem Handy</string>
     <string name="stop">Stopp</string>
+    <string name="send">An den Fernseher senden</string>
+    <string name="sent">An den Fernseher gesendet</string>
+    <string name="copy_name">FG Ponte: hier kopieren, am Fernseher einfügen</string>
+    <string name="copy_text">Wenn du in einer App auf diesem Handy auf Kopieren tippst, geht der kopierte Text über dein Heimnetz an deinen Fernseher und kann dort eingefügt werden. FG Ponte sieht keine Bildschirminhalte und sendet nichts ins Internet. Es funktioniert nur, wenn die Option in der App eingeschaltet ist.</string>
 </resources>

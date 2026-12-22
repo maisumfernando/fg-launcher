@@ -12,4 +12,8 @@
     <string name="again">Yeniden dene</string>
     <string name="listening">TV sesi bu telefonda</string>
     <string name="stop">Durdur</string>
+    <string name="send">TV’ye gönder</string>
+    <string name="sent">TV’ye gönderildi</string>
+    <string name="copy_name">FG Ponte: burada kopyala, TV’de yapıştır</string>
+    <string name="copy_text">Bu telefondaki herhangi bir uygulamada Kopyala’ya dokunduğunuzda, kopyalanan metin ev ağınız üzerinden TV’nize gider ve orada yapıştırılabilir. FG Ponte ekran içeriğini görmez ve internete hiçbir şey göndermez. Yalnızca uygulamadaki seçenek açıkken çalışır.</string>
 </resources>

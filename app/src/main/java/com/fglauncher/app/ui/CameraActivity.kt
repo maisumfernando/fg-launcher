@@ -63,7 +63,10 @@ import com.fglauncher.app.camera.Brand
 import com.fglauncher.app.camera.Brands
 import com.fglauncher.app.camera.Found
 import com.fglauncher.app.camera.Onvif
+import com.fglauncher.app.camera.RawView
+import com.fglauncher.app.camera.Rtsp
 import com.fglauncher.app.camera.Setup
+import com.fglauncher.app.camera.Way
 import com.fglauncher.app.core.Camera
 import com.fglauncher.app.core.Lens
 import com.fglauncher.app.core.t
@@ -80,6 +83,7 @@ import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Line
 import com.fglauncher.app.ui.kit.LocalModals
 import com.fglauncher.app.ui.kit.OnBack
+import com.fglauncher.app.ui.kit.PeekBud
 import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.confirm
@@ -87,7 +91,9 @@ import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.rememberTouch
 import com.fglauncher.app.ui.kit.tv
+import com.fglauncher.app.ui.kit.Typing
 import com.fglauncher.app.ui.kit.type
+import com.fglauncher.app.ui.kit.veiled
 import com.fglauncher.app.ui.settings.Tall
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -95,21 +101,75 @@ import java.io.File
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
-/** O vídeo de uma câmera. Reconecta sozinho e, em câmeras de duas lentes, mostra só a metade pedida. */
+/**
+ * O vídeo de uma câmera. Se um jeito de abrir não der imagem, tenta o próximo, e o que funcionar fica guardado para abrir de
+ * primeira. Quando nenhum funciona, diz o motivo em vez de deixar a tela preta. Em câmeras de duas lentes, mostra a metade pedida.
+ */
+@Composable
+fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boolean = true, sound: Boolean = false, zoom: Float = 1f, lens: Lens = cam.lens, quiet: Boolean = false) {
+    val url = if (high || cam.lowUrl.isBlank()) cam.url else cam.lowUrl
+    val ways = remember(cam.id, url, cam.transport, sound) { Way.order(cam) }
+    var video by remember(cam.id, url) { mutableStateOf<VideoSize?>(null) }
+    var ok by remember(cam.id, url, cam.transport, sound) { mutableStateOf(false) }
+    var why by remember(cam.id, url, cam.transport, sound) { mutableStateOf<String?>(null) }
+    var step by remember(cam.id, url, cam.transport, sound) { mutableIntStateOf(0) }
+    var round by remember(cam.id, url, cam.transport, sound) { mutableIntStateOf(0) }
+    var fall by remember(cam.id, url, cam.transport, sound) { mutableStateOf<Throwable?>(null) }
+    var fallen by remember(cam.id, url, cam.transport, sound) { mutableIntStateOf(-1) }
+    var view by remember { mutableStateOf<TextureView?>(null) }
+    val way = ways[step % ways.size]
+    fun place(v: TextureView) = v.setTransform(frame(v.width.toFloat(), v.height.toFloat(), video, lens, zoom))
+
+    LaunchedEffect(url, cam.transport, sound, round) { delay(if (way.own) 11_000 else 9_500); if (!ok) { fall = null; fallen = round } }
+    LaunchedEffect(url, cam.transport, sound, fallen) {
+        if (fallen < 0 || fallen != round) return@LaunchedEffect
+        val worked = ok
+        ok = false
+        val refused = (fall as? com.fglauncher.app.camera.RtpSession.Refused)?.code in setOf(401, 403)
+        when {
+            // Caiu depois de funcionar: a rede oscilou. Volta pelo mesmo caminho.
+            worked -> delay(1_200)
+            !refused && (step + 1) % ways.size != 0 -> { step++; delay(250) }
+            else -> {
+                val a = if (refused) Rtsp.Answer.WRONG_PASSWORD else Rtsp.probe(url)
+                why = when (a) { Rtsp.Answer.WRONG_PASSWORD -> t("A câmera recusou a senha."); Rtsp.Answer.UNREACHABLE -> t("A câmera não responde. Ela está ligada e na mesma rede?"); Rtsp.Answer.NOT_FOUND -> t("A câmera respondeu, mas não tem vídeo neste endereço."); Rtsp.Answer.OK -> t("A câmera respondeu, mas a imagem não chegou.") }
+                // Insistir com a senha errada faz muitas câmeras bloquearem o acesso.
+                delay(if (a == Rtsp.Answer.WRONG_PASSWORD) 90_000 else (2_500L * (1 + step / ways.size)).coerceAtMost(15_000))
+                step++
+            }
+        }
+        round++
+    }
+    // Uma cópia pequena do quadro vira a capa da câmera na tela inicial, renovada enquanto ela está aberta.
+    LaunchedEffect(url, ok, round) { if (ok) { delay(2_200); while (true) { view?.let { keepFrame(hub, cam, it) }; delay(30_000) } } }
+
+    Box(modifier.background(Color.Black)) {
+        androidx.compose.runtime.key(cam.id, url, cam.transport, sound, round) {
+            val mine = round
+            val onFirst = {
+                if (mine == round) { ok = true; why = null; if (cam.way != way.name && (cam.way.isNotEmpty() || step > 0)) hub.store.edit { s -> s.copy(cameras = s.cameras.map { if (it.id == cam.id) it.copy(way = way.name) else it }) } }
+            }
+            val onEnd = { e: Throwable? -> if (mine == round && fallen != round) { fall = e; fallen = round } }
+            if (way.own) OwnFeed(url, way.udp, { view = it; place(it) }, { w, h -> video = VideoSize(w, h) }, onFirst, onEnd)
+            else CommonFeed(url, way.udp, sound, { view = it; place(it) }, { video = it }, onFirst, onEnd)
+        }
+        LaunchedEffect(video, lens, zoom) { view?.let(::place) }
+        if (!ok) Column(Modifier.align(Alignment.Center).padding(18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+            Busy(28.dp, Color.White)
+            if (!quiet) why?.let { Txt(it, Type.label, Color.White, lines = 3, align = androidx.compose.ui.text.style.TextAlign.Center); Txt(t("Tentando de novo. OK abre as opções."), Type.small, Color.White.copy(alpha = 0.75f), lines = 2, align = androidx.compose.ui.text.style.TextAlign.Center) }
+        }
+    }
+}
+
+/** Pelo reprodutor do Android: imagem e som. */
 @OptIn(UnstableApi::class)
 @Composable
-fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boolean = true, sound: Boolean = false, zoom: Float = 1f, lens: Lens = cam.lens) {
+private fun CommonFeed(url: String, udp: Boolean, sound: Boolean, place: (TextureView) -> Unit, onSize: (VideoSize) -> Unit, onFirst: () -> Unit, onEnd: (Throwable?) -> Unit) {
     val context = LocalContext.current
-    var video by remember { mutableStateOf<VideoSize?>(null) }
-    var status by remember { mutableStateOf("load") }
-    var attempt by remember { mutableIntStateOf(0) }
-    var view by remember { mutableStateOf<TextureView?>(null) }
-    val url = if (high || cam.lowUrl.isBlank()) cam.url else cam.lowUrl
-    val player = remember(cam.id, url, attempt) {
+    val player = remember {
         // Folga mínima: em câmera de segurança, o que vale é ver agora.
         ExoPlayer.Builder(context).setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(700, 2_500, 250, 400).build()).build().apply {
-            val tcp = cam.transport == "tcp" || (cam.transport == "auto" && attempt % 2 == 0)
-            setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(tcp).setTimeoutMs(9_000).createMediaSource(MediaItem.Builder().setUri(url).setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(400).build()).build()))
+            setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(!udp).setTimeoutMs(7_000).createMediaSource(MediaItem.Builder().setUri(url).setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(400).build()).build()))
             playWhenReady = true
             prepare()
         }
@@ -117,31 +177,39 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
     player.volume = if (sound) 1f else 0f
     DisposableEffect(player) {
         val l = object : Player.Listener {
-            override fun onVideoSizeChanged(size: VideoSize) { if (size.width > 0) video = size }
-            override fun onRenderedFirstFrame() { status = "ok" }
-            override fun onPlayerError(error: PlaybackException) { status = if (attempt < 1) "load" else "off" }
+            override fun onVideoSizeChanged(size: VideoSize) { if (size.width > 0) onSize(size) }
+            override fun onRenderedFirstFrame() = onFirst()
+            override fun onPlayerError(error: PlaybackException) = onEnd(error)
+            override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) onEnd(null) }
         }
         player.addListener(l)
-        onDispose {
-            player.removeListener(l)
-            player.release()
+        onDispose { player.removeListener(l); player.release() }
+    }
+    AndroidView({ TextureView(it).also { v -> player.setVideoTextureView(v) } }, Modifier.fillMaxSize(), update = { v -> place(v) })
+}
+
+/** Pelo caminho do próprio launcher, para as câmeras que o reprodutor comum recusa. Só imagem. */
+@Composable
+private fun OwnFeed(url: String, udp: Boolean, place: (TextureView) -> Unit, onSize: (Int, Int) -> Unit, onFirst: () -> Unit, onEnd: (Throwable?) -> Unit) {
+    val alive = remember { booleanArrayOf(true) }
+    val raw = remember { arrayOfNulls<RawView>(1) }
+    DisposableEffect(Unit) { onDispose { alive[0] = false; raw[0]?.close(); raw[0] = null } }
+    AndroidView({ context ->
+        TextureView(context).apply {
+            val hand = android.os.Handler(android.os.Looper.getMainLooper())
+            fun main(f: () -> Unit) { hand.post { if (alive[0]) f() } }
+            surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                private var surface: android.view.Surface? = null
+                override fun onSurfaceTextureAvailable(t: android.graphics.SurfaceTexture, w: Int, h: Int) {
+                    if (!alive[0]) return
+                    surface = android.view.Surface(t).also { s -> raw[0] = RawView(url, udp, s, { x, y -> main { onSize(x, y) } }, { main(onFirst) }, { e -> main { onEnd(e) } }) }
+                }
+                override fun onSurfaceTextureSizeChanged(t: android.graphics.SurfaceTexture, w: Int, h: Int) = place(this@apply)
+                override fun onSurfaceTextureDestroyed(t: android.graphics.SurfaceTexture): Boolean { raw[0]?.close(); raw[0] = null; surface?.release(); surface = null; return true }
+                override fun onSurfaceTextureUpdated(t: android.graphics.SurfaceTexture) = Unit
+            }
         }
-    }
-    // Uma cópia pequena do quadro vira a capa da câmera na tela inicial, renovada enquanto ela está aberta.
-    LaunchedEffect(player, status) {
-        if (status == "ok") { delay(2_200); while (true) { view?.let { keepFrame(hub, cam, it) }; delay(30_000) } }
-    }
-    LaunchedEffect(player) {
-        while (true) { delay(1_000); if (player.playerError != null || player.playbackState == Player.STATE_ENDED) { delay((1_500L * (attempt + 1)).coerceAtMost(12_000)); attempt++; break } }
-    }
-    Box(modifier.background(Color.Black)) {
-        AndroidView({ TextureView(it).also { v -> view = v } }, Modifier.fillMaxSize(), update = { v ->
-            player.setVideoTextureView(v)
-            v.setTransform(frame(v.width.toFloat(), v.height.toFloat(), video, lens, zoom))
-        })
-        LaunchedEffect(video, lens, zoom) { view?.let { v -> v.setTransform(frame(v.width.toFloat(), v.height.toFloat(), video, lens, zoom)) } }
-        if (status != "ok") Column(Modifier.align(Alignment.Center), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) { Busy(28.dp); if (status == "off") Txt(t("Tentando reconectar…"), Type.small, Color.White.copy(alpha = 0.8f)) }
-    }
+    }, Modifier.fillMaxSize(), update = { v -> place(v) })
 }
 
 /**
@@ -190,7 +258,7 @@ fun CameraCard(hub: Hub, cam: Camera, width: Dp = 168.dp, onClick: () -> Unit) {
     Column(Modifier.width(width), Arrangement.spacedBy(9.dp)) {
         CardFrame(touch, Modifier.size(width, width * 0.5625f), Fg.conf.corner.dp, onClick = onClick) {
             still?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: Box(Modifier.fillMaxSize(), Alignment.Center) { Icon(Ic.camera, 30.dp, Fg.c.muted) }
-            if (live) CameraView(hub, cam, Modifier.fillMaxSize(), high = false)
+            if (live) CameraView(hub, cam, Modifier.fillMaxSize(), high = false, quiet = true)
         }
         Txt(cam.name, Type.small, lines = 1)
     }
@@ -309,11 +377,12 @@ private fun CameraMenu(hub: Hub, start: Camera, close: () -> Unit, onSteer: (() 
         item { Line(t("Câmera de duas lentes"), t("Uma fixa e outra que gira, na mesma imagem"), Ic.splitV, on = c.dual) { save(c.copy(dual = !c.dual, lens = if (!c.dual) Lens.TOP else Lens.BOTH)) } }
         if (c.dual) items(Lens.entries) { l -> Line(t(l.label), glyph = Ic.eye, end = { heat -> if (c.lens == l) Icon(Ic.check, 17.dp, Fg.c.accent, true, heat = heat, hot = Fg.c.onAccent) }) { save(c.copy(lens = l)) } }
         if (Brands.secondLens(c).isNotEmpty()) item { Line(t("Adicionar a segunda lente"), t("Nesta marca, cada lente tem um endereço"), Ic.plus) { hub.store.edit { s -> s.copy(cameras = s.cameras + c.copy(id = c.id + "b", name = c.name + " 2", url = Brands.secondLens(c).first(), lowUrl = Brands.secondLens(c).getOrElse(1) { "" })) }; close() } }
-        item { Line(t("Som da câmera"), glyph = Ic.volume, on = c.sound) { save(c.copy(sound = !c.sound)) } }
+        item { Line(t("Endereço e senha"), t("Se a câmera mudou de IP ou de senha"), Ic.key) { modals.open { c2 -> CameraForm(hub, Brands.byId(c.brand), null, c) { c2() } } } }
+        item { Line(t("Som da câmera"), if (c.way.startsWith("OWN")) t("Esta câmera manda só a imagem para a TV") else null, Ic.volume, on = c.sound) { save(c.copy(sound = !c.sound, way = if (c.sound) c.way else "")) } }
         item { Line(t("Flutuar sobre os aplicativos"), t("Continua no canto enquanto você assiste a outra coisa"), Ic.copy) { close(); com.fglauncher.app.system.Actions.run(hub, "camfloat:${c.id}") } }
         item { Line(t("Mudar o nome"), glyph = Ic.pencil) { modals.type(t("Mudar o nome"), c.name) { n -> if (n.isNotEmpty()) save(c.copy(name = n)) } } }
-        item { Line(t("Transmissão"), t("Se travar ou não abrir, experimente outra"), Ic.broadcast, c.transport.uppercase()) { save(c.copy(transport = when (c.transport) { "auto" -> "tcp"; "tcp" -> "udp"; else -> "auto" })) } }
-        item { Line(t("Endereço do vídeo"), c.url.replace(Regex("//[^@/]*@"), "//"), Ic.link) { modals.type(t("Endereço do vídeo"), c.url) { u -> if (u.startsWith("rtsp")) save(c.copy(url = u)) } } }
+        item { Line(t("Transmissão"), t("Se travar ou não abrir, experimente outra"), Ic.broadcast, c.transport.uppercase()) { save(c.copy(way = "", transport = when (c.transport) { "auto" -> "tcp"; "tcp" -> "udp"; else -> "auto" })) } }
+        item { Line(t("Endereço do vídeo"), veiled(c.url.replace(Regex("//[^@/]*@"), "//")), Ic.link) { modals.type(t("Endereço do vídeo"), c.url, kind = Typing.URL) { u -> if (u.startsWith("rtsp")) save(c.copy(url = u, way = "")) } } }
         item { Line(t("Remover câmera"), glyph = Ic.trash) { modals.confirm(t("Remover {0}?", c.name), t("Ela sai só da TV. A câmera continua funcionando no aplicativo dela."), t("Remover"), danger = true) { hub.store.edit { s -> s.copy(cameras = s.cameras.filterNot { it.id == c.id }) }; close() } } }
     }
 }
@@ -337,21 +406,32 @@ fun AddCamera(hub: Hub, close: () -> Unit) {
         Button(t("Preencher pelo celular"), Ic.phone) { modals.open { c2 -> PhoneSheet(hub, c2, "#mais") } }
         Button(t("Fechar")) { close() }
     }) {
-        items(found, key = { it.host }) { f -> Line(f.name.ifBlank { f.brand?.let { t(Brands.byId(it).name) } ?: t("Câmera") }, f.host, Ic.camera, if (Fg.conf.cameras.any { it.host.startsWith(f.host) }) t("Já adicionada") else null) { brand(f) } }
+        items(found, key = { it.host }) { f -> Line(f.name.ifBlank { f.brand?.let { t(Brands.byId(it).name) } ?: t("Câmera") }, veiled(f.host), Ic.camera, if (Fg.conf.cameras.any { it.host.startsWith(f.host) }) t("Já adicionada") else null) { brand(f) } }
         if (searching) item { Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Busy(24.dp); Txt(t("Leva uns quinze segundos"), Type.small, Fg.c.muted) } }
     }
 }
 
+/** Os dados de uma câmera. Com [edit], corrige uma que já existe em vez de criar outra. */
 @Composable
-private fun CameraForm(hub: Hub, b: Brand, f: Found?, onEnd: (Boolean) -> Unit) {
+private fun CameraForm(hub: Hub, b: Brand, f: Found?, edit: Camera? = null, onEnd: (Boolean) -> Unit) {
     val modals = LocalModals.current
     val scope = rememberCoroutineScope()
-    var host by remember { mutableStateOf(f?.host.orEmpty()) }
-    var user by remember { mutableStateOf(b.user) }
-    var pass by remember { mutableStateOf("") }
-    var channel by remember { mutableIntStateOf(1) }
+    val draft = remember { Setup.draft?.takeIf { edit == null && it.brand == b.id && (f == null || f.host == it.host) } }
+    var host by remember { mutableStateOf(edit?.host ?: f?.host ?: draft?.host.orEmpty()) }
+    var user by remember { mutableStateOf(edit?.user ?: draft?.user ?: b.user) }
+    var pass by remember { mutableStateOf(edit?.password ?: draft?.password.orEmpty()) }
+    var channel by remember { mutableIntStateOf(draft?.channel ?: 1) }
     var state by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(host, user, pass, channel) { if (edit == null && (host.isNotEmpty() || pass.isNotEmpty())) Setup.draft = Setup.Draft(b.id, host, user, pass, channel) }
+    /** A câmera entra na lista agora. O nome é só um detalhe que pode vir depois. */
+    fun keep(done: Setup.Result.Done, tested: Boolean) {
+        Setup.keep(hub, done, f?.onvif, edit)
+        onEnd(true)
+        if (edit != null) hub.toast(t("Câmera atualizada"))
+        else if (done.more.isNotEmpty()) hub.toast(t("{0} câmeras adicionadas", done.more.size + 1))
+        else modals.type(if (tested) t("Funcionou. Que nome dar a ela?") else t("Que nome dar à câmera?"), hint = t("Exemplo: Portão. Ela já está salva, e você pode pular."), action = t("Salvar")) { n -> if (n.isNotEmpty()) hub.store.edit { s -> s.copy(cameras = s.cameras.map { if (it.id == done.camera.id) it.copy(name = n) else it }) } }
+    }
     Glass(Modifier.width(820.dp).height(480.dp)) {
         Row(Modifier.padding(26.dp), Arrangement.spacedBy(30.dp)) {
             Column(Modifier.width(330.dp), Arrangement.spacedBy(11.dp)) {
@@ -359,26 +439,28 @@ private fun CameraForm(hub: Hub, b: Brand, f: Found?, onEnd: (Boolean) -> Unit) 
                 b.steps.forEachIndexed { i, s -> Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) { Txt("${i + 1}", Type.label, Fg.c.accent); Txt(t(s), Type.text, Fg.c.muted) } }
             }
             Column(Modifier.weight(1f).keepFocus(), Arrangement.spacedBy(3.dp)) {
-                Line(t("IP da câmera"), glyph = Ic.wifi, value = host.ifBlank { t("Digitar") }) { modals.type(t("IP da câmera"), host, t("Exemplo: 192.168.1.50. Também aceita um endereço rtsp:// completo.")) { host = it } }
+                Line(t("IP da câmera"), glyph = Ic.wifi, value = if (host.isBlank()) t("Digitar") else veiled(host)) { modals.type(t("IP da câmera"), host, t("Exemplo: 192.168.1.50. Também aceita um endereço rtsp:// completo."), Typing.IP) { host = it } }
                 Line(t("Usuário"), glyph = Ic.user, value = user.ifBlank { t("Digitar") }) { modals.type(t("Usuário"), user) { user = it } }
-                Line(t(b.secret), glyph = Ic.key, value = if (pass.isEmpty()) t("Digitar") else "•".repeat(pass.length.coerceAtMost(12))) { modals.type(t(b.secret), pass, secret = true) { pass = it } }
-                if (b.channels) Line(t("Canal"), t("Em gravadores, o número da câmera"), Ic.list, "$channel") { modals.pick(t("Canal"), (1..16).map { it to "$it" }, channel) { channel = it } }
+                Line(t(b.secret), glyph = Ic.key, value = if (pass.isEmpty()) t("Digitar") else "•".repeat(pass.length.coerceAtMost(12))) { modals.type(t(b.secret), pass, kind = Typing.SECRET) { pass = it } }
+                if (b.channels && edit == null) Line(t("Canal"), t("Em gravadores, o número da câmera"), Ic.list, if (channel == 0) t("Todos") else "$channel") { modals.pick(t("Canal"), listOf(0 to t("Todos")) + (1..32).map { it to "$it" }, channel) { channel = it } }
                 Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp), Alignment.CenterStart) {
                     if (state != null) Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Busy(26.dp); Txt(state.orEmpty(), Type.label) }
-                    else error?.let { Txt(it, Type.text, Fg.c.danger) }
+                    else error?.let { Txt(it, Type.text, Fg.c.danger, lines = 4) }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Button(t("Testar e adicionar"), Ic.check, primary = true, enabled = state == null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(if (edit == null) t("Testar e adicionar") else t("Testar e salvar"), Ic.check, primary = true, enabled = state == null) {
                         error = null
                         state = t("Procurando o vídeo da câmera…")
                         scope.launch {
-                            when (val r = Setup.find(b.id, "", host, user, pass, channel, f?.onvif) { i, n -> state = t("Testando {0} de {1}…", i, n) }) {
-                                is Setup.Result.Done -> { state = null; modals.type(t("Funcionou. Que nome dar a ela?"), hint = t("Exemplo: Portão"), action = t("Salvar")) { n -> hub.store.edit { s -> s.copy(cameras = s.cameras + r.camera.copy(name = n.ifBlank { t(b.name) })) }; hub.toast(t("Câmera adicionada")); onEnd(true) } }
+                            when (val r = Setup.find(b.id, "", host, user, pass, channel, f?.onvif) { i, n -> state = if (channel == 0 && n == 32) t("Procurando a câmera {0}…", i) else t("Testando {0} de {1}…", i, n) }) {
+                                is Setup.Result.Done -> { state = null; keep(r, true) }
                                 is Setup.Result.Fail -> { state = null; error = t(r.reason) }
                             }
                         }
                     }
+                    if (error != null && host.isNotBlank()) Button(t("Salvar assim mesmo")) { keep(Setup.Result.Done(Setup.asTold(b.id, host, user, pass, channel)), false) }
                     Button(t("Voltar")) { onEnd(false) }
+                    PeekBud()
                 }
             }
         }

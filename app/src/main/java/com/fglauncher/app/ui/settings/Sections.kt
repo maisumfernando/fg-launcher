@@ -33,7 +33,7 @@ import com.fglauncher.app.Place
 import com.fglauncher.app.UiEvent
 import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.core.CardShape
-import com.fglauncher.app.core.ClockStyle
+import com.fglauncher.app.ui.ClockSheet
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.HeroSize
 import com.fglauncher.app.core.I18n
@@ -66,6 +66,7 @@ import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.pin
 import com.fglauncher.app.ui.kit.rememberTouch
 import com.fglauncher.app.ui.kit.type
+import com.fglauncher.app.ui.kit.veil
 import kotlinx.coroutines.launch
 
 /**
@@ -87,9 +88,10 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
         flag(space, key, default).let { on -> Item(title, detail, glyph, on = on) { put(space, key, if (on) "0" else "1", *fallback) } }
 
     return listOf(
-        Section("aparencia", t("Aparência"), Ic.palette, t("Dezessete temas, cada um com versão clara e escura."), { ThemeGrid(hub) }, listOf(
+        Section("aparencia", t("Aparência"), Ic.palette, t("{0} temas, cada um com versão clara e escura.", Themes.all.size), { ThemeGrid(hub) }, listOf(
             Item(t("Claro ou escuro"), glyph = Ic.sun, value = t(c.light.label)) { m.pick(t("Claro ou escuro"), LightMode.entries.map { it to t(it.label) }, c.light) { v -> set { it.copy(light = v) } } },
             Item(t("Intensidade do vidro"), if (c.glass == 0) t("Desligado. Aumente para deixar janelas e blocos de vidro") else t("Mais intensidade, mais transparência e mais curva nas bordas"), Ic.drop, slide = Range(c.glass, 0..100, 5) { v -> set { it.copy(glass = v) } }),
+            *(if (c.glass > 0) arrayOf(Item(t("Desfoque do vidro"), t("Pouco desfoque deixa ver o que está atrás. Muito deixa fosco"), Ic.dropHalf, slide = Range(c.glassBlur, 0..100, 10) { v -> set { it.copy(glassBlur = v) } })) else emptyArray()),
             Item(t("Formato dos aplicativos"), glyph = Ic.apps, value = t(c.cardShape.label)) { m.pick(t("Formato dos aplicativos"), CardShape.entries.map { it to t(it.label) }, c.cardShape) { v -> set { it.copy(cardShape = v) } } },
             Item(t("Tamanho dos aplicativos"), glyph = Ic.frame, slide = Range(c.cardSize, 70..150, 10) { v -> set { it.copy(cardSize = v) } }),
             Item(t("Cantos"), glyph = Ic.square, slide = Range(c.corner, 0..34, 2, "") { v -> set { it.copy(corner = v) } }),
@@ -103,7 +105,8 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
 
         Section("inicio", t("Tela inicial"), Ic.house, t("O que aparece ao ligar a TV e em que ordem."), items = listOf(
             Item(t("Fileiras"), t("Ordem, nomes e o que fica à mostra"), Ic.layout, t("{0} à mostra", c.rows.count { it.visible })) { m.open { close -> RowsEditor(hub, close) } },
-            Item(t("Relógio"), glyph = Ic.clock, value = t(c.clock.label)) { m.pick(t("Relógio"), ClockStyle.entries.map { it to t(it.label) }, c.clock) { v -> set { it.copy(clock = v) } } },
+            Item(t("Relógio"), glyph = Ic.clock, value = t(c.clock.label)) { m.open { close -> ClockSheet(hub, close) } },
+            Item(t("Tamanho do relógio"), glyph = Ic.textSize, slide = Range(c.clockSize, 60..140, 10) { v -> set { it.copy(clockSize = v) } }),
             Item(t("Altura do topo"), t("Baixo deixa mais fileiras à vista"), Ic.up, t(c.hero.label)) { m.pick(t("Altura do topo"), HeroSize.entries.map { it to t(it.label) }, c.hero) { v -> set { it.copy(hero = v) } } },
             Item(t("Relógio de 24 horas"), glyph = Ic.clock, on = c.clock24) { set { it.copy(clock24 = !it.clock24) } },
             Item(t("Mostrar a data"), glyph = Ic.calendar, on = c.showDate) { set { it.copy(showDate = !it.showDate) } },
@@ -114,7 +117,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Sugerir os favoritos de novo"), glyph = Ic.magic) { set { it.copy(favorites = hub.apps.suggested()) }; hub.toast(t("Favoritos refeitos")) },
         )),
 
-        Section("papel", t("Papel de parede"), Ic.image, t("Fundos vivos, fotografias e vídeos aéreos."), items = listOf(
+        Section("papel", t("Papel de parede"), Ic.image, t("Fotografias, fundos do tema e vídeos aéreos."), items = listOf(
             Item(t("Escolher o papel de parede"), t(c.ambient.label), Ic.image) { hub.events.tryEmit(UiEvent.Open(Place.AMBIENT)) },
             Item(t("Véu sobre a imagem"), t("Mais véu, mais fácil de ler"), Ic.dropHalf, slide = Range(c.veil, 0..90, 5) { v -> set { it.copy(veil = v) } }),
             Item(t("No modo calmo, mostrar"), glyph = Ic.film, value = t(c.calmStyle.label)) { m.pick(t("No modo calmo, mostrar"), listOf(AmbientKind.AERIAL, AmbientKind.PHOTO, AmbientKind.LIVING).map { it to t(it.label) }, c.calmStyle) { v -> set { it.copy(calmStyle = v) } } },
@@ -151,10 +154,12 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Tempo do aviso na tela"), glyph = Ic.hourglass, slide = Range(c.noticeSeconds, 3..20, 1, " s") { v -> set { it.copy(noticeSeconds = v) } }),
             Item(t("Não perturbe"), glyph = Ic.bellOff, value = if (c.quietFrom < 0) t("Desligado") else "${c.quietFrom}h - ${c.quietTo}h") { m.pick(t("Sem avisos na tela"), listOf(-1 to t("Desligado"), 20 to "20h - 7h", 22 to "22h - 7h", 23 to "23h - 8h"), c.quietFrom) { v -> set { it.copy(quietFrom = v, quietTo = when (v) { -1 -> -1; 23 -> 8; else -> 7 }) } } },
             Item(t("Ouvir pelo celular"), t("O som sai no fone de cada pessoa e a TV fica muda"), Ic.headphones, on = SoundShare.active.value) { ListenActivity.toggle(hub.app); if (!SoundShare.active.value) hub.events.tryEmit(UiEvent.Open(Place.PHONE)) },
+            Item(t("Colar sozinho o que eu copiar"), t("Com um campo vazio aberto na TV, o texto copiado no celular já entra nele"), Ic.clipboard, on = c.clipPaste) { set { it.copy(clipPaste = !it.clipPaste) } },
             Item(t("Trocar a chave de acesso"), t("Desconecta todos os celulares que já leram o código"), Ic.key) { hub.phone.newKey(); hub.toast(t("Chave trocada. Leia o código de novo.")) },
         )),
 
         Section("extras", t("Mais recursos"), Ic.sparkle, t("Ferramentas que costumam exigir um aplicativo para cada."), items = listOf(
+            Item(t("Ferramentas"), t("Calculadora, timer, conversor, placar, sorteio e outras"), Ic.wrench) { Actions.run(hub, "tools") },
             Item(t("Câmeras de segurança"), t("Veja as câmeras da casa na TV"), Ic.camera, if (c.cameras.isEmpty()) null else "${c.cameras.size}") { Actions.run(hub, "cameras") },
             Item(t("Arquivos e pendrive"), t("Fotos, vídeos, músicas e pastas"), Ic.folder) { Actions.run(hub, "files") },
             Item(t("O que está tocando"), t("Spotify, Deezer e outros, em tela cheia"), Ic.music) { Actions.run(hub, "player") },
@@ -163,11 +168,11 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Teste de tela"), t("Cores lisas e grades para achar defeitos no painel"), Ic.tv) { m.open { close -> ScreenTest(close) } },
         )),
 
-        Section("rede", t("Rede"), Ic.wifi, hub.net.now.value.let { n -> if (n.link == Link.NONE) t("A TV está sem rede.") else t("Conectada por {0}. IP {1}.", n.label, n.ip) }, items = listOf(
+        Section("rede", t("Rede"), Ic.wifi, hub.net.now.value.let { n -> if (n.link == Link.NONE) t("A TV está sem rede.") else t("Conectada por {0}. IP {1}.", n.label, veil(n.ip, c.hideAddresses)) }, items = listOf(
             Item(t("Redes Wi-Fi"), glyph = Ic.wifi, value = if (hub.net.now.value.link == Link.WIFI) hub.net.now.value.name else null) { if (a.hasShell && Build.VERSION.SDK_INT >= 30) m.open { close -> WifiSheet(hub, close) } else screen(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)() },
             Item(t("Bloquear anúncios pela rede"), t("Troca o DNS da TV por um que filtra propaganda e rastreadores"), Ic.shield, hub.net.privateDns().let { d -> Net.presets.firstOrNull { it.host == d }?.label ?: if (d == "auto" || d == "off") t("Desligado") else d }) { m.open { close -> DnsSheet(hub, close, refresh) } },
             Item(t("Medir a internet"), glyph = Ic.gauge) { hub.events.tryEmit(UiEvent.Open(Place.SPEED)) },
-            Item(t("Detalhes da conexão"), glyph = Ic.info) { val n = hub.net.now.value; m.info(n.label.ifEmpty { t("Sem internet") }, listOf("IP: ${n.ip}", t("Roteador: {0}", n.gateway), "DNS: ${n.dns.joinToString(", ")}", t("Velocidade do enlace: {0} Mbps", n.mbps)).joinToString("\n"), Ic.wifi) },
+            Item(t("Detalhes da conexão"), glyph = Ic.info) { m.open { close -> NetDetails(hub, close) } },
             Item(t("Ajustes originais de rede"), glyph = Ic.wrench, run = screen(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)),
         )),
 
@@ -220,8 +225,11 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
                 add(Item(t("Remover o código"), glyph = Ic.lockOpen) { m.pin(t("Digite o código"), c.pinHash) { set { it.copy(pinHash = "", locked = emptySet(), lockSettings = false) } } })
             }
             add(Item(t("Aplicativos trancados"), t("Tranque pelo menu do aplicativo, segurando OK"), Ic.key, "${c.locked.size}"))
+            add(Item(t("Esconder endereços"), t("IP da TV, das câmeras e do celular, para quem mostra ou grava a tela. O olho revela quando você precisar"), Ic.eyeOff, listOf(t("Desligado"), t("Só o texto"), t("Texto e códigos QR"))[c.hideAddresses.coerceIn(0, 2)]) {
+                m.pick(t("Esconder endereços"), listOf(1 to t("Só o texto"), 2 to t("Texto e códigos QR"), 0 to t("Desligado")), c.hideAddresses, mapOf(2 to t("O código QR do celular também leva o endereço dentro dele"))) { v -> set { it.copy(hideAddresses = v) } }
+            })
             add(Item(t("Permissões do launcher"), t("O que foi liberado e para que serve"), Ic.checkCircle, Permissions.list(hub).let { l -> "${l.count { it.granted }}/${l.size}" }) { m.open { close -> PermissionsSheet(hub, close) } })
-            add(Item(t("Apagar o histórico de uso"), t("É o que alimenta \"Para agora\" e \"Usados há pouco\""), Ic.trash) { set { it.copy(uses = emptyMap()) }; hub.toast(t("Histórico apagado")) })
+            add(Item(t("Apagar o histórico de uso"), t("É o que alimenta \"Abertos recentemente\" e \"Mais usados neste horário\""), Ic.trash) { set { it.copy(uses = emptyMap()) }; hub.toast(t("Histórico apagado")) })
             add(Item(t("Privacidade da TV"), glyph = Ic.wrench, run = screen(Settings.ACTION_PRIVACY_SETTINGS, Settings.ACTION_SECURITY_SETTINGS)))
         }),
 

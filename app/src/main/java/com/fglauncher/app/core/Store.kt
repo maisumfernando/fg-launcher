@@ -37,7 +37,7 @@ class Store(context: Context, private val scope: CoroutineScope = CoroutineScope
     fun export(): String = json.encodeToString(Config.serializer(), now)
 
     fun import(text: String): Boolean = runCatching { json.decodeFromString(Config.serializer(), text) }
-        .onSuccess { new -> state.update { new.copy(onboarded = true) } }.isSuccess
+        .onSuccess { new -> state.update { new.current().copy(onboarded = true) } }.isSuccess
 
     @Synchronized
     private fun write(value: Config) {
@@ -49,7 +49,7 @@ class Store(context: Context, private val scope: CoroutineScope = CoroutineScope
         }
     }
 
-    private fun read(from: File): Config? = runCatching { json.decodeFromString(Config.serializer(), from.readText()) }.getOrNull()
+    private fun read(from: File): Config? = runCatching { json.decodeFromString(Config.serializer(), from.readText()).current() }.getOrNull()
 
     companion object {
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; coerceInputValues = true; prettyPrint = true }

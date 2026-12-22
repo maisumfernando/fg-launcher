@@ -12,4 +12,8 @@
     <string name="again">Riprova</string>
     <string name="listening">Audio della TV su questo telefono</string>
     <string name="stop">Ferma</string>
+    <string name="send">Invia alla TV</string>
+    <string name="sent">Inviato alla TV</string>
+    <string name="copy_name">FG Ponte: copia qui, incolla sulla TV</string>
+    <string name="copy_text">Quando tocchi Copia in qualsiasi app di questo telefono, il testo copiato va alla tua TV, sulla rete di casa, per incollarlo lì. FG Ponte non vede il contenuto degli schermi e non invia nulla su internet. Funziona solo con l’opzione attiva nell’app.</string>
 </resources>

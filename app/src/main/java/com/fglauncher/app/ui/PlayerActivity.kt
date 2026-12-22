@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -132,7 +133,8 @@ class PlayerActivity : ScreenActivity() {
         }
         val c = now.controller.transportControls
         val position = rememberPosition(now)
-        Disc(now.title, now.artist, now.album, now.art?.asImageBitmap(), now.playing, position, now.duration, hub.apps.labelOf(now.pkg), onSeek = { by -> if (now.canSeek) c.seekTo((now.positionNow() + by).coerceIn(0, now.duration.coerceAtLeast(0))) }) { first ->
+        val cover = remember(now.art) { now.art?.asImageBitmap() }
+        Disc(now.title, now.artist, now.album, cover, now.playing, position, now.duration, hub.apps.labelOf(now.pkg), onSeek = { by -> if (now.canSeek) c.seekTo((now.positionNow() + by).coerceIn(0, now.duration.coerceAtLeast(0))) }) { first ->
             Bud(Ic.prev, t("Anterior")) { c.skipToPrevious() }
             Bud(if (now.playing) Ic.pause else Ic.play, if (now.playing) t("Pausar") else t("Tocar"), requester = first) { if (now.playing) c.pause() else c.play() }
             Bud(Ic.next, t("Próxima")) { c.skipToNext() }
@@ -149,9 +151,10 @@ class PlayerActivity : ScreenActivity() {
         val turn by spin.animateFloat(0f, 360f, infiniteRepeatable(tween(9_000, easing = LinearEasing)), label = "giro")
         val out = ease(if (playing) 1f else 0.25f, 60f, 1f)
         Box(Modifier.fillMaxSize()) {
-            // A capa ampliada e muito reduzida vira um borrão barato: a TV só estica 24 pontos de cor.
-            AnimatedContent(art, transitionSpec = { fadeIn(tween(900)) togetherWith fadeOut(tween(900)) }, label = "cor") { a -> if (a != null) { val soft = remember(a) { android.graphics.Bitmap.createScaledBitmap(a.asAndroidBitmap(), 24, 24, true).asImageBitmap() }; Image(soft, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.75f) } else LivingWall(rememberLook(Fg.conf.living), Modifier.fillMaxSize()) }
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Fg.c.deep.copy(alpha = 0.45f), Fg.c.deep.copy(alpha = 0.88f)))))
+            // As cores saem da capa uma vez por música. Sem capa, ou com uma em preto e branco, valem as do tema.
+            val own = listOf(Fg.c.accent, Fg.c.second, Fg.c.accent).map { androidx.compose.ui.graphics.lerp(it, Fg.c.deep, 0.45f).toArgb() }
+            val tones by produceState(own, title, artist, art?.width) { value = art?.let { a -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { moods(a.asAndroidBitmap()) }.getOrDefault(emptyList()) } }?.ifEmpty { null } ?: own }
+            Mist(tones, Fg.c.deep.toArgb(), playing && Fg.conf.motion != com.fglauncher.app.core.Motion.REDUCED, Modifier.fillMaxSize())
             HaloHost(Modifier.fillMaxSize()) { Row(Modifier.fillMaxSize().padding(horizontal = 72.dp), Arrangement.spacedBy(64.dp), Alignment.CenterVertically) {
                 Box(Modifier.width(400.dp).height(300.dp)) {
                     Canvas(Modifier.align(Alignment.CenterStart).size(280.dp).graphicsLayer { translationX = (20 + 108 * out).dp.toPx(); rotationZ = if (playing) turn else 0f }) {

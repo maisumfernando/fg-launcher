@@ -231,8 +231,9 @@ class Cine(private val hub: Hub) {
 
     /** O celular sumiu com a imagem na tela. Ele costuma voltar em segundos; se não voltar, a janela se fecha. */
     private suspend fun giveUp() {
-        delay(if (_state.value.trouble == CineTrouble.CLOSED) 12_000 else 30_000)
-        if (line == null) close()
+        val why = _state.value.trouble
+        delay(if (why == CineTrouble.CLOSED) 6_000 else 30_000)
+        if (line == null && _state.value.trouble == why) close()
     }
 
     private fun hear(n: Note, m: Meeting): Boolean {

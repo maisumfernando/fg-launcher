@@ -22,9 +22,12 @@ import java.security.MessageDigest
 /** Uma imagem de papel de parede com os créditos que a licença pede. [full] é a versão grande; [thumb], a da galeria. */
 data class Photo(val id: String, val title: String, val author: String, val license: String, val thumb: String, val full: String)
 
-data class PhotoSource(val id: String, val name: String, val note: String, val topics: List<Pair<String, String>>, val needsKey: Boolean = false)
+data class PhotoSource(val id: String, val name: String, val note: String, val topics: List<Pair<String, String>>)
 
-/** Acervos gratuitos. Os cinco primeiros não pedem cadastro; os dois últimos usam a chave gratuita da própria pessoa. */
+/** Uma comunidade de fotos. [id] é nome@servidor. */
+data class Community(val id: String, val title: String, val people: Int)
+
+/** Acervos gratuitos. Nenhum pede cadastro nem chave. */
 class PhotoRepo(private val app: Context, private val store: Store) {
     private val folder = File(app.cacheDir, "papeis").apply { mkdirs() }
     val mine = File(app.filesDir, "minhas-fotos").apply { mkdirs() }
@@ -35,13 +38,13 @@ class PhotoRepo(private val app: Context, private val store: Store) {
     private val lock = Mutex()
 
     suspend fun page(source: String, topic: String, page: Int): List<Photo> = when (source) {
+        "best" -> best(topic, page)
+        "bing" -> bing(page)
+        "community" -> community(topic.ifEmpty { suggested.first() }, page)
         "commons" -> commons(topic, page)
         "nasa" -> nasa(topic.ifEmpty { "nebula" }, page)
         "met" -> met(topic.ifEmpty { "landscape" }, page)
         "cleveland" -> cleveland(topic.ifEmpty { "landscape" }, page)
-        "picsum" -> picsum(page)
-        "pexels" -> pexels(topic.ifEmpty { "landscape" }, page)
-        "unsplash" -> unsplash(topic.ifEmpty { "landscape" }, page)
         "mine" -> mine.listFiles().orEmpty().sortedByDescending { it.lastModified() }.map { Photo(it.path, it.nameWithoutExtension, "", "", it.path, it.path) }
         "liked" -> store.now.photoFavorites.map { it.split('\u001f') }.filter { it.size == 6 }.map { Photo(it[0], it[1], it[2], it[3], it[4], it[5]) }
         else -> emptyList()
@@ -91,20 +94,53 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         Photo("v" + r["id"].str, r["title"].str.orEmpty(), listOfNotNull(r["creators"][0]["description"].str?.substringBefore(" ("), r["creation_date"].str).filter { it.isNotBlank() }.joinToString(", "), "Cleveland Museum of Art", thumb, r["images"]["print"]["url"].str ?: thumb)
     }
 
-    private suspend fun picsum(page: Int) = Http.json("https://picsum.photos/v2/list?page=${page + 1}&limit=40").list.mapNotNull { r ->
-        val id = r["id"].str ?: return@mapNotNull null
-        if ((r["width"].num ?: 0.0) < (r["height"].num ?: 0.0) * 1.2) return@mapNotNull null
-        Photo("p$id", "", r["author"].str.orEmpty(), "Unsplash / Lorem Picsum", "https://picsum.photos/id/$id/480/270", "https://picsum.photos/id/$id/3840/2160")
+    /** Wallhaven: os papéis de parede mais bem votados, só os próprios para todos, em 16:9 e a partir de 1440 linhas. */
+    private suspend fun best(topic: String, page: Int): List<Photo> {
+        val order = if (topic.isEmpty()) "toplist&topRange=1y" else "favorites"
+        val word = topic.ifEmpty { "landscape" }
+        return Http.json("https://wallhaven.cc/api/v1/search?q=${Http.enc(word)}&categories=100&purity=100&sorting=$order&atleast=2560x1440&ratios=16x9,16x10&page=${page + 1}")["data"].list.mapNotNull { r ->
+            if (r["purity"].str != "sfw") return@mapNotNull null
+            // Arquivos enormes demoram para baixar e enchem a memória da TV.
+            if ((r["file_size"].num ?: 0.0) > 14_000_000) return@mapNotNull null
+            val full = r["path"].str ?: return@mapNotNull null
+            Photo("h" + r["id"].str, "", r["source"].str?.substringAfter("://")?.substringBefore('/')?.removePrefix("www.").orEmpty(), "Wallhaven", r["thumbs"]["large"].str ?: full, full)
+        }
     }
 
-    private suspend fun pexels(topic: String, page: Int) = Http.json("https://api.pexels.com/v1/search?query=${Http.enc(topic)}&orientation=landscape&size=large&per_page=40&page=${page + 1}", mapOf("Authorization" to store.now.keyPexels))["photos"].list.mapNotNull { r ->
-        val o = r["src"]["original"].str ?: return@mapNotNull null
-        Photo("x" + r["id"].str, r["alt"].str.orEmpty(), r["photographer"].str.orEmpty(), "Pexels", "$o?auto=compress&w=480", "$o?auto=compress&w=3840")
+    /** A foto do dia do Bing e as das duas últimas semanas, já com o texto no idioma da TV. */
+    private suspend fun bing(page: Int): List<Photo> {
+        if (page > 1) return emptyList()
+        val place = com.fglauncher.app.core.I18n.current.tag.let { if ('-' in it && it != "es-419") it else if (it == "es-419") "es-MX" else "en-US" }
+        return Http.json("https://www.bing.com/HPImageArchive.aspx?format=js&idx=${page * 7}&n=8&mkt=$place")["images"].list.mapNotNull { r ->
+            val base = r["urlbase"].str ?: return@mapNotNull null
+            val note = r["copyright"].str.orEmpty()
+            Photo("b" + r["hsh"].str, note.substringBefore(" (©").ifBlank { r["title"].str.orEmpty() }, note.substringAfter("(©", "").trim(' ', ')'), "Bing", "https://www.bing.com${base}_1920x1080.jpg&w=480&h=270", "https://www.bing.com${base}_UHD.jpg")
+        }
     }
 
-    private suspend fun unsplash(topic: String, page: Int) = Http.json("https://api.unsplash.com/search/photos?query=${Http.enc(topic)}&orientation=landscape&per_page=30&page=${page + 1}", mapOf("Authorization" to "Client-ID ${store.now.keyUnsplash}"))["results"].list.mapNotNull { r ->
-        val raw = r["urls"]["raw"].str ?: return@mapNotNull null
-        Photo("u" + r["id"].str, r["description"].str ?: r["alt_description"].str.orEmpty(), r["user"]["name"].str.orEmpty(), "Unsplash", "$raw&w=480&q=70", "$raw&w=3840&q=85")
+    /** As imagens mais votadas do ano numa comunidade do Lemmy, uma rede aberta parecida com o Reddit. */
+    private suspend fun community(id: String, page: Int): List<Photo> = Http.json("$LEMMY/post/list?community_name=${Http.enc(id)}&sort=TopYear&limit=50&page=${page + 1}")["posts"].list.mapNotNull { r ->
+        val p = r["post"]
+        if (p["nsfw"].str == "true" || r["community"]["nsfw"].str == "true") return@mapNotNull null
+        val full = p["url"].str?.takeIf(::known) ?: return@mapNotNull null
+        if (p["url_content_type"].str?.startsWith("image/")?.let { !it } ?: !Regex("""\.(jpe?g|png|webp)(\?.*)?$""", RegexOption.IGNORE_CASE).containsMatchIn(full)) return@mapNotNull null
+        val ratio = (r["image_details"]["width"].num ?: 16.0) / (r["image_details"]["height"].num ?: 9.0)
+        if (ratio !in 1.25..2.6) return@mapNotNull null
+        Photo("l" + p["id"].str, clean(p["name"].str.orEmpty()).replace(Regex("""\s*[\[(](OC|\d{3,5} ?[x×] ?\d{3,5}|\d+ ?MP)[])]""", RegexOption.IGNORE_CASE), ""), r["creator"]["name"].str.orEmpty(), "Lemmy, $id", p["thumbnail_url"].str?.takeIf(::known) ?: full, full)
+    }
+
+    /** Numa comunidade, qualquer pessoa publica qualquer endereço. Só valem imagens guardadas nos servidores conhecidos da rede, sempre por HTTPS. */
+    private fun known(url: String) = url.startsWith("https://") && url.removePrefix("https://").substringBefore('/').lowercase().let { h -> h in HOSTS }
+
+    /** Procura comunidades pelo nome. Aceita o jeito do Reddit, com "r/" na frente. */
+    suspend fun communities(words: String): List<Community> {
+        val q = words.trim().removePrefix("/").replace(Regex("^(r|c)/", RegexOption.IGNORE_CASE), "").removePrefix("!")
+        return Http.json("$LEMMY/search?q=${Http.enc(q)}&type_=Communities&limit=30&sort=TopAll&listing_type=All")["communities"].list.mapNotNull { r ->
+            val c = r["community"]
+            if (c["nsfw"].str == "true" || c["removed"].str == "true" || (r["counts"]["posts"].num ?: 0.0) < 10) return@mapNotNull null
+            val home = c["actor_id"].str?.substringAfter("://")?.substringBefore('/') ?: return@mapNotNull null
+            Community(c["name"].str.orEmpty() + "@" + home, c["title"].str.orEmpty(), r["counts"]["subscribers"].num?.toInt() ?: 0)
+        }.sortedByDescending { it.people }
     }
 
     private fun clean(html: String) = html.replace(Regex("<[^>]+>"), "").replace("&amp;", "&").replace("&quot;", "\"").replace("File:", "").replace(Regex("""\.jpe?g$""", RegexOption.IGNORE_CASE), "").replace('_', ' ').trim().take(90)
@@ -120,7 +156,7 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         val key = c.photoSource + "|" + c.photoTopic
         if (key != queueKey || queue.isEmpty()) {
             queueKey = key
-            queue = ArrayDeque(runCatching { page(c.photoSource, c.photoTopic, (0..2).random().takeIf { c.photoSource !in setOf("mine", "liked") } ?: 0) }.getOrDefault(emptyList()).ifEmpty { runCatching { page(c.photoSource, c.photoTopic, 0) }.getOrDefault(emptyList()) }.shuffled())
+            queue = ArrayDeque(runCatching { page(c.photoSource, c.photoTopic, (0..2).random().takeIf { c.photoSource !in setOf("mine", "liked", "bing", "community") } ?: 0) }.getOrDefault(emptyList()).ifEmpty { runCatching { page(c.photoSource, c.photoTopic, 0) }.getOrDefault(emptyList()) }.shuffled())
         }
         repeat(6) {
             val p = queue.removeFirstOrNull() ?: return@withLock current.value
@@ -166,17 +202,21 @@ class PhotoRepo(private val app: Context, private val store: Store) {
             return s.replace(Regex("(?i)^(this|the) (photo|picture|image|video|file) (was |is )?(taken|made|created|shot|filmed)? ?by "), "").replace(Regex("(?i)^(video|photo|photograph|author|audio|image)s?( by)?: ?"), "").split(". ", " Feel free", " - ", " Audio:").first().trim(' ', '.', ',').take(48)
         }
 
+        private val HOSTS = setOf("lemmy.world", "lemmy.ml", "sh.itjust.works", "lemmy.ca", "feddit.org", "lemmy.zip", "programming.dev", "discuss.tchncs.de", "sopuli.xyz", "beehaw.org", "aussie.zone", "slrpnk.net", "lemmy.dbzer0.com", "i.imgur.com")
+        private const val LEMMY = "https://lemmy.world/api/v3"
+        val suggested = listOf("earthporn@lemmy.ml", "photography@lemmy.world", "wildlifephotography@lemmy.world", "astrophotography@lemmy.world", "earthporn@lemmy.world")
+        private val walls = listOf(k("Em alta") to "", k("Montanhas") to "mountains", k("Praias") to "beach", k("Mar") to "ocean", k("Florestas") to "forest", k("Cachoeiras") to "waterfall", k("Pôr do sol") to "sunset", k("Auroras") to "aurora", k("Espaço") to "space", k("Cidades à noite") to "city night", k("Animais") to "animals", k("Outono") to "autumn", k("Neve") to "snow", k("Minimalista") to "minimalism", k("Abstrato") to "abstract", k("Tons escuros") to "dark nature")
         private val nature = listOf(k("Tudo") to "", k("Montanhas") to "mountain", k("Mar") to "sea", k("Florestas") to "forest", k("Animais") to "animal", k("Cidades") to "city", k("Noite") to "night", k("Brasil") to "Brazil", k("Flores") to "flower", k("Arquitetura") to "architecture")
         private val space = listOf(k("Nebulosas") to "nebula", k("Terra") to "earth from space", k("Galáxias") to "galaxy", k("Marte") to "mars surface", k("Lua") to "moon", k("Auroras") to "aurora", k("Foguetes") to "launch")
         private val art = listOf(k("Paisagens") to "landscape", k("Mar") to "sea", k("Flores") to "flowers", k("Impressionismo") to "impressionism", k("Japão") to "japan", k("Jardins") to "garden", k("Cenas de rua") to "street")
         val sources = listOf(
-            PhotoSource("commons", "Wikimedia Commons", k("As fotografias em destaque da Wikipédia"), nature),
+            PhotoSource("bing", k("Foto do dia"), k("A do Bing, nova a cada dia"), emptyList()),
+            PhotoSource("best", k("Mais votados"), k("Papéis de parede publicados e votados pelas pessoas no Wallhaven, com filtro de conteúdo adulto"), walls),
+            PhotoSource("community", k("Comunidades"), k("Fotos que as pessoas publicam e votam no Lemmy, uma rede aberta parecida com o Reddit"), emptyList()),
             PhotoSource("nasa", "NASA", k("Espaço e Terra vistos pela agência"), space),
+            PhotoSource("commons", "Wikimedia Commons", k("As fotografias em destaque da Wikipédia"), nature),
             PhotoSource("met", "The Met", k("Pinturas em domínio público, para o modo galeria"), art),
             PhotoSource("cleveland", "Cleveland Museum of Art", k("Obras em domínio público"), art),
-            PhotoSource("picsum", "Lorem Picsum", k("Fotos do Unsplash, sem cadastro"), listOf(k("Tudo") to "")),
-            PhotoSource("pexels", "Pexels", k("Com a sua chave gratuita"), nature, needsKey = true),
-            PhotoSource("unsplash", "Unsplash", k("Com a sua chave gratuita"), nature, needsKey = true),
             PhotoSource("liked", k("Favoritas"), k("As que você marcou com o coração"), emptyList()),
             PhotoSource("mine", k("Minhas fotos"), k("Enviadas pelo celular"), emptyList()),
         )

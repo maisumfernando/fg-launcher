@@ -81,6 +81,8 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent) }
     override fun onResume() { super.onResume(); if (Tv.address(this) != null && web == null) show() }
+    /** Voltou para cá com um texto copiado: com a opção ligada, ele já segue para a TV. */
+    override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) Copia.send(this) }
 
     private fun take(i: Intent) {
         i.data?.toString()?.let { Tv.clean(it) }?.let { Tv.set(this, it); post(it) }
@@ -170,6 +172,18 @@ class MainActivity : Activity() {
             if (on && Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 3)
             val i = Intent(this@MainActivity, Som::class.java)
             if (on) startForegroundService(i) else stopService(i)
+        }
+
+        /** "nao", "aberto" (só com o FG Ponte na tela) ou "sempre". */
+        @JavascriptInterface fun copia(): String = if (!Copia.on(this@MainActivity)) "nao" else if (Copia.everywhere(this@MainActivity)) "sempre" else "aberto"
+
+        /** Um botão só: liga, depois pede a permissão que falta e, com tudo ligado, desliga. */
+        @JavascriptInterface fun mudaCopia() = runOnUiThread {
+            when (copia()) {
+                "nao" -> { Copia.set(this@MainActivity, true); Copia.send(this@MainActivity) }
+                "aberto" -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                else -> Copia.set(this@MainActivity, false)
+            }
         }
     }
 

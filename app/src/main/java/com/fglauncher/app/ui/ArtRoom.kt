@@ -2,11 +2,6 @@ package com.fglauncher.app.ui
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.ColorSpace
-import android.graphics.PixelFormat
-import android.hardware.HardwareBuffer
-import android.media.Image
-import android.media.ImageReader
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.EGLContext
@@ -30,11 +25,12 @@ import java.nio.ByteOrder
 data class Living(val id: String, val name: String, val note: String)
 
 val livings = listOf(
-    Living("crema", k("Crema"), k("Leite girando devagar no café")),
+    Living("brisa", k("Brisa"), k("Um degradê limpo, com luz de um lado")),
+    Living("crema", k("Crema"), k("Leite se abrindo no café")),
     Living("fumaca", k("Fumaça"), k("Véus que se dobram no escuro")),
     Living("dunas", k("Dunas"), k("Areia em camadas, luz baixa")),
     Living("aurora", k("Aurora"), k("Cortinas de luz no escuro")),
-    Living("lanternas", k("Lanternas"), k("Luzes fora de foco, à deriva")),
+    Living("lanternas", k("Lanternas"), k("Luzes fora de foco")),
 )
 
 /** Tudo o que define a aparência de um fundo num instante: qual é, os tons do tema e o véu de leitura. */
@@ -45,12 +41,14 @@ data class Look(val id: String, val dark: Boolean, val deep: Int, val base: Int,
 }
 
 /**
- * O ateliê dos fundos. Desenha com a placa de vídeo, numa linha de trabalho própria e de baixa prioridade, em resolução
- * cheia. Cada quadro é feito em faixas: se a pessoa aperta uma tecla no meio, o quadro é largado e a navegação fica com a
- * placa só para ela.
+ * O ateliê dos fundos. Pinta cada fundo uma vez só, com a placa de vídeo, numa linha de trabalho própria e de baixa
+ * prioridade, e guarda o resultado: dali em diante é uma imagem parada, que não custa nada à TV. A pintura é feita em faixas
+ * finas e espera a pessoa parar de navegar.
  */
 object ArtRoom {
-    private const val STRIPS = 8
+    private const val STRIPS = 40
+    /** O instante do desenho em que cada fundo fica mais bonito. */
+    private const val MOMENT = 40f
     private val thread = HandlerThread("FG arte", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
     private val hand = Handler(thread.looper)
     private val main = Handler(Looper.getMainLooper())
@@ -64,18 +62,25 @@ object ArtRoom {
     private val programs = HashMap<String, Program?>()
     private val clock0 = SystemClock.uptimeMillis()
 
-    /** Instante da animação. Começa num ponto bonito e só anda enquanto há quem olhe. */
-    @Volatile private var time = 40f
-
     fun attach(c: Context) { app = c.applicationContext }
 
-    // ---- Uma imagem parada ----
-
-    /** Uma imagem do fundo, para miniaturas, para o vidro e para onde não há animação. */
-    suspend fun still(look: Look, w: Int, h: Int, at: Float = time): Bitmap? {
+    /** O fundo pronto, da memória da TV ou pintado agora. */
+    suspend fun still(look: Look, w: Int, h: Int): Bitmap? {
         val out = CompletableDeferred<Bitmap?>()
-        hand.post { out.complete(runCatching { paintStill(look, w, h, at) }.onFailure { Log.w("FG", "fundo parado", it) }.getOrNull()) }
+        hand.post { out.complete(runCatching { kept(look, w, h) ?: paintStill(look, w, h, MOMENT)?.also { keep(look, w, h, it) } }.onFailure { Log.w("FG", "fundo", it) }.getOrNull()) }
         return out.await()
+    }
+
+    private fun file(look: Look, w: Int, h: Int) = java.io.File(java.io.File(app.cacheDir, "fundos").apply { mkdirs() }, "${look.id}-${Integer.toHexString(look.hashCode())}-$w-$h.png")
+
+    private fun kept(look: Look, w: Int, h: Int): Bitmap? = file(look, w, h).takeIf { it.exists() }?.let { f -> android.graphics.BitmapFactory.decodeFile(f.path)?.also { it.setHasAlpha(false); f.setLastModified(System.currentTimeMillis()) } }
+
+    private fun keep(look: Look, w: Int, h: Int, b: Bitmap) {
+        val f = file(look, w, h)
+        // Sem perdas: o grão que desfaz as faixas do degradê não sobreviveria a uma compressão comum.
+        f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        var room = 60L shl 20
+        f.parentFile?.listFiles().orEmpty().sortedByDescending { it.lastModified() }.forEach { x -> room -= x.length(); if (room < 0) x.delete() }
     }
 
     private fun paintStill(look: Look, w: Int, h: Int, at: Float): Bitmap? {
@@ -89,7 +94,19 @@ object ArtRoom {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, ids[0])
             GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_TEXTURE_2D, ids[1], 0)
             GLES30.glDisable(GLES30.GL_SCISSOR_TEST); GLES30.glDisable(GLES30.GL_BLEND)
-            if (!paint(look, look, 1f, w, h, at)) return null
+            // Uma faixa de cada vez, com pausas: a interface nunca espera pela pintura.
+            GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
+            val strips = if (h < 500) 4 else STRIPS
+            for (s in 0 until strips) {
+                val y0 = h * s / strips
+                GLES30.glScissor(0, y0, w, h * (s + 1) / strips - y0)
+                if (!one(look, w, h, at)) return null
+                GLES30.glFinish()
+                var waited = 0
+                while (Fluid.busy(260) && waited < 40) { Thread.sleep(50); waited++ }
+                Thread.sleep(3)
+            }
+            GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
             val pixels = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder())
             GLES30.glReadPixels(0, 0, w, h, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels)
             // A placa conta as linhas de baixo para cima.
@@ -100,102 +117,6 @@ object ArtRoom {
         } finally {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
             GLES30.glDeleteFramebuffers(1, ids, 0); GLES30.glDeleteTextures(1, ids, 1)
-        }
-    }
-
-    // ---- A animação ----
-
-    /** Uma parede que se mexe. [onFrame] recebe, na linha principal, cada imagem pronta. */
-    class Live(private val w: Int, private val h: Int, private val onFrame: (Bitmap) -> Unit) {
-        private var reader: ImageReader? = null
-        private var surface: EGLSurface = EGL14.EGL_NO_SURFACE
-        private val kept = ArrayDeque<Pair<Image, Long>>()
-        private var from: Look? = null
-        private var to: Look? = null
-        private var changed = 0L
-        private var last = 0L
-        private var pace = 0f
-        private var cost = 20L
-        @Volatile private var closed = false
-        @Volatile private var awake = true
-        @Volatile var moving = true
-        private val loop = Runnable { turn() }
-
-        /** Muda a aparência; a de antes derrete na nova. */
-        fun show(look: Look) = hand.post { if (look != to) { from = to ?: look; to = look; changed = SystemClock.uptimeMillis(); wake() } }
-
-        fun awake(on: Boolean) { awake = on; if (on) hand.post { last = 0; wake() } }
-
-        fun close() { closed = true; hand.removeCallbacks(loop); hand.post { release() } }
-
-        private fun wake() { hand.removeCallbacks(loop); hand.post(loop) }
-
-        private fun open(): Boolean {
-            if (surface != EGL14.EGL_NO_SURFACE) return true
-            if (Build.VERSION.SDK_INT < 29 || !ready()) return false
-            val r = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 4, HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT)
-            surface = EGL14.eglCreateWindowSurface(display, config, r.surface, intArrayOf(EGL14.EGL_NONE), 0)
-            if (surface == EGL14.EGL_NO_SURFACE) { r.close(); return false }
-            reader = r
-            return true
-        }
-
-        private fun turn() {
-            if (closed || !awake) return
-            val look = to ?: return
-            val now = SystemClock.uptimeMillis()
-            val melt = ((now - changed) / 420f).coerceIn(0f, 1f)
-            // Enquanto a pessoa navega, a parede espera; só uma troca de tema passa na frente.
-            if (melt >= 1f && from == look && (Fluid.busy() || !moving)) { pace = 0f; last = 0; if (moving) hand.postDelayed(loop, 140); return }
-            val done = runCatching { frame(look, melt) }.onFailure { Log.w("FG", "fundo vivo", it) }.getOrDefault(false)
-            if (melt >= 1f) from = look
-            val spent = SystemClock.uptimeMillis() - now
-            if (done) cost = (cost * 3 + spent) / 4
-            if (surface == EGL14.EGL_NO_SURFACE) return
-            // No máximo vinte por segundo e nunca mais que um terço do tempo da placa: o movimento é lento, não se percebe.
-            hand.postDelayed(loop, if (melt < 1f) 4 else (maxOf(50L, cost * 3) - spent).coerceAtLeast(12))
-        }
-
-        private fun frame(look: Look, melt: Float): Boolean {
-            if (!open()) {
-                val b = paintStill(look, w, h, time) ?: return false
-                from = look; main.post { if (!closed) onFrame(b) }
-                return true
-            }
-            val r = reader ?: return false
-            val now = SystemClock.uptimeMillis()
-            // Imagens antigas só voltam para a fila depois que a tela teve tempo de largá-las.
-            while (kept.size > 1 && now - kept.first().second > 90) kept.removeFirst().first.close()
-            if (kept.size > 2) return false
-            if (moving && last != 0L) { pace = (pace + (now - last) / 1400f).coerceAtMost(1f); time += (now - last).coerceAtMost(200) / 1000f * pace }
-            last = now
-            EGL14.eglMakeCurrent(display, surface, surface, context)
-            GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
-            for (s in 0 until STRIPS) {
-                val y0 = h * s / STRIPS; val y1 = h * (s + 1) / STRIPS
-                GLES30.glScissor(0, y0, w, y1 - y0)
-                if (!paint(from ?: look, look, melt, w, h, time)) return false
-                GLES30.glFinish()
-                if (melt >= 1f && kept.isNotEmpty() && Fluid.busy(120)) return false
-            }
-            GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
-            EGL14.eglSwapBuffers(display, surface)
-            val image = r.acquireLatestImage() ?: return false
-            val buffer = if (Build.VERSION.SDK_INT >= 28) image.hardwareBuffer else null
-            val b = if (buffer != null && Build.VERSION.SDK_INT >= 29) Bitmap.wrapHardwareBuffer(buffer, ColorSpace.get(ColorSpace.Named.SRGB)) else null
-            buffer?.close()
-            if (b == null) { image.close(); return false }
-            kept.addLast(image to now)
-            main.post { if (!closed) onFrame(b) }
-            return true
-        }
-
-        private fun release() {
-            if (surface != EGL14.EGL_NO_SURFACE) { EGL14.eglMakeCurrent(display, idle, idle, context); EGL14.eglDestroySurface(display, surface); surface = EGL14.EGL_NO_SURFACE }
-            // A tela ainda pode estar mostrando a última: ela é devolvida um pouco depois.
-            val images = kept.toList(); val r = reader
-            kept.clear(); reader = null
-            hand.postDelayed({ images.forEach { runCatching { it.first.close() } }; r?.close() }, 600)
         }
     }
 
@@ -244,29 +165,15 @@ object ArtRoom {
         if (ok[0] == 0) { Log.w("FG", "fundo $art: ${GLES30.glGetProgramInfoLog(p)}"); null } else Program(p)
     }
 
-    /** Pinta [a] e, por cima, [b] na proporção [mix]. Se os dois são o mesmo desenho, mistura só as cores. */
-    private fun paint(a: Look, b: Look, mix: Float, w: Int, h: Int, at: Float): Boolean {
-        val k = mix * mix * (3 - 2 * mix)
-        if (a.id == b.id || k >= 1f) return one(b, a, k, w, h, at)
-        GLES30.glDisable(GLES30.GL_BLEND)
-        if (!one(a, a, 1f, w, h, at)) return one(b, b, 1f, w, h, at)
-        GLES30.glEnable(GLES30.GL_BLEND); GLES30.glBlendColor(0f, 0f, 0f, k); GLES30.glBlendFunc(GLES30.GL_CONSTANT_ALPHA, GLES30.GL_ONE_MINUS_CONSTANT_ALPHA)
-        val ok = one(b, b, 1f, w, h, at)
-        GLES30.glDisable(GLES30.GL_BLEND)
-        return ok
-    }
-
-    private fun one(l: Look, before: Look, k: Float, w: Int, h: Int, at: Float): Boolean {
+    private fun one(l: Look, w: Int, h: Int, at: Float): Boolean {
         val p = program(l.id) ?: return false
         GLES30.glUseProgram(p.id); GLES30.glViewport(0, 0, w, h)
-        fun mix(x: Float, y: Float) = x + (y - x) * k
-        fun color(n: String, x: Int, y: Int) = GLES30.glUniform3f(p.spot(n), mix((x shr 16 and 255) / 255f, (y shr 16 and 255) / 255f), mix((x shr 8 and 255) / 255f, (y shr 8 and 255) / 255f), mix((x and 255) / 255f, (y and 255) / 255f))
+        fun color(n: String, v: Int) = GLES30.glUniform3f(p.spot(n), (v shr 16 and 255) / 255f, (v shr 8 and 255) / 255f, (v and 255) / 255f)
         GLES30.glUniform2f(p.spot("size"), w.toFloat(), h.toFloat())
         GLES30.glUniform1f(p.spot("time"), at)
-        color("deep", before.deep, l.deep); color("base", before.base, l.base)
-        color("swirl", before.swirl, l.swirl); color("accent", before.accent, l.accent)
-        GLES30.glUniform1f(p.spot("dark"), mix(if (before.dark) 1f else 0f, if (l.dark) 1f else 0f))
-        GLES30.glUniform1f(p.spot("veil"), mix(before.veil, l.veil))
+        color("deep", l.deep); color("base", l.base); color("swirl", l.swirl); color("accent", l.accent)
+        GLES30.glUniform1f(p.spot("dark"), if (l.dark) 1f else 0f)
+        GLES30.glUniform1f(p.spot("veil"), l.veil)
         GLES30.glUniform1f(p.spot("side"), if (l.rtl) 1f else 0f)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
         return GLES30.glGetError() == GLES30.GL_NO_ERROR

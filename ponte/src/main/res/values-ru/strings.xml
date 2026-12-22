@@ -12,4 +12,8 @@
     <string name="again">Повторить</string>
     <string name="listening">Звук ТВ на этом телефоне</string>
     <string name="stop">Стоп</string>
+    <string name="send">Отправить на ТВ</string>
+    <string name="sent">Отправлено на ТВ</string>
+    <string name="copy_name">FG Ponte: копировать здесь, вставлять на ТВ</string>
+    <string name="copy_text">Когда вы нажимаете «Копировать» в любом приложении на этом телефоне, скопированный текст по домашней сети попадает на телевизор, чтобы вставить его там. FG Ponte не видит содержимое экрана и ничего не отправляет в интернет. Работает, только если функция включена в приложении.</string>
 </resources>

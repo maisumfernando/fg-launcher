@@ -65,6 +65,7 @@ import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.pin
 import com.fglauncher.app.ui.kit.tv
+import com.fglauncher.app.ui.kit.Typing
 import com.fglauncher.app.ui.kit.type
 import com.fglauncher.app.ui.settings.settingsIndex
 import kotlinx.coroutines.delay
@@ -221,7 +222,7 @@ fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, onPick:
                         item { Line(t("Digitar um texto"), t("Um e-mail ou frase que você usa sempre"), Ic.keyboard) { modals.type(t("Texto")) { if (it.isNotEmpty()) done("text:$it") } } }
                         item { Line(t("Chamar um endereço da casa"), t("Para automações: lâmpadas, tomadas, Home Assistant"), Ic.link) { modals.type(t("Endereço"), "http://", t("Para enviar dados, escreva POST antes do endereço")) { if (it.length > 8) done("http:$it") } } }
                         item { Line(t("Tocar num ponto da tela"), t("Posição em pixels, por exemplo 960,540"), Ic.cursorClick) { modals.type(t("Ponto da tela"), "960,540") { done("tap:$it") } } }
-                        item { Line(t("Tecla do Android"), t("Número da tecla. Precisa da conexão avançada"), Ic.keyboard) { modals.type(t("Número da tecla"), number = true) { v -> v.toIntOrNull()?.let { done("key:$it") } } } }
+                        item { Line(t("Tecla do Android"), t("Número da tecla. Precisa da conexão avançada"), Ic.keyboard) { modals.type(t("Número da tecla"), kind = Typing.NUMBER) { v -> v.toIntOrNull()?.let { done("key:$it") } } } }
                         item { Line(t("Comando"), t("Para quem conhece. Precisa da conexão avançada"), Ic.terminal) { modals.type(t("Comando")) { if (it.isNotEmpty()) done("sh:$it") } } }
                     }
                 }

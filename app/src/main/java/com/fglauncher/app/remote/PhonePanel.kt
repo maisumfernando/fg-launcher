@@ -12,17 +12,20 @@ import com.fglauncher.app.core.get
 import com.fglauncher.app.core.str
 import com.fglauncher.app.core.t
 import com.fglauncher.app.system.Actions
+import com.fglauncher.app.system.Clip
 import com.fglauncher.app.system.HelperService
 import com.fglauncher.app.system.Notice
 import com.fglauncher.app.system.Notices
 import com.fglauncher.app.theme.Palette
 import com.fglauncher.app.theme.Themes
 import com.fglauncher.app.theme.isDark
+import com.fglauncher.app.ui.kit.Ask
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.buildJsonObject
@@ -118,7 +121,14 @@ class PhonePanel(private val hub: Hub) {
             "key" -> ok(key(r.query["c"]?.toIntOrNull() ?: 0))
             "action" -> { r.query["id"]?.takeIf { id -> Actions.fixed.any { it.id == id } }?.let { Actions.run(hub, it) }; ok() }
             "launch" -> ok(withContext(Dispatchers.Main) { hub.apps.launch(r.query["pkg"].orEmpty()) })
-            "text" -> { val v = text(); val typed = if (MainActivity.visible) { hub.events.emit(UiEvent.Text(v)); true } else withContext(Dispatchers.Main) { Actions.typeText(hub, v) }; ok(typed, if (typed) "" else t("Deixe o cursor num campo de texto da TV e tente de novo.")) }
+            "text" -> type(text(), r.query, ::ok)
+            "ask" -> json(waitAsk(r.query["v"].orEmpty()))
+            "clip" -> {
+                val v = text()
+                if (!Clip.take(hub, v)) ok(false, t("Não há texto para copiar"))
+                else if (r.query["paste"] == "1" || hub.store.now.clipPaste && waiting()) { val put = Clip.paste(hub, v); ok(put || r.query["paste"] != "1", if (put) t("Colado na TV") else if (r.query["paste"] == "1") Clip.why(hub) else t("Copiado para a TV")) }
+                else { if (r.query["quiet"] != "1") hub.toast(t("Texto copiado do celular. Para colar, use o painel rápido.")); ok(true, t("Copiado para a TV")) }
+            }
             "upload" -> upload(r, ::ok)
             "camera" -> addCamera(text(), ::ok)
             "playlist" -> { val j = Store.json.parseToJsonElement(text()); val e = hub.iptv.add(j["name"].str.orEmpty(), j["url"].str.orEmpty()); ok(e == null, e?.let { t(it) } ?: t("Lista adicionada. Ela já está em Canais, na TV.")) }
@@ -151,10 +161,58 @@ class PhonePanel(private val hub: Hub) {
         fun hex(v: Int) = "#%06X".format(v and 0xFFFFFF)
         put("base", hex(p.base)); put("surface", hex(p.surface)); put("raised", hex(p.raised)); put("text", hex(p.text)); put("muted", hex(p.muted)); put("accent", hex(p.accent)); put("onAccent", hex(p.onAccent)); put("line", hex(p.line))
         put("playing", Notices.playing.value?.let { "${it.title}${if (it.artist.isBlank()) "" else ", " + it.artist}" }.orEmpty())
-        put("canType", MainActivity.visible || HelperService.instance != null)
-        put("arrows", MainActivity.visible || canSendKeys())
+        put("arrows", Front.now != null || canSendKeys())
         put("listening", SoundShare.active.value)
         put("version", com.fglauncher.app.BuildConfig.VERSION_NAME)
+    }
+
+    /**
+     * O texto vai para onde ele faz sentido agora: a janela de digitar aberta no launcher, o campo do aplicativo que está na
+     * tela ou, com o launcher à frente e nenhum campo aberto, a busca. Antes ele se perdia em todas as telas menos na busca.
+     */
+    private suspend fun type(v: String, q: Map<String, String>, ok: (Boolean, String) -> Unit) {
+        val live = q["live"] == "1"
+        val how = withContext(Dispatchers.Main) {
+            val a = Ask.now.value
+            when {
+                a != null && (q["id"].isNullOrEmpty() || q["id"] == a.id) -> { a.set(v); if (!live) a.finish(); "ask" }
+                q["id"]?.startsWith("c") == true && Front.now == null -> if (withContext(Dispatchers.IO) { HelperService.instance?.let { h -> h.field()?.id == q["id"] && h.typeText(v, finish = !live) } == true }) "ask" else "late"
+                // O campo já fechou na TV: o que ainda estava a caminho não pode cair em outro lugar.
+                !q["id"].isNullOrEmpty() -> "late"
+                live -> "none"
+                Front.now is MainActivity -> { hub.events.emit(UiEvent.Open(com.fglauncher.app.Place.SEARCH)); kotlinx.coroutines.delay(450); hub.events.emit(UiEvent.Text(v)); "search" }
+                Front.now != null -> "none"
+                Actions.typeText(hub, v, finish = true) -> "app"
+                else -> "none"
+            }
+        }
+        ok(how in setOf("ask", "app", "search"), when { live -> ""; how == "ask" || how == "app" -> t("Chegou na TV"); how == "search" -> t("Não havia campo aberto. Procurei isso na TV."); how == "late" -> t("Esse campo já foi fechado na TV."); else -> Clip.why(hub) })
+    }
+
+    /** Há um campo vazio à espera de texto? */
+    private suspend fun waiting(): Boolean = Ask.now.value?.text?.isEmpty() ?: (Front.now == null && withContext(Dispatchers.IO) { HelperService.instance?.field() != null })
+
+    /**
+     * Responde assim que a TV abrir ou fechar um campo de texto, no launcher ou em outro aplicativo; sem novidade, em vinte
+     * segundos. Os outros aplicativos só são consultados enquanto há um celular com esta página aberta.
+     */
+    private suspend fun waitAsk(had: String): kotlinx.serialization.json.JsonElement {
+        var a: Ask? = null; var f: HelperService.Field? = null; var calm = 0
+        val end = SystemClock.elapsedRealtime() + 20_000
+        while (true) {
+            a = Ask.now.value
+            f = if (a == null && Front.now == null) runCatching { HelperService.instance?.field() }.getOrNull() else null
+            val id = a?.id ?: f?.id ?: "-"
+            // Ao trocar de tela, o campo some e volta por um instante: só vale o que se mantém.
+            if (id != had) { if (a != null || had.isEmpty() || ++calm >= 2) break } else calm = 0
+            if (SystemClock.elapsedRealtime() > end) break
+            if (a == null && f == null && Front.now != null) kotlinx.coroutines.withTimeoutOrNull(450) { Ask.now.first { it != null } } else kotlinx.coroutines.delay(450)
+        }
+        return buildJsonObject {
+            put("id", a?.id ?: f?.id ?: "-")
+            a?.let { put("title", it.title); put("hint", it.hint); put("kind", it.kind.name); put("text", if (it.kind == com.fglauncher.app.ui.kit.Typing.SECRET) "" else it.text) }
+            if (a == null) f?.let { put("title", it.app); put("hint", it.hint); put("kind", if (it.secret) "SECRET" else "TEXT"); put("text", "") }
+        }
     }
 
     private fun canSendKeys() = hub.tv.access.value.hasShell || (HelperService.instance != null && android.os.Build.VERSION.SDK_INT >= 33)
@@ -162,6 +220,7 @@ class PhonePanel(private val hub: Hub) {
     /** Repassa uma tecla: para o próprio launcher quando ele está na tela; senão, pelo assistente ou pela conexão avançada. */
     suspend fun key(code: Int): Boolean = withContext(Dispatchers.Main) {
         MainActivity.current?.takeIf { MainActivity.visible }?.let { a -> a.press(code); return@withContext true }
+        Front.now?.takeIf { code != KeyEvent.KEYCODE_HOME }?.let { a -> Front.press(a, code); return@withContext true }
         when (code) {
             KeyEvent.KEYCODE_HOME -> { Actions.home(hub.app); return@withContext true }
             KeyEvent.KEYCODE_VOLUME_UP -> { Actions.run(hub, "volup"); return@withContext true }
@@ -214,7 +273,7 @@ class PhonePanel(private val hub: Hub) {
     private suspend fun addCamera(body: String, ok: (Boolean, String) -> Unit) {
         val j = Store.json.parseToJsonElement(body)
         when (val r = Setup.find(j["brand"].str ?: "other", j["name"].str.orEmpty(), j["host"].str.orEmpty(), j["user"].str.orEmpty(), j["password"].str.orEmpty(), j["channel"].str?.toIntOrNull() ?: 1, null) { _, _ -> }) {
-            is Setup.Result.Done -> { hub.store.edit { it.copy(cameras = it.cameras + r.camera) }; ok(true, t("Câmera adicionada. Ela já aparece na TV.")) }
+            is Setup.Result.Done -> { Setup.keep(hub, r); ok(true, t("Câmera adicionada. Ela já aparece na TV.")) }
             is Setup.Result.Fail -> ok(false, t(r.reason))
         }
     }

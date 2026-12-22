@@ -64,7 +64,11 @@ class Hub(val app: Context) {
     /** A câmera do FG Cine nesta TV. */
     val cine by lazy { com.fglauncher.app.cine.Cine(this) }
 
-    fun toast(text: String) { events.tryEmit(UiEvent.Toast(text)) }
+    /** Um aviso curto. Com o launcher na tela, é ele quem mostra; por cima de outro aplicativo, o próprio Android. */
+    fun toast(text: String) {
+        if (com.fglauncher.app.remote.Front.now != null) events.tryEmit(UiEvent.Toast(text))
+        else android.os.Handler(android.os.Looper.getMainLooper()).post { runCatching { android.widget.Toast.makeText(app, text, android.widget.Toast.LENGTH_LONG).show() } }
+    }
 
     companion object {
         @Volatile private var instance: Hub? = null

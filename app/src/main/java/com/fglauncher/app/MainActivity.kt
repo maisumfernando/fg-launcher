@@ -7,7 +7,6 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
-import android.view.inputmethod.BaseInputConnection
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -105,7 +104,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(conf.light) { while (true) { dark = hub.store.now.isDark(); delay(60_000) } }
             // Em telas de 4K a interface é desenhada na largura que a placa de vídeo aguenta com folga. Sobre vídeo, na da tela.
             val best by produceState(Sharpness.saved(this@MainActivity), conf.sharpness) { value = Sharpness.pick(this@MainActivity, conf.sharpness) }
-            val width = if (conf.ambient == AmbientKind.AERIAL || (calm && conf.calmStyle == AmbientKind.AERIAL)) 0 else best
+            val width = if (calm && conf.calmStyle == AmbientKind.AERIAL) 0 else best
             LaunchedEffect(width) { palco.draw(width) }
             LaunchedEffect(conf.rate) { Sharpness.rate(this@MainActivity, conf.rate) }
             FgTheme(conf, dark) { CompositionLocalProvider(LocalDrawWidth provides best, LocalLayoutDirection provides if (I18n.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) { Root() } }
@@ -147,7 +146,7 @@ class MainActivity : ComponentActivity() {
                             is UiEvent.Toast -> toast = e.text
                             is UiEvent.Calm -> { modals.closeAll(); calm = true }
                             is UiEvent.Text -> Unit
-                            is UiEvent.Show -> { calm = false; modals.open(e.content) }
+                            is UiEvent.Show -> { calm = false; modals.open { close -> e.content(close) } }
                         }
                     }
                 }
@@ -202,7 +201,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun OnWall(content: @Composable () -> Unit) {
         val conf = Fg.conf
-        val picture = conf.ambient == AmbientKind.PHOTO || conf.ambient == AmbientKind.AERIAL
+        val picture = conf.ambient == AmbientKind.PHOTO
         val flip = picture && !Fg.c.dark && darkWall.value
         val p = if (flip) remember(conf.theme, conf.photoHue) { Palette.of(Themes.of(conf.theme, conf.photoHue), true) } else LocalPalette.current
         val c = if (flip) remember(p) { Colors.of(p) } else Fg.c
@@ -259,7 +258,7 @@ class MainActivity : ComponentActivity() {
     /** Uma tecla vinda do celular. */
     fun press(code: Int) {
         if (code == KeyEvent.KEYCODE_HOME) { calm = false; homeAgain = System.nanoTime(); return }
-        BaseInputConnection(window.decorView, true).apply { sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code)); sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code)) }
+        com.fglauncher.app.remote.Front.press(this, code)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -273,13 +272,14 @@ class MainActivity : ComponentActivity() {
         hub.tv.keepHelper()
         visible = true
         current = this
+        com.fglauncher.app.remote.Front.enter(this)
         touched = System.currentTimeMillis()
         hub.tv.refresh()
         hub.tv.compile()
         immersive()
     }
 
-    override fun onPause() { visible = false; super.onPause() }
+    override fun onPause() { visible = false; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
     override fun onDestroy() { if (current === this) current = null; super.onDestroy() }
     override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) immersive() }
 

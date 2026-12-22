@@ -12,4 +12,8 @@
     <string name="again">फिर कोशिश करें</string>
     <string name="listening">इस फ़ोन पर टीवी की आवाज़</string>
     <string name="stop">रोकें</string>
+    <string name="send">टीवी पर भेजें</string>
+    <string name="sent">टीवी पर भेजा गया</string>
+    <string name="copy_name">FG Ponte: यहाँ कॉपी, टीवी पर पेस्ट</string>
+    <string name="copy_text">जब आप इस फ़ोन के किसी भी ऐप में कॉपी पर टैप करते हैं, तो कॉपी किया गया टेक्स्ट घर के नेटवर्क से आपके टीवी पर जाता है, ताकि वहाँ पेस्ट किया जा सके। FG Ponte स्क्रीन की सामग्री नहीं देखता और इंटरनेट पर कुछ नहीं भेजता। यह तभी काम करता है जब ऐप में विकल्प चालू हो।</string>
 </resources>

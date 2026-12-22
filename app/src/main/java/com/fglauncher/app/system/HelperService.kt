@@ -38,8 +38,9 @@ import kotlin.math.hypot
 
 /**
  * O assistente do controle. Com ele ligado, o launcher ouve os botões em qualquer aplicativo, mostra o painel rápido e a
- * câmera por cima do que estiver aberto, move o ponteiro e escurece a imagem. Ele não lê nem guarda o conteúdo das telas:
- * a configuração do serviço só pede o nome do aplicativo da frente e os botões do controle.
+ * câmera por cima do que estiver aberto, move o ponteiro, escurece a imagem e escreve no campo aberto o que vem do celular.
+ * Ele não lê nem guarda o conteúdo das telas: só vê o nome do aplicativo da frente, os botões do controle e, com um celular
+ * conectado para digitar, se há um campo de texto aberto.
  */
 class HelperService : AccessibilityService() {
     private val hub by lazy { Hub.get(this) }
@@ -60,7 +61,7 @@ class HelperService : AccessibilityService() {
     override fun onServiceConnected() {
         instance = this
         if (!hub.store.now.helperOn) hub.store.edit { it.copy(helperOn = true) }
-        serviceInfo = serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
+        serviceInfo = serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or (if (Build.VERSION.SDK_INT >= 33) AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR else 0) }
         hub.tv.refresh()
         // Quem está configurando a TV volta sozinho para o launcher assim que liga o assistente.
         if (!hub.store.now.onboarded) Actions.home(this)
@@ -109,7 +110,13 @@ class HelperService : AccessibilityService() {
         val here = front.orEmpty()
         val local = conf.buttons.filter { it.key == code && it.app == here && here.isNotEmpty() }
         val rules = local.ifEmpty { conf.buttons.filter { it.key == code && it.app.isEmpty() } }
-        if (rules.isEmpty()) return false
+        if (rules.isEmpty()) {
+            // Início com o launcher já na tela: volta ao começo na hora, sem a tela original piscar no caminho.
+            val mine = com.fglauncher.app.remote.Front.now
+            if (code != KeyEvent.KEYCODE_HOME || mine == null || !conf.onboarded) return false
+            if (event.action == KeyEvent.ACTION_UP) MainActivity.current?.takeIf { MainActivity.visible }?.press(code) ?: Actions.home(this)
+            return true
+        }
         val track = tracks.getOrPut(code) { Track() }
         when (event.action) {
             KeyEvent.ACTION_DOWN -> if (!track.down) {
@@ -179,10 +186,57 @@ class HelperService : AccessibilityService() {
         dispatchGesture(GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, 260)).build(), null, null)
     }
 
-    fun typeText(text: String): Boolean {
-        val node = findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
-        if (!node.isEditable) return false
-        return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })
+    // ---- Escrever nos aplicativos ----
+
+    /** Um campo de texto aberto em outro aplicativo. Só o nome do aplicativo e a dica do campo; o que está escrito nele não é lido. */
+    class Field(val id: String, val app: String, val hint: String, val secret: Boolean)
+
+    fun field(): Field? {
+        val n = editable() ?: return null
+        val pkg = n.packageName?.toString().orEmpty()
+        if (pkg == packageName) return null
+        return Field("c" + n.hashCode().toString(36), hub.apps.labelOf(pkg), n.hintText?.toString().orEmpty().take(80), n.isPassword)
+    }
+
+    /**
+     * O campo em uso. Nem todo aplicativo o entrega pelo caminho comum: alguns só o mostram em outra janela, e outros não marcam
+     * o foco de digitação. Aí vale o único campo editável da tela.
+     */
+    private fun editable(): AccessibilityNodeInfo? {
+        findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }?.let { return it }
+        val roots = runCatching { getWindows().filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { it.root } }.getOrDefault(emptyList()).ifEmpty { listOfNotNull(rootInActiveWindow) }
+        roots.firstNotNullOfOrNull { r -> r.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable } }?.let { return it }
+        val found = ArrayList<AccessibilityNodeInfo>(); val line = ArrayDeque(roots); var seen = 0
+        while (line.isNotEmpty() && seen++ < 500 && found.size < 2) { val n = line.removeFirst(); if (n.isEditable && n.isVisibleToUser) found += n; for (c in 0 until n.childCount) n.getChild(c)?.let(line::add) }
+        return found.firstOrNull { it.isFocused } ?: found.singleOrNull()
+    }
+
+    /** Do Android 13 em diante, o assistente pode escrever como um teclado escreve, o que serve até a páginas da internet. */
+    private fun connection() = if (Build.VERSION.SDK_INT < 33) null else inputMethod?.takeIf { it.currentInputStarted && (it.currentInputEditorInfo?.inputType ?: 0) != 0 }?.currentInputConnection
+
+    /** Troca o texto do campo aberto. Com [finish], também aperta o "ir" do teclado. */
+    fun typeText(text: String, finish: Boolean = false): Boolean {
+        val node = editable()
+        val done = node != null && fill(node, text) || Build.VERSION.SDK_INT >= 33 && connection()?.let { it.deleteSurroundingText(4_000, 4_000); it.commitText(text, 1, null); true } == true
+        if (done && finish && Build.VERSION.SDK_INT >= 30 && node?.isMultiLine == false) node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id)
+        return done
+    }
+
+    /** Escreve e confere. Há aplicativos que respondem que sim e não escrevem nada. */
+    private fun fill(node: AccessibilityNodeInfo, text: String): Boolean {
+        if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) })) return false
+        if (node.isPassword || connection() == null) return true
+        android.os.SystemClock.sleep(70)
+        node.refresh()
+        return node.text?.toString().orEmpty().trim() == text.trim()
+    }
+
+    /** Põe o texto onde está o cursor, sem apagar o que já havia. */
+    fun paste(text: String): Boolean {
+        if (Build.VERSION.SDK_INT >= 33) connection()?.let { it.commitText(text, 1, null); return true }
+        val node = editable() ?: return false
+        if (node.performAction(AccessibilityNodeInfo.ACTION_PASTE)) return true
+        return fill(node, (if (node.isShowingHintText) "" else node.text?.toString().orEmpty()) + text)
     }
 
     fun screenshot(file: File): Boolean {

@@ -12,4 +12,8 @@
     <string name="again">もう一度</string>
     <string name="listening">テレビの音をこのスマホで</string>
     <string name="stop">停止</string>
+    <string name="send">テレビに送る</string>
+    <string name="sent">テレビに送りました</string>
+    <string name="copy_name">FG Ponte: ここでコピー、テレビで貼り付け</string>
+    <string name="copy_text">このスマホのアプリで「コピー」をタップすると、コピーした文字が家のネットワークを通じてテレビに届き、テレビで貼り付けられます。FG Ponte は画面の内容を見ず、インターネットには何も送信しません。アプリでこの機能をオンにしているときだけ動作します。</string>
 </resources>

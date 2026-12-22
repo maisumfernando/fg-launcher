@@ -38,13 +38,36 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** O que está atrás do vidro: uma cópia pequena e borrada da tela inteira. */
-class Backing(val image: Bitmap)
+class Backing(val image: Bitmap, private val lows: FloatArray, private val highs: FloatArray) {
+    /** O ponto mais claro ou o mais escuro, de 0 a 1, atrás de um pedaço da tela (em frações dela). */
+    fun extreme(left: Float, top: Float, right: Float, bottom: Float, light: Boolean): Float {
+        val x0 = (left * COLS).toInt().coerceIn(0, COLS - 1); val x1 = (right * COLS).toInt().coerceIn(x0, COLS - 1)
+        val y0 = (top * ROWS).toInt().coerceIn(0, ROWS - 1); val y1 = (bottom * ROWS).toInt().coerceIn(y0, ROWS - 1)
+        var v = if (light) 0f else 1f
+        for (y in y0..y1) for (x in x0..x1) v = if (light) max(v, highs[y * COLS + x]) else min(v, lows[y * COLS + x])
+        return v
+    }
+    companion object { const val COLS = 32; const val ROWS = 18 }
+}
 
 /** O fundo que os vidros desta tela enxergam. Vazio quando o efeito está desligado ou quando atrás há um vídeo. */
 val LocalBacking = staticCompositionLocalOf<State<Backing?>> { mutableStateOf(null) }
 
 /** Verdadeiro dentro de uma janela de vidro: um bloco ali é um relevo na mesma peça, e não outro furo para o fundo. */
 val LocalPane = staticCompositionLocalOf { false }
+
+private fun grey(c: Color) = c.red * 0.30f + c.green * 0.59f + c.blue * 0.11f
+private fun linear(v: Float) = Math.pow(v.toDouble(), 2.2).toFloat()
+private fun ratio(a: Float, b: Float) = (max(a, b) + 0.05f) / (min(a, b) + 0.05f)
+
+/** Quanto de [base] é preciso pôr sobre um fundo de claridade [behind] para os textos do tema se lerem com folga. */
+fun cover(behind: Float, base: Color, c: Colors): Float {
+    val under = grey(base); val main = linear(grey(c.text)); val soft = linear(grey(c.muted))
+    val softly = min(3.6f, ratio(soft, linear(under)) * 0.9f)
+    var a = 0.06f
+    while (a < 0.96f) { val back = linear(behind + (under - behind) * a); if (ratio(main, back) >= 5.2f && ratio(soft, back) >= softly) break; a += 0.03f }
+    return a
+}
 
 /**
  * Vidro líquido. A borda é uma lente de verdade: uma malha que puxa a imagem de trás para dentro da curva, mais forte
@@ -64,12 +87,29 @@ private class Lens {
     private var order = ShortArray(0)
     private var shadeOf: Bitmap? = null
     private var around = 0
+    private var need = 0f
+    private var needKey = 0L
+
+    /**
+     * Quanta cor o vidro precisa ter para o texto se ler sobre o que está atrás deste pedaço. É calculado pelo ponto que mais
+     * atrapalha: o mais claro, se a letra é clara; o mais escuro, se ela é escura. Nenhuma intensidade passa por cima disso.
+     */
+    private fun legible(b: Backing, at: Offset, w: Float, h: Float, root: Offset, c: Colors, glow: Float): Float {
+        val id = System.identityHashCode(b).toLong() * 31 + (at.x.toInt() * 73L + at.y.toInt() * 19L + w.toInt() * 7L + h.toInt()) * 131 + c.surface.hashCode() * 17L + (glow * 50).toInt()
+        if (id == needKey) return need
+        needKey = id
+        val behind = (b.extreme(at.x / root.x, at.y / root.y, (at.x + w) / root.x, (at.y + h) / root.y, c.dark) + glow).coerceIn(0f, 1f)
+        need = cover(behind, c.surface, c)
+        return need
+    }
+
 
     fun DrawScope.paint(b: Backing?, at: Offset, root: Offset, corner: Float, level: Float, strong: Boolean, c: Colors, inside: Boolean) {
         val canvas = drawContext.canvas.nativeCanvas
         val w = size.width; val h = size.height
         val r = min(corner, min(w, h) / 2)
-        val tint = if (strong) lerp(0.92f, 0.52f, level) else lerp(0.62f, 0.16f, level)
+        val wish = if (strong) lerp(0.95f, 0.24f, level) else lerp(0.66f, 0.08f, level)
+        val tint = if (b != null && root.x > 0) max(wish, legible(b, at, w, h, root, c, if (c.dark) 0.05f * level else 0f)) else wish
         if (b != null && root.x > 0) {
             if (shadeOf !== b.image) { shadeOf = b.image; fill.shader = BitmapShader(b.image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); bend.shader = BitmapShader(b.image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
             val sx = b.image.width / root.x; val sy = b.image.height / root.y
@@ -143,7 +183,7 @@ private class Lens {
  * onde há texto corrido.
  */
 @Composable
-fun Modifier.pane(corner: Dp, strong: Boolean = true): Modifier {
+fun Modifier.pane(corner: Dp, strong: Boolean = true, heat: Mola? = null): Modifier {
     val c = Fg.c
     val level = Fg.conf.glass / 100f
     val solid = LocalSolid.current
@@ -156,23 +196,38 @@ fun Modifier.pane(corner: Dp, strong: Boolean = true): Modifier {
     val at = remember { mutableStateOf(Offset.Zero) }
     val root = remember { mutableStateOf(Offset.Zero) }
     return onGloballyPositioned { val top = generateSequence(it) { x -> x.parentLayoutCoordinates }.last(); root.value = Offset(top.size.width.toFloat(), top.size.height.toFloat()); at.value = it.positionInRoot() }
-        .drawBehind { with(lens) { paint(if (inside) null else backing.value, at.value, root.value, corner.toPx(), level, strong, c, inside) } }.clip(shape)
+        .drawBehind {
+            // Em foco, a placa sai da frente do realce: a letra muda de cor contando com ele por baixo.
+            val seen = 1f - (heat?.value?.coerceIn(0f, 1f) ?: 0f)
+            if (seen < 0.01f) return@drawBehind
+            val canvas = drawContext.canvas.nativeCanvas
+            val layer = if (seen < 0.99f) canvas.saveLayerAlpha(0f, 0f, size.width, size.height, (seen * 255).toInt()) else -1
+            with(lens) { paint(if (inside) null else backing.value, at.value, root.value, corner.toPx(), level, strong, c, inside) }
+            if (layer >= 0) canvas.restoreToCount(layer)
+        }.clip(shape)
 }
 
 /** Copia, encolhe, borra bem e acalma as cores: o que o vidro mostra não precisa de detalhe, e nunca disputa com o texto. */
-fun frost(source: Bitmap, w: Int = 384, h: Int = 216): Backing {
+fun frost(source: Bitmap, blur: Int = 60): Backing {
+    // Com pouco desfoque, a cópia é maior, para o vidro parecer transparente de verdade. Com muito, a menor basta.
+    val w = if (blur < 35) 640 else 384; val h = w * 9 / 16
+    val soften = (blur * 0.14f * w / 384f).toInt()
     val soft = if (Build.VERSION.SDK_INT >= 26 && source.config == Bitmap.Config.HARDWARE) source.copy(Bitmap.Config.ARGB_8888, false) else source
     val small = Bitmap.createScaledBitmap(soft, w, h, true)
     val px = IntArray(w * h).also { small.getPixels(it, 0, w, 0, 0, w, h) }
     val other = IntArray(px.size)
-    repeat(2) { blur(px, other, w, h, 8); blur(other, px, h, w, 8) }
+    if (soften > 0) repeat(2) { blur(px, other, w, h, soften); blur(other, px, h, w, soften) }
+    val lows = FloatArray(Backing.COLS * Backing.ROWS) { 1f }; val highs = FloatArray(lows.size)
     for (i in px.indices) {
         val p = px[i]; val r = p shr 16 and 255; val g = p shr 8 and 255; val b = p and 255; val m = (r * 3 + g * 6 + b) / 10
         fun up(v: Int) = m + (v - m) * 3 / 4
         px[i] = (0xFF shl 24) or (up(r) shl 16) or (up(g) shl 8) or up(b)
+        val cell = (i / w) * Backing.ROWS / h * Backing.COLS + (i % w) * Backing.COLS / w; val v = m / 255f
+        if (v < lows[cell]) lows[cell] = v
+        if (v > highs[cell]) highs[cell] = v
     }
     val out = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
-    return Backing(if (Build.VERSION.SDK_INT >= 26) out.copy(Bitmap.Config.HARDWARE, false) ?: out else out)
+    return Backing(if (Build.VERSION.SDK_INT >= 26) out.copy(Bitmap.Config.HARDWARE, false) ?: out else out, lows, highs)
 }
 
 /** Média corrida numa direção, devolvendo a imagem transposta: duas passadas cobrem as duas direções. */

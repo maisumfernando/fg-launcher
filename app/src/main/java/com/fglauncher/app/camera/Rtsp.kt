@@ -2,11 +2,6 @@ package com.fglauncher.app.camera
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.BufferedInputStream
-import java.net.InetSocketAddress
-import java.net.Socket
-import java.net.URI
-import java.net.URLDecoder
 import java.security.MessageDigest
 
 /** Pergunta a uma câmera se um endereço existe, sem abrir o vídeo. É o que deixa o cadastro automático. */
@@ -14,41 +9,10 @@ object Rtsp {
     enum class Answer { OK, WRONG_PASSWORD, NOT_FOUND, UNREACHABLE }
 
     suspend fun probe(url: String): Answer = withContext(Dispatchers.IO) {
-        runCatching {
-            val u = URI(url)
-            val port = if (u.port > 0) u.port else 554
-            Socket().use { s ->
-                s.connect(InetSocketAddress(u.host, port), 2_500)
-                s.soTimeout = 4_000
-                val clean = "rtsp://${u.host}:$port" + (u.rawPath ?: "/") + (u.rawQuery?.let { "?$it" } ?: "")
-                val input = BufferedInputStream(s.getInputStream())
-                val (user, pass) = (u.rawUserInfo ?: "").split(':', limit = 2).let { dec(it[0]) to dec(it.getOrElse(1) { "" }) }
-                fun ask(seq: Int, auth: String?): Pair<Int, Map<String, List<String>>> {
-                    val text = buildString { append("DESCRIBE $clean RTSP/1.0\r\nCSeq: $seq\r\nAccept: application/sdp\r\nUser-Agent: FGLauncher\r\n"); if (auth != null) append("Authorization: $auth\r\n"); append("\r\n") }
-                    s.getOutputStream().apply { write(text.toByteArray()); flush() }
-                    return response(input)
-                }
-                var (code, headers) = ask(1, null)
-                if (code == 401 && user.isNotEmpty()) {
-                    val asked = headers["www-authenticate"].orEmpty()
-                    val auth = asked.firstOrNull { it.startsWith("Digest", true) }?.let { digest(it, user, pass, "DESCRIBE", clean) } ?: ("Basic " + java.util.Base64.getEncoder().encodeToString("$user:$pass".toByteArray()))
-                    code = ask(2, auth).first
-                }
-                when (code) { 200 -> Answer.OK; 401, 403 -> Answer.WRONG_PASSWORD; else -> Answer.NOT_FOUND }
-            }
-        }.getOrDefault(Answer.UNREACHABLE)
-    }
-
-    private fun dec(v: String) = runCatching { URLDecoder.decode(v.replace("+", "%2B"), "UTF-8") }.getOrDefault(v)
-
-    private fun response(input: BufferedInputStream): Pair<Int, Map<String, List<String>>> {
-        fun line(): String { val b = StringBuilder(); while (true) { val c = input.read(); if (c < 0 || c == '\n'.code) break; if (c != '\r'.code) b.append(c.toChar()) }; return b.toString() }
-        val code = line().split(' ').getOrNull(1)?.toIntOrNull() ?: 0
-        val headers = HashMap<String, MutableList<String>>()
-        while (true) { val l = line(); if (l.isEmpty()) break; headers.getOrPut(l.substringBefore(':').trim().lowercase()) { mutableListOf() }.add(l.substringAfter(':').trim()) }
-        val size = headers["content-length"]?.firstOrNull()?.toIntOrNull() ?: 0
-        repeat(size.coerceAtMost(65_536)) { input.read() }
-        return code to headers
+        val s = runCatching { RtpSession(url, false, {}, { _, _, _ -> }) }.getOrNull() ?: return@withContext Answer.NOT_FOUND
+        runCatching { s.check(); Answer.OK }.getOrElse { e ->
+            when { e is RtpSession.Refused && e.code in setOf(401, 403) -> Answer.WRONG_PASSWORD; s.reached -> Answer.NOT_FOUND; else -> Answer.UNREACHABLE }
+        }
     }
 
     fun digest(challenge: String, user: String, pass: String, method: String, uri: String): String {

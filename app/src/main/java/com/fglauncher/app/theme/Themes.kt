@@ -25,6 +25,8 @@ object Themes {
         ThemeSpec("vidro", k("Vidro líquido"), k("Escuro e transparente, com reflexos nas bordas"), 255.0, 0.012, 235.0, 0.070, 55.0, 0.090, accentLight = 0.84),
         ThemeSpec("papel", k("Da foto"), k("Pega o tom da foto que estiver no fundo"), 52.0, 0.022, 68.0, 0.100, 42.0, 0.110),
         ThemeSpec("ipe", "Ipê", k("Amarelo de agosto no cerrado"), 92.0, 0.016, 95.0, 0.155, 145.0, 0.10, accentLight = 0.86),
+        ThemeSpec("pequi", "Pequi", k("Polpa dourada em casca verde, do cerrado"), 128.0, 0.024, 82.0, 0.160, 135.0, 0.12, accentLight = 0.85),
+        ThemeSpec("jatoba", "Jatobá", k("Madeira vermelha de tronco antigo"), 24.0, 0.036, 42.0, 0.110, 125.0, 0.09, accentLight = 0.71),
         ThemeSpec("jalapao", "Jalapão", k("Dunas alaranjadas no fim da tarde"), 38.0, 0.034, 55.0, 0.150, 210.0, 0.09, accentLight = 0.77),
         ThemeSpec("pitanga", "Pitanga", k("Vermelho maduro sobre folha"), 18.0, 0.028, 24.0, 0.180, 140.0, 0.10, accentLight = 0.70),
         ThemeSpec("caju", "Caju", k("Coral com castanha"), 30.0, 0.018, 42.0, 0.150, 95.0, 0.13, accentLight = 0.76),

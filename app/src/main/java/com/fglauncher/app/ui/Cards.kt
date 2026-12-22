@@ -151,7 +151,7 @@ fun GlyphCard(glyph: Glyph, label: String, detail: String? = null, on: Boolean =
     val hot = c.onAccent
     val back = if (glass) Color.Transparent else if (on) lerp(c.surface, c.accent, 0.20f).copy(alpha = 0.86f) else c.glassLow
     Column(
-        Modifier.size(width, height).then(if (glass) Modifier.pane(18.dp, strong = false) else Modifier).body(touch, 18.dp, back).tv(touch, 18.dp, fill = true, requester = requester, onLong = onLong, onFocus = onFocus, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.size(width, height).then(if (glass) Modifier.pane(18.dp, strong = false, heat = touch.heat) else Modifier).body(touch, 18.dp, back).tv(touch, 18.dp, fill = true, requester = requester, onLong = onLong, onFocus = onFocus, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
         Arrangement.SpaceBetween,
     ) {
         Icon(glyph, 21.dp, if (on) c.accent else c.text, on, heat = touch.heat, hot = hot)

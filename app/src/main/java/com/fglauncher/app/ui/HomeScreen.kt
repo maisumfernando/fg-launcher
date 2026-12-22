@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,13 +40,10 @@ import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
 import com.fglauncher.app.Place
 import com.fglauncher.app.core.CardShape
-import com.fglauncher.app.core.ClockStyle
-import com.fglauncher.app.core.HeroSize
 import com.fglauncher.app.core.RowKind
 import com.fglauncher.app.core.RowSpec
 import com.fglauncher.app.core.t
 import com.fglauncher.app.data.ProgramCard
-import com.fglauncher.app.data.WeatherRepo
 import com.fglauncher.app.system.Actions
 import com.fglauncher.app.system.Link
 import com.fglauncher.app.system.Notices
@@ -195,13 +192,12 @@ private fun shortcutState(hub: Hub, id: String): String? {
 private fun Hero(hub: Hub, onOpen: (Place) -> Unit, modifier: Modifier) {
     val conf = Fg.conf
     val c = Fg.c
-    val height = 540.dp * conf.hero.fraction
     val notices by Notices.all.collectAsState()
     val playing by Notices.playing.collectAsState()
     val net by hub.net.now.collectAsState()
     val weather by hub.weather.now.collectAsState()
     val (time, day) = rememberClock()
-    Box(modifier.fillMaxWidth().height(height.coerceAtLeast(96.dp)).padding(start = 52.dp, end = 44.dp, top = 30.dp)) {
+    Box(modifier.fillMaxWidth().heightIn(min = conf.heroHeight).padding(start = 52.dp, end = 44.dp, top = 30.dp)) {
         // Botões do alto: um toque para cima a partir dos aplicativos.
         Row(Modifier.align(Alignment.TopEnd).keepFocus(), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
             if (playing != null) Bud(Ic.music, playing!!.title.take(26), on = playing!!.playing) { PlayerActivity.nowPlaying(hub.app) }
@@ -212,23 +208,7 @@ private fun Hero(hub: Hub, onOpen: (Place) -> Unit, modifier: Modifier) {
             Bud(if (net.link == Link.NONE) Ic.wifiOff else Ic.gear, if (net.link == Link.NONE) t("Sem internet") else t("Ajustes"), on = net.link == Link.NONE) { onOpen(Place.SETTINGS) }
             Bud(Ic.coffee, t("Apoiar o projeto")) { onOpen(Place.SUPPORT) }
         }
-        val short = conf.hero == HeroSize.SHORT
-        if (conf.clock != ClockStyle.HIDDEN) Column(Modifier.align(if (short) Alignment.TopStart else Alignment.BottomStart).padding(bottom = if (short) 0.dp else 14.dp)) {
-            if (conf.greeting && !short) Txt(greeting(conf.owner), Type.heading, c.accent)
-            val size = when { short || conf.clock == ClockStyle.COMPACT -> 0.36f; conf.hero == HeroSize.MEDIUM -> 0.66f; else -> 1f }
-            val style = Type.clock.copy(fontSize = Type.clock.fontSize * size, lineHeight = Type.clock.lineHeight * size, fontWeight = if (conf.clock == ClockStyle.LIGHT) androidx.compose.ui.text.font.FontWeight(300) else Type.clock.fontWeight)
-            if (conf.clock == ClockStyle.STACKED && !short) { Txt(time.substringBefore(':'), style.copy(lineHeight = style.lineHeight * 0.82f)); Txt(time.substringAfter(':'), style.copy(lineHeight = style.lineHeight * 0.82f), c.accent) } else Txt(time, style)
-            Row(Modifier.padding(start = 3.dp, top = 2.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
-                if (conf.showDate) Txt(day, Type.heading, c.text.copy(alpha = 0.86f), lines = 1)
-                weather?.let { w ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(WeatherRepo.glyph(w.code, w.day), 22.dp, c.accent, true)
-                        Txt("${w.temp}°", Type.heading)
-                        Txt(if (w.rain >= 40) t("{0}% de chuva", w.rain) else t(WeatherRepo.words(w.code)), Type.label, c.muted, lines = 1)
-                    }
-                }
-            }
-        }
+        HeroClock(time, day, weather, Modifier.align(Alignment.BottomStart))
     }
 }
 
