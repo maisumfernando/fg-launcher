@@ -17,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-enum class FileKind(val glyph: Glyph) { FOLDER(Ic.folder), PHOTO(Ic.image), VIDEO(Ic.film), MUSIC(Ic.music), APP(Ic.`package`), LIST(Ic.list), TEXT(Ic.newspaper), OTHER(Ic.copy) }
+enum class FileKind(val glyph: Glyph) { FOLDER(Ic.folder), PHOTO(Ic.image), VIDEO(Ic.film), MUSIC(Ic.music), APP(Ic.box), LIST(Ic.list), TEXT(Ic.newspaper), OTHER(Ic.copy) }
 
 data class Volume(val name: String, val root: File, val removable: Boolean, val free: Long, val total: Long)
 

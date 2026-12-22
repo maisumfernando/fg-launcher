@@ -195,7 +195,7 @@ class ChannelsActivity : ScreenActivity() {
 
     private fun groupMenu(g: String) {
         val m = modalsRef ?: return
-        m.pick(nameOf(g), listOf("up" to t("Subir na lista"), "top" to t("Pôr em primeiro"), "name" to t("Mudar o nome"), "hide" to t("Esconder esta categoria")), null) { v ->
+        m.pick<String>(nameOf(g), listOf("up" to t("Subir na lista"), "top" to t("Pôr em primeiro"), "name" to t("Mudar o nome"), "hide" to t("Esconder esta categoria")), null) { v ->
             val order = hub.store.now.playlists.flatMap { p -> p.groupOrder.ifEmpty { hub.iptv.channels.value[p.id].orEmpty().map { it.group }.distinct().sortedWith(compareBy({ M3u.themeOf(it).ordinal }, { it.lowercase() })) } }.distinct().toMutableList()
             fun each(f: (Playlist) -> Playlist) = hub.store.edit { c -> c.copy(playlists = c.playlists.map(f)) }
             when (v) {
@@ -227,7 +227,7 @@ class ChannelsActivity : ScreenActivity() {
         Tall(t("Listas"), foot = { Button(t("Adicionar lista"), Ic.plus, primary = true) { addList() }; Button(t("Fechar")) { close() } }) {
             items(conf.playlists, key = { it.id }) { p ->
                 Line(p.name, t("{0} itens. Atualizada em {1}", all[p.id]?.size ?: 0, DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, I18n.locale).format(Date(p.updated))), Ic.playlist) {
-                    modals.pick(p.name, buildList { add("ref" to t("Atualizar agora")); add("epg" to t("Guia de programação (XMLTV)")); add("name" to t("Mudar o nome")); if (p.hiddenGroups.isNotEmpty()) add("show" to t("Mostrar as {0} categorias escondidas", p.hiddenGroups.size)); add("del" to t("Remover a lista")) }, null) { v ->
+                    modals.pick<String>(p.name, buildList { add("ref" to t("Atualizar agora")); add("epg" to t("Guia de programação (XMLTV)")); add("name" to t("Mudar o nome")); if (p.hiddenGroups.isNotEmpty()) add("show" to t("Mostrar as {0} categorias escondidas", p.hiddenGroups.size)); add("del" to t("Remover a lista")) }, null) { v ->
                         fun save(n: Playlist) = hub.store.edit { c -> c.copy(playlists = c.playlists.map { if (it.id == p.id) n else it }) }
                         when (v) {
                             "ref" -> { hub.toast(t("Atualizando…")); hub.scope.launch { hub.toast(if (hub.iptv.refresh(p)) t("Lista atualizada") else t("Não consegui baixar a lista. Confira o endereço e a internet.")) } }

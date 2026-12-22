@@ -254,6 +254,7 @@ fun Modifier.tv(
 
 private val CONFIRM = setOf(AndroidKey.KEYCODE_DPAD_CENTER, AndroidKey.KEYCODE_ENTER, AndroidKey.KEYCODE_NUMPAD_ENTER, AndroidKey.KEYCODE_BUTTON_A)
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 /** Mantém o item em foco sempre no mesmo ponto da tela: os olhos param e a lista é que anda. */
 @Composable
 fun Pivot(fraction: Float, content: @Composable () -> Unit) {

@@ -121,7 +121,7 @@ fun WifiSheet(hub: Hub, close: () -> Unit) {
     Tall(t("Redes Wi-Fi"), foot = { Button(t("Fechar"), primary = true) { close() } }) {
         if (spots == null) item { Box(Modifier.fillMaxWidth().padding(50.dp), Alignment.Center) { Busy() } }
         items(spots.orEmpty(), key = { it.name }) { s ->
-            Line(s.name, if (s.name == net.name) t("Conectada") else if (s.saved != null) t("Salva") else null, Ic.wifi, end = { ink -> if (s.secure) Icon(Ic.lock, 15.dp, ink); Txt("▂▄▆█".take(s.level.coerceAtLeast(1)), Type.small, ink) }, onLong = { s.saved?.let { id -> modals.pick(s.name, listOf(1 to t("Esquecer esta rede")), null) { hub.scope.launch { hub.net.forget(id) } } } }) {
+            Line(s.name, if (s.name == net.name) t("Conectada") else if (s.saved != null) t("Salva") else null, Ic.wifi, end = { ink -> if (s.secure) Icon(Ic.lock, 15.dp, ink); Txt("▂▄▆█".take(s.level.coerceAtLeast(1)), Type.small, ink) }, onLong = { s.saved?.let { id -> modals.pick<Int>(s.name, listOf(1 to t("Esquecer esta rede")), null) { hub.scope.launch { hub.net.forget(id) } } } }) {
                 if (!s.secure || s.saved != null) join(s, "") else modals.type(t("Senha de {0}", s.name), secret = true, action = t("Conectar")) { join(s, it) }
             }
         }
@@ -183,7 +183,7 @@ fun BluetoothSheet(hub: Hub, close: () -> Unit) {
             val connected = remember(tick) { runCatching { d.javaClass.getMethod("isConnected").invoke(d) as Boolean }.getOrDefault(false) }
             val battery = remember(tick) { runCatching { d.javaClass.getMethod("getBatteryLevel").invoke(d) as Int }.getOrDefault(-1) }
             Line(d.name ?: d.address, listOfNotNull(if (connected) t("Conectado") else t("Pareado"), if (battery in 0..100) t("Bateria {0}%", battery) else null).joinToString(". "), glyphOf(d), on = connected) {
-                modals.pick(d.name ?: d.address, listOf("forget" to t("Esquecer este dispositivo")), null) { runCatching { d.javaClass.getMethod("removeBond").invoke(d) }.onFailure { hub.tv.openSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }; tick++ }
+                modals.pick<String>(d.name ?: d.address, listOf("forget" to t("Esquecer este dispositivo")), null) { runCatching { d.javaClass.getMethod("removeBond").invoke(d) }.onFailure { hub.tv.openSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }; tick++ }
             }
         }
         items(found.filter { f -> bonded.none { it.address == f.address } }, key = { "f" + it.address }) { d -> Line(d.name ?: d.address, t("Toque para parear"), glyphOf(d)) { hub.toast(t("Pareando com {0}…", d.name ?: "")); runCatching { adapter?.cancelDiscovery(); d.createBond() } } }

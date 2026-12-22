@@ -190,13 +190,13 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Todos os aplicativos"), glyph = Ic.grid, value = "${hub.apps.all.value.size}") { hub.events.tryEmit(UiEvent.Open(Place.APPS)) },
             Item(t("Tempo de tela"), t("Quanto cada aplicativo foi usado"), Ic.gauge) { if (a.usage) m.open { close -> ScreenTime(hub, close) } else { hub.toast(t("Libere o \"Tempo de uso\" para o FG Launcher")); screen(Settings.ACTION_USAGE_ACCESS_SETTINGS)() } },
             Item(t("Liberar memória"), hub.apps.memory().let { (f, tt) -> t("{0} MB livres de {1}", f, tt) }, Ic.broom) { Actions.run(hub, "clean"); refresh() },
-            Item(t("Instalar um aplicativo por arquivo"), t("Envie o APK pelo celular ou abra-o no pendrive"), Ic.`package`) { hub.events.tryEmit(UiEvent.Open(Place.PHONE)) },
+            Item(t("Instalar um aplicativo por arquivo"), t("Envie o APK pelo celular ou abra-o no pendrive"), Ic.box) { hub.events.tryEmit(UiEvent.Open(Place.PHONE)) },
             Item(t("Gerenciador original"), glyph = Ic.wrench, run = screen(Settings.ACTION_APPLICATION_SETTINGS, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)),
         )),
 
         Section("energia", t("Energia e horários"), Ic.power, t("Dormir com a TV ligada sem se preocupar."), items = listOf(
             Item(t("Adormecer"), t("No último minuto o som baixa e a tela escurece aos poucos"), Ic.moonStars, hub.sleep.minutesLeft?.let { t("{0} min", it) } ?: t("Desligado")) { m.pick(t("Desligar a TV daqui a"), listOf(15, 30, 45, 60, 90, 120).map { it to t("{0} minutos", it) } + (0 to t("Desligado")), 0) { v -> hub.sleep.start(v); refresh() } },
-            Item(t("Apagar a tela sem uso"), glyph = Ic.hourglass, value = tv.read(Space.SYSTEM, Settings.System.SCREEN_OFF_TIMEOUT)?.toLongOrNull()?.let { if (it > 86_000_000L) t("Nunca") else t("{0} min", it / 60_000) }) { m.pick(t("Apagar a tela sem uso"), listOf(5, 10, 15, 30, 60, 120, 240).map { it * 60_000 to t("{0} min", it) } + (Int.MAX_VALUE to t("Nunca")), null) { v -> put(Space.SYSTEM, Settings.System.SCREEN_OFF_TIMEOUT, "$v", "android.settings.DREAM_SETTINGS", Settings.ACTION_DISPLAY_SETTINGS) } },
+            Item(t("Apagar a tela sem uso"), glyph = Ic.hourglass, value = tv.read(Space.SYSTEM, Settings.System.SCREEN_OFF_TIMEOUT)?.toLongOrNull()?.let { if (it > 86_000_000L) t("Nunca") else t("{0} min", it / 60_000) }) { m.pick<Int>(t("Apagar a tela sem uso"), listOf(5, 10, 15, 30, 60, 120, 240).map { it * 60_000 to t("{0} min", it) } + (Int.MAX_VALUE to t("Nunca")), null) { v -> put(Space.SYSTEM, Settings.System.SCREEN_OFF_TIMEOUT, "$v", "android.settings.DREAM_SETTINGS", Settings.ACTION_DISPLAY_SETTINGS) } },
             Item(t("Desligar a tela agora"), glyph = Ic.power) { Actions.run(hub, "off") },
             Item(t("Reiniciar a TV"), glyph = Ic.refresh) { m.confirm(t("Reiniciar a TV?"), t("Leva cerca de um minuto."), t("Reiniciar")) { Actions.run(hub, "reboot") } },
             Item(t("Ajustes originais de energia"), glyph = Ic.wrench, run = screen("android.settings.ENERGY_MODES_SETTINGS", Settings.ACTION_BATTERY_SAVER_SETTINGS, "android.settings.DREAM_SETTINGS")),
@@ -219,7 +219,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Tamanho do texto em toda a TV"), glyph = Ic.textSize, value = tv.read(Space.SYSTEM, "font_scale")?.toFloatOrNull()?.let { "${(it * 100).toInt()}%" }) { m.pick(t("Tamanho do texto em toda a TV"), listOf("0.85", "1.0", "1.15", "1.3").map { it to "${(it.toFloat() * 100).toInt()}%" }, tv.read(Space.SYSTEM, "font_scale")) { v -> put(Space.SYSTEM, "font_scale", v, Settings.ACTION_ACCESSIBILITY_SETTINGS) } },
             toggle(t("Texto de alto contraste"), null, Ic.textSize, Space.SECURE, "high_text_contrast_enabled", "0", Settings.ACTION_ACCESSIBILITY_SETTINGS),
             toggle(t("Legendas"), null, Ic.captions, Space.SECURE, "accessibility_captioning_enabled", "0", Settings.ACTION_CAPTIONING_SETTINGS),
-            Item(t("Corrigir as cores"), t("Para daltonismo"), Ic.palette) { m.pick(t("Corrigir as cores"), listOf("-1" to t("Desligado"), "12" to t("Dificuldade com o verde"), "11" to t("Dificuldade com o vermelho"), "13" to t("Dificuldade com o azul")), null) { v -> if (v != "-1") put(Space.SECURE, "accessibility_display_daltonizer", v, Settings.ACTION_ACCESSIBILITY_SETTINGS); put(Space.SECURE, "accessibility_display_daltonizer_enabled", if (v == "-1") "0" else "1", Settings.ACTION_ACCESSIBILITY_SETTINGS) } },
+            Item(t("Corrigir as cores"), t("Para daltonismo"), Ic.palette) { m.pick<String>(t("Corrigir as cores"), listOf("-1" to t("Desligado"), "12" to t("Dificuldade com o verde"), "11" to t("Dificuldade com o vermelho"), "13" to t("Dificuldade com o azul")), null) { v -> if (v != "-1") put(Space.SECURE, "accessibility_display_daltonizer", v, Settings.ACTION_ACCESSIBILITY_SETTINGS); put(Space.SECURE, "accessibility_display_daltonizer_enabled", if (v == "-1") "0" else "1", Settings.ACTION_ACCESSIBILITY_SETTINGS) } },
             Item(t("Leitor de tela e outros"), glyph = Ic.wrench, run = screen(Settings.ACTION_ACCESSIBILITY_SETTINGS)),
         )),
 
@@ -263,7 +263,7 @@ fun askCity(hub: Hub, m: Modals) = m.type(t("Sua cidade"), hint = t("Só o nome 
     else hub.scope.launch {
         val found = runCatching { hub.weather.search(name) }.getOrDefault(emptyList())
         if (found.isEmpty()) hub.toast(t("Não encontrei essa cidade"))
-        else m.pick(t("Qual delas?"), found.map { it to it.name }, null, found.associateWith { it.region }) { p -> hub.store.edit { it.copy(city = p.name, lat = p.lat, lon = p.lon) } }
+        else m.pick<com.fglauncher.app.data.Place>(t("Qual delas?"), found.map { it to it.name }, null, found.associateWith { it.region }) { p -> hub.store.edit { it.copy(city = p.name, lat = p.lat, lon = p.lon) } }
     }
 }
 

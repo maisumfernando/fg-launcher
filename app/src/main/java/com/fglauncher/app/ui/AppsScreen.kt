@@ -135,7 +135,7 @@ fun AppMenu(hub: Hub, pkg: String, row: RowSpec?, close: () -> Unit, onMove: (()
                     Line(t("Pôr num grupo"), glyph = Ic.folder) {
                         close()
                         val groups = hub.store.now.rows.filter { it.kind == RowKind.GROUP }
-                        modals.pick(t("Pôr num grupo"), groups.map { it.id to t(it.title) } + ("+" to t("Criar um grupo")), null) { id ->
+                        modals.pick<String>(t("Pôr num grupo"), groups.map { it.id to t(it.title) } + ("+" to t("Criar um grupo")), null) { id ->
                             if (id == "+") modals.type(t("Nome do grupo"), hint = t("Exemplo: Crianças")) { name -> if (name.isNotEmpty()) hub.store.edit { it.copy(rows = it.rows + RowSpec(UUID.randomUUID().toString().take(8), RowKind.GROUP, name, apps = listOf(pkg))) } }
                             else hub.store.edit { c -> c.copy(rows = c.rows.map { if (it.id == id && pkg !in it.apps) it.copy(apps = it.apps + pkg) else it }) }
                         }

@@ -89,7 +89,7 @@ fun RowsEditor(hub: Hub, close: () -> Unit) {
             Line(t(r.title), if (r.kind == RowKind.GROUP) t("Grupo com {0} aplicativos", r.apps.size) else null, Ic.list, on = r.visible, modifier = Modifier.animateItem(), onKey = { k ->
                 when (k) { KeyEvent.KEYCODE_DPAD_LEFT -> { put(rows.moved(i, -1)); true }; KeyEvent.KEYCODE_DPAD_RIGHT -> { put(rows.moved(i, 1)); true }; else -> false }
             }, onLong = {
-                modals.pick(t(r.title), buildList { add("name" to t("Mudar o nome")); if (r.kind == RowKind.GROUP) add("del" to t("Apagar o grupo")) }, null) { v ->
+                modals.pick<String>(t(r.title), buildList { add("name" to t("Mudar o nome")); if (r.kind == RowKind.GROUP) add("del" to t("Apagar o grupo")) }, null) { v ->
                     if (v == "del") put(hub.store.now.rows.filterNot { it.id == r.id }) else modals.type(t("Mudar o nome"), t(r.title)) { n -> if (n.isNotEmpty()) put(hub.store.now.rows.map { if (it.id == r.id) it.copy(title = n) else it }) }
                 }
             }) { put(rows.map { if (it.id == r.id) it.copy(visible = !it.visible) else it }) }
@@ -146,7 +146,7 @@ fun ButtonsEditor(hub: Hub, close: () -> Unit) {
         itemsIndexed(rules) { _, r ->
             val a = Actions.info(hub, r.action)
             Line(keyName(r.key) + ", " + t(r.press.label).lowercase(), a.title + if (r.app.isEmpty()) "" else ". " + t("Só em {0}", hub.apps.labelOf(r.app)), a.glyph, end = { ink -> Icon(Ic.dots, 17.dp, ink, true) }) {
-                modals.pick(keyName(r.key), listOf("act" to t("Trocar a ação"), "press" to t("Trocar o tipo de toque"), "app" to t("Valer só em um aplicativo"), "del" to t("Remover")), null) { v ->
+                modals.pick<String>(keyName(r.key), listOf("act" to t("Trocar a ação"), "press" to t("Trocar o tipo de toque"), "app" to t("Valer só em um aplicativo"), "del" to t("Remover")), null) { v ->
                     fun swap(n: ButtonRule) = save(hub.store.now.buttons.map { if (it == r) n else it })
                     when (v) {
                         "act" -> modals.open { c2 -> ActionPicker(hub, c2) { id -> swap(r.copy(action = id)) } }
