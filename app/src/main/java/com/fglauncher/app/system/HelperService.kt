@@ -357,13 +357,13 @@ class HelperService : AccessibilityService() {
 
     fun togglePointer(quiet: Boolean = false) {
         byPhone = false
-        pointer?.let { runCatching { windows.removeView(it) }; pointer = null; direction = null; main.removeCallbacks(holdClick); watch(false); return }
+        pointer?.let { runCatching { windows.removeView(it) }; pointer = null; direction = null; passing = false; main.removeCallbacks(holdClick); main.removeCallbacks(looker); watch(false); return }
         val size = (46 * resources.displayMetrics.density).toInt()
         val lp = params(w = size, h = size).apply { gravity = Gravity.TOP or Gravity.START; x = resources.displayMetrics.widthPixels / 2; y = resources.displayMetrics.heightPixels / 2 }
         pointerParams = lp
         pointer = PointerView(this).also { runCatching { windows.addView(it, lp) } }
         watch(true)
-        if (!quiet) hub.toast(com.fglauncher.app.core.t("Setas movem, OK clica, canal +/- rola, Voltar sai"))
+        if (!quiet) { glance(); hub.toast(com.fglauncher.app.core.t("Setas movem, OK clica, canal +/- rola, Voltar sai")) }
     }
 
     /** Só com o ponteiro na tela o assistente fica sabendo que algo mudou nela: é assim que vê se o clique deu resultado. */
@@ -380,7 +380,7 @@ class HelperService : AccessibilityService() {
         val lp = pointerParams ?: return
         val view = pointer ?: return
         px = x - tip; py = y - tip; lp.x = px.toInt(); lp.y = py.toInt()
-        runCatching { windows.updateViewLayout(view, lp) }
+        runCatching { windows.updateViewLayout(view, lp) }; glance()
     }
 
     /** A ponta da seta, dentro do desenho dela. */
@@ -391,6 +391,19 @@ class HelperService : AccessibilityService() {
         val x = lp.x + tip; val y = lp.y + tip; val last = clicking
         clicking = hub.scope.launch { last?.join(); clicker.what(x, y) }
     }
+
+    /** O OK que está sendo apertado foi direto para o aplicativo. */
+    private var passing = false
+    /** Nos Androids que não deixam apertar o OK pela pessoa, o ponteiro parado já vai olhando em cima do que está. */
+    private val looker = object : Runnable {
+        override fun run() {
+            val lp = pointerParams
+            if (pointer == null || lp == null) return
+            if (direction == null && !passing && !pressing) { val x = lp.x + tip; val y = lp.y + tip; hub.scope.launch { clicking?.join(); clicker.ready(x, y) } }
+            main.postDelayed(this, 250)
+        }
+    }
+    private fun glance() { if (Build.VERSION.SDK_INT < 33 && !byPhone) { main.removeCallbacks(looker); main.post(looker) } }
 
     private var pressing = false
     private val holdClick = Runnable { if (pressing) { pressing = false; pointer?.pulse(); mouse { x, y -> hold(x, y) } } }
@@ -416,7 +429,7 @@ class HelperService : AccessibilityService() {
         val dy = when (e.keyCode) { KeyEvent.KEYCODE_DPAD_UP -> -1; KeyEvent.KEYCODE_DPAD_DOWN -> 1; else -> 0 }
         val down = e.action == KeyEvent.ACTION_DOWN
         if (dx != 0 || dy != 0) {
-            if (!down) direction = null
+            if (!down) { direction = null; glance() }
             else if (direction != dx to dy) {
                 // Trocar de seta sem soltar mantém parte do embalo.
                 held = if (direction == null) 0f else held * 0.5f
@@ -428,6 +441,8 @@ class HelperService : AccessibilityService() {
         return when (e.keyCode) {
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
                 main.removeCallbacks(holdClick)
+                if (down && e.repeatCount == 0 && !pressing && clicker.raw(lp.x + tip, lp.y + tip)) passing = true
+                if (passing) { if (!down) { passing = false; view.pulse() }; return false }
                 if (!down) { if (pressing) { view.pulse(); mouse { x, y -> click(x, y) } }; pressing = false }
                 else if (e.repeatCount == 0) { pressing = true; main.postDelayed(holdClick, 620) }
                 else if (pressing) main.postDelayed(holdClick, (620 - (e.eventTime - e.downTime)).coerceAtLeast(0))

@@ -65,21 +65,57 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
     suspend fun click(x: Float, y: Float): Way? = withContext(Dispatchers.Default) {
         if (own(x, y, 0)) { before = null; last = Way.OWN; return@withContext last }
         val spot = look(x.toInt(), y.toInt())
-        val now = SystemClock.uptimeMillis()
-        val past = before
-        if (past != null && past.again && stirred > past.at) habits[past.pkg] = past.way
-        val again = past?.takeIf { it.pkg == spot.pkg && hypot(it.x - x, it.y - y) < 40f && now - it.at < 6_000 && stirred <= it.at }
-        val order = habits[spot.pkg]?.takeIf { it in spot.ways }?.let { h -> listOf(h) + (spot.ways - h) } ?: spot.ways
-        val first = again?.let { order.indexOf(it.way) + 1 } ?: 0
+        val (order, again) = plan(spot, x, y)
         var done: Way? = null
-        for (i in order.indices) {
-            val way = order[(first + i) % order.size]
-            before = Try(x, y, SystemClock.uptimeMillis(), spot.pkg, way, again != null)
-            val ok = run(way, spot, x, y); note("$way em ${spot.pkg}: $ok, de novo=${again != null}, ordem $order")
+        for (way in order) {
+            before = Try(x, y, SystemClock.uptimeMillis(), spot.pkg, way, again)
+            val ok = run(way, spot, x, y); note("$way em ${spot.pkg}: $ok, de novo=$again, ordem $order")
             if (ok) { done = way; break }
         }
         last = done
         done
+    }
+
+    /** Os caminhos deste clique, na ordem, e se ele repete um que não deu em nada. */
+    private fun plan(spot: Spot, x: Float, y: Float): Pair<List<Way>, Boolean> {
+        val past = before
+        if (past != null && past.again && stirred > past.at) habits[past.pkg] = past.way
+        val again = past?.takeIf { it.pkg == spot.pkg && hypot(it.x - x, it.y - y) < 40f && SystemClock.uptimeMillis() - it.at < 6_000 && stirred <= it.at }
+        val order = habits[spot.pkg]?.takeIf { it in spot.ways }?.let { h -> listOf(h) + (spot.ways - h) } ?: spot.ways
+        val first = again?.let { (order.indexOf(it.way) + 1) % order.size } ?: 0
+        return order.drop(first) + order.take(first) to (again != null)
+    }
+
+    // ---- O OK de verdade ----
+
+    private class Aim(val x: Float, val y: Float, val at: Long, val spot: Spot)
+    @Volatile private var aim: Aim? = null
+
+    /**
+     * Antes do Android 13, um aplicativo não consegue apertar o OK pela pessoa. Mas é ela mesma quem aperta: basta o foco já
+     * estar no item e deixar a tecla passar. Como a resposta tem de ser imediata, o que há embaixo do ponteiro é olhado antes,
+     * quando ele para. Com a conexão avançada, o OK vai por ela e nada disto é preciso.
+     */
+    suspend fun ready(x: Float, y: Float) {
+        if (Build.VERSION.SDK_INT >= 33 || hub.tv.linked) return
+        val old = aim
+        if (old != null && old.x == x && old.y == y && stirred <= old.at && SystemClock.uptimeMillis() - old.at < 3_000) return
+        withContext(Dispatchers.Default) { val now = SystemClock.uptimeMillis(); aim = Aim(x, y, now, look(x.toInt(), y.toInt())) }
+    }
+
+    /** Verdadeiro se o OK que acabou de ser apertado deve seguir para o aplicativo: o foco já está no item certo. */
+    fun raw(x: Float, y: Float): Boolean {
+        if (Build.VERSION.SDK_INT >= 33) return false
+        val a = aim ?: return false
+        val node = a.spot.node ?: return false
+        if (a.x != x || a.y != y || SystemClock.uptimeMillis() - a.at > 4_000 || a.spot.pkg == service.packageName) return false
+        val (order, again) = plan(a.spot, x, y)
+        if (order.first() != Way.OK) return false
+        val box = Rect()
+        if (!runCatching { node.refresh() && box.also(node::getBoundsInScreen).contains(x.toInt(), y.toInt()) && (node.isFocused || node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)) }.getOrDefault(false)) return false
+        before = Try(x, y, SystemClock.uptimeMillis(), a.spot.pkg, Way.OK, again); last = Way.OK
+        note("OK de verdade em ${a.spot.pkg}, de novo=$again, ordem $order")
+        return true
     }
 
     /** Segurar o clique: o mesmo que segurar OK sobre o item. */

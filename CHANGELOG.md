@@ -42,10 +42,12 @@ Celular
 
 Ponteiro
 - O clique aciona o item que está embaixo do ponteiro, e não só toca na tela: agora abre aplicativos, ajustes e os itens da tela original da TV. Segurar OK vale por segurar o item, e empurrar o ponteiro contra a borda rola a tela
+- Nas TVs com Android 12 ou anterior, o clique também alcança os itens que só respondem ao OK do controle
 
 Janelas e remapeamento
 - Em toda janela com uma lista, a seta para baixo agora chega aos botões que ficam embaixo dela, como "Novo botão", "Adicionar" e "Criar macro"
 - Uma janela aberta por cima de outra assume o controle na hora: dá para trocar, limitar e remover um botão remapeado
+- Ao fechar uma janela, o foco volta ao item de onde ela saiu, também na tela inicial e nos ajustes
 - "Novo botão" pode ser escolhido sempre. Se faltar o assistente do controle, o launcher diz por quê, ajuda a ligar e continua de onde você parou
 
 Jogos e ferramentas
