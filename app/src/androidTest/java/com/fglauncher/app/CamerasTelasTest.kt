@@ -291,10 +291,9 @@ class CamerasTelasTest {
     }
     /** Tira fotos da tela e procura o quadrado amarelo: quantos lugares diferentes ele ocupou. */
     private fun naTela(name: String): Boolean {
-        val spots = HashSet<Int>()
-        repeat(7) { i ->
+        val spots = HashSet<Int>(); shot(name, 0)
+        repeat(7) {
             val s = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false) ?: return@repeat
-            if (i == 0) java.io.File(app.filesDir, "$name.png").let { f -> f.outputStream().use { o -> s.compress(Bitmap.CompressFormat.PNG, 90, o) }; sh("su 0 cp ${f.path} /data/local/tmp/telas/$name.png"); sh("su 0 chmod 644 /data/local/tmp/telas/$name.png") }
             var sum = 0L; var n = 0; val row = IntArray(s.width / 3)
             // Só a primeira câmera, à esquerda: cada uma tem o seu quadrado.
             for (y in s.height / 4 until s.height step 3) { s.getPixels(row, 0, row.size, 0, y, row.size, 1); for (x in row.indices step 3) { val p = row[x]; if ((p shr 16 and 255) > 200 && (p shr 8 and 255) > 200 && (p and 255) < 70) { sum += x; n++ } } }
