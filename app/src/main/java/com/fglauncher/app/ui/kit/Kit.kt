@@ -246,7 +246,7 @@ fun SliderLine(title: String, value: Int, range: IntRange, step: Int, unit: Stri
 
 @Composable
 fun Glass(modifier: Modifier = Modifier, corner: Dp = 26.dp, strong: Boolean = true, content: @Composable BoxScope.() -> Unit) {
-    Box(modifier.pane(corner, strong), propagateMinConstraints = true) { CompositionLocalProvider(LocalShade provides null) { HaloHost(content = content) } }
+    Box(modifier.pane(corner, strong), propagateMinConstraints = true) { CompositionLocalProvider(LocalShade provides null, LocalPane provides strong) { HaloHost(content = content) } }
 }
 
 /** Dentro de uma janela, a superfície comum fica opaca: o texto de trás não pode atravessar. O vidro líquido não precisa: ele borra. */

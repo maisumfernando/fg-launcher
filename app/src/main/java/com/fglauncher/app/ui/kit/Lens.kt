@@ -43,6 +43,9 @@ class Backing(val image: Bitmap)
 /** O fundo que os vidros desta tela enxergam. Vazio quando o efeito está desligado ou quando atrás há um vídeo. */
 val LocalBacking = staticCompositionLocalOf<State<Backing?>> { mutableStateOf(null) }
 
+/** Verdadeiro dentro de uma janela de vidro: um bloco ali é um relevo na mesma peça, e não outro furo para o fundo. */
+val LocalPane = staticCompositionLocalOf { false }
+
 /**
  * Vidro líquido. A borda é uma lente de verdade: uma malha que puxa a imagem de trás para dentro da curva, mais forte
  * quanto mais perto da beirada. Por cima vêm uma camada de cor, que garante a leitura, e a luz no contorno. Tudo é calculado
@@ -62,11 +65,11 @@ private class Lens {
     private var shadeOf: Bitmap? = null
     private var around = 0
 
-    fun DrawScope.paint(b: Backing?, at: Offset, root: Offset, corner: Float, level: Float, strong: Boolean, c: Colors) {
+    fun DrawScope.paint(b: Backing?, at: Offset, root: Offset, corner: Float, level: Float, strong: Boolean, c: Colors, inside: Boolean) {
         val canvas = drawContext.canvas.nativeCanvas
         val w = size.width; val h = size.height
         val r = min(corner, min(w, h) / 2)
-        val tint = if (strong) lerp(0.90f, 0.40f, level) else lerp(0.62f, 0.14f, level)
+        val tint = if (strong) lerp(0.92f, 0.52f, level) else lerp(0.62f, 0.16f, level)
         if (b != null && root.x > 0) {
             if (shadeOf !== b.image) { shadeOf = b.image; fill.shader = BitmapShader(b.image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); bend.shader = BitmapShader(b.image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
             val sx = b.image.width / root.x; val sy = b.image.height / root.y
@@ -74,7 +77,7 @@ private class Lens {
             canvas.drawRoundRect(0f, 0f, w, h, r, r, fill)
             if (Build.VERSION.SDK_INT >= 29 && level > 0.05f && canvas.isHardwareAccelerated) rim(canvas, w, h, r, level, at, sx, sy)
         }
-        flat.shader = null; flat.color = c.surface.copy(alpha = if (b == null) max(tint, if (strong) 0.86f else 0.5f) else tint).toArgb()
+        flat.shader = null; flat.color = (if (inside) c.raised.copy(alpha = lerp(0.62f, 0.34f, level)) else c.surface.copy(alpha = if (b == null) max(tint, if (strong) 0.86f else 0.5f) else tint)).toArgb()
         canvas.drawRoundRect(0f, 0f, w, h, r, r, flat)
         // A luz entra por cima e escorre.
         val shine = if (c.dark) 0.15f else 0.55f
@@ -147,24 +150,25 @@ fun Modifier.pane(corner: Dp, strong: Boolean = true): Modifier {
     val shape = RoundedCornerShape(corner)
     if (level <= 0f) return clip(shape).background(if (solid && strong) c.surface.copy(alpha = 0.985f) else if (strong) c.glass else c.glassLow)
         .then(if (strong) Modifier.border(1.dp, Brush.verticalGradient(listOf(if (c.dark) c.text.copy(alpha = 0.13f) else Color.White, c.line.copy(alpha = if (c.dark) 0.2f else 0.7f))), shape) else Modifier)
+    val inside = LocalPane.current && !strong
     val backing = LocalBacking.current
     val lens = remember { Lens() }
     val at = remember { mutableStateOf(Offset.Zero) }
     val root = remember { mutableStateOf(Offset.Zero) }
     return onGloballyPositioned { val top = generateSequence(it) { x -> x.parentLayoutCoordinates }.last(); root.value = Offset(top.size.width.toFloat(), top.size.height.toFloat()); at.value = it.positionInRoot() }
-        .drawBehind { with(lens) { paint(backing.value, at.value, root.value, corner.toPx(), level, strong, c) } }.clip(shape)
+        .drawBehind { with(lens) { paint(if (inside) null else backing.value, at.value, root.value, corner.toPx(), level, strong, c, inside) } }.clip(shape)
 }
 
-/** Copia, encolhe, borra e aviva: o que o vidro mostra não precisa de detalhe, precisa de cor. */
+/** Copia, encolhe, borra bem e acalma as cores: o que o vidro mostra não precisa de detalhe, e nunca disputa com o texto. */
 fun frost(source: Bitmap, w: Int = 384, h: Int = 216): Backing {
     val soft = if (Build.VERSION.SDK_INT >= 26 && source.config == Bitmap.Config.HARDWARE) source.copy(Bitmap.Config.ARGB_8888, false) else source
     val small = Bitmap.createScaledBitmap(soft, w, h, true)
     val px = IntArray(w * h).also { small.getPixels(it, 0, w, 0, 0, w, h) }
     val other = IntArray(px.size)
-    repeat(2) { blur(px, other, w, h, 3); blur(other, px, h, w, 3) }
+    repeat(2) { blur(px, other, w, h, 8); blur(other, px, h, w, 8) }
     for (i in px.indices) {
         val p = px[i]; val r = p shr 16 and 255; val g = p shr 8 and 255; val b = p and 255; val m = (r * 3 + g * 6 + b) / 10
-        fun up(v: Int) = (m + (v - m) * 5 / 4).coerceIn(0, 255)
+        fun up(v: Int) = m + (v - m) * 3 / 4
         px[i] = (0xFF shl 24) or (up(r) shl 16) or (up(g) shl 8) or up(b)
     }
     val out = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
