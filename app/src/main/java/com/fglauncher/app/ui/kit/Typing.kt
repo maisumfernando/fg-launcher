@@ -98,7 +98,7 @@ fun PeekBud() { if (Fg.conf.hideAddresses > 0) Bud(if (Peek.on) Ic.eyeOff else I
 @Composable
 fun AddressQr(text: String, size: Dp) {
     if (Fg.conf.hideAddresses < 2 || Peek.on) Qr(text, size)
-    else Box(Modifier.size(size).background(Fg.c.raised, RoundedCornerShape(size * 0.09f)), Alignment.Center) { PeekBud() }
+    else HaloHost(Modifier.size(size).background(Fg.c.raised, RoundedCornerShape(size * 0.09f))) { Box(Modifier.size(size), Alignment.Center) { PeekBud() } }
 }
 
 /** Pede um texto. O teclado é do próprio launcher, já aberto, e o código para usar o celular fica sempre à vista. */
