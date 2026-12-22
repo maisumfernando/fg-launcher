@@ -56,6 +56,16 @@ class Leitor(private val ins: Instrumentation) {
         } }
         return out.distinct()
     }
+    /** Textos que não couberam e terminaram em reticências. Num nome de arquivo é normal; num botão, não. */
+    fun encurtados(): List<String> {
+        val out = ArrayList<String>()
+        ins.runOnMainSync { for (w in WindowInspector.getGlobalWindowViews()) if (w.isShown) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
+            if (!n.layoutInfo.isPlaced || n.boundsInRoot.isEmpty) continue
+            val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>().also { l -> n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(l) }.firstOrNull() ?: continue
+            if (l.lineCount > 0 && l.isLineEllipsized(l.lineCount - 1)) out += l.layoutInput.text.text.take(60)
+        } }
+        return out.distinct()
+    }
     fun textos() = pecas().map { it.texto }
     fun tem(texto: String) = pecas().any { texto in it.texto }
     /** O item em foco, ou nulo se o foco se perdeu. O grupo que envolve a tela também recebe foco, mas não é um item. */
