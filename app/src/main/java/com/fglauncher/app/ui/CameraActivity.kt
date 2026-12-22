@@ -454,7 +454,7 @@ private fun CameraForm(hub: Hub, b: Brand, f: Found?, edit: Camera? = null, onEn
                         error = null
                         state = t("Procurando o vídeo da câmera…")
                         scope.launch {
-                            when (val r = Setup.find(b.id, "", host, user, pass, channel, f?.onvif) { i, n -> state = if (channel == 0 && n == 32) t("Procurando a câmera {0}…", i) else t("Testando {0} de {1}…", i, n) }) {
+                            when (val r = Setup.find(b.id, f?.name.orEmpty(), host, user, pass, channel, f?.onvif) { i, n -> state = if (channel == 0 && n == 32) t("Procurando a câmera {0}…", i) else t("Testando {0} de {1}…", i, n) }) {
                                 is Setup.Result.Done -> { state = null; keep(r, true) }
                                 is Setup.Result.Fail -> { state = null; error = t(r.reason) }
                             }

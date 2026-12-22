@@ -21,7 +21,7 @@ object Setup {
     @Volatile var draft: Draft? = null
 
     private fun blank(brand: Brand, name: String, host: String, user: String, password: String) =
-        Camera(UUID.randomUUID().toString().take(8), name.ifBlank { t(brand.name) }, brand.id, host.trim(), user.trim(), password, transport = if (brand.udp) "udp" else "auto")
+        Camera(UUID.randomUUID().toString().take(8), name.ifBlank { if (brand.id == "other") t("Câmera") else t(brand.name) }, brand.id, host.trim(), user.trim(), password, transport = if (brand.udp) "udp" else "auto")
 
     private fun whole(host: String) = host.trim().let { it.startsWith("rtsp://") && it.removePrefix("rtsp://").contains('/') }
 
