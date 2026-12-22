@@ -76,7 +76,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         LaunchedEffect(Unit) { hub.events.collect { if (it is UiEvent.Show) m.open { close -> it.content(close) } } }
         LaunchedEffect(Unit) { hub.phone.pad.on.collect { devices.phone = it } }
         LaunchedEffect(Unit) { withFrame(); android.util.Log.i("FG", "mesa pronta em ${SystemClock.uptimeMillis() - born} ms"); runCatching { reportFullyDrawn() } }
-        DeskShell(hub, desk, devices, ::leave)
+        DeskShell(hub, desk, devices, ::exit)
         RingView(this)
     }
 
@@ -122,7 +122,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     }
 
     /** Volta para a tela da TV e desmonta a mesa. */
-    private fun leave() { if (Ending.ready(desk)) { Actions.home(this); finish() } }
+    private fun exit() { if (Ending.ready(desk)) { Actions.home(this); finish() } }
 
     private fun mouse() = devices.mice.isNotEmpty()
 
@@ -136,7 +136,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
 
     private var push = 0f
     private val glide = Glide({ resources.displayMetrics.widthPixels }, { desk.conf.speed }) { dx, dy, dt ->
-        if (mode == Cursor.Mode.SCROLL) hand.scroll(0f, dy * 0.8f * if (desk.conf.natural) -1 else 1)
+        if (mode == Cursor.Mode.SCROLL) hand.scroll(0f, dy * 0.8f)
         else {
             val (ox, oy) = cursor.by(dx, dy)
             // Contra a borda, o que está sob o ponteiro rola. A pequena demora deixa encostar num botão do canto sem rolar nada.
@@ -180,7 +180,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
             playing() -> if (onBackPressedDispatcher.hasEnabledCallbacks()) onBackPressedDispatcher.onBackPressed() else { game = null; cursor.show() }
             desk.cinema != null -> desk.cinema?.let(desk::toggleCinema)
             w != null && w.backwards?.invoke() == true -> Unit
-            SystemClock.uptimeMillis() - parted < 2_600 -> leave()
+            SystemClock.uptimeMillis() - parted < 2_600 -> exit()
             else -> { parted = SystemClock.uptimeMillis(); hub.toast(t("Voltar de novo sai do modo desktop. As janelas ficam guardadas.")) }
         }
     }

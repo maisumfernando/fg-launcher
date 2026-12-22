@@ -212,12 +212,13 @@ private fun Modifier.moves(w: Win): Modifier {
 }
 
 /** As bordas que encaixam são as da tela, e não as da mesa: a de baixo fica atrás da barra. */
-private fun LocalRoom(desk: Desk) = desk.room.let { Area(it.x - Geometry.GAP, it.y - Geometry.GAP, it.w + 2 * Geometry.GAP, it.h + Geometry.GAP) }
+private fun reach(desk: Desk) = desk.room.let { Area(it.x - Geometry.GAP, it.y - Geometry.GAP, it.w + 2 * Geometry.GAP, it.h + Geometry.GAP) }
 
 /** As oito alças. Enquanto se puxa, só um contorno muda, com a medida no meio; o conteúdo é refeito uma vez, ao soltar. */
 @Composable
 private fun BoxScope.Grips(w: Win) {
-    val icons = LocalContext.current.let { ctx -> remember { fun of(type: Int) = PointerIcon(android.view.PointerIcon.getSystemIcon(ctx, type)); listOf(of(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW), of(android.view.PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW), of(android.view.PointerIcon.TYPE_TOP_LEFT_DIAGONAL_DOUBLE_ARROW), of(android.view.PointerIcon.TYPE_TOP_RIGHT_DIAGONAL_DOUBLE_ARROW)) } }
+    val ctx = LocalContext.current
+    val icons = remember { listOf(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW, android.view.PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW, android.view.PointerIcon.TYPE_TOP_LEFT_DIAGONAL_DOUBLE_ARROW, android.view.PointerIcon.TYPE_TOP_RIGHT_DIAGONAL_DOUBLE_ARROW).map { PointerIcon(android.view.PointerIcon.getSystemIcon(ctx, it)) } }
     val thick = (EDGE + 3).dp; val nook = 20.dp
     @Composable fun grip(edge: Int, x: Float, y: Float, icon: PointerIcon, size: Modifier) = Box(Modifier.align(BiasAbsoluteAlignment(x, y)).then(size).pointerHoverIcon(icon, true).pulls(w, edge))
     with(Geometry) {

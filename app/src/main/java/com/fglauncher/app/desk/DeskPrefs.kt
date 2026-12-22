@@ -216,7 +216,7 @@ private fun ColumnScope.PointerPrefs(desk: Desk) {
     val conf = Fg.conf.desk
     Dial(t("Velocidade com o controle"), conf.speed, 40..220) { v -> desk.edit { it.copy(speed = v) } }
     Dial(t("Velocidade com o celular"), conf.phoneSpeed, 40..220) { v -> desk.edit { it.copy(phoneSpeed = v) } }
-    Switch(conf.natural, t("Rolagem invertida"), t("A página acompanha o dedo, como no celular"), Ic.swap) { v -> desk.edit { it.copy(natural = v) } }
+    Switch(conf.natural, t("Rolagem invertida no celular"), t("Dois dedos para cima sobem a página"), Ic.swap) { v -> desk.edit { it.copy(natural = v) } }
     Rule()
     Line(t("Teclado"), t("Se o Ç ou os acentos saírem errados, escolha aqui")) { Choice(listOf("auto" to t("Automático"), "br" to "ABNT2", "tv" to t("Da TV")), conf.keys) { v -> desk.edit { it.copy(keys = v) } } }
     Switch(conf.offer, t("Oferecer o modo desktop"), t("Quando um mouse ou teclado é ligado à TV"), Ic.usb) { v -> desk.edit { it.copy(offer = v) } }

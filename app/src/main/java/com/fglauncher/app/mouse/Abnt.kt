@@ -20,7 +20,7 @@ class Abnt {
         val third = e.metaState and KeyEvent.META_ALT_RIGHT_ON != 0
         val shift = e.isShiftPressed
         val row = KEYS[e.scanCode]
-        val plain: Char? = when {
+        val plain: Char = when {
             row != null -> (if (third) row.third else if (shift) row.shift else row.plain)
             // Sem um acento à espera, as outras teclas já saem certas da TV.
             third || dead == 0 -> null

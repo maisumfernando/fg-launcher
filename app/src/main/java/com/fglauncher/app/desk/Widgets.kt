@@ -118,7 +118,7 @@ fun widgetTap(hub: Hub, desk: Desk, p: Piece) { when (p.what) { "w:clock" -> des
 
 @Composable
 private fun Clock(p: Piece, ink: Color) = BoxWithConstraints(Modifier.fillMaxSize(), Alignment.Center) {
-    val (time, day) = rememberClock(); val h = maxHeight.value
+    val (time, day) = rememberClock(); val h = maxHeight.value; val wide = maxWidth.value
     if (p.look == 1) {
         val now = remember(time) { Calendar.getInstance() }; val hot = Fg.c.accent; val face = Fg.c.surface.copy(alpha = 0.90f); val line = Fg.c.text; val soft = Fg.c.muted
         Canvas(Modifier.size(minOf(maxWidth, maxHeight))) {
@@ -130,7 +130,7 @@ private fun Clock(p: Piece, ink: Color) = BoxWithConstraints(Modifier.fillMaxSiz
         }
     } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
         // O tamanho da letra acompanha o do widget.
-        val big = (h * if (p.look == 2) 0.62f else 0.50f).coerceAtMost(maxWidth.value * 0.36f)
+        val big = (h * if (p.look == 2) 0.62f else 0.50f).coerceAtMost(wide * 0.36f)
         Txt(time, Type.clock.copy(fontSize = big.sp, lineHeight = big.sp), ink, lines = 1)
         if (p.look == 0) Txt(day, Type.label.copy(fontSize = (big * 0.21f).coerceIn(10f, 20f).sp), ink, lines = 1)
     }
