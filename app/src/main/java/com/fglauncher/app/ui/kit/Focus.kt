@@ -277,6 +277,13 @@ class Nest(private val outer: Nest? = null) {
     /** A janela de cima fechou, e o foco ainda não voltou ao item de antes. */
     internal var coming = false
         private set
+    private var asking = false
+    /**
+     * Ninguém de fora pode dar o foco a esta camada: há uma janela por cima, ou ela acabou de fechar e o item de antes ainda vai
+     * pedi-lo. O instante em que o sistema escolhia o primeiro item bastava para a tela rolar até ele e ali ficar, com o item em
+     * foco fora da vista.
+     */
+    internal val shielded get() = over || coming && !asking
     private var late: (() -> Unit)? = null
     private val shut: Nest? get() = if (over || coming) this else outer?.shut
     /** [seen] é o que o item faz ao ganhar o foco. */
@@ -291,14 +298,16 @@ class Nest(private val outer: Nest? = null) {
     internal suspend fun restore(): Boolean = try {
         val to = at; val by = touch
         if (to != null && by != null) for (i in 1..4) {
-            repeat(4) { n -> val r = runCatching { to.requestFocus() }; if (!by.focused) android.util.Log.w("FG foco", "volta $i.$n $r", r.exceptionOrNull()) }
+            asking = true
+            repeat(4) { runCatching { to.requestFocus() } }
+            asking = false
             if (by.focused) break
             withFrameNanos { }
             if (by.focused) break
         }
         by?.focused == true
     } finally {
-        coming = false
+        coming = false; asking = false
         if (!over) late?.let { late = null; it() }
     }
     /** Leva o foco ao item de antes. Verdadeiro se ele ainda existe e aceitou. */
