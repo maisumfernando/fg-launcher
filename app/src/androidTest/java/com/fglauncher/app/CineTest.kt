@@ -55,7 +55,9 @@ class CineTest {
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
     private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("screencap -p /data/local/tmp/telas/$name.png") }
     private fun key(vararg codes: Int, gap: Long = 320) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
-    private fun home() { ins.runOnMainSync { app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }; repeat(40) { if (!MainActivity.visible) Thread.sleep(250) }; Thread.sleep(1_600) }
+    private fun home() { ins.runOnMainSync { app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }; repeat(40) { if (!MainActivity.visible) Thread.sleep(250) }; Thread.sleep(if (warm) 1_600 else 9_000); warm = true }
+    /** No emulador, a primeira tela demora: o desenho do fundo é feito pelo processador. */
+    private var warm = false
     private val right = KeyEvent.KEYCODE_DPAD_RIGHT; private val down = KeyEvent.KEYCODE_DPAD_DOWN; private val ok = KeyEvent.KEYCODE_DPAD_CENTER; private val back = KeyEvent.KEYCODE_BACK
 
     private fun <T : Any> until(what: String, limit: Long = 15_000, get: () -> T?): T {
@@ -252,7 +254,7 @@ class CineTest {
         val me = app.packageName
         sh("settings put secure enabled_accessibility_services $me/com.fglauncher.app.system.HelperService"); sh("settings put secure accessibility_enabled 1")
         until("assistente") { HelperService.instance }
-        Thread.sleep(800)
+        Thread.sleep(1_800)
         ins.runOnMainSync { hub.cine.open(CineWhere.FLOAT) }; until("janela pelo assistente") { yes(hub.cine.state.value.picture) }
         ins.runOnMainSync { HelperService.instance?.togglePanel() }; shot("c33-painel-por-cima", 2_000); ins.runOnMainSync { HelperService.instance?.closePanel() }
         sh("settings delete secure enabled_accessibility_services"); Thread.sleep(1_500)
