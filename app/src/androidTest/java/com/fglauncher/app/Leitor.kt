@@ -70,7 +70,7 @@ class Leitor(private val ins: Instrumentation) {
 class Controle(ins: Instrumentation) : AutoCloseable {
     private val pipes = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommandRw("uinput -")
     private val out = ParcelFileDescriptor.AutoCloseOutputStream(pipes[1])
-    private val codes = mapOf(KeyEvent.KEYCODE_HOME to 172, KeyEvent.KEYCODE_BACK to 158, KeyEvent.KEYCODE_DPAD_UP to 103, KeyEvent.KEYCODE_DPAD_DOWN to 108, KeyEvent.KEYCODE_DPAD_LEFT to 105, KeyEvent.KEYCODE_DPAD_RIGHT to 106, KeyEvent.KEYCODE_DPAD_CENTER to 353, KeyEvent.KEYCODE_MENU to 139)
+    private val codes = mapOf(KeyEvent.KEYCODE_HOME to 172, KeyEvent.KEYCODE_BACK to 158, KeyEvent.KEYCODE_DPAD_UP to 103, KeyEvent.KEYCODE_DPAD_DOWN to 108, KeyEvent.KEYCODE_DPAD_LEFT to 105, KeyEvent.KEYCODE_DPAD_RIGHT to 106, KeyEvent.KEYCODE_DPAD_CENTER to 353, KeyEvent.KEYCODE_MENU to 139, KeyEvent.KEYCODE_PROG_RED to 398)
     init { say("""{"id":1,"command":"register","name":"Controle de teste","vid":6353,"pid":11330,"bus":"bluetooth","configuration":[{"type":100,"data":[1]},{"type":101,"data":[${codes.values.joinToString(",")}]}]}"""); Thread.sleep(1_500) }
     private fun say(s: String) { out.write((s + "\n").toByteArray()); out.flush() }
     fun aperta(vararg keys: Int, gap: Long = 180, hold: Long = 40) = keys.forEach { k -> val c = codes.getValue(k); say("""{"id":1,"command":"inject","events":[1,$c,1,0,0,0]}"""); Thread.sleep(hold); say("""{"id":1,"command":"inject","events":[1,$c,0,0,0,0]}"""); Thread.sleep(gap) }

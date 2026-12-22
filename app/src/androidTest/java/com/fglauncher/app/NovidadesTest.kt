@@ -462,6 +462,46 @@ class NovidadesTest {
         assertEquals("letra cortada", emptyList<String>(), falhas)
     }
 
+    /** Janelas com uma lista em cima e botões embaixo: só com as setas, chega-se a todos os botões. */
+    @Test fun n17_botoes_do_pe() {
+        val c = Controle(ins); val falhas = ArrayList<String>()
+        fun foco() = leitor.foco()?.texto.orEmpty()
+        fun janela(nome: String, pe: List<String>, antes: () -> Unit = {}, content: @androidx.compose.runtime.Composable (() -> Unit) -> Unit) {
+            home(); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { content(close) } }) }; Thread.sleep(1_500); antes()
+            leitor.espera(6_000) { leitor.tem(pe.last()) && leitor.foco() != null }
+            val caminho = arrayListOf(foco()); var parado = 0
+            while (foco() !in pe && caminho.size < 45 && parado < 3) { c.aperta(down, gap = 230); foco().let { if (it == caminho.last()) parado++ else parado = 0; caminho += it } }
+            val chegou = LinkedHashSet<String>(); fun nota() { foco().let { if (it in pe) chegou += it } }
+            nota(); repeat(4) { c.aperta(left); nota() }; repeat(5) { c.aperta(right); nota() }
+            log("pé de $nome: chegou a $chegou, passando por ${caminho.map { it.substringBefore(" | ").take(22) }}")
+            (pe - chegou).forEach { falhas += "$nome: não chega a \"$it\"" }; if (chegou.size < pe.size) shot("n17-${nome.replace(' ', '-').replace(",", "")}", 0)
+            c.aperta(back, back, gap = 400)
+        }
+        val macro = com.fglauncher.app.core.Macro("m1", "Noite de filme", listOf("panel", "last"))
+        val muitas = listOf(KeyEvent.KEYCODE_PROG_RED, KeyEvent.KEYCODE_PROG_GREEN, KeyEvent.KEYCODE_PROG_BLUE, KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_CHANNEL_UP).map { com.fglauncher.app.core.ButtonRule(it, com.fglauncher.app.core.Press.LONG, "panel") }
+        fun botoes(como: String) {
+            conf { it.copy(buttons = emptyList()) }; janela("Botões, $como", listOf("Novo botão", "Fechar")) { close -> com.fglauncher.app.ui.settings.ButtonsEditor(hub, close) }
+            conf { it.copy(buttons = muitas) }; janela("Botões com regras, $como", listOf("Novo botão", "Fechar")) { close -> com.fglauncher.app.ui.settings.ButtonsEditor(hub, close) }
+            conf { it.copy(buttons = emptyList()) }
+        }
+        sh("settings delete secure enabled_accessibility_services"); ins.runOnMainSync { hub.tv.refresh() }; botoes("assistente desligado")
+        janela("Fileiras", listOf("Criar um grupo", "Pronto")) { close -> com.fglauncher.app.ui.settings.RowsEditor(hub, close) }
+        janela("Blocos do painel", listOf("Adicionar", "Pronto")) { close -> com.fglauncher.app.ui.settings.ListEditor(hub, close, "Blocos do painel rápido", { it.panel }) { k, l -> k.copy(panel = l) } }
+        janela("Lista vazia", listOf("Adicionar", "Pronto")) { close -> com.fglauncher.app.ui.settings.ListEditor(hub, close, "Lista vazia", { emptyList() }) { k, _ -> k } }
+        conf { it.copy(macros = emptyList()) }; janela("Macros vazias", listOf("Criar macro", "Fechar")) { close -> com.fglauncher.app.ui.settings.MacrosEditor(hub, close) }
+        conf { it.copy(macros = listOf(macro)) }; janela("Macros", listOf("Criar macro", "Fechar")) { close -> com.fglauncher.app.ui.settings.MacrosEditor(hub, close) }
+        janela("Passos da macro", listOf("Adicionar passo", "Testar", "Pronto"), antes = { c.aperta(ok); Thread.sleep(1_200) }) { close -> com.fglauncher.app.ui.settings.MacrosEditor(hub, close) }
+        conf { it.copy(macros = emptyList()) }
+        janela("Permissões", listOf("Fechar")) { close -> com.fglauncher.app.ui.settings.PermissionsSheet(hub, close) }
+        janela("Wi-Fi", listOf("Fechar")) { close -> com.fglauncher.app.ui.settings.WifiSheet(hub, close) }
+        janela("DNS", listOf("Fechar")) { close -> com.fglauncher.app.ui.settings.DnsSheet(hub, close) { } }
+        janela("Bluetooth", listOf("Ajustes originais", "Fechar")) { close -> com.fglauncher.app.ui.settings.BluetoothSheet(hub, close) }
+        janela("Tempo de tela", listOf("Hoje", "7 dias", "30 dias", "Fechar")) { close -> com.fglauncher.app.ui.settings.ScreenTime(hub, close) }
+        janela("FG Cine", listOf("Fechar")) { close -> com.fglauncher.app.ui.CineSheet(hub, close) }
+        helper(); botoes("assistente ligado"); c.close()
+        log("janelas com pé: ${falhas.size} falhas"); assertEquals("botões que o controle não alcança", emptyList<String>(), falhas)
+    }
+
     /** O ponteiro clica no que a TV tem: no launcher, em outros aplicativos feitos de vários jeitos, nos ajustes da TV e na tela inicial original. */
     @Test fun n14_ponteiro() {
         helper(); val h = HelperService.instance!!; val c = Controle(ins); val falhas = ArrayList<String>()
