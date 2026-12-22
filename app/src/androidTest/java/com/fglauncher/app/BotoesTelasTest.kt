@@ -4,6 +4,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -171,7 +172,7 @@ class BotoesTelasTest {
         assertTrue("o painel continua", Overs.fiveOpen)
     }
 
-    private fun ajuste(nome: String) { com.fglauncher.app.ui.settings.openAt.value = "controle"; ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; Thread.sleep(1_500); key(right, gap = 500); repeat(12) { key(up, gap = 110) }; desce(nome) }
+    private fun ajuste(nome: String) { com.fglauncher.app.ui.settings.openAt.value = "controle"; ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; leitor.espera(9_000) { foco().startsWith("Controle e botões") }; Thread.sleep(500); key(right, gap = 500); repeat(12) { key(up, gap = 110) }; desce(nome) }
     /** Desce até o item com este texto. Se o foco parar antes, a tela tem um beco sem saída. */
     private fun desce(nome: String, tecla: Int = down) { for (i in 0 until 40) { if (leitor.foco()?.texto.orEmpty().contains(nome)) return; key(tecla, gap = 170) }; shot("falha-foco-${nome.take(12).replace(' ', '-')}", 0); throw AssertionError("não cheguei a \"$nome\": parou em \"${leitor.foco()?.texto}\"; à mostra ${leitor.textos()}") }
     private fun abre() { home(); ajuste("Remapear botões"); key(ok); assertTrue("a janela abre", leitor.espera { leitor.tem("Botões do controle") }); Thread.sleep(700) }
@@ -181,7 +182,7 @@ class BotoesTelasTest {
         for (i in 0 until 30) {
             val f = foco(); if (f.isEmpty()) throw AssertionError("sem foco depois de $seen"); if (f == seen.lastOrNull()) break
             seen += f; if (foto != null) shot("$foto-${i + 10}", 300)
-            val x = leitor.foco()!!.caixa.left; key(right, gap = 420); val dentro = leitor.foco()
+            val x = leitor.foco()!!.caixa.left; key(right, gap = 420); leitor.espera(3_000) { (leitor.foco()?.caixa?.left ?: 0f) > x || "Testar" in f }; val dentro = leitor.foco()
             // A página "Testar o controle" ainda não tem nada para escolher.
             if (dentro == null || dentro.caixa.left <= x) { log("$f: a direita não entra"); if ("Testar" !in f) { shot("falha-direita", 0); key(right, gap = 600); log("de novo: ${leitor.foco()}"); throw AssertionError("a direita não entra na página de \"$f\"; o foco: $dentro") } }
             else {
@@ -222,11 +223,12 @@ class BotoesTelasTest {
         helper(); abre(); shot("b07-comeco"); desce("Novo botão"); key(ok); assertTrue("espera o botão", leitor.espera { leitor.tem("Aperte o botão do controle") }); shot("b07-esperando")
         c.sinal(743); assertTrue("reconhece", leitor.espera { leitor.tem("Botão 743") && leitor.tem("Um toque") }); shot("b07-botao"); assertTrue("com o foco no primeiro toque: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().contains("Um toque"))
         // A janela de escolha: as cinco abas ao alcance, e em cada uma a seta para baixo passa por tudo.
+        val atras = leitor.pecas().map { it.texto to it.caixa }.toSet()
         key(ok); leitor.espera { leitor.tem("Botão 743, ") }; Thread.sleep(700)
         for (aba in listOf("Aplicativos", "Ações", "Painéis", "Meus itens", "Mais opções")) {
             for (n in 0 until 5) { if (foco() == aba) break; key(right, gap = 260) }; assertEquals("aba ao alcance", aba, foco()); Thread.sleep(300); shot("b07-aba-${aba.take(4)}", 0)
             val alcance = LinkedHashSet<String>(); val visto = LinkedHashSet<String>(); val alto = leitor.foco()!!.caixa.bottom
-            for (n in 0 until 60) { val antes = foco(); key(down, gap = 110); if (foco() == antes) break; alcance += foco(); visto += leitor.pecas().filter { it.botao && it.caixa.top > alto && it.caixa.height > 20 }.map { it.texto } }
+            for (n in 0 until 60) { val antes = foco(); key(down, gap = 110); if (foco() == antes) break; alcance += foco(); visto += leitor.pecas().filter { it.botao && it.caixa.top > alto && it.caixa.height > 20 && (it.texto to it.caixa) !in atras }.map { it.texto } }
             log("aba $aba: alcança ${alcance.size} de ${visto.size}"); assertEquals("fora do alcance em $aba", emptyList<String>(), (visto - alcance).filter { v -> alcance.none { it.substringBefore(" | ") == v.substringBefore(" | ") } })
             for (n in 0 until 60) { val antes = foco(); key(up, gap = 80); if (foco() == antes) break }
         }
@@ -251,7 +253,7 @@ class BotoesTelasTest {
         assertTrue("o foco está na cruz: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().contains("Seta para cima")); key(down); assertTrue("desce para o OK: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().contains("OK")); key(right); assertTrue("vai para a direita: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().contains("Seta para a direita"))
         key(ok); leitor.espera { leitor.tem("Painéis") }; desce("TV da Marca"); key(ok); assertTrue(leitor.espera { hub.store.now.fives.first().right == "app:$brand" }); shot("b08-lado")
         desce("Pôr num botão"); key(ok); leitor.espera { leitor.tem("Aperte o botão do controle") }; c.sinal(747); assertTrue("pergunta o toque", leitor.espera { leitor.tem("Que toque deve acionar?") }); shot("b08-toque"); key(ok)
-        assertTrue(leitor.espera { hub.store.now.buttons.any { it.scan == 747 && it.press == Press.LONG && it.action == "five:" + hub.store.now.fives.first().id } }); assertTrue(leitor.espera { leitor.tem("Abre com:") }); shot("b08-pronto")
+        assertTrue(leitor.espera { hub.store.now.buttons.any { it.scan == 747 && it.press == Press.LONG && it.action == "five:" + hub.store.now.fives.first().id } }); Thread.sleep(700); assertTrue("volta à linha: ${foco()}", "Pôr num botão" in foco()); repeat(7) { key(up, gap = 150) }; assertTrue("diz com que botão abre: ${leitor.textos()}", leitor.espera { leitor.tem("Abre com:") }); shot("b08-pronto")
         desce("Ver como fica"); key(ok); assertTrue("mostra", leitor.espera { Overs.fiveOpen }); shot("b08-ver"); key(back)
         home(); c.sinal(747, hold = 800); assertTrue("segurar abre o painel", leitor.espera { Overs.fiveOpen }); key(right); fica(brand, "a direita abre o escolhido")
     }
@@ -266,7 +268,7 @@ class BotoesTelasTest {
         desce("Testar o controle", up); c.sinal(743, 2); c.sinal(752, hold = 700); Thread.sleep(500); shot("b09-teste"); assertTrue("mostra o que ouviu: ${leitor.textos()}", leitor.tem("Botão da marca") && leitor.textos().any { "Dois toques" in it && "0/743" in it } && leitor.textos().any { "0/752" in it })
         desce("Ideias prontas", up); key(right, ok); shot("b09-ideia"); assertTrue("a ideia liga", hub.store.now.buttons.any { it.key == KeyEvent.KEYCODE_VOLUME_MUTE && it.press == Press.LONG && it.action.startsWith("five:") }); key(ok); Thread.sleep(300); assertFalse("e desliga", hub.store.now.buttons.any { it.key == KeyEvent.KEYCODE_VOLUME_MUTE && it.press == Press.LONG })
         // Remover um botão devolve o foco à lista.
-        key(left); desce("Botão com um nome", up); key(right); desce("Remover este botão"); key(ok); leitor.espera { leitor.tem("volta a fazer o que fazia de fábrica") }; shot("b09-remover"); desce("Remover"); key(ok); Thread.sleep(800); assertNotNull("foco depois de remover", leitor.foco()); assertFalse(Keymap.all(hub.store.now).any { it.scan == 747 }); shot("b09-removido", 200)
+        key(left); desce("Botão com um nome", up); key(right); key(up); assertTrue("chega aos lugares em que o botão muda: ${foco()}", "Em qualquer lugar" in foco()); key(right); assertTrue("anda entre eles: ${foco()}", "Só num aplicativo" in foco()); desce("Remover este botão"); key(ok); leitor.espera { leitor.tem("volta a fazer o que fazia de fábrica") }; shot("b09-remover"); desce("Remover", right); key(ok); Thread.sleep(800); assertNotNull("foco depois de remover", leitor.foco()); assertFalse(Keymap.all(hub.store.now).any { it.scan == 747 }); shot("b09-removido", 200)
     }
 
     /** Uma TV engasgada: a tela só anda aos trancos, e a pessoa aperta sem esperar a janela aparecer. O que ela aperta vale na janela nova. */
@@ -278,5 +280,26 @@ class BotoesTelasTest {
             key(ok, down, down, gap = 70); assertTrue("o controle está na janela nova: ${foco()}", leitor.espera(12_000) { leitor.tem("Botão da marca, um toque") && foco().isNotEmpty() && "toque" !in foco() }); log("engasgada: ${foco()}"); shot("b10-engasgada", 0)
             key(back, gap = 1_200); assertTrue("volta ao mesmo item: ${foco()}", leitor.espera(9_000) { "Um toque" in foco() })
         } finally { pesa.set(false) }
+    }
+
+    /** As janelas novas em cada idioma: nenhuma letra cortada, nenhum botão pela metade. */
+    @Test fun b11_idiomas() {
+        helper(); val falhas = ArrayList<String>(); val curtos = LinkedHashMap<String, String>(); var vistas = 0
+        fun confere(onde: String, foto: Boolean) {
+            Thread.sleep(750); vistas++; if (foto) shot("b11-$onde", 0)
+            val ruins = leitor.cortados().filter { Regex("\\p{L}").containsMatchIn(it.substringBeforeLast(" (")) }; if (ruins.isNotEmpty()) falhas += "$onde: $ruins"
+            leitor.encurtados().forEach { curtos.putIfAbsent(it, onde) }
+        }
+        conf { it.copy(remotes = listOf(marca), fives = listOf(panel), swaps = listOf(Swap(brand, "app:$mine")), plainApps = setOf("demo.jogo"), buttons = listOf(rule(Press.SHORT, "screenshot"), rule(Press.DOUBLE, "five:p1"), rule(Press.LONG, "key:${KeyEvent.KEYCODE_MENU}"))) }
+        for (l in I18n.available(app).filter { it.base == null }) {
+            conf { it.copy(language = l.tag) }; home()
+            for ((nome, inicio) in listOf("botao" to "b:0/743", "painel" to "f:p1", "troca" to "s:$brand", "ideias" to "ideas", "teste" to "test", "sem" to "plain", "novo" to "new")) {
+                ins.runOnMainSync { hub.events.tryEmit(com.fglauncher.app.UiEvent.Show { close -> androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(), androidx.compose.ui.Alignment.Center) { com.fglauncher.app.ui.settings.ButtonsWindow(hub, close, inicio) } }) }
+                val alvo = when (nome) { "botao" -> "Botão da marca"; "painel" -> "Meu painel"; else -> "" }; if (!leitor.espera(4_000) { leitor.foco()?.texto.orEmpty().contains(alvo) }) falhas += "${l.tag}-$nome: abriu em ${leitor.foco()}"
+                confere("${l.tag}-$nome", nome == "botao" || nome == "painel" || nome == "ideias" && l.tag in listOf("de-DE", "ru-RU")); key(back, gap = 350)
+            }
+        }
+        log("telas conferidas em todos os idiomas: $vistas, com letra cortada: ${falhas.size}"); falhas.forEach { log("cortada: $it") }; curtos.forEach { (t, onde) -> log("encurtado em $onde: $t") }
+        assertEquals("letra cortada", emptyList<String>(), falhas)
     }
 }

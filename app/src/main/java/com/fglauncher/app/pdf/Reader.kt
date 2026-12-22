@@ -105,6 +105,8 @@ class Reader private constructor(private val hub: Hub, val origin: File, private
     var dark by mutableStateOf(was?.dark ?: false); private set
     val marks = mutableStateListOf<Int>().apply { addAll(was?.marks.orEmpty().filter { it in 0 until pages.count }) }
     val resumed = was != null && was.page > 0
+    /** A página em que a leitura tinha parado, a partir de 0. */
+    val left = was?.page ?: 0
 
     // Este relógio é o da tela: sem ele, a rolagem animada não teria quadros para seguir.
     private val scope = CoroutineScope(SupervisorJob() + androidx.compose.ui.platform.AndroidUiDispatcher.Main)
@@ -115,7 +117,7 @@ class Reader private constructor(private val hub: Hub, val origin: File, private
     internal var gap = 0f; internal var pad = 0f
     internal var frame: LayoutCoordinates? = null
     val listState get() = list
-    internal val list = LazyListState((was?.page ?: 0).coerceIn(0, pages.count - 1) / (if (was?.pair == true) 2 else 1), 0)
+    internal val list = LazyListState((was?.let { if (it.top >= 0) it.top else it.page } ?: 0).coerceIn(0, pages.count - 1) / (if (was?.pair == true) 2 else 1), 0)
     internal val side = ScrollState(0)
     private var wantPart = was?.part ?: 0f
     internal var wantSide by mutableFloatStateOf(-1f)
@@ -248,7 +250,7 @@ class Reader private constructor(private val hub: Hub, val origin: File, private
     internal fun note() { noting?.cancel(); noting = scope.launch { delay(900); write() } }
     private fun write() {
         if (sight.height == 0) return
-        val r = rowAt(0f); hub.readings.save(Reading(origin.path, size, if (r != null && !whole) (r.first * cols).coerceIn(0, count - 1) else page, count, if (whole) 0f else r?.second ?: 0f, if (sofa) was?.zoom ?: 100 else zoom, if (sofa) was?.whole ?: false else whole, turn, pair, dark, marks.toList(), System.currentTimeMillis(), if (sofa) zoom else was?.sofa ?: 100, if (sofa) whole else was?.sofaWhole ?: false))
+        val r = rowAt(0f); hub.readings.save(Reading(origin.path, size, page, count, if (whole) 0f else r?.second ?: 0f, if (sofa) was?.zoom ?: 100 else zoom, if (sofa) was?.whole ?: false else whole, turn, pair, dark, marks.toList(), System.currentTimeMillis(), if (sofa) zoom else was?.sofa ?: 100, if (sofa) whole else was?.sofaWhole ?: false, if (r != null && !whole) (r.first * cols).coerceIn(0, count - 1) else page))
     }
     private val size = origin.length()
 
@@ -293,14 +295,16 @@ class Reader private constructor(private val hub: Hub, val origin: File, private
 fun Modifier.leafed(r: Reader, onHover: (y: Float, height: Int) -> Unit = { _, _ -> }, onTap: (() -> Unit)? = null): Modifier = pointerInput(r) {
     awaitPointerEventScope {
         var from: Offset? = null; var gone = 0f
+        fun go(p: androidx.compose.ui.input.pointer.PointerInputChange) { from?.let { f -> val d = p.position - f; gone += d.getDistance(); r.drag(d.x, d.y); from = p.position } }
         while (true) {
             val e = awaitPointerEvent(PointerEventPass.Initial); val p = e.changes.first()
             when (e.type) {
                 PointerEventType.Scroll -> if (e.keyboardModifiers.isCtrlPressed) { p.consume(); val z = r.zoom * (if (p.scrollDelta.y > 0) 0.9f else 1.112f); r.zoomTo(z.toInt() + if (p.scrollDelta.y > 0) 0 else 1, p.position.x, p.position.y) }
                 PointerEventType.Press -> if (e.buttons.isPrimaryPressed) { from = p.position; gone = 0f }
-                PointerEventType.Move -> { onHover(p.position.y, size.height); from?.let { f -> val d = p.position - f; gone += d.getDistance(); r.drag(d.x, d.y); from = p.position } }
+                PointerEventType.Move -> { onHover(p.position.y, size.height); go(p) }
+                PointerEventType.Enter -> go(p)
                 PointerEventType.Release -> { if (from != null && gone < 12f) onTap?.invoke(); from = null }
-                PointerEventType.Exit -> { from = null; onHover(0f, size.height) }
+                PointerEventType.Exit -> if (p.pressed) go(p) else { from = null; onHover(0f, size.height) }
             }
         }
     }

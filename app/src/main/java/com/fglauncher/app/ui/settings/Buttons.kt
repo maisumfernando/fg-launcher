@@ -212,6 +212,10 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
     val spots = remember { HashMap<String, FocusRequester>() }
     fun spot(id: String) = spots.getOrPut(id) { FocusRequester() }
 
+    /** De fora para dentro: o último item, ou o que se pediu para abrir. Enquanto ele não estiver montado, ninguém fica com o foco. */
+    val tries = remember { intArrayOf(0) }
+    fun enter(): Boolean { if (aiming[0]) return true; aiming[0] = true; val back = whole.go(); aiming[0] = false; return back || aim(spot(at)) || tries[0]++ > 12 }
+
     /** Rola a lista até este item, se ele estiver fora da vista: sem isso, a seta não teria como voltar a ele. */
     suspend fun reveal(to: String) {
         if (state.layoutInfo.visibleItemsInfo.any { it.key == to }) return
@@ -222,21 +226,25 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
     /** Tenta até o lugar existir: ele pode ainda estar sendo montado. */
     suspend fun reach(to: () -> FocusRequester) { for (i in 0 until 30) { delay(24); if (aim(to())) return } }
 
-    LaunchedEffect(Unit) { delay(24); reveal(at); reach { spot(at) } }
-    LaunchedEffect(go) { go?.let { to -> at = to; reach { inside }; reveal(to); go = null } }
-    LaunchedEffect(land) { land?.let { to -> at = to; delay(24); reveal(to); reach { spot(to) }; land = null } }
+    /** Espera as janelas de cima fecharem e devolverem o foco: quem anda antes disso é puxado de volta. */
+    val depth = remember { modals.stack.size }
+    suspend fun alone(to: String) { at = to; for (i in 0 until 60) { delay(24); if (modals.stack.size <= depth) break }; delay(48); at = to; delay(24) }
+
+    LaunchedEffect(Unit) { val to = at; alone(to); reveal(to); reach { spot(to) } }
+    LaunchedEffect(go) { go?.let { to -> alone(to); reach { inside }; reveal(to); go = null } }
+    LaunchedEffect(land) { land?.let { to -> alone(to); reveal(to); reach { spot(to) }; land = null } }
     fun add() = withHelper(hub, modals) { capture(hub, modals, onDone = { go = it }) }
     fun panel() = withHelper(hub, modals) { newFive(hub, modals) { go = "f:$it" } }
 
     Glass(Modifier.width(892.dp).height(494.dp), corner = 30.dp) {
-        Row(Modifier.fillMaxSize().focusProperties { onEnter = { if (!aiming[0]) { aiming[0] = true; whole.back(); aiming[0] = false } } }.focusGroup()) {
+        Row(Modifier.fillMaxSize().focusProperties { onEnter = { if (!enter()) cancelFocusChange() } }.focusGroup()) {
             CompositionLocalProvider(LocalNest provides whole) {
                 LazyColumn(
                     Modifier.width(284.dp).fillMaxHeight()
-                        .focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) spot(at).requestFocus() }; onExit = { if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } }.focusGroup(),
+                        .focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) runCatching { spot(at).requestFocus() } }; onExit = { if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } }.focusGroup(),
                     state, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    item(key = "titulo") { Txt(t("Botões do controle"), Type.title, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp), lines = 1) }
+                    item(key = "titulo") { Txt(t("Botões do controle"), Type.title, modifier = Modifier.padding(start = 16.dp, end = 8.dp, bottom = 8.dp), lines = 2) }
                     if (!on) item(key = "ligar") { Line(t("Ligar o assistente do controle"), t("Sem ele, a TV não deixa ouvir os botões"), Ic.warning, tone = Fg.c.second, requester = spot("ligar"), onFocus = { at = "ligar" }) { withHelper(hub, modals) { go = "new" } } }
                     item(key = "new") { Line(t("Novo botão"), glyph = Ic.plus, requester = spot("new"), onFocus = { at = "new" }) { add() } }
                     items(buttons, key = { idOf(it) }) { b ->
@@ -256,7 +264,7 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
             }
             Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 26.dp).background(Fg.c.line))
             CompositionLocalProvider(LocalNest provides whole) {
-                Box(Modifier.weight(1f).fillMaxHeight().focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) inside.requestFocus() }; onExit = { if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } }.focusGroup()) {
+                Box(Modifier.weight(1f).fillMaxHeight().focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) runCatching { inside.requestFocus() } }; onExit = { if (requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down) cancelFocusChange() } }.focusGroup()) {
                     key(at) {
                         when (at.substringBefore(':')) {
                             "b" -> buttons.firstOrNull { idOf(it) == at }?.let { ButtonPage(hub, it, inside) { go = null; land = "new" } }
@@ -412,8 +420,9 @@ private fun CaptureSheet(hub: Hub, close: () -> Unit, onApp: (String) -> Unit, o
             h.capture = null
             val b = RemoteButton(e.keyCode, if (Keys.plain(e.keyCode)) 0 else e.scanCode)
             // Há TVs em que o botão chega aqui e, mesmo assim, o aplicativo da marca abre. Por alguns segundos, fica-se de olho.
-            h.door.caught = { pkg -> h.door.caught = null; hub.store.edit { c -> Keymap.keep(c, (c.remotes.firstOrNull { it.same(b) } ?: b).copy(opens = pkg)) } }
-            main.postDelayed({ h.door.caught = null }, 5_000)
+            val watch: (String) -> Unit = { pkg -> h.door.caught = null; hub.store.edit { c -> Keymap.keep(c, (c.remotes.firstOrNull { it.same(b) } ?: b).copy(opens = pkg)) } }
+            h.door.caught = watch
+            main.postDelayed({ if (h.door.caught === watch) h.door.caught = null }, 5_000)
             onKey(b)
         }
         onDispose { if (h?.capture != null) { h.capture = null; h.door.caught = null } }

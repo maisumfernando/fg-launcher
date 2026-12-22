@@ -43,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
@@ -53,7 +54,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -329,14 +329,8 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
     val root = remember { FocusRequester() }
     val count = modals.stack.size
     val nest = remember { Nest() }
-    LaunchedEffect(count) {
-        if (count > 0) return@LaunchedEffect
-        nest.free()
-        // Se a tela de trás mudou enquanto a janela estava aberta, o item pode levar alguns quadros para aceitar o foco.
-        repeat(6) { if (nest.back()) return@LaunchedEffect; withFrameNanos { } }
-        runCatching { root.requestFocus() }
-    }
-    androidx.compose.runtime.SideEffect { if (count > 0) nest.hold() }
+    SideEffect { nest.over = count > 0 }
+    LaunchedEffect(count) { if (count == 0 && !nest.restore()) runCatching { root.requestFocus() } }
     androidx.compose.runtime.CompositionLocalProvider(LocalModals provides modals) {
         Box(modifier.fillMaxSize()) {
             HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier)) { CompositionLocalProvider(LocalNest provides nest) { content() } } }
@@ -383,14 +377,14 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
     // Insiste até o foco estar de fato aqui dentro. Enquanto não está, nenhuma tecla passa para o que ficou atrás.
     // Se o item em foco some da janela, como uma linha que acabou de ser apagada, o foco volta para o que restou dela.
     var lost by remember { mutableIntStateOf(0) }
+    SideEffect { nest.over = !top }
     LaunchedEffect(top, lost) {
         if (!top) return@LaunchedEffect
-        nest.free()
-        if (lost > 0) { delay(60); if (entry.held) return@LaunchedEffect }
-        nest.back()
+        // Voltando de uma janela de cima, o sistema pode já ter dado o foco a um item qualquer daqui: isso não basta.
+        if (lost > 0 && !nest.coming) { delay(60); if (entry.held) return@LaunchedEffect }
+        if (nest.restore()) return@LaunchedEffect
         repeat(120) { if (entry.held) return@LaunchedEffect; runCatching { entry.focus.requestFocus() }; delay(if (it < 20) 16 else 50) }
     }
-    androidx.compose.runtime.SideEffect { if (!top) nest.hold() }
     OnBack(top, onClose)
     val armed = remember { booleanArrayOf(false) }
     // No vidro, a janela mostra o que estava atrás dela no instante em que abriu.
@@ -403,7 +397,8 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
     CompositionLocalProvider(LocalSolid provides true, LocalBacking provides seen) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
         // O Compose usa Voltar para sair de grupos de foco; aqui Voltar fecha a janela, sempre.
         val n = e.nativeKeyEvent
-        if (!top) return@onPreviewKeyEvent modals.guard(n.keyCode)
+        // Pergunta à pilha, e não ao último desenho: numa TV engasgada, a tecla chega antes de a janela nova aparecer.
+        if (modals.stack.lastOrNull() !== entry) return@onPreviewKeyEvent modals.guard(n.keyCode)
         if (n.keyCode != android.view.KeyEvent.KEYCODE_BACK) return@onPreviewKeyEvent false
         if (n.action == android.view.KeyEvent.ACTION_DOWN) armed[0] = true else if (armed[0]) { armed[0] = false; onClose() }
         true

@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
@@ -267,11 +268,41 @@ class Touch {
 class Nest(private val outer: Nest? = null) {
     private var at: FocusRequester? = null
     private var touch: Touch? = null
-    /** Com uma janela por cima, vale o item em que a pessoa estava, e não o que o Android escolher enquanto ela fecha. */
-    private var held = false
-    internal fun hold() { held = true }
-    internal fun free() { held = false }
-    internal fun mark(to: FocusRequester, by: Touch) { if (held) { android.util.Log.i("FGTESTE", "marca ignorada"); return }; at = to; touch = by; outer?.mark(to, by) }
+    /**
+     * Há uma janela por cima. Até o foco voltar, nada muda aqui: quando uma janela fecha, o sistema dá o foco, por um
+     * instante, ao primeiro item da tela, e ele tomaria o lugar do item de antes.
+     */
+    internal var over = false
+        set(v) { if (field && !v) coming = true; field = v }
+    /** A janela de cima fechou, e o foco ainda não voltou ao item de antes. */
+    internal var coming = false
+        private set
+    private var late: (() -> Unit)? = null
+    private val shut: Nest? get() = if (over || coming) this else outer?.shut
+    /** [seen] é o que o item faz ao ganhar o foco. */
+    internal fun mark(to: FocusRequester, by: Touch, seen: () -> Unit = {}) {
+        shut?.let { it.late = { if (by.focused) mark(to, by, seen) }; return }
+        at = to; touch = by; outer?.mark(to, by); seen()
+    }
+    /**
+     * A janela de cima fechou: devolve o foco ao item de antes. Um grupo que está sem foco desvia o pedido para o item que ele
+     * mesmo lembra, ou para o primeiro. Depois do desvio o grupo já tem o foco, e o pedido repetido chega ao item certo.
+     */
+    internal suspend fun restore(): Boolean = try {
+        val to = at; val by = touch
+        if (to != null && by != null) for (i in 1..4) {
+            repeat(4) { runCatching { to.requestFocus() } }
+            if (by.focused) break
+            withFrameNanos { }
+            if (by.focused) break
+        }
+        by?.focused == true
+    } finally {
+        coming = false
+        if (!over) late?.let { late = null; it() }
+    }
+    /** Leva o foco ao item de antes. Verdadeiro se ele ainda existe e aceitou. */
+    internal fun go(): Boolean = at?.let { runCatching { it.requestFocus() }.getOrDefault(false) } ?: false
     /** Verdadeiro se o item ainda existe e ficou com o foco. */
     fun back(): Boolean { runCatching { at?.requestFocus() }; return touch?.focused == true }
 }
@@ -334,7 +365,10 @@ fun Modifier.tv(
         .onFocusChanged {
             if (it.isFocused == here[0]) return@onFocusChanged
             here[0] = it.isFocused; show()
-            if (it.isFocused) { nest?.mark(requester ?: own, touch); if (sound && touch.focused) view.playSoundEffect(SoundEffectConstants.NAVIGATION_DOWN); focus?.invoke() }
+            if (it.isFocused) {
+                val seen = { if (sound && touch.focused) view.playSoundEffect(SoundEffectConstants.NAVIGATION_DOWN); focus?.invoke(); Unit }
+                if (nest == null) seen() else nest.mark(requester ?: own, touch, seen)
+            }
         }
         .onKeyEvent { e ->
             val n = e.nativeKeyEvent

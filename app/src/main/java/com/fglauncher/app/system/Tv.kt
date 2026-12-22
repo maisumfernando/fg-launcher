@@ -149,6 +149,9 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         return runCatching { Settings.Global.putInt(resolver, Settings.Global.ADB_ENABLED, 0) }.getOrDefault(false).also { refresh() }
     }
 
+    /** A conexão avançada está de pé agora. */
+    val linked: Boolean get() = shell.connected
+
     suspend fun sh(command: String): String? {
         if (!shell.connected) {
             if (state.value.hasShell) state.update { it.copy(shell = DebugShell.State.Off) }

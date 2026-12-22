@@ -17,7 +17,8 @@ class BootReceiver : BroadcastReceiver() {
         hub.scope.launch {
             runCatching {
                 hub.tv.keepHelper()
-                Actions.home(context)
+                // Numa TV lenta, este aviso chega um minuto depois de ligar. Quem já está numa tela do launcher continua nela.
+                if (com.fglauncher.app.remote.Front.now == null) Actions.home(context)
                 val start = hub.store.now.startApp
                 if (start.isNotEmpty()) { delay(3_000); Actions.run(hub, start) }
             }

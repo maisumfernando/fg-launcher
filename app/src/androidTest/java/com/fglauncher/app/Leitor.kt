@@ -24,9 +24,11 @@ class Leitor(private val ins: Instrumentation) {
     /** Um texto ou um botão à mostra. */
     class Peca(val texto: String, val caixa: Rect, val botao: Boolean, val foco: Boolean, val clara: Boolean = false, val letras: Rect = caixa) { override fun toString() = "\"$texto\" em ${caixa.left.toInt()},${caixa.top.toInt()} a ${caixa.right.toInt()},${caixa.bottom.toInt()}" }
 
-    /** Até o Android 9 não havia um jeito oficial de listar as janelas do próprio aplicativo. */
-    @Suppress("UNCHECKED_CAST")
-    private fun windows(): List<View> = if (android.os.Build.VERSION.SDK_INT >= 29) WindowInspector.getGlobalWindowViews() else Class.forName("android.view.WindowManagerGlobal").let { k -> val all = k.getMethod("getInstance").invoke(null); (k.getDeclaredField("mViews").apply { isAccessible = true }.get(all) as List<View>).toList() }
+    /** As janelas abertas. Antes do Android 10 não havia pergunta pronta para isso, mas o campo ainda podia ser lido. */
+    @Suppress("PrivateApi", "DiscouragedPrivateApi", "UNCHECKED_CAST")
+    private fun janelas(): List<View> = if (android.os.Build.VERSION.SDK_INT >= 29) WindowInspector.getGlobalWindowViews() else {
+        val c = Class.forName("android.view.WindowManagerGlobal"); (c.getDeclaredField("mViews").apply { isAccessible = true }.get(c.getMethod("getInstance").invoke(null)) as List<View>).toList()
+    }
 
     private fun roots(v: View): List<RootForTest> = (if (v is RootForTest) listOf(v) else emptyList()) + (if (v is ViewGroup) (0 until v.childCount).flatMap { roots(v.getChildAt(it)) } else emptyList())
     private fun words(n: SemanticsNode): List<String> = (n.config.getOrNull(SemanticsProperties.Text)?.map { it.text } ?: emptyList()) + (n.config.getOrNull(SemanticsProperties.ContentDescription) ?: emptyList()) + n.children.flatMap(::words)
@@ -35,7 +37,7 @@ class Leitor(private val ins: Instrumentation) {
     fun pecas(): List<Peca> {
         val out = ArrayList<Peca>()
         ins.runOnMainSync {
-            for (w in windows()) if (w.isShown && w.hasWindowFocus()) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
+            for (w in janelas()) if (w.isShown && w.hasWindowFocus()) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
                 if (!n.layoutInfo.isPlaced || n.boundsInRoot.isEmpty) continue
                 val own = (n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }).orEmpty()
                 val button = n.config.getOrNull(SemanticsActions.OnClick) != null; val focus = n.config.getOrNull(SemanticsProperties.Focused) == true
@@ -53,7 +55,7 @@ class Leitor(private val ins: Instrumentation) {
     /** Textos com um pedaço de letra cortado, em cima ou embaixo, por falta de altura. Reticências no fim da linha não contam. */
     fun cortados(): List<String> {
         val out = ArrayList<String>()
-        ins.runOnMainSync { for (w in windows()) if (w.isShown) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
+        ins.runOnMainSync { for (w in janelas()) if (w.isShown) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
             if (!n.layoutInfo.isPlaced || n.boundsInRoot.isEmpty) continue
             val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>().also { l -> n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(l) }.firstOrNull() ?: continue
             if (l.multiParagraph.height > l.size.height + 1.5f) out += "${l.layoutInput.text.text.take(40)} (${l.multiParagraph.height.toInt()} em ${l.size.height})"
@@ -63,7 +65,7 @@ class Leitor(private val ins: Instrumentation) {
     /** Textos que não couberam e terminaram em reticências. Num nome de arquivo é normal; num botão, não. */
     fun encurtados(): List<String> {
         val out = ArrayList<String>()
-        ins.runOnMainSync { for (w in windows()) if (w.isShown) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
+        ins.runOnMainSync { for (w in janelas()) if (w.isShown) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
             if (!n.layoutInfo.isPlaced || n.boundsInRoot.isEmpty) continue
             val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>().also { l -> n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(l) }.firstOrNull() ?: continue
             if (l.lineCount > 0 && l.isLineEllipsized(l.lineCount - 1)) out += l.layoutInput.text.text.take(60)

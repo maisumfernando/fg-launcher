@@ -30,6 +30,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # Guardar o que foi baixado também nos ramos de ensaio: menos pedidos ao repositório de bibliotecas, que recusa quem pede demais.
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/ensaio/') }}
       - name: O que testar
         id: partes
         env:
@@ -41,10 +44,13 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" | tail -3
       - name: Compilar
-        # Às vezes o repositório de bibliotecas não responde: a segunda tentativa aproveita o que a primeira já fez.
+        # Às vezes o repositório de bibliotecas não responde: cada nova tentativa aproveita o que a anterior já fez.
+        # A versão reduzida demora mais e só entra quando alguém vai usá-la: no teste de publicação ou para sair daqui.
+        env:
+          REDUZIDA: ${{ (contains(github.event.head_commit.message, '[apk]') || contains(steps.partes.outputs.partes, 'publicacao')) && ':app:assembleCompletaEnsaio' || '' }}
         run: |
-          faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest :app:assembleCompletaEnsaio :ponte:assembleEnsaio; }
-          faz || { sleep 20; faz; }
+          faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest :ponte:assembleEnsaio $REDUZIDA; }
+          faz || { sleep 45; faz; } || { sleep 100; faz; }
       - uses: actions/upload-artifact@v4
         with:
           name: aplicativos

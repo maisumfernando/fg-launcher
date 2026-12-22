@@ -15,6 +15,8 @@ Respostas de TVs emuladas com Android 12 e 14, em 1080p e 4K (`SondaDesktopTest`
 - **Mouse feito pelo launcher:** entregar `MotionEvent` de mouse às próprias telas não precisa de licença. Páginas só aceitam um clique que diga qual botão mudou, e esse campo é escrito pelo pacote do evento (`MouseEvents`).
 - **Teclado:** a TV trata todo teclado como americano e não oferece onde trocar. A tradução para o ABNT2 é feita aqui, pelo número de varredura (`Abnt`). Alt+Tab e a tecla Windows não abrem nada do sistema. O teclado da tela lê as teclas antes do aplicativo e fica com parte delas: `Palco.early` as lê antes dele, e, enquanto a pessoa usa um teclado de verdade ou o celular, a janela nem o chama (`FLAG_ALT_FOCUSABLE_IM`).
 - **Ponteiro parado por cima:** quando a tela muda embaixo do ponteiro, o Compose não avisa que ele saiu. `Glow` guarda o que está aceso e apaga o que já não está sob o ponteiro.
+- **Arrastar:** um passo do ponteiro que atravessa a borda do item chega ao Compose como entrada ou saída, e não como movimento. Quem arrasta ouve os três (`GOING`); senão perde passos, e o encaixe na borda da tela falha em TV lenta.
+- **Escrita da direita para a esquerda:** as medidas da mesa contam sempre a partir da esquerda (`AbsoluteAlignment`), e só o conteúdo das janelas se espelha. Menus que abrem junto de um botão usam `Win.side`.
 - **Contas do Google:** o Google recusa a entrada em conta dentro de WebView. Docs e Keep não entram na lista de serviços por isso.
 
 ## Peças
@@ -55,6 +57,8 @@ Ainda não há: PDF com senha de abertura, links clicáveis dentro da página, g
 `[novo:mesa,mesaapps,mesatexto,mesaweb,mesausb,mesa4k,mesafraca]` na mensagem do commit. `mesafraca` é a TV modesta; `mesa4k`, a TCL C6K (Android 12, tela de 4K). As partes da mesa rodam no Android 12: a TV emulada com Android 14 cai sozinha quando há uma superfície de vídeo por cima da janela, com ou sem o launcher ter falhado. `mesaweb14` e `mesalinks14` conferem o navegador mais novo num aparelho comum, com a pintura feita por dentro do Android.
 
 Nas medidas de `m10_leveza`, os quadros por segundo do emulador são piores que os de uma TV, porque ali o processador também pinta. O que se compara entre versões é o custo de cada quadro para a interface, em milésimos de segundo, e a memória.
+
+`mesaidiomas` abre cada janela, o leitor e as telas de ajuste em todos os idiomas, reprova letra cortada e botão fora da janela, e anota o que terminou em reticências.
 
 As partes do leitor são `pdf`, `pdfusb` (pendrive puxado no meio), `pdf4k` e `pdffraca`. `PdfTest` confere a leitura do arquivo sem emulador.
 

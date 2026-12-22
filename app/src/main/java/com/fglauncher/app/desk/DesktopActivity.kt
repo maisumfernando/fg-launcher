@@ -6,7 +6,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.view.Choreographer
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -157,7 +156,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
 
     private fun mode(m: Cursor.Mode) { if (mode == m) return; mode = m; cursor.mode(m) }
     /** Solta tudo o que estiver apertado. */
-    private fun calm() { glide.stop(); main.removeCallbacks(hold); pressed = false; if (hand.dragging) hand.release(); mode(Cursor.Mode.POINT); ring = null }
+    private fun calm() { glide.stop(); main.removeCallbacks(hold); pressed = false; if (hand.dragging) hand.release(); mode(Cursor.Mode.POINT); parting = null; ring = null }
 
     private var pressed = false
     private val hold = Runnable { if (pressed) { pressed = false; openRing() } }
@@ -203,22 +202,23 @@ class DesktopActivity : ScreenActivity(), PadTarget {
 
     /** As quatro direções da roda, mais OK. Cada escolha já faz o que diz. */
     fun choose(key: Int) {
-        ring = null
         // Neste instante a roda ainda está na tela, por cima do que a pessoa quer alcançar: a escolha espera ela sair. Se o
         // ponteiro andar nesse meio-tempo, ela continua valendo para onde a roda foi aberta.
         val x = cursor.x; val y = cursor.y
         fun here(f: () -> Unit) { val nx = cursor.x; val ny = cursor.y; val went = nx != x || ny != y; if (went) hand.move(x, y); f(); if (went) hand.move(nx, ny) }
-        later { when (key) {
+        parting = { when (key) {
             KeyEvent.KEYCODE_DPAD_UP -> { mode(Cursor.Mode.SCROLL); hub.toast(t("Setas rolam e aproximam. OK termina.")) }
             KeyEvent.KEYCODE_DPAD_RIGHT -> { cursor.pulse(); here { hand.click(MouseEvents.RIGHT) } }
             KeyEvent.KEYCODE_DPAD_DOWN -> { mode(Cursor.Mode.DRAG); here { hand.press() }; hub.toast(t("Leve com as setas. OK solta.")) }
             KeyEvent.KEYCODE_DPAD_LEFT -> ask()
             else -> { cursor.pulse(); hand.click(); main.postDelayed({ hand.click() }, 90) }
         } }
+        ring = null; main.postDelayed({ ringGone() }, 700)
     }
+    /** O que fazer quando a roda tiver saído mesmo da tela. Contar quadros não basta: numa TV 4K lenta, ela ainda pode estar lá. */
+    private var parting: (() -> Unit)? = null
+    internal fun ringGone() { val f = parting ?: return; parting = null; main.post { if (!isFinishing) f() } }
 
-    /** Depois que a tela tiver mostrado o que acabou de mudar. */
-    private fun later(f: () -> Unit) { val c = Choreographer.getInstance(); c.postFrameCallback { c.postFrameCallback { main.post { if (!isFinishing) f() } } } }
 
     /** Escreve com o teclado do launcher, que também aceita o celular, no campo em que o ponteiro está. */
     private fun ask() {

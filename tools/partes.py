@@ -31,7 +31,7 @@ MESA.update({
     "mesaapps": (m("m03_aplicativos", "m04_personalizar", "m13_em_uso"), "", 31),
     "mesaidiomas": (m("m14_idiomas"), "", 31),
     "mesatexto": (m("m05_escrever", "m07_teclado_e_mouse_usb", "m08_trackpad"), "", 31),
-    "mesaweb": (m("m06_navegador"), "", 31), "mesaweb14": (m("m06_navegador", "m01_primeira_vez"), ""),
+    "mesaweb": (m("m06_navegador"), "", 31), "mesaweb14": (m("m06_navegador"), ""),
     "mesalinks": (m("m12_servicos"), "", 31), "mesalinks14": (m("m12_servicos"), ""),
     "mesausb": (m("m09_pendrive"), "", 31),
     # A TV do Fernando: Android 12, com a tela entregue em 4K.
@@ -46,7 +46,9 @@ BOTOES = {
     "botoes": (b("b01_quatro_toques", "b02_painel_de_cinco", "b03_tela_preta_e_de_fabrica"), "", 31),
     "botoestroca": (b("b04_botao_que_a_tv_reserva", "b05_botao_que_chega_e_abre"), "", 31),
     "botoesajuste": (b("b06_ligar_o_assistente", "b07_criar_um_botao", "b08_criar_um_painel", "b09_paginas", "b10_tv_engasgada"), "", 31),
-    "botoes14": (B, ""), "botoes4k": (b("b02_painel_de_cinco", "b07_criar_um_botao", "b09_paginas"), "", 31, "tv_4k"),
+    "botoes14": (b("b01_quatro_toques", "b02_painel_de_cinco", "b03_tela_preta_e_de_fabrica", "b04_botao_que_a_tv_reserva", "b05_botao_que_chega_e_abre"), ""),
+    "botoesajuste14": (b("b06_ligar_o_assistente", "b07_criar_um_botao", "b08_criar_um_painel", "b09_paginas", "b10_tv_engasgada"), ""),
+    "botoesidiomas": (b("b11_idiomas"), "", 31), "botoes4k": (b("b02_painel_de_cinco", "b07_criar_um_botao", "b09_paginas"), "", 31, "tv_4k"),
     "botoesfraca": (b("b06_ligar_o_assistente", "b09_paginas"), "", 26, "tv_1080p", 2, 1024),
 }
 # As câmeras na tela inicial, da 1.4: em fileiras, ao vivo, com defeito e o peso delas em cada tipo de TV.
@@ -75,7 +77,9 @@ TUDO = {
     "telas4": (t("t09_assistente", "t10_temas", "t11_ponte"), "1"),
     "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "")}
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
-ALL = {**NOVO, **MESA, **BOTOES, **CAMERAS, **TUDO, **FONE}
+# A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
+DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "sobre")}
+ALL = {**NOVO, **MESA, **BOTOES, **CAMERAS, **TUDO, **DOZE, **FONE}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
 if "#" in asked or "Test" in asked: chosen = {"celular" if "Celular" in asked else "pedido": (asked, "1")}
 elif asked: chosen = {k: ALL[k] for k in asked.split(",") if k in ALL}

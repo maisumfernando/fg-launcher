@@ -142,15 +142,16 @@ fun Modifier.mouse(over: Over, label: String? = null, tip: Boolean = false, enab
             awaitPointerEventScope {
                 var start: Offset? = null; var which = 0; var hold: Offset? = null; var moved = false
                 fun root(p: Offset) = spot[0]?.takeIf { it.isAttached }?.localToRoot(p)?.let { Offset(it.x / density, it.y / density) } ?: p
+                fun go(p: androidx.compose.ui.input.pointer.PointerInputChange) { val h = hold; val d = pull
+                    if (h != null && d != null) { val at = root(p.position); if (!moved && (at - h).getDistance() > 7f) { moved = true; start = null; over.press(false); d.start() }; if (moved) { p.consume(); d.by(at.x - h.x, at.y - h.y, at.x, at.y) } }
+                    else start?.let { if ((p.position - it).getDistance() > slop) { start = null; over.press(false) } } }
                 while (true) {
                     val e = awaitPointerEvent(); val p = e.changes.first()
                     when (e.type) {
-                        PointerEventType.Enter -> { over.enter(true); Glow.add(lit) }
-                        PointerEventType.Exit -> { over.enter(false); Glow.drop(lit) }
+                        PointerEventType.Enter -> { over.enter(true); Glow.add(lit); go(p) }
+                        PointerEventType.Exit -> { over.enter(false); Glow.drop(lit); go(p) }
                         PointerEventType.Press -> if (!p.isConsumed) { p.consume(); if (tips.text == label) tips.text = null; start = p.position; which = when { e.buttons.isSecondaryPressed -> 2; e.buttons.isTertiaryPressed -> 3; else -> 1 }; over.press(true); hold = if (which == 1 && pull != null) root(p.position) else null; moved = false }
-                        PointerEventType.Move -> { val h = hold; val d = pull
-                            if (h != null && d != null) { val at = root(p.position); if (!moved && (at - h).getDistance() > 7f) { moved = true; start = null; over.press(false); d.start() }; if (moved) { p.consume(); d.by(at.x - h.x, at.y - h.y, at.x, at.y) } }
-                            else start?.let { if ((p.position - it).getDistance() > slop) { start = null; over.press(false) } } }
+                        PointerEventType.Move -> go(p)
                         PointerEventType.Release -> {
                             over.press(false)
                             if (moved) { moved = false; p.consume(); pull?.end(true) }
@@ -180,6 +181,11 @@ fun Modifier.mouse(over: Over, label: String? = null, tip: Boolean = false, enab
         .focusable(enabled)
 }
 
+/**
+ * O ponteiro andou. Num passo que atravessa a borda do item, o Compose avisa uma entrada ou uma saída no lugar do movimento:
+ * quem arrasta precisa ouvir as três, ou perde um passo, e às vezes o último, justo o que encosta a janela na borda da tela.
+ */
+internal val GOING = setOf(PointerEventType.Move, PointerEventType.Enter, PointerEventType.Exit)
 private val PRESS = setOf(AndroidKey.KEYCODE_ENTER, AndroidKey.KEYCODE_NUMPAD_ENTER, AndroidKey.KEYCODE_SPACE, AndroidKey.KEYCODE_DPAD_CENTER)
 
 /** O fundo de um item: clareia sob o ponteiro, fica marcado quando escolhido e ganha um contorno quando o Tab para nele. */
@@ -224,7 +230,7 @@ fun Item(label: String, glyph: Glyph? = null, detail: String? = null, hint: Stri
     Row(modifier.fillMaxWidth().graphicsLayer { alpha = if (enabled) 1f else 0.4f }.wash(over, 10.dp, on, if (danger) c.danger else Color.Unspecified).mouse(over, label, enabled = enabled, onRight = onRight, onDouble = onDouble, onClick = onClick).padding(horizontal = 11.dp, vertical = 7.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
         if (glyph != null) Icon(glyph, 18.dp, if (danger) c.danger else c.accent, on)
         Column(Modifier.weight(1f)) {
-            Txt(label, Type.text.copy(fontWeight = Type.label.fontWeight), ink, lines = 1)
+            Txt(label, Type.text.copy(fontWeight = Type.label.fontWeight), ink, lines = if (detail == null) 2 else 1)
             if (!detail.isNullOrEmpty()) Txt(detail, Type.small, c.muted, lines = 1)
         }
         if (hint != null) Txt(hint, Type.small, c.muted, lines = 1)
@@ -271,12 +277,13 @@ fun Slide(value: Float, modifier: Modifier = Modifier, label: String = "", onEnd
         awaitPointerEventScope {
             var held = false; var last = 0f
             fun at(x: Float) = (x / size.width).coerceIn(0f, 1f)
+            fun go(p: androidx.compose.ui.input.pointer.PointerInputChange) { if (held) { p.consume(); last = at(p.position.x); change(last) } }
             while (true) {
                 val e = awaitPointerEvent(); val p = e.changes.first()
                 when (e.type) {
-                    PointerEventType.Enter -> over.enter(true); PointerEventType.Exit -> over.enter(false)
+                    PointerEventType.Enter -> { over.enter(true); go(p) }; PointerEventType.Exit -> { over.enter(false); go(p) }
                     PointerEventType.Press -> { held = true; p.consume(); last = at(p.position.x); change(last) }
-                    PointerEventType.Move -> if (held) { p.consume(); last = at(p.position.x); change(last) }
+                    PointerEventType.Move -> go(p)
                     PointerEventType.Release -> if (held) { held = false; p.consume(); end?.invoke(last) }
                     PointerEventType.Scroll -> { p.consume(); last = (value - p.scrollDelta.y * 0.04f).coerceIn(0f, 1f); change(last); end?.invoke(last) }
                 }
