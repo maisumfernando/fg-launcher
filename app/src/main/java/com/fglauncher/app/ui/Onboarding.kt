@@ -57,7 +57,9 @@ import com.fglauncher.app.ui.kit.LocalModals
 import com.fglauncher.app.ui.kit.OnBack
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.ease
+import com.fglauncher.app.ui.kit.enterAt
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.leftTo
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.settings.RestrictedSheet
 import com.fglauncher.app.ui.settings.ThemeGrid
@@ -71,7 +73,7 @@ fun Onboarding(hub: Hub) {
     val conf = Fg.conf
     val modals = LocalModals.current
     val go = remember(step) { FocusRequester() }
-    LaunchedEffect(step) { repeat(20) { delay(60); if (runCatching { go.requestFocus() }.isSuccess) return@LaunchedEffect } }
+    LaunchedEffect(step) { if (step < 2) repeat(20) { delay(60); if (runCatching { go.requestFocus() }.isSuccess) return@LaunchedEffect } }
     OnBack(step > 0) { step-- }
     val top = remember { FocusRequester() }
     fun finish() = hub.store.edit { it.copy(onboarded = true, favorites = it.favorites.ifEmpty { hub.apps.suggested() }) }
@@ -103,8 +105,8 @@ fun Onboarding(hub: Hub) {
                 else -> Grants(hub, top) { finish() }
             }
         }
-        Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
-            Button(if (step < 2) t("Continuar") else t("Começar a usar"), if (step < 2) Ic.arrowRight else Ic.check, primary = true, requester = if (step < 2) go else null) { if (step < 2) step++ else finish() }
+        Row(Modifier.padding(top = 12.dp).enterAt(go), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
+            Button(if (step < 2) t("Continuar") else t("Começar a usar"), if (step < 2) Ic.arrowRight else Ic.check, primary = true, requester = go) { if (step < 2) step++ else finish() }
             if (step == 0) { Button(I18n.current.name, Ic.translate) { modals.pick(t("Idioma do launcher"), I18n.available(hub.app).map { it.tag to it.name }, I18n.current.tag) { v -> hub.store.edit { it.copy(language = v) }; I18n.load(hub.app, v) } }; Button(conf.city.ifBlank { t("Cidade do clima") }, Ic.cloudSun) { askCity(hub, modals) } }
             if (step > 0) Button(t("Voltar"), Ic.arrowLeft) { step-- }
         }
@@ -128,6 +130,7 @@ private fun Grants(hub: Hub, first: FocusRequester, onNext: () -> Unit) {
     OnBack(way.isNotEmpty()) { way = "" }
     val given = list.count { it.granted }
     val inner = remember(way) { FocusRequester() }
+    val back = remember { FocusRequester() }
     LaunchedEffect(way) { repeat(20) { delay(50); if (runCatching { (if (way.isEmpty()) first else inner).requestFocus() }.isSuccess && it > 3) return@LaunchedEffect } }
     when (way) {
         "all" -> Column(Modifier.padding(top = 22.dp), Arrangement.spacedBy(20.dp)) {
@@ -139,9 +142,9 @@ private fun Grants(hub: Hub, first: FocusRequester, onNext: () -> Unit) {
                 Txt(t("Uma por uma"), Type.hero)
                 Txt(t("OK abre a tela da TV. Ligue \"FG Launcher\", confirme e aperte Voltar: a chave aqui acompanha."), Type.text, Fg.c.muted)
                 Txt(t("{0} de {1} liberadas", given, list.size), Type.label, Fg.c.accent)
-                Button(t("Voltar às opções"), Ic.arrowLeft) { way = "" }
+                Button(t("Voltar às opções"), Ic.arrowLeft, requester = back) { way = "" }
             }
-            LazyColumn(Modifier.weight(1f).keepFocus(), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 12.dp)) {
+            LazyColumn(Modifier.weight(1f).leftTo(back).keepFocus(), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 12.dp)) {
                 items(list, key = { it.id }) { p ->
                     val held = p.blocked && !p.granted
                     Line(t(p.title), if (held) t("A TV desliga esta chave sozinha até você autorizar. OK mostra como") else t(p.why), p.glyph, on = p.granted, requester = if (p.id == list.first().id) inner else null) { if (held) modals.open { close -> RestrictedSheet(hub, close) } else p.ask() }
