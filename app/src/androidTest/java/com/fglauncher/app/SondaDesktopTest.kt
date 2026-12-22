@@ -35,7 +35,7 @@ class SondaDesktopTest {
     private val ins = InstrumentationRegistry.getInstrumentation()
     private val app = ins.targetContext.applicationContext
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
-    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("mkdir -p /data/local/tmp/telas"); sh("screencap -p /data/local/tmp/telas/$name.png") }
+    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("mkdir -p /data/local/tmp/telas"); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
     private fun log(s: String) = android.util.Log.i("FGTESTE", s)
     private fun <T> main(f: () -> T): T { var r: Any? = null; ins.runOnMainSync { r = f() }; @Suppress("UNCHECKED_CAST") return r as T }
     private fun js(w: WebView, code: String): String { val l = CountDownLatch(1); var r = "?"; ins.runOnMainSync { w.evaluateJavascript(code) { r = it; l.countDown() } }; l.await(8, TimeUnit.SECONDS); return r }

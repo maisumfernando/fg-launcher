@@ -56,7 +56,7 @@ class NovidadesTest {
     private val ui get() = UiDevice.getInstance(ins)
 
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
-    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("screencap -p /data/local/tmp/telas/$name.png") }
+    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
     private fun key(vararg codes: Int, gap: Long = 260) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
     private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(200) }
     private fun home() { ins.runOnMainSync { Actions.home(app) }; repeat(40) { if (!MainActivity.visible) Thread.sleep(250) }; Thread.sleep(1_500) }
@@ -216,7 +216,7 @@ class NovidadesTest {
         ui.findObject(By.res("android:id/button2"))?.click() ?: log("sem botão de recusar"); if (ve("O pedido não foi aceito", 9_000)) { vai("depois de recusar", espera = "Continuar"); shot("n03-recusado") }
         c.aperta(ok); Thread.sleep(3_000); ui.findObject(By.res("android:id/button1"))?.click() ?: run { log("sem botão de aceitar"); shot("n03-sem-janela", 0) }
         assertTrue("liberou", leitor.espera(30_000) { hub.tv.access.value.secure && hub.tv.access.value.helper }); ve("Tudo liberado", 20_000); if (!MainActivity.visible) home()
-        vai("pronto", espera = "Desligar a depuração"); shot("n03-pronto"); vai("pronto, direita", right, espera = "Manter ligada"); c.aperta(ok); ve("O que o launcher pode fazer"); vai("depois de tudo", espera = "Liberar tudo"); shot("n03-escolha-depois")
+        vai("pronto", espera = "Desligar a depuração"); shot("n03-pronto"); vai("pronto, direita", right, espera = "Manter ligada"); c.aperta(ok); ve("Está tudo liberado"); vai("depois de tudo", espera = "Liberar tudo"); shot("n03-escolha-depois")
         log("licenças: ${hub.tv.access.value}")
         // E continua ligado: o assistente responde e a chave não se apaga sozinha.
         Thread.sleep(4_000); ins.runOnMainSync { hub.tv.refresh() }; assertNotNull("assistente vivo", HelperService.instance); assertTrue(hub.tv.access.value.helper)
@@ -426,10 +426,18 @@ class NovidadesTest {
         nota("ladrilhos-partida", "120,5,1,1;1111111022334400220303041111000100000000003300000044000000550000;0.0.1,3.0.2,5.0.4"); jogo("calc", 900); jogo("ladrilhos"); c.aperta(ok, gap = 300); for (i in 0..7) c.aperta(up, right, gap = 60); shot("n12-ladrilhos-quase", 200); c.aperta(ok, gap = 60); shot("n12-ladrilhos-pronta", 60); shot("n12-ladrilhos-depois", 900)
         log("ladrilhos: ${book.text("ladrilhos-partida")} ${leitor.textos().filter { it.isNotBlank() }.take(14)}"); assertTrue("ganhou troca e pontos", leitor.tem("Você ganhou uma troca"))
         c.aperta(right, right, gap = 200); shot("n12-ladrilhos-troca", 200); c.aperta(ok, gap = 500); assertTrue("trocou", leitor.tem("Peças novas na mão")); c.aperta(back)
+        c.close()
+    }
 
-        // Numa TV de 4K, a tela inteira passa pela superfície menor.
-        sh("wm size 3840x2160"); sh("wm density 640"); Thread.sleep(3_000); home(); jogo("games", 3_000); shot("n12-4k-prateleira", 200); assertNotNull(leitor.foco()); c.aperta(right, ok, gap = 500); c.aperta(back, gap = 300); jogo("tucano", 4_500); c.aperta(ok); com.fglauncher.app.ui.games.pilot = sozinho; shot("n12-4k-tucano", 5_000); com.fglauncher.app.ui.games.pilot = null
-        jogo("ladrilhos"); shot("n12-4k-ladrilhos", 300); home(); shot("n12-4k-inicio", 1_500); assertNotNull("o início segue vivo depois do jogo", leitor.foco()); sh("wm size reset"); sh("wm density reset"); c.close()
+    /** Numa TV que entrega uma tela de 4K, como a C6K, tudo passa por uma superfície menor, inclusive os jogos. O aparelho já liga assim. */
+    @Test fun n15_quatro_k() {
+        val c = Controle(ins); com.fglauncher.app.games.GameBook.open(app); home(); val m = app.resources.displayMetrics; log("tela de ${m.widthPixels}x${m.heightPixels}, densidade ${m.density}: ${sh("wm size").trim().replace('\n', ' ')}, desenho em ${(MainActivity.current?.window?.decorView?.findViewWithTag<android.view.View>("palco") as? com.fglauncher.app.ui.kit.Palco)?.width1}")
+        assertEquals("a tela é de 4K", 3840, m.widthPixels); assertTrue(leitor.espera(9_000) { leitor.foco() != null }); shot("n15-inicio", 2_000)
+        fun jogo(id: String) { ins.runOnMainSync { ToolsActivity.open(app, id) }; leitor.espera(15_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && (leitor.foco() != null || id == "tucano") } }
+        jogo("games"); shot("n15-jogos", 1_500); c.aperta(right, ok, gap = 600); leitor.espera(9_000) { leitor.tem("OK bate as asas") }; shot("n15-tucano-pronto", 1_500); c.aperta(ok)
+        com.fglauncher.app.ui.games.pilot = { f -> val g = f.gates.firstOrNull { it.x > 235f }; f.y > (if (g == null) 250f else (g.top + g.foot) / 2 + 26f) && f.speedY > -60f }; shot("n15-tucano", 5_000); com.fglauncher.app.ui.games.pilot = null
+        c.aperta(back, gap = 700); c.aperta(back, gap = 700); jogo("ladrilhos"); shot("n15-ladrilhos", 1_500); assertNotNull("foco nos ladrilhos", leitor.foco())
+        home(); assertTrue("o início segue vivo depois do jogo", leitor.espera(9_000) { leitor.foco() != null }); shot("n15-inicio-depois", 2_000); open(Place.SETTINGS); shot("n15-ajustes", 2_000); assertTrue(leitor.espera(5_000) { leitor.foco() != null }); c.close()
     }
 
     /** O ponteiro clica no que a TV tem: no launcher, em outros aplicativos feitos de vários jeitos, nos ajustes da TV e na tela inicial original. */
@@ -462,7 +470,8 @@ class NovidadesTest {
 
         // O launcher: abrir outro aplicativo por um cartão da tela inicial.
         home(); val cartao = leitor.pecas().filter { it.botao && it.caixa.top > 300 }.first(); log("cartão: $cartao"); val antes = frente(); clica(cartao.caixa.center.x, cartao.caixa.center.y); shot("n14-inicio-clicado", 1_500); log("cartão do início: $antes para ${frente()}, por ${h.clicker.last}")
-        if (h.clicker.last != Clicker.Way.OWN) falhas += "cartão do início por ${h.clicker.last}"; if (leitor.tem("Tirar dos favoritos")) falhas += "o clique valeu por segurar"
+        if (h.clicker.last != Clicker.Way.OWN) falhas += "cartão do início por ${h.clicker.last}"; 
+        if (leitor.tem("Tirar dos favoritos")) falhas += "o clique valeu por segurar"
         // Um botão do launcher que abre outra tela dele, e o painel rápido, que fica por cima de tudo.
         home(); val roda = leitor.pecas().first { it.botao && it.texto.startsWith("Ajustes") }; clica(roda.caixa.center.x, roda.caixa.center.y); if (!leitor.espera(3_000) { MainActivity.current?.where == Place.SETTINGS }) falhas += "ajustes do launcher"; shot("n14-ajustes-do-launcher", 600)
         mira(700f, 700f); c.aperta(ok, hold = 40, gap = 600); home()

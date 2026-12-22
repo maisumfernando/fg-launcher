@@ -56,7 +56,7 @@ class MesaTelasTest {
     private val ui = UiDevice.getInstance(ins)
     private val desk: Desk get() = hub.desk
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
-    private fun shot(name: String, wait: Long = 700) { Thread.sleep(wait); sh("screencap -p /data/local/tmp/telas/$name.png") }
+    private fun shot(name: String, wait: Long = 700) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
     private fun key(vararg codes: Int, gap: Long = 220) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
     /** Segura a tecla de verdade. O comando do Android só finge, e em versões antigas solta na hora. */
     private fun hold(code: Int, ms: Long = 900) { val t = SystemClock.uptimeMillis(); fun e(a: Int, n: Int = 0) = ins.uiAutomation.injectInputEvent(KeyEvent(t, SystemClock.uptimeMillis(), a, code, n, 0, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, android.view.InputDevice.SOURCE_DPAD), true); e(KeyEvent.ACTION_DOWN); Thread.sleep(ms); e(KeyEvent.ACTION_UP) }

@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -118,7 +119,9 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
     var fallen by remember(cam.id, url, cam.transport, sound) { mutableIntStateOf(-1) }
     var view by remember { mutableStateOf<TextureView?>(null) }
     val way = ways[step % ways.size]
-    fun place(v: TextureView) = v.setTransform(frame(v.width.toFloat(), v.height.toFloat(), video, lens, zoom))
+    // Sempre pelo valor de agora: quem guarda esta função (a imagem, o efeito abaixo) não pode ficar com a lente antiga.
+    val shape by rememberUpdatedState(Triple(video, lens, zoom))
+    val place = remember { { v: TextureView -> val (size, half, near) = shape; v.setTransform(frame(v.width.toFloat(), v.height.toFloat(), size, half, near)); v.invalidate() } }
 
     LaunchedEffect(url, cam.transport, sound, round) { delay(if (way.own) 11_000 else 9_500); if (!ok) { fall = null; fallen = round } }
     LaunchedEffect(url, cam.transport, sound, fallen) {
@@ -153,7 +156,7 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
             if (way.own) OwnFeed(url, way.udp, { view = it; place(it) }, { w, h -> video = VideoSize(w, h) }, onFirst, onEnd)
             else CommonFeed(url, way.udp, sound, { view = it; place(it) }, { video = it }, onFirst, onEnd)
         }
-        LaunchedEffect(video, lens, zoom) { view?.let(::place) }
+        LaunchedEffect(view, video, lens, zoom) { view?.let { place(it) } }
         if (!ok) Column(Modifier.align(Alignment.Center).padding(18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
             Busy(28.dp, Color.White)
             if (!quiet) why?.let { Txt(it, Type.label, Color.White, lines = 3, align = androidx.compose.ui.text.style.TextAlign.Center); Txt(t("Tentando de novo. OK abre as opções."), Type.small, Color.White.copy(alpha = 0.75f), lines = 2, align = androidx.compose.ui.text.style.TextAlign.Center) }

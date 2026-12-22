@@ -41,7 +41,10 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" | tail -3
       - name: Compilar
-        run: ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest :app:assembleCompletaEnsaio :ponte:assembleEnsaio
+        # Às vezes o repositório de bibliotecas não responde: a segunda tentativa aproveita o que a primeira já fez.
+        run: |
+          faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest :app:assembleCompletaEnsaio :ponte:assembleEnsaio; }
+          faz || { sleep 20; faz; }
       - uses: actions/upload-artifact@v4
         with:
           name: aplicativos

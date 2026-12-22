@@ -53,7 +53,8 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
     fun stir(e: AccessibilityEvent) {
         val from = e.packageName?.toString() ?: return
         val opened = e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && from != service.packageName && from != "com.android.systemui"
-        val changed = e.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED || e.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED
+        // Só ganhar o foco também avisa uma mudança, sem dizer qual: isso não é resposta ao clique.
+        val changed = e.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && e.contentChangeTypes != AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED || e.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED
         if (opened || changed && from == before?.pkg) { stirred = SystemClock.uptimeMillis(); note("aviso de $from: ${e.eventType}/${e.contentChangeTypes} ${e.className}") }
     }
 

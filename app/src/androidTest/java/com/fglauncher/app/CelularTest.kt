@@ -26,7 +26,7 @@ class CelularTest {
     private val hub by lazy { Hub.get(app) }
     private val ui = UiDevice.getInstance(ins)
     private fun sh(c: String) = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
-    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("screencap -p /data/local/tmp/telas/$name.png") }
+    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
     private fun log(s: String) = android.util.Log.i("FGTESTE", s)
     private fun acha(texto: String, ms: Long = 5_000): UiObject2? = ui.wait(Until.findObject(By.textContains(texto)), ms) ?: ui.findObject(By.descContains(texto))
     private fun teclado() = "mInputShown=true" in sh("dumpsys input_method")
@@ -54,19 +54,22 @@ class CelularTest {
         acha("Digitar")?.click(); Thread.sleep(700); shot("c01-3-digitar", 300); val campo = ui.findObject(By.clazz("android.widget.EditText")); campo?.click(); Thread.sleep(2_000); val aberto = teclado(); shot("c01-4-teclado", 0)
         val altura = sh("dumpsys window InputMethod").let { d -> Regex("mGivenContentInsets=\\[\\d+,(\\d+)\\]").find(d)?.groupValues?.get(1) ?: "?" }
         log("teclado aberto=$aberto, campo em ${ui.findObject(By.clazz("android.widget.EditText"))?.visibleBounds}, tela ${ui.displayWidth}x${ui.displayHeight}, teclado a partir de $altura, tela cheia ainda: ${ui.hasObject(By.textContains("Sair da tela cheia"))}"); if (!aberto) falhas += "teclado não abriu"
-        sh("input text pao"); Thread.sleep(600); shot("c01-5-digitado", 0); if (ui.findObject(By.clazz("android.widget.EditText"))?.text?.contains("pao") != true) falhas += "não digitou"
+        sh("input text pao"); Thread.sleep(600); shot("c01-5-digitado", 0); if (acha("pao", 4_000) == null) falhas += "não digitou"
         sh("input keyevent 4"); Thread.sleep(900); log("depois do Voltar: teclado=${teclado()}, cheia=${ui.hasObject(By.textContains("Sair da tela cheia"))}"); shot("c01-6-teclado-fechado", 0)
         // Um campo no fim de uma página comprida.
-        acha("Câmeras")?.click(); Thread.sleep(700); ui.findObjects(By.clazz("android.widget.EditText")).lastOrNull()?.click(); Thread.sleep(2_000); shot("c01-7-campo-de-baixo", 0); log("campo de baixo em ${ui.findObjects(By.clazz("android.widget.EditText")).firstOrNull { it.isFocused }?.visibleBounds}"); sh("input keyevent 4"); Thread.sleep(700)
+        acha("Câmeras")?.click(); Thread.sleep(1_200); val baixo = ui.findObjects(By.clazz("android.widget.EditText")).filter { it.visibleBounds.bottom < ui.displayHeight * 0.92 }.maxByOrNull { it.visibleBounds.bottom }; log("campo de baixo antes: ${baixo?.visibleBounds}"); baixo?.click(); Thread.sleep(2_500); shot("c01-7-campo-de-baixo", 0)
+        fun comLetra() = ui.findObjects(By.clazz("android.widget.EditText")).firstOrNull { runCatching { it.isFocused }.getOrDefault(false) }?.visibleBounds
+        var la = comLetra(); for (i in 1..12) { if (la != null) break; Thread.sleep(500); la = comLetra() }  // o Chrome conta a novidade ao leitor de tela com atraso
+        log("campo de baixo com o teclado: $la, teclado=${teclado()}"); if (altura.toIntOrNull()?.let { la.let { r -> r == null || r.bottom > it } } == true) falhas += "o teclado cobriu o campo de baixo: $la"
+        if (teclado()) { sh("input keyevent 4"); Thread.sleep(900) }
         // Sair pelo gesto de voltar e pelo botão.
         acha("Controle")?.click(); Thread.sleep(400); sh("input keyevent 4"); Thread.sleep(1_200); val saiu = !ui.hasObject(By.textContains("Sair da tela cheia")); shot("c01-8-saiu", 0); log("Voltar tira da tela cheia: $saiu")
         // Voltar à página: basta tocar.
         sh("input keyevent 3"); Thread.sleep(1_000); abre(); Thread.sleep(2_500); shot("c01-9-de-volta", 0); val lembra = acha("Toque na tela para voltar", 3_000) != null; log("lembra e oferece: $lembra"); if (!lembra) falhas += "não ofereceu voltar"
         (acha("Controle") ?: error("a página sumiu")).click(); if (acha("Sair da tela cheia") == null) falhas += "um toque não voltou à tela cheia"; shot("c01-10-voltou", 1_200)
         acha("Sair da tela cheia")?.click(); Thread.sleep(1_200); shot("c01-11-botao-de-sair", 0); if (ui.hasObject(By.textContains("Sair da tela cheia"))) falhas += "o botão não tirou da tela cheia"
-        // O Chrome leva alguns segundos para pôr no disco o que a página guardou, e o teste o fecha à força.
-        Thread.sleep(7_000)
-        sh("am force-stop com.android.chrome"); abre(); acha("Falando com a TV", 20_000); Thread.sleep(1_500); if (ui.hasObject(By.textContains("Use em tela cheia")) || ui.hasObject(By.textContains("Toque na tela para voltar"))) falhas += "insistiu depois de a pessoa sair pelo botão"; if (acha("Tela cheia") == null) falhas += "o botão sumiu"; shot("c01-12-recusado", 0)
+        // O Chrome grava a escolha ao sair da frente, como quando a pessoa fecha o navegador.
+        sh("input keyevent 3"); Thread.sleep(4_000); sh("am force-stop com.android.chrome"); abre(); acha("Falando com a TV", 20_000); Thread.sleep(1_500); if (ui.hasObject(By.textContains("Use em tela cheia")) || ui.hasObject(By.textContains("Toque na tela para voltar"))) falhas += "insistiu depois de a pessoa sair pelo botão"; if (acha("Tela cheia") == null) falhas += "o botão sumiu"; shot("c01-12-recusado", 0)
         assertEquals("tela cheia no celular", emptyList<String>(), falhas)
     }
 

@@ -241,13 +241,13 @@ class Touch {
 @Composable fun rememberTouch() = remember { Touch() }
 
 /**
- * Lembra o item em foco de uma camada da tela: o conteúdo ou uma janela por cima dele. Quando o que estava na frente fecha, o
- * foco volta exatamente a esse item. Pedir o foco à tela inteira não serve: o Android escolheria o mais próximo do canto.
+ * Lembra o item em foco de uma camada da tela (o conteúdo, uma janela por cima dele) ou de uma lista. Quando o que estava na
+ * frente fecha, ou a seta volta para a lista, o foco cai exatamente nesse item. Pedir o foco à tela inteira não serve: o Android escolheria o mais próximo do canto.
  */
-class Nest {
+class Nest(private val outer: Nest? = null) {
     private var at: FocusRequester? = null
     private var touch: Touch? = null
-    internal fun mark(to: FocusRequester, by: Touch) { at = to; touch = by }
+    internal fun mark(to: FocusRequester, by: Touch) { at = to; touch = by; outer?.mark(to, by) }
     /** Verdadeiro se o item ainda existe e ficou com o foco. */
     fun back(): Boolean { runCatching { at?.requestFocus() }; return touch?.focused == true }
 }

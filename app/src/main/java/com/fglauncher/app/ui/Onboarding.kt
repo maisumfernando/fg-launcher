@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -56,11 +55,11 @@ import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Line
 import com.fglauncher.app.ui.kit.LocalModals
 import com.fglauncher.app.ui.kit.OnBack
+import com.fglauncher.app.ui.kit.SideList
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.ease
 import com.fglauncher.app.ui.kit.enterAt
 import com.fglauncher.app.ui.kit.keepFocus
-import com.fglauncher.app.ui.kit.leftTo
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.settings.RestrictedSheet
 import com.fglauncher.app.ui.settings.ThemeGrid
@@ -146,7 +145,7 @@ private fun Grants(hub: Hub, first: FocusRequester, onNext: () -> Unit) {
                 Txt(t("{0} de {1} liberadas", given, list.size), Type.label, Fg.c.accent)
                 Button(t("Voltar às opções"), Ic.arrowLeft, requester = back) { way = "" }
             }
-            LazyColumn(Modifier.weight(1f).leftTo(back), verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 12.dp)) {
+            SideList(back, Modifier.weight(1f)) {
                 items(list, key = { it.id }) { p ->
                     val held = p.blocked && !p.granted
                     Line(t(p.title), if (held) t("A TV desliga esta chave sozinha até você autorizar. OK mostra como") else t(p.why), p.glyph, on = p.granted, requester = if (p.id == list.first().id) inner else null) { if (held) modals.open { close -> RestrictedSheet(hub, close) } else p.ask() }

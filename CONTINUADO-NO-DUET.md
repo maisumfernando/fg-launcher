@@ -1,17 +1,21 @@
-# A 1.2 continua no Claude Duet
+# A 1.2 foi terminada no Claude Duet
 
 Aviso para qualquer sessão do Claude que abrir este repositório.
 
-- Desde 22/12/2026, 14h45 (horário de Palmas), a versão 1.2 está sendo continuada no Claude Duet, a pedido do Fernando.
-- **Situação: em andamento.**
-- Qualquer cópia local feita antes disso está desatualizada.
-- Antes de mudar qualquer coisa, traga o ramo `ensaio/1.2` de novo (`git fetch` e `git reset --hard origin/ensaio/1.2` numa cópia sem trabalho pendente) e leia este aviso até o fim.
-- Enquanto a situação acima for "em andamento", não envie nada por cima deste ramo e não use `--force`. Se o Fernando pedir para retomar em outro lugar, confirme com ele que o trabalho aqui parou.
+- **Situação: o trabalho no Claude Duet terminou em 22/12/2026.** O código da 1.2 está inteiro no ramo `ensaio/1.2`, e o Fernando recebeu um APK de teste. Falta só ele testar na TV e dizer se publica.
+- Qualquer cópia local feita antes de 22/12/2026, 14h45 (horário de Palmas), está desatualizada. Antes de mudar qualquer coisa, traga o ramo de novo (`git fetch` e `git reset --hard origin/ensaio/1.2`, numa cópia sem trabalho pendente).
+- Não refaça o que está abaixo. Se o Fernando pedir uma correção na 1.2, faça sobre este ramo, sem `--force`.
+- A 1.3 (modo desktop e celular como trackpad) é outra tarefa e vive no ramo `ensaio/1.3`.
 
-## O que está sendo feito
+## O que foi feito
 
-1. Conferir, com o aplicativo rodando, os cinco ajustes do teste na TV: relógio, botão Início, vidro, permissões, digitar e colar.
-2. Jogos no launcher: 2048, voo do tucano e encaixe de peças.
-3. Testes, traduções dos textos novos e o APK de teste.
+1. Os cinco ajustes do teste na TV: relógio com prévia e sem cortes; Início de volta ao começo de qualquer lugar; vidro com intensidade, desfoque e letra sempre legível; permissões iniciais refeitas; digitar, copiar e colar do celular em qualquer campo.
+2. Ponteiro que clica de verdade em outros aplicativos, nos ajustes e na tela original da TV (`system/Clicker.kt`).
+3. Página do celular em tela cheia, a um toque.
+4. Jogos: 2048, Voo do tucano e Ladrilhos. No lugar do Tetris ficou um jogo próprio de encaixe, por causa da marca.
+5. Traduções completas, testes no emulador (`NovidadesTest`, `TelasTest`, `CelularTest`), novidades, leia-me e site.
 
-Publicar a 1.2 (ramos `lancar/` e `publicar/`, `main` e versão no GitHub) só com o sim do Fernando. Este arquivo sai do repositório antes disso.
+## O que falta
+
+- O Fernando testar na TCL C6K.
+- Publicar a 1.2 (ramos `lancar/` e `publicar/`, `main` e versão no GitHub), só com o sim dele e com a chave de assinatura que está com ele. Este arquivo sai do repositório antes disso.

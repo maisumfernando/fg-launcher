@@ -40,7 +40,7 @@ class Leitor(private val ins: Instrumentation) {
                 if (own.isEmpty() && !button && !focus) continue
                 val at = n.positionInRoot
                 // Um texto centralizado ocupa só o meio da própria caixa: aqui, onde estão as letras.
-                val ink = laid?.takeIf { it.lineCount > 0 }?.let { l -> Rect(at.x + (0 until l.lineCount).minOf { l.getLineLeft(it) }, at.y, at.x + (0 until l.lineCount).maxOf { l.getLineRight(it) }, at.y + n.size.height) }
+                val ink = laid?.takeIf { it.lineCount > 0 }?.let { l -> val x0 = (0 until l.lineCount).minOf { l.getLineLeft(it) }; val x1 = (0 until l.lineCount).maxOf { l.getLineRight(it) }; if (x0 < 0 || x1 > n.size.width + 1) null else Rect(at.x + x0, at.y, at.x + x1, at.y + n.size.height) }
                 out += Peca(if (button || focus) words(n).joinToString(" | ") else own, Rect(at.x, at.y, at.x + n.size.width, at.y + n.size.height), button, focus, light, ink ?: Rect(at.x, at.y, at.x + n.size.width, at.y + n.size.height))
             }
         }

@@ -398,6 +398,12 @@ class HelperService : AccessibilityService() {
     /** Empurrar o ponteiro contra a borda rola a tela para aquele lado: nem todo controle tem os botões de canal. */
     private var pushed = 0f
 
+    /**
+     * Uma tecla que é do ponteiro e mesmo assim chegou à tela do launcher. O Android só espera meio segundo pela resposta do
+     * assistente; se a TV estava ocupada, ele entrega a tecla também a quem está na frente, e o OK valeria duas vezes.
+     */
+    fun owns(e: KeyEvent) = pointer != null && e.deviceId > 0 && e.keyCode in POINTING
+
     private var held = 0f
     private var tick = 0L
     private var px = 0f
@@ -495,6 +501,7 @@ class HelperService : AccessibilityService() {
     companion object {
         @Volatile var instance: HelperService? = null
             private set
+        private val POINTING = setOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_UP, KeyEvent.KEYCODE_PAGE_DOWN)
     }
 }
 
