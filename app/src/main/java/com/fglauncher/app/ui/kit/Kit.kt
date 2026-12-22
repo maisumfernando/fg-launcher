@@ -331,7 +331,7 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
     LaunchedEffect(count) { if (count == 0 && !nest.back()) runCatching { root.requestFocus() } }
     androidx.compose.runtime.CompositionLocalProvider(LocalModals provides modals) {
         Box(modifier.fillMaxSize()) {
-            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier)) { CompositionLocalProvider(LocalNest provides nest) { content() } } }
+            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier)) { CompositionLocalProvider(LocalNest provides nest) { content() } } }
             modals.stack.toList().forEachIndexed { i, m -> key(m) { ModalFrame(modals, m, i == count - 1) { m.content(this) { modals.stack.remove(m) } } } }
         }
     }
@@ -375,12 +375,7 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
     // Insiste até o foco estar de fato aqui dentro. Enquanto não está, nenhuma tecla passa para o que ficou atrás.
     // Se o item em foco some da janela, como uma linha que acabou de ser apagada, o foco volta para o que restou dela.
     var lost by remember { mutableIntStateOf(0) }
-    LaunchedEffect(top, lost) {
-        if (!top) return@LaunchedEffect
-        if (lost > 0) { delay(60); if (entry.held) return@LaunchedEffect }
-        nest.back()
-        repeat(120) { if (entry.held) return@LaunchedEffect; runCatching { entry.focus.requestFocus() }; delay(if (it < 20) 16 else 50) }
-    }
+    LaunchedEffect(top) { if (top) { repeat(12) { if (runCatching { entry.focus.requestFocus() }.isSuccess) return@LaunchedEffect; delay(16) } } }
     OnBack(top, onClose)
     val armed = remember { booleanArrayOf(false) }
     // No vidro, a janela mostra o que estava atrás dela no instante em que abriu.
@@ -393,7 +388,6 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
     CompositionLocalProvider(LocalSolid provides true, LocalBacking provides seen) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
         // O Compose usa Voltar para sair de grupos de foco; aqui Voltar fecha a janela, sempre.
         val n = e.nativeKeyEvent
-        if (!top) return@onPreviewKeyEvent modals.guard(n.keyCode)
         if (n.keyCode != android.view.KeyEvent.KEYCODE_BACK) return@onPreviewKeyEvent false
         if (n.action == android.view.KeyEvent.ACTION_DOWN) armed[0] = true else if (armed[0]) { armed[0] = false; onClose() }
         true
@@ -402,7 +396,7 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
         HaloHost(Modifier.fillMaxSize().graphicsLayer { val a = k.value; alpha = a.coerceIn(0f, 1f); scaleX = 0.95f + 0.05f * a; scaleY = 0.95f + 0.05f * a; translationY = (1 - a) * 22.dp.toPx(); compositingStrategy = CompositingStrategy.ModulateAlpha }) {
             // Da janela da frente, o foco não sai. A regra fica no grupo de fora, e só nele: escrita depois do grupo, ela valeria
             // para cada lista e fileira de dentro, e a seta não conseguiria descer da lista para os botões do pé.
-            Box(Modifier.fillMaxSize().onFocusChanged { val had = entry.held; entry.held = it.hasFocus; if (had && !it.hasFocus) lost++ }.focusProperties { onExit = { if (top) cancelFocusChange() } }.focusGroup().focusRequester(entry.focus).keepFocus(), Alignment.Center) { CompositionLocalProvider(LocalNest provides nest) { content() } }
+            Box(Modifier.fillMaxSize().onFocusChanged { val had = entry.held; entry.held = it.hasFocus; if (had && !it.hasFocus) lost++ }.focusRequester(entry.focus).keepFocus().focusProperties { onExit = { cancelFocusChange() } }, Alignment.Center) { CompositionLocalProvider(LocalNest provides nest) { content() } }
         }
     } }
 }
