@@ -35,7 +35,7 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
     /** Os caminhos de um clique: direto numa tela do launcher, acionar o item, pôr o foco nele e mandar o OK, tocar na tela, e tocar pela conexão avançada. */
     enum class Way { OWN, ITEM, OK, TOUCH, SHELL }
 
-    private class Spot(val node: AccessibilityNodeInfo?, val pkg: String, val ways: List<Way>)
+    private class Spot(val node: AccessibilityNodeInfo?, val pkg: String, val ways: List<Way>, val web: Boolean = false)
     private class Try(val x: Float, val y: Float, val at: Long, val pkg: String, val way: Way, val again: Boolean)
 
     @Volatile private var stirred = 0L
@@ -134,7 +134,12 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
 
     private suspend fun run(way: Way, spot: Spot, x: Float, y: Float): Boolean = when (way) {
         Way.OWN -> own(x, y, 0)
-        Way.ITEM -> spot.node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+        Way.ITEM -> spot.node?.let { n ->
+            // Com o controle, um item só é acionado depois de ganhar o foco, e há telas que ignoram o clique antes disso, como os
+            // vídeos sugeridos na tela original da TV. O foco vai primeiro, e a tela ganha um instante para se ajeitar.
+            if (n.isFocusable && !n.isFocused && !spot.web && n.performAction(AccessibilityNodeInfo.ACTION_FOCUS)) delay(SETTLE)
+            n.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        } == true
         Way.OK -> spot.node?.let { n -> if (n.isFocused || n.performAction(AccessibilityNodeInfo.ACTION_FOCUS)) { delay(70); confirm() } else false } == true
         Way.TOUCH -> touch(x, y, 60)
         Way.SHELL -> hub.tv.sh("input tap ${x.toInt()} ${y.toInt()}") != null
@@ -180,7 +185,7 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
         val own = ArrayList<Way>(2)
         if (node.isClickable) own += Way.ITEM
         if (node.isFocusable && !web) own += Way.OK
-        return Spot(node, pkg, if (exact) listOf(Way.TOUCH) + own + Way.SHELL else own + Way.TOUCH + Way.SHELL)
+        return Spot(node, pkg, if (exact) listOf(Way.TOUCH) + own + Way.SHELL else own + Way.TOUCH + Way.SHELL, web)
     }
 
     /** A janela de cima naquele ponto. O próprio ponteiro e o filtro de imagem não contam: o Android não os lista. */
@@ -248,5 +253,5 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
         if (!sent && go.isActive) go.resume(false)
     }
 
-    private companion object { const val PATIENCE = 900L }
+    private companion object { const val PATIENCE = 900L; const val SETTLE = 350L }
 }
