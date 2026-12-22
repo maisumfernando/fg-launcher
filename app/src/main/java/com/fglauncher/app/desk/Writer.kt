@@ -129,7 +129,7 @@ fun Writer(hub: Hub, w: Win) {
     }
     DisposableEffect(w) {
         w.closing = { paper.flush() }
-        w.keys = { e -> if (e.isCtrlPressed && !e.isAltPressed && e.keyCode == android.view.KeyEvent.KEYCODE_S) { paper.flush(); desk.popup = Popup(w.x + w.w - 330, w.y + 80) { close -> SavePanel(hub, paper, close) }; true } else if (e.isCtrlPressed && !e.isAltPressed && e.keyCode == android.view.KeyEvent.KEYCODE_O) { side = !side; true } else false }
+        w.keys = { e -> if (e.isCtrlPressed && !e.isAltPressed && e.keyCode == android.view.KeyEvent.KEYCODE_S) { paper.flush(); desk.popup = Popup(w.side(w.w - 330, 320f), w.y + 80) { close -> SavePanel(hub, paper, close) }; true } else if (e.isCtrlPressed && !e.isAltPressed && e.keyCode == android.view.KeyEvent.KEYCODE_O) { side = !side; true } else false }
         onDispose { paper.flush(); w.closing = null; w.keys = null; paper.sheet = null }
     }
     Row(Modifier.fillMaxSize()) {
@@ -174,7 +174,7 @@ private fun Tools(hub: Hub, desk: Desk, w: Win, paper: Paper, list: () -> Unit) 
     Row(Modifier.fillMaxWidth().height(42.dp).padding(horizontal = 8.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
         Tap(Ic.list, t("Meus textos")) { list() }
         val names = listOf(Kind.TEXT to t("Texto comum"), Kind.TITLE to t("Título"), Kind.HEAD to t("Seção"), Kind.SUB to t("Subseção"), Kind.QUOTE to t("Citação longa"))
-        Word(names.firstOrNull { it.first == kind }?.second ?: names[0].second, Ic.textSize) { desk.popup = Popup(w.x + 60, w.y + 80) { close -> Panel(Modifier.width(210.dp)) { names.forEach { (k, n) -> Item(n, on = k == kind) { close(); act { if (this.kind != k) make(k) } } } } } }
+        Word(names.firstOrNull { it.first == kind }?.second ?: names[0].second, Ic.textSize) { desk.popup = Popup(w.side(60f, 210f), w.y + 80) { close -> Panel(Modifier.width(210.dp)) { names.forEach { (k, n) -> Item(n, on = k == kind) { close(); act { if (this.kind != k) make(k) } } } } } }
         Spacer(Modifier.width(4.dp))
         letter(if (pt) "N" else "B", t("Negrito"), Doc.BOLD); letter("I", t("Itálico"), Doc.ITALIC); letter(if (pt) "S" else "U", t("Sublinhado"), Doc.UNDER)
         Spacer(Modifier.width(4.dp))
@@ -183,7 +183,7 @@ private fun Tools(hub: Hub, desk: Desk, w: Win, paper: Paper, list: () -> Unit) 
         if (w.w > 620) { Spacer(Modifier.width(4.dp)); lay(Side.LEFT, t("À esquerda")); lay(Side.CENTER, t("No centro")); lay(Side.RIGHT, t("À direita")) }
         if (w.w > 700 || w.w in 560f..620f) { Spacer(Modifier.width(4.dp)); Tap(Ic.undo, t("Desfazer"), 28.dp) { act { onTextContextMenuItem(android.R.id.undo) } } }
         Spacer(Modifier.weight(1f))
-        val keep = { paper.flush(); desk.popup = Popup(w.x + w.w - 330, w.y + 80) { close -> SavePanel(hub, paper, close) } }
+        val keep = { paper.flush(); desk.popup = Popup(w.side(w.w - 330, 320f), w.y + 80) { close -> SavePanel(hub, paper, close) } }
         if (w.w > 720) Word(t("Guardar cópia"), Ic.download, primary = true, onClick = keep) else Tap(Ic.download, t("Guardar cópia"), tone = c.accent, onClick = keep)
     }
 }

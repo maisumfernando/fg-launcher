@@ -89,6 +89,8 @@ class Win(val id: Int, val app: String, arg: String, box: Area) {
     var w by mutableFloatStateOf(box.w)
     var h by mutableFloatStateOf(box.h)
     var zone by mutableStateOf(Zone.FREE)
+    /** Onde abre um menu que fica a [left] da borda da janela. No árabe, em que os botões trocam de lado, o menu troca com eles. */
+    fun side(left: Float, menu: Float) = if (com.fglauncher.app.core.I18n.rtl) x + w - left - menu else x + left
     /** O lugar de antes de encaixar ou maximizar. */
     var back: Area = box
     var small by mutableStateOf(false)
