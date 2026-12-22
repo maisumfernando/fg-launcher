@@ -509,8 +509,10 @@ class NovidadesTest {
         val c = Controle(ins); val falhas = ArrayList<String>(); val vermelho = KeyEvent.KEYCODE_PROG_RED; var caso = ""
         fun foco() = leitor.foco()?.texto.orEmpty()
         fun ve(texto: String, ms: Long = 7_000): Boolean = leitor.espera(ms) { leitor.tem(texto) }.also { if (!it) { falhas += "$caso: não apareceu \"$texto\"; na tela: ${leitor.textos().filter { x -> x.isNotBlank() }.take(8)}"; shot("n18-falha-${falhas.size}", 0) } }
-        fun desce(ate: String) { for (i in 1..30) { if (foco().startsWith(ate)) return; c.aperta(down, gap = 230) }; falhas += "$caso: as setas não chegam a \"$ate\"; o foco parou em \"${foco()}\""; shot("n18-falha-${falhas.size}", 0) }
-        fun desliga() { sh("settings delete secure enabled_accessibility_services"); repeat(30) { if (HelperService.instance != null) Thread.sleep(200) }; ins.runOnMainSync { hub.tv.askedHelper = false; hub.tv.refresh() } }
+        // Numa TV emulada engasgada, a leitura pode atrasar e a seta passar do ponto: chegando ao fim, volta devagar.
+        fun desce(ate: String) { for (i in 1..26) { if (foco().startsWith(ate)) return; c.aperta(down, gap = 230) }; for (i in 1..26) { if (foco().startsWith(ate)) return; c.aperta(up, gap = 420) }; falhas += "$caso: as setas não chegam a \"$ate\"; o foco parou em \"${foco()}\""; shot("n18-falha-${falhas.size}", 0) }
+        // Com licença, o launcher religa o assistente sozinho quando algo o desliga. Aqui ele precisa continuar desligado.
+        fun desliga() { conf { it.copy(helperKeep = false) }; sh("settings delete secure enabled_accessibility_services"); repeat(30) { if (HelperService.instance != null) Thread.sleep(200) }; ins.runOnMainSync { hub.tv.askedHelper = false; hub.tv.refresh() } }
         fun liga() { sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS allow"); sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService"); sh("settings put secure accessibility_enabled 1") }
         fun regras() = hub.store.now.buttons
         fun abre(nome: String) { caso = nome; conf { it.copy(buttons = emptyList()) }; home(); com.fglauncher.app.ui.settings.openAt.value = "controle"; open(Place.SETTINGS); leitor.espera(9_000) { foco().startsWith("Controle e botões") }; Thread.sleep(400); c.aperta(right, gap = 500); repeat(9) { c.aperta(up, gap = 130) }; desce("Remapear botões"); c.aperta(ok); ve("Ideias prontas"); Thread.sleep(900) }
@@ -558,7 +560,7 @@ class NovidadesTest {
         // O caso do Fernando: põe uma ideia pronta, abre, passa por todas as opções, usa cada uma e remove.
         fun remapear(como: String) {
             caso = como; conf { it.copy(buttons = emptyList()) }; mostra { close -> com.fglauncher.app.ui.settings.ButtonsEditor(hub, close) }
-            c.aperta(ok, gap = 700); if (regra() == null) return falha("a ideia pronta não foi guardada"); for (i in 1..8) { if (foco().startsWith(linha)) break; c.aperta(up, gap = 200) }
+            espera("Segurar Início", 9_000); c.aperta(ok, gap = 700); if (regra() == null) return falha("a ideia pronta não foi guardada"); for (i in 1..8) { if (foco().startsWith(linha)) break; c.aperta(up, gap = 200) }
             espera(linha); c.aperta(ok); if (!espera(opcoes[0])) return; shot("n20-opcoes-$como", 400)
             for (o in opcoes.drop(1)) { c.aperta(down, gap = 250); espera(o, 1_500) }; c.aperta(back, gap = 500); espera(linha)
             c.aperta(ok); espera(opcoes[0]); c.aperta(ok); espera("Ações"); c.aperta(down, down, gap = 250); val nova = foco(); c.aperta(ok, gap = 800); if (regra()?.action == "panel") falha("não trocou a ação, com o foco em \"$nova\""); espera(linha)
@@ -584,7 +586,7 @@ class NovidadesTest {
         mostra { close -> com.fglauncher.app.ui.settings.DnsSheet(hub, close) { } }; if (desce("Outro endereço")) porCima("endereço do DNS")
         // Na tela inicial e nos ajustes, a primeira janela também abre por cima de uma lista.
         home(); porCima("menu de um aplicativo", segura = 900)
-        com.fglauncher.app.ui.settings.openAt.value = "inicio"; open(Place.SETTINGS); Thread.sleep(700); c.aperta(right, gap = 400); repeat(9) { c.aperta(up, gap = 120) }; porCima("fileiras, nos ajustes")
+        com.fglauncher.app.ui.settings.openAt.value = "inicio"; open(Place.SETTINGS); espera("Tela inicial", 9_000); Thread.sleep(400); c.aperta(right, gap = 400); repeat(9) { c.aperta(up, gap = 120) }; porCima("fileiras, nos ajustes")
         c.close(); log("janela sobre janela: ${falhas.size} falhas"); assertEquals("janela sobre janela", emptyList<String>(), falhas)
     }
 
@@ -601,7 +603,7 @@ class NovidadesTest {
             nota(); if (foco.isEmpty()) falhas += "$nome: abriu sem foco"
             for (sentido in listOf(down, up)) { var parado = 0; for (passo in 1..34) { anda(right, lados); anda(left, lados + 1); val antes = foco; c.aperta(sentido, gap = 170); nota(); if (foco == antes) { if (++parado == 2) break } else parado = 0; if (foco.isEmpty()) { falhas += "$nome: o foco sumiu"; break } } }
             // Cada aba tem a sua lista: vai até o alto, passa para a aba e desce por ela.
-            for (aba in 1 until abas) { anda(up, 34); anda(left, abas + 1); for (i in 1..aba) { c.aperta(right, gap = 500); nota() }; anda(down, 34) }
+            if (abas > 1) for (aba in 0 until abas) { anda(up, 60); anda(left, abas + 1); for (i in 1..aba) { c.aperta(right, gap = 500); nota() }; anda(down, 60) }
             // O texto de um botão pode mudar enquanto se passa por ele: vale o começo.
             val falta = visto.filter { v -> chegou.none { it == v || it.substringBefore(" | ") == v.substringBefore(" | ") } }
             log("$nome: ${chegou.size} alcançados de ${visto.size}${if (falta.isEmpty()) "" else "; faltam $falta"}"); if (falta.isNotEmpty()) { falhas += "$nome: $falta"; shot("n19-${nome.replace(' ', '-')}", 0) }
@@ -647,7 +649,7 @@ class NovidadesTest {
     @Test fun n14_ponteiro() {
         helper(); val h = HelperService.instance!!; val c = Controle(ins); val falhas = ArrayList<String>()
         val auto = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
-        fun frente() = sh("dumpsys activity activities").lineSequence().firstOrNull { "topResumedActivity" in it }?.substringAfter("u0 ")?.substringBefore(' ').orEmpty()
+        fun frente() = sh("dumpsys activity activities").lineSequence().firstOrNull { "topResumedActivity" in it || "mResumedActivity" in it || "ResumedActivity:" in it }?.substringAfter("u0 ")?.substringBefore(' ').orEmpty()
         fun meio(o: androidx.test.uiautomator.UiObject2) = o.visibleBounds.let { it.exactCenterX() to it.exactCenterY() }
         fun mira(x: Float, y: Float) { ins.runOnMainSync { h.pointAt(x, y) }; Thread.sleep(350) }
         fun clica(x: Float, y: Float) { mira(x, y); c.aperta(ok, gap = 100); Thread.sleep(700) }
