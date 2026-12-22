@@ -351,7 +351,7 @@ class Desk(private val hub: Hub) {
     /** Os ícones fixos. Na primeira vez, o essencial e os aplicativos favoritos da TV. */
     fun dock(): List<String> = conf.dock.ifEmpty {
         val all = hub.apps.all.value.map { it.pkg }.toSet()
-        val fav = hub.store.now.favorites.filter { it in all }.take(4)
+        val fav = hub.store.now.favoriteApps.filter { it in all }.take(4)
         listOf("browser", "write", "pdf", "files", "study", "calc") + fav.map { "app:$it" }
     }
 

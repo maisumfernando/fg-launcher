@@ -7,7 +7,7 @@
 
 ## O que ele tem
 
-**Tela inicial.** Favoritos em foco assim que a TV liga, "Mais usados neste horário" e "Abertos recentemente", atalhos, entradas HDMI, câmeras e grupos. Tudo muda de lugar, some ou volta.
+**Tela inicial.** Favoritos em foco assim que a TV liga, "Mais usados neste horário" e "Abertos recentemente", atalhos, entradas HDMI, câmeras e grupos. Uma câmera também pode ficar entre os favoritos. Tudo muda de lugar, some ou volta.
 
 **Aparência.** Dezenove temas, cada um claro e escuro, um acabamento de vidro líquido com intensidade e desfoque ajustáveis, fundos nas cores do tema, foto do dia do Bing, fotografias de acervos abertos, vídeos aéreos (inclusive os da Apple TV) e modo galeria com moldura. O relógio tem prévia de cada formato antes de aplicar.
 
@@ -21,7 +21,7 @@
 
 **Leitor de PDF.** Apostilas, livros e documentos do pendrive, da TV e da internet abrem no modo desktop e também na tela normal da TV, com ferramentas feitas para o controle: tela cheia, zoom, girar, ir para uma página, sumário, busca de palavras, marcas e fundo escuro. Ele lembra onde você parou, e nada sai da TV.
 
-**Câmeras.** Procura câmeras na rede, mostra o passo a passo de cada marca e testa o endereço RTSP. Suporta duas lentes, mosaico e janela flutuante.
+**Câmeras.** Procura câmeras na rede, mostra o passo a passo de cada marca e testa o endereço RTSP. Suporta duas lentes, mosaico e janela flutuante. Na tela inicial, a miniatura mostra a câmera ao vivo ou, se você preferir, a última imagem vista.
 
 **FG Cine na TV.** Quando o [FG Cine](https://github.com/maisumfernando/fg-cine) abre no celular, a TV reconhece e oferece a imagem limpa da câmera, com o perfil de cor, em tela cheia ou numa janela por cima dos outros aplicativos. Os botões aparecem com qualquer tecla do controle e somem sozinhos: gravar, parar, trocar a cor, espelhar e ouvir o som num fone. Precisa do FG Cine 0.7, que ainda não foi publicado.
 

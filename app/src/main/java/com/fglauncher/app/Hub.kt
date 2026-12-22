@@ -63,6 +63,8 @@ class Hub(val app: Context) {
     /** Onde a pessoa parou em cada documento. */
     val readings by lazy { com.fglauncher.app.pdf.Readings(this) }
     val phone by lazy { PhonePanel(this) }
+    /** As câmeras de segurança em miniatura, na tela inicial. */
+    val previews by lazy { com.fglauncher.app.camera.Previews(this) }
     /** A câmera do FG Cine nesta TV. */
     val cine by lazy { com.fglauncher.app.cine.Cine(this) }
     private val table = lazy { com.fglauncher.app.desk.Desk(this) }

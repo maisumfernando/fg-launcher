@@ -85,9 +85,9 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     val continueList by produceState(emptyList<ProgramCard>(), conf.rows) { if (conf.rows.any { it.kind == RowKind.CONTINUE && it.visible }) value = hub.apps.continueWatching() }
 
     val installed = remember(apps) { apps.map { it.pkg }.toSet() }
-    val lists = remember(conf.rows, conf.uses, conf.favorites, conf.hidden, installed) {
+    val lists = remember(conf.rows, conf.uses, conf.favorites, conf.hidden, conf.cameras, installed) {
         conf.rows.associate { r ->
-            r.id to when (r.kind) { RowKind.FAVORITES -> conf.favorites; RowKind.NOW -> hub.apps.forNow(conf); RowKind.RECENTS -> hub.apps.recents(conf); RowKind.GROUP -> r.apps; else -> emptyList() }.filter { it in installed && it !in conf.hidden }
+            r.id to when (r.kind) { RowKind.FAVORITES -> conf.favorites; RowKind.NOW -> hub.apps.forNow(conf); RowKind.RECENTS -> hub.apps.recents(conf); RowKind.GROUP -> r.apps; else -> emptyList() }.filter { it in installed && it !in conf.hidden || conf.cameraOf(it) != null }
         }
     }
     val rows = conf.rows.filter { r ->
@@ -124,8 +124,14 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                             val banner = conf.cardShape == CardShape.BANNER
                             list.mapIndexed { n, pkg -> Piece(pkg) {
                                 val lifted = moving == row.id + pkg
-                                AppCard(
-                                    hub, pkg, Modifier.glide().then(if (lifted) Modifier.onPreviewKeyEvent { e -> steer(e.nativeKeyEvent, { by -> shift(hub, row, pkg, by, list) }) { moving = null } } else Modifier),
+                                val place = Modifier.glide().then(if (lifted) Modifier.onPreviewKeyEvent { e -> steer(e.nativeKeyEvent, { by -> shift(hub, row, pkg, by, list) }) { moving = null } } else Modifier)
+                                val cam = conf.cameraOf(pkg)
+                                if (cam != null) CameraCard(
+                                    hub, cam, place, requester = if (i == 0 && n == 0) first else null, moving = lifted, onFocus = { onGlow(null) },
+                                    onLong = { modals.open { close -> CameraMenu(hub, cam, close, onMove = if (canMove) ({ moving = row.id + pkg }) else null) } },
+                                ) { CameraActivity.open(hub.app, cam.id) }
+                                else AppCard(
+                                    hub, pkg, place,
                                     requester = if (i == 0 && n == 0) first else null, moving = lifted, onFocus = onGlow,
                                     onLong = { modals.open { close -> AppMenu(hub, pkg, row, close, onMove = if (canMove) ({ moving = row.id + pkg }) else null) } },
                                 ) { openApp(hub, modals, pkg) }
@@ -139,7 +145,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                             val state = shortcutState(hub, id)
                             GlyphCard(a.glyph, a.title, state, on = state != null, onFocus = { onGlow(null) }, onLong = { modals.open { close -> ShortcutMenu(hub, id, close) } }) { Actions.run(hub, id) }
                         } }
-                        RowKind.CAMERAS -> listOfNotNull(cine?.let { name -> Piece("cine") { GlyphCard(Ic.record, name, t("Ao vivo"), on = true, onFocus = { onGlow(null) }) { hub.cine.open(com.fglauncher.app.cine.CineWhere.FULL) } } }) + conf.cameras.map { cam -> Piece(cam.id) { CameraCard(hub, cam) { CameraActivity.open(hub.app, cam.id) } } }
+                        RowKind.CAMERAS -> listOfNotNull(cine?.let { name -> Piece("cine") { GlyphCard(Ic.record, name, t("Ao vivo"), on = true, onFocus = { onGlow(null) }) { hub.cine.open(com.fglauncher.app.cine.CineWhere.FULL) } } }) + conf.cameras.map { cam -> Piece(cam.id) { CameraCard(hub, cam, height = 94.dp, onFocus = { onGlow(null) }, onLong = { modals.open { close -> CameraMenu(hub, cam, close) } }) { CameraActivity.open(hub.app, cam.id) } } }
                         RowKind.CONTINUE -> continueList.map { p -> Piece(p.id) { ProgramTile(p, onFocus = { onGlow(null) }) { hub.apps.openProgram(p) } } }
                     })
                 } }

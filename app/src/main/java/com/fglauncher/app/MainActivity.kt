@@ -125,6 +125,7 @@ class MainActivity : ComponentActivity() {
             while (conf.calmAfter > 0 && conf.onboarded) { delay(4_000); if (visible && !calm && System.currentTimeMillis() - touched > conf.calmAfter * 60_000L) calm = true }
         }
         LaunchedEffect(toast) { if (toast != null) { delay(3_600); toast = null } }
+        LaunchedEffect(calm, place) { hub.previews.cover(calm || place != Place.HOME) }
 
         val backing = remember { mutableStateOf<Backing?>(null) }
         CompositionLocalProvider(LocalBacking provides backing) { Box(Modifier.fillMaxSize()) {
@@ -279,6 +280,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         hub.tv.keepHelper()
         visible = true
+        hub.previews.stage(true)
         current = this
         com.fglauncher.app.remote.Front.enter(this)
         touched = System.currentTimeMillis()
@@ -302,7 +304,7 @@ class MainActivity : ComponentActivity() {
         } }
     }
 
-    override fun onPause() { visible = false; plugs?.close(); plugs = null; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
+    override fun onPause() { visible = false; hub.previews.stage(false); plugs?.close(); plugs = null; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
     override fun onDestroy() { if (current === this) current = null; super.onDestroy() }
     override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) immersive() }
 

@@ -333,7 +333,7 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
     LaunchedEffect(count) { if (count == 0 && !nest.restore()) runCatching { root.requestFocus() } }
     androidx.compose.runtime.CompositionLocalProvider(LocalModals provides modals) {
         Box(modifier.fillMaxSize()) {
-            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier)) { CompositionLocalProvider(LocalNest provides nest) { content() } } }
+            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().focusProperties { onEnter = { if (nest.shielded) cancelFocusChange() } }) { CompositionLocalProvider(LocalNest provides nest) { content() } } }
             modals.stack.toList().forEachIndexed { i, m -> key(m) { ModalFrame(modals, m, i == count - 1) { m.content(this) { modals.stack.remove(m) } } } }
         }
     }

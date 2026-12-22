@@ -45,34 +45,26 @@ class RawView(url: String, udp: Boolean, private val surface: Surface, private v
         if (!closed) onEnd(e)
         closed = true
     }
-    private val eye = thread(name = "FG câmera imagem") { runCatching { decode() }.onFailure { e -> if (!closed) { closed = true; session.close(); onEnd(e) } } }
+    private val eye = thread(name = "FG câmera imagem") { runCatching { decode() }.onFailure { e -> if (!closed) { closed = true; android.util.Log.w("FG câmera", e); session.leave(); onEnd(e) } } }
 
-    fun close() { closed = true; session.close(); eye.join(700); net.interrupt() }
+    fun close() { closed = true; thread(name = "FG câmera tchau") { session.leave(); net.interrupt() }; eye.join(700) }
 
-    /** [fast] pede cada quadro na hora. Alguns decodificadores do Android 11 e do 12 recusam esse pedido em vez de o ignorar. */
-    @OptIn(UnstableApi::class)
-    private fun format(first: ByteArray, fast: Boolean): MediaFormat {
-        var w = 1920; var h = 1080
-        runCatching {
-            var i = 0
-            while (i + 5 < first.size) {
-                if (first[i].toInt() == 0 && first[i + 1].toInt() == 0 && first[i + 2].toInt() == 0 && first[i + 3].toInt() == 1) {
-                    val at = i + 4
-                    var end = at; while (end + 4 <= first.size && !(first[end].toInt() == 0 && first[end + 1].toInt() == 0 && first[end + 2].toInt() == 0 && first[end + 3].toInt() == 1)) end++
-                    if (end + 4 > first.size) end = first.size
-                    if (h265 && first[at].toInt() shr 1 and 63 == 33) { NalUnitUtil.parseH265SpsNalUnit(first, at, end, null).let { w = it.width; h = it.height }; break }
-                    if (!h265 && first[at].toInt() and 31 == 7) { NalUnitUtil.parseSpsNalUnit(first, at, end).let { w = it.width; h = it.height }; break }
-                    i = end
-                } else i++
-            }
+    /**
+     * Abre o decodificador, primeiro pedindo que ele mostre cada quadro na hora. Alguns, no Android 11 e no 12, recusam esse
+     * pedido em vez de o ignorar, e a imagem não abriria: aí vale o modo comum.
+     */
+    private fun open(w: Int, h: Int): MediaCodec {
+        val mime = if (h265) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC
+        fun start(fast: Boolean): MediaCodec {
+            val f = MediaFormat.createVideoFormat(mime, w, h)
+            f.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, (w * h).coerceAtLeast(1_500_000))
+            if (fast) { f.setInteger(MediaFormat.KEY_PRIORITY, 0); if (Build.VERSION.SDK_INT >= 30) f.setInteger(MediaFormat.KEY_LOW_LATENCY, 1) }
+            val c = MediaCodec.createDecoderByType(mime)
+            try { c.configure(f, surface, null, 0); c.start() } catch (e: Exception) { runCatching { c.release() }; throw e }
+            return c
         }
-        return MediaFormat.createVideoFormat(if (h265) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
-            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, (w * h).coerceAtLeast(1_500_000))
-            if (fast) { setInteger(MediaFormat.KEY_PRIORITY, 0); if (Build.VERSION.SDK_INT >= 30) setInteger(MediaFormat.KEY_LOW_LATENCY, 1) }
-        }
+        return try { start(true) } catch (e: Exception) { android.util.Log.w("FG câmera", "sem o modo imediato: $e"); start(false) }
     }
-
-    private fun start(f: MediaFormat): MediaCodec = MediaCodec.createDecoderByType(f.getString(MediaFormat.KEY_MIME)!!).also { c -> try { c.configure(f, surface, null, 0); c.start() } catch (e: Exception) { runCatching { c.release() }; throw e } }
 
     private fun decode() {
         var codec: MediaCodec? = null
@@ -86,9 +78,9 @@ class RawView(url: String, udp: Boolean, private val surface: Surface, private v
                 if (u != null) {
                     if (codec == null) {
                         if (!u.key) continue
-                        val f = format(u.data, false)
-                        onSize(f.getInteger(MediaFormat.KEY_WIDTH), f.getInteger(MediaFormat.KEY_HEIGHT))
-                        codec = runCatching { start(format(u.data, true)) }.getOrElse { start(f) }
+                        val (w, h) = sizeOf(u.data, h265)
+                        onSize(w, h)
+                        codec = open(w, h)
                     }
                     val i = codec.dequeueInputBuffer(8_000)
                     if (i < 0) waiting = u
@@ -108,4 +100,24 @@ class RawView(url: String, udp: Boolean, private val surface: Surface, private v
             }
         } finally { runCatching { codec?.stop() }; runCatching { codec?.release() } }
     }
+}
+
+/** O tamanho da imagem, lido do cabeçalho que vem junto do primeiro quadro inteiro. */
+@OptIn(UnstableApi::class)
+internal fun sizeOf(first: ByteArray, h265: Boolean): Pair<Int, Int> {
+    var w = 1920; var h = 1080
+    runCatching {
+        var i = 0
+        while (i + 5 < first.size) {
+            if (first[i].toInt() == 0 && first[i + 1].toInt() == 0 && first[i + 2].toInt() == 0 && first[i + 3].toInt() == 1) {
+                val at = i + 4
+                var end = at; while (end + 4 <= first.size && !(first[end].toInt() == 0 && first[end + 1].toInt() == 0 && first[end + 2].toInt() == 0 && first[end + 3].toInt() == 1)) end++
+                if (end + 4 > first.size) end = first.size
+                if (h265 && first[at].toInt() shr 1 and 63 == 33) { NalUnitUtil.parseH265SpsNalUnit(first, at, end, null).let { w = it.width; h = it.height }; break }
+                if (!h265 && first[at].toInt() and 31 == 7) { NalUnitUtil.parseSpsNalUnit(first, at, end).let { w = it.width; h = it.height }; break }
+                i = end
+            } else i++
+        }
+    }
+    return w to h
 }

@@ -13,6 +13,14 @@ Botões do controle
 - Botões que chegam sem nome, comuns nos controles de TV, deixam de se confundir uns com os outros
 - As escolhas da versão anterior continuam valendo
 
+Câmeras na tela inicial
+- Uma câmera pode ficar entre os favoritos, ao lado dos aplicativos: segure OK nela e escolha "Pôr nos favoritos". Dá para mudar de lugar, dar outro nome e tirar, tudo com o controle
+- A miniatura mostra a câmera ao vivo. Um OK abre em tela cheia
+- A prévia ao vivo liga e desliga em Ajustes, Tela inicial, "Câmeras na tela inicial". Desligada, a miniatura mostra a última imagem que você viu, com a hora
+- A prévia usa a imagem leve da câmera, não ocupa o circuito de vídeo da TV e para quando ninguém está vendo: noutra tela, na proteção de tela e com a TV apagada
+- Câmera sem resposta, com a senha errada ou sem imagem avisa no próprio cartão, por cima da última imagem que ela mandou
+- Ao cadastrar, dá para escolher o nome numa lista: garagem, sala, quintal, portão e outros
+
 ## 1.3
 
 Modo desktop

@@ -1,6 +1,8 @@
 """Câmera de mentira, com as manias das câmeras baratas: não diz como o vídeo foi codificado, fecha a conexão depois de pedir a
 senha e aceita um tipo só de transmissão. Usuário admin, senha segredo#1, vídeo em /onvif1.
-Uso: python3 tools/camera_teimosa.py PORTA VIDEO.h264 udp|tcp [fecha]"""
+Outras manias: "muda" atende e nunca responde; "pisca" manda seis segundos de imagem, derruba a conexão e passa cinco sem atender;
+"uma" só aceita uma pessoa por vez e, se ela sair sem avisar, prende a vaga por trinta segundos.
+Uso: python3 tools/camera_teimosa.py PORTA VIDEO.h264 udp|tcp [fecha] [muda] [pisca] [uma]"""
 import socket,threading,hashlib,sys,time,re,struct
 port=int(sys.argv[1]); f=sys.argv[2]; mode=sys.argv[3]; drop='fecha' in sys.argv; nosprop='sem' in sys.argv; h265=f.endswith('265')
 data=open(f,'rb').read()
@@ -24,15 +26,22 @@ def packets(sq=[0]):
                     h=bytes([(n[0]&0x81)|(49<<1),n[1],fl|k]) if h265 else bytes([(n[0]&0xe0)|28,fl|k])
                     yield pk(h+p,vcl and i==len(ps)-1)
             if vcl: ts+=3600; yield None
+mute='muda' in sys.argv; blink='pisca' in sys.argv; single='uma' in sys.argv
+taken=[None,0]; away=[0]
 def serve(c,a):
-    buf=b''; nonce='abc123'; dst=None; stop=[0]
+    buf=b''; nonce='abc123'; dst=None; stop=[0]; me=object()
+    if mute: time.sleep(600); return
+    def free(now):
+        if taken[0] is me: taken[0]=None; taken[1]=0 if now else time.time()+30; print('VAGA', 'avisou' if now else 'sumiu',flush=True)
     def go():
         to=dst
         if mode=='udp':
             try: ear.settimeout(3); to=ear.recvfrom(64)[1]
             except OSError: pass
+        t0=time.time()
         for p in packets():
             if stop[0]: return
+            if blink and time.time()-t0>6: away[0]=time.time()+5; print('PISCOU',flush=True); c.shutdown(2); c.close(); return
             if p is None: time.sleep(0.04); continue
             try:
                 if mode=='udp': ear.sendto(p,to)
@@ -40,8 +49,9 @@ def serve(c,a):
             except OSError: return
     while True:
         while b'\r\n\r\n' not in buf:
-            d=c.recv(4096)
-            if not d: stop[0]=1; return
+            try: d=c.recv(4096)
+            except OSError: d=b''
+            if not d: stop[0]=1; free(False); return
             buf+=d
         r,buf=buf.split(b'\r\n\r\n',1); r=r.decode(); m,uri=r.split()[:2]; cs=re.search(r'CSeq: (\d+)',r)[1]
         print(m,uri,flush=True)
@@ -62,9 +72,15 @@ def serve(c,a):
             if ('TCP' in t)!=(mode=='tcp'): rep(461); continue
             if mode=='udp': p=re.search(r'client_port=(\d+)',t)[1]; dst=(a[0],int(p)); rep(200,f'Transport: RTP/AVP;unicast;client_port={p}-{int(p)+1};server_port={port+1000}-{port+1001}\r\nSession: 77;timeout=60\r\n')
             else: rep(200,'Transport: RTP/AVP/TCP;unicast;interleaved=0-1\r\nSession: 77\r\n')
-        elif m=='PLAY': rep(200); threading.Thread(target=go,daemon=True).start()
+        elif m=='TEARDOWN': stop[0]=1; free(True); rep(200)
+        elif m=='PLAY' and single and (taken[0] or time.time()<taken[1]): print('CHEIA',flush=True); rep(453)
+        elif m=='PLAY':
+            if single: taken[0]=me
+            rep(200); threading.Thread(target=go,daemon=True).start()
         else: rep(200)
 ear=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); ear.bind(('0.0.0.0',port+1000))
 s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(('0.0.0.0',port)); s.listen()
 while True:
-    c,a=s.accept(); threading.Thread(target=serve,args=(c,a),daemon=True).start()
+    c,a=s.accept()
+    if time.time()<away[0]: c.close(); continue
+    threading.Thread(target=serve,args=(c,a),daemon=True).start()
