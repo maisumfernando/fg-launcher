@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: emulador-${{ github.ref }}
+  group: emulador-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   telas:
