@@ -57,7 +57,11 @@ class CineVideo(private val needKey: () -> Unit, private val onPicture: () -> Un
     /** Espera o que foi pedido até aqui: depois de sumir, um lugar da tela não pode mais receber quadros. */
     fun settle() { val done = CountDownLatch(1); handler.post { done.countDown() }; done.await(400, TimeUnit.MILLISECONDS) }
 
-    fun setup(width: Int, height: Int, headers: ByteBuffer) = handler.post { setup = Setup(width, height, headers); close(); open() }.let { }
+    fun setup(width: Int, height: Int, headers: ByteBuffer) {
+        // Uma cópia inteira: o MediaFormat lê a memória desde o começo e ignora o deslocamento de um pedaço recortado.
+        val own = ByteBuffer.allocateDirect(headers.remaining()).apply { put(headers); flip() }
+        handler.post { setup = Setup(width, height, own); close(); open() }
+    }
 
     fun frame(key: Boolean, timeUs: Long, data: ByteBuffer) = handler.post {
         if (codec == null || (hungry && !key)) return@post
