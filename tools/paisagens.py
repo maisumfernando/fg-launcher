@@ -49,7 +49,7 @@ def procurar():
         time.sleep(1.1)
 def preparar(lista):
     for e in json.load(open(lista)):
-        f = ficha(next(iter(consulta(titles=e["titulo"]))))
+        f = ficha(next(iter(consulta(titles=e["titulo"], iiurlwidth=3840))))
         if not LIVRES.match(f["licenca"]): print("LICENÇA", f); continue
         im = Image.open(io.BytesIO(baixa(f["url"]))); perfil = im.info.get("icc_profile")
         if perfil:
@@ -60,5 +60,5 @@ def preparar(lista):
         x, y = (w - cw) * e.get("x", .5), (h - ch) * e.get("y", .5); assert cw >= 3839, (e, cw)
         im = im.resize((3840, 2160), Image.LANCZOS, box=(x, y, x + cw, y + ch)); n = sai(e["id"], im, e.get("q", 84))
         mini = im.resize((480, 270), Image.LANCZOS); sai("mini-" + e["id"], mini, 78)
-        print("PRONTA", json.dumps(dict(id=e["id"], bytes=n, recorte=round(cw), **{k: f[k] for k in ("titulo", "largura", "altura", "autor", "licenca", "endereco", "pagina", "url")}), ensure_ascii=False), flush=True); time.sleep(2)
+        print("PRONTA", json.dumps(dict(id=e["id"], bytes=n, recorte=round(cw), **{k: f[k] for k in ("titulo", "largura", "altura", "autor", "licenca", "endereco", "pagina", "url", "mini")}), ensure_ascii=False), flush=True); time.sleep(4)
 if __name__ == "__main__": procurar() if sys.argv[1] == "procurar" else preparar(sys.argv[2])
