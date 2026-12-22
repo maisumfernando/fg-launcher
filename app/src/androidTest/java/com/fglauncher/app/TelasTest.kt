@@ -138,7 +138,10 @@ class TelasTest {
         conf { it.copy(cameras = listOf(Camera("a", "Portão", "yoosee", url = url, dual = true, lens = Lens.BOTH, transport = "tcp"), Camera("b", "Quintal", "tapo", url = "rtsp://10.0.2.2:8554/stream1", transport = "tcp"), Camera("c", "Garagem", "intelbras", url = "rtsp://10.0.2.2:8554/stream2", transport = "tcp"), Camera("d", "Sala", "tapo", url = "rtsp://10.0.2.2:8554/stream3", transport = "tcp"))) }
         key(back, back); home()
         ins.runOnMainSync { CameraActivity.open(app) }; shot("62-mosaico", 9_000)
-        key(ok); shot("63-dupla-inteira", 6_000); val inteira = recorte(); key(up); shot("64-dupla-de-cima", 2_500); val cima = recorte(); key(up); shot("65-dupla-de-baixo", 2_500); val baixo = recorte()
+        key(ok)
+        // Sem imagem, o recorte ainda é o neutro. Um aparelho emulado ocupado pode levar mais de dez segundos para abrir o vídeo.
+        val neutro = android.graphics.Matrix().toShortString(); repeat(50) { if (recorte().let { it == null || it == neutro }) Thread.sleep(500) }
+        shot("63-dupla-inteira", 3_000); val inteira = recorte(); key(up); shot("64-dupla-de-cima", 2_500); val cima = recorte(); key(up); shot("65-dupla-de-baixo", 2_500); val baixo = recorte()
         android.util.Log.i("FGTESTE", "lentes: inteira=$inteira cima=$cima baixo=$baixo")
         assertTrue("cada lente mostra a sua parte da imagem: $inteira / $cima / $baixo", inteira != null && cima != null && baixo != null && setOf(inteira, cima, baixo).size == 3)
         key(ok); shot("66-menu-da-camera"); key(back, back, back); home()
