@@ -291,7 +291,7 @@ class Nest(private val outer: Nest? = null) {
     internal suspend fun restore(): Boolean = try {
         val to = at; val by = touch
         if (to != null && by != null) for (i in 1..4) {
-            repeat(4) { runCatching { to.requestFocus() } }
+            repeat(4) { n -> val r = runCatching { to.requestFocus() }; if (!by.focused) android.util.Log.w("FG foco", "volta $i.$n $r", r.exceptionOrNull()) }
             if (by.focused) break
             withFrameNanos { }
             if (by.focused) break

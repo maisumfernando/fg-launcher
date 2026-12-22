@@ -56,7 +56,7 @@ C = "com.fglauncher.app.CamerasTelasTest"
 def c(*names): return ",".join(f"{C}#{x}" for x in names)
 CAMERAS = {
     "camfavoritas": (c("c01_favoritos", "c02_cadastro"), "1", 31), "camprevia": (c("c03_previa", "c05_lentes"), "1", 31),
-    "camproblemas": (c("c04_problemas"), "1", 31), "campeso": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 31), "camidiomas": (c("c07_idiomas"), "1", 31),
+    "camproblemas": (c("c04_problemas"), "1", 31), "camfoco": (c("c10_foco_volta"), "1", 31), "campeso": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 31), "camidiomas": (c("c07_idiomas"), "1", 31),
     "cam14": (c("c03_previa", "c05_lentes"), "1"), "cam4k": (c("c08_no_palco", "c06_peso_leveza"), "1", 31, "tv_4k"),
     "camfraca": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 26, "tv_1080p", 2, 1024),
 }

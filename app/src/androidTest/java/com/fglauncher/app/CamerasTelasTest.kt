@@ -127,6 +127,18 @@ class CamerasTelasTest {
         vai("Garagem", right); assertTrue(ate(12_000) { mood(garagem) == Mood.LIVE }); conf { it.without("c2") }; assertTrue("a imagem sai junto", ate { Stills.read(app, "c2") == null }); assertTrue("cam:c2" !in hub.store.now.favorites)
     }
 
+    /** O menu de uma câmera lá embaixo na tela, aberto e fechado muitas vezes: o foco volta sempre a ela. */
+    @Test fun c10_foco_volta() {
+        conf { it.copy(cameras = listOf(quintal, garagem, sala)) }; home(); key(right); vai("Quintal"); var perdeu = 0
+        for (i in 1..24) {
+            segura(); if (!ate(4_000) { leitor.tem("Mudar o nome") }) { log("volta $i: o menu não abriu"); perdeu++; home(); key(right); vai("Quintal"); continue }
+            if (i % 2 == 0) { key(ok); Thread.sleep(150) }; key(back)
+            val t = System.currentTimeMillis(); val good = ate(2_500) { "Quintal" in foco() }; log("volta $i: ${if (good) "certa em ${System.currentTimeMillis() - t} ms" else "PERDEU, está em \"${foco()}\""}")
+            if (!good) { perdeu++; shot("c10-perdeu-$i", 0); home(); key(right); vai("Quintal") }
+        }
+        assertEquals("o foco volta sempre", 0, perdeu)
+    }
+
     /** O cadastro inteiro, do botão ao favorito. */
     @Test fun c02_cadastro() {
         ins.runOnMainSync { CameraActivity.open(app) }; assertTrue(ate { "Adicionar câmera" in foco() }); key(ok); assertTrue(ate { leitor.tem("Digitar o IP") }); vai("Digitar o IP"); key(ok)

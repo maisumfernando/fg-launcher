@@ -330,10 +330,16 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
     val count = modals.stack.size
     val nest = remember { Nest() }
     SideEffect { nest.over = count > 0 }
-    LaunchedEffect(count) { if (count == 0 && !nest.restore()) runCatching { root.requestFocus() } }
+    val held = remember { booleanArrayOf(false) }
+    LaunchedEffect(count) {
+        if (count > 0) return@LaunchedEffect
+        if (!nest.restore()) { val r = runCatching { root.requestFocus() }; android.util.Log.w("FG foco", "tela inteira: $r, ${held[0]}") }
+        // Numa TV lenta, o sistema ainda pode tirar o foco de todos logo depois. Por um instante, isso é conferido.
+        repeat(15) { delay(40); if (!held[0]) { android.util.Log.w("FG foco", "ninguém com o foco em $it"); if (!nest.restore()) runCatching { root.requestFocus() } } }
+    }
     androidx.compose.runtime.CompositionLocalProvider(LocalModals provides modals) {
         Box(modifier.fillMaxSize()) {
-            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier)) { CompositionLocalProvider(LocalNest provides nest) { content() } } }
+            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.onFocusChanged { held[0] = it.hasFocus }.focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier)) { CompositionLocalProvider(LocalNest provides nest) { content() } } }
             modals.stack.toList().forEachIndexed { i, m -> key(m) { ModalFrame(modals, m, i == count - 1) { m.content(this) { modals.stack.remove(m) } } } }
         }
     }
