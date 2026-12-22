@@ -1,5 +1,18 @@
 # Novidades
 
+## 1.4
+
+Botões do controle
+- Qualquer botão abre o que você escolher, também os que têm a marca de um aplicativo: o do Globoplay pode abrir o Spotify
+- Quatro funções no mesmo botão: um toque, dois, três e segurar. Cada botão tem a própria tela, com os quatro à vista
+- Painel de cinco funções: aparece por cima de qualquer aplicativo, com uma função em cada seta e outra no OK. Pode haver vários, cada um no botão que você quiser, no meio ou dos lados da tela
+- Capturar a tela, abrir a barra de aplicativos por cima da TV, apagar a tela sem parar a música, retroceder, avançar e fazer o papel de outro botão, num toque
+- Quando a TV abre um aplicativo sozinha, sem avisar o launcher, ele põe outra coisa no lugar
+- A mesma tecla pode mudar de função num aplicativo, e nos aplicativos que você marcar o controle fica como veio de fábrica
+- "Testar o controle" mostra o que a TV entrega ao launcher, botão por botão. Dá para dar nome, pausar e remover cada um
+- Botões que chegam sem nome, comuns nos controles de TV, deixam de se confundir uns com os outros
+- As escolhas da versão anterior continuam valendo
+
 ## 1.3
 
 Modo desktop

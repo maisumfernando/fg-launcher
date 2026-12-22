@@ -13,7 +13,7 @@
 
 **Ajustes da TV.** Rede, Bluetooth, imagem e som, energia, acessibilidade e outros num lugar só. O valor original de cada ajuste fica anotado, e "Desfazer tudo" devolve a TV ao que era.
 
-**Controle.** Cada botão aceita um toque, dois, três ou segurar, em qualquer lugar ou só dentro de um aplicativo. Há macros, um painel rápido que abre por cima de qualquer aplicativo e um ponteiro que clica nos itens da TV como um mouse. Início volta ao começo de qualquer lugar.
+**Controle.** Qualquer botão abre o que você escolher, inclusive os de aplicativo, como o do Globoplay. Cada um aceita um toque, dois, três e segurar, em qualquer lugar ou só dentro de um aplicativo. Um painel de cinco funções aparece por cima da TV, com uma em cada seta e outra no OK. Há captura de tela, macros, um painel rápido que abre por cima de qualquer aplicativo e um ponteiro que clica nos itens da TV como um mouse. Início volta ao começo de qualquer lugar.
 
 **Celular.** O código na tela abre uma página servida pela própria TV: controle, trackpad com gestos, teclado para qualquer campo de texto da TV, envio de fotos e aplicativos, cadastro de câmeras e o som da TV no fone de cada pessoa. Com um toque, ela ocupa o celular inteiro. O [FG Ponte](https://maisumfernando.github.io/fg-launcher/ponte.html), opcional, mostra na TV as notificações do Android e, se você quiser, leva sozinho para a TV o texto que você copia no celular.
 
@@ -55,7 +55,7 @@ B7:75:52:6E:6B:3E:CA:C1:D2:B2:6E:35:88:11:D6:32:89:19:15:D9:4D:6F:FA:F2:3E:11:B4
 - Aplicativos que proíbem a captura de som ficam mudos no fone do celular.
 - O iPhone não permite repassar notificações.
 - No Android 13 ou mais novo, o sistema bloqueia o assistente do controle em aplicativos instalados por arquivo até a pessoa autorizar. Sem ele, o launcher funciona, mas o botão Início continua abrindo a tela original. O launcher mostra como autorizar.
-- Alguns botões do controle são reservados pela TV e não chegam aos aplicativos.
+- Alguns botões do controle são reservados pela TV e não chegam aos aplicativos. Quando um deles abre um aplicativo, o launcher troca o que aparece, mas só com uma função, porque não dá para saber se foi um toque ou dois. Os de ligar e de voz costumam ficar de fora. "Testar o controle" mostra o caso de cada botão.
 
 ## Compilar
 

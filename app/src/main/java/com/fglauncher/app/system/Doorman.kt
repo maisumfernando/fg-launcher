@@ -51,7 +51,7 @@ class Doorman(private val hub: Hub, private val service: HelperService) {
         val now = SystemClock.uptimeMillis()
         // O botão chegou ao launcher, e a TV abriu o aplicativo dela por cima.
         val b = button
-        if (b != null && now - pressed < 5_000 && chosen < pressed && (b.opens == pkg || b.opens.isEmpty() && !allowed && unasked(pkg))) {
+        if (b != null && now - pressed < 5_000 && chosen < pressed && (b.opens == pkg || b.opens.isEmpty() && !Keys.plain(b.key) && !allowed && unasked(pkg))) {
             if (b.opens.isEmpty()) hub.store.edit { c -> Keymap.keep(c, (c.remotes.firstOrNull { it.same(b) } ?: b).copy(opens = pkg)) }
             if (!allowed && wanted?.startsWith("url:") != true && wanted != "app:$pkg") dismiss(pkg, before, wanted?.takeIf { w -> w.startsWith("app:") }, run = false)
             return
