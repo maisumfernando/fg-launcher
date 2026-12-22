@@ -126,10 +126,16 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
 
     // ---- Abrir e acompanhar o uso ----
 
-    fun launch(pkg: String): Boolean {
+    /** @param overHome Voltar, no aplicativo aberto, leva à tela inicial, e não ao que estava na frente antes dele. */
+    fun launch(pkg: String, overHome: Boolean = false): Boolean {
         val intent = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg) ?: return false
-        return runCatching { app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onSuccess { note(pkg) }.isSuccess
+        opening[pkg] = android.os.SystemClock.uptimeMillis()
+        return runCatching { app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or if (overHome) Intent.FLAG_ACTIVITY_TASK_ON_HOME else 0)) }.onSuccess { note(pkg) }.isSuccess
     }
+
+    private val opening = ConcurrentHashMap<String, Long>()
+    /** Foi o launcher que abriu este aplicativo agora há pouco. Numa TV lenta, ele demora a aparecer. */
+    fun meant(pkg: String): Boolean = opening[pkg]?.let { android.os.SystemClock.uptimeMillis() - it < 15_000 } == true
 
     fun onFront(pkg: String) { if (all.value.any { it.pkg == pkg } && opened.firstOrNull() != pkg) push(pkg) }
 

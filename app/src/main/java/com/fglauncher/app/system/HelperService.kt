@@ -23,7 +23,11 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.fglauncher.app.Hub
 import com.fglauncher.app.MainActivity
 import com.fglauncher.app.core.Camera
+import com.fglauncher.app.core.Config
+import com.fglauncher.app.core.Keymap
 import com.fglauncher.app.core.Press
+import com.fglauncher.app.core.RemoteButton
+import com.fglauncher.app.core.Taps
 import com.fglauncher.app.ui.CentralPanel
 import com.fglauncher.app.ui.FloatingCamera
 import com.fglauncher.app.ui.NoticeToast
@@ -55,8 +59,12 @@ class HelperService : AccessibilityService() {
     private var filterJob: Job? = null
     var front: String? = null
         private set
-    /** Quando preenchido, o próximo botão apertado é entregue aqui em vez de agir: é assim que se escolhe o botão a remapear. */
-    var capture: ((Int) -> Unit)? = null
+    /**
+     * Quando preenchido, os botões são entregues aqui em vez de agir: é assim que se escolhe e que se testa um botão. As setas,
+     * o OK e o Voltar ficam de fora, porque são eles que andam pela tela de escolha.
+     */
+    var capture: ((KeyEvent) -> Unit)? = null
+    internal val door by lazy { Doorman(hub, this) }
 
     override fun onServiceConnected() {
         instance = this
@@ -72,6 +80,7 @@ class HelperService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
+        Overs.closeAll()
         instance = null
         filterJob?.cancel()
         listOfNotNull(panel, camera, notice).forEach { it.close() }
@@ -90,6 +99,8 @@ class HelperService : AccessibilityService() {
         if (pkg == "android" || pkg == "com.android.systemui" || "inputmethod" in pkg) return
         val before = front
         front = pkg
+        // Uma janela do launcher por cima de outro aplicativo não é o launcher na frente.
+        if (pkg != packageName || com.fglauncher.app.remote.Front.now != null) door.front(pkg, pkg == packageName, hub.apps.all.value.any { it.pkg == pkg })
         if (pkg != packageName && pkg !in Tv.STOCK && pkg != before) hub.apps.onFront(pkg)
         // Sem a depuração, o botão Início ainda abre a tela original: o assistente troca de volta na hora.
         if (pkg in Tv.STOCK && "setupwraith" !in pkg && hub.store.now.homeGuard && hub.store.now.onboarded) Actions.home(this)
@@ -97,56 +108,57 @@ class HelperService : AccessibilityService() {
 
     // ---- Botões ----
 
-    private class Track(var presses: Int = 0, var down: Boolean = false, var longDone: Boolean = false, var pending: Runnable? = null, var longCheck: Runnable? = null)
-    private val tracks = HashMap<Int, Track>()
+    private val tracks = HashMap<RemoteButton, Taps>()
+    private fun later(ms: Long, what: () -> Unit): () -> Unit { val r = Runnable(what); main.postDelayed(r, ms); return { main.removeCallbacks(r) } }
+
+    /** Os botões personalizados, refeitos só quando a configuração deles muda: esta conta é feita a cada tecla. */
+    private var known: List<RemoteButton> = emptyList()
+    private var from: Pair<List<Any>, List<Any>>? = null
+    private fun buttons(c: Config): List<RemoteButton> {
+        if (from?.first !== c.buttons || from?.second !== c.remotes) { known = Keymap.all(c); from = c.buttons to c.remotes }
+        return known
+    }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
-        capture?.let { deliver ->
-            if (event.action == KeyEvent.ACTION_UP) { capture = null; deliver(code) }
-            return true
-        }
+        capture?.let { deliver -> if (code !in STEERING) if (MainActivity.visible) { deliver(event); return true } else if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) capture = null }
+        if (Overs.darkKey(event)) return true
+        if (code in CHOOSING && event.action == KeyEvent.ACTION_DOWN) door.touched()
+        if (Overs.fiveOpen && Overs.fiveKey(event)) return true
         if (pointer != null && !byPhone && pointerKey(event)) return true
         val conf = hub.store.now
         val here = front.orEmpty()
-        val local = conf.buttons.filter { it.key == code && it.app == here && here.isNotEmpty() }
-        val rules = local.ifEmpty { conf.buttons.filter { it.key == code && it.app.isEmpty() } }
-        if (rules.isEmpty()) {
-            // Início, de qualquer lugar: vai direto para o começo do launcher, sem a tela original piscar no caminho. Se a TV não
-            // entregar esta tecla ao assistente, vale o outro caminho: a tela original aparece, e o launcher passa à frente dela.
-            if (code != KeyEvent.KEYCODE_HOME || !conf.onboarded || !conf.homeGuard && com.fglauncher.app.remote.Front.now == null) return false
+        val button = Keymap.find(buttons(conf), code, event.scanCode)?.takeIf { !it.paused && here !in conf.plainApps }
+        val rules = button?.let { Keymap.rules(conf, it, here) }.orEmpty()
+        if (button == null || rules.isEmpty()) {
+            if (code != KeyEvent.KEYCODE_HOME || !guardsHome(conf)) return false
             when (event.action) {
                 KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) { homeHeld = false; main.removeCallbacks(homeLong); main.postDelayed(homeLong, 650) }
                 KeyEvent.ACTION_UP -> { main.removeCallbacks(homeLong); if (!homeHeld) goHome() }
             }
             return true
         }
-        val track = tracks.getOrPut(code) { Track() }
+        // Início continua abrindo o painel rápido ao ser segurado, se ninguém escolheu outra coisa para isso.
+        val held = Press.LONG in rules || code == KeyEvent.KEYCODE_HOME && guardsHome(conf)
+        val plan = Taps.plan(if (held) rules.keys + Press.LONG else rules.keys, conf.doubleTapMs, conf.longPressMs)
+        val taps = tracks.getOrPut(button.copy(name = "", opens = "")) { Taps(::later) }
         when (event.action) {
-            KeyEvent.ACTION_DOWN -> if (!track.down) {
-                track.down = true
-                track.longDone = false
-                track.pending?.let(main::removeCallbacks)
-                rules.firstOrNull { it.press == Press.LONG }?.let { rule ->
-                    track.longCheck = Runnable { if (track.down) { track.longDone = true; track.presses = 0; Actions.run(hub, rule.action) } }.also { main.postDelayed(it, conf.longPressMs.toLong()) }
-                }
-            }
-            KeyEvent.ACTION_UP -> {
-                track.down = false
-                track.longCheck?.let(main::removeCallbacks)
-                if (track.longDone) return true
-                track.presses++
-                val highest = when { rules.any { it.press == Press.TRIPLE } -> 3; rules.any { it.press == Press.DOUBLE } -> 2; else -> 1 }
-                val decide = Runnable {
-                    val n = track.presses
-                    track.presses = 0
-                    val rule = rules.firstOrNull { it.press == when (n) { 1 -> Press.SHORT; 2 -> Press.DOUBLE; else -> Press.TRIPLE } }
-                    if (rule != null) Actions.run(hub, rule.action) else repeat(n.coerceAtMost(2)) { original(code) }
-                }
-                if (track.presses >= highest) decide.run() else { track.pending = decide; main.postDelayed(decide, conf.doubleTapMs.toLong()) }
-            }
+            KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0) { door.pressed(button, stock = rules[Press.SHORT].let { it == null || it == Keymap.FACTORY }); taps.down(plan) { answer(button, rules, it) } }
+            KeyEvent.ACTION_UP -> taps.up(plan) { answer(button, rules, it) }
         }
         return true
+    }
+
+    /** Início, de qualquer lugar: vai direto para o começo do launcher, sem a tela original piscar no caminho. Se a TV não
+     * entregar esta tecla ao assistente, vale o outro caminho: a tela original aparece, e o launcher passa à frente dela. */
+    private fun guardsHome(c: Config) = c.onboarded && (c.homeGuard || com.fglauncher.app.remote.Front.now != null)
+
+    private fun answer(b: RemoteButton, rules: Map<Press, String>, press: Press) {
+        val action = rules[press]
+        if (action != null && action != Keymap.FACTORY) { door.answered(action); Actions.run(hub, action); return }
+        if (b.key == KeyEvent.KEYCODE_HOME) { if (press == Press.LONG && action == null) Actions.run(hub, "panel") else goHome(); return }
+        // Um toque a mais sem função vale por dois toques do botão original, e não por nenhum.
+        hub.scope.launch { repeat(if (press == Press.SHORT || press == Press.LONG) 1 else 2) { Keys.factory(hub, b) } }
     }
 
     private var homeHeld = false
@@ -154,32 +166,9 @@ class HelperService : AccessibilityService() {
     private val homeLong = Runnable { homeHeld = true; Actions.run(hub, "panel") }
 
     private fun goHome() {
-        closePanel()
+        closePanel(); Overs.closeFive(); Overs.closeStrip()
         MainActivity.current?.takeIf { MainActivity.visible }?.press(KeyEvent.KEYCODE_HOME) ?: Actions.home(this)
     }
-
-    /** Devolve ao botão a função de fábrica quando só o toque longo ou duplo foi remapeado. */
-    private fun original(code: Int) {
-        val audio = getSystemService(android.media.AudioManager::class.java)
-        when (code) {
-            KeyEvent.KEYCODE_HOME -> Actions.run(hub, "home")
-            KeyEvent.KEYCODE_BACK -> back()
-            KeyEvent.KEYCODE_VOLUME_UP -> Actions.run(hub, "volup")
-            KeyEvent.KEYCODE_VOLUME_DOWN -> Actions.run(hub, "voldown")
-            KeyEvent.KEYCODE_VOLUME_MUTE -> Actions.run(hub, "mute")
-            in KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE..KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code)); audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
-            }
-            KeyEvent.KEYCODE_DPAD_UP -> if (Build.VERSION.SDK_INT >= 33) performGlobalAction(GLOBAL_ACTION_DPAD_UP) else keyByShell(code)
-            KeyEvent.KEYCODE_DPAD_DOWN -> if (Build.VERSION.SDK_INT >= 33) performGlobalAction(GLOBAL_ACTION_DPAD_DOWN) else keyByShell(code)
-            KeyEvent.KEYCODE_DPAD_LEFT -> if (Build.VERSION.SDK_INT >= 33) performGlobalAction(GLOBAL_ACTION_DPAD_LEFT) else keyByShell(code)
-            KeyEvent.KEYCODE_DPAD_RIGHT -> if (Build.VERSION.SDK_INT >= 33) performGlobalAction(GLOBAL_ACTION_DPAD_RIGHT) else keyByShell(code)
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (Build.VERSION.SDK_INT >= 33) performGlobalAction(GLOBAL_ACTION_DPAD_CENTER) else keyByShell(code)
-            else -> keyByShell(code)
-        }
-    }
-
-    private fun keyByShell(code: Int) { hub.scope.launch { hub.tv.sh("input keyevent $code") } }
 
     // ---- Gestos do sistema ----
 
@@ -501,6 +490,10 @@ class HelperService : AccessibilityService() {
     companion object {
         @Volatile var instance: HelperService? = null
             private set
+        /** As teclas que andam pela tela de escolha de botões. */
+        val STEERING = setOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BACK)
+        /** As que abrem ou fecham o que está na tela: depois delas, um aplicativo que aparece foi escolhido pela pessoa. */
+        private val CHOOSING = setOf(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ASSIST, KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_SEARCH)
         private val POINTING = setOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_UP, KeyEvent.KEYCODE_PAGE_DOWN)
     }
 }

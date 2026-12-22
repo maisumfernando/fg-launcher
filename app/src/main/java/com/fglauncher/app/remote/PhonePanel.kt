@@ -237,25 +237,7 @@ class PhonePanel(private val hub: Hub) {
     suspend fun key(code: Int): Boolean = withContext(Dispatchers.Main) {
         MainActivity.current?.takeIf { MainActivity.visible }?.let { a -> a.press(code); return@withContext true }
         Front.now?.takeIf { code != KeyEvent.KEYCODE_HOME }?.let { a -> Front.press(a, code); return@withContext true }
-        when (code) {
-            KeyEvent.KEYCODE_HOME -> { Actions.home(hub.app); return@withContext true }
-            KeyEvent.KEYCODE_VOLUME_UP -> { Actions.run(hub, "volup"); return@withContext true }
-            KeyEvent.KEYCODE_VOLUME_DOWN -> { Actions.run(hub, "voldown"); return@withContext true }
-            KeyEvent.KEYCODE_VOLUME_MUTE -> { Actions.run(hub, "mute"); return@withContext true }
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { Actions.run(hub, "play"); return@withContext true }
-        }
-        val h = HelperService.instance
-        if (h != null) {
-            if (code == KeyEvent.KEYCODE_BACK) return@withContext h.back()
-            if (android.os.Build.VERSION.SDK_INT >= 33) when (code) {
-                KeyEvent.KEYCODE_DPAD_UP -> return@withContext h.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_DPAD_UP)
-                KeyEvent.KEYCODE_DPAD_DOWN -> return@withContext h.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_DPAD_DOWN)
-                KeyEvent.KEYCODE_DPAD_LEFT -> return@withContext h.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_DPAD_LEFT)
-                KeyEvent.KEYCODE_DPAD_RIGHT -> return@withContext h.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_DPAD_RIGHT)
-                KeyEvent.KEYCODE_DPAD_CENTER -> return@withContext h.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_DPAD_CENTER)
-            }
-        }
-        hub.tv.sh("cmd input keyevent $code || input keyevent $code") != null
+        com.fglauncher.app.system.Keys.send(hub, code)
     }
 
     private suspend fun upload(r: Request, ok: (Boolean, String) -> Unit) {

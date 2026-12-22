@@ -48,9 +48,9 @@ data class LearnedSetting(
 @Serializable
 data class LearnedOption(val label: String, val value: String)
 
-/** O que um botão do controle faz. [app] vazio vale em qualquer lugar; preenchido, só dentro daquele aplicativo. */
+/** O que um botão do controle faz. [app] vazio vale em qualquer lugar; preenchido, só dentro daquele aplicativo. [scan]: ver [RemoteButton]. */
 @Serializable
-data class ButtonRule(val key: Int, val press: Press, val action: String, val app: String = "", val name: String = "")
+data class ButtonRule(val key: Int, val press: Press, val action: String, val app: String = "", val name: String = "", val scan: Int = 0)
 
 @Serializable
 enum class Press(val label: String) { SHORT(k("Um toque")), DOUBLE(k("Dois toques")), TRIPLE(k("Três toques")), LONG(k("Segurar")) }
@@ -169,6 +169,12 @@ data class Config(
 
     // Controle remoto
     val buttons: List<ButtonRule> = emptyList(),
+    /** Os botões personalizados, com o nome que a pessoa deu. Um que só aparece em [buttons] vale do mesmo jeito: ver [Keymap.all]. */
+    val remotes: List<RemoteButton> = emptyList(),
+    val fives: List<Five> = emptyList(),
+    val swaps: List<Swap> = emptyList(),
+    /** Aplicativos em que o controle é só da TV: nenhum botão personalizado vale neles. */
+    val plainApps: Set<String> = emptySet(),
     val macros: List<Macro> = emptyList(),
     val panel: List<String> = defaultPanel,
     val doubleTapMs: Int = 280,

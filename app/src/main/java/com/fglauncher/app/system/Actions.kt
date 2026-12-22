@@ -14,6 +14,7 @@ import com.fglauncher.app.UiEvent
 import com.fglauncher.app.cine.CineWhere
 import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.core.Http
+import com.fglauncher.app.core.Keymap
 import com.fglauncher.app.core.LightMode
 import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
@@ -46,6 +47,7 @@ object Actions {
         ActionInfo("closeapp", k("Fechar o aplicativo aberto"), Ic.x, gNav),
         ActionInfo("pointer", k("Ponteiro na tela"), Ic.pointer, gNav, k("Move um cursor com as setas do controle")),
         ActionInfo("panel", k("Painel rápido"), Ic.sliders, gFg),
+        ActionInfo("strip", k("Barra de aplicativos"), Ic.dotsV, gFg, k("Os últimos abertos e os favoritos, por cima do que estiver na tela")),
         ActionInfo("search", k("Buscar"), Ic.search, gFg),
         ActionInfo("apps", k("Todos os aplicativos"), Ic.grid, gFg),
         ActionInfo("ambient", k("Papéis de parede"), Ic.image, gFg),
@@ -73,6 +75,7 @@ object Actions {
         ActionInfo("nextphoto", k("Próximo papel de parede"), Ic.shuffle, gFg),
         ActionInfo("off", k("Desligar a tela"), Ic.power, gTv),
         ActionInfo("reboot", k("Reiniciar a TV"), Ic.refresh, gTv),
+        ActionInfo("black", k("Tela preta com o som ligado"), Ic.eyeOff, gTv, k("Para ouvir música sem luz. Qualquer botão traz a imagem de volta")),
         ActionInfo("sleep", k("Adormecer"), Ic.moonStars, gTv, k("15, 30, 60 ou 90 minutos")),
         ActionInfo("warm", k("Luz quente"), Ic.sunrise, gTv, k("Reduz o azul da imagem à noite")),
         ActionInfo("dim", k("Escurecer a imagem"), Ic.moon, gTv),
@@ -80,13 +83,15 @@ object Actions {
         ActionInfo("volup", k("Aumentar o volume"), Ic.volume, gTv),
         ActionInfo("voldown", k("Diminuir o volume"), Ic.volumeLow, gTv),
         ActionInfo("mute", k("Mudo"), Ic.mute, gTv),
-        ActionInfo("screenshot", k("Capturar a tela"), Ic.frame, gTv),
+        ActionInfo("screenshot", k("Capturar a tela"), Ic.frame, gTv, k("A imagem fica guardada na TV e abre pelo celular")),
         ActionInfo("wifi", k("Ligar ou desligar o Wi-Fi"), Ic.wifi, gTv),
         ActionInfo("bluetooth", k("Ligar ou desligar o Bluetooth"), Ic.bluetooth, gTv),
         ActionInfo("clean", k("Liberar memória"), Ic.broom, gTv),
         ActionInfo("speed", k("Medir a internet"), Ic.gauge, gTv),
         ActionInfo("tvsettings", k("Ajustes originais da TV"), Ic.wrench, gTv),
         ActionInfo("play", k("Tocar ou pausar"), Ic.play, gMedia),
+        ActionInfo("rew", k("Retroceder"), Ic.undo, gMedia),
+        ActionInfo("ff", k("Avançar"), Ic.refresh, gMedia),
         ActionInfo("next", k("Próxima faixa"), Ic.next, gMedia),
         ActionInfo("prev", k("Faixa anterior"), Ic.prev, gMedia),
         ActionInfo("none", k("Não fazer nada"), Ic.prohibit, gNav, k("Desativa o botão")),
@@ -107,7 +112,9 @@ object Actions {
             "url" -> ActionInfo(id, t("Abrir {0}", arg.removePrefix("https://").take(28)), Ic.globe, "url")
             "http" -> ActionInfo(id, t("Chamar {0}", arg.substringAfter("//").take(26)), Ic.link, "http")
             "sh" -> ActionInfo(id, t("Comando: {0}", arg.take(26)), Ic.terminal, "sh")
-            "key" -> ActionInfo(id, t("Tecla {0}", KeyEvent.keyCodeToString(arg.toIntOrNull() ?: 0).removePrefix("KEYCODE_")), Ic.keyboard, "key")
+            "key" -> ActionInfo(id, t("Tecla {0}", Keys.nameOf(arg.toIntOrNull() ?: 0)), Ic.keyboard, "key")
+            "five" -> ActionInfo(id, conf.fives.firstOrNull { it.id == arg }?.name?.ifEmpty { null } ?: t("Painel de cinco funções"), Ic.move, "five")
+            Keymap.FACTORY -> ActionInfo(id, t("O que o botão já fazia"), Ic.undo, "")
             "text" -> ActionInfo(id, t("Digitar \"{0}\"", arg.take(20)), Ic.keyboard, "text")
             "tap" -> ActionInfo(id, t("Tocar no ponto {0}", arg), Ic.cursorClick, "tap")
             "wait" -> ActionInfo(id, t("Esperar {0} ms", arg), Ic.hourglass, "wait")
@@ -131,6 +138,9 @@ object Actions {
             "closeapp" -> helper?.front?.takeIf { it != tv.me }?.let { pkg -> home(app); delay(400); hub.apps.stop(pkg) } ?: home(app)
             "pointer" -> helper?.togglePointer() ?: needHelper(hub)
             "panel" -> panel(hub)
+            "five" -> Overs.five(hub, arg)
+            "strip" -> Overs.strip(hub)
+            "black" -> Overs.black(hub)
             "search" -> show(hub, Place.SEARCH)
             "apps" -> show(hub, Place.APPS)
             "ambient" -> show(hub, Place.AMBIENT)
@@ -174,10 +184,12 @@ object Actions {
             "clean" -> hub.apps.clean().let { mb -> hub.toast(if (mb > 0) t("{0} MB de memória liberados", mb) else t("A memória já estava livre")) }
             "tvsettings" -> tv.openSettings()
             "play" -> media(audio, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            "rew" -> media(audio, KeyEvent.KEYCODE_MEDIA_REWIND)
+            "ff" -> media(audio, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
             "next" -> media(audio, KeyEvent.KEYCODE_MEDIA_NEXT)
             "prev" -> media(audio, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
             "none" -> Unit
-            "app" -> if (!hub.apps.launch(arg)) hub.toast(t("Este aplicativo não está mais instalado"))
+            "app" -> if (arg in hub.store.now.locked && hub.store.now.pinHash.isNotEmpty()) unlock(hub, arg) else if (!hub.apps.launch(arg)) hub.toast(t("Este aplicativo não está mais instalado"))
             "input" -> openInput(hub, arg)
             "cam" -> com.fglauncher.app.ui.CameraActivity.open(app, arg)
             "camfloat" -> hub.store.now.cameras.firstOrNull { it.id == arg }?.let { helper?.floatCamera(it) ?: needHelper(hub) }
@@ -225,7 +237,17 @@ object Actions {
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
     }
 
+    /** Um aplicativo trancado pede o código também quando quem o abre é um botão do controle. */
+    private suspend fun unlock(hub: Hub, pkg: String) {
+        if (!MainActivity.visible) { home(hub.app); delay(700) }
+        hub.events.emit(UiEvent.Show { close ->
+            val m = com.fglauncher.app.ui.kit.LocalModals.current
+            androidx.compose.runtime.LaunchedEffect(Unit) { close(); com.fglauncher.app.ui.openApp(hub, m, pkg) }
+        })
+    }
+
     private suspend fun screenshot(hub: Hub) {
+        Overs.clear()
         val folder = java.io.File(hub.app.getExternalFilesDir(null), "capturas").apply { mkdirs() }
         val file = java.io.File(folder, "tela-${System.currentTimeMillis()}.png")
         val done = hub.tv.sh("screencap -p ${Tv.quote(file.path)} && echo ok")?.contains("ok") == true || HelperService.instance?.screenshot(file) == true

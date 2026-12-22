@@ -232,7 +232,7 @@ fun Chip(label: String, on: Boolean, glyph: Glyph? = null, requester: FocusReque
 
 /** Uma linha de ajuste: ícone, título, explicação e, à direita, o valor atual. */
 @Composable
-fun Line(title: String, detail: String? = null, glyph: Glyph? = null, value: String? = null, locked: Boolean = false, on: Boolean? = null, requester: FocusRequester? = null, modifier: Modifier = Modifier, tone: Color = Color.Unspecified, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onKey: ((Int) -> Boolean)? = null, end: (@Composable RowScope.(Mola) -> Unit)? = null, onClick: () -> Unit) {
+fun Line(title: String, detail: String? = null, glyph: Glyph? = null, value: String? = null, locked: Boolean = false, on: Boolean? = null, requester: FocusRequester? = null, modifier: Modifier = Modifier, tone: Color = Color.Unspecified, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onKey: ((Int) -> Boolean)? = null, lead: (@Composable (Mola) -> Unit)? = null, end: (@Composable RowScope.(Mola) -> Unit)? = null, onClick: () -> Unit) {
     val touch = rememberTouch()
     val c = Fg.c
     val heat = touch.heat
@@ -241,7 +241,7 @@ fun Line(title: String, detail: String? = null, glyph: Glyph? = null, value: Str
             .tv(touch, corner = 16.dp, fill = true, requester = requester, onLong = onLong, onFocus = onFocus, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp).defaultMinSize(minHeight = 36.dp),
         Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
-        if (glyph != null) Icon(glyph, 21.dp, tone.takeOrElse { c.accent }, heat = heat, hot = c.onAccent)
+        if (lead != null) lead(heat) else if (glyph != null) Icon(glyph, 21.dp, tone.takeOrElse { c.accent }, heat = heat, hot = c.onAccent)
         Column(Modifier.weight(1f)) {
             Txt(title, Type.label, c.text, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)
             if (!detail.isNullOrEmpty()) Txt(detail, Type.small, c.muted, lines = 2, heat = heat, hot = c.onAccent.copy(alpha = 0.82f))

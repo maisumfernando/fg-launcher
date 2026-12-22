@@ -187,28 +187,42 @@ fun ShortcutMenu(hub: Hub, id: String, close: () -> Unit) {
     }
 }
 
-/** Escolha de uma ação: serve aos atalhos, aos botões do controle, ao painel e às macros. */
+/**
+ * Escolha de uma ação: serve aos atalhos, aos botões do controle, aos painéis e às macros.
+ * @param title a pergunta, quando a comum não basta.
+ * @param start a aba aberta primeiro: "fixed" são as ações, "apps" os aplicativos.
+ * @param none o texto da linha que tira a função, e [onNone] o que ela faz.
+ */
 @Composable
-fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, onPick: (String) -> Unit) {
+fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: String = t("O que deve acontecer?"), start: String = "fixed", none: String? = null, onNone: () -> Unit = {}, onPick: (String) -> Unit) {
     val modals = LocalModals.current
     val conf = Fg.conf
-    val apps by hub.apps.all.collectAsState()
+    val all by hub.apps.all.collectAsState()
     val inputs by hub.apps.inputs.collectAsState()
-    var tab by remember { mutableStateOf("fixed") }
+    var tab by remember { mutableStateOf(start) }
+    // Os favoritos primeiro: é quase sempre um deles que se quer num botão.
+    val apps = remember(all) { all.sortedBy { a -> conf.favorites.indexOf(a.pkg).let { if (it < 0) Int.MAX_VALUE else it } } }
     fun done(id: String) { close(); onPick(id) }
     Glass(Modifier.width(620.dp).height(470.dp)) {
         Column(Modifier.padding(24.dp), Arrangement.spacedBy(12.dp)) {
-            Txt(t("O que deve acontecer?"), Type.title)
+            Txt(title, Type.title, lines = 1)
             LazyRow(Modifier.keepFocus(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Chip(t("Ações"), tab == "fixed", onFocus = { tab = "fixed" }) { tab = "fixed" } }
-                item { Chip(t("Aplicativos"), tab == "apps", onFocus = { tab = "apps" }) { tab = "apps" } }
+                for ((id, label) in listOf("fixed" to t("Ações"), "apps" to t("Aplicativos")).let { if (start == "apps") it.reversed() else it }) item(key = id) { Chip(label, tab == id, onFocus = { tab = id }) { tab = id } }
+                item { Chip(t("Painéis"), tab == "five", onFocus = { tab = "five" }) { tab = "five" } }
                 if (inputs.isNotEmpty() || conf.cameras.isNotEmpty() || conf.macros.isNotEmpty() || conf.learned.isNotEmpty()) item { Chip(t("Meus itens"), tab == "mine", onFocus = { tab = "mine" }) { tab = "mine" } }
                 item { Chip(t("Mais opções"), tab == "more", onFocus = { tab = "more" }) { tab = "more" } }
             }
             LazyColumn(Modifier.fillMaxWidth().keepFocus(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (none != null) item(key = "none") { Line(none, glyph = Ic.undo) { close(); onNone() } }
                 when (tab) {
+                    "five" -> {
+                        items(conf.fives, key = { it.id }) { f -> Line(f.name.ifEmpty { t("Painel de cinco funções") }, com.fglauncher.app.ui.settings.summary(hub, f), Ic.move) { done("five:" + f.id) } }
+                        item(key = "novo") { Line(t("Criar um painel de cinco funções"), t("Uma em cada seta e uma no OK, por cima de qualquer aplicativo"), Ic.plus) { close(); com.fglauncher.app.ui.settings.newFive(hub, modals) { id -> onPick("five:$id") } } }
+                        item(key = "rapido") { Line(t("Painel rápido"), t("Volume, luz, avisos e os seus blocos"), Ic.sliders) { done("panel") } }
+                        item(key = "barra") { Line(t("Barra de aplicativos"), t("Os últimos abertos e os favoritos, por cima do que estiver na tela"), Ic.dotsV) { done("strip") } }
+                    }
                     "fixed" -> items(Actions.fixed, key = { it.id }) { a -> Line(t(a.title), t(a.hint), a.glyph) { done(a.id) } }
-                    "apps" -> items(apps, key = { it.pkg }) { a -> Line(hub.apps.labelOf(a.pkg), glyph = Ic.apps) { done("app:" + a.pkg) } }
+                    "apps" -> items(apps, key = { it.pkg }) { a -> Line(hub.apps.labelOf(a.pkg), lead = { ActionIcon(hub, "app:" + a.pkg, 26.dp) }) { done("app:" + a.pkg) } }
                     "mine" -> {
                         items(inputs, key = { "i" + it.id }) { x -> Line(x.label, glyph = Ic.input) { done("input:" + x.id) } }
                         items(conf.cameras, key = { "c" + it.id }) { x -> Line(x.name, t("Tela cheia"), Ic.camera) { done("cam:" + x.id) } }
@@ -222,6 +236,7 @@ fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, onPick:
                         item { Line(t("Digitar um texto"), t("Um e-mail ou frase que você usa sempre"), Ic.keyboard) { modals.type(t("Texto")) { if (it.isNotEmpty()) done("text:$it") } } }
                         item { Line(t("Chamar um endereço da casa"), t("Para automações: lâmpadas, tomadas, Home Assistant"), Ic.link) { modals.type(t("Endereço"), "http://", t("Para enviar dados, escreva POST antes do endereço")) { if (it.length > 8) done("http:$it") } } }
                         item { Line(t("Tocar num ponto da tela"), t("Posição em pixels, por exemplo 960,540"), Ic.cursorClick) { modals.type(t("Ponto da tela"), "960,540") { done("tap:$it") } } }
+                        item { Line(t("Fazer o papel de outro botão"), t("Setas, OK, Voltar, volume, canal, menu e outros"), Ic.swap) { modals.pick<Int>(t("Fazer o papel de outro botão"), com.fglauncher.app.system.Keys.roles.map { it to com.fglauncher.app.system.Keys.nameOf(it) }, null, com.fglauncher.app.system.Keys.roles.filterNot(com.fglauncher.app.system.Keys::easy).associateWith { t("Precisa da conexão avançada") }) { done("key:$it") } } }
                         item { Line(t("Tecla do Android"), t("Número da tecla. Precisa da conexão avançada"), Ic.keyboard) { modals.type(t("Número da tecla"), kind = Typing.NUMBER) { v -> v.toIntOrNull()?.let { done("key:$it") } } } }
                         item { Line(t("Comando"), t("Para quem conhece. Precisa da conexão avançada"), Ic.terminal) { modals.type(t("Comando")) { if (it.isNotEmpty()) done("sh:$it") } } }
                     }
