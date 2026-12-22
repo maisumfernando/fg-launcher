@@ -1,5 +1,16 @@
 # Novidades
 
+## 1.1
+
+- Interface refeita por dentro para ficar fluida: rolagem, foco e troca de telas não esperam mais pelo desenho do fundo
+- Fundos animados nítidos, na resolução da tela
+- FG Cine na TV: a câmera do celular, limpa e com o perfil de cor, em tela cheia ou em janela, com controles que somem sozinhos. Precisa do FG Cine 0.7, ainda não publicado
+- Tema de vidro líquido, com controle de intensidade, e mais um tema: agora são dezessete
+- Ponteiro mais rápido, com a velocidade em Ajustes
+- "Desligar a depuração", para fechar o acesso por computador depois de liberar as permissões
+- Edição leve, para TVs em que o Play Protect bloqueia a instalação
+- Site com a explicação do bloqueio e o passo a passo
+
 ## 1.0
 
 Primeira versão.

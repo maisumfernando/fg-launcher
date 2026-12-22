@@ -92,6 +92,7 @@ import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.settings.BluetoothSheet
 import com.fglauncher.app.ui.settings.Tall
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlin.math.sqrt
@@ -100,6 +101,9 @@ import kotlin.math.sqrt
 object CineWindows {
     private var small: OverlayWindow? = null
     private var question: OverlayWindow? = null
+
+    /** Quanto o painel rápido ocupa do lado da tela, em pontos da TV: a janela pequena sai de cima dele. */
+    val beside = MutableStateFlow(0)
 
     fun canFloat(hub: Hub) = Floats.can(hub)
     fun needPermission(hub: Hub) = hub.toast(t("Para a janela pequena, libere \"Aparecer sobre outros aplicativos\" em Ajustes, Privacidade, Permissões"))
@@ -126,8 +130,10 @@ object CineWindows {
         if (MainActivity.visible) { hub.events.emit(UiEvent.Show(content)); return true }
         question?.close()
         fun shut() { question?.close(); question = null }
-        question = Floats.open(hub, focus = true, onBack = { onBack?.invoke(); shut() }, place = { gravity = Gravity.BOTTOM or Gravity.END }) {
-            Framed(hub) { Box(Modifier.padding(26.dp)) { content(::shut) } }
+        // A largura vai escrita: sem ela, o Android corta a janela no tamanho de um diálogo.
+        val screen = hub.app.resources.displayMetrics
+        question = Floats.open(hub, focus = true, onBack = { onBack?.invoke(); shut() }, place = { gravity = Gravity.BOTTOM or Gravity.END; width = (640 * screen.density).toInt().coerceAtMost(screen.widthPixels) }) {
+            Framed(hub) { Box(Modifier.fillMaxWidth().padding(26.dp), Alignment.BottomEnd) { content(::shut) } }
         }
         return question != null
     }
@@ -153,7 +159,9 @@ object CineWindows {
         height = sqrt(area / ratio).coerceAtMost(m.heightPixels * 0.72f).toInt()
         width = (height * ratio).toInt()
         val gap = (26 * m.density).toInt()
-        x = gap; y = gap
+        // O painel fica no lado em que a leitura termina; só os cantos desse lado precisam andar.
+        val onRight = conf.cineCorner == 0 || conf.cineCorner == 3
+        x = gap + if (onRight != I18n.rtl) beside.value else 0; y = gap
         gravity = when (conf.cineCorner) { 1 -> Gravity.BOTTOM or Gravity.START; 2 -> Gravity.TOP or Gravity.START; 3 -> Gravity.TOP or Gravity.END; else -> Gravity.BOTTOM or Gravity.END }
     }
 }
@@ -219,7 +227,8 @@ private fun AskSheet(hub: Hub, ask: CineAsk, close: () -> Unit) {
 @Composable
 private fun FloatingCine(hub: Hub) {
     val s by hub.cine.state.collectAsState()
-    LaunchedEffect(s.size, Fg.conf.cineSize, Fg.conf.cineCorner) { CineWindows.arrange(hub) }
+    val beside by CineWindows.beside.collectAsState()
+    LaunchedEffect(s.size, Fg.conf.cineSize, Fg.conf.cineCorner, beside) { CineWindows.arrange(hub) }
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).background(Color.Black), Alignment.Center) {
         AndroidView({ context ->
             TextureView(context).apply {
@@ -351,7 +360,7 @@ class CineActivity : ScreenActivity() {
         asks.value = true
     }
 
-    private val asks = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private val asks = MutableStateFlow(false)
 
     @Composable
     override fun Over() {
@@ -390,7 +399,7 @@ private fun NeedEars(hub: Hub, close: () -> Unit) {
 
 /** O bloco do painel rápido: é por ele que se comanda a janela pequena, que não recebe os botões do controle. */
 @Composable
-fun CineCard(hub: Hub, onClose: () -> Unit) {
+fun CineCard(hub: Hub, first: FocusRequester? = null, onClose: () -> Unit) {
     val s by hub.cine.state.collectAsState()
     val phone = s.phone ?: return
     val small = s.where == CineWhere.FLOAT
@@ -400,7 +409,7 @@ fun CineCard(hub: Hub, onClose: () -> Unit) {
             Column(Modifier.weight(1f)) { Txt(phone.name, Type.label, lines = 1, slide = true); Txt(if (s.camera.recording) t("Gravando") else t("Câmera do FG Cine"), Type.small, Fg.c.muted, lines = 1) }
         }
         Row(Modifier.fillMaxWidth().keepFocus(), Arrangement.spacedBy(8.dp)) {
-            Bud(Ic.openOut, t("Tela cheia")) { onClose(); hub.cine.open(CineWhere.FULL) }
+            Bud(Ic.openOut, t("Tela cheia"), requester = first) { onClose(); hub.cine.open(CineWhere.FULL) }
             if (!small) Bud(Ic.copy, t("Janela pequena")) { onClose(); hub.cine.open(CineWhere.FLOAT) }
             else {
                 Bud(Ic.move, t("Outro canto")) { hub.store.edit { it.copy(cineCorner = (it.cineCorner + 1) % 4) } }

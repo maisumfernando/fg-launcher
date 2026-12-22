@@ -179,9 +179,9 @@ class CineTest {
     @Test fun a_camera_na_tv() {
         // A TV responde ao chamado na rede.
         DatagramSocket().use { s ->
-            s.soTimeout = 3_000
-            val q = TvLink.CALL.toByteArray(); s.send(DatagramPacket(q, q.size, InetAddress.getLoopbackAddress(), TvLink.PORT))
-            val p = DatagramPacket(ByteArray(300), 300); s.receive(p)
+            s.soTimeout = 2_000
+            val q = TvLink.CALL.toByteArray(); val p = DatagramPacket(ByteArray(300), 300)
+            until("resposta ao chamado", 20_000) { s.send(DatagramPacket(q, q.size, InetAddress.getLoopbackAddress(), TvLink.PORT)); yes(runCatching { s.receive(p) }.isSuccess) }
             val (tv, port) = checkNotNull(TvLink.readAnswer(String(p.data, 0, p.length)))
             Log.i("FGTESTE", "a TV respondeu: ${tv.name} na porta $port")
         }
@@ -215,7 +215,7 @@ class CineTest {
         ins.runOnMainSync { hub.cine.open(CineWhere.FLOAT) }; Thread.sleep(1_500)
         sh("am start -n ${app.packageName}.test/com.fglauncher.app.OutroApp"); shot("c11-janela-sobre-outro-app", 3_500)
         assertEquals(CineWhere.FLOAT, hub.cine.state.value.where)
-        key(down, down); shot("c12-o-controle-continua-no-app", 700)
+        key(right, right); shot("c12-o-controle-continua-no-app", 700)
         phone.turn(1080, 1920); shot("c13-janela-em-pe", 3_000); phone.turn(1920, 1080)
         ins.runOnMainSync { hub.store.edit { it.copy(cineCorner = 2, cineSize = 2) } }; shot("c14-outro-canto-grande", 1_500)
         ins.runOnMainSync { hub.store.edit { it.copy(cineCorner = 0, cineSize = 1) } }
@@ -264,7 +264,7 @@ class CineTest {
         Log.i("FGTESTE", "depois de desligar o assistente: ${hub.cine.state.value.where} imagem=${hub.cine.state.value.picture}")
         ins.runOnMainSync { hub.cine.close() }; phone.leave()
 
-        home(); ins.runOnMainSync { com.fglauncher.app.ui.settings.openAt.value = "celular"; hub.pending.value = Place.SETTINGS }; Thread.sleep(1_500); key(right, down, ok, gap = 500); shot("c34-ajustes-do-fg-cine", 1_200)
+        home(); ins.runOnMainSync { com.fglauncher.app.ui.settings.openAt.value = "celular"; hub.pending.value = Place.SETTINGS }; Thread.sleep(1_500); key(right, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, down, ok, gap = 500); shot("c34-ajustes-do-fg-cine", 1_200)
         ins.runOnMainSync { hub.cine.forget(phone.me.id) }; shot("c35-sem-celular", 900); key(back, back)
     }
 }

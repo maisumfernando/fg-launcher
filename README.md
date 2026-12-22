@@ -9,7 +9,7 @@
 
 **Tela inicial.** Favoritos em foco assim que a TV liga, "Para agora" com o que a casa costuma abrir naquele horário, atalhos, entradas HDMI, câmeras e grupos. Tudo muda de lugar, some ou volta.
 
-**Aparência.** Quinze temas, cada um claro e escuro, fundos animados nas cores do tema, fotografias de acervos abertos, vídeos aéreos e modo galeria com moldura.
+**Aparência.** Dezessete temas, cada um claro e escuro, um acabamento de vidro líquido com intensidade ajustável, fundos animados nas cores do tema, fotografias de acervos abertos, vídeos aéreos e modo galeria com moldura.
 
 **Ajustes da TV.** Rede, Bluetooth, imagem e som, energia, acessibilidade e outros num lugar só. O valor original de cada ajuste fica anotado, e "Desfazer tudo" devolve a TV ao que era.
 
@@ -19,6 +19,8 @@
 
 **Câmeras.** Procura câmeras na rede, mostra o passo a passo de cada marca e testa o endereço RTSP. Suporta duas lentes, mosaico e janela flutuante.
 
+**FG Cine na TV.** Quando o [FG Cine](https://github.com/maisumfernando/fg-cine) abre no celular, a TV reconhece e oferece a imagem limpa da câmera, com o perfil de cor, em tela cheia ou numa janela por cima dos outros aplicativos. Os botões aparecem com qualquer tecla do controle e somem sozinhos: gravar, parar, trocar a cor, espelhar e ouvir o som num fone. Precisa do FG Cine 0.7, que ainda não foi publicado.
+
 **Idiomas.** Dezenove, com variações por país: português do Brasil e de Portugal, inglês, espanhol, francês, alemão, italiano, turco, russo, árabe, híndi, indonésio, chinês e japonês.
 
 **Mídia.** Música, vídeo e fotos do pendrive, o que está tocando no Spotify e em outros aplicativos, gerenciador de arquivos e leitor de listas M3U com guia. O launcher não fornece canais nem listas.
@@ -26,6 +28,12 @@
 ## Instalar
 
 O [site](https://maisumfernando.github.io/fg-launcher/#instalar) mostra três caminhos: pelo celular com o LocalSend, pelo navegador da TV ou com um pendrive. Funciona do Android TV 8 em diante. Não precisa de computador nem root.
+
+| Arquivo | Para quem |
+|---|---|
+| [FG-Launcher.apk](https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Launcher.apk) | A versão completa |
+| [FG-Launcher-Leve.apk](https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Launcher-Leve.apk) | Se o Play Protect bloquear a completa. Não tem o assistente do controle nem lê notificações, que são as licenças que ele costuma recusar |
+| [FG-Ponte.apk](https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Ponte.apk) | Opcional, no celular Android: leva as notificações para a TV |
 
 ### Conferir o arquivo
 

@@ -19,6 +19,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalDensity
+import com.fglauncher.app.cine.CineWhere
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -92,6 +95,10 @@ private fun Panel(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit) {
     val listening by SoundShare.active.collectAsState()
     val first = remember { FocusRequester() }
     val x = remember { Mola(1f, 520f, 0.92f) }
+    // Com a câmera do celular numa janela, é nela que se veio mexer.
+    val camera = remember { hub.cine.state.value.where == CineWhere.FLOAT && hub.cine.state.value.phone != null }
+    val room = with(LocalDensity.current) { 394.dp.roundToPx() }
+    DisposableEffect(Unit) { CineWindows.beside.value = room; onDispose { CineWindows.beside.value = 0 } }
     LaunchedEffect(Unit) { x.to(0f); repeat(12) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) } }
     Glass(Modifier.padding(22.dp).width(372.dp).fillMaxHeight().graphicsLayer { translationX = x.value * 400.dp.toPx() }, corner = 30.dp) {
         LazyColumn(Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -101,10 +108,10 @@ private fun Panel(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { Bud(Ic.gear, t("Ajustes")) { onClose(); onPlace(Place.SETTINGS) }; Bud(Ic.power, t("Desligar")) { onClose(); Actions.run(hub, "off") } }
                 }
             }
-            item(key = "cine") { CineCard(hub, onClose) }
+            item(key = "cine") { CineCard(hub, if (camera) first else null, onClose) }
             playing?.let { p -> item { PlayingCard(p) { onClose(); PlayerActivity.nowPlaying(hub.app) } } }
             item {
-                SliderLine(t("Volume"), volume * 100 / top, 0..100, (100 / top).coerceAtLeast(1), glyph = if (volume == 0) Ic.mute else Ic.volume, requester = first, bar = 80.dp) { v ->
+                SliderLine(t("Volume"), volume * 100 / top, 0..100, (100 / top).coerceAtLeast(1), glyph = if (volume == 0) Ic.mute else Ic.volume, requester = if (camera) null else first, bar = 80.dp) { v ->
                     val want = Math.round(v * top / 100f).let { if (it == volume) volume + (if (v * top > volume * 100) 1 else -1) else it }.coerceIn(0, top)
                     runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, want, 0) }
                     volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
