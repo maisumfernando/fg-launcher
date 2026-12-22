@@ -66,8 +66,8 @@ class CelularTest {
         sh("input keyevent 3"); Thread.sleep(1_000); abre(); Thread.sleep(2_500); shot("c01-9-de-volta", 0); val lembra = acha("Toque na tela para voltar", 3_000) != null; log("lembra e oferece: $lembra"); if (!lembra) falhas += "não ofereceu voltar"
         (acha("Controle") ?: error("a página sumiu")).click(); if (acha("Sair da tela cheia") == null) falhas += "um toque não voltou à tela cheia"; shot("c01-10-voltou", 1_200)
         acha("Sair da tela cheia")?.click(); Thread.sleep(1_200); shot("c01-11-botao-de-sair", 0); if (ui.hasObject(By.textContains("Sair da tela cheia"))) falhas += "o botão não tirou da tela cheia"
-        // O Chrome grava a escolha em alguns segundos.
-        Thread.sleep(8_000); sh("am force-stop com.android.chrome"); abre(); acha("Falando com a TV", 20_000); Thread.sleep(1_500); if (ui.hasObject(By.textContains("Use em tela cheia")) || ui.hasObject(By.textContains("Toque na tela para voltar"))) falhas += "insistiu depois de a pessoa sair pelo botão"; if (acha("Tela cheia") == null) falhas += "o botão sumiu"; shot("c01-12-recusado", 0)
+        // O Chrome grava a escolha ao sair da frente, como quando a pessoa fecha o navegador.
+        sh("input keyevent 3"); Thread.sleep(4_000); sh("am force-stop com.android.chrome"); abre(); acha("Falando com a TV", 20_000); Thread.sleep(1_500); if (ui.hasObject(By.textContains("Use em tela cheia")) || ui.hasObject(By.textContains("Toque na tela para voltar"))) falhas += "insistiu depois de a pessoa sair pelo botão"; if (acha("Tela cheia") == null) falhas += "o botão sumiu"; shot("c01-12-recusado", 0)
         assertEquals("tela cheia no celular", emptyList<String>(), falhas)
     }
 }
