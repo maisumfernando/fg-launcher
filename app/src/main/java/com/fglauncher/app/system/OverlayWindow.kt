@@ -42,7 +42,7 @@ class OverlayWindow(context: Context, private val windows: WindowManager, params
         owner.registry.currentState = Lifecycle.State.CREATED
         root.setViewTreeLifecycleOwner(owner)
         root.setViewTreeSavedStateRegistryOwner(owner)
-        root.addView(ComposeView(context).apply { setContent(content) }, FrameLayout.LayoutParams(params.width.coerceAtLeast(-1), params.height))
+        root.addView(ComposeView(context).apply { setContent { androidx.compose.runtime.CompositionLocalProvider(com.fglauncher.app.ui.kit.LocalSolid provides true, content = content) } }, FrameLayout.LayoutParams(params.width.coerceAtLeast(-1), params.height))
         runCatching { windows.addView(root, params) }
         owner.registry.currentState = Lifecycle.State.RESUMED
         root.requestFocus(View.FOCUS_DOWN)

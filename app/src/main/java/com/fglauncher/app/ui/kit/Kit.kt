@@ -59,6 +59,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.scale
@@ -86,9 +87,12 @@ import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
 import kotlinx.coroutines.delay
 
+/** Sombra leve nos textos que ficam direto sobre foto ou vídeo. */
+val LocalShade = compositionLocalOf<androidx.compose.ui.graphics.Shadow?> { null }
+
 @Composable
 fun Txt(text: String, style: TextStyle = Type.text, color: Color = Fg.c.text, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, align: TextAlign? = null, slide: Boolean = false) =
-    BasicText(text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 700) else Modifier), style.copy(color = color, textAlign = align ?: style.textAlign), maxLines = lines, overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis)
+    BasicText(text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 700) else Modifier), style.copy(color = color, textAlign = align ?: style.textAlign, shadow = style.shadow ?: LocalShade.current?.takeIf { kotlin.math.abs(it.color.luminance() - color.luminance()) > 0.12f }), maxLines = lines, overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis)
 
 @Composable
 fun Icon(glyph: Glyph, size: Dp = 22.dp, tint: Color = Fg.c.text, solid: Boolean = false, modifier: Modifier = Modifier) {
@@ -221,7 +225,7 @@ fun SliderLine(title: String, value: Int, range: IntRange, step: Int, unit: Stri
 fun Glass(modifier: Modifier = Modifier, corner: Dp = 26.dp, strong: Boolean = true, content: @Composable BoxScope.() -> Unit) {
     val c = Fg.c
     val solid = LocalSolid.current
-    Box(modifier.clip(RoundedCornerShape(corner)).background(if (solid) c.surface.copy(alpha = 0.985f) else if (strong) c.glass else c.glassLow).border(1.dp, Brush.verticalGradient(listOf(c.text.copy(alpha = if (c.dark) 0.13f else 0.35f), c.text.copy(alpha = 0.02f))), RoundedCornerShape(corner)), propagateMinConstraints = true) { HaloHost(content = content) }
+    Box(modifier.clip(RoundedCornerShape(corner)).background(if (solid) c.surface.copy(alpha = 0.985f) else if (strong) c.glass else c.glassLow).border(1.dp, Brush.verticalGradient(listOf(c.text.copy(alpha = if (c.dark) 0.13f else 0.35f), c.text.copy(alpha = 0.02f))), RoundedCornerShape(corner)), propagateMinConstraints = true) { androidx.compose.runtime.CompositionLocalProvider(LocalShade provides null) { HaloHost(content = content) } }
 }
 
 /** Dentro de uma janela, o vidro fica opaco: o texto de trás não pode atravessar. */

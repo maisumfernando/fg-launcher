@@ -341,9 +341,9 @@ class ChannelsActivity : ScreenActivity() {
                 val at = list.indexOfFirst { it.id == now.id }.coerceAtLeast(0)
                 val here = remember { FocusRequester() }
                 LaunchedEffect(Unit) { delay(90); runCatching { here.requestFocus() } }
-                Glass(Modifier.padding(22.dp).width(360.dp).fillMaxHeight()) {
+                androidx.compose.runtime.CompositionLocalProvider(com.fglauncher.app.ui.kit.LocalSolid provides true) { Glass(Modifier.padding(22.dp).width(360.dp).fillMaxHeight()) {
                     Pivot(0.4f) { LazyColumn(Modifier.fillMaxSize().padding(10.dp), rememberLazyListState((at - 4).coerceAtLeast(0))) { itemsIndexed(list, key = { i, c -> c.id + i }) { i, c -> Line(c.name, guide[c.guideId.lowercase()]?.firstOrNull { System.currentTimeMillis() in it.start..it.end }?.title, requester = if (i == at) here else null, value = null, end = { ink -> Txt("${c.number}", Type.small, ink.copy(alpha = 0.7f)) }) { go(c) } } } }
-                }
+                } }
             }
         }
     }

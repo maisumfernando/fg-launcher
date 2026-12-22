@@ -89,7 +89,7 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
         val list = withContext(Dispatchers.IO) {
             val tv = query(Intent.CATEGORY_LEANBACK_LAUNCHER).associateBy { it.activityInfo.packageName }
             val phone = query(Intent.CATEGORY_LAUNCHER).associateBy { it.activityInfo.packageName }
-            (tv.keys + phone.keys).filter { it != app.packageName && it !in Tv.STOCK }.mapNotNull { pkg ->
+            (tv.keys + phone.keys).filter { !it.startsWith("com.fglauncher.") && it !in Tv.STOCK }.mapNotNull { pkg ->
                 runCatching {
                     val info = (tv[pkg] ?: phone.getValue(pkg)).activityInfo.applicationInfo
                     val label = (tv[pkg] ?: phone.getValue(pkg)).loadLabel(pm).toString().ifBlank { info.loadLabel(pm).toString() }

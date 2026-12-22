@@ -114,13 +114,13 @@ class TelasTest {
         key(back)
         for (l in listOf("dunas", "aurora", "lanternas")) { conf { it.copy(living = l) }; shot("54-$l", 1_800) }
         conf { it.copy(ambient = AmbientKind.PHOTO, photoSource = "commons") }; shot("55-inicio-foto", 16_000)
-        conf { it.copy(photoSource = "chicago", photoTopic = "landscape", artFrame = true, calmStyle = AmbientKind.PHOTO) }
+        conf { it.copy(photoSource = "cleveland", photoTopic = "landscape", artFrame = true, calmStyle = AmbientKind.PHOTO) }
         ins.runOnMainSync { hub.events.tryEmit(UiEvent.Calm) }; shot("56-galeria", 16_000); key(back)
         conf { it.copy(ambient = AmbientKind.LIVING, living = "crema", calmStyle = AmbientKind.AERIAL, artFrame = false, aerialQuality = "1080p") }
         ins.runOnMainSync { hub.events.tryEmit(UiEvent.Calm) }; shot("57-aereo", 26_000); key(back)
         val list = runBlocking { runCatching { hub.aerial.list() }.getOrDefault(emptyList()) }
         android.util.Log.i("FGTESTE", "aereos=${list.size} ${list.take(12).map { it.title + "|" + it.credit }}")
-        for (s in listOf("commons", "nasa", "met", "chicago", "picsum")) runBlocking { val r = runCatching { hub.photos.page(s, "", 0).size }; android.util.Log.i("FGTESTE", "acervo $s: ${r.getOrNull() ?: r.exceptionOrNull()}"); val f = runCatching { hub.photos.page(s, "", 0).firstOrNull()?.let { hub.photos.file(it)?.length() } }; android.util.Log.i("FGTESTE", "imagem $s: ${f.getOrNull() ?: f.exceptionOrNull()}") }
+        for (s in listOf("commons", "nasa", "met", "cleveland", "picsum")) runBlocking { val r = runCatching { hub.photos.page(s, "", 0).size }; android.util.Log.i("FGTESTE", "acervo $s: ${r.getOrNull() ?: r.exceptionOrNull()}"); val f = runCatching { hub.photos.page(s, "", 0).firstOrNull()?.let { hub.photos.file(it)?.length() } }; android.util.Log.i("FGTESTE", "imagem $s: ${f.getOrNull() ?: f.exceptionOrNull()}") }
     }
 
     @Test fun t06_cameras() {
@@ -130,7 +130,7 @@ class TelasTest {
         val r = runBlocking { com.fglauncher.app.camera.Setup.find("yoosee", "Portão", "10.0.2.2:8554", "", "", 1, null) { _, _ -> } }
         android.util.Log.i("FGTESTE", "camera=$r")
         val url = (r as? com.fglauncher.app.camera.Setup.Result.Done)?.camera?.url ?: "rtsp://10.0.2.2:8554/onvif1"
-        conf { it.copy(cameras = listOf(Camera("a", "Portão", "yoosee", url = url, dual = true, lens = Lens.BOTH, transport = "tcp"), Camera("b", "Quintal", "tapo", url = "rtsp://10.0.2.2:8554/stream1", transport = "tcp"), Camera("c", "Garagem", "intelbras", url = "rtsp://10.0.2.2:8554/stream1", transport = "tcp"), Camera("d", "Sala", "tapo", url = "rtsp://10.0.2.2:8554/stream1", transport = "tcp"))) }
+        conf { it.copy(cameras = listOf(Camera("a", "Portão", "yoosee", url = url, dual = true, lens = Lens.BOTH, transport = "tcp"), Camera("b", "Quintal", "tapo", url = "rtsp://10.0.2.2:8554/stream1", transport = "tcp"), Camera("c", "Garagem", "intelbras", url = "rtsp://10.0.2.2:8554/stream2", transport = "tcp"), Camera("d", "Sala", "tapo", url = "rtsp://10.0.2.2:8554/stream3", transport = "tcp"))) }
         key(back, back); home()
         ins.runOnMainSync { CameraActivity.open(app) }; shot("62-mosaico", 9_000)
         key(ok); shot("63-dupla-inteira", 6_000); key(up); shot("64-dupla-de-cima", 2_500); key(up); shot("65-dupla-de-baixo", 2_500)

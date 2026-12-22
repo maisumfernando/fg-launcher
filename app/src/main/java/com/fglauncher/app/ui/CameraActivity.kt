@@ -123,10 +123,13 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
         }
         player.addListener(l)
         onDispose {
-            view?.takeIf { status == "ok" }?.let { v -> runCatching { v.getBitmap(480, 480 * v.height.coerceAtLeast(1) / v.width.coerceAtLeast(1)) }.getOrNull()?.let { b -> hub.scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { thumb(hub, cam).outputStream().use { o -> b.compress(Bitmap.CompressFormat.JPEG, 82, o) } } } } }
             player.removeListener(l)
             player.release()
         }
+    }
+    // Uma cópia pequena do quadro vira a capa da câmera na tela inicial, renovada enquanto ela está aberta.
+    LaunchedEffect(player, status) {
+        if (status == "ok") { delay(2_200); while (true) { view?.let { keepFrame(hub, cam, it) }; delay(30_000) } }
     }
     LaunchedEffect(player) {
         while (true) { delay(1_000); if (player.playerError != null || player.playbackState == Player.STATE_ENDED) { delay((1_500L * (attempt + 1)).coerceAtMost(12_000)); attempt++; break } }
@@ -165,12 +168,22 @@ private fun frame(w: Float, h: Float, size: VideoSize?, lens: Lens, zoom: Float)
 @Composable
 private fun LensBox(hub: Hub, cam: Camera, modifier: Modifier, high: Boolean, sound: Boolean, zoom: Float, lens: Lens = cam.lens) = Box(modifier.clip(RoundedCornerShape(0.dp)), Alignment.Center) { CameraView(hub, cam, Modifier.fillMaxSize(), high, sound, zoom, lens) }
 
+private val fresh = kotlinx.coroutines.flow.MutableStateFlow(0)
+
+private suspend fun keepFrame(hub: Hub, cam: Camera, v: TextureView) {
+    if (v.width <= 0) return
+    val b = runCatching { v.getBitmap(480, 480 * v.height / v.width) }.getOrNull() ?: return
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { thumb(hub, cam).outputStream().use { o -> b.compress(Bitmap.CompressFormat.JPEG, 82, o) } } }
+    fresh.value++
+}
+
 private fun thumb(hub: Hub, c: Camera) = File(hub.app.cacheDir, "camera-${c.id}.jpg")
 
 @Composable
 fun CameraCard(hub: Hub, cam: Camera, width: Dp = 168.dp, onClick: () -> Unit) {
     val touch = rememberTouch()
-    val still by produceState<Bitmap?>(null, cam.id) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { BitmapFactory.decodeFile(thumb(hub, cam).path) } }
+    val stamp by fresh.collectAsState()
+    val still by produceState<Bitmap?>(null, cam.id, stamp) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { BitmapFactory.decodeFile(thumb(hub, cam).path) } }
     var live by remember { mutableStateOf(false) }
     // Parou em cima por um instante: o cartão já mostra a câmera ao vivo.
     LaunchedEffect(touch.focused) { live = false; if (touch.focused) { delay(700); live = true } }

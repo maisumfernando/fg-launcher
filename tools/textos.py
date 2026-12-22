@@ -29,7 +29,12 @@ if __name__ == "__main__":
             if bad: print("ARGUMENTOS", f.name, bad[:5])
             (ROOT / "assets/i18n").mkdir(exist_ok=True)
             (ROOT / f"assets/i18n/{f.stem}.json").write_text(json.dumps(dict(zip(keys, lines)), ensure_ascii=False, separators=(",", ":")))
+        # Variantes regionais: só as frases que mudam, "chave<TAB>tradução".
+        for f in sorted(pathlib.Path(sys.argv[2]).glob("*.var")):
+            u = lambda v: json.loads('"' + v.replace('\\"', '"').replace('"', '\\"') + '"')
+            pares = dict(tuple(map(u, l.split("\t", 1))) for l in f.read_text().rstrip("\n").split("\n") if "\t" in l)
+            (ROOT / f"assets/i18n/{f.stem}.json").write_text(json.dumps(pares, ensure_ascii=False, separators=(",", ":")))
     if cmd in ("conferir", "montar"):
         for f in sorted((ROOT / "assets/i18n").glob("*.json")):
             j = json.loads(f.read_text()); miss = [k for k in t if k not in j]
-            print(f.stem, len(j), "faltam", len(miss), miss[:2] if len(miss) < len(t) / 2 else "")
+            print(f.stem, len(j), "faltam", len(miss), miss[:2] if len(miss) < len(t) / 2 else "(variante)")

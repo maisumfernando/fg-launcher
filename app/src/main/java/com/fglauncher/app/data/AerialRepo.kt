@@ -82,7 +82,7 @@ class AerialRepo(private val app: Context, private val store: Store) {
         fun near(range: IntRange) = made.filter { it.first in range }.maxByOrNull { it.first }?.second
         val meta = v["extmetadata"]
         val title = (meta["ObjectName"]["value"].str ?: p["title"].str.orEmpty()).replace(Regex("<[^>]+>|^File:|\\.\\w{3,4}$"), "").replace(Regex("(?i)\\b(4k|8k|uhd|hd|video|drone|footage|by|webm)\\b"), "").replace('_', ' ').replace(Regex("[-–\\s]{2,}"), " ").trim(' ', '-', '–')
-        val author = meta["Artist"]["value"].str.orEmpty().replace(Regex("<[^>]+>"), "").trim().take(60)
+        val author = PhotoRepo.credit(meta["Artist"]["value"].str.orEmpty())
         Aerial("w" + p["pageid"].str, title.take(70), "", false, near(1400..2400) ?: v["url"].str?.takeIf { w >= 2500 }, near(1000..1200) ?: v["url"].str, near(700..1200), listOf(author, meta["LicenseShortName"]["value"].str.orEmpty()).filter { it.isNotBlank() }.joinToString(", "))
     }
 

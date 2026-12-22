@@ -79,7 +79,7 @@ fun Onboarding(hub: Hub) {
                 0 -> Column(Modifier.padding(top = 22.dp), Arrangement.spacedBy(10.dp)) {
                     Txt(t("Escolha a cara da sua TV"), Type.hero)
                     Txt(t("Mude quando quiser. Todos têm versão clara e escura."), Type.text, Fg.c.muted, Modifier.padding(bottom = 10.dp))
-                    ThemeGrid(hub, columns = 7)
+                    ThemeGrid(hub, columns = 8, cell = 91.dp)
                 }
                 1 -> Column(Modifier.padding(top = 22.dp), Arrangement.spacedBy(10.dp)) {
                     Txt(t("Estes ficam na tela inicial"), Type.hero)

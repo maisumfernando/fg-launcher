@@ -38,7 +38,7 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         "commons" -> commons(topic, page)
         "nasa" -> nasa(topic.ifEmpty { "nebula" }, page)
         "met" -> met(topic.ifEmpty { "landscape" }, page)
-        "chicago" -> chicago(topic.ifEmpty { "landscape" }, page)
+        "cleveland" -> cleveland(topic.ifEmpty { "landscape" }, page)
         "picsum" -> picsum(page)
         "pexels" -> pexels(topic.ifEmpty { "landscape" }, page)
         "unsplash" -> unsplash(topic.ifEmpty { "landscape" }, page)
@@ -59,7 +59,7 @@ class PhotoRepo(private val app: Context, private val store: Store) {
             if (w / h !in 1.3..2.4) return@mapNotNull null
             val thumb = i["thumburl"].str ?: return@mapNotNull null
             val meta = i["extmetadata"]
-            Photo("c" + p["pageid"].str, clean(meta["ObjectName"]["value"].str ?: p["title"].str.orEmpty()), clean(meta["Artist"]["value"].str.orEmpty()), meta["LicenseShortName"]["value"].str.orEmpty(), thumb, if (w >= 3840) thumb.replace(Regex("""/\d+px-"""), "/3840px-") else i["url"].str ?: thumb)
+            Photo("c" + p["pageid"].str, clean(meta["ObjectName"]["value"].str ?: p["title"].str.orEmpty()), credit(meta["Artist"]["value"].str.orEmpty()), meta["LicenseShortName"]["value"].str.orEmpty(), thumb, if (w >= 3840) thumb.replace(Regex("""/\d+px-"""), "/3840px-") else i["url"].str ?: thumb)
         }
     }
 
@@ -83,12 +83,12 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         }
     }
 
-    private suspend fun chicago(topic: String, page: Int) = Http.json("https://api.artic.edu/api/v1/artworks/search?q=${Http.enc(topic)}&query%5Bterm%5D%5Bis_public_domain%5D=true&fields=id,title,artist_title,date_display,image_id,thumbnail&limit=30&page=${page + 1}")["data"].list.mapNotNull { r ->
-        val img = r["image_id"].str ?: return@mapNotNull null
-        val ratio = (r["thumbnail"]["width"].num ?: 1.0) / (r["thumbnail"]["height"].num ?: 1.0)
-        if (ratio < 1.1) return@mapNotNull null
-        val base = "https://www.artic.edu/iiif/2/$img/full"
-        Photo("a" + r["id"].str, r["title"].str.orEmpty(), listOfNotNull(r["artist_title"].str, r["date_display"].str).joinToString(", "), "Art Institute of Chicago", "$base/400,/0/default.jpg", "$base/1686,/0/default.jpg")
+    private suspend fun cleveland(topic: String, page: Int) = Http.json("https://openaccess-api.clevelandart.org/api/artworks/?q=${Http.enc(topic)}&type=Painting&has_image=1&cc0=1&limit=40&skip=${page * 40}&fields=id,title,creators,creation_date,images")["data"].list.mapNotNull { r ->
+        val web = r["images"]["web"]
+        val ratio = (web["width"].num ?: 1.0) / (web["height"].num ?: 1.0)
+        if (ratio !in 1.1..2.6) return@mapNotNull null
+        val thumb = web["url"].str ?: return@mapNotNull null
+        Photo("v" + r["id"].str, r["title"].str.orEmpty(), listOfNotNull(r["creators"][0]["description"].str?.substringBefore(" ("), r["creation_date"].str).filter { it.isNotBlank() }.joinToString(", "), "Cleveland Museum of Art", thumb, r["images"]["print"]["url"].str ?: thumb)
     }
 
     private suspend fun picsum(page: Int) = Http.json("https://picsum.photos/v2/list?page=${page + 1}&limit=40").list.mapNotNull { r ->
@@ -160,6 +160,12 @@ class PhotoRepo(private val app: Context, private val store: Store) {
     fun pin(p: Photo) { store.edit { it.copy(photoPinned = encodePhoto(p), ambient = com.fglauncher.app.core.AmbientKind.PHOTO) }; current.value = p }
 
     companion object {
+        /** O campo de autor do Commons às vezes traz um parágrafo inteiro; aqui fica só o nome. */
+        fun credit(html: String): String {
+            val s = html.replace(Regex("<br ?/?>|</(p|div|li|tr|td)>"), ". ").replace(Regex("<[^>]+>"), "").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&nbsp;", " ").replace(Regex("\\s+"), " ").trim(' ', '.', ',')
+            return s.replace(Regex("(?i)^(this|the) (photo|picture|image|video|file) (was |is )?(taken|made|created|shot|filmed)? ?by "), "").replace(Regex("(?i)^(video|photo|photograph|author|audio|image)s?( by)?: ?"), "").split(". ", " Feel free", " - ", " Audio:").first().trim(' ', '.', ',').take(48)
+        }
+
         private val nature = listOf(k("Tudo") to "", k("Montanhas") to "mountain", k("Mar") to "sea", k("Florestas") to "forest", k("Animais") to "animal", k("Cidades") to "city", k("Noite") to "night", k("Brasil") to "Brazil", k("Flores") to "flower", k("Arquitetura") to "architecture")
         private val space = listOf(k("Nebulosas") to "nebula", k("Terra") to "earth from space", k("Galáxias") to "galaxy", k("Marte") to "mars surface", k("Lua") to "moon", k("Auroras") to "aurora", k("Foguetes") to "launch")
         private val art = listOf(k("Paisagens") to "landscape", k("Mar") to "sea", k("Flores") to "flowers", k("Impressionismo") to "impressionism", k("Japão") to "japan", k("Jardins") to "garden", k("Cenas de rua") to "street")
@@ -167,7 +173,7 @@ class PhotoRepo(private val app: Context, private val store: Store) {
             PhotoSource("commons", "Wikimedia Commons", k("As fotografias em destaque da Wikipédia"), nature),
             PhotoSource("nasa", "NASA", k("Espaço e Terra vistos pela agência"), space),
             PhotoSource("met", "The Met", k("Pinturas em domínio público, para o modo galeria"), art),
-            PhotoSource("chicago", "Art Institute of Chicago", k("Obras em domínio público"), art),
+            PhotoSource("cleveland", "Cleveland Museum of Art", k("Obras em domínio público"), art),
             PhotoSource("picsum", "Lorem Picsum", k("Fotos do Unsplash, sem cadastro"), listOf(k("Tudo") to "")),
             PhotoSource("pexels", "Pexels", k("Com a sua chave gratuita"), nature, needsKey = true),
             PhotoSource("unsplash", "Unsplash", k("Com a sua chave gratuita"), nature, needsKey = true),

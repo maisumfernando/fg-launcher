@@ -269,14 +269,14 @@ fun askCity(hub: Hub, m: Modals) = m.type(t("Sua cidade"), hint = t("Só o nome 
 
 /** Os quinze temas, com as cores de verdade. Escolher aplica na hora, e a TV inteira derrete de uma paleta para a outra. */
 @Composable
-fun ThemeGrid(hub: Hub, columns: Int = 4, dark: Boolean = Fg.c.dark) {
+fun ThemeGrid(hub: Hub, columns: Int = 4, cell: androidx.compose.ui.unit.Dp = 102.dp, dark: Boolean = Fg.c.dark) {
     val conf = Fg.conf
-    FlowRow(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 18.dp), Arrangement.spacedBy(13.dp), Arrangement.spacedBy(13.dp), maxItemsInEachRow = columns) {
+    FlowRow(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 18.dp), Arrangement.spacedBy(13.dp), Arrangement.spacedBy(if (cell < 100.dp) 20.dp else 13.dp), maxItemsInEachRow = columns) {
         Themes.all.forEach { th ->
             val p = Palette.of(th, dark)
             val touch = rememberTouch()
-            Column(Modifier.width(102.dp), Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally) {
-                CardFrame(touch, Modifier.size(102.dp, 62.dp), 14.dp, onClick = { hub.store.edit { it.copy(theme = th.id) } }) {
+            Column(Modifier.width(cell), Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally) {
+                CardFrame(touch, Modifier.size(cell, cell * 0.61f), 14.dp, onClick = { hub.store.edit { it.copy(theme = th.id) } }) {
                     Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(p.base), Color(p.base), Color(p.swirl)))))
                     Box(Modifier.align(Alignment.BottomEnd).offset(10.dp, 12.dp).size(44.dp).background(Color(p.accent), CircleShape))
                     Box(Modifier.align(Alignment.BottomEnd).offset((-24).dp, (-7).dp).size(15.dp).background(Color(p.second), CircleShape))

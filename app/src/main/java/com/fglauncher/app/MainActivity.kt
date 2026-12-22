@@ -140,7 +140,7 @@ class MainActivity : ComponentActivity() {
                         Place.AMBIENT -> AmbientScreen(hub)
                         Place.SETTINGS -> SettingsScreen(hub)
                         Place.SEARCH -> SearchScreen(hub, ::go)
-                        else -> HomeScreen(hub, homeAgain, onGlow = { glow = it }, onOpen = ::go)
+                        else -> androidx.compose.runtime.CompositionLocalProvider(com.fglauncher.app.ui.kit.LocalShade provides if (conf.ambient == com.fglauncher.app.core.AmbientKind.PHOTO || conf.ambient == com.fglauncher.app.core.AmbientKind.AERIAL) androidx.compose.ui.graphics.Shadow(Fg.c.deep, blurRadius = 14f) else null) { HomeScreen(hub, homeAgain, onGlow = { glow = it }, onOpen = ::go) }
                     }
                 }
             }
