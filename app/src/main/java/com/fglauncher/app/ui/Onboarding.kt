@@ -42,12 +42,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.I18n
+import com.fglauncher.app.core.LightMode
 import com.fglauncher.app.core.t
 import com.fglauncher.app.system.Permission
 import com.fglauncher.app.system.Permissions
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Button
+import com.fglauncher.app.ui.kit.Chip
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Line
@@ -79,7 +81,8 @@ fun Onboarding(hub: Hub) {
             when (s) {
                 0 -> Column(Modifier.padding(top = 22.dp), Arrangement.spacedBy(10.dp)) {
                     Txt(t("Escolha a cara da sua TV"), Type.hero)
-                    Txt(t("Mude quando quiser. Todos têm versão clara e escura."), Type.text, Fg.c.muted, Modifier.padding(bottom = 10.dp))
+                    Txt(t("Mude quando quiser. Todos têm versão clara e escura."), Type.text, Fg.c.muted)
+                    Row(Modifier.padding(top = 4.dp, bottom = 8.dp).keepFocus(), Arrangement.spacedBy(9.dp)) { LightMode.entries.forEach { m -> Chip(t(m.label), conf.light == m, when (m) { LightMode.LIGHT -> Ic.sun; LightMode.DARK -> Ic.moon; else -> Ic.clock }) { hub.store.edit { it.copy(light = m) } } } }
                     ThemeGrid(hub, columns = 10, cell = 69.dp)
                 }
                 1 -> Column(Modifier.padding(top = 22.dp), Arrangement.spacedBy(10.dp)) {

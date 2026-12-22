@@ -109,7 +109,7 @@ fun AppCard(hub: Hub, pkg: String, modifier: Modifier = Modifier, width: Dp = ca
             }
             if (pkg in conf.locked) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp).background(Color.Black.copy(alpha = 0.6f), CircleShape), Alignment.Center) { Icon(Ic.lock, 12.dp, Color.White, true) }
         }
-        if (conf.showLabels) Txt(name, Type.small, Fg.c.text.copy(alpha = if (Fg.c.dark) 0.66f else 0.74f), Modifier.fillMaxWidth(), lines = 1, align = TextAlign.Center, slide = touch.rested, heat = touch.heat, hot = Fg.c.text)
+        if (conf.showLabels) Txt(name, Type.small, Fg.c.text.copy(alpha = if (Fg.c.dark) 0.66f else 0.74f), Modifier.fillMaxWidth().graphicsLayer { translationY = 5.dp.toPx() * touch.heat.value }, lines = 1, align = TextAlign.Center, slide = touch.rested, heat = touch.heat, hot = Fg.c.text)
     }
 }
 
@@ -144,7 +144,7 @@ private val Shine = Brush.linearGradient(0.30f to Color.Transparent, 0.5f to Col
 
 /** Cartão de ação, entrada ou câmera: ícone em cima, nome embaixo. [tone] dá cor ao ícone e um banho leve ao cartão. */
 @Composable
-fun GlyphCard(glyph: Glyph, label: String, detail: String? = null, on: Boolean = false, width: Dp = 116.dp, height: Dp = 74.dp, requester: FocusRequester? = null, moving: Boolean = false, tone: Color = Fg.c.accent, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
+fun GlyphCard(glyph: Glyph, label: String, detail: String? = null, on: Boolean = false, width: Dp = 110.dp, height: Dp = 74.dp, requester: FocusRequester? = null, moving: Boolean = false, tone: Color = Fg.c.accent, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
     val touch = rememberTouch()
     val c = Fg.c
     val glass = Fg.conf.glass > 0

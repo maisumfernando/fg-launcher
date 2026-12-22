@@ -93,8 +93,8 @@ class MainActivity : Activity() {
     private val dp get() = resources.displayMetrics.density
     private fun label(text: Int, size: Float, color: Int) = TextView(this).apply { setText(text); textSize = size; setTextColor(color); setLineSpacing(0f, 1.15f) }
     private fun pill(text: String, main: Boolean, action: () -> Unit) = Button(this).apply {
-        this.text = text; isAllCaps = false; textSize = 16f; setTextColor(if (main) INK else MILK); stateListAnimator = null
-        background = GradientDrawable().apply { cornerRadius = 26 * dp; setColor(if (main) CREMA else RAISED) }
+        this.text = text; isAllCaps = false; textSize = 16f; setTextColor(if (main) INK else TEXT); stateListAnimator = null
+        background = GradientDrawable().apply { cornerRadius = 26 * dp; setColor(if (main) BLUE else RAISED) }
         setPadding((20 * dp).toInt(), (14 * dp).toInt(), (20 * dp).toInt(), (14 * dp).toInt()); setOnClickListener { action() }
     }
 
@@ -118,12 +118,12 @@ class MainActivity : Activity() {
     private fun isListening() = Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty().contains(ComponentName(this, Avisos::class.java).flattenToString())
 
     private fun welcome() {
-        val field = EditText(this).apply { hint = "192.168.0.20:8765/..."; setTextColor(MILK); setHintTextColor(MUTED); textSize = 17f; isSingleLine = true; background = GradientDrawable().apply { cornerRadius = 18 * dp; setColor(RAISED) }; setPadding((18 * dp).toInt(), (15 * dp).toInt(), (18 * dp).toInt(), (15 * dp).toInt()) }
+        val field = EditText(this).apply { hint = "192.168.0.20:8765/..."; setTextColor(TEXT); setHintTextColor(MUTED); textSize = 17f; isSingleLine = true; background = GradientDrawable().apply { cornerRadius = 18 * dp; setColor(RAISED) }; setPadding((18 * dp).toInt(), (15 * dp).toInt(), (18 * dp).toInt(), (15 * dp).toInt()) }
         root.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
             setPadding((28 * dp).toInt(), 0, (28 * dp).toInt(), 0)
             fun add(v: View, top: Int) = addView(v, LinearLayout.LayoutParams(-1, -2).apply { topMargin = (top * dp).toInt() })
-            add(label(R.string.title, 30f, MILK), 0); add(label(R.string.steps, 17f, MUTED), 14); add(label(R.string.manual, 14f, MUTED), 34); add(field, 10)
+            add(label(R.string.title, 30f, TEXT), 0); add(label(R.string.steps, 17f, MUTED), 14); add(label(R.string.manual, 14f, MUTED), 34); add(field, 10)
             add(pill(getString(R.string.connect), true) { val a = Tv.clean(field.text.toString()); if (a == null) field.error = "192.168.0.20:8765/abc..." else { Tv.set(this@MainActivity, a); post(a); show() } }, 14)
         })
     }
@@ -131,7 +131,7 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun page(address: String) = WebView(this).apply {
         web = this
-        setBackgroundColor(ROAST)
+        setBackgroundColor(PAPER)
         settings.javaScriptEnabled = true
         settings.allowFileAccess = false
         addJavascriptInterface(Bridge(), "FG")
@@ -158,7 +158,7 @@ class MainActivity : Activity() {
         root.removeAllViews()
         root.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding((30 * dp).toInt(), 0, (30 * dp).toInt(), 0)
-            addView(label(R.string.away, 19f, MILK).apply { gravity = Gravity.CENTER })
+            addView(label(R.string.away, 19f, TEXT).apply { gravity = Gravity.CENTER })
             addView(pill(getString(R.string.again), true) { show() }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = (22 * dp).toInt() })
             addView(pill(getString(R.string.change), false) { Tv.set(this@MainActivity, null); show() }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = (10 * dp).toInt() })
         })
@@ -173,7 +173,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private companion object { const val ROAST = 0xFF1C0F08.toInt(); const val RAISED = 0xFF3B291F.toInt(); const val MILK = 0xFFF9EEE4.toInt(); const val MUTED = 0xFFC1AFA1.toInt(); const val CREMA = 0xFFE4AB6B.toInt(); const val INK = 0xFF211203.toInt() }
+    private companion object { const val PAPER = 0xFFF8FAFF.toInt(); const val RAISED = 0xFFE3E9F7.toInt(); const val TEXT = 0xFF1B2030.toInt(); const val MUTED = 0xFF555C6E.toInt(); const val BLUE = 0xFF0B5FE3.toInt(); const val INK = 0xFFFFFFFF.toInt() }
 }
 
 object Net {

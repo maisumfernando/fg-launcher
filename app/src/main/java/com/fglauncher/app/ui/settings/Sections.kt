@@ -22,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -291,18 +293,18 @@ fun Config.withTheme(id: String): Config = copy(
 
 /** Os temas, com as cores de verdade. Escolher aplica na hora. */
 @Composable
-fun ThemeGrid(hub: Hub, columns: Int = 4, cell: androidx.compose.ui.unit.Dp = 102.dp, dark: Boolean = Fg.c.dark) {
+fun ThemeGrid(hub: Hub, columns: Int = 5, cell: androidx.compose.ui.unit.Dp = 98.dp, dark: Boolean = Fg.c.dark) {
     val conf = Fg.conf
-    FlowRow(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 18.dp), Arrangement.spacedBy(13.dp), Arrangement.spacedBy(if (cell < 100.dp) 18.dp else 13.dp), maxItemsInEachRow = columns) {
+    FlowRow(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 18.dp), Arrangement.spacedBy(13.dp), Arrangement.spacedBy(if (cell < 80.dp) 16.dp else 14.dp), maxItemsInEachRow = columns) {
         Themes.all.forEach { th ->
             val p = remember(th, dark, conf.photoHue) { Palette.of(Themes.of(th.id, conf.photoHue), dark) }
             val touch = rememberTouch()
             Column(Modifier.width(cell), Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally) {
-                CardFrame(touch, Modifier.size(cell, cell * 0.64f), 14.dp, onClick = { hub.store.edit { it.withTheme(th.id) } }) {
+                CardFrame(touch, Modifier.size(cell, if (cell < 80.dp) cell * 0.86f else cell * 0.64f), 14.dp, onClick = { hub.store.edit { it.withTheme(th.id) } }) {
                     Canvas(Modifier.matchParentSize()) { swatch(p, th.id == "vidro") }
                     if (conf.theme == th.id) Box(Modifier.align(Alignment.TopStart).padding(5.dp).size(19.dp).background(Color(p.accent), CircleShape), Alignment.Center) { Icon(Ic.check, 12.dp, Color(p.onAccent), true) }
                 }
-                Txt(t(th.name), Type.small, if (conf.theme == th.id) Fg.c.text else Fg.c.muted, lines = 1, heat = touch.heat, hot = Fg.c.text)
+                Txt(if (th.id == "vidro" || th.id == "papel") t(th.name) else th.name, Type.small, if (conf.theme == th.id) Fg.c.text else Fg.c.muted, Modifier.graphicsLayer { translationY = 4.dp.toPx() * touch.heat.value }, lines = 2, align = TextAlign.Center, heat = touch.heat, hot = Fg.c.text)
             }
         }
     }

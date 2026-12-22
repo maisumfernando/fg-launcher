@@ -83,9 +83,10 @@ fun SettingsScreen(hub: Hub) {
     val all = remember(conf, access, tick) { sections(hub, conf, modals) { tick++ } }
     val first = remember { FocusRequester() }
     val inside = remember { FocusRequester() }
-    LaunchedEffect(active) {
+    val wanted by openAt.collectAsState()
+    LaunchedEffect(active, wanted) {
         if (!active) return@LaunchedEffect
-        openAt.value?.let { at = it; shown = it; openAt.value = null }
+        wanted?.let { at = it; shown = it; openAt.value = null; repeat(2) { withFrameNanos { } } }
         repeat(20) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) }
     }
     LaunchedEffect(at) { if (shown != at) { delay(90); shown = at } }

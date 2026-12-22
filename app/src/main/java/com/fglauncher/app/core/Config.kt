@@ -2,7 +2,7 @@ package com.fglauncher.app.core
 
 import kotlinx.serialization.Serializable
 
-enum class LightMode(val label: String) { DARK(k("Escuro")), LIGHT(k("Claro")), AUTO(k("Automático, pelo horário")) }
+enum class LightMode(val label: String) { LIGHT(k("Claro")), DARK(k("Escuro")), AUTO(k("Automático, pelo horário")) }
 
 enum class AmbientKind(val label: String) { LIVING(k("Fundo vivo")), PHOTO(k("Fotografia")), AERIAL(k("Vídeo aéreo")), PLAIN(k("Cor lisa")) }
 

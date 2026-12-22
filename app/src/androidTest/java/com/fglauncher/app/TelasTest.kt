@@ -34,6 +34,7 @@ import com.fglauncher.app.ui.CameraActivity
 import com.fglauncher.app.ui.ChannelsActivity
 import com.fglauncher.app.ui.FilesActivity
 import com.fglauncher.app.ui.PlayerActivity
+import com.fglauncher.app.ui.settings.withTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -117,7 +118,7 @@ class TelasTest {
         key(down, down, down, right); shot("52-fotografia-foco", 2_500)
         key(up, up, up, right, gap = 400); shot("53-aereos", 1_200)
         key(back)
-        for (l in listOf("dunas", "aurora", "lanternas")) { conf { it.copy(living = l) }; shot("54-$l", 1_800) }
+        for (l in listOf("dunas", "aurora", "lanternas")) { conf { it.copy(living = l) }; shot("54-$l", 5_000) }
         conf { it.copy(ambient = AmbientKind.PHOTO, photoSource = "commons") }; shot("55-inicio-foto", 16_000)
         conf { it.copy(photoSource = "cleveland", photoTopic = "harbor", artFrame = true, calmStyle = AmbientKind.PHOTO) }
         ins.runOnMainSync { hub.events.tryEmit(UiEvent.Calm) }; shot("56-galeria", 16_000); key(back)
@@ -190,8 +191,18 @@ class TelasTest {
 
     @Test fun t10_temas() {
         home(); key(right)
-        for (t in Themes.all) { conf { it.copy(theme = t.id) }; shot("tema-${t.id}", 1_300) }
-        for (t in listOf("cafe", "noronha", "ipe", "azulejo")) { conf { it.copy(theme = t, light = LightMode.LIGHT) }; shot("tema-$t-claro", 1_300) }
+        for (t in Themes.all) { conf { it.withTheme(t.id) }; shot("tema-${t.id}", 1_500) }
+        for (t in listOf("primavera", "cafe", "arara", "azulejo", "grafite")) { conf { it.withTheme(t).copy(light = LightMode.DARK) }; shot("tema-$t-escuro", 1_500) }
+        // Vidro líquido em três intensidades, com janela, painel e ajustes, no claro e no escuro.
+        for (dark in listOf(false, true)) {
+            val m = if (dark) "escuro" else "claro"
+            conf { it.withTheme("vidro").copy(light = if (dark) LightMode.DARK else LightMode.LIGHT) }; Thread.sleep(2_500)
+            shot("vidro-$m-inicio", 2_500); hold(ok); shot("vidro-$m-menu", 1_600); key(back)
+            open(Place.CENTRAL); shot("vidro-$m-painel", 1_600); key(back)
+            open(Place.SETTINGS); shot("vidro-$m-ajustes", 1_600); key(back)
+        }
+        conf { it.copy(light = LightMode.LIGHT, glass = 100) }; Thread.sleep(2_000); key(down); shot("vidro-100-atalhos", 1_600); open(Place.SUPPORT); shot("vidro-100-apoiar", 1_800); key(back)
+        conf { it.copy(glass = 30) }; open(Place.CENTRAL); shot("vidro-30-painel", 1_800); key(back)
     }
 
     /** O app do celular aberto ao lado: conversa com o servidor do launcher como faria na rede de casa. */

@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -84,6 +85,8 @@ import com.fglauncher.app.data.Photo
 import com.fglauncher.app.system.Fluid
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.LocalPalette
+import com.fglauncher.app.theme.Palette
+import com.fglauncher.app.theme.Themes
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Backing
 import com.fglauncher.app.ui.kit.Mola
@@ -118,14 +121,14 @@ fun rememberLook(id: String, veil: Int = 0): Look {
  * aplicativo em foco e a camada que acalma o fundo nas outras telas. Entrega em [backing] a cópia que o vidro usa.
  */
 @Composable
-fun Backdrop(hub: Hub, veiled: Boolean, glow: () -> Color?, backing: MutableState<Backing?>) {
+fun Backdrop(hub: Hub, veiled: Boolean, glow: () -> Color?, backing: MutableState<Backing?>, darkWall: MutableState<Boolean>) {
     val conf = Fg.conf
     val c = Fg.c
     Box(Modifier.fillMaxSize().then(if (conf.ambient == AmbientKind.PLAIN) Modifier.background(c.base) else Modifier)) {
         when (conf.ambient) {
             AmbientKind.LIVING -> LivingWall(rememberLook(conf.living, conf.veil), Modifier.fillMaxSize(), backing)
-            AmbientKind.PHOTO -> PhotoWall(hub, conf.veil, backing)
-            AmbientKind.AERIAL -> { AerialWall(hub) {}; Veil(conf.veil); LaunchedEffect(Unit) { backing.value = null } }
+            AmbientKind.PHOTO -> PhotoWall(hub, conf.veil, backing, darkWall)
+            AmbientKind.AERIAL -> { AerialWall(hub) {}; Veil(conf.veil); LaunchedEffect(Unit) { backing.value = null; darkWall.value = true } }
             AmbientKind.PLAIN -> LaunchedEffect(Unit) { backing.value = null }
         }
         if (conf.tintFromApp && conf.ambient != AmbientKind.AERIAL) Reflection(glow)
@@ -135,11 +138,15 @@ fun Backdrop(hub: Hub, veiled: Boolean, glow: () -> Color?, backing: MutableStat
     }
 }
 
+/** O tom escuro do tema em uso, para o véu de fotos escuras e de vídeos. */
+@Composable
+private fun rememberDarkDeep(): Color { val conf = Fg.conf; return remember(conf.theme, conf.photoHue) { Color(Palette.of(Themes.of(conf.theme, conf.photoHue), true).deep) } }
+
 /** O véu para quando o fundo é um vídeo e não dá para pintá-lo antes. */
 @Composable
 private fun Veil(amount: Int) {
-    val deep = Fg.c.deep
-    val v = amount / 100f * if (Fg.c.dark) 1f else 0.8f
+    val v = amount / 100f
+    val deep = rememberDarkDeep()
     Box(Modifier.fillMaxSize().drawWithCache {
         val down = Brush.verticalGradient(0f to deep.copy(alpha = v * 0.75f), 0.42f to deep.copy(alpha = v * 0.60f), 1f to deep.copy(alpha = (v * 1.75f).coerceAtMost(0.94f)))
         onDrawBehind { drawRect(down) }
@@ -232,14 +239,23 @@ private suspend fun bake(photo: Bitmap, w: Int, h: Int, deep: Int, veil: Float, 
 }
 
 @Composable
-private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? = null) {
+private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? = null, darkWall: MutableState<Boolean>? = null) {
     val conf = Fg.conf
     val (w, h) = wallSize()
     val shown = rememberPhoto(hub, w, h)
-    val deep = LocalPalette.current.deep
-    val v = veil / 100f * if (Fg.c.dark) 1f else 0.8f
+    val light = LocalPalette.current.deep
+    val night = rememberDarkDeep().toArgb()
+    val always = Fg.c.dark
+    val v = veil / 100f
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val ready by produceState<Bitmap?>(null, shown, deep, v, rtl) { shown?.let { value = bake(it.second, w, h, deep, v, rtl) } }
+    // Foto escura ou de meio-tom ganha véu escuro e letra clara; só as bem claras ficam com letra escura.
+    val ready by produceState<Bitmap?>(null, shown, light, night, always, v, rtl) {
+        shown?.let { s ->
+            val dim = always || withContext(Dispatchers.Default) { AppsRepo.brightness(s.second) } < 0.66f
+            value = bake(s.second, w, h, if (dim) night else light, v, rtl)
+            darkWall?.value = dim
+        }
+    }
     LaunchedEffect(ready, conf.glass > 0) { backing?.value = if (conf.glass > 0) ready?.let { withContext(Dispatchers.Default) { frost(it) } } else null }
     // O matiz da foto alimenta o tema "Da foto".
     LaunchedEffect(shown?.first?.id) { shown?.let { s -> val hue = withContext(Dispatchers.Default) { AppsRepo.hueOf(s.second) }; if (hue >= 0 && hue != hub.store.now.photoHue) hub.store.edit { it.copy(photoHue = hue) } } }

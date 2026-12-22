@@ -176,8 +176,8 @@ private fun HomeRow(row: RowSpec, showTitle: Boolean, pieces: List<Piece>) = Col
     if (showTitle) Txt(t(row.title), Type.heading.copy(fontSize = Type.label.fontSize), Fg.c.muted, Modifier.padding(start = 52.dp, bottom = 10.dp))
     Pivot(0.06f) {
         // Uma fileira de até vinte e quatro itens cabe inteira na memória e desliza sem montar nada no caminho.
-        if (pieces.size <= 24) Row(Modifier.fillMaxWidth().keepFocus().horizontalScroll(rememberScrollState()).padding(horizontal = 52.dp, vertical = 8.dp), Arrangement.spacedBy(16.dp)) { pieces.forEach { p -> key(p.key) { p.show() } } }
-        else LazyRow(Modifier.fillMaxWidth().keepFocus(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) { items(pieces, key = { it.key }) { it.show() } }
+        if (pieces.size <= 24) Row(Modifier.fillMaxWidth().keepFocus().horizontalScroll(rememberScrollState()).padding(horizontal = 52.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp)) { pieces.forEach { p -> key(p.key) { p.show() } } }
+        else LazyRow(Modifier.fillMaxWidth().keepFocus(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) { items(pieces, key = { it.key }) { it.show() } }
     }
 }
 

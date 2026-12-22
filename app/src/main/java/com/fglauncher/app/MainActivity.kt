@@ -47,7 +47,12 @@ import com.fglauncher.app.system.Fluid
 import com.fglauncher.app.system.Sharpness
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.FgTheme
+import com.fglauncher.app.theme.Colors
+import com.fglauncher.app.theme.LocalColors
 import com.fglauncher.app.theme.LocalConfig
+import com.fglauncher.app.theme.LocalPalette
+import com.fglauncher.app.theme.Palette
+import com.fglauncher.app.theme.Themes
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.theme.isDark
 import com.fglauncher.app.ui.AmbientScreen
@@ -63,6 +68,7 @@ import com.fglauncher.app.ui.SearchScreen
 import com.fglauncher.app.ui.SpeedSheet
 import com.fglauncher.app.ui.kit.Backing
 import com.fglauncher.app.ui.kit.Glass
+import com.fglauncher.app.ui.kit.HaloHost
 import com.fglauncher.app.ui.kit.LocalActive
 import com.fglauncher.app.ui.kit.LocalBacking
 import com.fglauncher.app.ui.kit.LocalModals
@@ -88,6 +94,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(state)
         touched = System.currentTimeMillis()
         val palco = Palco(this).also { it.tag = Palco.TAG }
+        val look = hub.store.now.let { Palette.of(Themes.of(it.theme, it.photoHue), it.isDark()) }
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(look.deep))
         setContentView(palco)
         palco.content.setContent {
             val conf by hub.store.config.collectAsState()
@@ -118,7 +126,7 @@ class MainActivity : ComponentActivity() {
 
         val backing = remember { mutableStateOf<Backing?>(null) }
         CompositionLocalProvider(LocalBacking provides backing) { Box(Modifier.fillMaxSize()) {
-            if (!calm) Backdrop(hub, veiled = place != Place.HOME || !conf.onboarded, glow = { glow.takeIf { place == Place.HOME } }, backing = backing)
+            if (!calm) Backdrop(hub, veiled = place != Place.HOME || !conf.onboarded, glow = { glow.takeIf { place == Place.HOME } }, backing = backing, darkWall = darkWall)
             if (!conf.onboarded) Stage { Onboarding(hub) }
             else Stage {
                 val modals = LocalModals.current
@@ -178,7 +186,7 @@ class MainActivity : ComponentActivity() {
                         Place.AMBIENT -> AmbientScreen(hub)
                         Place.SETTINGS -> SettingsScreen(hub)
                         Place.SEARCH -> SearchScreen(hub, go)
-                        else -> CompositionLocalProvider(LocalShade provides if (conf.ambient == AmbientKind.PHOTO || conf.ambient == AmbientKind.AERIAL) Shadow(Fg.c.deep, blurRadius = 14f) else null) { HomeScreen(hub, homeAgain, onGlow = { glow = it }, onOpen = go) }
+                        else -> OnWall { HomeScreen(hub, homeAgain, onGlow = { glow = it }, onOpen = go) }
                     }
                 }
             }
@@ -186,6 +194,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private var glow by mutableStateOf<Color?>(null)
+    /** A foto ou o vídeo de fundo pede letra clara, mesmo num tema claro. */
+    private val darkWall = mutableStateOf(false)
+
+    /** O que fica direto sobre a foto ou o vídeo usa a versão do tema que se lê melhor ali. */
+    @Composable
+    private fun OnWall(content: @Composable () -> Unit) {
+        val conf = Fg.conf
+        val picture = conf.ambient == AmbientKind.PHOTO || conf.ambient == AmbientKind.AERIAL
+        val flip = picture && !Fg.c.dark && darkWall.value
+        val p = if (flip) remember(conf.theme, conf.photoHue) { Palette.of(Themes.of(conf.theme, conf.photoHue), true) } else LocalPalette.current
+        val c = if (flip) remember(p) { Colors.of(p) } else Fg.c
+        CompositionLocalProvider(LocalPalette provides p, LocalColors provides c, LocalShade provides if (picture) Shadow(c.deep, blurRadius = 14f) else null, content = content)
+    }
 
     /** Uma tela. Quando não está à mostra continua montada, mas não é desenhada, não recebe foco e não acompanha mudanças. */
     @Composable
@@ -207,7 +228,7 @@ class MainActivity : ComponentActivity() {
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
             }
-        }) { CompositionLocalProvider(LocalActive provides active, LocalConfig provides held[0], content = content) }
+        }) { CompositionLocalProvider(LocalActive provides active, LocalConfig provides held[0]) { HaloHost(Modifier.fillMaxSize()) { content() } } }
     }
 
     private var lastStep = 0L

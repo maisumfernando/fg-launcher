@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Fg" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/roast</item>
-        <item name="android:colorBackground">@color/roast</item>
-        <item name="android:colorAccent">@color/crema</item>
+    <style name="Fg" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:colorAccent">@color/ink</item>
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:windowDisablePreview">false</item>
@@ -12,6 +12,6 @@
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
     </style>
-    <color name="roast">#1C0F08</color>
-    <color name="crema">#E4AB6B</color>
+    <color name="paper">#F8FAFF</color>
+    <color name="ink">#2773EE</color>
 </resources>

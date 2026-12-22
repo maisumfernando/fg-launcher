@@ -296,6 +296,15 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
             if (sum.sum() < 4) -1 else at * 10 + 5
         }.getOrDefault(-1)
 
+        /** Claridade média, de 0 a 1, da parte da foto onde ficam a hora e os aplicativos. */
+        fun brightness(b: Bitmap): Float = runCatching {
+            val soft = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
+            val small = Bitmap.createScaledBitmap(soft, 32, 18, true)
+            var sum = 0f; var n = 0
+            for (y in 3 until 18) for (x in 0 until 22) { val p = small.getPixel(x, y); sum += (android.graphics.Color.red(p) * 0.30f + android.graphics.Color.green(p) * 0.59f + android.graphics.Color.blue(p) * 0.11f) / 255f; n++ }
+            sum / n
+        }.getOrDefault(0f)
+
         val KNOWN = listOf(
             "com.google.android.youtube.tv", "com.netflix.ninja", "com.globo.globotv", "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus", "com.wbd.stream", "com.hbo.hbonow",
             "com.apple.atve.androidtv.appletv", "com.cbs.ca", "com.cbs.ott", "com.spotify.tv.android", "deezer.android.tv", "com.google.android.youtube.tvmusic", "com.plexapp.android", "org.videolan.vlc", "com.crunchyroll.crunchyroid", "tv.pluto.android", "com.mubi", "com.stremio.one", "org.xbmc.kodi",
