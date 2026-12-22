@@ -130,7 +130,7 @@ class FilesRepo(private val app: Context) {
             in PHOTO -> FileKind.PHOTO; in VIDEO -> FileKind.VIDEO; in MUSIC -> FileKind.MUSIC; "apk" -> FileKind.APP; "m3u", "m3u8" -> FileKind.LIST; in TEXT -> FileKind.TEXT; else -> FileKind.OTHER
         }
 
-        fun size(b: Long): String = when { b >= 1L shl 30 -> "%.1f GB".format(b / 1073741824.0); b >= 1L shl 20 -> "%.0f MB".format(b / 1048576.0); b >= 1024 -> "%.0f KB".format(b / 1024.0); else -> "$b B" }
+        fun size(b: Long): String = when { b >= 1L shl 30 -> com.fglauncher.app.core.tenth(b / 1073741824.0) + " GB"; b >= 1L shl 20 -> "%.0f MB".format(b / 1048576.0); b >= 1024 -> "%.0f KB".format(b / 1024.0); else -> "$b B" }
         fun clock(ms: Long): String { val s = ms / 1000; return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }
     }
 }

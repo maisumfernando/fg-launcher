@@ -115,3 +115,6 @@ fun t(text: String, vararg args: Any?): String {
 
 /** Marca um texto traduzível numa definição fixa; quem mostra chama [t]. */
 fun k(text: String): String = text
+
+/** Um número com uma casa, com a vírgula ou o ponto da língua escolhida no launcher, e não o da TV. */
+fun tenth(x: Number): String = "%.1f".format(Locale.ROOT, x.toDouble()).replace('.', java.text.DecimalFormatSymbols.getInstance(I18n.locale).decimalSeparator)

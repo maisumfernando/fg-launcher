@@ -43,7 +43,7 @@ class Pace(val frames: Float, val late: Float, val worst: Float, val resize: Flo
 
         fun facts(hub: Hub): String {
             val m = ActivityManager.MemoryInfo(); hub.app.getSystemService(ActivityManager::class.java).getMemoryInfo(m); val d = hub.app.resources.displayMetrics
-            return t("{0}, Android {1}, {2} núcleos, {3} GB de memória, tela de {4} por {5}", Build.MODEL, Build.VERSION.RELEASE, Runtime.getRuntime().availableProcessors(), "%.1f".format(m.totalMem / 1_073_741_824f), d.widthPixels, d.heightPixels)
+            return t("{0}, Android {1}, {2} núcleos, {3} GB de memória, tela de {4} por {5}", Build.MODEL, Build.VERSION.RELEASE, Runtime.getRuntime().availableProcessors(), com.fglauncher.app.core.tenth(m.totalMem / 1_073_741_824f), d.widthPixels, d.heightPixels)
         }
 
         fun memory(): Int = Debug.MemoryInfo().let { Debug.getMemoryInfo(it); it.totalPss / 1024 }

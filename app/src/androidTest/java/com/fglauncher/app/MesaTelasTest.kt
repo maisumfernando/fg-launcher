@@ -28,6 +28,8 @@ import com.fglauncher.app.desk.Win
 import com.fglauncher.app.desk.Zone
 import com.fglauncher.app.mouse.Quill
 import com.fglauncher.app.remote.Front
+import com.fglauncher.app.write.Kind
+import com.fglauncher.app.write.Par
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -124,6 +126,19 @@ class MesaTelasTest {
         enter()
         for (x in Catalog.all.filter { !it.hidden && it.id != "browser" }) { val w = open(x.id); shot("m03-${x.id}", 1_100); main { desk.close(w) }; Thread.sleep(300) }
         conf { it.copy(scale = 78) }; main { hub.store.edit { it.copy(light = LightMode.LIGHT) } }; open("study"); open("calc"); shot("m03-claro", 1_500)
+    }
+
+    /** A mesa em uso, para o site e para julgar o conjunto: um texto, a pasta da escola e a calculadora sobre o lago. */
+    @Test fun m13_em_uso() {
+        val school = File("/sdcard/Documents/Escola").apply { deleteRecursively(); mkdirs() }
+        val doc = com.fglauncher.app.write.Doc(listOf(Par("O lago e a montanha", Kind.TITLE), Par("Trabalho de Geografia, 9º ano", Kind.SUB), Par("Os lagos do norte da Noruega guardam a água do degelo. No outono, quando o vento para, a superfície vira um espelho e repete a montanha inteira."), Par("O que observar", Kind.HEAD), Par("A cor da vegetação em cada altura da encosta", Kind.BULLET), Par("As marcas que o gelo deixou na pedra", Kind.BULLET), Par("A linha da água nas margens", Kind.BULLET)))
+        File(school, "O lago e a montanha.docx").outputStream().use { com.fglauncher.app.desk.writeDoc(doc, "docx", it) }; File(school, "Resumo de História.pdf").outputStream().use { com.fglauncher.app.desk.writeDoc(doc, "pdf", it) }
+        for (n in listOf("Biologia", "Fotos da visita", "Matemática")) File(school, n).apply { mkdirs(); File(this, "aula.txt").writeText("aula") }; File(school, "Lista de exercícios.txt").writeText("1. Quanto é 15% de 240?")
+        enter(); val r = main { desk.room }
+        fun at(w: Win, x: Float, y: Float, width: Float, h: Float) = main { w.x = r.x + r.w * x; w.y = r.y + r.h * y; w.w = r.w * width; w.h = r.h * h }
+        at(open("files", school.path), 0.40f, 0.05f, 0.50f, 0.56f); val shelf = com.fglauncher.app.desk.Shelf(hub); val f = shelf.fresh(); shelf.save(f, com.fglauncher.app.desk.Shelf.Text(doc)); at(open("write", f.path), 0.09f, 0.16f, 0.53f, 0.74f)
+        val c = open("calc"); at(c, 0.66f, 0.36f, 0.28f, 0.56f); val k = main { c.box }; (Front.now as DesktopActivity).let { a -> for (d in listOf("2", "4", "0", "×", "1", "5", "%", "=")) tap(a, d); to(a, k.x + k.w * 0.4f, k.y + k.h * 0.93f) }
+        shot("m13-em-uso", 1_500)
     }
 
     @Test fun m04_personalizar() {

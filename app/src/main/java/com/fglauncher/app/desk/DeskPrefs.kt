@@ -157,7 +157,7 @@ private fun WallCard(hub: Hub, desk: Desk, p: Picture) {
         Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(11.dp)).background(c.raised).border(if (on) 3.dp else 0.dp, if (on) c.accent else Color.Transparent, RoundedCornerShape(11.dp))) {
             mini?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         }
-        Txt("${t(p.name)}, ${t(p.place)}", Type.small, lines = 1)
+        Column { Txt(t(p.name), Type.small, lines = 1); Txt(t(p.place), Type.small, Fg.c.muted, lines = 1) }
     }
 }
 

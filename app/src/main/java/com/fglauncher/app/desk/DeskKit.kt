@@ -71,6 +71,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.fglauncher.app.core.tenth
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Glow
@@ -349,7 +350,7 @@ fun Hollow(glyph: Glyph, title: String, text: String, content: @Composable Colum
 @Composable fun Dot(color: Color, size: Dp = 8.dp) = Box(Modifier.size(size).background(color, CircleShape))
 
 /** Tamanho de arquivo em palavras curtas. */
-fun heft(bytes: Long): String = when { bytes < 1_024 -> "$bytes B"; bytes < 1_048_576 -> "${bytes / 1_024} KB"; bytes < 1_073_741_824 -> "%.1f MB".format(bytes / 1_048_576f); else -> "%.1f GB".format(bytes / 1_073_741_824f) }
+fun heft(bytes: Long): String = when { bytes < 1_024 -> "$bytes B"; bytes < 1_048_576 -> "${bytes / 1_024} KB"; bytes < 1_073_741_824 -> tenth(bytes / 1_048_576f) + " MB"; else -> tenth(bytes / 1_073_741_824f) + " GB" }
 
 /** Um lembrete de que falta uma licença, com o botão que a pede. */
 @Composable
