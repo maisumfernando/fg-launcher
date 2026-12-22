@@ -251,7 +251,7 @@ class BotoesTelasTest {
         assertTrue("o foco está na cruz: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().contains("Seta para cima")); key(down); assertTrue("desce para o OK: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().contains("OK")); key(right); assertTrue("vai para a direita: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().contains("Seta para a direita"))
         key(ok); leitor.espera { leitor.tem("Painéis") }; desce("TV da Marca"); key(ok); assertTrue(leitor.espera { hub.store.now.fives.first().right == "app:$brand" }); shot("b08-lado")
         desce("Pôr num botão"); key(ok); leitor.espera { leitor.tem("Aperte o botão do controle") }; c.sinal(747); assertTrue("pergunta o toque", leitor.espera { leitor.tem("Que toque deve acionar?") }); shot("b08-toque"); key(ok)
-        assertTrue(leitor.espera { hub.store.now.buttons.any { it.scan == 747 && it.press == Press.LONG && it.action == "five:" + hub.store.now.fives.first().id } }); assertTrue(leitor.espera { leitor.tem("Abre com:") }); shot("b08-pronto")
+        assertTrue(leitor.espera { hub.store.now.buttons.any { it.scan == 747 && it.press == Press.LONG && it.action == "five:" + hub.store.now.fives.first().id } }); Thread.sleep(700); assertTrue("volta à linha: ${foco()}", "Pôr num botão" in foco()); repeat(7) { key(up, gap = 150) }; assertTrue("diz com que botão abre: ${leitor.textos()}", leitor.espera { leitor.tem("Abre com:") }); shot("b08-pronto")
         desce("Ver como fica"); key(ok); assertTrue("mostra", leitor.espera { Overs.fiveOpen }); shot("b08-ver"); key(back)
         home(); c.sinal(747, hold = 800); assertTrue("segurar abre o painel", leitor.espera { Overs.fiveOpen }); key(right); fica(brand, "a direita abre o escolhido")
     }
