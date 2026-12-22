@@ -43,6 +43,7 @@ import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.core.I18n
 import com.fglauncher.app.core.t
 import com.fglauncher.app.system.Fluid
+import com.fglauncher.app.system.HelperService
 import com.fglauncher.app.system.Sharpness
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.FgTheme
@@ -238,6 +239,7 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         Fluid.touch()
         touched = System.currentTimeMillis()
+        if (HelperService.instance?.owns(event) == true) return true
         // Segurar uma seta manda uma rajada de repetições. Se a tela ainda não deu conta da anterior, a repetição é
         // dispensada: assim o foco para no instante em que a pessoa solta o botão.
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount > 0 && event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) {

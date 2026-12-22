@@ -50,6 +50,8 @@ abstract class ScreenActivity : ComponentActivity() {
     /** Efeitos que precisam das janelas da tela, mas não desenham nada. */
     @Composable protected open fun Over() {}
 
+    override fun dispatchKeyEvent(event: android.view.KeyEvent) = com.fglauncher.app.system.HelperService.instance?.owns(event) == true || super.dispatchKeyEvent(event)
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

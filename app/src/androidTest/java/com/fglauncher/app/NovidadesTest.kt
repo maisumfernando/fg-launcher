@@ -471,8 +471,7 @@ class NovidadesTest {
         // O launcher: abrir outro aplicativo por um cartão da tela inicial.
         home(); val cartao = leitor.pecas().filter { it.botao && it.caixa.top > 300 }.first(); log("cartão: $cartao"); val antes = frente(); clica(cartao.caixa.center.x, cartao.caixa.center.y); shot("n14-inicio-clicado", 1_500); log("cartão do início: $antes para ${frente()}, por ${h.clicker.last}")
         if (h.clicker.last != Clicker.Way.OWN) falhas += "cartão do início por ${h.clicker.last}"; 
-        // Num aparelho emulado muito ocupado, soltar a tecla pode chegar tarde, e o clique valer por segurar: só conta se repetir.
-        if (leitor.tem("Tirar dos favoritos")) { c.aperta(back, gap = 700); clica(cartao.caixa.center.x, cartao.caixa.center.y); Thread.sleep(1_200); if (leitor.tem("Tirar dos favoritos")) falhas += "o clique valeu por segurar" }
+        if (leitor.tem("Tirar dos favoritos")) falhas += "o clique valeu por segurar"
         // Um botão do launcher que abre outra tela dele, e o painel rápido, que fica por cima de tudo.
         home(); val roda = leitor.pecas().first { it.botao && it.texto.startsWith("Ajustes") }; clica(roda.caixa.center.x, roda.caixa.center.y); if (!leitor.espera(3_000) { MainActivity.current?.where == Place.SETTINGS }) falhas += "ajustes do launcher"; shot("n14-ajustes-do-launcher", 600)
         mira(700f, 700f); c.aperta(ok, hold = 40, gap = 600); home()

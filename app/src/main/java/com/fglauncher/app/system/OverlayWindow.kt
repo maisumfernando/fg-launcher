@@ -28,7 +28,7 @@ class OverlayWindow(context: Context, private val windows: WindowManager, privat
     }
     private val root = object : FrameLayout(context) {
         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-            if (keys?.invoke(event) == true) return true
+            if (keys?.invoke(event) == true || HelperService.instance?.owns(event) == true) return true
             if (event.keyCode == KeyEvent.KEYCODE_BACK && onBack != null) {
                 if (super.dispatchKeyEvent(event)) return true
                 if (event.action == KeyEvent.ACTION_UP) onBack.invoke()
