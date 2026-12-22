@@ -31,6 +31,9 @@ class Doorman(private val hub: Hub, private val service: HelperService) {
     /** O que o botão acabou de abrir, para voltar à frente se a TV passar por cima. */
     private var wanted: String? = null
     private var work: Job? = null
+    /** O aplicativo que está saindo da frente. Ele ainda pode dar sinal de vida enquanto sai, e isso não é abrir de novo. */
+    private var leaving = ""
+    private var left = 0L
     /** Quando preenchido, o próximo aplicativo que a TV abrir por um botão é entregue aqui: é assim que se descobre qual é. */
     var caught: ((String) -> Unit)? = null
 
@@ -47,8 +50,9 @@ class Doorman(private val hub: Hub, private val service: HelperService) {
     fun front(pkg: String, mine: Boolean, known: Boolean) {
         if (mine) { real = ""; return }
         if (!known || pkg == real) return
-        before = real; real = pkg
         val now = SystemClock.uptimeMillis()
+        if (pkg == leaving && now - left < 900) return
+        before = real; real = pkg
         // O botão chegou ao launcher, e a TV abriu o aplicativo dela por cima.
         val b = button
         if (b != null && now - pressed < 5_000 && chosen < pressed && (b.opens == pkg || b.opens.isEmpty() && !Keys.plain(b.key) && !allowed && unasked(pkg))) {
@@ -69,13 +73,15 @@ class Doorman(private val hub: Hub, private val service: HelperService) {
     /** Tira [pkg] da frente. Se [action] abre um aplicativo, ele entra direto; senão, volta-se ao que estava aberto. */
     private fun dismiss(pkg: String, before: String, action: String?, run: Boolean) {
         if (action == "app:$pkg" || action == Keymap.FACTORY) return
-        work?.cancel()
+        work?.cancel(); leaving = pkg; left = SystemClock.uptimeMillis()
         work = hub.scope.launch {
             val app = action?.takeIf { it.startsWith("app:") }?.removePrefix("app:")
             if (app != null && hub.apps.launch(app, overHome = true)) {
                 real = app
                 delay(1_500)
-                // O outro ficou para trás. Encerrado, não toca a vinheta nem reaparece ao apertar Voltar.
+                // O outro insistiu e passou à frente: mais uma vez, e só uma.
+                if (service.front == pkg) { hub.apps.launch(app, overHome = true); delay(1_200) }
+                // Ficou para trás. Encerrado, não toca a vinheta nem reaparece ao apertar Voltar.
                 if (service.front != pkg) hub.apps.stop(pkg)
                 return@launch
             }
