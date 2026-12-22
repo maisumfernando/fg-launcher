@@ -47,6 +47,20 @@ ol{margin:0 0 14px;padding-left:22px;color:var(--muted)}li{margin-bottom:6px}
 .teclando{padding-bottom:72vh}input,textarea{scroll-margin-top:calc(76px + env(safe-area-inset-top))}
 #campo{position:relative}#campo button{position:absolute;right:6px;top:6px;height:42px;border:0;border-radius:12px;background:var(--raised);color:var(--text);font:600 13px system-ui;padding:0 14px}
 #pede{font-size:22px;font-weight:700;line-height:1.25;margin:2px 0 6px;color:var(--text)}#deu{min-height:24px;margin:12px 2px 0;font-weight:600;color:var(--text)}
+/* Trackpad: a página vira uma superfície só, do tamanho que o aparelho tiver. */
+.tp{position:fixed;inset:0;height:var(--alto,100%);padding:0;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tp main{flex:1;min-height:0;width:100%;max-width:none;display:flex;flex-direction:column;padding:calc(6px + env(safe-area-inset-top)) 12px 10px}.tp nav{position:static;flex:none}.tp #say{bottom:calc(150px + env(safe-area-inset-bottom))}
+#trackpad.on{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;position:relative}
+#area{flex:1;min-height:90px;border-radius:26px;background:var(--surface);border:1px solid var(--line);touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;position:relative}
+#area p{margin:0;padding:0 34px;font-size:15px;pointer-events:none;transition:opacity .4s}#area.usado p{opacity:0}#area.arrasta{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+#area i{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;background:var(--accent);opacity:0;transform:scale(.4);pointer-events:none}#area i.bate{animation:bate .32s ease-out}@keyframes bate{0%{opacity:.45;transform:scale(.4)}100%{opacity:0;transform:scale(1.25)}}
+.lado{display:grid;grid-template-columns:1.6fr 1fr;gap:8px;flex:none}.lado button,.ferro button,.tecla{border:0;border-radius:16px;background:var(--raised);color:var(--text);font:600 14px system-ui;min-height:48px;touch-action:manipulation}.lado button:active,.ferro button:active,.tecla:active{background:var(--accent);color:var(--onAccent)}
+.ferro{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;flex:none}.ferro button{background:var(--surface);font-size:12px;padding:8px 2px 7px}.ferro svg{display:block;width:22px;height:22px;margin:0 auto 3px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.ferro button.chama{background:var(--accent);color:var(--onAccent)}
+#teclas{flex:none;display:grid;gap:7px}#teclas[hidden]{display:none}#teclas textarea{margin:0;height:50px;padding:12px 14px;resize:none;-webkit-user-select:text;user-select:text}
+.fila{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.fila::-webkit-scrollbar{display:none}.tecla{flex:1 0 auto;min-width:46px;min-height:42px;padding:0 11px;font-size:13px}.tecla.on{background:var(--accent);color:var(--onAccent)}
+#gestos{position:absolute;inset:0;background:var(--base);z-index:3;overflow:auto;border-radius:22px;padding:4px 4px 12px}#gestos[hidden]{display:none}#gestos dl{margin:0}#gestos dt{font-weight:700;margin-top:13px}#gestos dd{margin:2px 0 0;color:var(--muted)}
+.escreve nav,.escreve .ferro,.escreve .lado{display:none}
+@media (orientation:landscape) and (max-height:520px){.tp main{padding-top:4px}.tp #elo{min-height:36px;padding-bottom:2px}.tp nav svg,.ferro svg{display:none}.tp nav{padding:4px 8px}.lado button,.ferro button{min-height:38px}}
 .shots{display:grid;grid-template-columns:1fr 1fr;gap:10px}.shots img{width:100%;border-radius:12px;display:block}
 .pulse{width:150px;height:150px;border-radius:50%;margin:22px auto;background:var(--accent);opacity:.25}
 .playing .pulse{animation:p 1.7s ease-in-out infinite;opacity:.9}@keyframes p{50%{transform:scale(1.14)}}
@@ -63,6 +77,35 @@ ol{margin:0 0 14px;padding-left:22px;color:var(--muted)}li{margin-bottom:6px}
   <div class="row"><button class="key" data-k="4">{{Voltar}}</button><button class="key" data-k="3">{{Início}}</button><button class="key" data-a="panel">{{Painel}}</button><button class="key" data-k="85">{{Tocar}}</button></div>
   <div class="row"><button class="key" data-k="25">{{Vol. −}}</button><button class="key" data-k="164">{{Mudo}}</button><button class="key" data-k="24">{{Vol. +}}</button><button class="key" data-a="off">{{Tela}}</button></div>
   <p id="arrows" hidden>{{Fora do launcher, as setas só funcionam em TVs com Android 13 ou mais novo.}}</p>
+</section>
+
+<section id="trackpad">
+  <div id="area"><i></i><p>{{Um dedo move e um toque clica. Dois dedos rolam. O botão Gestos mostra o resto.}}</p></div>
+  <div id="teclas" hidden>
+    <textarea id="escreve" rows="1" autocomplete="off" autocapitalize="sentences" enterkeyhint="enter" aria-label="{{Escrever na TV}}" placeholder="{{O que você escreve aparece na TV}}"></textarea>
+    <div class="fila"><button class="tecla" data-t="111">Esc</button><button class="tecla" data-t="61">Tab</button><button class="tecla" data-m="1">Ctrl</button><button class="tecla" data-t="21" aria-label="{{Para a esquerda}}">◀</button><button class="tecla" data-t="19" aria-label="{{Para cima}}">▲</button><button class="tecla" data-t="20" aria-label="{{Para baixo}}">▼</button><button class="tecla" data-t="22" aria-label="{{Para a direita}}">▶</button><button class="tecla" data-t="67">⌫</button><button class="tecla" data-t="66">Enter</button></div>
+    <div class="fila"><button class="tecla" data-t="31" data-c="1">{{Copiar}}</button><button class="tecla" data-t="50" data-c="1">{{Colar}}</button><button class="tecla" data-t="52" data-c="1">{{Recortar}}</button><button class="tecla" data-t="54" data-c="1">{{Desfazer}}</button><button class="tecla" data-t="29" data-c="1">{{Escolher tudo}}</button><button class="tecla" id="fechaescreve">{{Fechar}}</button></div>
+  </div>
+  <div class="lado"><button type="button" id="esq">{{Clique}}</button><button type="button" id="dir">{{Botão direito}}</button></div>
+  <div class="ferro">
+    <button type="button" data-t="4"><svg viewBox="0 0 24 24"><path d="M10 6 4 12l6 6M4 12h16"/></svg>{{Voltar}}</button>
+    <button type="button" data-g="up"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="2"/><rect x="13" y="4" width="8" height="7" rx="2"/><rect x="3" y="13" width="8" height="7" rx="2"/><rect x="13" y="13" width="8" height="7" rx="2"/></svg>{{Janelas}}</button>
+    <button type="button" data-g="down"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20h-5v-5H9v5H4z"/></svg><span id="casa">{{Mesa}}</span></button>
+    <button type="button" id="abreescreve"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M7 14h10M7 10h.01M12 10h.01M17 10h.01"/></svg>{{Teclado}}</button>
+    <button type="button" id="abregestos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>{{Gestos}}</button>
+  </div>
+  <div id="gestos" hidden>
+    <h1>{{Gestos}}</h1>
+    <dl>
+      <dt>{{Um dedo}}</dt><dd>{{Move o ponteiro. Um toque clica, dois toques dão o clique duplo.}}</dd>
+      <dt>{{Dois toques, segurando o segundo}}</dt><dd>{{Arrasta: leva uma janela, escolhe um texto.}}</dd>
+      <dt>{{Dois dedos}}</dt><dd>{{Rolam para qualquer lado. Um toque com os dois, ou segurar um dedo parado, é o botão direito.}}</dd>
+      <dt>{{Pinça}}</dt><dd>{{Aproxima e afasta páginas, fotos e PDF no modo desktop. Em outros aplicativos, só nos que aceitam a pinça.}}</dd>
+      <dt>{{Três dedos}}</dt><dd>{{No modo desktop: para cima, todas as janelas; para baixo, a área de trabalho; para os lados, troca de janela. Nas telas da TV: para cima, o painel rápido; para baixo, o início; para os lados, o último aplicativo.}}</dd>
+      <dt>{{O celular fez outra coisa com três dedos?}}</dt><dd>{{Alguns aparelhos usam esse gesto para fotografar a tela. Use os botões Janelas e Mesa no lugar dele.}}</dd>
+    </dl>
+    <button class="big" id="fechagestos" style="margin-top:18px">{{Entendi}}</button>
+  </div>
 </section>
 
 <section id="digitar">
@@ -125,6 +168,7 @@ ol{margin:0 0 14px;padding-left:22px;color:var(--muted)}li{margin-bottom:6px}
 <div id="say" role="status"></div>
 <nav>
 <button data-s="controle" aria-current="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>{{Controle}}</button>
+<button data-s="trackpad"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15h18M12 15v5"/></svg>{{Trackpad}}</button>
 <button data-s="digitar"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M7 14h10M7 10h.01M12 10h.01M17 10h.01"/></svg>{{Digitar}}</button>
 <button data-s="enviar"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 20h14"/></svg>{{Enviar}}</button>
 <button data-s="mais"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="13" height="10" rx="3"/><path d="m15.5 11 6-3v8l-6-3"/></svg>{{Câmeras}}</button>
@@ -138,7 +182,7 @@ const elo=(ok)=>{$('#elo').classList.toggle('fora',!ok);$('#elo span').textConte
 /* Cada pedido tem prazo: Wi-Fi que engole pacote não pode deixar a página parada sem dizer nada. */
 const vai=(u,o,ms=7000)=>{const a=new AbortController,t=setTimeout(()=>a.abort(),ms);return fetch(B+u,{...o,signal:a.signal}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{elo(1);return j}).finally(()=>clearTimeout(t))};
 const pede=(u,o,ms)=>vai(u,o,ms).then(j=>{say(j.message);return j}).catch(()=>{elo(0);say('{{A TV não respondeu. Ela está ligada e na mesma rede?}}');return{}});
-const abre=s=>{$$('section').forEach(e=>e.classList.toggle('on',e.id===s));$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.s===s));if(s==='enviar')shots();scrollTo(0,0)};
+const abre=s=>{$$('section').forEach(e=>e.classList.toggle('on',e.id===s));document.body.classList.toggle('tp',s==='trackpad');linha.quer(s==='trackpad');$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.s===s));if(s==='enviar')shots();scrollTo(0,0)};
 $$('nav button').forEach(b=>b.onclick=()=>{abre(b.dataset.s);history.replaceState(0,'','#'+b.dataset.s)});
 $$('[data-k]').forEach(b=>{let t;const toca=()=>{navigator.vibrate&&navigator.vibrate(8);pede('key?c='+b.dataset.k,{method:'POST'})};b.onpointerdown=e=>{e.preventDefault();toca();if(b.closest('.pad')&&!b.classList.contains('ok'))t=setTimeout(function r(){toca();t=setTimeout(r,170)},430)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(t)});
 $$('[data-a]').forEach(b=>b.onclick=()=>pede('action?id='+b.dataset.a,{method:'POST'}));
@@ -203,8 +247,68 @@ const volta=e=>{armada=false;const nao=()=>{if(e==='pointerup')armada=true;else 
 for(const e of['pointerup','click'])document.addEventListener(e,x=>{if(armada&&!x.target.closest('#cheia,#oferta,input,textarea,select,a,.file'))volta(e)},true);
 for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{if(cheia())$('#oferta').hidden=true;botao()});
 document.addEventListener('visibilitychange',()=>document.hidden||setTimeout(arma,250));arma()}
-document.addEventListener('focusin',e=>{const c=e.target;if(!c.matches('input:not([type=file]),textarea'))return;document.body.classList.add('teclando');setTimeout(()=>document.activeElement===c&&c.scrollIntoView({block:'start',behavior:'smooth'}),320)});
+document.addEventListener('focusin',e=>{const c=e.target;if(!c.matches('input:not([type=file]),textarea')||c.id==='escreve')return;document.body.classList.add('teclando');setTimeout(()=>document.activeElement===c&&c.scrollIntoView({block:'start',behavior:'smooth'}),320)});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.matches('input:not([type=file]),textarea'))document.body.classList.remove('teclando')},60));
+/* Trackpad: uma linha direta com a TV, por onde só passam números. Ela cai com a tela apagada e volta sozinha. */
+const linha=(()=>{let w,quer=false,vez,falhas=0,vida,onde='';
+const manda=m=>{if(w&&w.readyState===1)w.send(m)};
+const liga=()=>{clearTimeout(vez);if(!quer||document.hidden||w&&w.readyState<2)return;w=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+B+'pad');
+w.onopen=()=>{falhas=0;elo(1);clearInterval(vida);vida=setInterval(()=>manda('p'),5000)};
+w.onmessage=e=>{const[a,b]=(''+e.data).split(',');$('#abreescreve').classList.toggle('chama',b==='1'&&$('#teclas').hidden);if(a===onde)return;onde=a;$('#casa').textContent=a==='desk'?'{{Mesa}}':'{{Início}}';if(a==='none')say('{{Dentro deste aplicativo, o ponteiro precisa do assistente do controle. Ligue-o nos ajustes do launcher, na TV.}}')};
+w.onclose=()=>{clearInterval(vida);w=null;if(!quer||document.hidden)return;if(++falhas>2)elo(0);vez=setTimeout(liga,Math.min(2500,250*falhas))}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){w&&w.close()}else liga()});
+return{manda,quer:v=>{quer=v;if(v)liga();else if(w){w.close()}}}})();
+(()=>{const a=$('#area'),marca=a.querySelector('i'),dedos=new Map;let max=0,andou=0,t0=0,tipo='',solto=0,sx=0,sy=0,dist=0,segura,ax=0,ay=0,av=0,at=0,ida,vx=0,vy=0,vt=0,resto=[0,0];
+const bate=(x,y)=>{const r=a.getBoundingClientRect();marca.style.left=x-r.left+'px';marca.style.top=y-r.top+'px';marca.classList.remove('bate');void marca.offsetWidth;marca.classList.add('bate')};
+const treme=n=>{navigator.vibrate&&navigator.vibrate(n)};
+/* Uma mensagem por quadro, no máximo: o Wi-Fi leva melhor poucas do que muitas. */
+const solta=()=>{ida=0;if(ax||ay){linha.manda('m,'+ax.toFixed(2)+','+ay.toFixed(2)+','+av.toFixed(2));ax=ay=av=0}};
+const move=(x,y,v)=>{ax+=x;ay+=y;av=Math.max(av,v);const n=performance.now();if(n-at>7){at=n;solta()}else if(!ida)ida=setTimeout(solta,7)};
+const rola=(x,y)=>linha.manda('s,'+(-x).toFixed(2)+','+(-y).toFixed(2));
+let desliza;const para=()=>{cancelAnimationFrame(desliza);desliza=0};
+const embala=()=>{let x=vx,y=vy,t=performance.now();const passo=n=>{const d=Math.min(40,n-t);t=n;const k=Math.exp(-d/190);x*=k;y*=k;if(Math.hypot(x,y)<.02)return;rola(x*d,y*d);desliza=requestAnimationFrame(passo)};desliza=requestAnimationFrame(passo)};
+const meio=()=>{let x=0,y=0;for(const d of dedos.values()){x+=d.x;y+=d.y}return[x/dedos.size,y/dedos.size]};
+const longe=()=>{const[p,q]=[...dedos.values()];return Math.hypot(p.x-q.x,p.y-q.y)};
+const fim=()=>{clearTimeout(segura);if(tipo==='arrasta')linha.manda('u');if(tipo==='pinca')linha.manda('z,2,1');a.classList.remove('arrasta')};
+a.addEventListener('touchstart',e=>{e.preventDefault();para();const n=performance.now();if(!dedos.size){max=0;andou=0;t0=n;tipo='';vx=vy=0}
+for(const t of e.changedTouches)dedos.set(t.identifier,{x:t.clientX,y:t.clientY});
+max=Math.max(max,dedos.size);clearTimeout(segura);[sx,sy]=meio();
+if(dedos.size===1){if(n-solto<260)tipo='talvez';else segura=setTimeout(()=>{if(andou<8&&dedos.size===1&&!tipo){tipo='longo';treme(18);const[x,y]=meio();bate(x,y);linha.manda('c,2')}},520)}
+else{if(tipo==='talvez'||tipo==='move')tipo='';if(dedos.size===2)dist=longe()}},{passive:false});
+a.addEventListener('touchmove',e=>{e.preventDefault();const n=performance.now(),[mx,my]=meio();let v=0;
+for(const t of e.changedTouches){const d=dedos.get(t.identifier);if(d){d.x=t.clientX;d.y=t.clientY}}
+const[x,y]=meio(),dx=x-mx,dy=y-my,dt=Math.max(4,n-(vt||n-16));vt=n;andou+=Math.hypot(dx,dy);
+if(dedos.size===1&&max===1){v=Math.hypot(dx,dy)/dt;if(tipo==='longo')return;
+if(tipo==='talvez'){if(Math.hypot(x-sx,y-sy)<5)return;tipo='arrasta';linha.manda('d');a.classList.add('arrasta');treme(10)}
+if(!tipo){if(Math.hypot(x-sx,y-sy)<3.5)return;tipo='move';a.classList.add('usado')}
+clearTimeout(segura);move(dx,dy,v)}
+else if(dedos.size===2&&max===2){const l=longe();
+if(!tipo||tipo==='move'){const abriu=Math.abs(l-dist),foi=Math.hypot(x-sx,y-sy);if(abriu>16&&abriu>foi*1.2){tipo='pinca';dist=l;linha.manda('z,0,1')}else if(foi>6)tipo='rola';else return}
+if(tipo==='pinca'){const k=l/dist;if(Math.abs(k-1)>.012){linha.manda('z,1,'+k.toFixed(4));dist=l}}
+else if(tipo==='rola'){vx=vx*.6+dx/dt*.4;vy=vy*.6+dy/dt*.4;resto[0]+=dx;resto[1]+=dy;if(n-at>11){at=n;rola(...resto);resto=[0,0]}}}
+else if(dedos.size>=3&&tipo!=='gesto'){const gx=x-sx,gy=y-sy;if(Math.max(Math.abs(gx),Math.abs(gy))>46){tipo='gesto';treme(12);linha.manda('g,'+(Math.abs(gx)>Math.abs(gy)?gx>0?'right':'left':gy>0?'down':'up'))}}},{passive:false});
+const acabou=e=>{e.preventDefault();const n=performance.now();let u;for(const t of e.changedTouches){u=t;dedos.delete(t.identifier)}
+if(dedos.size){[sx,sy]=meio();if(tipo==='rola'||tipo==='pinca'){if(tipo==='rola'&&(resto[0]||resto[1])){rola(...resto);resto=[0,0]}if(tipo==='rola'&&n-vt<60&&Math.hypot(vx,vy)>.25)embala();if(tipo==='pinca')linha.manda('z,2,1');tipo='fim'}return}
+solta();if(e.type==='touchend'&&andou<10&&n-t0<300&&(!tipo||tipo==='talvez')){bate(u.clientX,u.clientY);treme(8);if(max===1){linha.manda('c,1');solto=tipo==='talvez'?0:n}else linha.manda(max===2?'c,2':'c,3')}
+fim();tipo='';max=0};
+a.addEventListener('touchend',acabou,{passive:false});a.addEventListener('touchcancel',acabou,{passive:false});
+/* O Safari tem gestos próprios de pinça e de segurar: aqui eles são da TV. */
+for(const t of['gesturestart','gesturechange','contextmenu','selectstart'])a.addEventListener(t,e=>e.preventDefault());
+const aperta=(b,d)=>{const q=$(b);q.addEventListener('pointerdown',e=>{e.preventDefault();treme(8);if(d)linha.manda('c,2');else{linha.manda('d');q.setPointerCapture&&q.setPointerCapture(e.pointerId)}});if(!d)for(const t of['pointerup','pointercancel'])q.addEventListener(t,()=>linha.manda('u'))};aperta('#esq');aperta('#dir',1);
+$$('#trackpad [data-g]').forEach(b=>b.onclick=()=>{treme(8);linha.manda('g,'+b.dataset.g)});
+let ctrl=0;const tecla=b=>{const c=+b.dataset.t,m=b.dataset.c||ctrl?0x3000:0;linha.manda('k,'+c+','+m);if(ctrl){ctrl=0;$('[data-m]').classList.remove('on')}};
+$$('#trackpad [data-t]').forEach(b=>{let r;b.addEventListener('pointerdown',e=>{e.preventDefault();treme(6);tecla(b);if(['19','20','21','22','67'].includes(b.dataset.t))r=setTimeout(function f(){tecla(b);r=setTimeout(f,75)},420)});for(const t of['pointerup','pointerleave','pointercancel'])b.addEventListener(t,()=>clearTimeout(r))});
+$('[data-m]').addEventListener('pointerdown',e=>{e.preventDefault();ctrl=!ctrl;e.currentTarget.classList.toggle('on',!!ctrl)});
+/* O teclado do celular troca palavras inteiras quando corrige: compara-se o que havia com o que há, e só a diferença vai. */
+const q=$('#escreve');let era='';const zera=()=>{q.value=era=''};
+q.addEventListener('input',()=>{const v=q.value;let i=0;while(i<v.length&&i<era.length&&v[i]===era[i])i++;const fora=era.length-i;let entra=v.slice(i);if(ctrl&&entra.length===1&&/[a-z]/i.test(entra)){linha.manda('k,'+(29+entra.toLowerCase().charCodeAt(0)-97)+','+0x3000);ctrl=0;$('[data-m]').classList.remove('on');q.value=era;return}
+if(fora)linha.manda('b,'+fora);entra.split('\n').forEach((p,n)=>{if(n)linha.manda('k,66,0');if(p)linha.manda('t,'+p)});era=v;if(v.includes('\n')||v.length>400)zera()});
+q.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!q.value){linha.manda('b,1')}});
+const escreve=v=>{$('#teclas').hidden=!v;document.body.classList.toggle('escreve',v);if(v){zera();q.focus();$('#abreescreve').classList.remove('chama')}else q.blur()};
+$('#abreescreve').onclick=()=>escreve(true);$('#fechaescreve').onclick=()=>escreve(false);
+$('#abregestos').onclick=()=>$('#gestos').hidden=false;$('#fechagestos').onclick=()=>$('#gestos').hidden=true;
+const alto=()=>{const v=window.visualViewport;if(v)document.documentElement.style.setProperty('--alto',v.height+'px');if(document.body.classList.contains('tp'))scrollTo(0,0)};if(window.visualViewport){visualViewport.addEventListener('resize',alto);alto()}
+})();
 estado();setInterval(()=>document.hidden||estado(),6000);
 if(location.hash&&$(location.hash))abre(location.hash.slice(1));
 </script>
