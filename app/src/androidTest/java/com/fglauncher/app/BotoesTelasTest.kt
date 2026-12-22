@@ -174,7 +174,10 @@ class BotoesTelasTest {
 
     private fun ajuste(nome: String) { com.fglauncher.app.ui.settings.openAt.value = "controle"; ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; leitor.espera(9_000) { foco().startsWith("Controle e botões") }; Thread.sleep(500); key(right, gap = 500); repeat(12) { key(up, gap = 110) }; desce(nome) }
     /** Desce até o item com este texto. Se o foco parar antes, a tela tem um beco sem saída. */
-    private fun desce(nome: String, tecla: Int = down) { for (i in 0 until 40) { if (leitor.foco()?.texto.orEmpty().contains(nome)) return; key(tecla, gap = 170) }; shot("falha-foco-${nome.take(12).replace(' ', '-')}", 0); throw AssertionError("não cheguei a \"$nome\": parou em \"${leitor.foco()?.texto}\"; à mostra ${leitor.textos()}") }
+    private fun desce(nome: String, tecla: Int = down) { for (i in 0 until 40) { if (leitor.foco()?.texto.orEmpty().contains(nome)) return; key(tecla, gap = 170) }
+        // Numa TV emulada engasgada, a leitura atrasa e a seta passa do ponto: volta devagar.
+        for (i in 0 until 40) { if (leitor.foco()?.texto.orEmpty().contains(nome)) return; key(if (tecla == down) up else if (tecla == up) down else tecla, gap = 420) }
+        shot("falha-foco-${nome.take(12).replace(' ', '-')}", 0); throw AssertionError("não cheguei a \"$nome\": parou em \"${leitor.foco()?.texto}\"; à mostra ${leitor.textos()}") }
     private fun abre() { home(); ajuste("Remapear botões"); key(ok); assertTrue("a janela abre", leitor.espera { leitor.tem("Botões do controle") }); Thread.sleep(700) }
     /** Desce a lista da esquerda inteira, entra em cada página e volta. Devolve o que visitou. */
     private fun percorre(foto: String?): List<String> {
@@ -213,7 +216,7 @@ class BotoesTelasTest {
         assertTrue("o launcher volta sozinho", leitor.espera(12_000) { MainActivity.visible }); ve("Aperte o botão do controle", 12_000); shot("b06-continua", 300)
         c.sinal(743); ve("Botão 743"); assertEquals(1, Keymap.all(hub.store.now).size)
         // Uma ideia pronta também espera: recusar não guarda nada.
-        helper(false); abre(); desce("Ideias prontas", up); key(right, gap = 500); key(ok); ve("Falta ligar o assistente do controle"); Thread.sleep(700); key(right, ok); Thread.sleep(700); assertTrue("não guarda uma regra que não funciona", hub.store.now.buttons.isEmpty())
+        helper(false); abre(); desce("Ideias prontas"); key(right, gap = 500); key(ok); ve("Falta ligar o assistente do controle"); Thread.sleep(700); key(right, ok); Thread.sleep(700); assertTrue("não guarda uma regra que não funciona", hub.store.now.buttons.isEmpty())
         // Com licença, liga na hora e guarda.
         sh("pm grant ${app.packageName} android.permission.WRITE_SECURE_SETTINGS"); ins.runOnMainSync { hub.tv.refresh() }; key(ok); ve("Falta ligar o assistente do controle"); Thread.sleep(700); key(ok)
         assertTrue("liga e guarda", leitor.espera(9_000) { hub.store.now.buttons.size == 1 }); shot("b06-ligado")

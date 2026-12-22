@@ -343,6 +343,13 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
 @Composable
 fun Modifier.keepFocus(): Modifier = this.then(Modifier.focusRestorerCompat()).focusGroup()
 
+/** Uma fileira de abas: venha a seta de onde vier, entra-se pela que está aberta, e não pela mais próxima, que trocaria a aba. */
+@OptIn(ExperimentalComposeUiApi::class)
+fun Modifier.enterOn(open: () -> FocusRequester?): Modifier = this.focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) runCatching { open()?.requestFocus() } } }.focusGroup()
+
+/** Um lugar de foco para cada aba, sempre o mesmo. */
+class Spots { private val all = HashMap<String, FocusRequester>(); operator fun get(id: String) = all.getOrPut(id) { FocusRequester() } }
+
 /**
  * Uma fileira de botões em que se entra sempre pelo mesmo, venha a seta de onde vier: sem isso, ela cairia no mais próximo.
  * Para cima, volta-se ao que está em [above], no item de antes.

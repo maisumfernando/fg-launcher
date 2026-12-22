@@ -76,6 +76,7 @@ import com.fglauncher.app.ui.FiveEditor
 import com.fglauncher.app.ui.kit.Button
 import com.fglauncher.app.ui.kit.Chip
 import com.fglauncher.app.ui.kit.Glass
+import com.fglauncher.app.ui.kit.enterOn
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Line
@@ -322,6 +323,7 @@ private fun ButtonPage(hub: Hub, b: RemoteButton, inside: FocusRequester, onGone
     val name = Keys.nameOf(hub, b)
     /** Vazio é "em qualquer lugar"; senão, o aplicativo em que o botão muda de função. */
     var place by remember { mutableStateOf("") }
+    val spots = remember { com.fglauncher.app.ui.kit.Spots() }
     val places = (Keymap.places(conf, b) + place).filter { it.isNotEmpty() }.distinct()
     val some = conf.buttons.any { it.key == b.key && it.scan == b.scan && it.app.isEmpty() && it.action != Keymap.FACTORY }
     val lost = some && Keymap.rule(conf, b, Press.SHORT) == null && !Keys.returns(hub, b)
@@ -336,9 +338,9 @@ private fun ButtonPage(hub: Hub, b: RemoteButton, inside: FocusRequester, onGone
     }
     Page(name, note, warn = lost || !on) {
         item(key = "onde") {
-            LazyRow(Modifier.padding(bottom = 8.dp).keepFocus(), contentPadding = PaddingValues(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Chip(t("Em qualquer lugar"), place == "", onFocus = { place = "" }) { place = "" } }
-                items(places, key = { it }) { p -> Chip(hub.apps.labelOf(p), place == p, onFocus = { place = p }) { place = p } }
+            LazyRow(Modifier.padding(bottom = 8.dp).enterOn { spots[place] }, contentPadding = PaddingValues(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { Chip(t("Em qualquer lugar"), place == "", requester = spots[""], onFocus = { place = "" }) { place = "" } }
+                items(places, key = { it }) { p -> Chip(hub.apps.labelOf(p), place == p, requester = spots[p], onFocus = { place = p }) { place = p } }
                 item { Chip(t("Só num aplicativo"), false, Ic.plus) { modals.pick<String>(t("Em que aplicativo o botão muda?"), hub.apps.all.value.map { it.pkg to hub.apps.labelOf(it.pkg) }, null) { place = it } } }
             }
         }
