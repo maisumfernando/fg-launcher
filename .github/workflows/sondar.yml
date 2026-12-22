@@ -1,0 +1,40 @@
+# Pergunta a uma TV emulada o que ela permite: janelas livres, navegador do sistema, mouse e teclado. Só roda quando a
+# mensagem do commit traz [sondar]. As respostas ficam no registro e, resumidas, em docs-dev/modo-desktop.md.
+name: Sondar o Android TV
+on:
+  push:
+    branches: ['ensaio/**']
+permissions:
+  contents: read
+concurrency:
+  group: sondar-${{ github.sha }}
+  cancel-in-progress: true
+jobs:
+  sondar:
+    if: contains(github.event.head_commit.message, '[sondar]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [31, 34]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install --quiet pillow
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          cores: 4
+          ram-size: 3072M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash tools/sondar.sh
+      - if: always()
+        run: python3 tools/capturas_no_registro.py telas 70 960
