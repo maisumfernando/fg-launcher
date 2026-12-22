@@ -99,7 +99,7 @@ class CelularTest {
         sh("settings put global hide_error_dialogs 1"); sh("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS"); sh("settings put secure immersive_mode_confirmations confirmed")
         sh("am force-stop com.android.chrome"); sh("am start -W -a android.intent.action.VIEW -d $url com.android.chrome"); Thread.sleep(7_000)
         repeat(3) { for (b in listOf("Wait", "Close app", "Use without an account", "Accept & continue", "No thanks", "No Thanks", "Got it", "Not now")) ui.findObject(By.text(b))?.let { runCatching { it.click() }; Thread.sleep(1_200) } }
-        assertNotNull("a página abriu no trackpad", acha("Um dedo move", 30_000)); shot("c02-1-trackpad")
+        acha("Um dedo move", 30_000).let { if (it == null) shot("c02-0-falha"); assertNotNull("a página abriu no trackpad", it) }; shot("c02-1-trackpad")
         ui.findObjects(By.text("Tela cheia")).lastOrNull()?.click(); Thread.sleep(1_600); shot("c02-2-cheia")
         val espera = runBlocking { withTimeoutOrNull(8_000) { hub.phone.pad.on.first { it } } }; if (espera == null) falhas += "a linha com a TV não abriu"
         val area = acha("Um dedo move")?.parent?.visibleBounds ?: android.graphics.Rect(0, 300, ui.displayWidth, ui.displayHeight / 2); val x = area.exactCenterX(); val y = area.exactCenterY(); log("superfície $area")

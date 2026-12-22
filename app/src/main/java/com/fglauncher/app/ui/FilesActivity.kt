@@ -111,18 +111,26 @@ class FilesActivity : ScreenActivity() {
                 FileKind.APP -> modals.confirm(t("Instalar {0}?", e.name), t("Instale só aplicativos de quem você confia. A TV ainda vai pedir a sua confirmação."), t("Instalar")) { hub.files.install(e.file) }
                 FileKind.LIST -> { hub.toast(t("Adicionando a lista…")); hub.scope.launch { hub.toast(hub.iptv.add(e.file.nameWithoutExtension, e.file.path)?.let { t(it) } ?: t("Lista adicionada em Canais")) } }
                 FileKind.TEXT -> modals.info(e.name, runCatching { e.file.bufferedReader().use { r -> CharArray(1_400).let { String(it, 0, r.read(it).coerceAtLeast(0)) } } }.getOrDefault(""), Ic.file)
+                FileKind.PDF -> PdfActivity.open(this, e.file)
                 FileKind.OTHER -> if (!hub.files.openWith(e.file)) hub.toast(t("Nenhum aplicativo abre este arquivo"))
             }
         }
         fun media(v: Volume, k: FileKind) = hub.scope.launch { hub.toast(t("Procurando em {0}…", v.name)); val f = hub.files.collect(v.root, k); if (f.isEmpty()) hub.toast(t("Nada encontrado")) else PlayerActivity.play(this@FilesActivity, k, f.map { it.path }, 0) }
+
+        fun papers(v: Volume) = hub.scope.launch {
+            hub.toast(t("Procurando em {0}…", v.name)); val f = hub.files.collect(v.root, FileKind.PDF, 600).sortedBy { it.name.lowercase() }
+            if (f.isEmpty()) hub.toast(t("Nada encontrado")) else modals.open { close -> val go = remember { FocusRequester() }; LaunchedEffect(Unit) { repeat(10) { delay(40); if (runCatching { go.requestFocus() }.isSuccess) return@LaunchedEffect } }; Tall(t("Documentos em {0}", v.name)) { itemsIndexed(f) { i, x -> Line(x.nameWithoutExtension, x.parentFile?.takeIf { it != v.root }?.name, Ic.pdf, value = FilesRepo.size(x.length()), requester = if (i == 0) go else null) { close(); PdfActivity.open(this@FilesActivity, x) } } } }
+        }
+        val reading by produceState<List<com.fglauncher.app.pdf.Reading>>(emptyList(), tick) { value = hub.readings.recent(3) }
 
         Row(Modifier.fillMaxSize().padding(start = 30.dp)) {
             LazyColumn(Modifier.width(272.dp).fillMaxHeight().keepFocus(), contentPadding = PaddingValues(top = 28.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 item { Txt(t("Arquivos"), Type.hero, modifier = Modifier.padding(start = 16.dp, bottom = 10.dp)) }
                 volumes.forEach { v ->
                     item(v.root.path) { Line(v.name, if (v.total > 0) t("{0} livres de {1}", FilesRepo.size(v.free), FilesRepo.size(v.total)) else null, if (v.removable) Ic.usb else Ic.storage) { if (allowed) { root = v.root; folder = v.root } else Permissions.list(hub).first { it.id == "files" }.ask() } }
-                    if (allowed) item(v.root.path + "m") { Row(Modifier.padding(start = 14.dp, top = 4.dp, bottom = 10.dp).keepFocus(), Arrangement.spacedBy(7.dp)) { Bud(Ic.image, t("Ver fotos")) { media(v, FileKind.PHOTO) }; Bud(Ic.film, t("Ver vídeos")) { media(v, FileKind.VIDEO) }; Bud(Ic.music, t("Ouvir músicas")) { media(v, FileKind.MUSIC) } } }
+                    if (allowed) item(v.root.path + "m") { Row(Modifier.padding(start = 14.dp, top = 4.dp, bottom = 10.dp).keepFocus(), Arrangement.spacedBy(7.dp)) { Bud(Ic.image, t("Ver fotos")) { media(v, FileKind.PHOTO) }; Bud(Ic.film, t("Ver vídeos")) { media(v, FileKind.VIDEO) }; Bud(Ic.music, t("Ouvir músicas")) { media(v, FileKind.MUSIC) }; Bud(Ic.pdf, t("Ler documentos")) { papers(v) } } }
                 }
+                items(reading, key = { "l" + it.path }) { x -> Line(x.name.substringBeforeLast('.'), t("Continuar na página {0} de {1}", x.page + 1, x.count), Ic.pdf) { PdfActivity.open(this@FilesActivity, File(x.path)) } }
                 item { Line(t("Recebidos do celular"), glyph = Ic.phone) { root = received; folder = received } }
                 item { Line(t("Receber arquivos"), t("Envie pelo celular, sem fio"), Ic.download) { modals.open { close -> PhoneSheet(hub, close, "#enviar") } } }
             }

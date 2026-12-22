@@ -38,6 +38,14 @@ MESA.update({
     # A TV fraca: o Android mais antigo que o launcher aceita, dois núcleos e 1 GB de memória.
     "mesafraca": (m("m10_leveza", "m01_primeira_vez", "m02_janelas", "m05_escrever"), "", 26, "tv_1080p", 2, 1024),
 })
+# O leitor de PDF, na janela do modo desktop e na tela normal da TV.
+P = "com.fglauncher.app.PdfTelasTest"
+def pdf(*names): return ",".join(f"{P}#{x}" for x in names)
+MESA.update({
+    "pdf": (pdf("p01_na_janela", "p02_na_tela_da_tv"), "", 31), "pdfusb": (pdf("p03_do_pendrive"), "", 31),
+    "pdf4k": (pdf("p02_na_tela_da_tv", "p01_na_janela", "p04_leveza"), "", 31, "tv_4k"),
+    "pdffraca": (pdf("p04_leveza", "p02_na_tela_da_tv", "p01_na_janela"), "", 26, "tv_1080p", 2, 1024),
+})
 T = "com.fglauncher.app.TelasTest"
 def t(*names): return ",".join(f"{T}#{x}" for x in names)
 TUDO = {

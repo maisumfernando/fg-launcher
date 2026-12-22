@@ -120,7 +120,7 @@ fun WindowFrame(w: Win) {
                 // Quem recebe as teclas quando a janela vem para a frente e nada nela pede texto: assim o teclado da tela não abre sozinho.
                 Box(Modifier.size(1.dp).focusRequester(w.focus).focusable())
                 val d = LocalDensity.current
-                val zoomed = remember(d, w.zoom, w.app) { if (w.zoom == 100 || w.own is Tabs) d else Density(d.density * w.zoom / 100f, d.fontScale) }
+                val zoomed = remember(d, w.zoom, w.app) { if (w.zoom == 100 || w.own is Tabs || w.app == "pdf") d else Density(d.density * w.zoom / 100f, d.fontScale) }
                 CompositionLocalProvider(LocalWin provides w, LocalDensity provides zoomed, LocalSolid provides true) { WindowContent(w) }
             }
         }

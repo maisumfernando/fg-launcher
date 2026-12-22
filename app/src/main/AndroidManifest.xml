@@ -94,10 +94,13 @@
         <activity android:name=".ui.ChannelsActivity" android:taskAffinity="com.fglauncher.channels" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" tools:ignore="DiscouragedApi" />
         <activity android:name=".ui.FilesActivity" android:taskAffinity="com.fglauncher.files" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" android:windowSoftInputMode="adjustPan" tools:ignore="DiscouragedApi" />
         <activity android:name=".ui.PlayerActivity" android:taskAffinity="com.fglauncher.player" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" tools:ignore="DiscouragedApi" />
+        <activity android:name=".ui.PdfActivity" android:taskAffinity="com.fglauncher.pdf" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" tools:ignore="DiscouragedApi" />
         <activity android:name=".ui.tools.ToolsActivity" android:taskAffinity="com.fglauncher.tools" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" tools:ignore="DiscouragedApi" />
         <activity android:name=".desk.DesktopActivity" android:taskAffinity="com.fglauncher.desk" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|touchscreen" android:exported="false" android:launchMode="singleTask" android:screenOrientation="landscape" android:windowSoftInputMode="adjustPan" tools:ignore="DiscouragedApi" />
         <activity android:name=".remote.ListenActivity" android:excludeFromRecents="true" android:exported="false" android:theme="@style/Fg.Clear" />
 
+        <!-- Carrega arquivos de pendrives num processo à parte: se o pendrive for retirado no meio, o launcher continua de pé. -->
+        <service android:name=".files.Carrier" android:process=":copia" android:exported="false" />
         <service
             android:name=".system.HelperService"
             android:exported="true"

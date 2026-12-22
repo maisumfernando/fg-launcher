@@ -225,7 +225,7 @@ private fun accepts(p: Choosing, f: File): Boolean {
     return t.any { x -> if (x.startsWith(".")) f.name.lowercase().endsWith(x) else if (x.endsWith("/*")) mime.startsWith(x.dropLast(1)) else mime == x }
 }
 
-private fun newFolder(here: File): File? { val f = Drives.free(here, t("Pasta nova")); return f.takeIf { it.mkdirs() } }
+private fun newFolder(here: File): File? { val f = com.fglauncher.app.files.freeName(here, t("Pasta nova")); return f.takeIf { it.mkdirs() } }
 
 private fun rename(hub: Hub, f: File, name: String) {
     val n = name.trim().replace(Regex("""[/\\:*?"<>|]"""), ""); if (n.isEmpty() || n == f.name) return
@@ -253,7 +253,7 @@ object Thumbs {
     }.getOrNull()
 }
 
-private fun toneOf(k: FileKind) = when (k) { FileKind.FOLDER -> Color(0xFF3F8F86); FileKind.PHOTO -> Color(0xFF5B7FB5); FileKind.VIDEO -> Color(0xFF7A5BB5); FileKind.MUSIC -> Color(0xFF9A4F86); FileKind.APP -> Color(0xFF4C8A4A); FileKind.TEXT -> Color(0xFFC98A1B); else -> Color(0xFF6D7480) }
+private fun toneOf(k: FileKind) = when (k) { FileKind.FOLDER -> Color(0xFF3F8F86); FileKind.PHOTO -> Color(0xFF5B7FB5); FileKind.VIDEO -> Color(0xFF7A5BB5); FileKind.MUSIC -> Color(0xFF9A4F86); FileKind.APP -> Color(0xFF4C8A4A); FileKind.TEXT -> Color(0xFFC98A1B); FileKind.PDF -> Color(0xFFB5483E); else -> Color(0xFF6D7480) }
 
 @Composable
 private fun Mark(on: Boolean, show: Boolean, onClick: () -> Unit) {
@@ -267,7 +267,7 @@ private fun FileRow(hub: Hub, e: Entry, on: Boolean, naming: Boolean, onRight: (
     val date = remember { DateFormat.getDateInstance(DateFormat.SHORT, I18n.locale) }
     Row(Modifier.fillMaxWidth().height(36.dp).wash(over, 9.dp, on).mouse(over, e.name, onRight = onRight, onClick = onOpen).padding(horizontal = 6.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
         Mark(on, over.inside, onMark)
-        Icon(if (e.file.extension.equals("pdf", true)) Ic.file else e.kind.glyph, 19.dp, toneOf(e.kind).let { if (c.dark) androidx.compose.ui.graphics.lerp(it, Color.White, 0.3f) else it }, true)
+        Icon(e.kind.glyph, 19.dp, toneOf(e.kind).let { if (c.dark) androidx.compose.ui.graphics.lerp(it, Color.White, 0.3f) else it }, true)
         if (naming) Rename(e.name, Modifier.weight(1f), onName) else Txt(e.name, Type.text, modifier = Modifier.weight(1f), lines = 1)
         Txt(if (e.kind == FileKind.FOLDER) howMany(e.count) else heft(e.size), Type.small, c.muted, Modifier.width(74.dp), lines = 1, align = TextAlign.End)
         Txt(date.format(Date(e.modified)), Type.small, c.muted, Modifier.width(76.dp), lines = 1, align = TextAlign.End)

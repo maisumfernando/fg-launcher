@@ -183,7 +183,8 @@ private fun Tools(hub: Hub, desk: Desk, w: Win, paper: Paper, list: () -> Unit) 
         if (w.w > 620) { Spacer(Modifier.width(4.dp)); lay(Side.LEFT, t("À esquerda")); lay(Side.CENTER, t("No centro")); lay(Side.RIGHT, t("À direita")) }
         if (w.w > 560) { Spacer(Modifier.width(4.dp)); Tap(Ic.undo, t("Desfazer"), 28.dp) { act { onTextContextMenuItem(android.R.id.undo) } } }
         Spacer(Modifier.weight(1f))
-        Word(t("Guardar cópia"), Ic.download, primary = true) { paper.flush(); desk.popup = Popup(w.x + w.w - 330, w.y + 80) { close -> SavePanel(hub, paper, close) } }
+        val keep = { paper.flush(); desk.popup = Popup(w.x + w.w - 330, w.y + 80) { close -> SavePanel(hub, paper, close) } }
+        if (w.w > 720) Word(t("Guardar cópia"), Ic.download, primary = true, onClick = keep) else Tap(Ic.download, t("Guardar cópia"), tone = c.accent, onClick = keep)
     }
 }
 
@@ -209,7 +210,7 @@ private fun SavePanel(hub: Hub, paper: Paper, close: () -> Unit) {
     fun go(folder: File, where: String) {
         val d = paper.sheet?.doc ?: return; close()
         hub.scope.launch {
-            val ok = withContext(Dispatchers.IO) { runCatching { folder.mkdirs(); val to = Drives.free(folder, "$name.$kind"); to.outputStream().use { o -> writeDoc(d, kind, o); o.fd.sync() }; to }.getOrNull() }
+            val ok = withContext(Dispatchers.IO) { runCatching { folder.mkdirs(); val to = com.fglauncher.app.files.freeName(folder, "$name.$kind"); to.outputStream().use { o -> writeDoc(d, kind, o); o.fd.sync() }; to }.getOrNull() }
             hub.toast(if (ok != null) t("{0} guardado em {1}", ok.name, where) else t("Não foi possível guardar em {0}. Veja se há espaço e se o pendrive aceita gravação.", where))
             if (ok != null) paper.name = name
         }

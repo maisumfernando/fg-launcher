@@ -2,15 +2,10 @@ package com.fglauncher.app.desk
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.pdf.PdfRenderer
 import android.media.MediaPlayer
-import android.os.ParcelFileDescriptor
-import android.util.LruCache
 import android.view.KeyEvent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,12 +22,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,15 +58,11 @@ import com.fglauncher.app.ui.kit.Busy
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Txt
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.concurrent.Executors
-import kotlin.math.roundToInt
 
 // ---- Fotos ----
 
@@ -121,76 +110,6 @@ fun photo(f: File, side: Int, best: Boolean = false): ImageBitmap? = runCatching
     val turn = runCatching { when (android.media.ExifInterface(f.path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) { 3 -> 180f; 6 -> 90f; 8 -> 270f; else -> 0f } }.getOrDefault(0f)
     (if (turn == 0f) b else Bitmap.createBitmap(b, 0, 0, b.width, b.height, android.graphics.Matrix().apply { postRotate(turn) }, true)).asImageBitmap()
 }.getOrNull()
-
-// ---- PDF ----
-
-/**
- * Páginas de um PDF pelo leitor que já vem no Android. Só existem na memória as que estão à vista e as vizinhas; o arquivo
- * pode ter mil páginas.
- */
-private class Pages(f: File) : AutoCloseable {
-    private val line = Executors.newSingleThreadExecutor()
-    private val lane: CoroutineDispatcher = line.asCoroutineDispatcher()
-    private val pdf = PdfRenderer(ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY))
-    val count = pdf.pageCount
-    val ratios = FloatArray(count) { 0f }
-    private val kept = object : LruCache<Long, ImageBitmap>(24 * 1024) { override fun sizeOf(k: Long, v: ImageBitmap) = v.width * v.height * 4 / 1024 }
-    @Volatile private var closed = false
-
-    init { if (count > 0) pdf.openPage(0).use { val r = it.width / it.height.toFloat(); ratios.fill(r) } }
-
-    suspend fun page(i: Int, w: Int): ImageBitmap? = kept[i * 10_000L + w] ?: withContext(lane) {
-        if (closed) return@withContext null
-        kept[i * 10_000L + w] ?: runCatching {
-            pdf.openPage(i).use { p ->
-                ratios[i] = p.width / p.height.toFloat()
-                val b = Bitmap.createBitmap(w, (w / ratios[i]).roundToInt().coerceIn(1, 6_000), Bitmap.Config.ARGB_8888); b.eraseColor(0xFFFFFFFF.toInt())
-                p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY); b.asImageBitmap()
-            }
-        }.getOrNull()?.also { kept.put(i * 10_000L + w, it) }
-    }
-
-    override fun close() { closed = true; kept.evictAll(); line.execute { runCatching { pdf.close() } }; line.shutdown() }
-}
-
-@Composable
-fun PdfView(hub: Hub, w: Win) {
-    val desk = LocalDesk.current; val c = Fg.c; val file = File(w.arg)
-    var failed by remember(w.arg) { mutableStateOf(false) }
-    val pages by produceState<Pages?>(null, w.arg) { (w.own as? Pages)?.close(); value = withContext(Dispatchers.IO) { runCatching { Pages(file) }.getOrNull() }; w.own = value; failed = value == null; w.title = file.name }
-    DisposableEffect(w) { onDispose { (w.own as? Pages)?.close(); w.own = null } }
-    val list = rememberLazyListState(); val scope = rememberCoroutineScope()
-    val now by remember { derivedStateOf { list.firstVisibleItemIndex + 1 } }
-    DisposableEffect(w, pages) {
-        w.keys = { e -> val h = list.layoutInfo.viewportSize.height * 0.9f; val by = when (e.keyCode) { KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_SPACE -> h; KeyEvent.KEYCODE_PAGE_UP -> -h; KeyEvent.KEYCODE_DPAD_DOWN -> 90f; KeyEvent.KEYCODE_DPAD_UP -> -90f; KeyEvent.KEYCODE_MOVE_HOME -> -1e7f; KeyEvent.KEYCODE_MOVE_END -> 1e7f; else -> 0f }; if (by == 0f) false else { scope.launch { if (by > 1e6f) list.scrollToItem(((pages?.count ?: 1) - 1).coerceAtLeast(0)) else if (by < -1e6f) list.scrollToItem(0) else list.scrollBy(by) }; true } }
-        onDispose { w.keys = null }
-    }
-    Column(Modifier.fillMaxSize()) {
-        if (desk.cinema !== w) Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 8.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
-            Tap(Ic.minus, t("Diminuir"), enabled = w.zoom > 50) { w.zoom = zoomStep(w.zoom, -1) }; Word("${w.zoom}%") { w.zoom = 100 }; Tap(Ic.plus, t("Aumentar"), enabled = w.zoom < 300) { w.zoom = zoomStep(w.zoom, 1) }
-            Spacer(Modifier.weight(1f))
-            pages?.let { Tap(Ic.up, t("Página anterior")) { scope.launch { list.animateScrollToItem((now - 2).coerceAtLeast(0)) } }; Txt("$now / ${it.count}", Type.label, lines = 1); Tap(Ic.down, t("Página seguinte")) { scope.launch { list.animateScrollToItem(now.coerceAtMost(it.count - 1)) } } }
-            Spacer(Modifier.weight(1f))
-            Tap(Ic.monitorPlay, t("Tela cheia, sem barras")) { desk.toggleCinema(w) }
-        }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(if (c.dark) c.deep else c.raised)) {
-            if (failed) Box(Modifier.fillMaxSize(), Alignment.Center) { Hollow(Ic.file, t("Este PDF não abriu"), t("Ele pode estar protegido por senha ou incompleto.")) { Word(t("Abrir com outro aplicativo"), Ic.openOut) { hub.files.openWith(file) } } }
-            val p = pages; if (p == null) { if (!failed) Box(Modifier.fillMaxSize(), Alignment.Center) { Busy() }; return@BoxWithConstraints }
-            // O zoom muda a largura da folha; as letras são desenhadas de novo, e por isso continuam nítidas.
-            val base = minOf(maxWidth - 32.dp, 820.dp); val wide = base * (w.zoom / 100f)
-            val px = with(LocalDensity.current) { wide.roundToPx() }.coerceIn(200, 2_400)
-            val side = rememberScrollState()
-            LazyColumn(Modifier.fillMaxSize().thumb(list).horizontalScroll(side), list, verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 14.dp)) {
-                items(p.count, key = { it }) { i ->
-                    Box(Modifier.width(maxOf(wide + 32.dp, maxWidth)), Alignment.TopCenter) {
-                        val pic by produceState<ImageBitmap?>(null, i, px) { delay(40); value = p.page(i, px) ?: value }
-                        Box(Modifier.width(wide).aspectRatio(p.ratios[i]).background(Color.White)) { pic?.let { Image(it, null, Modifier.fillMaxSize()) } }
-                    }
-                }
-            }
-        }
-    }
-}
 
 // ---- Música ----
 

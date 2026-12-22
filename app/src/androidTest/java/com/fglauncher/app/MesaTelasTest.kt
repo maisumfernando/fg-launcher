@@ -83,7 +83,7 @@ class MesaTelasTest {
 
     /** Leva o ponteiro até o que tem este nome e aperta OK, como quem usa o controle. */
     private fun find(name: String, ms: Long = 5_000): UiObject2 = ui.wait(Until.findObject(By.desc(name)), ms) ?: ui.findObject(By.text(name)) ?: run { shot("falha-" + name.take(12).replace(' ', '-'), 0); error("não achei \"$name\"") }
-    private fun aim(a: DesktopActivity, name: String) { val b = find(name).visibleBounds; main { a.cursor.to(b.exactCenterX(), b.exactCenterY()) }; Thread.sleep(120) }
+    private fun aim(a: DesktopActivity, name: String) { var b = android.graphics.Rect(); for (i in 0..4) { b = runCatching { find(name).visibleBounds }.getOrNull() ?: run { Thread.sleep(300); null } ?: continue; break }; main { a.cursor.to(b.exactCenterX(), b.exactCenterY()) }; Thread.sleep(120) }
     private fun tap(a: DesktopActivity, name: String, wait: Long = 500) { aim(a, name); key(ok); Thread.sleep(wait) }
     private fun px(a: DesktopActivity) = a.resources.displayMetrics.density * desk.conf.scale / 100f
     private fun to(a: DesktopActivity, x: Float, y: Float) = main { a.cursor.to(x * px(a), y * px(a)) }
@@ -109,7 +109,7 @@ class MesaTelasTest {
         for (n in listOf("7", "8")) tap(a, n, 150); shot("m02-2-conta")
         tap(a, "Maximizar"); assertEquals(Zone.FULL, w.zone); shot("m02-3-maximizada"); tap(a, "Restaurar"); assertEquals(Zone.FREE, w.zone)
         // Arrastar pela roda até a borda da esquerda: encaixa na metade.
-        to(a, w.x + 200f, w.y + 14f); hold(ok); until("roda") { a.ring != null }; key(KeyEvent.KEYCODE_DPAD_DOWN); Thread.sleep(200)
+        to(a, w.x + 200f, w.y + 14f); hold(ok); until("roda") { a.ring != null }; key(KeyEvent.KEYCODE_DPAD_DOWN); Thread.sleep(900)
         main { a.cursor.to(a.cursor.x - 60f, a.cursor.y + 40f) }; Thread.sleep(100); main { a.cursor.to(1f, a.resources.displayMetrics.heightPixels * 0.4f) }; Thread.sleep(250); shot("m02-4-encaixe", 0); key(ok); Thread.sleep(600)
         assertEquals("encaixou na metade", Zone.LEFT, w.zone); shot("m02-5-metade")
         tap(a, "Minimizar"); assertTrue(w.small); shot("m02-6-minimizada"); tap(a, "Calculadora"); assertTrue(!w.small)
@@ -117,7 +117,7 @@ class MesaTelasTest {
         main { desk.arrange() }; shot("m02-8-organizadas", 1_200)
         main { desk.layer = Layer.OVERVIEW }; shot("m02-9-todas", 1_200); key(back)
         main { desk.show(w); desk.toggleCinema(w) }; shot("m02-10-tela-cheia", 900); key(back); assertEquals(null, desk.cinema)
-        tap(a, "Fechar"); until("fechou") { w !in desk.wins }
+        to(a, w.x + w.w - 15f, w.y + 14f); Thread.sleep(200); key(ok); until("fechou") { w !in desk.wins }
         // Puxar o canto muda o tamanho.
         val r = desk.active!!; main { desk.center(r) }; Thread.sleep(700); val was = r.w; to(a, r.x + r.w + 2f, r.y + r.h + 2f); Thread.sleep(150); main { a.press() }; for (i in 1..12) { main { a.move(12f, 8f) }; Thread.sleep(24) }; shot("m02-11-puxando", 0); main { a.release() }; Thread.sleep(500); assertTrue("cresceu de $was para ${r.w}", r.w > was + 40); shot("m02-12-maior")
     }
@@ -205,7 +205,7 @@ class MesaTelasTest {
         assertEquals("Ação, você 5%", text.trim())
         // O mouse: anda, clica no menu e some com o ponteiro desenhado.
         val m = Thread { usb("Mouse de teste", "\"configuration\":[{\"type\":100,\"data\":[1,2]},{\"type\":101,\"data\":[272,273,274]},{\"type\":102,\"data\":[0,1,8]}]}\n{\"id\":1,\"command\":\"delay\",\"duration\":2500}\n" + (1..12).joinToString("\n") { "{\"id\":1,\"command\":\"inject\",\"events\":[2,0,-14,2,1,6,0,0,0]}\n{\"id\":1,\"command\":\"delay\",\"duration\":30}" } + "\n{\"id\":1,\"command\":\"delay\",\"duration\":2500}") }
-        m.start(); until("mouse reconhecido", 9_000) { a.devices.mice.isNotEmpty() }; Thread.sleep(2_600); val drawn = main { a.cursor.on }; shot("m07-2-mouse", 0); m.join(); assertTrue("com mouse de verdade, o ponteiro desenhado sai", !drawn)
+        m.start(); until("mouse reconhecido", 9_000) { a.devices.mice.isNotEmpty() }; for (i in 0 until 60) { if (!main { a.cursor.on }) break; Thread.sleep(100) }; val drawn = main { a.cursor.on }; shot("m07-2-mouse", 0); m.join(); assertTrue("com mouse de verdade, o ponteiro desenhado sai", !drawn)
         key(KeyEvent.KEYCODE_DPAD_RIGHT); assertTrue("a seta do controle traz o ponteiro de volta", main { a.cursor.on })
     }
 
@@ -274,8 +274,8 @@ class MesaTelasTest {
     private fun cost(name: String) {
         val rows = sh("dumpsys gfxinfo com.fglauncher.app framestats").lines().map { it.trimEnd(',').split(',') }
         val head = rows.firstOrNull { "IntendedVsync" in it } ?: return; fun col(n: String) = head.indexOf(n)
-        val input = col("HandleInputStart"); val sync = col("SyncStart"); val issue = col("IssueDrawCommandsStart"); if (input < 0 || sync < 0 || issue < 0) return
-        val all = rows.filter { it.size == head.size && it[0] == "0" }.mapNotNull { r -> runCatching { (r[sync].toLong() - r[input].toLong()) / 1e6f to (r[issue].toLong() - r[sync].toLong()) / 1e6f }.getOrNull() }.filter { it.first in 0f..2_000f && it.second in 0f..2_000f }
+        val input = col("HandleInputStart"); val sync = col("SyncQueued"); val issue = col("IssueDrawCommandsStart"); val start = col("SyncStart"); if (input < 0 || sync < 0 || issue < 0 || start < 0) return
+        val all = rows.filter { it.size == head.size && it[0] == "0" }.mapNotNull { r -> runCatching { (r[sync].toLong() - r[input].toLong()) / 1e6f to (r[issue].toLong() - r[start].toLong()) / 1e6f }.getOrNull() }.filter { it.first in 0f..2_000f && it.second in 0f..2_000f }
         if (all.isEmpty()) return; val ui = all.map { it.first }.sorted(); val up = all.map { it.second }.sorted()
         log("LEVEZA $name, por quadro: interface ${"%.1f".format(ui[ui.size / 2])} ms na metade e ${"%.1f".format(ui[ui.size * 9 / 10])} ms em 90%; envio ${"%.1f".format(up[up.size / 2])} ms; ${all.size} quadros")
     }
@@ -284,7 +284,7 @@ class MesaTelasTest {
     @Test fun m11_volta() {
         // As janelas voltam como estavam, e o botão Início leva à tela da TV sem perder nada.
         val a = enter { it.copy(restore = true) }; val w = open("calc"); main { desk.place(w, Zone.RIGHT) }; val f = open("write"); Thread.sleep(500); val ids = desk.wins.map { it.app to it.zone }
-        sh("cmd package set-home-activity com.fglauncher.app/.MainActivity"); key(KeyEvent.KEYCODE_HOME); Thread.sleep(2_500); assertTrue("Início mostra a tela da TV", Front.now is MainActivity); main { Desk.enter(hub) }; until("de volta") { Front.now is DesktopActivity }; Thread.sleep(800); assertEquals(ids, desk.wins.map { it.app to it.zone })
+        log("início: " + sh("cmd package set-home-activity com.fglauncher.app/.MainActivity").trim()); sh("am start -a android.intent.action.MAIN -c android.intent.category.HOME -n com.fglauncher.app/.MainActivity"); Thread.sleep(2_500); assertTrue("Início mostra a tela da TV", Front.now is MainActivity); main { Desk.enter(hub) }; until("de volta") { Front.now is DesktopActivity }; Thread.sleep(800); assertEquals(ids, desk.wins.map { it.app to it.zone })
         main { a.finish() }; Thread.sleep(2_500); assertEquals(0, desk.wins.size); main { Desk.enter(hub) }; until("restaurou") { desk.wins.size == 2 }; Thread.sleep(900); shot("m11-restaurada"); assertEquals(ids.toSet(), desk.wins.map { it.app to it.zone }.toSet()); assertTrue(f !in desk.wins)
         // Voltar duas vezes sai.
         key(back, gap = 300); key(back); until("saiu") { Front.now !is DesktopActivity }

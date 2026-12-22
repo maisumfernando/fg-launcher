@@ -20,7 +20,7 @@ import java.io.File
 /** Quantas coisas há numa pasta. */
 fun howMany(n: Int): String = if (n == 1) t("1 item") else t("{0} itens", n)
 
-enum class FileKind(val glyph: Glyph) { FOLDER(Ic.folder), PHOTO(Ic.image), VIDEO(Ic.film), MUSIC(Ic.music), APP(Ic.box), LIST(Ic.list), TEXT(Ic.newspaper), OTHER(Ic.copy) }
+enum class FileKind(val glyph: Glyph) { FOLDER(Ic.folder), PHOTO(Ic.image), VIDEO(Ic.film), MUSIC(Ic.music), APP(Ic.box), LIST(Ic.list), TEXT(Ic.newspaper), PDF(Ic.pdf), OTHER(Ic.copy) }
 
 data class Volume(val name: String, val root: File, val removable: Boolean, val free: Long, val total: Long)
 
@@ -62,32 +62,9 @@ class FilesRepo(private val app: Context) {
     suspend fun rename(f: File, name: String): Boolean = withContext(Dispatchers.IO) { val to = File(f.parentFile, clean(name)); !to.exists() && f.renameTo(to) }
     suspend fun delete(files: Collection<File>): Boolean = withContext(Dispatchers.IO) { files.all { it.deleteRecursively() } }
 
-    suspend fun transfer(files: Collection<File>, to: File, move: Boolean, onProgress: (Float) -> Unit): Boolean = withContext(Dispatchers.IO) {
-        val total = files.sumOf { f -> f.walkBottomUp().filter { it.isFile }.sumOf { it.length() } }.coerceAtLeast(1)
-        var done = 0L
-        files.all { source ->
-            if (to.canonicalPath.startsWith(source.canonicalPath + "/") || to == source) return@all false
-            val target = free(File(to, source.name))
-            if (move && source.renameTo(target)) return@all true
-            runCatching {
-                source.walkTopDown().forEach { f ->
-                    val out = if (f == source) target else File(target, f.relativeTo(source).path)
-                    if (f.isDirectory) out.mkdirs() else {
-                        out.parentFile?.mkdirs()
-                        f.inputStream().use { i -> out.outputStream().use { o -> val b = ByteArray(256 * 1024); while (true) { val n = i.read(b); if (n < 0) break; o.write(b, 0, n); done += n; onProgress(done.toFloat() / total) } } }
-                        out.setLastModified(f.lastModified())
-                    }
-                }
-                if (move) source.deleteRecursively()
-            }.isSuccess
-        }
-    }
-
-    private fun free(f: File): File {
-        if (!f.exists()) return f
-        val ext = f.extension.let { if (it.isEmpty() || f.isDirectory) "" else ".$it" }
-        return generateSequence(2) { it + 1 }.map { File(f.parentFile, f.name.removeSuffix(ext) + " ($it)$ext") }.first { !it.exists() }
-    }
+    suspend fun transfer(files: Collection<File>, to: File, move: Boolean, onProgress: (Float) -> Unit): Boolean = try {
+        Carrier.carry(app, withContext(Dispatchers.IO) { volumes() }.filter { it.removable }.map { it.root }, files.toList(), to, move) { p, _ -> onProgress(p) }; true
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: CopyTrouble) { false } catch (_: java.io.IOException) { false } catch (_: IllegalStateException) { false }
 
     private fun clean(n: String) = n.trim().replace(Regex("""[/\\:*?"<>|\u0000]"""), "").ifBlank { "pasta" }
 
@@ -127,7 +104,7 @@ class FilesRepo(private val app: Context) {
         private val TEXT = setOf("txt", "md", "log", "json", "xml", "csv", "srt", "ini", "conf")
 
         fun kindOf(f: File): FileKind = when (f.extension.lowercase()) {
-            in PHOTO -> FileKind.PHOTO; in VIDEO -> FileKind.VIDEO; in MUSIC -> FileKind.MUSIC; "apk" -> FileKind.APP; "m3u", "m3u8" -> FileKind.LIST; in TEXT -> FileKind.TEXT; else -> FileKind.OTHER
+            in PHOTO -> FileKind.PHOTO; in VIDEO -> FileKind.VIDEO; in MUSIC -> FileKind.MUSIC; "apk" -> FileKind.APP; "pdf" -> FileKind.PDF; "m3u", "m3u8" -> FileKind.LIST; in TEXT -> FileKind.TEXT; else -> FileKind.OTHER
         }
 
         fun size(b: Long): String = when { b >= 1L shl 30 -> com.fglauncher.app.core.tenth(b / 1073741824.0) + " GB"; b >= 1L shl 20 -> "%.0f MB".format(b / 1048576.0); b >= 1024 -> "%.0f KB".format(b / 1024.0); else -> "$b B" }

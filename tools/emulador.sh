@@ -58,6 +58,10 @@ if [ "$TESTE" = publicacao ]; then
   adb shell input keyevent 20 20 23; foto r4 4; adb shell input keyevent 4; sleep 2
   for a in ui.CameraActivity ui.ChannelsActivity ui.FilesActivity ui.PlayerActivity ui.tools.ToolsActivity; do adb shell "su 0 am start -W -n $R/com.fglauncher.app.$a"; foto "r-${a##*.}" 3; done
   for t in calc timer convert calendar score draw sounds lamp 2048 tucano ladrilhos games; do adb shell "su 0 am start -W -n $R/com.fglauncher.app.ui.tools.ToolsActivity --es tool $t"; foto "r-$t" 2; done
+  # A mesa também: abre, e cada janela é aberta pelo nome do ícone, com um clique de mouse.
+  toca() { adb shell uiautomator dump /sdcard/u.xml > /dev/null; set -- $(adb exec-out cat /sdcard/u.xml | python3 -c "import re,sys; m=re.search(r'(?:text|content-desc)=\"'+sys.argv[1]+r'\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]', sys.stdin.read()); print(*((int(m[1])+int(m[3]))//2, (int(m[2])+int(m[4]))//2) if m else '')" "$1"); [ -n "$2" ] && adb shell input mouse tap $1 $2; }
+  adb shell "su 0 am start -W -n $R/com.fglauncher.app.desk.DesktopActivity"; foto r-mesa1 6; toca Começar; foto r-mesa2 3
+  for n in Escrever Navegador Arquivos Calculadora "Estudar e trabalhar"; do toca "$n"; foto "r-mesa-${n%% *}" 4; done
   adb shell pidof $R && ! adb logcat -d | grep -q "FATAL EXCEPTION" && echo "PUBLICACAO VIVA" > /tmp/resultado.txt
   fim
 fi
@@ -69,7 +73,7 @@ adb install -r -g ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
 if adb shell pm list packages | grep -q com.android.chrome; then adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"; adb shell am set-debug-app --persistent com.android.chrome; fi
 # A C6K entrega o painel inteiro, de 3840x2160, ao launcher. Aqui também, desde antes de ele abrir.
 case "$TESTE" in *quatro_k*) adb shell wm size 3840x2160; adb shell wm density 640; adb shell wm size; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell wm dismiss-keyguard; sleep 3;; esac
-[ -n "$TELA" ] && { set -- $TELA; adb shell wm size $1; adb shell wm density $2; sleep 3; }
+[ -n "$TELA" ] && { set -- $TELA; adb shell wm size $1; adb shell wm density $2; adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put global hide_error_dialogs 1; adb shell pm disable-user com.google.android.apps.nexuslauncher; sleep 3; }
 adb logcat -G 8M; adb logcat -c
 # De tempos em tempos, como vai o aparelho: se ele parar de responder, isto diz o que o sufocou. Nas medidas de
 # velocidade, não: olhar também gasta.

@@ -60,6 +60,8 @@ class Hub(val app: Context) {
     val iptv = IptvRepo(app, store)
     val files = FilesRepo(app)
     val sleep = SleepTimer(app, tv, scope)
+    /** Onde a pessoa parou em cada documento. */
+    val readings by lazy { com.fglauncher.app.pdf.Readings(this) }
     val phone by lazy { PhonePanel(this) }
     /** A câmera do FG Cine nesta TV. */
     val cine by lazy { com.fglauncher.app.cine.Cine(this) }
@@ -89,6 +91,7 @@ class FgApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        if (com.fglauncher.app.files.Carrier.here()) return
         guardCrashes()
         com.fglauncher.app.ui.ArtRoom.attach(this)
         val hub = Hub.get(this)
