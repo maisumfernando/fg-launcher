@@ -513,7 +513,7 @@ class NovidadesTest {
         fun desliga() { sh("settings delete secure enabled_accessibility_services"); repeat(30) { if (HelperService.instance != null) Thread.sleep(200) }; ins.runOnMainSync { hub.tv.askedHelper = false; hub.tv.refresh() } }
         fun liga() { sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS allow"); sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService"); sh("settings put secure accessibility_enabled 1") }
         fun regras() = hub.store.now.buttons
-        fun abre(nome: String) { caso = nome; conf { it.copy(buttons = emptyList()) }; home(); com.fglauncher.app.ui.settings.openAt.value = "controle"; open(Place.SETTINGS); Thread.sleep(700); c.aperta(right, gap = 500); repeat(9) { c.aperta(up, gap = 130) }; desce("Remapear botões"); c.aperta(ok); ve("Ideias prontas"); Thread.sleep(900) }
+        fun abre(nome: String) { caso = nome; conf { it.copy(buttons = emptyList()) }; home(); com.fglauncher.app.ui.settings.openAt.value = "controle"; open(Place.SETTINGS); leitor.espera(9_000) { foco().startsWith("Controle e botões") }; Thread.sleep(400); c.aperta(right, gap = 500); repeat(9) { c.aperta(up, gap = 130) }; desce("Remapear botões"); c.aperta(ok); ve("Ideias prontas"); Thread.sleep(900) }
         fun escolhe() {
             if (!ve("Aperte o botão do controle", 12_000)) return; shot("n18-aperte", 400); c.aperta(vermelho); if (!ve("Que toque deve acionar?")) return; shot("n18-toque", 400)
             c.aperta(ok); if (!ve("O que deve acontecer?")) return; Thread.sleep(900); c.aperta(down, gap = 400); c.aperta(ok)
@@ -594,25 +594,28 @@ class NovidadesTest {
     @Test fun n19_becos_c() = becos(2)
     private fun becos(parte: Int) {
         val c = Controle(ins); val falhas = ArrayList<String>()
-        fun varre(nome: String, fora: Set<String>, lados: Int) {
+        fun varre(nome: String, fora: Set<String>, lados: Int, abas: Int = 1) {
             val visto = LinkedHashSet<String>(); val chegou = HashSet<String>(); var foco = ""
             fun nota() { val p = leitor.pecas().filter { it.botao && it.texto.isNotBlank() }; p.forEach { if (it.texto !in fora) visto += it.texto }; foco = p.filter { it.foco }.minByOrNull { it.caixa.width * it.caixa.height }?.texto.orEmpty(); if (foco.isNotEmpty()) chegou += foco }
             fun anda(k: Int, vezes: Int) { for (v in 1..vezes) { val antes = foco; c.aperta(k, gap = 150); nota(); if (foco == antes) break } }
             nota(); if (foco.isEmpty()) falhas += "$nome: abriu sem foco"
             for (sentido in listOf(down, up)) { var parado = 0; for (passo in 1..34) { anda(right, lados); anda(left, lados + 1); val antes = foco; c.aperta(sentido, gap = 170); nota(); if (foco == antes) { if (++parado == 2) break } else parado = 0; if (foco.isEmpty()) { falhas += "$nome: o foco sumiu"; break } } }
+            // Cada aba tem a sua lista: vai até o alto, passa para a aba e desce por ela.
+            for (aba in 1 until abas) { anda(up, 34); anda(left, abas + 1); for (i in 1..aba) { c.aperta(right, gap = 500); nota() }; anda(down, 34) }
             // O texto de um botão pode mudar enquanto se passa por ele: vale o começo.
             val falta = visto.filter { v -> chegou.none { it == v || it.substringBefore(" | ") == v.substringBefore(" | ") } }
             log("$nome: ${chegou.size} alcançados de ${visto.size}${if (falta.isEmpty()) "" else "; faltam $falta"}"); if (falta.isNotEmpty()) { falhas += "$nome: $falta"; shot("n19-${nome.replace(' ', '-')}", 0) }
         }
-        fun janela(nome: String, lados: Int = 3, content: @androidx.compose.runtime.Composable (() -> Unit) -> Unit) {
-            home(); val fora = leitor.pecas().filter { it.botao }.map { it.texto }.toSet()
-            ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { content(close) } }) }; Thread.sleep(1_800); varre(nome, fora, lados); c.aperta(back, back, gap = 350)
+        fun janela(nome: String, lados: Int = 3, abas: Int = 1, content: @androidx.compose.runtime.Composable (() -> Unit) -> Unit) {
+            // O que é da tela inicial não conta. Espera ela terminar de montar, senão um ícone atrasado parece ser da janela.
+            home(); var fora = emptySet<String>(); for (i in 1..12) { val agora = leitor.pecas().filter { it.botao }.map { it.texto }.toSet(); if (agora.size > 8 && agora == fora) break; fora = agora; Thread.sleep(500) }
+            ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { content(close) } }) }; Thread.sleep(1_800); varre(nome, fora, lados, abas); c.aperta(back, back, gap = 350)
         }
         fun pelas(nome: String, lados: Int = 3, abre: com.fglauncher.app.ui.kit.Modals.() -> Unit) = janela(nome, lados) { _ -> val m = com.fglauncher.app.ui.kit.LocalModals.current; androidx.compose.runtime.LaunchedEffect(Unit) { m.stack.clear(); m.abre() } }
         conf { it.copy(macros = listOf(com.fglauncher.app.core.Macro("m1", "Noite de filme", listOf("panel", "last"))), buttons = listOf(com.fglauncher.app.core.ButtonRule(KeyEvent.KEYCODE_PROG_RED, com.fglauncher.app.core.Press.LONG, "panel"))) }
         if (parte == 0) {
         janela("Escolha do relógio") { close -> ClockSheet(hub, close) }
-        janela("O que deve acontecer") { close -> com.fglauncher.app.ui.ActionPicker(hub, close) { } }
+        janela("O que deve acontecer", abas = 4) { close -> com.fglauncher.app.ui.ActionPicker(hub, close) { } }
         janela("Botões do controle") { close -> com.fglauncher.app.ui.settings.ButtonsEditor(hub, close) }
         janela("Permissões") { close -> com.fglauncher.app.ui.settings.PermissionsSheet(hub, close) }
         janela("Chave que se desliga") { close -> com.fglauncher.app.ui.settings.RestrictedSheet(hub, close) }
@@ -631,7 +634,7 @@ class NovidadesTest {
         pelas("Pergunta") { confirm("Pergunta de teste", "Um texto qualquer.", "Apagar") { } }
         pelas("Lista de escolhas") { pick("Escolha de teste", (1..14).map { it to "Opção $it" }, 9) { } }
         // Câmeras: a busca, a marca e o formulário, um depois do outro.
-        ins.runOnMainSync { CameraActivity.open(app) }; Thread.sleep(2_200); c.aperta(ok); Thread.sleep(2_500); varre("Adicionar câmera", emptySet(), 3)
+        ins.runOnMainSync { CameraActivity.open(app) }; Thread.sleep(2_200); c.aperta(ok); Thread.sleep(2_500); varre("Adicionar câmera", setOf("Adicionar câmera"), 3)
         for (i in 1..12) { if (leitor.foco()?.texto == "Digitar o IP") break; c.aperta(if (i < 7) down else left, gap = 200) }; c.aperta(ok); Thread.sleep(1_200); varre("Marca da câmera", setOf("Digitar o IP", "Preencher pelo celular", "Fechar", "Adicionar câmera") + leitor.pecas().filter { it.botao && "Tuya" in it.texto }.map { it.texto }, 2)
         for (i in 1..30) { val antes = leitor.foco()?.texto; c.aperta(up, gap = 150); if (leitor.foco()?.texto == antes) break }; c.aperta(ok); Thread.sleep(1_200); if (!leitor.tem("IP da câmera")) falhas += "o formulário da câmera não abriu" else varre("Formulário da câmera", leitor.pecas().filter { it.botao && it.texto.substringBefore(" | ") !in setOf("IP da câmera", "Usuário", "Testar e adicionar", "Voltar") }.map { it.texto }.toSet(), 3)
         c.aperta(back, back, back, back, gap = 350)
