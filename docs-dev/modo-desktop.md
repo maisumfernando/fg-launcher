@@ -29,6 +29,19 @@ Respostas de TVs emuladas com Android 12 e 14, em 1080p e 4K (`SondaDesktopTest`
 - `Cursor`: o ponteiro mora numa janelinha do tamanho dele. Andar é mudar a janelinha de lugar, sem redesenhar a mesa.
 - `Pad`: a linha direta do celular (WebSocket), só na rede da casa, com a chave sorteada do código QR e recusando pedidos que não venham da própria página.
 
+## Leitor de PDF
+
+O Android desenha as páginas (`PdfRenderer`), mas não lê as letras delas antes do Android 15. Por isso há duas metades:
+
+- `pdf/PdfFile` e `pdf/PdfBook`: Kotlin puro, sem Android. Abrem o arquivo (índice clássico, comprimido ou quebrado; RC4 e AES sem senha de abertura) e devolvem o sumário e as palavras de cada página com o lugar delas. É o que dá busca, marcação na folha e cópia. Nada é lido antes de alguém pedir.
+- `pdf/Pages`: a pintura, em fila única, com teto de memória por TV. A página parada ganha um recorte com todos os pontos da tela; em movimento, estica a imagem que já existe.
+- `pdf/Reader`: o estado da leitura (zoom, giro, duas páginas, marcas, busca), igual na janela e na TV. `desk/PdfWindow` e `ui/PdfActivity` são só as duas caras.
+- `pdf/Reading`: onde cada leitura parou, em `files/leituras.json`. Fica na TV.
+
+O Android mata sem aviso o processo que estiver com um arquivo aberto num pendrive retirado. Por isso o PDF do pendrive é lido de uma cópia provisória (`Passage`), e as cópias do gerenciador rodam num processo à parte (`files/Carrier`, `:copia`): se ele morrer, o launcher conta o que houve e segue.
+
+Ainda não há: PDF com senha de abertura, links clicáveis dentro da página, grifos e formulários.
+
 ## Regras de leveza
 
 - Parada, a mesa não desenha nenhum quadro. Nenhum widget tem animação contínua.
@@ -42,5 +55,7 @@ Respostas de TVs emuladas com Android 12 e 14, em 1080p e 4K (`SondaDesktopTest`
 `[novo:mesa,mesaapps,mesatexto,mesaweb,mesausb,mesa4k,mesafraca]` na mensagem do commit. `mesafraca` é a TV modesta; `mesa4k`, a TCL C6K (Android 12, tela de 4K). As partes da mesa rodam no Android 12: a TV emulada com Android 14 cai sozinha quando há uma superfície de vídeo por cima da janela, com ou sem o launcher ter falhado. `mesaweb14` e `mesalinks14` conferem o navegador mais novo num aparelho comum, com a pintura feita por dentro do Android.
 
 Nas medidas de `m10_leveza`, os quadros por segundo do emulador são piores que os de uma TV, porque ali o processador também pinta. O que se compara entre versões é o custo de cada quadro para a interface, em milésimos de segundo, e a memória.
+
+As partes do leitor são `pdf`, `pdfusb` (pendrive puxado no meio), `pdf4k` e `pdffraca`. `PdfTest` confere a leitura do arquivo sem emulador.
 
 O mouse e o teclado de USB são simulados com `uinput`, e o pendrive, com o disco virtual do `sm`.

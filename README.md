@@ -19,6 +19,8 @@
 
 **Modo desktop.** Um botão transforma a TV num computador simples, para estudar ou resolver algo sem um computador por perto: janelas que mudam de tamanho e se encaixam, barra de aplicativos, navegador com abas, editor de textos que abre e salva Word e PDF, gerenciador de arquivos para pendrives, cartões e hubs USB, calculadora, lembretes, tarefas, fotos e atalhos para serviços gratuitos de escritório e estudo. Aceita mouse e teclado USB ou Bluetooth, o celular como trackpad ou só o controle da TV. A área de trabalho tem widgets, pastas e doze paisagens nórdicas em 4K. Os aplicativos da TV continuam abrindo em tela cheia, porque o Android TV não os deixa em janelas.
 
+**Leitor de PDF.** Apostilas, livros e documentos do pendrive, da TV e da internet abrem no modo desktop e também na tela normal da TV, com ferramentas feitas para o controle: tela cheia, zoom, girar, ir para uma página, sumário, busca de palavras, marcas e fundo escuro. Ele lembra onde você parou, e nada sai da TV.
+
 **Câmeras.** Procura câmeras na rede, mostra o passo a passo de cada marca e testa o endereço RTSP. Suporta duas lentes, mosaico e janela flutuante.
 
 **FG Cine na TV.** Quando o [FG Cine](https://github.com/maisumfernando/fg-cine) abre no celular, a TV reconhece e oferece a imagem limpa da câmera, com o perfil de cor, em tela cheia ou numa janela por cima dos outros aplicativos. Os botões aparecem com qualquer tecla do controle e somem sozinhos: gravar, parar, trocar a cor, espelhar e ouvir o som num fone. Precisa do FG Cine 0.7, que ainda não foi publicado.
