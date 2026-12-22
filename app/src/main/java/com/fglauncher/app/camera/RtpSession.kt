@@ -51,7 +51,7 @@ class RtpSession(private val url: String, private val udp: Boolean, private val 
         close()
     }
 
-    /** Fica aqui até a câmera parar, dar erro ou [close] ser chamado. */
+    /** Fica aqui até a câmera parar, dar erro ou [close] ser chamado. Se o erro foi daqui, a câmera fica sabendo que a vaga está livre. */
     fun run() {
         try {
             connect()
@@ -70,7 +70,7 @@ class RtpSession(private val url: String, private val udp: Boolean, private val 
             val parts = Units(sdp, onUnit)
             sdp.headers.takeIf { it.isNotEmpty() }?.let { parts.known(it) }
             if (udp) listen(parts, back) else interleaved(parts)
-        } finally { close() }
+        } finally { leave() }
     }
 
     /** Já houve resposta deste endereço de rede, mesmo que tenha sido uma recusa. */

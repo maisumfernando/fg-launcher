@@ -122,7 +122,7 @@ class CamerasTelasTest {
         // Pelos ajustes.
         com.fglauncher.app.ui.settings.openAt.value = "inicio"; ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; Thread.sleep(1_500); key(right); vai("Câmeras na tela inicial"); key(ok); assertTrue(ate { leitor.tem("Prévia ao vivo") }); vai("Garagem"); key(ok); assertTrue(ate { "cam:c2" in hub.store.now.favorites }); shot("c01-ajustes")
         vai("Prévia ao vivo", up); key(ok); assertTrue(ate { !hub.store.now.cameraLive }); shot("c01-ajustes-desligada"); key(ok); assertTrue(ate { hub.store.now.cameraLive })
-        vai("Pronto"); key(ok); home(); Thread.sleep(1_000)
+        vai("Adicionar câmera"); key(right); assertTrue("Pronto" in foco()); key(ok); home()
         // Remover a câmera tira o favorito e a imagem guardada.
         assertTrue(ate(12_000) { mood(garagem) == Mood.LIVE }); conf { it.without("c2") }; assertTrue("a imagem sai junto", ate { Stills.read(app, "c2") == null }); assertTrue("cam:c2" !in hub.store.now.favorites)
     }
@@ -287,16 +287,16 @@ class CamerasTelasTest {
         assertTrue(ate(14_000) { mood(quintal) == Mood.LIVE }); assertTrue("anda na tela, e não só na memória", naTela("c08-miniatura"))
         shot("c08-inicio"); key(right, right); shot("c08-foco", 900)
         // Como era: o vídeo comum dentro da mesma tela.
-        favs(live = false); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { _ -> CameraView(hub, quintal, Modifier.size(320.dp, 180.dp), high = false) }) }; Thread.sleep(8_000); log("o vídeo comum dentro da tela inicial de 4K anda: ${naTela("c08-antes")}"); key(back)
+        favs(live = false); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { _ -> CameraView(hub, quintal, Modifier.size(320.dp, 180.dp), high = false) }) }; Thread.sleep(8_000); log("o vídeo comum dentro da tela inicial de 4K anda: ${naTela("c08-antes", 0.33f)}"); key(back)
     }
     /** Tira fotos da tela e procura o quadrado amarelo: quantos lugares diferentes ele ocupou. */
-    private fun naTela(name: String): Boolean {
+    private fun naTela(name: String, de: Float = 0f): Boolean {
         val spots = HashSet<Int>(); shot(name, 0)
         repeat(7) {
             val s = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false) ?: return@repeat
             var sum = 0L; var n = 0; val row = IntArray(s.width / 3)
-            // Só a primeira câmera, à esquerda: cada uma tem o seu quadrado.
-            for (y in s.height / 4 until s.height step 3) { s.getPixels(row, 0, row.size, 0, y, row.size, 1); for (x in row.indices step 3) { val p = row[x]; if ((p shr 16 and 255) > 200 && (p shr 8 and 255) > 200 && (p and 255) < 70) { sum += x; n++ } } }
+            // Só um terço da tela, a partir de [de]: cada câmera tem o seu quadrado.
+            for (y in s.height / 4 until s.height step 3) { s.getPixels(row, 0, row.size, (s.width * de).toInt(), y, row.size, 1); for (x in row.indices step 3) { val p = row[x]; if ((p shr 16 and 255) > 200 && (p shr 8 and 255) > 200 && (p and 255) < 70) { sum += x; n++ } } }
             if (n > 3) spots += (sum / n / (s.width / 400)).toInt(); s.recycle(); Thread.sleep(330)
         }
         log("$name: o quadrado passou por ${spots.sorted()}"); return spots.size >= 3

@@ -45,7 +45,7 @@ class RawView(url: String, udp: Boolean, private val surface: Surface, private v
         if (!closed) onEnd(e)
         closed = true
     }
-    private val eye = thread(name = "FG câmera imagem") { runCatching { decode() }.onFailure { e -> if (!closed) { closed = true; session.close(); onEnd(e) } } }
+    private val eye = thread(name = "FG câmera imagem") { runCatching { decode() }.onFailure { e -> if (!closed) { closed = true; android.util.Log.w("FG câmera", e); session.leave(); onEnd(e) } } }
 
     fun close() { closed = true; thread(name = "FG câmera tchau") { session.leave(); net.interrupt() }; eye.join(700) }
 
