@@ -91,8 +91,11 @@ import kotlinx.coroutines.delay
 val LocalShade = compositionLocalOf<androidx.compose.ui.graphics.Shadow?> { null }
 
 @Composable
-fun Txt(text: String, style: TextStyle = Type.text, color: Color = Fg.c.text, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, align: TextAlign? = null, slide: Boolean = false) =
-    BasicText(text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 700) else Modifier), style.copy(color = color, textAlign = align ?: style.textAlign, shadow = style.shadow ?: LocalShade.current?.takeIf { kotlin.math.abs(it.color.luminance() - color.luminance()) > 0.12f }), maxLines = lines, overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis)
+fun Txt(text: String, style: TextStyle = Type.text, color: Color = Fg.c.text, modifier: Modifier = Modifier, lines: Int = Int.MAX_VALUE, align: TextAlign? = null, slide: Boolean = false) {
+    // Sobre foto ou vídeo, o tom apagado some: ali ele chega mais perto do texto principal.
+    val tone = if (LocalShade.current != null && color == Fg.c.muted) androidx.compose.ui.graphics.lerp(color, Fg.c.text, 0.62f) else color
+    BasicText(text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 700) else Modifier), style.copy(color = tone, textAlign = align ?: style.textAlign, shadow = style.shadow ?: LocalShade.current?.takeIf { kotlin.math.abs(it.color.luminance() - tone.luminance()) > 0.12f }), maxLines = lines, overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis)
+}
 
 @Composable
 fun Icon(glyph: Glyph, size: Dp = 22.dp, tint: Color = Fg.c.text, solid: Boolean = false, modifier: Modifier = Modifier) {

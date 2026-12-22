@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -142,6 +144,12 @@ fun AerialWall(hub: Hub, onPlace: (Pair<String, String>?) -> Unit) {
     DisposableEffect(player) { onDispose { player.release() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { player.play() }
+    var ratio by remember { mutableStateOf(16f / 9) }
+    DisposableEffect(player) {
+        val l = object : Player.Listener { override fun onVideoSizeChanged(v: androidx.media3.common.VideoSize) { if (v.height > 0) ratio = (v.width * v.pixelWidthHeightRatio / v.height).coerceIn(1.2f, 3f) } }
+        player.addListener(l)
+        onDispose { player.removeListener(l) }
+    }
     LaunchedEffect(player, conf.aerialSources, conf.aerialQuality, conf.aerialCustom) {
         val list = runCatching { hub.aerial.list() }.getOrDefault(emptyList()).shuffled()
         if (list.isEmpty()) { failed = true; return@LaunchedEffect }
@@ -180,8 +188,13 @@ fun AerialWall(hub: Hub, onPlace: (Pair<String, String>?) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         if (failed) LivingArt(conf.living, Modifier.fillMaxSize())
         else {
-            AndroidExternalSurface(Modifier.fillMaxSize()) {
-                onSurface { surface: Surface, _, _ -> player.setVideoSurface(surface); surface.onDestroyed { player.setVideoSurface(null) } }
+            // Cobre a tela sem esticar: o que passa do 16:9 fica para fora das bordas.
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), androidx.compose.ui.Alignment.Center) {
+                val wide = maxWidth / maxHeight
+                val w = if (ratio > wide) maxHeight * ratio else maxWidth
+                AndroidExternalSurface(Modifier.requiredSize(w, w / ratio)) {
+                    onSurface { surface: Surface, _, _ -> player.setVideoSurface(surface); surface.onDestroyed { player.setVideoSurface(null) } }
+                }
             }
             val dark = Fg.c.deep
             Box(Modifier.fillMaxSize().drawBehind { drawRect(dark.copy(alpha = cover.value)) })

@@ -1,0 +1,51 @@
+# Lançamento em dois tempos, para a chave de assinatura nunca ficar no GitHub:
+# 1. "lancar/X.Y" compila os APKs sem assinatura e os deixa no ramo "assinar/X.Y".
+# 2. Quem tem a chave assina no próprio computador e envia os arquivos ao ramo "publicar/X.Y".
+# 3. "publicar/X.Y" confere a assinatura e cria a versão.
+name: Lançar versão
+on:
+  push:
+    branches: ['lancar/**', 'publicar/**']
+permissions:
+  contents: write
+jobs:
+  compilar:
+    if: startsWith(github.ref_name, 'lancar/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Plataforma do Android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" | tail -3
+      - run: ./gradlew --no-daemon testDebugUnitTest :app:assembleRelease :ponte:assembleRelease
+      - name: Deixar para assinar
+        run: |
+          V="${GITHUB_REF_NAME#lancar/}"; D=$(mktemp -d)
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$D/FG-Launcher.apk"
+          cp ponte/build/outputs/apk/release/ponte-release-unsigned.apk "$D/FG-Ponte.apk"
+          cp "$ANDROID_HOME/build-tools/37.0.0/lib/apksigner.jar" "$D/"
+          echo "$GITHUB_SHA" > "$D/origem.txt"; (cd "$D" && sha256sum *.apk | tee SOMAS.txt)
+          cd "$D" && git init -q && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b "assinar/$V" && git add . && git commit -q -m "APKs de $V, sem assinatura"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" "assinar/$V"
+  publicar:
+    if: startsWith(github.ref_name, 'publicar/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#publicar/}"; S=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for a in FG-Launcher.apk FG-Ponte.apk; do "$S/apksigner" verify --print-certs "$a" | tee "$a.txt"; grep -q "SHA-256 digest: $(tr -d ': \n' < impressao.txt | tr A-F a-f)" "$a.txt"; "$S/zipalign" -c 4 "$a"; done
+          "$S/aapt2" dump badging FG-Launcher.apk | grep "versionName='$V'"
+          gh release create "v$V" FG-Launcher.apk FG-Ponte.apk SOMAS.txt --target "$(cat origem.txt)" --title "FG Launcher $V" --notes-file notas.md --latest
+          git push origin --delete "publicar/$V" "assinar/$V" "lancar/$V" || true

@@ -114,7 +114,7 @@ class TelasTest {
         key(back)
         for (l in listOf("dunas", "aurora", "lanternas")) { conf { it.copy(living = l) }; shot("54-$l", 1_800) }
         conf { it.copy(ambient = AmbientKind.PHOTO, photoSource = "commons") }; shot("55-inicio-foto", 16_000)
-        conf { it.copy(photoSource = "cleveland", photoTopic = "landscape", artFrame = true, calmStyle = AmbientKind.PHOTO) }
+        conf { it.copy(photoSource = "cleveland", photoTopic = "harbor", artFrame = true, calmStyle = AmbientKind.PHOTO) }
         ins.runOnMainSync { hub.events.tryEmit(UiEvent.Calm) }; shot("56-galeria", 16_000); key(back)
         conf { it.copy(ambient = AmbientKind.LIVING, living = "crema", calmStyle = AmbientKind.AERIAL, artFrame = false, aerialQuality = "1080p") }
         ins.runOnMainSync { hub.events.tryEmit(UiEvent.Calm) }; shot("57-aereo", 26_000); key(back)

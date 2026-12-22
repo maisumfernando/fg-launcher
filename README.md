@@ -1,0 +1,65 @@
+<p align="center"><img src="docs/assets/marca.svg" width="86" alt=""></p>
+<h1 align="center">FG Launcher</h1>
+<p align="center">Tela inicial gratuita e de código aberto para Google TV e Android TV.<br>Seus aplicativos em primeiro lugar, sem propaganda.</p>
+<p align="center"><a href="https://maisumfernando.github.io/fg-launcher/"><b>Site e tutorial de instalação</b></a> · <a href="https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Launcher.apk"><b>Baixar o APK</b></a></p>
+
+![Tela inicial](docs/assets/telas/02-inicio-foco.webp)
+
+## O que ele tem
+
+**Tela inicial.** Favoritos em foco assim que a TV liga, "Para agora" com o que a casa costuma abrir naquele horário, atalhos, entradas HDMI, câmeras e grupos. Tudo muda de lugar, some ou volta.
+
+**Aparência.** Quinze temas, cada um claro e escuro, fundos animados nas cores do tema, fotografias de acervos abertos, vídeos aéreos e modo galeria com moldura.
+
+**Ajustes da TV.** Rede, Bluetooth, imagem e som, energia, acessibilidade e outros num lugar só. O valor original de cada ajuste fica anotado, e "Desfazer tudo" devolve a TV ao que era.
+
+**Controle.** Cada botão aceita um toque, dois, três ou segurar, em qualquer lugar ou só dentro de um aplicativo. Há macros, ponteiro na tela e um painel rápido que abre por cima de qualquer aplicativo.
+
+**Celular.** O código na tela abre uma página servida pela própria TV: controle, teclado, envio de fotos e aplicativos, cadastro de câmeras e o som da TV no fone de cada pessoa. O [FG Ponte](https://maisumfernando.github.io/fg-launcher/ponte.html), opcional, mostra na TV as notificações do Android.
+
+**Câmeras.** Procura câmeras na rede, mostra o passo a passo de cada marca e testa o endereço RTSP. Suporta duas lentes, mosaico e janela flutuante.
+
+**Mídia.** Música, vídeo e fotos do pendrive, o que está tocando no Spotify e em outros aplicativos, gerenciador de arquivos e leitor de listas M3U com guia. O launcher não fornece canais nem listas.
+
+## Instalar
+
+O [site](https://maisumfernando.github.io/fg-launcher/#instalar) mostra três caminhos: pelo celular com o LocalSend, pelo navegador da TV ou com um pendrive. Funciona do Android TV 8 em diante. Não precisa de computador, root nem ADB.
+
+### Conferir o arquivo
+
+Os APKs de cada versão são compilados pelo GitHub Actions a partir deste código e assinados com a chave do projeto. A impressão digital do certificado (SHA-256) é:
+
+```
+IMPRESSAO_DIGITAL
+```
+
+## Limites conhecidos
+
+- Ajustes de imagem fechados pelo fabricante só mudam pelo launcher se a TV deixar. Nos outros casos, ele abre a tela original no ponto certo.
+- Aplicativos que proíbem a captura de som ficam mudos no fone do celular.
+- O iPhone não permite repassar notificações.
+- Alguns botões do controle são reservados pela TV e não chegam aos aplicativos.
+
+## Compilar
+
+Precisa do JDK 17 e do Android SDK 37.
+
+```bash
+./gradlew assembleDebug testDebugUnitTest
+```
+
+`app/` é o launcher, `ponte/` é o FG Ponte e `docs/` é o site. As traduções ficam em `app/src/main/assets/i18n`, com o português como chave; `python3 tools/textos.py conferir` mostra o que falta. O teste em emulador passa por todas as telas com teclas de controle remoto (`tools/emulador.sh`).
+
+Achou um problema ou quer melhorar uma tradução? [Abra um relato](https://github.com/maisumfernando/fg-launcher/issues).
+
+## Privacidade
+
+Sem conta, sem anúncios e sem coleta de dados. A [página de privacidade](https://maisumfernando.github.io/fg-launcher/privacidade.html) lista cada conexão que ele faz.
+
+## Apoiar
+
+O projeto é gratuito. Quem quiser pode apoiar o canal [Fernando Godinho](https://www.youtube.com/results?search_query=Fernando+Godinho) com um Pix para `fjgs@outlook.com`.
+
+## Licença
+
+[Apache 2.0](LICENSE). Os trabalhos de terceiros estão em [LICENCAS-DE-TERCEIROS.md](LICENCAS-DE-TERCEIROS.md). Nomes de marcas pertencem aos seus donos; o projeto não tem vínculo com nenhuma delas.

@@ -20,7 +20,10 @@ import java.net.Inet4Address
 
 enum class Link { NONE, WIFI, CABLE, OTHER }
 
-data class NetState(val link: Link = Link.NONE, val online: Boolean = false, val name: String = "", val ip: String = "", val gateway: String = "", val dns: List<String> = emptyList(), val privateDns: String? = null, val level: Int = 0, val mbps: Int = 0)
+data class NetState(val link: Link = Link.NONE, val online: Boolean = false, val name: String = "", val ip: String = "", val gateway: String = "", val dns: List<String> = emptyList(), val privateDns: String? = null, val level: Int = 0, val mbps: Int = 0) {
+    /** O nome da rede ou, no cabo, a palavra no idioma escolhido. */
+    val label: String get() = if (link == Link.WIFI) name else t(name)
+}
 
 data class WifiSpot(val name: String, val level: Int, val secure: Boolean, val saved: Int? = null, val wpa3: Boolean = false)
 
@@ -56,7 +59,7 @@ class Net(private val app: Context, private val tv: Tv) {
         state.value = NetState(
             link = link,
             online = c?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true,
-            name = name ?: when (link) { Link.WIFI -> "Wi-Fi"; Link.CABLE -> t("Cabo de rede"); Link.OTHER -> t("Conectada"); Link.NONE -> "" },
+            name = name ?: when (link) { Link.WIFI -> "Wi-Fi"; Link.CABLE -> k("Cabo de rede"); Link.OTHER -> k("Conectada"); Link.NONE -> "" },
             ip = p?.linkAddresses?.firstOrNull { it.address is Inet4Address }?.address?.hostAddress.orEmpty(),
             gateway = p?.routes?.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress.orEmpty(),
             dns = p?.dnsServers?.mapNotNull { it.hostAddress }.orEmpty(),

@@ -153,11 +153,11 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Teste de tela"), t("Cores lisas e grades para achar defeitos no painel"), Ic.tv) { m.open { close -> ScreenTest(close) } },
         )),
 
-        Section("rede", t("Rede"), Ic.wifi, hub.net.now.value.let { n -> if (n.link == Link.NONE) t("A TV está sem rede.") else t("Conectada por {0}. IP {1}.", n.name, n.ip) }, items = listOf(
+        Section("rede", t("Rede"), Ic.wifi, hub.net.now.value.let { n -> if (n.link == Link.NONE) t("A TV está sem rede.") else t("Conectada por {0}. IP {1}.", n.label, n.ip) }, items = listOf(
             Item(t("Redes Wi-Fi"), glyph = Ic.wifi, value = if (hub.net.now.value.link == Link.WIFI) hub.net.now.value.name else null) { if (a.hasShell && Build.VERSION.SDK_INT >= 30) m.open { close -> WifiSheet(hub, close) } else screen(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)() },
             Item(t("Bloquear anúncios pela rede"), t("Troca o DNS da TV por um que filtra propaganda e rastreadores"), Ic.shield, hub.net.privateDns().let { d -> Net.presets.firstOrNull { it.host == d }?.label ?: if (d == "auto" || d == "off") t("Desligado") else d }) { m.open { close -> DnsSheet(hub, close, refresh) } },
             Item(t("Medir a internet"), glyph = Ic.gauge) { hub.events.tryEmit(UiEvent.Open(Place.SPEED)) },
-            Item(t("Detalhes da conexão"), glyph = Ic.info) { val n = hub.net.now.value; m.info(n.name.ifEmpty { t("Sem internet") }, listOf("IP: ${n.ip}", t("Roteador: {0}", n.gateway), "DNS: ${n.dns.joinToString(", ")}", t("Velocidade do enlace: {0} Mbps", n.mbps)).joinToString("\n"), Ic.wifi) },
+            Item(t("Detalhes da conexão"), glyph = Ic.info) { val n = hub.net.now.value; m.info(n.label.ifEmpty { t("Sem internet") }, listOf("IP: ${n.ip}", t("Roteador: {0}", n.gateway), "DNS: ${n.dns.joinToString(", ")}", t("Velocidade do enlace: {0} Mbps", n.mbps)).joinToString("\n"), Ic.wifi) },
             Item(t("Ajustes originais de rede"), glyph = Ic.wrench, run = screen(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)),
         )),
 

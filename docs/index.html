@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FG Launcher: sua TV abre no que você usa</title>
+<meta name="description" content="Tela inicial gratuita e de código aberto para Google TV e Android TV. Seus aplicativos em primeiro lugar, sem propaganda, com câmeras de segurança, controle remapeável, celular como teclado, vídeos aéreos e 15 temas.">
+<meta name="theme-color" content="#1c0f08">
+<link rel="canonical" href="https://maisumfernando.github.io/fg-launcher/">
+<link rel="icon" href="assets/marca.svg" type="image/svg+xml">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="FG Launcher: sua TV abre no que você usa">
+<meta property="og:description" content="Tela inicial gratuita e de código aberto para Google TV e Android TV, sem propaganda.">
+<meta property="og:url" content="https://maisumfernando.github.io/fg-launcher/">
+<meta property="og:image" content="https://maisumfernando.github.io/fg-launcher/assets/previa.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fontes/red-hat-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+<script src="temas.js"></script>
+</head>
+<body>
+<a class="pular" href="#instalar">Pular para a instalação</a>
+<canvas id="crema" aria-hidden="true"></canvas>
+<div id="halo" aria-hidden="true"></div>
+
+<header>
+  <a class="marca" href="#topo" data-f><svg viewBox="0 0 114 114" aria-hidden="true"><path d="M57.00,16.00C58.81,16.38 64.45,17.07 67.87,18.29C71.28,19.52 74.61,21.29 77.51,23.35C80.41,25.42 83.07,27.97 85.25,30.69C87.44,33.41 89.27,36.52 90.61,39.67C91.94,42.81 92.84,46.24 93.26,49.56C93.68,52.88 93.61,56.34 93.12,59.58C92.64,62.81 91.65,66.06 90.33,68.97C89.01,71.89 87.22,74.68 85.21,77.08C83.19,79.47 80.76,81.62 78.23,83.33C75.70,85.05 72.85,86.42 70.01,87.36C67.18,88.29 64.13,88.83 61.22,88.95C58.31,89.08 55.31,88.77 52.54,88.12C49.77,87.46 47.04,86.37 44.62,85.02C42.20,83.67 39.92,81.93 38.01,80.02C36.10,78.11 34.44,75.87 33.15,73.57C31.87,71.28 30.91,68.74 30.31,66.25C29.72,63.76 29.50,61.13 29.60,58.65C29.71,56.16 30.20,53.64 30.96,51.35C31.71,49.06 32.84,46.83 34.16,44.89C35.47,42.96 37.11,41.18 38.86,39.72C40.60,38.26 42.60,37.04 44.61,36.15C46.62,35.25 48.80,34.64 50.91,34.34C53.02,34.04 55.21,34.06 57.25,34.34C59.29,34.62 61.33,35.22 63.14,36.01C64.96,36.81 66.69,37.91 68.17,39.13C69.64,40.35 70.95,41.83 71.99,43.35C73.03,44.87 73.85,46.58 74.41,48.27C74.97,49.95 75.27,51.75 75.34,53.45C75.41,55.15 75.21,56.89 74.82,58.47C74.43,60.06 73.79,61.60 73.01,62.95C72.24,64.31 71.23,65.56 70.16,66.59C69.09,67.63 67.84,68.50 66.59,69.17C65.33,69.83 63.96,70.30 62.64,70.57C61.32,70.84 59.94,70.90 58.66,70.79C57.39,70.69 56.12,70.38 55.00,69.94C53.87,69.51 52.81,68.89 51.90,68.19C51.00,67.50 50.21,66.65 49.58,65.79C48.95,64.93 48.47,63.95 48.14,63.01C47.81,62.07 47.64,61.07 47.60,60.14C47.56,59.21 47.85,57.89 47.90,57.45" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/></svg>FG Launcher</a>
+  <nav aria-label="Seções"><a href="#recursos" data-f>Recursos</a><a href="#instalar" data-f>Instalar</a><a href="https://github.com/maisumfernando/fg-launcher" data-f>Código</a></nav>
+</header>
+
+<main id="topo">
+<section class="abre">
+  <div class="fala">
+    <h1>Sua TV abre no que você usa.</h1>
+    <p>O FG Launcher troca a tela inicial cheia de sugestões por uma só com os seus aplicativos. É gratuito, não tem anúncios e já traz as ferramentas que costumam pedir um aplicativo para cada.</p>
+    <p class="acoes"><a class="botao" href="#instalar" data-f data-cheio>Instalar na TV</a><a class="botao leve" href="https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Launcher.apk" data-f data-cheio>Baixar o APK</a></p>
+  </div>
+
+  <div class="tv" role="group" aria-label="Demonstração da tela inicial">
+    <div class="tela" id="tela">
+      <canvas id="fundo" aria-hidden="true"></canvas>
+      <div class="cima"><button data-f data-cheio data-diz="Busca com teclado próprio: duas letras costumam bastar" aria-label="Buscar"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button><button data-f data-cheio data-diz="O celular vira controle, teclado e porta de entrada de arquivos" aria-label="Usar o celular"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button><button data-f data-cheio data-diz="Painel rápido: som, luz quente, adormecer e avisos" aria-label="Painel rápido"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="17" r="2.3"/></svg></button><button data-f data-cheio data-diz="Ajustes da TV e do launcher num lugar só" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.2 2.2m8.4 8.4 2.2 2.2m0-12.8-2.2 2.2m-8.4 8.4-2.2 2.2"/></svg></button></div>
+      <div class="hora"><b id="hora">20:15</b><span id="dia">Terça-feira, 22 de dezembro</span></div>
+      <div class="fila" id="fila"></div>
+      <p class="diz" id="diz" aria-live="polite">Use as setas do teclado, o controle ao lado ou o mouse</p>
+    </div>
+    <i class="pe"></i>
+  </div>
+</section>
+
+<section class="temas" aria-labelledby="t-temas">
+  <h2 id="t-temas">Quinze temas. Este site usa os mesmos.</h2>
+  <div class="paletas" id="paletas" role="listbox" aria-label="Temas"></div>
+  <p class="nota"><span id="tema-nota"></span> <button id="modo" class="fio" data-f>Ver no modo claro</button></p>
+</section>
+
+<section id="recursos">
+  <article class="larga">
+    <figure><img src="assets/telas/02-inicio-foco.webp" width="1280" height="720" alt="Tela inicial do FG Launcher com relógio grande, clima e uma fileira de aplicativos" loading="lazy" data-f></figure>
+    <div><h2>Menos cliques até o que importa</h2><p>A TV liga com o foco já nos seus favoritos. Logo abaixo, "Para agora" mostra o que a casa costuma abrir naquele horário. A conta é feita na própria TV.</p><p>Segure OK sobre um aplicativo para mover, agrupar, trancar com código, trocar a capa ou encerrar.</p></div>
+  </article>
+
+  <article class="controle">
+    <div><h2>Cada botão faz o que você quiser</h2><p>Um toque, dois, três ou segurar. Em qualquer lugar ou só dentro de um aplicativo. Junte várias ações numa macro, como "Noite de filme".</p><p id="acao" class="acao" aria-live="polite">Passe por um botão do controle</p></div>
+    <div class="remoto" role="group" aria-label="Exemplos de botões remapeados">
+      <button data-f data-a="Dois toques: volta ao último aplicativo">Início</button><button data-f data-a="Segurar: fecha o aplicativo aberto">Voltar</button>
+      <button data-f data-a="Segurar: liga um ponteiro na tela, como um mouse">Mudo</button><button data-f data-a="Segurar: abre o painel rápido por cima do filme">Menu</button>
+      <button data-f class="cor r" data-a="Um toque: câmera do portão no canto da tela" aria-label="Vermelho"></button><button data-f class="cor v" data-a="Um toque: HDMI 1" aria-label="Verde"></button><button data-f class="cor a" data-a="Um toque: luz quente para a noite" aria-label="Amarelo"></button><button data-f class="cor z" data-a="Um toque: a TV desliga em 30 minutos" aria-label="Azul"></button>
+    </div>
+  </article>
+
+  <article class="larga inv">
+    <figure><img src="assets/telas/62-mosaico.webp" width="1280" height="720" alt="Quatro câmeras de segurança em mosaico na TV" loading="lazy" data-f></figure>
+    <div><h2>As câmeras da casa, sem procurar link</h2><p>O launcher acha as câmeras na sua rede, mostra o passo a passo da marca e testa o endereço certo. Você digita a senha.</p><p>Nas câmeras de duas lentes, dá para ver só a de cima ou só a de baixo. E a imagem pode flutuar no canto enquanto o filme continua.</p><p class="miudo">Yoosee, Intelbras, Tapo, iCSee, V380, EZVIZ, Hikvision, Dahua, Reolink, Tuya e qualquer câmera com RTSP ou ONVIF.</p></div>
+  </article>
+
+  <article class="celular">
+    <figure><img src="assets/telas/celular-controle.webp" width="780" height="1500" alt="Página do celular com o controle remoto da TV" loading="lazy" data-f></figure>
+    <div><h2>Digite pelo celular</h2><p>Aponte a câmera para o código na TV e pronto: abre uma página, sem instalar nada. Serve para digitar senhas, controlar a TV, enviar fotos e aplicativos e cadastrar câmeras.</p><p>Até o som pode sair no celular: cada pessoa com o próprio fone, e a TV muda.</p><p>Quem usa Android ainda pode ver as notificações do celular na TV, com o <a href="ponte.html" data-f>FG Ponte</a>.</p></div>
+  </article>
+
+  <article class="paredes">
+    <h2>Parada, a TV vira janela</h2>
+    <div class="tres"><figure><img src="assets/telas/57-aereo.webp" width="1280" height="720" alt="Vídeo aéreo de um trem vermelho entre árvores, com relógio discreto" loading="lazy" data-f><figcaption>Voos em alta definição, com licença livre e o crédito do autor na tela</figcaption></figure><figure><img src="assets/telas/55-inicio-foto.webp" width="1280" height="720" alt="Tela inicial com a fotografia de um pássaro no fundo" loading="lazy" data-f><figcaption>Fotografias de acervos abertos, que se revezam sozinhas</figcaption></figure><figure><img src="assets/telas/54-dunas.webp" width="1280" height="720" alt="Fundo animado de dunas nas cores do tema" loading="lazy" data-f><figcaption>Fundos animados nas cores do seu tema</figcaption></figure></div>
+  </article>
+
+  <article class="larga">
+    <figure><img src="assets/telas/81-musica.webp" width="1280" height="720" alt="Reprodutor de música com capa grande e disco" loading="lazy" data-f></figure>
+    <div><h2>Pendrive, música e o que mais tocar</h2><p>Fotos, vídeos e músicas abrem direto do pendrive, com legenda, capa do álbum e continuação de onde parou. O que toca no Spotify ou no Deezer aparece em tela cheia.</p><p>Há também um gerenciador de arquivos completo e um leitor para a sua lista M3U. O launcher não fornece canais nem listas.</p></div>
+  </article>
+
+  <article class="volta">
+    <h2>Mexeu e não gostou? Desfaça.</h2>
+    <p>O launcher anota o valor original de cada ajuste da TV antes de mudar qualquer coisa. "Desfazer tudo" devolve a TV ao que era. Ele não apaga nem desativa a tela original: ao desinstalar, ela volta sozinha.</p>
+  </article>
+</section>
+
+<section id="instalar" aria-labelledby="t-inst">
+  <h2 id="t-inst">Como instalar</h2>
+  <p class="sub">Leva uns cinco minutos. Serve para TVs, caixinhas e projetores com Google TV ou Android TV 8 ou mais novo.</p>
+  <div class="abas" role="tablist"><button role="tab" aria-selected="true" aria-controls="p1" id="a1" data-f>Pelo celular, com o LocalSend</button><button role="tab" aria-selected="false" aria-controls="p2" id="a2" data-f>Pelo navegador da TV</button><button role="tab" aria-selected="false" aria-controls="p3" id="a3" data-f>Com um pendrive</button></div>
+  <ol class="passos" role="tabpanel" id="p1" aria-labelledby="a1">
+    <li><b>Prepare a TV.</b> Na Play Store da TV, instale o LocalSend e o File Manager Plus (o ícone é uma pasta).</li>
+    <li><b>Baixe no celular.</b> Instale o LocalSend também no celular e <a href="https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Launcher.apk" data-f>baixe o FG-Launcher.apk</a>.</li>
+    <li><b>Envie.</b> Abra o LocalSend nos dois, com o mesmo Wi-Fi. No celular, escolha Enviar, Arquivo, o APK e toque no nome da TV. Na TV, aceite.</li>
+    <li><b>Instale.</b> Na TV, abra o File Manager Plus, entre em Downloads e abra o FG-Launcher.apk. Se a TV perguntar, permita que o File Manager Plus instale aplicativos e abra o arquivo de novo.</li>
+    <li><b>Abra o FG Launcher.</b> Três telas e está pronto.</li>
+  </ol>
+  <ol class="passos" role="tabpanel" id="p2" aria-labelledby="a2" hidden>
+    <li><b>Abra o navegador da TV.</b> Nas TCL ele se chama BrowseHere. Se a sua TV não tiver um, instale-o pela Play Store.</li>
+    <li><b>Entre neste endereço:</b> <code>maisumfernando.github.io/fg-launcher</code></li>
+    <li><b>Baixe.</b> Escolha <a href="https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Launcher.apk" data-f>Baixar o APK</a> e espere terminar.</li>
+    <li><b>Abra o arquivo baixado.</b> Se a TV perguntar, permita que o navegador instale aplicativos e abra o arquivo de novo.</li>
+    <li><b>Abra o FG Launcher.</b> Três telas e está pronto.</li>
+  </ol>
+  <ol class="passos" role="tabpanel" id="p3" aria-labelledby="a3" hidden>
+    <li><b>No computador,</b> <a href="https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Launcher.apk" data-f>baixe o FG-Launcher.apk</a> e copie para um pendrive.</li>
+    <li><b>Na TV,</b> instale o File Manager Plus pela Play Store e conecte o pendrive.</li>
+    <li><b>Abra o arquivo</b> pelo File Manager Plus. Se a TV perguntar, permita que ele instale aplicativos e abra de novo.</li>
+    <li><b>Abra o FG Launcher.</b> Três telas e está pronto.</li>
+  </ol>
+  <div class="depois">
+    <div><h3>O botão Início não abre o launcher?</h3><p>Ligue o Assistente do controle, que o launcher oferece na terceira tela. O Android mostra um aviso sobre acessibilidade: é a licença que permite ouvir os botões. O launcher não lê o conteúdo da tela.</p></div>
+    <div><h3>TV TCL</h3><p>Se ele não abrir sozinho ao ligar a TV, abra o Safety Guard, entre em Permission Shield, Auto Launch e libere o FG Launcher.</p></div>
+    <div><h3>O Android disse que a origem é desconhecida</h3><p>Aparece para todo aplicativo fora da Play Store. Baixe sempre desta página ou do GitHub do projeto, onde dá para ler o código.</p></div>
+    <div><h3>Quero tirar</h3><p>Em Ajustes, Sistema, escolha Desinstalar o FG Launcher. Ele devolve os ajustes da TV antes de sair.</p></div>
+  </div>
+</section>
+
+<section class="limites">
+  <h2>O que ele não faz</h2>
+  <ul>
+    <li>Ajustes de imagem fechados pelo fabricante, como o modo de imagem, só mudam por aqui se a TV deixar. Nos outros casos, o launcher abre a tela original no ponto certo.</li>
+    <li>Aplicativos que proíbem a captura de som ficam mudos no fone do celular. É uma escolha deles, e o launcher respeita.</li>
+    <li>Não coleta dados, não tem conta e não mostra anúncios. A <a href="privacidade.html" data-f>página de privacidade</a> lista cada conexão que ele faz.</li>
+  </ul>
+</section>
+
+<section class="apoio" id="apoiar">
+  <img src="assets/pix.svg" width="190" height="190" alt="Código QR do Pix para a chave fjgs@outlook.com">
+  <div><h2>É de graça</h2><p>Se ele deixou a sua TV melhor, você pode apoiar o canal Fernando Godinho com um Pix de qualquer valor. Nada muda se você preferir não doar.</p><p class="chave"><code id="chave">fjgs@outlook.com</code><button class="botao leve" id="copiar" data-f data-cheio>Copiar a chave</button></p></div>
+</section>
+</main>
+
+<footer><p>Criado por Fernando Godinho com ajuda de inteligência artificial. <a href="https://github.com/maisumfernando/fg-launcher/blob/main/LICENSE" data-f>Licença Apache 2.0</a>. Nomes de marcas pertencem aos seus donos; o projeto não tem vínculo com nenhuma delas.</p></footer>
+
+<div class="mao" id="mao" role="group" aria-label="Controle remoto para navegar nesta página"><button data-d="up" aria-label="Cima">▲</button><button data-d="left" aria-label="Esquerda">◀</button><button data-d="ok" aria-label="OK">OK</button><button data-d="right" aria-label="Direita">▶</button><button data-d="down" aria-label="Baixo">▼</button></div>
+<script src="site.js"></script>
+</body>
+</html>

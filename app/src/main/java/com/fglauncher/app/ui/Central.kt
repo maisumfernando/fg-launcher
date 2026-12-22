@@ -97,20 +97,20 @@ private fun Panel(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit) {
         LazyColumn(Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             item {
                 Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, bottom = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Column { Txt(rememberClock().first, Type.hero); Txt(net.name.ifEmpty { t("Sem internet") }, Type.small, Fg.c.muted, lines = 1) }
+                    Column { Txt(rememberClock().first, Type.hero); Txt(net.label.ifEmpty { t("Sem internet") }, Type.small, Fg.c.muted, lines = 1) }
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { Bud(Ic.gear, t("Ajustes")) { onClose(); onPlace(Place.SETTINGS) }; Bud(Ic.power, t("Desligar")) { onClose(); Actions.run(hub, "off") } }
                 }
             }
             playing?.let { p -> item { PlayingCard(p) { onClose(); PlayerActivity.nowPlaying(hub.app) } } }
             item {
-                SliderLine(t("Volume"), volume * 100 / top, 0..100, (100 / top).coerceAtLeast(1), glyph = if (volume == 0) Ic.mute else Ic.volume, requester = first, bar = 104.dp) { v ->
+                SliderLine(t("Volume"), volume * 100 / top, 0..100, (100 / top).coerceAtLeast(1), glyph = if (volume == 0) Ic.mute else Ic.volume, requester = first, bar = 80.dp) { v ->
                     val want = Math.round(v * top / 100f).let { if (it == volume) volume + (if (v * top > volume * 100) 1 else -1) else it }.coerceIn(0, top)
                     runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, want, 0) }
                     volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
                 }
             }
-            item { SliderLine(t("Luz quente"), conf.warmth, 0..100, 10, glyph = Ic.sunrise, bar = 104.dp) { v -> hub.store.edit { it.copy(warmth = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
-            item { SliderLine(t("Escurecer"), conf.dim, 0..90, 10, glyph = Ic.moon, bar = 104.dp) { v -> hub.store.edit { it.copy(dim = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
+            item { SliderLine(t("Luz quente"), conf.warmth, 0..100, 10, glyph = Ic.sunrise, bar = 80.dp) { v -> hub.store.edit { it.copy(warmth = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
+            item { SliderLine(t("Escurecer"), conf.dim, 0..90, 10, glyph = Ic.moon, bar = 80.dp) { v -> hub.store.edit { it.copy(dim = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
             val tiles = conf.panel.filter { it != "volume" && it != "warm" && it != "dim" }
             items(tiles.chunked(3)) { trio ->
                 Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp)) {
