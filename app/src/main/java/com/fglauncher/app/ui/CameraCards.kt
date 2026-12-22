@@ -164,8 +164,11 @@ fun offerFavorite(hub: Hub, modals: Modals, id: String) = modals.open { close ->
     val cam = Fg.conf.cameras.firstOrNull { it.id == id }
     if (cam == null) { LaunchedEffect(Unit) { close() }; return@open }
     Sheet(t("Pôr {0} na tela inicial?", cam.name), t("Ela fica junto dos aplicativos favoritos, com a imagem na miniatura. OK abre em tela cheia."), glyph = Ic.star) {
+        // O foco começa no sim também nos idiomas que se leem da direita para a esquerda.
+        val yes = remember { FocusRequester() }
+        LaunchedEffect(Unit) { delay(60); runCatching { yes.requestFocus() } }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(t("Pôr nos favoritos"), Ic.star, primary = true) { hub.store.edit { it.starred(id, true) }; close(); hub.toast(t("{0} está nos favoritos", cam.name)) }
+            Button(t("Pôr nos favoritos"), Ic.star, primary = true, requester = yes) { hub.store.edit { it.starred(id, true) }; close(); hub.toast(t("{0} está nos favoritos", cam.name)) }
             Button(t("Agora não")) { close() }
         }
     }
