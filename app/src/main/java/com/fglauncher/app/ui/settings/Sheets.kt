@@ -116,14 +116,12 @@ fun RestrictedSheet(hub: Hub, close: () -> Unit) {
     val modals = LocalModals.current
     val access by hub.tv.access.collectAsState()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh() }
-    // Aceitou: segue direto para ligar o assistente.
-    val was = remember { access.restricted }
     val helper = remember { { Permissions.list(hub).first { it.id == "helper" }.ask() } }
-    LaunchedEffect(access.restricted, access.helper) { if (access.helper) close() else if (was && !access.restricted) { close(); helper() } }
+    LaunchedEffect(access.helper) { if (access.helper) close() }
     Sheet(t("A TV bloqueou por segurança"), t("Desde o Android 13, um aplicativo instalado por arquivo só pode ouvir os botões do controle e ler notificações depois de uma autorização a mais. É uma proteção contra aplicativos falsos e vale para tudo o que vem de fora da Play Store. O resto do launcher funciona sem isso."), width = 640.dp, glyph = Ic.shield) {
         Line(t("Abrir as informações do aplicativo"), t("Se aparecer \"Permitir configurações restritas\", escolha e volte aqui"), Ic.info) { hub.tv.openSettings(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, hub.tv.me) }
         Line(t("Autorizar pela própria TV"), t("Para quando a opção acima não aparece. Sem computador, em uns dois minutos"), Ic.terminal) { modals.open { done -> AdvancedSheet(hub, done) } }
-        if (!access.restricted) Line(t("Assistente do controle"), glyph = Ic.house) { helper() }
+        Line(t("Tentar ligar de novo"), glyph = Ic.house) { helper() }
         Line(t("Fechar"), glyph = Ic.x) { close() }
     }
 }

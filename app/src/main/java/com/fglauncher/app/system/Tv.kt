@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -48,6 +49,13 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
     private val resolver: ContentResolver get() = app.contentResolver
     val me: String get() = app.packageName
 
+    /** Verdadeiro depois que a pessoa foi até a tela do assistente. Se voltou sem ele ligado, vale explicar o bloqueio. */
+    @Volatile var askedHelper = false
+    /** Instalado por um arquivo, e não por uma loja: do Android 13 em diante, o sistema guarda o assistente e os avisos até a pessoa aceitar. */
+    internal var fromFile: Boolean = Build.VERSION.SDK_INT >= 33 && runCatching {
+        app.packageManager.getInstallSourceInfo(app.packageName).packageSource in setOf(PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE, PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
+    }.getOrDefault(false)
+
     init {
         refresh()
         // Reconecta em silêncio se a pessoa já autorizou antes. Nunca pede autorização sozinho.
@@ -63,14 +71,8 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
             notifications = Settings.Secure.getString(resolver, "enabled_notification_listeners").orEmpty().contains(me),
             helper = Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty().contains("$me/"),
             home = isHome(),
-            restricted = isRestricted(),
-        )
+        ).let { a -> a.copy(restricted = fromFile && askedHelper && !a.helper) }
     }
-
-    /** Vale do Android 13 em diante, para aplicativos instalados por arquivo. A própria marca do sistema diz se ainda falta aceitar. */
-    private fun isRestricted(): Boolean = Build.VERSION.SDK_INT >= 33 && runCatching {
-        app.getSystemService(AppOpsManager::class.java).unsafeCheckOpRawNoThrow("android:access_restricted_settings", Process.myUid(), me) in setOf(AppOpsManager.MODE_ERRORED, AppOpsManager.MODE_IGNORED)
-    }.getOrDefault(false)
 
     /** Liga ou desliga o assistente sem sair do launcher. Só funciona quando a pessoa já liberou os ajustes protegidos. */
     fun setHelper(on: Boolean): Boolean = runCatching {

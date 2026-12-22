@@ -16,13 +16,6 @@ import com.fglauncher.app.ui.kit.Ic
 data class Permission(val id: String, val title: String, val why: String, val glyph: Glyph, val main: Boolean, val granted: Boolean, val blocked: Boolean = false, val ask: () -> Unit)
 
 object Permissions {
-    @Volatile private var tried = false
-
-    /** Instalado por um arquivo, e não por uma loja: é o caso em que o Android guarda as licenças mais sensíveis. */
-    private fun fromFile(hub: Hub) = Build.VERSION.SDK_INT >= 33 && runCatching {
-        hub.app.packageManager.getInstallSourceInfo(hub.app.packageName).packageSource in setOf(android.content.pm.PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE, android.content.pm.PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
-    }.getOrDefault(false)
-
     fun list(hub: Hub): List<Permission> {
         val app = hub.app
         val a = hub.tv.access.value
@@ -34,7 +27,7 @@ object Permissions {
         }
         fun runtime(vararg p: String): () -> Unit = { MainActivity.current?.requestPermissions(arrayOf(*p), 40) ?: Unit }
         return buildList {
-            add(Permission("helper", k("Assistente do controle"), k("Faz o botão Início abrir o launcher, remapeia botões e mostra o painel por cima dos aplicativos"), Ic.house, true, a.helper, !a.helper && (a.restricted || tried && fromFile(hub)), { tried = true; screen(Settings.ACTION_ACCESSIBILITY_SETTINGS, false)() }))
+            add(Permission("helper", k("Assistente do controle"), k("Faz o botão Início abrir o launcher, remapeia botões e mostra o painel por cima dos aplicativos"), Ic.house, true, a.helper, a.restricted, { hub.tv.askedHelper = true; screen(Settings.ACTION_ACCESSIBILITY_SETTINGS, false)() }))
             add(Permission("overlay", k("Aparecer sobre outros aplicativos"), k("Para avisos, câmeras flutuantes e luz quente"), Ic.copy, true, a.overlay, ask = screen(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)))
             add(Permission("battery", k("Não ser encerrado pela TV"), k("Mantém o launcher pronto em segundo plano"), Ic.lightning, true, app.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(app.packageName), ask = screen(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)))
             add(Permission("notices", k("Notificações e música"), k("Mostra os avisos da TV e o que está tocando"), Ic.bell, true, a.notifications, a.restricted && !a.notifications, screen("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS", false)))

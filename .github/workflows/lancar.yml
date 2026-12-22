@@ -48,4 +48,7 @@ jobs:
           for a in FG-Launcher.apk FG-Ponte.apk; do "$S/apksigner" verify --print-certs "$a" | tee "$a.txt"; grep -q "SHA-256 digest: $(tr -d ': \n' < impressao.txt | tr A-F a-f)" "$a.txt"; "$S/zipalign" -c 4 "$a"; done
           "$S/aapt2" dump badging FG-Launcher.apk | grep "versionName='$V'"
           gh release create "v$V" FG-Launcher.apk FG-Ponte.apk SOMAS.txt --target "$(cat origem.txt)" --title "FG Launcher $V" --notes-file notas.md --latest
+          sleep 5
+          for u in https://github.com/$GITHUB_REPOSITORY/releases/latest/download/FG-Launcher.apk https://github.com/$GITHUB_REPOSITORY/releases/latest/download/FG-Ponte.apk; do curl -fsSL -o /tmp/x.apk "$u"; sha256sum /tmp/x.apk; done
+          for p in "" ponte.html privacidade.html assets/pix.svg assets/telas/02-inicio-foco.webp; do curl -fsS -o /dev/null -w "%{http_code} $p\n" "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/$p"; done
           git push origin --delete "publicar/$V" "assinar/$V" "lancar/$V" || true

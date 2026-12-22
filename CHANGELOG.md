@@ -15,3 +15,4 @@ Primeira versão.
 - Leitor de listas M3U com guia de programação
 - Reprodutor de música, vídeo e fotos, e gerenciador de arquivos
 - Adormecer, luz quente, teste de internet, teste de tela e tempo de uso
+- Dezenove idiomas, com variações por país

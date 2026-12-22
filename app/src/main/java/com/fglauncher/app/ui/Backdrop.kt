@@ -89,7 +89,9 @@ fun Backdrop(hub: Hub, veiled: Boolean, glow: Color?) {
         val strong by animateColorAsState(c.deep.copy(alpha = if (veiled) 0.80f else 0f), tween(420), label = "véu")
         if (conf.ambient != AmbientKind.PLAIN) Box(Modifier.fillMaxSize().drawBehind {
             drawRect(Brush.verticalGradient(0f to c.deep.copy(alpha = veil * 0.55f), 0.42f to c.deep.copy(alpha = veil * 0.42f), 1f to c.deep.copy(alpha = (veil * 1.75f).coerceAtMost(0.94f))))
-            drawRect(Brush.horizontalGradient(0f to c.deep.copy(alpha = veil * 0.85f), 0.6f to Color.Transparent))
+            // O véu mais forte fica do lado do relógio, também nas línguas escritas da direita para a esquerda.
+            val side = c.deep.copy(alpha = veil * 0.85f)
+            drawRect(if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) Brush.horizontalGradient(0.4f to Color.Transparent, 1f to side) else Brush.horizontalGradient(0f to side, 0.6f to Color.Transparent))
         })
         val shine by animateColorAsState(glow?.copy(alpha = if (c.dark) 0.20f else 0.13f) ?: Color.Transparent, tween(520), label = "reflexo")
         Box(Modifier.fillMaxSize().drawBehind { if (shine.alpha > 0.01f) drawRect(Brush.radialGradient(listOf(shine, Color.Transparent), Offset(size.width * 0.5f, size.height * 1.04f), size.width * 0.62f)) })

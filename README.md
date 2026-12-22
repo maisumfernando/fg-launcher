@@ -19,6 +19,8 @@
 
 **Câmeras.** Procura câmeras na rede, mostra o passo a passo de cada marca e testa o endereço RTSP. Suporta duas lentes, mosaico e janela flutuante.
 
+**Idiomas.** Dezenove, com variações por país: português do Brasil e de Portugal, inglês, espanhol, francês, alemão, italiano, turco, russo, árabe, híndi, indonésio, chinês e japonês.
+
 **Mídia.** Música, vídeo e fotos do pendrive, o que está tocando no Spotify e em outros aplicativos, gerenciador de arquivos e leitor de listas M3U com guia. O launcher não fornece canais nem listas.
 
 ## Instalar
@@ -27,10 +29,10 @@ O [site](https://maisumfernando.github.io/fg-launcher/#instalar) mostra três ca
 
 ### Conferir o arquivo
 
-Os APKs de cada versão são compilados pelo GitHub Actions a partir deste código e assinados com a chave do projeto. A impressão digital do certificado (SHA-256) é:
+Os APKs de cada versão são compilados pelo GitHub Actions a partir deste código e assinados com a chave do projeto, que não fica no GitHub. Têm cerca de 3 MB. A impressão digital do certificado (SHA-256) é:
 
 ```
-IMPRESSAO_DIGITAL
+B7:75:52:6E:6B:3E:CA:C1:D2:B2:6E:35:88:11:D6:32:89:19:15:D9:4D:6F:FA:F2:3E:11:B4:7B:E7:D8:81:68
 ```
 
 ## Limites conhecidos

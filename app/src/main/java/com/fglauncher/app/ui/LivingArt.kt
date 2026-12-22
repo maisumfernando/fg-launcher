@@ -55,7 +55,7 @@ fun LivingArt(id: String, modifier: Modifier = Modifier, moving: Boolean = true)
     val c = Fg.c
     BoxWithConstraints(modifier) {
         val scale = 3f
-        val low = Modifier.requiredSize(maxWidth / scale, maxHeight / scale).align(Alignment.TopStart).graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f); compositingStrategy = CompositingStrategy.Offscreen }
+        val low = Modifier.requiredSize(maxWidth / scale, maxHeight / scale).align(androidx.compose.ui.AbsoluteAlignment.TopLeft).graphicsLayer { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f); compositingStrategy = CompositingStrategy.Offscreen }
         if (Build.VERSION.SDK_INT >= 33) ShaderArt(id, low, { time }, c.deep, c.base, c.swirl, c.accent) else BlobArt(low, { time }, c.deep, c.swirl, c.accent, c.second)
     }
 }

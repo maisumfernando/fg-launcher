@@ -85,12 +85,11 @@ class TelasTest {
         conf { Config(language = "pt-BR", favorites = apps.map { it.pkg }.take(6), clickSound = false) }
         home(); shot("10-boas-vindas", 2_500)
         key(ok); shot("11-favoritos", 1_600); key(ok); shot("12-permissoes", 1_600)
-        // Como numa Google TV com o aplicativo instalado por arquivo: o Android nega o assistente até a pessoa aceitar.
-        sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS deny"); ins.runOnMainSync { hub.tv.refresh() }
+        // Como numa Google TV com o aplicativo instalado por arquivo: a pessoa foi ligar o assistente e a TV não deixou.
+        hub.tv.fromFile = true; hub.tv.askedHelper = true; ins.runOnMainSync { hub.tv.refresh() }
         android.util.Log.i("FGTESTE", "restrito=${hub.tv.access.value.restricted}")
-        key(up, right, gap = 500); key(up, up, up, up, up, up); key(ok); shot("13-bloqueado", 1_800); key(back)
-        sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS allow"); ins.runOnMainSync { hub.tv.refresh() }
-        android.util.Log.i("FGTESTE", "restrito depois=${hub.tv.access.value.restricted}")
+        key(up, right, gap = 500); key(up, up, up, up, up, up); key(ok); shot("13-bloqueado", 1_800); key(down, ok, gap = 700); shot("14-pela-tv", 1_200); key(back, back, gap = 600)
+        hub.tv.fromFile = false; ins.runOnMainSync { hub.tv.refresh() }
     }
 
     @Test fun t03_lugares() {
