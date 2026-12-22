@@ -83,7 +83,7 @@ fun Onboarding(hub: Hub) {
                     Txt(t("Escolha a cara da sua TV"), Type.hero)
                     Txt(t("Mude quando quiser. Todos têm versão clara e escura."), Type.text, Fg.c.muted)
                     Row(Modifier.padding(top = 4.dp, bottom = 8.dp).keepFocus(), Arrangement.spacedBy(9.dp)) { LightMode.entries.forEach { m -> Chip(t(m.label), conf.light == m, when (m) { LightMode.LIGHT -> Ic.sun; LightMode.DARK -> Ic.moon; else -> Ic.clock }) { hub.store.edit { it.copy(light = m) } } } }
-                    ThemeGrid(hub, columns = 10, cell = 69.dp)
+                    ThemeGrid(hub, columns = 9, cell = 77.dp)
                 }
                 1 -> Column(Modifier.padding(top = 22.dp), Arrangement.spacedBy(10.dp)) {
                     Txt(t("Estes ficam na tela inicial"), Type.hero)

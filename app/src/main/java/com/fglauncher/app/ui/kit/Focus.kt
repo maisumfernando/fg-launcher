@@ -164,8 +164,7 @@ class Halo : Moving {
             val w = i * 4.6f.dp.toPx()
             drawRoundRect(c.accent.copy(alpha = a * 0.095f), at - Offset(w / 2, w / 2), Size(s.width + w, s.height + w), CornerRadius(radius + w / 2), style = Stroke(w))
         }
-        val ring = if (c.party) Brush.sweepGradient(listOf(c.accent, c.fourth, c.third, c.second, c.accent).map { it.copy(alpha = a) }, at + Offset(s.width / 2, s.height / 2))
-        else Brush.linearGradient(listOf(c.text.copy(alpha = a), c.accent.copy(alpha = a), c.accent.copy(alpha = a)), at, at + Offset(s.width, s.height))
+        val ring = Brush.linearGradient(listOf(c.text.copy(alpha = a), c.accent.copy(alpha = a), c.accent.copy(alpha = a)), at, at + Offset(s.width, s.height))
         drawRoundRect(ring, at, s, CornerRadius(radius), style = Stroke(2.8f.dp.toPx()))
     }
 

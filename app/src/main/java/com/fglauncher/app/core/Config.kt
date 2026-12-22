@@ -2,7 +2,7 @@ package com.fglauncher.app.core
 
 import kotlinx.serialization.Serializable
 
-enum class LightMode(val label: String) { LIGHT(k("Claro")), DARK(k("Escuro")), AUTO(k("Automático, pelo horário")) }
+enum class LightMode(val label: String) { DARK(k("Escuro")), LIGHT(k("Claro")), AUTO(k("Automático, pelo horário")) }
 
 enum class AmbientKind(val label: String) { LIVING(k("Fundo vivo")), PHOTO(k("Fotografia")), AERIAL(k("Vídeo aéreo")), PLAIN(k("Cor lisa")) }
 
@@ -104,8 +104,8 @@ data class Config(
     val language: String = "",
 
     // Aparência
-    val theme: String = "primavera",
-    val light: LightMode = LightMode.LIGHT,
+    val theme: String = "cafe",
+    val light: LightMode = LightMode.DARK,
     /** Intensidade do vidro líquido nas janelas e nos blocos; 0 é a superfície comum. */
     val glass: Int = 0,
     /** Matiz que predomina na foto de fundo, para o tema "Da foto"; -1 enquanto não houve foto. */
@@ -140,13 +140,13 @@ data class Config(
 
     // Papel de parede e vídeos
     val ambient: AmbientKind = AmbientKind.LIVING,
-    val living: String = "fitas",
+    val living: String = "crema",
     val photoSource: String = "commons",
     val photoTopic: String = "",
     val photoEvery: Int = 30,
     val photoPinned: String = "",
     val photoFavorites: List<String> = emptyList(),
-    val veil: Int = 40,
+    val veil: Int = 35,
     val artFrame: Boolean = false,
     val aerialSources: Set<String> = setOf("commons"),
     val aerialQuality: String = "4K",

@@ -24,7 +24,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -70,7 +69,6 @@ fun settingsIndex(): List<Pair<String, String>> {
 @Composable
 fun SettingsScreen(hub: Hub) {
     val conf = Fg.conf
-    val c = Fg.c
     val modals = LocalModals.current
     val active = LocalActive.current
     val access by hub.tv.access.collectAsState()
@@ -100,20 +98,20 @@ fun SettingsScreen(hub: Hub) {
             Txt(t("Ajustes"), Type.hero, modifier = Modifier.padding(start = 16.dp, top = 30.dp, bottom = 8.dp))
             Pivot(0.4f) {
                 Column(Modifier.fillMaxSize().keepFocus().verticalScroll(rememberScrollState()).padding(bottom = 40.dp), Arrangement.spacedBy(1.dp)) {
-                    all.forEachIndexed { i, s -> key(s.id) { Line(s.title, glyph = s.glyph, tone = c.hue(i), requester = if (s.id == at) first else null, onFocus = { at = s.id }) { at = s.id; shown = s.id; enter = true } } }
+                    all.forEachIndexed { i, s -> key(s.id) { Line(s.title, glyph = s.glyph, requester = if (s.id == at) first else null, onFocus = { at = s.id }) { at = s.id; shown = s.id; enter = true } } }
                 }
             }
         }
         Glass(Modifier.fillMaxSize().padding(start = 18.dp, end = 40.dp, top = 28.dp, bottom = 26.dp), corner = 30.dp) {
             val n = all.indexOfFirst { it.id == shown }.coerceAtLeast(0)
-            key(shown) { Page(all[n], c.hue(n), Modifier.focusRequester(inside)) }
+            key(shown) { Page(all[n], Modifier.focusRequester(inside)) }
         }
     }
 }
 
 /** O miolo de uma seção. Entra deslizando um pouco, já com tudo montado. */
 @Composable
-private fun Page(s: Section, tone: Color, modifier: Modifier) {
+private fun Page(s: Section, modifier: Modifier) {
     val k = remember { Mola(0f, 900f) }
     LaunchedEffect(Unit) { k.to(1f) }
     Pivot(0.42f) {
@@ -123,8 +121,8 @@ private fun Page(s: Section, tone: Color, modifier: Modifier) {
             s.head?.invoke()
             s.items.forEach { i ->
                 val r = i.slide
-                if (r != null) SliderLine(i.title, r.value, r.range, r.step, r.unit, i.glyph, i.detail, tone = tone) { r.set(it) }
-                else Line(i.title, i.detail, i.glyph, i.value, on = i.on, tone = tone) { i.run() }
+                if (r != null) SliderLine(i.title, r.value, r.range, r.step, r.unit, i.glyph, i.detail) { r.set(it) }
+                else Line(i.title, i.detail, i.glyph, i.value, on = i.on) { i.run() }
             }
         }
     }

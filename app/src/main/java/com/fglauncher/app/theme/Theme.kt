@@ -26,7 +26,6 @@ import java.util.Calendar
 @Immutable
 data class Colors(
     val dark: Boolean,
-    val party: Boolean,
     val base: Color,
     val surface: Color,
     val raised: Color,
@@ -36,20 +35,15 @@ data class Colors(
     val accent: Color,
     val onAccent: Color,
     val second: Color,
-    val third: Color,
-    val fourth: Color,
     val deep: Color,
     val danger: Color,
 ) {
     /** Vidro: a superfície deixa passar um pouco do papel de parede. */
-    val glass: Color = surface.copy(alpha = if (dark) 0.86f else 0.90f)
-    val glassLow: Color = surface.copy(alpha = if (dark) 0.56f else 0.74f)
-
-    /** A cor de um ícone numa fila: nos temas de várias cores elas se alternam; nos outros é sempre o destaque. */
-    fun hue(i: Int): Color = if (!party) accent else when (i.mod(4)) { 0 -> accent; 1 -> second; 2 -> third; else -> fourth }
+    val glass: Color = surface.copy(alpha = if (dark) 0.84f else 0.90f)
+    val glassLow: Color = surface.copy(alpha = if (dark) 0.54f else 0.74f)
 
     companion object {
-        fun of(p: Palette) = Colors(p.dark, p.party, Color(p.base), Color(p.surface), Color(p.raised), Color(p.line), Color(p.text), Color(p.muted), Color(p.accent), Color(p.onAccent), Color(p.second), Color(p.third), Color(p.fourth), Color(p.deep), Color(p.danger))
+        fun of(p: Palette) = Colors(p.dark, Color(p.base), Color(p.surface), Color(p.raised), Color(p.line), Color(p.text), Color(p.muted), Color(p.accent), Color(p.onAccent), Color(p.second), Color(p.deep), Color(p.danger))
     }
 }
 

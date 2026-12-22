@@ -39,22 +39,21 @@ class RegrasTest {
         }
     }
 
-    @Test fun `sao vinte temas com texto legivel no claro e no escuro`() {
-        assertEquals(20, Themes.all.map { it.id }.toSet().size)
+    @Test fun `sao dezessete temas com texto legivel no claro e no escuro`() {
+        assertEquals(17, Themes.all.map { it.id }.toSet().size)
         for (t in Themes.all) for (dark in listOf(true, false)) {
             val p = Palette.of(t, dark)
             assertTrue("${t.id} texto", Oklch.contrast(p.text, p.base) >= 7)
             assertTrue("${t.id} apoio", Oklch.contrast(p.muted, p.raised) >= 4.5)
             assertTrue("${t.id} foco", Oklch.contrast(p.onAccent, p.accent) >= 4.5)
             assertTrue("${t.id} destaque", Oklch.contrast(p.accent, p.surface) >= 4.5)
-            assertEquals(4, p.inks.size)
         }
     }
 
     @Test fun `a configuracao vai e volta sem perder nada`() {
         val c = Config(theme = "acai", favorites = listOf("a", "b"), pinHash = Store.hash("1234"))
         assertEquals(c, Store.json.decodeFromString(Config.serializer(), Store.json.encodeToString(Config.serializer(), c)))
-        assertEquals("primavera", Store.json.decodeFromString(Config.serializer(), """{"campoNovo":1}""").theme)
+        assertEquals("cafe", Store.json.decodeFromString(Config.serializer(), """{"campoNovo":1}""").theme)
     }
 
     @Test fun `a mola chega ao destino em qualquer taxa de quadros`() {
@@ -73,8 +72,8 @@ class RegrasTest {
     @Test fun `o tema de vidro liga o efeito e desliga ao sair`() {
         val glass = Config().withTheme("vidro")
         assertEquals(70, glass.glass)
-        assertEquals("brisa", glass.living)
-        assertEquals(Config(), glass.withTheme("primavera"))
+        assertEquals("fumaca", glass.living)
+        assertEquals(Config(), glass.withTheme("cafe"))
     }
 
     @Test fun `a lista M3U real e lida com grupos, numeros e cabecalhos`() {

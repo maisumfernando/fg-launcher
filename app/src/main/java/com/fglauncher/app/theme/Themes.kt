@@ -17,23 +17,13 @@ data class ThemeSpec(
     val accentLight: Double = 0.78,
     /** Quanto escurecer o fundo do modo escuro além do padrão. */
     val depth: Double = 0.0,
-    /** Terceira e quarta cores, para os fundos animados e, nos temas de várias cores, para os ícones. */
-    val thirdHue: Double = accentHue + 22,
-    val fourthHue: Double = baseHue,
-    /** Tema de várias cores: ícones e contorno do foco usam as quatro. */
-    val party: Boolean = false,
-    /** Força das cores nos fundos animados. */
-    val vivid: Double = (accentChroma / 0.150).coerceIn(0.04, 1.0),
 )
 
 object Themes {
     val all = listOf(
-        ThemeSpec("primavera", "Primavera", k("Azul vivo com coral, amarelo e verde"), 265.0, 0.012, 260.0, 0.200, 27.0, 0.200, accentLight = 0.76, thirdHue = 84.0, fourthHue = 152.0, party = true, vivid = 1.0),
-        ThemeSpec("vidro", k("Vidro líquido"), k("Transparente, com reflexos nas bordas"), 250.0, 0.014, 255.0, 0.170, 330.0, 0.170, accentLight = 0.78, thirdHue = 60.0, fourthHue = 185.0, party = true, vivid = 0.95),
-        ThemeSpec("arara", "Arara", k("Turquesa, laranja e sol"), 230.0, 0.014, 225.0, 0.150, 42.0, 0.180, accentLight = 0.79, thirdHue = 95.0, fourthHue = 180.0, party = true, vivid = 1.0),
-        ThemeSpec("picole", "Picolé", k("Framboesa, menta e uva"), 350.0, 0.014, 352.0, 0.190, 182.0, 0.120, accentLight = 0.76, thirdHue = 70.0, fourthHue = 300.0, party = true, vivid = 0.95),
-        ThemeSpec("papel", k("Da foto"), k("Pega as cores da foto que estiver no fundo"), 265.0, 0.016, 260.0, 0.150, 27.0, 0.150, thirdHue = 84.0, fourthHue = 152.0),
         ThemeSpec("cafe", "Café", k("Torra escura com crema"), 52.0, 0.026, 68.0, 0.105, 42.0, 0.115),
+        ThemeSpec("vidro", k("Vidro líquido"), k("Escuro e transparente, com reflexos nas bordas"), 255.0, 0.012, 235.0, 0.070, 55.0, 0.090, accentLight = 0.84),
+        ThemeSpec("papel", k("Da foto"), k("Pega o tom da foto que estiver no fundo"), 52.0, 0.022, 68.0, 0.100, 42.0, 0.110),
         ThemeSpec("ipe", "Ipê", k("Amarelo de agosto no cerrado"), 92.0, 0.016, 95.0, 0.155, 145.0, 0.10, accentLight = 0.86),
         ThemeSpec("jalapao", "Jalapão", k("Dunas alaranjadas no fim da tarde"), 38.0, 0.034, 55.0, 0.150, 210.0, 0.09, accentLight = 0.77),
         ThemeSpec("pitanga", "Pitanga", k("Vermelho maduro sobre folha"), 18.0, 0.028, 24.0, 0.180, 140.0, 0.10, accentLight = 0.70),
@@ -55,14 +45,13 @@ object Themes {
     /** O tema em uso. O "Da foto" nasce do matiz que predomina na imagem de fundo. */
     fun of(id: String, photoHue: Int): ThemeSpec = byId(id).let { t ->
         if (id != "papel" || photoHue < 0) t
-        else { val h = photoHue.toDouble(); t.copy(baseHue = h, accentHue = h, secondHue = h + 65, thirdHue = h + 25, fourthHue = h - 45) }
+        else { val h = photoHue.toDouble(); t.copy(baseHue = h, accentHue = h, secondHue = h + 60) }
     }
 }
 
 /** Todas as cores que a interface usa, em ARGB. */
 data class Palette(
     val dark: Boolean,
-    val party: Boolean,
     val base: Int,
     val surface: Int,
     val raised: Int,
@@ -72,54 +61,43 @@ data class Palette(
     val accent: Int,
     val onAccent: Int,
     val second: Int,
-    val third: Int,
-    val fourth: Int,
     val deep: Int,
+    /** O tom médio dos fundos animados: o leite no café. */
+    val swirl: Int,
     val danger: Int,
-    /** As quatro tintas dos fundos animados. */
-    val inks: List<Int>,
 ) {
     companion object {
-        private fun inks(t: ThemeSpec, dark: Boolean): List<Int> {
-            val tones = if (dark) listOf(0.50 to 0.170, 0.56 to 0.170, 0.75 to 0.145, 0.54 to 0.120) else listOf(0.760 to 0.125, 0.780 to 0.135, 0.885 to 0.140, 0.800 to 0.130)
-            return listOf(t.accentHue, t.secondHue, t.thirdHue, t.fourthHue).mapIndexed { i, h -> Oklch.argb(tones[i].first - if (dark) t.depth else 0.0, tones[i].second * t.vivid * (if (!t.party && i == 1) 0.8 else 1.0), h) }
-        }
-
         fun of(t: ThemeSpec, dark: Boolean): Palette = if (dark) {
             Palette(
-                dark = true, party = t.party,
-                base = Oklch.argb(0.195 - t.depth, t.baseChroma, t.baseHue),
-                surface = Oklch.argb(0.245 - t.depth, t.baseChroma * 1.10, t.baseHue),
-                raised = Oklch.argb(0.310 - t.depth, t.baseChroma * 1.20, t.baseHue),
-                line = Oklch.argb(0.400 - t.depth, t.baseChroma * 1.20, t.baseHue),
-                text = Oklch.argb(0.960, minOf(t.baseChroma, 0.016), t.baseHue + 15),
-                muted = Oklch.argb(0.775, minOf(t.baseChroma * 1.1, 0.030), t.baseHue + 10),
-                accent = Oklch.argb(t.accentLight, minOf(t.accentChroma, 0.170), t.accentHue),
+                dark = true,
+                base = Oklch.argb(0.185 - t.depth, t.baseChroma, t.baseHue),
+                surface = Oklch.argb(0.235 - t.depth, t.baseChroma * 1.10, t.baseHue),
+                raised = Oklch.argb(0.300 - t.depth, t.baseChroma * 1.20, t.baseHue),
+                line = Oklch.argb(0.390 - t.depth, t.baseChroma * 1.20, t.baseHue),
+                text = Oklch.argb(0.955, minOf(t.baseChroma, 0.018), t.baseHue + 15),
+                muted = Oklch.argb(0.765, minOf(t.baseChroma * 1.1, 0.032), t.baseHue + 10),
+                accent = Oklch.argb(t.accentLight, t.accentChroma, t.accentHue),
                 onAccent = Oklch.argb(0.200, minOf(t.accentChroma * 0.35, 0.05), t.accentHue),
-                second = Oklch.argb(0.745, minOf(t.secondChroma, 0.160), t.secondHue),
-                third = Oklch.argb(0.850, 0.140 * t.vivid, t.thirdHue),
-                fourth = Oklch.argb(0.790, 0.140 * t.vivid, t.fourthHue),
-                deep = Oklch.argb(0.140 - t.depth, t.baseChroma * 0.9, t.baseHue),
+                second = Oklch.argb(0.720, t.secondChroma, t.secondHue),
+                deep = Oklch.argb(0.125 - t.depth, t.baseChroma * 0.9, t.baseHue),
+                swirl = Oklch.argb(0.430 - t.depth, minOf(t.accentChroma * 0.62, 0.11), (t.accentHue + t.baseHue) / 2 + if (kotlin.math.abs(t.accentHue - t.baseHue) > 180) 180 else 0),
                 danger = Oklch.argb(0.720, 0.160, 25.0),
-                inks = inks(t, true),
             )
         } else {
             Palette(
-                dark = false, party = t.party,
-                base = Oklch.argb(0.962, minOf(t.baseChroma * 0.80, 0.018), t.baseHue + 4),
-                surface = Oklch.argb(0.994, minOf(t.baseChroma * 0.22, 0.005), t.baseHue + 4),
-                raised = Oklch.argb(0.930, minOf(t.baseChroma * 1.35, 0.030), t.baseHue + 4),
-                line = Oklch.argb(0.868, minOf(t.baseChroma * 1.35, 0.034), t.baseHue + 4),
-                text = Oklch.argb(0.245, minOf(t.baseChroma * 1.3, 0.036), t.baseHue),
-                muted = Oklch.argb(0.460, minOf(t.baseChroma * 1.5, 0.040), t.baseHue),
-                accent = Oklch.argb(0.530, minOf(t.accentChroma * 1.05, 0.215), t.accentHue - if (t.accentHue in 80.0..110.0) 14 else 0),
-                onAccent = Oklch.argb(0.990, 0.006, t.accentHue),
-                second = Oklch.argb(0.600, minOf(t.secondChroma * 1.05, 0.210), t.secondHue),
-                third = Oklch.argb(0.700, 0.160 * t.vivid, t.thirdHue - if (t.thirdHue in 78.0..100.0) 12 else 0),
-                fourth = Oklch.argb(0.590, 0.150 * t.vivid, t.fourthHue),
-                deep = Oklch.argb(0.984, minOf(t.baseChroma * 0.5, 0.010), t.baseHue + 4),
-                danger = Oklch.argb(0.520, 0.190, 25.0),
-                inks = inks(t, false),
+                dark = false,
+                base = Oklch.argb(0.955, minOf(t.baseChroma * 0.75, 0.020), t.baseHue + 8),
+                surface = Oklch.argb(0.988, minOf(t.baseChroma * 0.30, 0.008), t.baseHue + 8),
+                raised = Oklch.argb(0.918, minOf(t.baseChroma * 0.95, 0.028), t.baseHue + 6),
+                line = Oklch.argb(0.850, minOf(t.baseChroma * 1.05, 0.034), t.baseHue + 4),
+                text = Oklch.argb(0.240, t.baseChroma * 1.1, t.baseHue),
+                muted = Oklch.argb(0.450, t.baseChroma * 1.25, t.baseHue),
+                accent = Oklch.argb(0.500, minOf(t.accentChroma * 0.95, 0.15), t.accentHue - if (t.accentHue in 80.0..110.0) 14 else 0),
+                onAccent = Oklch.argb(0.985, 0.008, t.accentHue),
+                second = Oklch.argb(0.530, t.secondChroma, t.secondHue),
+                deep = Oklch.argb(0.978, minOf(t.baseChroma * 0.6, 0.012), t.baseHue + 6),
+                swirl = Oklch.argb(0.860, minOf(t.accentChroma * 0.50, 0.075), t.accentHue),
+                danger = Oklch.argb(0.520, 0.180, 25.0),
             )
         }
     }

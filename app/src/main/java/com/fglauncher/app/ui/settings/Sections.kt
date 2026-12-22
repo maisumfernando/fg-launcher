@@ -87,7 +87,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
         flag(space, key, default).let { on -> Item(title, detail, glyph, on = on) { put(space, key, if (on) "0" else "1", *fallback) } }
 
     return listOf(
-        Section("aparencia", t("Aparência"), Ic.palette, t("Vinte temas, cada um com versão clara e escura."), { ThemeGrid(hub) }, listOf(
+        Section("aparencia", t("Aparência"), Ic.palette, t("Dezessete temas, cada um com versão clara e escura."), { ThemeGrid(hub) }, listOf(
             Item(t("Claro ou escuro"), glyph = Ic.sun, value = t(c.light.label)) { m.pick(t("Claro ou escuro"), LightMode.entries.map { it to t(it.label) }, c.light) { v -> set { it.copy(light = v) } } },
             Item(t("Intensidade do vidro"), if (c.glass == 0) t("Desligado. Aumente para deixar janelas e blocos de vidro") else t("Mais intensidade, mais transparência e mais curva nas bordas"), Ic.drop, slide = Range(c.glass, 0..100, 5) { v -> set { it.copy(glass = v) } }),
             Item(t("Formato dos aplicativos"), glyph = Ic.apps, value = t(c.cardShape.label)) { m.pick(t("Formato dos aplicativos"), CardShape.entries.map { it to t(it.label) }, c.cardShape) { v -> set { it.copy(cardShape = v) } } },
@@ -288,7 +288,7 @@ fun askCity(hub: Hub, m: Modals) = m.type(t("Sua cidade"), hint = t("Só o nome 
 fun Config.withTheme(id: String): Config = copy(
     theme = id,
     glass = if (id == "vidro") (if (glass > 0) glass else 70) else if (theme == "vidro") 0 else glass,
-    living = if (id == "vidro" && living == "fitas") "brisa" else if (theme == "vidro" && id != "vidro" && living == "brisa") "fitas" else living,
+    living = if (id == "vidro" && living == "crema") "fumaca" else if (theme == "vidro" && id != "vidro" && living == "fumaca") "crema" else living,
 )
 
 /** Os temas, com as cores de verdade. Escolher aplica na hora. */
@@ -310,18 +310,16 @@ fun ThemeGrid(hub: Hub, columns: Int = 5, cell: androidx.compose.ui.unit.Dp = 98
     }
 }
 
-/** Uma amostra do tema: o fundo dele, com as quatro tintas em faixas. O de vidro ganha uma gota por cima. */
+/** Uma amostra do tema: o fundo dele, uma volta do tom médio e o destaque. O de vidro ganha uma gota por cima. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.swatch(p: Palette, glass: Boolean) {
-    drawRect(Color(p.base))
     val w = size.width; val h = size.height
-    for ((i, ink) in p.inks.withIndex()) {
-        val y = h * (0.30f + i * 0.21f)
-        val path = androidx.compose.ui.graphics.Path().apply { moveTo(w * 0.12f + i * w * 0.05f, h * 1.1f); cubicTo(w * 0.45f, h * 1.05f, w * 0.55f, y, w * 1.05f, y - h * 0.24f); lineTo(w * 1.05f, y - h * 0.02f); cubicTo(w * 0.62f, y + h * 0.22f, w * 0.55f, h * 1.1f, w * 0.30f + i * w * 0.05f, h * 1.1f); close() }
-        drawPath(path, Color(ink))
-    }
+    drawRect(Brush.linearGradient(listOf(Color(p.base), Color(p.base), Color(p.swirl)), Offset.Zero, Offset(w, h)))
+    drawCircle(Brush.radialGradient(listOf(Color(p.swirl), Color(p.swirl).copy(alpha = 0f)), Offset(w * 0.88f, h * 0.10f), h * 0.80f), h * 0.80f, Offset(w * 0.88f, h * 0.10f))
+    drawCircle(Color(p.accent), h * 0.36f, Offset(w * 0.86f, h * 0.90f))
+    drawCircle(Color(p.second), h * 0.11f, Offset(w * 0.56f, h * 0.82f))
     if (glass) {
-        val at = Offset(w * 0.34f, h * 0.30f); val s = androidx.compose.ui.geometry.Size(w * 0.52f, h * 0.42f); val r = androidx.compose.ui.geometry.CornerRadius(s.height / 2)
-        drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.72f), Color.White.copy(alpha = 0.28f)), at.y, at.y + s.height), at, s, r)
-        drawRoundRect(Color.White.copy(alpha = 0.9f), at, s, r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
-    } else drawCircle(Color(p.accent), h * 0.13f, Offset(w * 0.17f, h * 0.68f))
+        val at = Offset(w * 0.16f, h * 0.30f); val s = androidx.compose.ui.geometry.Size(w * 0.62f, h * 0.38f); val r = androidx.compose.ui.geometry.CornerRadius(s.height / 2)
+        drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.08f)), at.y, at.y + s.height), at, s, r)
+        drawRoundRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.9f), Color.White.copy(alpha = 0.15f), Color.White.copy(alpha = 0.6f)), at, at + Offset(s.width, s.height)), at, s, r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+    }
 }

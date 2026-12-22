@@ -117,7 +117,7 @@ private fun Panel(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit) {
                     trio.forEachIndexed { n, id ->
                         val a = Actions.info(hub, id)
                         val state = when (id) { "sleep" -> ends?.let { t("{0} min", hub.sleep.minutesLeft) }; "listen" -> if (listening) t("Ligado") else null; else -> null }
-                        GlyphCard(a.glyph, a.title, state, on = state != null, width = 108.dp, height = 78.dp, tone = Fg.c.hue(line * 3 + n)) { if (id !in STAY) onClose(); Actions.run(hub, id) }
+                        GlyphCard(a.glyph, a.title, state, on = state != null, width = 108.dp, height = 78.dp) { if (id !in STAY) onClose(); Actions.run(hub, id) }
                     }
                 }
             }

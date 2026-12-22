@@ -142,19 +142,19 @@ fun CardFrame(touch: Touch, modifier: Modifier, corner: Dp, requester: FocusRequ
 
 private val Shine = Brush.linearGradient(0.30f to Color.Transparent, 0.5f to Color.White.copy(alpha = 0.34f), 0.70f to Color.Transparent)
 
-/** Cartão de ação, entrada ou câmera: ícone em cima, nome embaixo. [tone] dá cor ao ícone e um banho leve ao cartão. */
+/** Cartão de ação, entrada ou câmera: ícone em cima, nome embaixo. */
 @Composable
-fun GlyphCard(glyph: Glyph, label: String, detail: String? = null, on: Boolean = false, width: Dp = 110.dp, height: Dp = 74.dp, requester: FocusRequester? = null, moving: Boolean = false, tone: Color = Fg.c.accent, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
+fun GlyphCard(glyph: Glyph, label: String, detail: String? = null, on: Boolean = false, width: Dp = 110.dp, height: Dp = 74.dp, requester: FocusRequester? = null, moving: Boolean = false, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
     val touch = rememberTouch()
     val c = Fg.c
     val glass = Fg.conf.glass > 0
     val hot = c.onAccent
-    val back = if (glass) Color.Transparent else if (on) lerp(c.surface, tone, if (c.dark) 0.30f else 0.22f) else lerp(c.surface, tone, if (c.dark) 0.12f else 0.09f).copy(alpha = if (c.dark) 0.82f else 0.90f)
+    val back = if (glass) Color.Transparent else if (on) lerp(c.surface, c.accent, 0.20f).copy(alpha = 0.86f) else c.glassLow
     Column(
         Modifier.size(width, height).then(if (glass) Modifier.pane(18.dp, strong = false) else Modifier).body(touch, 18.dp, back).tv(touch, 18.dp, fill = true, requester = requester, onLong = onLong, onFocus = onFocus, onClick = onClick).padding(12.dp),
         Arrangement.SpaceBetween,
     ) {
-        Icon(glyph, 22.dp, tone, on || c.party, heat = touch.heat, hot = hot)
+        Icon(glyph, 22.dp, if (on) c.accent else c.text, on, heat = touch.heat, hot = hot)
         Column {
             Txt(label, Type.small, c.text, lines = if (detail == null) 2 else 1, heat = touch.heat, hot = hot)
             if (detail != null) Txt(detail, Type.small.copy(fontSize = Type.small.fontSize * 0.86f), c.muted, lines = 1, heat = touch.heat, hot = hot.copy(alpha = 0.85f))

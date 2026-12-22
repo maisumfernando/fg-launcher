@@ -135,11 +135,11 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                                 GlyphCard(Ic.grid, t("Todos"), width = cardWidth() * (if (banner) 0.72f else 1f), height = cardWidth() * (if (banner) 0.5625f else 1f), requester = if (i == 0 && list.isEmpty()) first else null, onFocus = { onGlow(null) }) { onOpen(Place.APPS) }
                             })
                         }
-                        RowKind.INPUTS -> inputs.mapIndexed { n, x -> Piece(x.id) { GlyphCard(if (x.hdmi) Ic.input else Ic.tv, x.label, if (x.connected) t("Ligado") else null, on = x.connected, tone = c.hue(n), onFocus = { onGlow(null) }) { Actions.openInput(hub, x.id) } } }
+                        RowKind.INPUTS -> inputs.mapIndexed { n, x -> Piece(x.id) { GlyphCard(if (x.hdmi) Ic.input else Ic.tv, x.label, if (x.connected) t("Ligado") else null, on = x.connected, onFocus = { onGlow(null) }) { Actions.openInput(hub, x.id) } } }
                         RowKind.SHORTCUTS -> conf.shortcuts.mapIndexed { n, id -> Piece(id) {
                             val a = remember(id, conf.names, conf.cameras, conf.macros) { Actions.info(hub, id) }
                             val state = shortcutState(hub, id)
-                            GlyphCard(a.glyph, a.title, state, on = state != null, tone = c.hue(n), onFocus = { onGlow(null) }, onLong = { modals.open { close -> ShortcutMenu(hub, id, close) } }) { Actions.run(hub, id) }
+                            GlyphCard(a.glyph, a.title, state, on = state != null, onFocus = { onGlow(null) }, onLong = { modals.open { close -> ShortcutMenu(hub, id, close) } }) { Actions.run(hub, id) }
                         } }
                         RowKind.CAMERAS -> conf.cameras.map { cam -> Piece(cam.id) { CameraCard(hub, cam) { CameraActivity.open(hub.app, cam.id) } } }
                         RowKind.CONTINUE -> continueList.map { p -> Piece(p.id) { ProgramTile(p, onFocus = { onGlow(null) }) { hub.apps.openProgram(p) } } }
@@ -204,12 +204,12 @@ private fun Hero(hub: Hub, onOpen: (Place) -> Unit, modifier: Modifier) {
         // Botões do alto: um toque para cima a partir dos aplicativos.
         Row(Modifier.align(Alignment.TopEnd).keepFocus(), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
             if (playing != null) Bud(Ic.music, playing!!.title.take(26), on = playing!!.playing) { PlayerActivity.nowPlaying(hub.app) }
-            Bud(Ic.search, t("Buscar"), tone = c.hue(0)) { onOpen(Place.SEARCH) }
-            Bud(Ic.image, t("Papel de parede"), tone = c.hue(3)) { onOpen(Place.AMBIENT) }
-            Bud(Ic.phone, t("Usar o celular"), tone = c.hue(2)) { onOpen(Place.PHONE) }
-            Bud(Ic.sliders, t("Painel rápido"), badge = notices.size, tone = c.hue(1)) { onOpen(Place.CENTRAL) }
+            Bud(Ic.search, t("Buscar")) { onOpen(Place.SEARCH) }
+            Bud(Ic.image, t("Papel de parede")) { onOpen(Place.AMBIENT) }
+            Bud(Ic.phone, t("Usar o celular")) { onOpen(Place.PHONE) }
+            Bud(Ic.sliders, t("Painel rápido"), badge = notices.size) { onOpen(Place.CENTRAL) }
             Bud(if (net.link == Link.NONE) Ic.wifiOff else Ic.gear, if (net.link == Link.NONE) t("Sem internet") else t("Ajustes"), on = net.link == Link.NONE) { onOpen(Place.SETTINGS) }
-            Bud(Ic.coffee, t("Apoiar o projeto"), tone = c.hue(1)) { onOpen(Place.SUPPORT) }
+            Bud(Ic.coffee, t("Apoiar o projeto")) { onOpen(Place.SUPPORT) }
         }
         val short = conf.hero == HeroSize.SHORT
         if (conf.clock != ClockStyle.HIDDEN) Column(Modifier.align(if (short) Alignment.TopStart else Alignment.BottomStart).padding(bottom = if (short) 0.dp else 14.dp)) {

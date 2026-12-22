@@ -30,19 +30,17 @@ import java.nio.ByteOrder
 data class Living(val id: String, val name: String, val note: String)
 
 val livings = listOf(
-    Living("fitas", k("Fitas"), k("Faixas de cor ondulando juntas")),
-    Living("recortes", k("Recortes"), k("Papéis coloridos que giram devagar")),
-    Living("brisa", k("Brisa"), k("Cores que se misturam como aquarela")),
     Living("crema", k("Crema"), k("Leite girando devagar no café")),
+    Living("fumaca", k("Fumaça"), k("Véus que se dobram no escuro")),
     Living("dunas", k("Dunas"), k("Areia em camadas, luz baixa")),
     Living("aurora", k("Aurora"), k("Cortinas de luz no escuro")),
     Living("lanternas", k("Lanternas"), k("Luzes fora de foco, à deriva")),
 )
 
-/** Tudo o que define a aparência de um fundo num instante: qual é, as tintas do tema e o véu de leitura. */
-data class Look(val id: String, val dark: Boolean, val deep: Int, val base: Int, val inks: List<Int>, val veil: Float, val rtl: Boolean) {
+/** Tudo o que define a aparência de um fundo num instante: qual é, os tons do tema e o véu de leitura. */
+data class Look(val id: String, val dark: Boolean, val deep: Int, val base: Int, val swirl: Int, val accent: Int, val veil: Float, val rtl: Boolean) {
     companion object {
-        fun of(id: String, p: Palette, veil: Int, rtl: Boolean) = Look(id, p.dark, p.deep, p.base, p.inks, veil / 100f * if (p.dark) 1f else 0.8f, rtl)
+        fun of(id: String, p: Palette, veil: Int, rtl: Boolean) = Look(id, p.dark, p.deep, p.base, p.swirl, p.accent, veil / 100f * if (p.dark) 1f else 0.8f, rtl)
     }
 }
 
@@ -266,7 +264,7 @@ object ArtRoom {
         GLES30.glUniform2f(p.spot("size"), w.toFloat(), h.toFloat())
         GLES30.glUniform1f(p.spot("time"), at)
         color("deep", before.deep, l.deep); color("base", before.base, l.base)
-        listOf("hueA", "hueB", "hueC", "hueD").forEachIndexed { i, n -> color(n, before.inks[i], l.inks[i]) }
+        color("swirl", before.swirl, l.swirl); color("accent", before.accent, l.accent)
         GLES30.glUniform1f(p.spot("dark"), mix(if (before.dark) 1f else 0f, if (l.dark) 1f else 0f))
         GLES30.glUniform1f(p.spot("veil"), mix(before.veil, l.veil))
         GLES30.glUniform1f(p.spot("side"), if (l.rtl) 1f else 0f)
