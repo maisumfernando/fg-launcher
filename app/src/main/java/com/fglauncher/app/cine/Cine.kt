@@ -210,7 +210,7 @@ class Cine(private val hub: Hub) {
                 val p = m.wire.receive()
                 when (p.type) {
                     Parcel.NOTE -> bye = hear(p.note(), m)
-                    Parcel.SETUP -> p.buffer().let { b -> val w = b.short.toInt(); val h = b.short.toInt(); _state.update { it.copy(size = w to h) }; video.setup(w, h, b.slice()) }
+                    Parcel.SETUP -> p.buffer().let { b -> val w = b.short.toInt(); val h = b.short.toInt(); Log.i(TAG, "FG Cine: vídeo de $w por $h"); _state.update { it.copy(size = w to h) }; video.setup(w, h, b.slice()) }
                     Parcel.FRAME -> p.buffer().let { b -> video.frame(b.get().toInt() == 1, b.long, b.slice()) }
                     Parcel.SOUND -> sound.play(p.buffer())
                 }
@@ -299,6 +299,7 @@ class Cine(private val hub: Hub) {
     private fun play() {
         if (line == null) return
         _state.update { it.copy(trouble = CineTrouble.NONE, reason = "") }
+        Log.i(TAG, "FG Cine: pedindo a imagem (em pé: ${CineVideo.takesTall})")
         say("play", "tall" to CineVideo.takesTall)
     }
 

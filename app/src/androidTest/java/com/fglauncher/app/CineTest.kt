@@ -63,6 +63,8 @@ class CineTest {
     private fun <T : Any> until(what: String, limit: Long = 15_000, get: () -> T?): T {
         val end = SystemClock.elapsedRealtime() + limit
         while (SystemClock.elapsedRealtime() < end) { get()?.let { return it }; Thread.sleep(30) }
+        shot("falhou-${what.replace(' ', '-')}", 0)
+        Log.i("FGTESTE", "parou em: $what; ${hub.cine.state.value.let { "onde=${it.where} imagem=${it.picture} tamanho=${it.size} problema=${it.trouble} celular=${it.phone}" }}")
         throw AssertionError("Não aconteceu a tempo: $what")
     }
     private fun yes(b: Boolean) = if (b) true else null
@@ -97,7 +99,7 @@ class CineTest {
                         if (n.kind != "ping") heard += n
                         when (n.kind) {
                             "ping" -> m.wire.send(Note("pong"))
-                            "play" -> stream()
+                            "play" -> { Log.i("FGTESTE", "a TV pediu a imagem"); stream() }
                             "stop" -> live = false
                             "record" -> { recording = !recording; tell() }
                             "look" -> { look = n["id"].orEmpty(); tell() }
@@ -121,6 +123,7 @@ class CineTest {
             worker = thread(isDaemon = true) {
                 val codec = MediaCodec.createEncoderByType("video/avc")
                 codec.configure(MediaFormat.createVideoFormat("video/avc", w, h).apply { setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface); setInteger(MediaFormat.KEY_BIT_RATE, 8_000_000); setInteger(MediaFormat.KEY_FRAME_RATE, 30); setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1) }, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                Log.i("FGTESTE", "transmitindo com ${codec.name}")
                 val surface = codec.createInputSurface()
                 codec.start()
                 val info = MediaCodec.BufferInfo()

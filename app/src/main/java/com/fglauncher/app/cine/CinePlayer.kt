@@ -100,6 +100,7 @@ class CineVideo(private val needKey: () -> Unit, private val onPicture: () -> Un
                 }, to, null, 0)
                 c.start()
                 codec = c
+                Log.i(TAG, "FG Cine: ${c.name}${if (fast) ", sem espera" else ""}")
                 return
             } catch (e: Exception) {
                 Log.w(TAG, "decodificador ${c.name} (rápido: $fast)", e)
@@ -126,7 +127,7 @@ class CineVideo(private val needKey: () -> Unit, private val onPicture: () -> Un
         override fun onInputBufferAvailable(c: MediaCodec, index: Int) { if (c === codec || codec == null) { inputs.addLast(index); feed() } }
         override fun onOutputBufferAvailable(c: MediaCodec, index: Int, info: MediaCodec.BufferInfo) {
             runCatching { c.releaseOutputBuffer(index, true) }
-            if (!shown) { shown = true; failures = 0; onPicture() }
+            if (!shown) { shown = true; failures = 0; Log.i(TAG, "FG Cine: imagem na tela"); onPicture() }
         }
         override fun onOutputFormatChanged(c: MediaCodec, format: MediaFormat) = Unit
         override fun onError(c: MediaCodec, e: MediaCodec.CodecException) { if (c === codec) trouble(e) }
