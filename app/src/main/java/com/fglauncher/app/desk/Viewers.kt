@@ -88,7 +88,7 @@ fun PhotoView(hub: Hub, w: Win) {
                     when (e.type) {
                         PointerEventType.Scroll -> { p.consume(); zoom = (zoom * if (p.scrollDelta.y > 0) 0.87f else 1.15f).coerceIn(1f, 8f); if (zoom == 1f) at = Offset.Zero }
                         PointerEventType.Press -> if (!p.isConsumed) { p.consume(); from = p.position }
-                        PointerEventType.Move -> from?.let { f -> if (zoom > 1f) { at += p.position - f; from = p.position; p.consume() } }
+                        in GOING -> from?.let { f -> if (zoom > 1f) { at += p.position - f; from = p.position; p.consume() } }
                         PointerEventType.Release -> from = null
                     }
                 }

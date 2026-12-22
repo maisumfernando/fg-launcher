@@ -356,8 +356,7 @@ class HelperService : AccessibilityService() {
         pointerParams = lp
         pointer = PointerView(this).also { runCatching { windows.addView(it, lp) } }
         watch(true)
-        glance()
-        if (!quiet) hub.toast(com.fglauncher.app.core.t("Setas movem, OK clica, canal +/- rola, Voltar sai"))
+        if (!quiet) { glance(); hub.toast(com.fglauncher.app.core.t("Setas movem, OK clica, canal +/- rola, Voltar sai")) }
     }
 
     /** Só com o ponteiro na tela o assistente fica sabendo que algo mudou nela: é assim que vê se o clique deu resultado. */
@@ -397,7 +396,7 @@ class HelperService : AccessibilityService() {
             main.postDelayed(this, 250)
         }
     }
-    private fun glance() { if (Build.VERSION.SDK_INT < 33) { main.removeCallbacks(looker); main.post(looker) } }
+    private fun glance() { if (Build.VERSION.SDK_INT < 33 && !byPhone) { main.removeCallbacks(looker); main.post(looker) } }
 
     private var pressing = false
     private val holdClick = Runnable { if (pressing) { pressing = false; pointer?.pulse(); mouse { x, y -> hold(x, y) } } }

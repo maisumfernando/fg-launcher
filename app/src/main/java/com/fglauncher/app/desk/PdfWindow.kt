@@ -154,7 +154,7 @@ private fun Tools(hub: Hub, w: Win, r: Reader, aside: Aside, onAside: (Aside) ->
         Tap(Ic.sidebar, t("Páginas, sumário e marcas"), on = aside != Aside.NONE) { onAside(if (aside != Aside.NONE) Aside.NONE else if (!r.topics.isNullOrEmpty()) Aside.TOPICS else Aside.PAGES) }
         Spacer(Modifier.width(4.dp))
         Tap(Ic.minus, t("Diminuir")) { r.step(-1) }
-        Word(if (r.whole) t("Folha") else "${r.zoom}%") { desk.popup = Popup(w.x + 40, w.y + 78) { close -> Panel(Modifier.width(230.dp)) { Item(t("Largura da janela"), Ic.space, on = !r.whole && r.zoom == 100) { close(); r.fitWidth() }; Item(t("Folha inteira"), Ic.file, on = r.whole) { close(); r.fitPage() }; Rule(); for (z in listOf(50, 75, 125, 150, 200, 300)) Item("$z%", on = !r.whole && r.zoom == z) { close(); r.zoomTo(z) } } } }
+        Word(if (r.whole) t("Folha") else "${r.zoom}%") { desk.popup = Popup(w.side(40f, 230f), w.y + 78) { close -> Panel(Modifier.width(230.dp)) { Item(t("Largura da janela"), Ic.space, on = !r.whole && r.zoom == 100) { close(); r.fitWidth() }; Item(t("Folha inteira"), Ic.file, on = r.whole) { close(); r.fitPage() }; Rule(); for (z in listOf(50, 75, 125, 150, 200, 300)) Item("$z%", on = !r.whole && r.zoom == z) { close(); r.zoomTo(z) } } } }
         Tap(Ic.plus, t("Aumentar")) { r.step(1) }
         if (wide > 560) { Spacer(Modifier.width(4.dp)); Tap(Ic.refresh, t("Girar")) { r.rotate() }; Tap(Ic.bookOpen, t("Duas páginas"), on = r.pair) { r.book(!r.pair) } }
         Spacer(Modifier.weight(1f))
@@ -164,7 +164,7 @@ private fun Tools(hub: Hub, w: Win, r: Reader, aside: Aside, onAside: (Aside) ->
         Spacer(Modifier.weight(1f))
         Tap(Ic.search, t("Procurar palavras"), on = finding, onClick = onFind)
         Tap(Ic.bookmark, if (r.marked()) t("Tirar a marca") else t("Marcar esta página"), on = r.marked()) { r.mark() }
-        Tap(Ic.dots, t("Mais")) { desk.popup = Popup(w.x + w.w - 290, w.y + 78) { close -> Panel(Modifier.width(280.dp)) {
+        Tap(Ic.dots, t("Mais")) { desk.popup = Popup(w.side(w.w - 290, 280f), w.y + 78) { close -> Panel(Modifier.width(280.dp)) {
             Item(t("Girar para a direita"), Ic.refresh, hint = "Ctrl+R") { close(); r.rotate() }; Item(t("Girar para a esquerda"), Ic.undo) { close(); r.rotate(-1) }
             Item(t("Duas páginas"), Ic.bookOpen, on = r.pair) { close(); r.book(!r.pair) }
             Item(t("Fundo escuro"), Ic.moon, on = r.dark) { close(); r.night(!r.dark) }

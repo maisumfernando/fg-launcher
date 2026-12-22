@@ -131,8 +131,8 @@ fun Browser(hub: Hub, w: Win) {
             }) { editing = false; tabs.go(typed); runCatching { w.focus.requestFocus() } }
             if (w.zoom != 100) Word("${w.zoom}%") { zoom(0) }
             val busy = desk.downloads.list.count { it.busy }
-            if (desk.downloads.list.isNotEmpty()) Tap(Ic.download, t("Downloads"), on = busy > 0) { desk.popup = Popup(w.x + w.w - 20, w.y + 80) { close -> LoadsPanel(hub, close) } }
-            Tap(Ic.dotsV, t("Mais")) { desk.popup = Popup(w.x + w.w - 290, w.y + 80) { close -> BrowserMenu(hub, desk, w, tabs, close) { finding = true } } }
+            if (desk.downloads.list.isNotEmpty()) Tap(Ic.download, t("Downloads"), on = busy > 0) { desk.popup = Popup(w.side(w.w - 330, 340f), w.y + 80) { close -> LoadsPanel(hub, close) } }
+            Tap(Ic.dotsV, t("Mais")) { desk.popup = Popup(w.side(w.w - 290, 290f), w.y + 80) { close -> BrowserMenu(hub, desk, w, tabs, close) { finding = true } } }
         }
         if (finding) FindBar(tab) { finding = false; tab.web?.clearMatches(); tab.found = null }
         Box(Modifier.weight(1f).fillMaxWidth()) {
