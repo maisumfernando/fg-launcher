@@ -50,6 +50,8 @@ def main(pkg, name, config):
     out["para_os_lados"] = scene(pkg, lambda: keys([R] * 6 + [L] * 6 + [R] * 6 + [L] * 6))
     out["cima_e_baixo"] = scene(pkg, lambda: keys([U, D, D, U] * 6))
     keys([U] * 4); time.sleep(1)
+    keys([U]); keys([D]); time.sleep(4)
+    out["abrir_e_voltar"] = scene(pkg, lambda: keys([U, R, R, R, R, OK, BACK, D] * 3, 0.35))
     subprocess.run(f"adb exec-out screencap -p > telas/{name}.png", shell=True)
     out["memoria_kb"] = int((re.search(r"TOTAL(?: PSS)?:?\s+(\d+)", sh(f"dumpsys meminfo {pkg}")) or [0, 0])[1])
     print("FLUIDEZ " + name + " " + json.dumps(out, ensure_ascii=False), flush=True)
