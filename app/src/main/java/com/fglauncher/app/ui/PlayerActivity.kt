@@ -273,7 +273,9 @@ class PlayerActivity : ScreenActivity() {
         LaunchedEffect(player) { while (true) { position = player.currentPosition; delay(400) } }
         LaunchedEffect(bar, playing) { shown = true; if (playing) { delay(3_800); shown = false } }
         LaunchedEffect(Unit) { repeat(12) { delay(50); if (runCatching { focus.requestFocus() }.isSuccess) return@LaunchedEffect } }
-        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
+        // Fora da tela, devolve o decodificador: muitas TVs só têm um de 4K. A posição continua guardada no reprodutor.
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { note(); player.pause(); player.stop() }
+        LifecycleEventEffect(Lifecycle.Event.ON_START) { if (player.mediaItemCount > 0 && player.playbackState == Player.STATE_IDLE && player.playerError == null) player.prepare() }
         Box(Modifier.fillMaxSize().background(Color.Black).onPreviewKeyEvent { e ->
             val k = e.nativeKeyEvent
             if (k.action != KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
