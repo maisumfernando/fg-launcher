@@ -210,14 +210,23 @@ class PlayerActivity : ScreenActivity() {
         if (files.isEmpty()) { LaunchedEffect(Unit) { finish() }; return }
         val tag by produceState<FilesRepo.Tag?>(null, at) { value = hub.files.tag(File(files[at])) }
         val art = remember(tag) { tag?.art?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
-        Disc(tag?.title ?: File(files[at]).nameWithoutExtension, tag?.artist.orEmpty(), tag?.album.orEmpty(), art, playing, position, tag?.length ?: 0, t("{0} de {1}", at + 1, files.size), onSeek = { by -> player.seekTo((player.currentPosition + by).coerceAtLeast(0)) }) { first ->
+        // Os botões de música do controle, quando ele tem.
+        fun media(code: Int): Boolean { when (code) {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> if (player.playWhenReady) player.pause() else player.play()
+            KeyEvent.KEYCODE_MEDIA_PLAY -> player.play()
+            KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_MEDIA_STOP -> player.pause()
+            KeyEvent.KEYCODE_MEDIA_NEXT -> player.seekToNext()
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> player.seekToPrevious()
+            else -> return false
+        }; return true }
+        Box(Modifier.fillMaxSize().onPreviewKeyEvent { e -> e.nativeKeyEvent.let { it.action == KeyEvent.ACTION_DOWN && it.repeatCount == 0 && media(it.keyCode) } }) { Disc(tag?.title ?: File(files[at]).nameWithoutExtension, tag?.artist.orEmpty(), tag?.album.orEmpty(), art, playing, position, tag?.length ?: 0, t("{0} de {1}", at + 1, files.size), onSeek = { by -> player.seekTo((player.currentPosition + by).coerceAtLeast(0)) }) { first ->
             Bud(Ic.prev, t("Anterior")) { player.seekToPrevious() }
             Bud(if (playing) Ic.pause else Ic.play, if (playing) t("Pausar") else t("Tocar"), requester = first) { if (playing) player.pause() else player.play() }
             Bud(Ic.next, t("Próxima")) { player.seekToNext() }
             Bud(Ic.shuffle, t("Embaralhar"), on = shuffle) { shuffle = !shuffle; player.shuffleModeEnabled = shuffle }
             Bud(Ic.repeat, if (repeatAll) t("Repetir todas") else t("Repetir esta"), on = !repeatAll) { repeatAll = !repeatAll; player.repeatMode = if (repeatAll) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_ONE }
             Bud(Ic.list, t("Lista")) { modals.pick(t("Lista"), files.mapIndexed { i, f -> i to File(f).nameWithoutExtension }, at) { player.seekTo(it, 0); player.play() } }
-        }
+        } }
     }
 
     // ---- Vídeos da pessoa ----

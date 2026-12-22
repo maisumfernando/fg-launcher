@@ -46,6 +46,7 @@ Imagens e câmeras
 - Dois temas novos, Pequi e Jatobá, fundos parados e mais leves, e "Abertos recentemente" com "Mais usados neste horário"
 - Câmeras que só aceitam UDP, ou que fecham a conexão ao pedir a senha, agora abrem, e dá para trazer todas as de um gravador de uma vez
 - Nas câmeras de duas lentes, escolher uma delas mostra só a imagem dela
+- No reprodutor de músicas, os botões de tocar, próxima e anterior do controle funcionam
 - Opção de esconder os endereços da rede para quem mostra ou grava a tela
 
 ## 1.1
