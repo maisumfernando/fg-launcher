@@ -34,6 +34,7 @@ import com.fglauncher.app.ui.CameraActivity
 import com.fglauncher.app.ui.ChannelsActivity
 import com.fglauncher.app.ui.FilesActivity
 import com.fglauncher.app.ui.PlayerActivity
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -183,6 +184,22 @@ class TelasTest {
         home(); key(right)
         for (t in Themes.all) { conf { it.copy(theme = t.id) }; shot("tema-${t.id}", 1_300) }
         for (t in listOf("cafe", "noronha", "ipe", "azulejo")) { conf { it.copy(theme = t, light = LightMode.LIGHT) }; shot("tema-$t-claro", 1_300) }
+    }
+
+    /** O app do celular aberto ao lado: conversa com o servidor do launcher como faria na rede de casa. */
+    @Test fun t11_ponte() {
+        home(); open(Place.PHONE)
+        val address = runBlocking { kotlinx.coroutines.withTimeoutOrNull(8_000) { hub.phone.address.first { it != null } } }
+        android.util.Log.i("FGTESTE", "celular=$address")
+        sh("am start -W -n com.fglauncher.ponte.teste/com.fglauncher.ponte.MainActivity -a android.intent.action.VIEW -d fgponte://tv/${address?.removePrefix("http://")}")
+        shot("95-ponte", 7_000); key(back)
+    }
+
+    @Test fun t12_idiomas() {
+        for (l in com.fglauncher.app.core.I18n.available(app).filter { it.base == null && it.tag != "pt-BR" }) {
+            conf { it.copy(language = l.tag) }; home(); shot("idioma-${l.tag}-inicio", 700); open(Place.CENTRAL); shot("idioma-${l.tag}-painel", 700); key(back)
+            com.fglauncher.app.ui.settings.openAt.value = "controle"; open(Place.SETTINGS); shot("idioma-${l.tag}-ajustes", 700); key(back, gap = 600)
+        }
     }
 
     companion object {

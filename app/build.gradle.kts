@@ -58,6 +58,8 @@ android {
             versionNameSuffix = "-teste"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
+            // O emulador usa processador x86.
+            ndk { abiFilters += listOf("x86", "x86_64") }
         }
     }
 

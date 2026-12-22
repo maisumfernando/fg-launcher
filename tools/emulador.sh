@@ -32,9 +32,18 @@ cp simples.mp4 "midia/Passeio no parque.mp4"; mkdir -p "midia/Viagem 2026" && cp
 adb push midia /sdcard/Midia > /dev/null
 cd "$GITHUB_WORKSPACE"
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk && adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb install -r -g ponte/build/outputs/apk/ensaio/ponte-ensaio.apk
 adb logcat -c
 timeout 1500 adb shell am instrument -w -e class com.fglauncher.app.TelasTest${TESTE:+#$TESTE} com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt
 mkdir -p telas; adb pull /data/local/tmp/telas/. telas > /dev/null
+# A versão de publicação, reduzida pelo R8, precisa abrir e andar sozinha.
+R=com.fglauncher.app.teste; adb install -r app/build/outputs/apk/ensaio/app-ensaio.apk
+adb shell am start -W -n $R/com.fglauncher.app.MainActivity; sleep 6; adb exec-out screencap -p > telas/r1.png
+adb shell input keyevent 23; sleep 3; adb exec-out screencap -p > telas/r2.png; adb shell input keyevent 23; sleep 3; adb exec-out screencap -p > telas/r3.png
+adb shell input keyevent 20 20 20 20 23; sleep 4; adb exec-out screencap -p > telas/r4.png; adb shell input keyevent 4; sleep 2
+adb shell am start -W -n $R/com.fglauncher.app.ui.CameraActivity; sleep 3; adb exec-out screencap -p > telas/r5.png
+adb shell am start -W -n $R/com.fglauncher.app.ui.ChannelsActivity; sleep 3; adb exec-out screencap -p > telas/r6.png
+adb shell pidof $R && echo "RELEASE VIVA" >> /tmp/resultado.txt
 adb logcat -d -s FGTESTE:I FG:W AndroidRuntime:E > telas/log.txt; adb logcat -d | grep -E "ExoPlayer|E/.*fglauncher|SkRuntimeEffect|RuntimeShader" | tail -60 >> telas/log.txt
 ls telas | wc -l
 # Nada pode continuar rodando, ou a etapa não termina.
