@@ -5,5 +5,7 @@
         <activity android:name="com.fglauncher.app.OutroApp" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
         <!-- Um campo de texto e uma página com outro, para conferir se o que vem do celular entra em qualquer aplicativo. -->
         <activity android:name="com.fglauncher.app.OutroCampo" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+        <!-- Alvos feitos dos jeitos que os aplicativos de TV usam, para conferir o clique do ponteiro. -->
+        <activity android:name="com.fglauncher.app.OutroAlvo" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
     </application>
 </manifest>

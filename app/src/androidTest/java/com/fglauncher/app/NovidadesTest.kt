@@ -23,6 +23,7 @@ import com.fglauncher.app.core.I18n
 import com.fglauncher.app.core.LightMode
 import com.fglauncher.app.system.Actions
 import com.fglauncher.app.system.Clip
+import com.fglauncher.app.system.Clicker
 import com.fglauncher.app.system.HelperService
 import com.fglauncher.app.ui.CameraActivity
 import com.fglauncher.app.ui.ClockSheet
@@ -388,10 +389,10 @@ class NovidadesTest {
 
     @Test fun n12_jogos() {
         val c = Controle(ins); val book = com.fglauncher.app.games.GameBook; book.open(app)
-        fun jogo(id: String, wait: Long = 1_800) { ins.runOnMainSync { ToolsActivity.open(app, id) }; Thread.sleep(wait) }
+        fun jogo(id: String, wait: Long = 1_800) { val t0 = System.currentTimeMillis(); ins.runOnMainSync { ToolsActivity.open(app, id) }; leitor.espera(9_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && leitor.foco() != null || id == "tucano" }; log("$id abriu em ${System.currentTimeMillis() - t0} ms"); Thread.sleep(wait) }
         fun nota(chave: String, v: String) { ins.runOnMainSync { book.put(chave, v) } }
         // A prateleira: chega-se por um atalho, e as setas passam por tudo.
-        home(); jogo("games", 2_500); assertTrue("foco num jogo: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().startsWith("2048")); shot("n12-prateleira", 300)
+        home(); jogo("games", 600); assertTrue("foco num jogo: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().startsWith("2048")); shot("n12-prateleira", 300)
         c.aperta(right); Thread.sleep(300); assertTrue(leitor.foco()?.texto.orEmpty().startsWith("Voo do tucano")); c.aperta(right); Thread.sleep(300); assertTrue(leitor.foco()?.texto.orEmpty().startsWith("Ladrilhos")); shot("n12-prateleira-ladrilhos", 500)
         c.aperta(up); Thread.sleep(300); log("em cima: ${leitor.foco()}"); assertTrue("as abas alcançam", leitor.foco()?.texto in setOf("Jogos", "Ferramentas"))
 
@@ -424,6 +425,54 @@ class NovidadesTest {
         jogo("ladrilhos"); shot("n12-4k-ladrilhos", 300); home(); shot("n12-4k-inicio", 1_500); assertNotNull("o início segue vivo depois do jogo", leitor.foco()); sh("wm size reset"); sh("wm density reset"); c.close()
     }
 
+    /** O ponteiro clica no que a TV tem: no launcher, em outros aplicativos feitos de vários jeitos, nos ajustes da TV e na tela inicial original. */
+    @Test fun n14_ponteiro() {
+        helper(); val h = HelperService.instance!!; val c = Controle(ins); val falhas = ArrayList<String>()
+        val auto = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        fun frente() = sh("dumpsys activity activities").lineSequence().firstOrNull { "topResumedActivity" in it }?.substringAfter("u0 ")?.substringBefore(' ').orEmpty()
+        fun meio(o: androidx.test.uiautomator.UiObject2) = o.visibleBounds.let { it.exactCenterX() to it.exactCenterY() }
+        fun mira(x: Float, y: Float) { ins.runOnMainSync { h.pointAt(x, y) }; Thread.sleep(350) }
+        fun clica(x: Float, y: Float) { mira(x, y); c.aperta(ok, gap = 100); Thread.sleep(700) }
+        fun abre(extra: String = "") { log("alvos: " + sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroAlvo --activity-clear-task $extra").trim().replace('\n', ';')); Thread.sleep(1_500) }
+        fun resposta() = ui.findObject(By.textStartsWith("abriu:"))?.text.orEmpty()
+
+        // O jeito antigo, só com o toque: a lista do que ele não consegue abrir é a explicação do defeito.
+        val alvos = listOf("botao", "cartao", "tecla", "falso", "desenho"); abre()
+        for (a in alvos) { val o = ui.findObject(By.desc(a)); val (x, y) = meio(o); ins.runOnMainSync { h.tap(x, y) }; Thread.sleep(900); log("só com o toque, $a: ${if (resposta() == "abriu:$a") "abriu" else "não abriu"}") }
+        // O jeito novo, com o OK do controle.
+        ins.runOnMainSync { h.togglePointer() }; Thread.sleep(500); abre()
+        for (a in alvos) {
+            val o = ui.findObject(By.desc(a)); val (x, y) = meio(o); clica(x, y); var vezes = 1
+            while (resposta() != "abriu:$a" && vezes < 4) { c.aperta(ok, gap = 900); vezes++ }
+            val foi = resposta() == "abriu:$a"; log("ponteiro, $a: ${if (foi) "abriu" else "FALHOU"} em $vezes clique(s), por ${h.clicker.last}"); if (!foi || vezes > (if (a == "falso") 2 else 1)) falhas += "$a em $vezes"
+        }
+        shot("n14-alvos", 100)
+        val vao = ui.findObject(By.desc("cartao")).visibleBounds; clica(vao.right + 8f, vao.exactCenterY()); if (resposta() != "abriu:desenho") falhas += "o vão entre dois itens abriu ${resposta()}"
+        // Segurar OK, e rolar uma lista que não rola com o dedo.
+        val (bx, by) = meio(ui.findObject(By.desc("botao"))); mira(bx, by); c.aperta(ok, hold = 900, gap = 900); if (resposta() != "abriu:segurou") falhas += "segurar: ${resposta()}"
+        abre("--ez pagina true"); Thread.sleep(1_500); ui.findObject(By.text("Link da página"))?.let { val (x, y) = meio(it); clica(x, y); val foi = ui.wait(Until.hasObject(By.textContains("clicou na página")), 2_500) == true; log("ponteiro, página: $foi por ${h.clicker.last}"); if (!foi) falhas += "página" } ?: run { falhas += "página não apareceu" }
+
+        // O launcher: abrir outro aplicativo por um cartão da tela inicial.
+        home(); val cartao = leitor.pecas().filter { it.botao && it.caixa.top > 300 }.first(); log("cartão: $cartao"); val antes = frente(); clica(cartao.caixa.center.x, cartao.caixa.center.y); shot("n14-inicio-clicado", 1_500); log("cartão do início: $antes para ${frente()}, por ${h.clicker.last}")
+        if (h.clicker.last != Clicker.Way.ITEM) falhas += "cartão do início por ${h.clicker.last}"
+        // Os ajustes originais da TV: entrar num item e em outro dentro dele.
+        ins.runOnMainSync { hub.tv.openSettings() }; Thread.sleep(3_500); shot("n14-ajustes-da-tv", 0)
+        fun textos() = ui.findObjects(By.pkg("com.android.tv.settings").clazz("android.widget.TextView")).mapNotNull { runCatching { it.text }.getOrNull() }
+        for (volta in 0..1) {
+            val item = ui.findObjects(By.pkg("com.android.tv.settings").clickable(true)).ifEmpty { ui.findObjects(By.pkg("com.android.tv.settings").focusable(true).hasDescendant(By.clazz("android.widget.TextView"))) }.filter { it.visibleBounds.height() in 40..260 && it.visibleBounds.left > 0 }.getOrNull(1)
+            if (item == null) { falhas += "nenhum item nos ajustes da TV"; break }
+            val nome = item.findObject(By.clazz("android.widget.TextView"))?.text; val eram = textos(); val (x, y) = meio(item); clica(x, y); Thread.sleep(1_800); val sao = textos()
+            log("ajustes da TV, \"$nome\": ${eram.take(4)} para ${sao.take(4)}, na frente ${frente()}, por ${h.clicker.last}"); shot("n14-ajustes-da-tv-$volta", 0); if (eram == sao) falhas += "ajustes da TV: $nome"
+        }
+        // A tela inicial original da TV.
+        conf { it.copy(homeGuard = false) }; ins.runOnMainSync { app.startActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME).setPackage("com.google.android.tvlauncher").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }; Thread.sleep(4_000); shot("n14-tela-original", 0)
+        val outros = ui.findObjects(By.pkg("com.google.android.tvlauncher").focusable(true)).filter { it.visibleBounds.width() in 60..500 && it.visibleBounds.height() in 40..320 && it.childCount >= 0 }
+        log("tela original: ${frente()}, ${outros.size} itens: ${outros.take(8).map { runCatching { "${it.contentDescription ?: it.text} ${it.visibleBounds.toShortString()}" }.getOrNull() }}")
+        outros.lastOrNull()?.let { o -> val era = frente(); val (x, y) = meio(o); clica(x, y); Thread.sleep(2_500); log("tela original: $era para ${frente()}, por ${h.clicker.last}"); shot("n14-tela-original-clicada", 0); if (era == frente()) falhas += "tela original" }
+        ins.runOnMainSync { h.togglePointer() }; conf { it.copy(homeGuard = true) }; home(); c.close()
+        assertEquals("o ponteiro clica em tudo", emptyList<String>(), falhas)
+    }
+
     /** O FG Ponte, no papel do celular: copiou lá, já está aqui. E, com o campo da TV aberto, já aparece escrito. */
     @Test fun n13_copia_do_celular() {
         helper(); home(); phone("ask?v="); val address = hub.phone.address.value!!.removePrefix("http://").trimEnd('/'); val key = address.substringAfterLast('/')
@@ -432,7 +481,7 @@ class NovidadesTest {
         fun nodes(n: android.view.accessibility.AccessibilityNodeInfo?): List<android.view.accessibility.AccessibilityNodeInfo> = if (n == null) emptyList() else listOf(n) + (0 until n.childCount).flatMap { nodes(n.getChild(it)) }
         fun acha(texto: String, ms: Long = 8_000): android.view.accessibility.AccessibilityNodeInfo? { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { nodes(auto.rootInActiveWindow).firstOrNull { it.text?.toString()?.contains(texto) == true || it.contentDescription?.toString()?.contains(texto) == true }?.let { return it }; Thread.sleep(200) }; return null }
         log("ponte: " + sh("am start -W -n com.fglauncher.ponte.teste/com.fglauncher.ponte.MainActivity -a android.intent.action.VIEW -d fgponte://tv/$where").trim().replace('\n', ';')); shot("n13-ponte", 5_000)
-        val off = acha("Desligado. Ligue"); assertNotNull("a opção de copiar aparece no FG Ponte", off)
+        acha("Digitar")?.let { n -> generateSequence(n) { it.parent }.firstOrNull { it.isClickable } }?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); shot("n13-ponte-digitar", 900); val off = acha("Desligado. Ligue"); assertNotNull("a opção de copiar aparece no FG Ponte", off)
         val button = nodes(auto.rootInActiveWindow).let { l -> l.drop(l.indexOfFirst { it.text?.contains("Desligado. Ligue") == true }).firstOrNull { it.isClickable } }; log("botão: ${button?.text}"); button?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
         assertNotNull("ligou", acha("Ligado quando o FG Ponte está aberto")); shot("n13-ponte-ligada", 300)
         sh("appops set com.fglauncher.ponte.teste ACCESS_RESTRICTED_SETTINGS allow"); sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService:com.fglauncher.ponte.teste/com.fglauncher.ponte.Copiou"); Thread.sleep(2_500)
