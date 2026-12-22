@@ -199,7 +199,7 @@ class Previews(private val hub: Hub) {
         var idle = 0L
         private val naps = Object()
 
-        fun facts() = eye?.let { "${it.w}x${it.h} por ${it.name.ifEmpty { "circuito de vídeo" }}, recebidos ${it.fed}, pintados ${it.painted}, ${if (it.all && !it.heavy) "todos os quadros" else "só inteiros"}" }
+        fun facts() = eye?.let { "${it.w}x${it.h} por ${it.name.ifEmpty { "circuito de vídeo" }}, recebidos ${it.fed}, pintados ${it.painted}, pulados ${it.falls}, maior atraso ${it.worst} ms, ${if (it.all && !it.heavy) "todos os quadros" else "só inteiros"}" }
 
         fun aim(whole: Boolean, focused: Boolean, lens: com.fglauncher.app.core.Lens, wide: Int) {
             this.whole = whole; this.focused = focused; this.lens = lens; this.wide = wide
@@ -227,8 +227,9 @@ class Previews(private val hub: Hub) {
         private fun feel(m: Mood) = say { if (p.mood != m) { p.mood = m; later() } }
 
         override fun run() {
-            // Abaixo da interface: numa TV cheia de trabalho, quem espera é a miniatura.
-            runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND) }
+            // Abaixo da interface: numa TV cheia de trabalho, quem espera é a miniatura. Um degrau antes do grupo dos serviços
+            // de fundo, a que o Android dá só as sobras de um núcleo, mesmo com os outros parados.
+            runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND - 1) }
             val roads = listOf(cam.lowUrl, cam.url).filter { it.isNotBlank() }.distinct().flatMap { u -> Way.order(cam).map { it.udp }.distinct().map { u to it } }
             if (roads.isEmpty()) { feel(Mood.BLIND); return }
             say { if (p.mood == Mood.REST) p.mood = Mood.WAKING }

@@ -331,10 +331,12 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
     val nest = remember { Nest() }
     LaunchedEffect(count) {
         if (count > 0) return@LaunchedEffect
+        nest.free()
         // Se a tela de trás mudou enquanto a janela estava aberta, o item pode levar alguns quadros para aceitar o foco.
-        repeat(6) { android.util.Log.i("FGTESTE", "volta $it ${nest.back()}"); if (nest.back()) return@LaunchedEffect; withFrameNanos { } }
+        repeat(6) { if (nest.back()) return@LaunchedEffect; withFrameNanos { } }
         runCatching { root.requestFocus() }
     }
+    androidx.compose.runtime.SideEffect { if (count > 0) nest.hold() }
     androidx.compose.runtime.CompositionLocalProvider(LocalModals provides modals) {
         Box(modifier.fillMaxSize()) {
             HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().then(if (count > 0) Modifier.focusProperties { onEnter = { cancelFocusChange() } } else Modifier)) { CompositionLocalProvider(LocalNest provides nest) { content() } } }
@@ -383,10 +385,12 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
     var lost by remember { mutableIntStateOf(0) }
     LaunchedEffect(top, lost) {
         if (!top) return@LaunchedEffect
+        nest.free()
         if (lost > 0) { delay(60); if (entry.held) return@LaunchedEffect }
         nest.back()
         repeat(120) { if (entry.held) return@LaunchedEffect; runCatching { entry.focus.requestFocus() }; delay(if (it < 20) 16 else 50) }
     }
+    androidx.compose.runtime.SideEffect { if (!top) nest.hold() }
     OnBack(top, onClose)
     val armed = remember { booleanArrayOf(false) }
     // No vidro, a janela mostra o que estava atrás dela no instante em que abriu.

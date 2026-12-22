@@ -267,7 +267,11 @@ class Touch {
 class Nest(private val outer: Nest? = null) {
     private var at: FocusRequester? = null
     private var touch: Touch? = null
-    internal fun mark(to: FocusRequester, by: Touch) { at = to; touch = by; outer?.mark(to, by) }
+    /** Com uma janela por cima, vale o item em que a pessoa estava, e não o que o Android escolher enquanto ela fecha. */
+    private var held = false
+    internal fun hold() { held = true }
+    internal fun free() { held = false }
+    internal fun mark(to: FocusRequester, by: Touch) { if (held) { android.util.Log.i("FGTESTE", "marca ignorada"); return }; at = to; touch = by; outer?.mark(to, by) }
     /** Verdadeiro se o item ainda existe e ficou com o foco. */
     fun back(): Boolean { runCatching { at?.requestFocus() }; return touch?.focused == true }
 }

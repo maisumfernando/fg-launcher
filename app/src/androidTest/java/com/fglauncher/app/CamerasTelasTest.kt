@@ -153,7 +153,7 @@ class CamerasTelasTest {
         sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroApp"); fechou("outro aplicativo"); home(); voltou("de volta do aplicativo")
         ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; fechou("ajustes"); key(KeyEvent.KEYCODE_HOME); voltou("de volta dos ajustes")
         ins.runOnMainSync { hub.events.tryEmit(UiEvent.Calm) }; fechou("modo calmo"); key(back); voltou("de volta do modo calmo")
-        sh("am start -n com.android.systemui/.Somnambulator"); fechou("proteção de tela"); key(back); Thread.sleep(800); if (!MainActivity.visible) home(); voltou("de volta da proteção de tela")
+        sh("am start -n com.android.systemui/.Somnambulator"); fechou("proteção de tela"); Thread.sleep(2_500); shot("c03-protecao", 0); for (i in 1..3) { if (MainActivity.visible) break; key(back); ate(2_500) { MainActivity.visible } }; if (!MainActivity.visible) home(); voltou("de volta da proteção de tela")
         sh("input keyevent 223"); fechou("tela apagada"); sh("input keyevent 224"); Thread.sleep(1_200); sh("wm dismiss-keyguard"); if (!MainActivity.visible) home(); voltou("tela acesa")
         // Rolar até as fileiras de baixo: a que saiu da vista descansa, e a volta não custa uma conversa nova.
         val tries = hub.previews.of("c1").tries; key(down, down, down); Thread.sleep(2_000); key(up, up, up); voltou("de volta da rolagem"); assertEquals("a mesma conversa", tries, hub.previews.of("c1").tries)
@@ -214,9 +214,9 @@ class CamerasTelasTest {
 
     private val proc by lazy { sh("ps -A -o PID,NAME").lines().map { it.trim().split(Regex("\\s+")) }.filter { it.size == 2 && "codec" in it[1] }.map { it[0] to it[1] } }
     /** Tempo de processador deste aplicativo e dos processos que decodificam vídeo, em milésimos de segundo. */
-    private fun cpu(pid: String): Long = sh("su 0 cat /proc/$pid/stat").substringAfterLast(')').trim().split(' ').let { runCatching { (it[11].toLong() + it[12].toLong()) * 10 }.getOrDefault(0) }
+    private fun cpu(pid: String): Long = sh("cat /proc/$pid/stat").substringAfterLast(')').trim().split(' ').let { runCatching { (it[11].toLong() + it[12].toLong()) * 10 }.getOrDefault(0) }
     private fun codecs() = proc.sumOf { cpu(it.first) }
-    private fun pss(pid: String) = Regex("TOTAL(?: PSS)?:?\\s+(\\d+)").find(sh("su 0 dumpsys meminfo $pid"))?.groupValues?.get(1)?.toIntOrNull()?.div(1024) ?: 0
+    private fun pss(pid: String) = Regex("TOTAL(?: PSS)?:?\\s+(\\d+)").find(sh("dumpsys meminfo $pid"))?.groupValues?.get(1)?.toIntOrNull()?.div(1024) ?: 0
     private fun quadros() = Regex("Total frames rendered: (\\d+)").find(sh("dumpsys gfxinfo ${app.packageName}"))?.groupValues?.get(1)?.toIntOrNull() ?: 0
 
     private fun mede(nome: String, secs: Int = 12) {
@@ -256,11 +256,11 @@ class CamerasTelasTest {
 
     /** Uma TV sem fôlego, com outros aplicativos ocupando todos os núcleos: navegar vem primeiro, e a miniatura cede. */
     @Test fun c09_engasgada_leveza() {
-        val four = arrayOf(quintal, garagem, sala, rua); val busy = java.io.File(app.filesDir, "ocupa.sh"); val cores = Runtime.getRuntime().availableProcessors()
+        val four = arrayOf(quintal, garagem, sala, rua); val busy = java.io.File(app.getExternalFilesDir(null), "ocupa.sh"); val cores = Runtime.getRuntime().availableProcessors()
         busy.writeText("for i in ${(1..cores * 2).joinToString(" ")}; do timeout 32 sh -c 'while :; do :; done' & done\nwait\n")
         for (live in listOf(false, true)) {
             favs(*four, live = live); home(); if (live) ate(20_000) { mood(quintal) == Mood.LIVE } else Thread.sleep(3_000)
-            val hog = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand("su 0 sh ${busy.path}"); Thread.sleep(9_000)
+            val hog = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand("sh ${busy.path}"); Thread.sleep(9_000); log("PESO engasgada: carga ${sh("cat /proc/loadavg").trim()}")
             sh("dumpsys gfxinfo ${app.packageName} reset"); val t = System.currentTimeMillis(); repeat(3) { sh("input keyevent $right $right $right $left $left $left") }; val dt = System.currentTimeMillis() - t
             custo("engasgada, prévia ${if (live) "ligada" else "desligada"}"); log("PESO engasgada, prévia ${if (live) "ligada" else "desligada"}: 18 teclas em $dt ms; ${four.map { "${it.name} ${mood(it)} ${hub.previews.look(it.id)}" }}")
             Thread.sleep(16_000); hog.close(); Thread.sleep(3_000)

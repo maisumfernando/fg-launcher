@@ -36,6 +36,9 @@ internal class Eye(private val light: Int, private val most: Int, private val on
     var name = ""; private set
     var painted = 0; private set
     var fed = 0; private set
+    /** Quadros pulados por atraso, para os testes. */
+    var falls = 0; private set
+    val worst get() = pace.worst
     /** Só quadros inteiros, porque a câmera não oferece uma imagem leve ou porque o processador não deu conta. */
     val heavy get() = big || SystemClock.elapsedRealtime() < tired
     private var big = false
@@ -64,6 +67,7 @@ internal class Eye(private val light: Int, private val most: Int, private val on
         if (!rolling) { if (!key) return; rolling = true; pace.reset() }
         if (!pace.keep(time, key)) {
             // O processador está ocupado demais: um tempo só com os inteiros, e depois outra tentativa. Cada recaída dobra a espera.
+            falls++
             if (pace.falls >= 3) { tired = SystemClock.elapsedRealtime() + rest; rest = (rest * 2).coerceAtMost(600_000); pace = Lag() }
             return
         }
@@ -179,6 +183,8 @@ internal class Lag(private val clock: () -> Long = SystemClock::elapsedRealtime)
     private var since = -1L
     private var fell = 0L
     var falls = 0; private set
+    /** O maior atraso visto, em milésimos de segundo. */
+    var worst = 0L; private set
 
     fun reset() { wall = -1L; since = -1L }
 
@@ -188,6 +194,7 @@ internal class Lag(private val clock: () -> Long = SystemClock::elapsedRealtime)
         if (wall < 0) { wall = now; stream = time; least = 0; return true }
         val late = (now - wall) - (time - stream) / 1_000
         if (late < least) least = late
+        if (late - least > worst) worst = late - least
         if (since < 0) { if (late - least <= LATE) return true; since = now; if (now - fell > 120_000) falls = 0; fell = now; falls++ }
         // O relógio de algumas câmeras anda errado, e o atraso nunca se desfaz: depois de um tempo, vale recomeçar a conta.
         if (key && (late - least < LATE / 3 || now - since > 4_000)) { if (late - least >= LATE / 3) { falls--; wall = now; stream = time; least = 0 }; since = -1L; return true }

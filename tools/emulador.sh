@@ -44,7 +44,7 @@ fim() {
   touch /tmp/acabou
   mkdir -p telas; timeout 90 adb pull /data/local/tmp/telas/. telas > /dev/null
   [ -n "$MIDIA" ] && sort /tmp/srv/teimosa.log | uniq -c > telas/teimosa.txt
-  [ -f /tmp/srv/uma.log ] && for n in uma pisca muda errada; do echo "== $n"; sort /tmp/srv/$n.log | uniq -c; done > telas/manias.txt
+  [ -f /tmp/srv/uma.log ] && for n in uma pisca muda errada; do echo "== $n"; cat -n /tmp/srv/$n.log | tail -60; done >> telas/teimosa.txt
   timeout 60 adb logcat -d -v brief -s FGTESTE:I > telas/fg.txt
   # De cada queda, o começo já diz tudo: o resto da pilha só enche o registro.
   timeout 60 adb logcat -d -v threadtime | python3 tools/quedas.py > telas/log.txt
