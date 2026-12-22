@@ -48,6 +48,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -120,7 +121,7 @@ fun rememberLook(id: String, veil: Int = 0): Look {
 fun Backdrop(hub: Hub, veiled: Boolean, glow: () -> Color?, backing: MutableState<Backing?>) {
     val conf = Fg.conf
     val c = Fg.c
-    Box(Modifier.fillMaxSize().background(c.deep)) {
+    Box(Modifier.fillMaxSize().then(if (conf.ambient == AmbientKind.PLAIN) Modifier.background(c.base) else Modifier)) {
         when (conf.ambient) {
             AmbientKind.LIVING -> LivingWall(rememberLook(conf.living, conf.veil), Modifier.fillMaxSize(), backing)
             AmbientKind.PHOTO -> PhotoWall(hub, conf.veil, backing)
@@ -183,7 +184,8 @@ fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<
         if (!glass) { backing.value = null; return@LaunchedEffect }
         while (true) { ArtRoom.still(look, 480, 270)?.let { b -> backing.value = withContext(Dispatchers.Default) { frost(b) } }; do delay(6_000) while (Fluid.busy(3_000)) }
     }
-    Canvas(modifier) { picture.value?.let { drawImage(it, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Low) } }
+    val blank = Color(look.deep)
+    Canvas(modifier) { picture.value?.let { drawImage(it, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Low, blendMode = BlendMode.Src) } ?: drawRect(blank) }
 }
 
 /** Um relógio lento que só anda enquanto ninguém navega: move a foto sem disputar a placa de vídeo com a interface. */

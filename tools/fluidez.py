@@ -45,14 +45,16 @@ def main(pkg, name, config):
     out = {}
     start = sh(f"am start -W -n {pkg}/com.fglauncher.app.MainActivity"); m = re.search(r"TotalTime: (\d+)", start); out["abertura_ms"] = int(m.group(1)) if m else None
     time.sleep(14)
+    shot = lambda n: subprocess.run(f"adb exec-out screencap -p > telas/{name}-{n}.png", shell=True)
+    shot("inicio")
     out["parado"] = scene(pkg, lambda: time.sleep(8))
     keys([D, D, R, L]); time.sleep(1)
     out["para_os_lados"] = scene(pkg, lambda: keys([R] * 6 + [L] * 6 + [R] * 6 + [L] * 6))
     out["cima_e_baixo"] = scene(pkg, lambda: keys([U, D, D, U] * 6))
     keys([U] * 4); time.sleep(1)
-    keys([U]); keys([D]); time.sleep(4)
-    out["abrir_e_voltar"] = scene(pkg, lambda: keys([U, R, R, R, R, OK, BACK, D] * 3, 0.35))
-    subprocess.run(f"adb exec-out screencap -p > telas/{name}.png", shell=True)
+    time.sleep(4); shot("depois")
+    out["abrir_e_voltar"] = scene(pkg, lambda: keys([82, BACK, 84, BACK] * 4, 0.35))
+    keys([82]); time.sleep(1.5); shot("painel"); keys([BACK, 84]); time.sleep(1.5); shot("busca"); keys([BACK]); time.sleep(1.5); shot("fim")
     out["memoria_kb"] = int((re.search(r"TOTAL(?: PSS)?:?\s+(\d+)", sh(f"dumpsys meminfo {pkg}")) or [0, 0])[1])
     print("FLUIDEZ " + name + " " + json.dumps(out, ensure_ascii=False), flush=True)
     for k, v in out.items():
