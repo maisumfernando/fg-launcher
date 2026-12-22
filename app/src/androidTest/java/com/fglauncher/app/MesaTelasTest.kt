@@ -14,6 +14,7 @@ import androidx.test.uiautomator.Until
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.I18n
 import com.fglauncher.app.core.LightMode
+import com.fglauncher.app.core.t
 import com.fglauncher.app.desk.Catalog
 import com.fglauncher.app.desk.Desk
 import com.fglauncher.app.desk.DeskConf
