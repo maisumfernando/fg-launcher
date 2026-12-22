@@ -333,7 +333,8 @@ fun Modifier.tv(
         }
         .onKeyEvent { e ->
             val n = e.nativeKeyEvent
-            if (!enabled || n.keyCode !in CONFIRM) return@onKeyEvent false
+            if (n.keyCode !in CONFIRM) return@onKeyEvent false
+            if (!enabled) { touch.press(false); return@onKeyEvent true }
             when (n.action) {
                 AndroidKey.ACTION_DOWN -> {
                     if (n.repeatCount == 0) { touch.press(true); held[0] = false }
@@ -348,7 +349,8 @@ fun Modifier.tv(
             if (enabled) detectTapGestures(onLongPress = { long?.invoke() }, onTap = { runCatching { (requester ?: own).requestFocus() }; click() })
         }
         .semantics { role = Role.Button; onClick { click(); true } }
-        .focusable(enabled = enabled)
+        // Desligado, o item só não age: se perdesse o foco, o controle o pularia sem explicação, ou ficaria sem lugar nenhum.
+        .focusable()
 }
 
 private val CONFIRM = setOf(AndroidKey.KEYCODE_DPAD_CENTER, AndroidKey.KEYCODE_ENTER, AndroidKey.KEYCODE_NUMPAD_ENTER, AndroidKey.KEYCODE_BUTTON_A)

@@ -1,7 +1,10 @@
 package com.fglauncher.app.ui.settings
 
+import android.content.Intent
+import android.provider.Settings
 import android.view.KeyEvent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,15 +28,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.fglauncher.app.BuildConfig
 import com.fglauncher.app.Hub
+import com.fglauncher.app.MainActivity
 import com.fglauncher.app.core.ButtonRule
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.Macro
@@ -54,22 +65,29 @@ import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Line
 import com.fglauncher.app.ui.kit.LocalModals
+import com.fglauncher.app.ui.kit.Modals
 import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Txt
+import com.fglauncher.app.ui.kit.info
 import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.rememberTouch
 import com.fglauncher.app.ui.kit.tv
 import com.fglauncher.app.ui.kit.type
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.UUID
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun Tall(title: String, text: String? = null, width: Int = 600, foot: (@Composable () -> Unit)? = null, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) = Glass(Modifier.width(width.dp).height(480.dp)) {
+fun Tall(title: String, text: String? = null, width: Int = 600, main: FocusRequester? = null, foot: (@Composable () -> Unit)? = null, content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit) = Glass(Modifier.width(width.dp).height(480.dp)) {
     Column(Modifier.padding(24.dp)) {
         Txt(title, Type.title)
         if (text != null) Txt(text, Type.small.copy(fontSize = Type.text.fontSize), Fg.c.muted, Modifier.padding(top = 4.dp))
         LazyColumn(Modifier.weight(1f).padding(top = 12.dp).keepFocus(), verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
-        if (foot != null) Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(10.dp)) { foot() }
+        // Quem desce da lista cai no botão principal da janela, e não no que estiver mais perto.
+        val enter = if (main == null) Modifier else Modifier.focusProperties { onEnter = { if (requestedFocusDirection == FocusDirection.Down) main.requestFocus() } }.focusGroup()
+        if (foot != null) Row(Modifier.padding(top = 12.dp).then(enter), Arrangement.spacedBy(10.dp)) { foot() }
     }
 }
 
@@ -139,8 +157,16 @@ fun ButtonsEditor(hub: Hub, close: () -> Unit) {
     val modals = LocalModals.current
     val on = hub.tv.access.collectAsState().value.helper
     fun save(l: List<ButtonRule>) = hub.store.edit { it.copy(buttons = l) }
-    Tall(t("Botões do controle"), if (on) t("Escolha uma ideia pronta ou aperte \"Novo botão\".") else t("Ligue primeiro o assistente do controle, em Controle e botões."), width = 640, foot = {
-        Button(t("Novo botão"), Ic.plus, primary = on, enabled = on) { modals.open { c2 -> CaptureButton(hub, c2) } }
+    // Nada aqui funciona sem o assistente. Em vez de apagar o botão, que o controle então pula sem dizer por quê, a escolha
+    // explica o que falta, liga e continua de onde parou.
+    fun withHelper(then: () -> Unit) {
+        if (BuildConfig.LEVE) modals.info(t("Edição leve"), t("A edição completa instala por cima desta e mantém tudo o que você ajustou. Ela está no site do FG Launcher."), Ic.house)
+        else if (hub.tv.access.value.helper && HelperService.instance != null) then()
+        else modals.open { c2 -> TurnOnHelper(hub, c2, then) }
+    }
+    val first = remember { FocusRequester() }
+    Tall(t("Botões do controle"), if (on || rules.isEmpty()) t("Escolha uma ideia pronta ou aperte \"Novo botão\".") else t("Ligue primeiro o assistente do controle, em Controle e botões."), width = 640, main = first, foot = {
+        Button(t("Novo botão"), Ic.plus, primary = true, requester = first) { withHelper { modals.open { c2 -> CaptureButton(hub, c2) } } }
         Button(t("Fechar")) { close() }
     }) {
         itemsIndexed(rules) { _, r ->
@@ -159,7 +185,50 @@ fun ButtonsEditor(hub: Hub, close: () -> Unit) {
         }
         val left = ideas.filter { (_, at, _) -> rules.none { it.key == at.first && it.press == at.second && it.app.isEmpty() } }
         if (left.isNotEmpty()) item { Txt(t("Ideias prontas"), Type.heading, modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp)) }
-        itemsIndexed(left) { _, (label, at, action) -> Line(t(label), glyph = Ic.magic, end = { heat -> Icon(Ic.plus, 17.dp, Fg.c.muted, heat = heat, hot = Fg.c.onAccent) }) { save(hub.store.now.buttons + ButtonRule(at.first, at.second, action)) } }
+        itemsIndexed(left) { _, (label, at, action) -> Line(t(label), glyph = Ic.magic, end = { heat -> Icon(Ic.plus, 17.dp, Fg.c.muted, heat = heat, hot = Fg.c.onAccent) }) { withHelper { save(hub.store.now.buttons + ButtonRule(at.first, at.second, action)) } } }
+    }
+}
+
+/** A chave do assistente: vira na hora quando o launcher tem licença; quando não tem, abre a tela da TV onde ela fica. */
+fun switchHelper(hub: Hub, modals: Modals) {
+    val a = hub.tv.access.value
+    if (a.secure) hub.tv.setHelper(!a.helper)
+    else if (a.restricted) modals.open { close -> RestrictedSheet(hub, close) }
+    else { hub.tv.askedHelper = true; if (!hub.tv.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) hub.tv.openSettings() }
+}
+
+/** Falta o assistente: diz por quê, liga, espera ele acordar e só então segue com [next]. */
+@Composable
+private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit) {
+    val modals = LocalModals.current
+    val access by hub.tv.access.collectAsState()
+    // O passo a passo das permissões pode abrir por cima desta janela. Enquanto ele estiver lá, ela espera.
+    val depth = remember { modals.stack.size }
+    val front = modals.stack.size == depth
+    var asleep by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh() }
+    LaunchedEffect(Unit) {
+        var before = hub.tv.access.value.helper
+        while (true) {
+            delay(600); hub.tv.refresh()
+            val now = hub.tv.access.value.helper
+            // Ligou nas telas da TV: o launcher volta sozinho para a frente.
+            if (now && !before && !MainActivity.visible) { delay(900); runCatching { Actions.home(hub.app, reset = false) } }
+            before = now
+        }
+    }
+    LaunchedEffect(access.helper, front) {
+        asleep = false
+        if (!access.helper || !front) return@LaunchedEffect
+        while (!MainActivity.visible) delay(150)
+        repeat(40) { if (HelperService.instance != null) { close(); next(); return@LaunchedEffect }; delay(150) }
+        asleep = true
+    }
+    Sheet(t("Falta ligar o assistente do controle"), if (asleep) t("A chave está ligada, mas a TV ainda não iniciou o assistente. Desligue e ligue a chave de novo ou reinicie a TV.") else t("É ele que percebe qual botão você aperta. Assim que ligar, você continua daqui."), glyph = Ic.house) {
+        Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp)) {
+            Button(if (asleep) t("Tentar de novo") else t("Ligar agora"), Ic.check, primary = true) { if (asleep && access.secure) { hub.tv.setHelper(false); hub.scope.launch { delay(500); hub.tv.setHelper(true) } } else if (asleep) { if (!hub.tv.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) hub.tv.openSettings() } else if (!access.helper) switchHelper(hub, modals) }
+            Button(t("Agora não")) { close() }
+        }
     }
 }
 
@@ -183,8 +252,9 @@ private fun CaptureButton(hub: Hub, close: () -> Unit) {
 fun MacrosEditor(hub: Hub, close: () -> Unit) {
     val modals = LocalModals.current
     val macros = Fg.conf.macros
-    Tall(t("Macros"), t("Exemplo: \"Noite de filme\" escurece a tela, abre a Netflix e liga o adormecer."), foot = {
-        Button(t("Criar macro"), Ic.plus) { modals.type(t("Nome da macro"), hint = t("Exemplo: Noite de filme")) { n -> if (n.isNotEmpty()) { val m = Macro(UUID.randomUUID().toString().take(8), n, emptyList()); hub.store.edit { it.copy(macros = it.macros + m) }; modals.open { c2 -> MacroSteps(hub, m.id, c2) } } } }
+    val first = remember { FocusRequester() }
+    Tall(t("Macros"), t("Exemplo: \"Noite de filme\" escurece a tela, abre a Netflix e liga o adormecer."), main = first, foot = {
+        Button(t("Criar macro"), Ic.plus, requester = first) { modals.type(t("Nome da macro"), hint = t("Exemplo: Noite de filme")) { n -> if (n.isNotEmpty()) { val m = Macro(UUID.randomUUID().toString().take(8), n, emptyList()); hub.store.edit { it.copy(macros = it.macros + m) }; modals.open { c2 -> MacroSteps(hub, m.id, c2) } } } }
         Button(t("Fechar"), primary = true) { close() }
     }) {
         if (macros.isEmpty()) item { Box(Modifier.fillMaxWidth().padding(top = 40.dp), Alignment.Center) { Empty(Ic.lightning, t("Nenhuma macro ainda"), t("Junte ações numa só e ponha num botão do controle, no painel ou na tela inicial.")) } }
