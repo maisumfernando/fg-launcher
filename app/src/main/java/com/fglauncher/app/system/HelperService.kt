@@ -97,10 +97,11 @@ class HelperService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == "android" || pkg == "com.android.systemui" || "inputmethod" in pkg) return
+        // Uma janela do launcher por cima de outro aplicativo não é o launcher na frente.
+        if (pkg == packageName && com.fglauncher.app.remote.Front.now == null) return
         val before = front
         front = pkg
-        // Uma janela do launcher por cima de outro aplicativo não é o launcher na frente.
-        if (pkg != packageName || com.fglauncher.app.remote.Front.now != null) door.front(pkg, pkg == packageName, hub.apps.all.value.any { it.pkg == pkg })
+        door.front(pkg, pkg == packageName, hub.apps.all.value.any { it.pkg == pkg })
         if (pkg != packageName && pkg !in Tv.STOCK && pkg != before) hub.apps.onFront(pkg)
         // Sem a depuração, o botão Início ainda abre a tela original: o assistente troca de volta na hora.
         if (pkg in Tv.STOCK && "setupwraith" !in pkg && hub.store.now.homeGuard && hub.store.now.onboarded) Actions.home(this)

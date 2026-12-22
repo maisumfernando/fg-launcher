@@ -240,7 +240,7 @@ class BotoesTelasTest {
         if (Build.VERSION.SDK_INT >= 31) helper()
         val long = RemoteButton(0, 747, "Botão com um nome bem comprido, para ver como fica")
         conf { it.copy(remotes = listOf(marca.copy(opens = brand), long, RemoteButton(0, 752, "Parado", paused = true)), fives = listOf(panel, Five("p2", "Vazio")), swaps = listOf(Swap("demo.serie", "five:p1")), plainApps = setOf("demo.jogo"),
-            buttons = listOf(rule(Press.SHORT, "app:$mine"), rule(Press.DOUBLE, "five:p1"), rule(Press.LONG, "key:${KeyEvent.KEYCODE_MENU}"), ButtonRule(0, Press.SHORT, "play", "demo.cine", 743), rule(Press.DOUBLE, "camgrid", long), rule(Press.TRIPLE, "strip", long), rule(Press.SHORT, "last", RemoteButton(0, 752)), rule(Press.LONG, "panel", RemoteButton(KeyEvent.KEYCODE_HOME)))) }
+            buttons = listOf(rule(Press.SHORT, "app:$mine"), rule(Press.DOUBLE, "five:p1"), rule(Press.LONG, "key:${KeyEvent.KEYCODE_MENU}"), ButtonRule(0, Press.SHORT, "play", app = "demo.cine", scan = 743), rule(Press.DOUBLE, "camgrid", long), rule(Press.TRIPLE, "strip", long), rule(Press.SHORT, "last", RemoteButton(0, 752)), rule(Press.LONG, "panel", RemoteButton(KeyEvent.KEYCODE_HOME)))) }
         abre(); val all = percorre("b09"); log("páginas: $all"); assertTrue("${all.size} páginas", all.size >= 12)
         if (Build.VERSION.SDK_INT < 31) return
         desce("Testar o controle", up); c.sinal(743, 2); c.sinal(752, hold = 700); Thread.sleep(500); shot("b09-teste"); assertTrue("mostra o que ouviu: ${leitor.textos()}", leitor.tem("Botão da marca") && leitor.textos().any { "Dois toques" in it && "0/743" in it } && leitor.textos().any { "0/752" in it })

@@ -219,7 +219,7 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
             CompositionLocalProvider(LocalNest provides left) {
                 LazyColumn(
                     Modifier.width(284.dp).fillMaxHeight().background(Fg.c.deep.copy(alpha = 0.22f)).focusRequester(list)
-                        .focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) left.back() }; onExit = { if (requestedFocusDirection == toward) inside.requestFocus() } }.focusGroup(),
+                        .focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter) left.back() }; onExit = { if (requestedFocusDirection == toward) runCatching { inside.requestFocus() } } }.focusGroup(),
                     state, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     item(key = "titulo") { Txt(t("Botões do controle"), Type.title, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp), lines = 1) }
@@ -241,7 +241,7 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
                 }
             }
             CompositionLocalProvider(LocalNest provides right) {
-                Box(Modifier.weight(1f).fillMaxHeight().focusProperties { onExit = { if (requestedFocusDirection == away) list.requestFocus() } }.focusGroup()) {
+                Box(Modifier.weight(1f).fillMaxHeight().focusProperties { onExit = { if (requestedFocusDirection == away) runCatching { list.requestFocus() } } }.focusGroup()) {
                     key(at) {
                         when (at.substringBefore(':')) {
                             "b" -> buttons.firstOrNull { idOf(it) == at }?.let { ButtonPage(hub, it, inside) { at = "new"; go = null; runCatching { list.requestFocus() } } }
