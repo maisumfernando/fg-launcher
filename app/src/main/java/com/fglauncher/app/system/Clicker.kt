@@ -6,11 +6,16 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.os.Build
 import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.view.accessibility.AccessibilityWindowInfo
+import android.view.inspector.WindowInspector
 import com.fglauncher.app.Hub
+import com.fglauncher.app.remote.Front
 import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -27,14 +32,14 @@ import kotlin.math.hypot
  * Só se olha onde cada item está e o que ele aceita. O que está escrito na tela não é lido.
  */
 class Clicker(private val service: AccessibilityService, private val hub: Hub) {
-    /** Os caminhos de um clique: acionar o item, pôr o foco nele e mandar o OK, tocar na tela, e tocar pela conexão avançada. */
-    enum class Way { ITEM, OK, TOUCH, SHELL }
+    /** Os caminhos de um clique: direto numa tela do launcher, acionar o item, pôr o foco nele e mandar o OK, tocar na tela, e tocar pela conexão avançada. */
+    enum class Way { OWN, ITEM, OK, TOUCH, SHELL }
 
     private class Spot(val node: AccessibilityNodeInfo?, val pkg: String, val ways: List<Way>)
     private class Try(val x: Float, val y: Float, val at: Long, val pkg: String, val way: Way, val again: Boolean)
 
     @Volatile private var stirred = 0L
-    private var before: Try? = null
+    @Volatile private var before: Try? = null
     /** O caminho que funcionou em cada aplicativo depois de o primeiro falhar. Só vale enquanto a TV está ligada. */
     private val habits = HashMap<String, Way>()
     /** Por onde foi o último clique, para os testes. */
@@ -42,13 +47,19 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
         private set
 
     /** A tela mudou: o último clique deu resultado. */
-    fun stir(e: AccessibilityEvent) { if (e.eventType != AccessibilityEvent.TYPE_VIEW_CLICKED && e.eventType != AccessibilityEvent.TYPE_VIEW_FOCUSED) stirred = SystemClock.uptimeMillis() }
+    fun stir(e: AccessibilityEvent) {
+        val from = e.packageName?.toString() ?: return
+        val opened = e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && from != service.packageName && from != "com.android.systemui"
+        val changed = e.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED || e.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED
+        if (opened || changed && from == before?.pkg) stirred = SystemClock.uptimeMillis()
+    }
 
     /**
      * Clica no ponto. Não há como saber, na hora, se um aplicativo aceitou o clique, e clicar duas vezes por conta própria
      * desfaria um "pausar". Então cada clique usa um caminho só; se nada mudou e a pessoa clica de novo, vai o seguinte.
      */
     suspend fun click(x: Float, y: Float): Way? = withContext(Dispatchers.Default) {
+        if (own(x, y, 0)) { before = null; last = Way.OWN; return@withContext last }
         val spot = look(x.toInt(), y.toInt())
         val now = SystemClock.uptimeMillis()
         val past = before
@@ -68,6 +79,7 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
 
     /** Segurar o clique: o mesmo que segurar OK sobre o item. */
     suspend fun hold(x: Float, y: Float): Boolean = withContext(Dispatchers.Default) {
+        if (own(x, y, 720)) return@withContext true
         val node = look(x.toInt(), y.toInt()).node
         node != null && node.isLongClickable && node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK) || touch(x, y, 720)
     }
@@ -80,6 +92,7 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
     }
 
     private suspend fun run(way: Way, spot: Spot, x: Float, y: Float): Boolean = when (way) {
+        Way.OWN -> own(x, y, 0)
         Way.ITEM -> spot.node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
         Way.OK -> spot.node?.let { n -> if (n.isFocused || n.performAction(AccessibilityNodeInfo.ACTION_FOCUS)) { delay(70); confirm() } else false } == true
         Way.TOUCH -> touch(x, y, 60)
@@ -87,6 +100,28 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
     }
 
     private suspend fun confirm() = Build.VERSION.SDK_INT >= 33 && service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_DPAD_CENTER) || hub.tv.sh("input keyevent 23") != null
+
+    /**
+     * Uma tela do próprio launcher embaixo do ponteiro: o clique vai direto a ela, no mesmo instante. Perguntar ao sistema o
+     * que há ali teria de esperar a tela terminar cada quadro.
+     */
+    private suspend fun own(x: Float, y: Float, ms: Long): Boolean = withContext(Dispatchers.Main) {
+        val at = IntArray(2)
+        val front = Front.now?.window?.decorView
+        val all = if (Build.VERSION.SDK_INT >= 29) WindowInspector.getGlobalWindowViews() else listOfNotNull(front)
+        val view = all.lastOrNull { v ->
+            val lp = v.layoutParams as? WindowManager.LayoutParams
+            if (lp == null || !v.isShown || lp.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE != 0 || v !== front && lp.type != WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY) false
+            else { v.getLocationOnScreen(at); x >= at[0] && y >= at[1] && x < at[0] + v.width && y < at[1] + v.height }
+        } ?: return@withContext false
+        view.getLocationOnScreen(at)
+        val start = SystemClock.uptimeMillis()
+        fun send(action: Int) { val e = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x - at[0], y - at[1], 0); e.source = InputDevice.SOURCE_TOUCHSCREEN; view.dispatchTouchEvent(e); e.recycle() }
+        send(MotionEvent.ACTION_DOWN)
+        if (ms > 0) delay(ms)
+        send(MotionEvent.ACTION_UP)
+        true
+    }
 
     // ---- O que há embaixo do ponteiro ----
 
