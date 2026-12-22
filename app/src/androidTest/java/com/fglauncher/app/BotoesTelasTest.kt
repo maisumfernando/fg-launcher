@@ -182,7 +182,7 @@ class BotoesTelasTest {
         for (i in 0 until 30) {
             val f = foco(); if (f.isEmpty()) throw AssertionError("sem foco depois de $seen"); if (f == seen.lastOrNull()) break
             seen += f; if (foto != null) shot("$foto-${i + 10}", 300)
-            val x = leitor.foco()!!.caixa.left; key(right, gap = 420); val dentro = leitor.foco()
+            val x = leitor.foco()!!.caixa.left; key(right, gap = 420); leitor.espera(3_000) { (leitor.foco()?.caixa?.left ?: 0f) > x || "Testar" in f }; val dentro = leitor.foco()
             // A página "Testar o controle" ainda não tem nada para escolher.
             if (dentro == null || dentro.caixa.left <= x) { log("$f: a direita não entra"); if ("Testar" !in f) { shot("falha-direita", 0); key(right, gap = 600); log("de novo: ${leitor.foco()}"); throw AssertionError("a direita não entra na página de \"$f\"; o foco: $dentro") } }
             else {
@@ -223,11 +223,12 @@ class BotoesTelasTest {
         helper(); abre(); shot("b07-comeco"); desce("Novo botão"); key(ok); assertTrue("espera o botão", leitor.espera { leitor.tem("Aperte o botão do controle") }); shot("b07-esperando")
         c.sinal(743); assertTrue("reconhece", leitor.espera { leitor.tem("Botão 743") && leitor.tem("Um toque") }); shot("b07-botao"); assertTrue("com o foco no primeiro toque: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().contains("Um toque"))
         // A janela de escolha: as cinco abas ao alcance, e em cada uma a seta para baixo passa por tudo.
+        val atras = leitor.pecas().map { it.texto to it.caixa }.toSet()
         key(ok); leitor.espera { leitor.tem("Botão 743, ") }; Thread.sleep(700)
         for (aba in listOf("Aplicativos", "Ações", "Painéis", "Meus itens", "Mais opções")) {
             for (n in 0 until 5) { if (foco() == aba) break; key(right, gap = 260) }; assertEquals("aba ao alcance", aba, foco()); Thread.sleep(300); shot("b07-aba-${aba.take(4)}", 0)
             val alcance = LinkedHashSet<String>(); val visto = LinkedHashSet<String>(); val alto = leitor.foco()!!.caixa.bottom
-            for (n in 0 until 60) { val antes = foco(); key(down, gap = 110); if (foco() == antes) break; alcance += foco(); visto += leitor.pecas().filter { it.botao && it.caixa.top > alto && it.caixa.height > 20 }.map { it.texto } }
+            for (n in 0 until 60) { val antes = foco(); key(down, gap = 110); if (foco() == antes) break; alcance += foco(); visto += leitor.pecas().filter { it.botao && it.caixa.top > alto && it.caixa.height > 20 && (it.texto to it.caixa) !in atras }.map { it.texto } }
             log("aba $aba: alcança ${alcance.size} de ${visto.size}"); assertEquals("fora do alcance em $aba", emptyList<String>(), (visto - alcance).filter { v -> alcance.none { it.substringBefore(" | ") == v.substringBefore(" | ") } })
             for (n in 0 until 60) { val antes = foco(); key(up, gap = 80); if (foco() == antes) break }
         }
@@ -267,7 +268,7 @@ class BotoesTelasTest {
         desce("Testar o controle", up); c.sinal(743, 2); c.sinal(752, hold = 700); Thread.sleep(500); shot("b09-teste"); assertTrue("mostra o que ouviu: ${leitor.textos()}", leitor.tem("Botão da marca") && leitor.textos().any { "Dois toques" in it && "0/743" in it } && leitor.textos().any { "0/752" in it })
         desce("Ideias prontas", up); key(right, ok); shot("b09-ideia"); assertTrue("a ideia liga", hub.store.now.buttons.any { it.key == KeyEvent.KEYCODE_VOLUME_MUTE && it.press == Press.LONG && it.action.startsWith("five:") }); key(ok); Thread.sleep(300); assertFalse("e desliga", hub.store.now.buttons.any { it.key == KeyEvent.KEYCODE_VOLUME_MUTE && it.press == Press.LONG })
         // Remover um botão devolve o foco à lista.
-        key(left); desce("Botão com um nome", up); key(right); desce("Remover este botão"); key(ok); leitor.espera { leitor.tem("volta a fazer o que fazia de fábrica") }; shot("b09-remover"); desce("Remover"); key(ok); Thread.sleep(800); assertNotNull("foco depois de remover", leitor.foco()); assertFalse(Keymap.all(hub.store.now).any { it.scan == 747 }); shot("b09-removido", 200)
+        key(left); desce("Botão com um nome", up); key(right); key(up); assertTrue("chega aos lugares em que o botão muda: ${foco()}", "Em qualquer lugar" in foco()); key(right); assertTrue("anda entre eles: ${foco()}", "Só num aplicativo" in foco()); desce("Remover este botão"); key(ok); leitor.espera { leitor.tem("volta a fazer o que fazia de fábrica") }; shot("b09-remover"); desce("Remover", right); key(ok); Thread.sleep(800); assertNotNull("foco depois de remover", leitor.foco()); assertFalse(Keymap.all(hub.store.now).any { it.scan == 747 }); shot("b09-removido", 200)
     }
 
     /** Uma TV engasgada: a tela só anda aos trancos, e a pessoa aperta sem esperar a janela aparecer. O que ela aperta vale na janela nova. */
