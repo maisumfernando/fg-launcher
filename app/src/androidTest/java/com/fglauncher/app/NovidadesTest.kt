@@ -56,7 +56,7 @@ class NovidadesTest {
     private val ui get() = UiDevice.getInstance(ins)
 
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
-    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
+    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); leitor.cortados().ifEmpty { null }?.let { log("LETRA CORTADA em $name: $it") } }
     private fun key(vararg codes: Int, gap: Long = 260) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
     private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(200) }
     private fun home() { ins.runOnMainSync { Actions.home(app) }; repeat(40) { if (!MainActivity.visible) Thread.sleep(250) }; Thread.sleep(1_500) }
@@ -438,8 +438,28 @@ class NovidadesTest {
         fun jogo(id: String) { ins.runOnMainSync { ToolsActivity.open(app, id) }; leitor.espera(15_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && (leitor.foco() != null || id == "tucano") } }
         jogo("games"); shot("n15-jogos", 1_500); c.aperta(right, ok, gap = 600); leitor.espera(9_000) { leitor.tem("OK bate as asas") }; shot("n15-tucano-pronto", 1_500); c.aperta(ok)
         com.fglauncher.app.ui.games.pilot = { f -> val g = f.gates.firstOrNull { it.x > 235f }; f.y > (if (g == null) 250f else (g.top + g.foot) / 2 + 26f) && f.speedY > -60f }; shot("n15-tucano", 5_000); com.fglauncher.app.ui.games.pilot = null
-        c.aperta(back, gap = 700); c.aperta(back, gap = 700); jogo("ladrilhos"); shot("n15-ladrilhos", 1_500); assertNotNull("foco nos ladrilhos", leitor.foco())
+        c.aperta(back, gap = 700); c.aperta(back, gap = 700); jogo("ladrilhos"); shot("n15-ladrilhos", 1_500); assertTrue("ladrilhos na tela", leitor.tem("Complete fileiras e colunas"))
         home(); assertTrue("o início segue vivo depois do jogo", leitor.espera(9_000) { leitor.foco() != null }); shot("n15-inicio-depois", 2_000); open(Place.SETTINGS); shot("n15-ajustes", 2_000); assertTrue(leitor.espera(5_000) { leitor.foco() != null }); c.close()
+    }
+
+    /** Nenhum idioma corta letra nas telas que não rolam: ferramentas, jogos, escolha do relógio e primeiro uso. */
+    @Test fun n16_idiomas() {
+        com.fglauncher.app.games.GameBook.open(app); val falhas = ArrayList<String>(); var vistas = 0
+        fun confere(onde: String, espera: Long) {
+            Thread.sleep(espera); vistas++
+            val ruins = leitor.cortados().filter { Regex("\\p{L}").containsMatchIn(it.substringBeforeLast(" (")) }
+            if (ruins.isNotEmpty()) { falhas += "$onde: $ruins"; sh("timeout 20 screencap -p /data/local/tmp/telas/n16-$onde.png") }
+        }
+        for (l in I18n.available(app).filter { it.base == null }) {
+            conf { it.copy(language = l.tag) }; home(); confere("${l.tag}-inicio", 500)
+            for (x in listOf("", "calc", "timer", "convert", "calendar", "score", "draw", "sounds", "games", "2048", "tucano", "ladrilhos")) { ins.runOnMainSync { ToolsActivity.open(app, x) }; confere("${l.tag}-${x.ifEmpty { "ferramentas" }}", 900) }
+            key(ok); confere("${l.tag}-ladrilhos-na-mao", 400); home()
+            ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; confere("${l.tag}-relogio", 1_200); key(back)
+            conf { Config(language = l.tag, favorites = TelasTest.apps.map { a -> a.pkg }.take(6), clickSound = false) }; home(); confere("${l.tag}-boas-vindas", 700); key(ok); confere("${l.tag}-favoritos", 700); key(ok); confere("${l.tag}-permissoes", 700)
+            conf { TelasTest.start }
+        }
+        log("telas conferidas em todos os idiomas: $vistas, com letra cortada: ${falhas.size}"); falhas.forEach { log("cortada: $it") }
+        assertEquals("letra cortada", emptyList<String>(), falhas)
     }
 
     /** O ponteiro clica no que a TV tem: no launcher, em outros aplicativos feitos de vários jeitos, nos ajustes da TV e na tela inicial original. */
@@ -505,9 +525,14 @@ class NovidadesTest {
         fun tudo() = auto.windows.flatMap { nodes(it.root) }.ifEmpty { nodes(auto.rootInActiveWindow) }
         fun acha(texto: String, ms: Long = 8_000): android.view.accessibility.AccessibilityNodeInfo? { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { tudo().firstOrNull { it.text?.toString()?.contains(texto, true) == true || it.contentDescription?.toString()?.contains(texto, true) == true }?.let { return it }; Thread.sleep(200) }; return null }
         // O serviço do Google às vezes cai no aparelho emulado e leva junto quem o usava: nesse caso, abre de novo.
-        for (vez in 1..3) { log("ponte: " + sh("am start -W -n com.fglauncher.ponte.teste/com.fglauncher.ponte.MainActivity -a android.intent.action.VIEW -d fgponte://tv/$where").trim().replace('\n', ';')); if (acha("Digitar", 9_000) != null) break }
-        shot("n13-ponte", 500)
-        acha("Digitar")?.let { n -> generateSequence(n) { it.parent }.firstOrNull { it.isClickable } }?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); shot("n13-ponte-digitar", 900); val off = acha("Desligado. Ligue"); assertNotNull("a opção de copiar aparece no FG Ponte", off)
+        var off: android.view.accessibility.AccessibilityNodeInfo? = null
+        for (vez in 1..4) {
+            log("ponte: " + sh("am start -W -n com.fglauncher.ponte.teste/com.fglauncher.ponte.MainActivity -a android.intent.action.VIEW -d fgponte://tv/$where").trim().replace('\n', ';'))
+            val aba = acha("Digitar", 9_000) ?: continue; Thread.sleep(1_500); shot("n13-ponte", 500)
+            generateSequence(acha("Digitar", 3_000) ?: aba) { it.parent }.firstOrNull { it.isClickable }?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK); shot("n13-ponte-digitar", 900)
+            off = acha("Desligado. Ligue"); if (off != null) break
+        }
+        assertNotNull("a opção de copiar aparece no FG Ponte", off)
         val button = tudo().let { l -> l.drop(l.indexOfFirst { it.text?.contains("Desligado. Ligue") == true }).firstOrNull { it.isClickable } }; log("botão: ${button?.text}"); button?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)
         assertNotNull("ligou", acha("Ligado quando o FG Ponte está aberto")); shot("n13-ponte-ligada", 300)
         sh("appops set com.fglauncher.ponte.teste ACCESS_RESTRICTED_SETTINGS allow"); sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService:com.fglauncher.ponte.teste/com.fglauncher.ponte.Copiou"); Thread.sleep(2_500)

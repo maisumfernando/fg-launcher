@@ -347,7 +347,7 @@ class Desk(private val hub: Hub) {
     fun dock(): List<String> = conf.dock.ifEmpty {
         val all = hub.apps.all.value.map { it.pkg }.toSet()
         val fav = hub.store.now.favorites.filter { it in all }.take(4)
-        listOf("browser", "write", "files", "study", "calc") + fav.map { "app:$it" }
+        listOf("browser", "write", "pdf", "files", "study", "calc") + fav.map { "app:$it" }
     }
 
     fun pinned(id: String) = id in dock()

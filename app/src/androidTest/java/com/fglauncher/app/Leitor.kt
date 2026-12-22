@@ -46,6 +46,16 @@ class Leitor(private val ins: Instrumentation) {
         }
         return out
     }
+    /** Textos com um pedaço de letra cortado, em cima ou embaixo, por falta de altura. Reticências no fim da linha não contam. */
+    fun cortados(): List<String> {
+        val out = ArrayList<String>()
+        ins.runOnMainSync { for (w in WindowInspector.getGlobalWindowViews()) if (w.isShown) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
+            if (!n.layoutInfo.isPlaced || n.boundsInRoot.isEmpty) continue
+            val l = ArrayList<androidx.compose.ui.text.TextLayoutResult>().also { l -> n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(l) }.firstOrNull() ?: continue
+            if (l.multiParagraph.height > l.size.height + 1.5f) out += "${l.layoutInput.text.text.take(40)} (${l.multiParagraph.height.toInt()} em ${l.size.height})"
+        } }
+        return out.distinct()
+    }
     fun textos() = pecas().map { it.texto }
     fun tem(texto: String) = pecas().any { texto in it.texto }
     /** O item em foco, ou nulo se o foco se perdeu. O grupo que envolve a tela também recebe foco, mas não é um item. */

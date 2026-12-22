@@ -13,7 +13,7 @@ Aviso para qualquer sessão do Claude que abrir este repositório.
 2. Ponteiro que clica de verdade em outros aplicativos, nos ajustes e na tela original da TV (`system/Clicker.kt`).
 3. Página do celular em tela cheia, a um toque.
 4. Jogos: 2048, Voo do tucano e Ladrilhos. No lugar do Tetris ficou um jogo próprio de encaixe, por causa da marca.
-5. Traduções completas, testes no emulador (`NovidadesTest`, `TelasTest`, `CelularTest`), novidades, leia-me e site.
+5. Traduções completas, testes no emulador (`NovidadesTest`, `TelasTest`, `CelularTest`), novidades, leia-me e site. Todas as partes passaram, também numa tela de 4K e em 14 idiomas.
 
 ## O que falta
 

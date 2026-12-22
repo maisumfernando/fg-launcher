@@ -7,10 +7,16 @@ Modo desktop
 - Navegador com abas, favoritos e downloads, que usa o motor de internet do próprio Android e pede aos sites a página de computador
 - Editor de textos que abre e salva Word, PDF e texto simples, sem conta e sem internet
 - Gerenciador de arquivos com vários pendrives, cartões e hubs ao mesmo tempo: copiar, mover, renomear, procurar e tirar com segurança. Ele avisa quando um pendrive sai antes da hora
-- Calculadora, fotos, leitor de PDF, música, jogos e as outras ferramentas em janelas, lembretes e tarefas na área de trabalho, e atalhos para serviços gratuitos de estudo e escritório
+- Calculadora, fotos, música, jogos e as outras ferramentas em janelas, lembretes e tarefas na área de trabalho, e atalhos para serviços gratuitos de estudo e escritório
 - Doze paisagens da Noruega, da Finlândia e dos vizinhos em 4K, com autor e licença
 - Área de trabalho do seu jeito: papel de parede, tamanho dos ícones, pastas, a barra embaixo ou dos lados, nove widgets e um botão que volta tudo ao de fábrica
 - Pensado para TVs modestas: as janelas são desenhadas numa imagem mais leve enquanto algo se mexe e ganham todos os pontos da tela quando param
+
+Leitor de PDF
+- Abre apostilas, livros e documentos do pendrive, da TV e da internet, no modo desktop e na tela normal da TV
+- Tela cheia, zoom, girar, folha inteira ou na largura, duas páginas, fundo escuro, ir para uma página, miniaturas, sumário, busca de palavras, marcas e cópia do texto. Ele volta sozinho para a página em que você parou
+- Na TV, tudo com o controle: as setas rolam e trocam de página, os números levam direto a uma, e OK abre as ferramentas
+- PDFs com senha de abertura ainda não abrem
 
 Celular como trackpad
 - O mesmo código QR agora abre um trackpad, que serve para o celular e para o tablet, em tela cheia, no Android e no iPhone

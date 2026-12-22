@@ -170,11 +170,14 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     /** Clicar dentro de um jogo entrega as setas a ele. */
     private var game: Win? = null
     private fun play() {
-        val w = desk.active ?: return; if (w.app !in PLAYED || w.small || desk.popup != null || desk.layer != Layer.NONE) return
-        val d = density(); val x = cursor.x / d; val y = cursor.y / d; if (x < w.x || x > w.x + w.w || y < w.y + Geometry.BAR || y > w.y + w.h) return
-        game = w; cursor.hide(); hub.toast(t("As setas agora são do jogo. Voltar devolve o ponteiro."))
+        val w = desk.active ?: return; val reads = w.app == "pdf" && desk.cinema === w; if (w.app !in PLAYED && !reads || w.small || desk.popup != null || desk.layer != Layer.NONE) return
+        val d = density(); val x = cursor.x / d; val y = cursor.y / d; if (!reads && (x < w.x || x > w.x + w.w || y < w.y + Geometry.BAR || y > w.y + w.h) || reads && y > desk.whole.h - 96) return
+        game = w; cursor.hide(); hub.toast(if (reads) t("As setas agora movem a página. Voltar devolve o ponteiro.") else t("As setas agora são do jogo. Voltar devolve o ponteiro."))
     }
     private fun playing(): Boolean { val g = game ?: return false; if (g in desk.wins && desk.active === g && !g.small) return true; game = null; if (!mouse) cursor.show(); return false }
+
+    /** Em tela cheia, um documento é lido com as setas, como na tela da TV. */
+    private fun reading(e: KeyEvent): Boolean { val down = e.action == KeyEvent.ACTION_DOWN; when (e.keyCode) { KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> { if (!down) { game = null; cursor.show() }; return true }; KeyEvent.KEYCODE_CHANNEL_UP -> { if (down) (game?.own as? com.fglauncher.app.pdf.Reader)?.turnPage(-1); return true }; KeyEvent.KEYCODE_CHANNEL_DOWN -> { if (down) (game?.own as? com.fglauncher.app.pdf.Reader)?.turnPage(1); return true } }; return if (down) game?.keys?.invoke(e) == true || super.dispatchKeyEvent(e) else super.dispatchKeyEvent(e) }
 
     private var parted = 0L
 
@@ -324,7 +327,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     private fun remote(e: KeyEvent): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN; val code = e.keyCode
         if (code == KeyEvent.KEYCODE_BACK) { if (!down) back(); return true }
-        if (playing()) return super.dispatchKeyEvent(e)
+        if (playing()) return if (game?.app == "pdf") reading(e) else super.dispatchKeyEvent(e)
         val arrow = when (code) { KeyEvent.KEYCODE_DPAD_LEFT -> -1 to 0; KeyEvent.KEYCODE_DPAD_RIGHT -> 1 to 0; KeyEvent.KEYCODE_DPAD_UP -> 0 to -1; KeyEvent.KEYCODE_DPAD_DOWN -> 0 to 1; else -> null }
         val ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_BUTTON_A
         if (arrow != null) {

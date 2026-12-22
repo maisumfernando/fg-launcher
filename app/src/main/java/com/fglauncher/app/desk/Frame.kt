@@ -120,13 +120,18 @@ fun WindowFrame(w: Win) {
                 // Quem recebe as teclas quando a janela vem para a frente e nada nela pede texto: assim o teclado da tela não abre sozinho.
                 Box(Modifier.size(1.dp).focusRequester(w.focus).focusable())
                 val d = LocalDensity.current
-                val zoomed = remember(d, w.zoom, w.app) { if (w.zoom == 100 || w.own is Tabs) d else Density(d.density * w.zoom / 100f, d.fontScale) }
+                val zoomed = remember(d, w.zoom, w.app) { if (w.zoom == 100 || w.own is Tabs || w.app == "pdf") d else Density(d.density * w.zoom / 100f, d.fontScale) }
                 CompositionLocalProvider(LocalWin provides w, LocalDensity provides zoomed, LocalSolid provides true) { WindowContent(w) }
             }
         }
         if (!full && w.zone != Zone.FULL) Grips(w)
     }
-    LaunchedEffect(active) { if (active && !w.small && !held[0]) runCatching { w.focus.requestFocus() } }
+    val host = androidx.activity.compose.LocalActivity.current
+    LaunchedEffect(active) {
+        if (active && !w.small && !held[0]) runCatching { w.focus.requestFocus() }
+        // Quem escrevia noutra janela deixou o teclado da tela aberto: aqui ele só cobriria o que se quer ver.
+        if (active && host != null) { kotlinx.coroutines.delay(250); if (!com.fglauncher.app.mouse.Quill.waiting(host)) host.getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(host.window.decorView.windowToken, 0) }
+    }
 }
 
 @Composable

@@ -13,7 +13,7 @@ NOVO = {
     "fundos": (n("n09_fundos_e_temas"), "1"), "musica": (n("n11_musica"), "1"),
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""), "quatrok": (n("n15_quatro_k"), ""),
-    "ponteiro": (n("n14_ponteiro"), ""),
+    "ponteiro": (n("n14_ponteiro"), ""), "idiomas": (n("n16_idiomas"), ""),
 }
 # O modo desktop, da 1.3. O Android 12 é o da TCL C6K, que entrega ao aplicativo uma tela de 4K.
 D = "com.fglauncher.app.SondaDesktopTest"
@@ -48,6 +48,14 @@ BOTOES = {
     "botoes14": (B, ""), "botoes4k": (b("b02_painel_de_cinco", "b07_criar_um_botao", "b09_paginas"), "", 31, "tv_4k"),
     "botoesfraca": (b("b06_ligar_o_assistente", "b09_paginas"), "", 26, "tv_1080p", 2, 1024),
 }
+# O leitor de PDF, na janela do modo desktop e na tela normal da TV.
+P = "com.fglauncher.app.PdfTelasTest"
+def pdf(*names): return ",".join(f"{P}#{x}" for x in names)
+MESA.update({
+    "pdf": (pdf("p01_na_janela", "p02_na_tela_da_tv"), "", 31), "pdfusb": (pdf("p03_do_pendrive"), "", 31),
+    "pdf4k": (pdf("p02_na_tela_da_tv", "p01_na_janela", "p04_leveza"), "", 31, "tv_4k"),
+    "pdffraca": (pdf("p04_leveza", "p02_na_tela_da_tv", "p01_na_janela"), "", 26, "tv_1080p", 2, 1024),
+})
 T = "com.fglauncher.app.TelasTest"
 def t(*names): return ",".join(f"{T}#{x}" for x in names)
 TUDO = {
@@ -68,8 +76,10 @@ else:
     chosen = {k: v for k, v in ALL.items() if any(k == x or x == "vidro" and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
+# Na tela do reprodutor de músicas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
+OUTRO = {"musica": "swangle_indirect"}
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
     phone = name in FONE or name in ("quatrok", "mesaweb14", "mesalinks14")
-    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else "swiftshader_indirect"}
+    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))

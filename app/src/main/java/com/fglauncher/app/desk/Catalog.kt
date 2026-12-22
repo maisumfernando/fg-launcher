@@ -20,6 +20,7 @@ object Catalog {
         AppInfo("browser", k("Navegador"), k("Páginas da internet, em abas"), Ic.globe, Color(0xFF3E7CB1), 980f, 600f, many = true),
         AppInfo("study", k("Estudar e trabalhar"), k("Editores, planilhas, aulas e outros serviços da internet"), Ic.graduation, Color(0xFF7A5BB5), 860f, 560f),
         AppInfo("write", k("Escrever"), k("Textos em Word, PDF ou simples, sem conta e sem internet"), Ic.pencil, Color(0xFFC98A1B), 820f, 560f, many = true),
+        AppInfo("pdf", k("Leitor de PDF"), k("Livros, apostilas e documentos, de onde você parou"), Ic.pdf, Color(0xFFB5483E), 780f, 600f, many = true),
         AppInfo("files", k("Arquivos"), k("Pendrive, downloads e o que chegou do celular"), Ic.folder, Color(0xFF3F8F86), 820f, 520f, many = true),
         AppInfo("calc", k("Calculadora"), k("Com histórico e porcentagem"), Ic.calculator, Color(0xFF8A5A3C), 660f, 470f, group = 1),
         AppInfo("timer", k("Timer e cronômetro"), k("Avisa por cima de qualquer aplicativo"), Ic.timer, Color(0xFFB4533C), 720f, 460f, group = 1),
@@ -36,7 +37,6 @@ object Catalog {
         AppInfo("ladrilhos", k("Ladrilhos"), k("Encaixe as peças e complete fileiras, sem pressa"), Ic.square, Color(0xFFA85A78), 800f, 520f, group = 2),
         // Abertos por outros: não aparecem na lista.
         AppInfo("photo", k("Fotos"), "", Ic.image, Color(0xFF5B7FB5), 820f, 560f, many = true, hidden = true),
-        AppInfo("pdf", k("PDF"), "", Ic.file, Color(0xFFB5483E), 720f, 600f, many = true, hidden = true),
         AppInfo("music", k("Música"), "", Ic.music, Color(0xFF9A4F86), 420f, 250f, hidden = true),
     )
     private val byId = all.associateBy { it.id }

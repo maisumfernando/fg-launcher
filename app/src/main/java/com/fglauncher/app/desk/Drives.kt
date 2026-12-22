@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Environment
-import android.os.StatFs
 import android.os.storage.StorageManager
 import android.provider.Settings
 import androidx.compose.runtime.getValue
@@ -16,15 +15,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.t
+import com.fglauncher.app.files.Carrier
+import com.fglauncher.app.files.CopyTrouble
 import com.fglauncher.app.files.Volume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import kotlin.coroutines.coroutineContext
 
 /**
  * Pendrives, cartões de memória e HDs ligados à TV, também vários de uma vez num adaptador com várias entradas. O Android
@@ -75,8 +74,8 @@ class Drives(private val hub: Hub, private val desk: Desk) {
 
     private fun gone(v: Volume) {
         left = left + v.root.path
-        val lost = jobs.filter { it.busy && (it.to.path.startsWith(v.root.path) || it.from.any { f -> f.path.startsWith(v.root.path) }) }
-        lost.forEach { it.stop(); it.error = t("{0} foi retirado antes de terminar", v.name) }
+        val lost = jobs.filter { (it.busy || it.pulled) && (it.to.path.startsWith(v.root.path) || it.from.any { f -> f.path.startsWith(v.root.path) }) }
+        lost.forEach { it.stop(); it.pulled = false; it.error = t("{0} foi retirado antes de terminar", v.name) }
         hub.toast(if (lost.isEmpty()) t("{0} foi retirado", v.name) else t("{0} saiu no meio de uma cópia. O que faltava não foi copiado.", v.name))
     }
 
@@ -106,6 +105,8 @@ class Drives(private val hub: Hub, private val desk: Desk) {
         var done by mutableStateOf(false)
         var error by mutableStateOf<String?>(null)
         internal var job: Job? = null
+        /** Caiu porque o pendrive saiu, e a pessoa ainda não foi avisada. */
+        internal var pulled = false
         val busy get() = !done && error == null
         fun stop() { job?.cancel() }
     }
@@ -119,9 +120,9 @@ class Drives(private val hub: Hub, private val desk: Desk) {
         val m = Move(files, to, move); jobs.add(0, m); while (jobs.size > 6) jobs.removeAt(jobs.lastIndex)
         m.job = hub.scope.launch {
             try {
-                val r = withContext(Dispatchers.IO) { runCatching { run(m) } }
+                val r = runCatching { run(m) }
                 r.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
-                if (r.isSuccess) { m.done = true; hub.toast(if (move) t("Movido para {0}", called(to)) else t("Copiado para {0}", called(to))) } else if (m.error == null) { m.error = r.exceptionOrNull()?.message?.takeIf { it.startsWith("!") }?.drop(1) ?: t("A cópia não terminou. O original está inteiro."); hub.toast(m.error!!) }
+                if (r.isSuccess) { m.done = true; hub.toast(if (move) t("Movido para {0}", called(to)) else t("Copiado para {0}", called(to))) } else if (m.error == null) { val e = r.exceptionOrNull(); m.pulled = (e as? CopyTrouble)?.kind == CopyTrouble.Kind.PULLED; m.error = say(e); if (!m.pulled) hub.toast(m.error!!) }
             } catch (e: kotlinx.coroutines.CancellationException) { if (m.error == null) m.error = t("Cancelado") } finally { turn++; read(); after() }
         }
     }
@@ -132,49 +133,18 @@ class Drives(private val hub: Hub, private val desk: Desk) {
         return list.firstOrNull { it.root == f }?.name ?: when { pub("Download") -> t("Downloads"); pub("Documents") -> t("Documentos"); pub("Pictures") -> t("Fotos"); pub("Music") -> t("Músicas"); pub("Movies") -> t("Vídeos"); else -> f.name }
     }
 
-    private suspend fun run(m: Move) {
-        val space = StatFs(m.to.path).availableBytes
-        val same = { f: File -> m.move && volumeOf(f) == volumeOf(m.to) }
-        val whole = m.from.filter { !same(it) }.sumOf { f -> f.walkBottomUp().filter { it.isFile }.sumOf { it.length() } }
-        if (whole > space - (4L shl 20)) error("!" + t("Não há espaço: faltam {0}", heft(whole - space + (4L shl 20))))
-        val fat = m.from.any { f -> f.walkTopDown().any { it.isFile && it.length() >= 4L shl 30 } }
-        var done = 0L; var told = 0L
-        for (src in m.from) {
-            if (!src.exists()) error("!" + t("{0} não existe mais", src.name))
-            if (m.to.canonicalPath == src.canonicalPath || m.to.canonicalPath.startsWith(src.canonicalPath + "/")) error("!" + t("Uma pasta não pode ir para dentro dela mesma"))
-            if (m.move && src.parentFile == m.to) continue
-            val target = free(m.to, src.name)
-            if (m.move && src.renameTo(target)) continue
-            try {
-                for (f in src.walkTopDown()) {
-                    coroutineContext.ensureActive()
-                    val out = if (f == src) target else File(target, f.relativeTo(src).path)
-                    if (f.isDirectory) { check(out.isDirectory || out.mkdirs()); continue }
-                    m.name = f.name
-                    f.inputStream().use { i -> java.io.FileOutputStream(out).use { o ->
-                        val b = ByteArray(256 * 1024)
-                        while (true) { coroutineContext.ensureActive(); val n = i.read(b); if (n < 0) break; o.write(b, 0, n); done += n; if (done - told > 1_500_000) { told = done; m.part = done / whole.coerceAtLeast(1).toFloat() } }
-                        // Só conta como copiado depois de estar mesmo no pendrive.
-                        o.fd.sync()
-                    } }
-                    if (out.length() != f.length()) error("!" + if (fat) t("Este aparelho não aceita arquivos de 4 GB ou mais. Isso é um limite do formato FAT32.") else t("A cópia não terminou. O original está inteiro."))
-                    out.setLastModified(f.lastModified())
-                }
-            } catch (e: Throwable) { target.deleteRecursively(); throw e }
-            if (m.move) src.deleteRecursively()
-        }
-        m.part = 1f
-    }
+    private suspend fun run(m: Move) = Carrier.carry(hub.app, list.map { it.root }, m.from, m.to, m.move) { p, n -> m.part = p; m.name = n }
 
-    private fun volumeOf(f: File) = list.firstOrNull { f.path.startsWith(it.root.path) }?.root?.path ?: if (f.path.startsWith("/data")) "/data" else "tv"
+    private fun say(e: Throwable?): String { val v = (e as? CopyTrouble)?.value.orEmpty(); return when ((e as? CopyTrouble)?.kind) {
+        CopyTrouble.Kind.SPACE -> t("Não há espaço: faltam {0}", heft(v.toLongOrNull() ?: 0))
+        CopyTrouble.Kind.GONE -> t("{0} não existe mais", v)
+        CopyTrouble.Kind.INSIDE -> t("Uma pasta não pode ir para dentro dela mesma")
+        CopyTrouble.Kind.BIG -> t("Este aparelho não aceita arquivos de 4 GB ou mais. Isso é um limite do formato FAT32.")
+        CopyTrouble.Kind.PULLED -> t("O pendrive foi retirado antes de terminar")
+        else -> t("A cópia não terminou. O original está inteiro.")
+    } }
 
     companion object {
-        /** Um nome livre na pasta: "foto (2).jpg" quando já existe uma "foto.jpg". */
-        fun free(folder: File, name: String): File {
-            val f = File(folder, name); if (!f.exists()) return f
-            val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
-            var i = 2; while (true) { val n = File(folder, name.substring(0, dot) + " ($i)" + name.substring(dot)); if (!n.exists()) return n; i++ }
-        }
         val places = listOf(Environment.DIRECTORY_DOWNLOADS to "Downloads", Environment.DIRECTORY_DOCUMENTS to "Documents", Environment.DIRECTORY_PICTURES to "Pictures", Environment.DIRECTORY_MUSIC to "Music", Environment.DIRECTORY_MOVIES to "Movies")
     }
 }

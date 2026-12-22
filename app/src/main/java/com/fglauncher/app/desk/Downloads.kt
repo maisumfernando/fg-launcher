@@ -65,7 +65,7 @@ class Downloads(private val hub: Hub, private val desk: Desk) {
                     } catch (e: Throwable) { temp.delete(); throw e } finally { c.disconnect() }
                 }
             }
-            r.onSuccess { l.file = it; hub.toast(t("{0} está pronto, em Downloads", it.name)) }.onFailure { l.error = if (it is kotlinx.coroutines.CancellationException) t("Cancelado") else t("O download não terminou") }
+            r.onSuccess { l.file = it; hub.toast(t("{0} está pronto, em Downloads", it.name)); show(it) }.onFailure { l.error = if (it is kotlinx.coroutines.CancellationException) t("Cancelado") else t("O download não terminou") }
         }
     }
 
@@ -79,6 +79,9 @@ class Downloads(private val hub: Hub, private val desk: Desk) {
         }
         if (whole > 0 && done < whole) error("curto")
     }
+
+    /** Um PDF aberto num site chega aqui como download, porque o navegador do Android não o mostra: ele abre no leitor. */
+    private fun show(f: File) { if (f.extension.equals("pdf", true) && list.none { it.busy } && com.fglauncher.app.remote.Front.now is DesktopActivity) desk.open("pdf", f.path) }
 
     fun cancel(l: Load) { l.job?.cancel(); if (l.busy) l.error = t("Cancelado") }
 
@@ -99,6 +102,6 @@ class Downloads(private val hub: Hub, private val desk: Desk) {
         val (l, temp) = open[id] ?: return
         val ok = data != "!" && temp.length() < (300L shl 20) && runCatching { java.io.FileOutputStream(temp, true).use { it.write(Base64.decode(data, Base64.DEFAULT)) } }.isSuccess
         if (!ok) { open.remove(id); temp.delete(); hub.scope.launch { l.error = t("O download não terminou") }; return }
-        if (last) { open.remove(id); val to = free(name.ifBlank { l.name }); val done = temp.renameTo(to); hub.scope.launch { if (done) { l.file = to; hub.toast(t("{0} está pronto, em Downloads", to.name)) } else l.error = t("O download não terminou") } }
+        if (last) { open.remove(id); val to = free(name.ifBlank { l.name }); val done = temp.renameTo(to); hub.scope.launch { if (done) { l.file = to; hub.toast(t("{0} está pronto, em Downloads", to.name)); show(to) } else l.error = t("O download não terminou") } }
     }
 }

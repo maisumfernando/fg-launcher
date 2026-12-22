@@ -51,14 +51,14 @@ class CelularTest {
         ui.findObjects(By.text("Tela cheia")).lastOrNull()?.click(); val foi = acha("Sair da tela cheia") != null; shot("c01-2-cheia", 1_500); if (!foi) falhas += "não entrou na tela cheia"
         log("barra do Chrome à vista: ${ui.hasObject(By.res("com.android.chrome:id/url_bar"))}"); if (ui.hasObject(By.res("com.android.chrome:id/url_bar"))) falhas += "a barra continua"
         // O teclado, dentro da tela cheia: o campo precisa ficar à vista.
-        acha("Digitar")?.click(); Thread.sleep(700); shot("c01-3-digitar", 300); val campo = ui.findObject(By.clazz("android.widget.EditText")); campo?.click(); Thread.sleep(2_000); val aberto = teclado(); shot("c01-4-teclado", 0)
+        acha("Digitar")?.click(); Thread.sleep(700); shot("c01-3-digitar", 300); for (vez in 1..4) if (runCatching { ui.findObject(By.clazz("android.widget.EditText"))!!.click() }.isSuccess) break else Thread.sleep(600); Thread.sleep(2_000); val aberto = teclado(); shot("c01-4-teclado", 0)
         val altura = sh("dumpsys window InputMethod").let { d -> Regex("mGivenContentInsets=\\[\\d+,(\\d+)\\]").find(d)?.groupValues?.get(1) ?: "?" }
-        log("teclado aberto=$aberto, campo em ${ui.findObject(By.clazz("android.widget.EditText"))?.visibleBounds}, tela ${ui.displayWidth}x${ui.displayHeight}, teclado a partir de $altura, tela cheia ainda: ${ui.hasObject(By.textContains("Sair da tela cheia"))}"); if (!aberto) falhas += "teclado não abriu"
+        log("teclado aberto=$aberto, campo em ${runCatching { ui.findObject(By.clazz("android.widget.EditText"))?.visibleBounds }.getOrNull()}, tela ${ui.displayWidth}x${ui.displayHeight}, teclado a partir de $altura, tela cheia ainda: ${ui.hasObject(By.textContains("Sair da tela cheia"))}"); if (!aberto) falhas += "teclado não abriu"
         sh("input text pao"); Thread.sleep(600); shot("c01-5-digitado", 0); if (acha("pao", 4_000) == null) falhas += "não digitou"
         sh("input keyevent 4"); Thread.sleep(900); log("depois do Voltar: teclado=${teclado()}, cheia=${ui.hasObject(By.textContains("Sair da tela cheia"))}"); shot("c01-6-teclado-fechado", 0)
         // Um campo no fim de uma página comprida.
-        acha("Câmeras")?.click(); Thread.sleep(1_200); val baixo = ui.findObjects(By.clazz("android.widget.EditText")).filter { it.visibleBounds.bottom < ui.displayHeight * 0.92 }.maxByOrNull { it.visibleBounds.bottom }; log("campo de baixo antes: ${baixo?.visibleBounds}"); baixo?.click(); Thread.sleep(2_500); shot("c01-7-campo-de-baixo", 0)
-        fun comLetra() = ui.findObjects(By.clazz("android.widget.EditText")).firstOrNull { runCatching { it.isFocused }.getOrDefault(false) }?.visibleBounds
+        acha("Câmeras")?.click(); Thread.sleep(1_200); for (vez in 1..4) if (runCatching { val baixo = ui.findObjects(By.clazz("android.widget.EditText")).filter { it.visibleBounds.bottom < ui.displayHeight * 0.92 }.maxByOrNull { it.visibleBounds.bottom }; log("campo de baixo antes: ${baixo?.visibleBounds}"); baixo!!.click() }.isSuccess) break else Thread.sleep(600); Thread.sleep(2_500); shot("c01-7-campo-de-baixo", 0)
+        fun comLetra() = runCatching { ui.findObjects(By.clazz("android.widget.EditText")).firstOrNull { it.isFocused }?.visibleBounds }.getOrNull()
         var la = comLetra(); for (i in 1..12) { if (la != null) break; Thread.sleep(500); la = comLetra() }  // o Chrome conta a novidade ao leitor de tela com atraso
         log("campo de baixo com o teclado: $la, teclado=${teclado()}"); if (altura.toIntOrNull()?.let { la.let { r -> r == null || r.bottom > it } } == true) falhas += "o teclado cobriu o campo de baixo: $la"
         if (teclado()) { sh("input keyevent 4"); Thread.sleep(900) }
@@ -99,7 +99,7 @@ class CelularTest {
         sh("settings put global hide_error_dialogs 1"); sh("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS"); sh("settings put secure immersive_mode_confirmations confirmed")
         sh("am force-stop com.android.chrome"); sh("am start -W -a android.intent.action.VIEW -d $url com.android.chrome"); Thread.sleep(7_000)
         repeat(3) { for (b in listOf("Wait", "Close app", "Use without an account", "Accept & continue", "No thanks", "No Thanks", "Got it", "Not now")) ui.findObject(By.text(b))?.let { runCatching { it.click() }; Thread.sleep(1_200) } }
-        assertNotNull("a página abriu no trackpad", acha("Um dedo move", 30_000)); shot("c02-1-trackpad")
+        acha("Um dedo move", 30_000).let { if (it == null) shot("c02-0-falha"); assertNotNull("a página abriu no trackpad", it) }; shot("c02-1-trackpad")
         ui.findObjects(By.text("Tela cheia")).lastOrNull()?.click(); Thread.sleep(1_600); shot("c02-2-cheia")
         val espera = runBlocking { withTimeoutOrNull(8_000) { hub.phone.pad.on.first { it } } }; if (espera == null) falhas += "a linha com a TV não abriu"
         val area = acha("Um dedo move")?.parent?.visibleBounds ?: android.graphics.Rect(0, 300, ui.displayWidth, ui.displayHeight / 2); val x = area.exactCenterX(); val y = area.exactCenterY(); log("superfície $area")
