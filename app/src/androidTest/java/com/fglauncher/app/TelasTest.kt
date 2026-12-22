@@ -59,6 +59,13 @@ class TelasTest {
     private fun hold(code: Int) { sh("input keyevent --longpress $code"); Thread.sleep(500) }
     private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(200) }
     private fun home() { ins.runOnMainSync { app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }; repeat(40) { if (!MainActivity.visible) Thread.sleep(250) }; Thread.sleep(1_600) }
+    /** Como a imagem da câmera está recortada agora: é o que diz qual lente aparece, e não o nome escrito na tela. */
+    private fun recorte(): String? {
+        fun find(v: android.view.View): android.view.TextureView? = v as? android.view.TextureView ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
+        var out: String? = null
+        ins.runOnMainSync { out = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).filterIsInstance<CameraActivity>().firstOrNull()?.let { find(it.window.decorView) }?.getTransform(null)?.toShortString() }
+        return out
+    }
     private fun open(p: Place) { ins.runOnMainSync { hub.pending.value = p }; Thread.sleep(1_300) }
     private val up = KeyEvent.KEYCODE_DPAD_UP; private val down = KeyEvent.KEYCODE_DPAD_DOWN; private val left = KeyEvent.KEYCODE_DPAD_LEFT; private val right = KeyEvent.KEYCODE_DPAD_RIGHT
     private val ok = KeyEvent.KEYCODE_DPAD_CENTER; private val back = KeyEvent.KEYCODE_BACK
@@ -131,7 +138,9 @@ class TelasTest {
         conf { it.copy(cameras = listOf(Camera("a", "Portão", "yoosee", url = url, dual = true, lens = Lens.BOTH, transport = "tcp"), Camera("b", "Quintal", "tapo", url = "rtsp://10.0.2.2:8554/stream1", transport = "tcp"), Camera("c", "Garagem", "intelbras", url = "rtsp://10.0.2.2:8554/stream2", transport = "tcp"), Camera("d", "Sala", "tapo", url = "rtsp://10.0.2.2:8554/stream3", transport = "tcp"))) }
         key(back, back); home()
         ins.runOnMainSync { CameraActivity.open(app) }; shot("62-mosaico", 9_000)
-        key(ok); shot("63-dupla-inteira", 6_000); key(up); shot("64-dupla-de-cima", 2_500); key(up); shot("65-dupla-de-baixo", 2_500)
+        key(ok); shot("63-dupla-inteira", 6_000); val inteira = recorte(); key(up); shot("64-dupla-de-cima", 2_500); val cima = recorte(); key(up); shot("65-dupla-de-baixo", 2_500); val baixo = recorte()
+        android.util.Log.i("FGTESTE", "lentes: inteira=$inteira cima=$cima baixo=$baixo")
+        assertTrue("cada lente mostra a sua parte da imagem: $inteira / $cima / $baixo", inteira != null && cima != null && baixo != null && setOf(inteira, cima, baixo).size == 3)
         key(ok); shot("66-menu-da-camera"); key(back, back, back); home()
         key(down, down, down, down); shot("67-inicio-cameras", 6_000)
     }
