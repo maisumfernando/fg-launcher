@@ -128,7 +128,12 @@ class FilesActivity : ScreenActivity() {
                 item { Txt(t("Arquivos"), Type.hero, modifier = Modifier.padding(start = 16.dp, bottom = 10.dp)) }
                 volumes.forEach { v ->
                     item(v.root.path) { Line(v.name, if (v.total > 0) t("{0} livres de {1}", FilesRepo.size(v.free), FilesRepo.size(v.total)) else null, if (v.removable) Ic.usb else Ic.storage) { if (allowed) { root = v.root; folder = v.root } else Permissions.list(hub).first { it.id == "files" }.ask() } }
-                    if (allowed) item(v.root.path + "m") { Row(Modifier.padding(start = 14.dp, top = 4.dp, bottom = 10.dp).keepFocus(), Arrangement.spacedBy(7.dp)) { Bud(Ic.image, t("Ver fotos")) { media(v, FileKind.PHOTO) }; Bud(Ic.film, t("Ver vídeos")) { media(v, FileKind.VIDEO) }; Bud(Ic.music, t("Ouvir músicas")) { media(v, FileKind.MUSIC) }; Bud(Ic.pdf, t("Ler documentos")) { papers(v) } } }
+                    // O nome do botão em foco sai embaixo da fileira: ao lado, com quatro botões, ele não caberia.
+                    if (allowed) item(v.root.path + "m") { var told by remember { mutableStateOf<String?>(null) }; val say: (String?) -> Unit = { told = it }
+                        Column(Modifier.padding(start = 14.dp, top = 4.dp, bottom = 6.dp), Arrangement.spacedBy(3.dp)) {
+                            Row(Modifier.keepFocus(), Arrangement.spacedBy(9.dp)) { Bud(Ic.image, t("Ver fotos"), say = say) { media(v, FileKind.PHOTO) }; Bud(Ic.film, t("Ver vídeos"), say = say) { media(v, FileKind.VIDEO) }; Bud(Ic.music, t("Ouvir músicas"), say = say) { media(v, FileKind.MUSIC) }; Bud(Ic.pdf, t("Ler documentos"), say = say) { papers(v) } }
+                            Txt(told ?: " ", Type.small, Fg.c.muted, Modifier.padding(start = 4.dp), lines = 1)
+                        } }
                 }
                 items(reading, key = { "l" + it.path }) { x -> Line(x.name.substringBeforeLast('.'), t("Continuar na página {0} de {1}", x.page + 1, x.count), Ic.pdf) { PdfActivity.open(this@FilesActivity, File(x.path)) } }
                 item { Line(t("Recebidos do celular"), glyph = Ic.phone) { root = received; folder = received } }

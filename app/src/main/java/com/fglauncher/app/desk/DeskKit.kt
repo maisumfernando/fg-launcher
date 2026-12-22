@@ -224,7 +224,7 @@ fun Item(label: String, glyph: Glyph? = null, detail: String? = null, hint: Stri
     Row(modifier.fillMaxWidth().graphicsLayer { alpha = if (enabled) 1f else 0.4f }.wash(over, 10.dp, on, if (danger) c.danger else Color.Unspecified).mouse(over, label, enabled = enabled, onRight = onRight, onDouble = onDouble, onClick = onClick).padding(horizontal = 11.dp, vertical = 7.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
         if (glyph != null) Icon(glyph, 18.dp, if (danger) c.danger else c.accent, on)
         Column(Modifier.weight(1f)) {
-            Txt(label, Type.text.copy(fontWeight = Type.label.fontWeight), ink, lines = 1)
+            Txt(label, Type.text.copy(fontWeight = Type.label.fontWeight), ink, lines = if (detail == null) 2 else 1)
             if (!detail.isNullOrEmpty()) Txt(detail, Type.small, c.muted, lines = 1)
         }
         if (hint != null) Txt(hint, Type.small, c.muted, lines = 1)

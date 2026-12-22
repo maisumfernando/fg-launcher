@@ -128,7 +128,7 @@ class PdfTelasTest {
         key(ok); key(*IntArray(8) { left }); key(ok); Thread.sleep(500); key(up, right, right); shot("p02-8-setas", 500); key(ok); until("mais doze: ${main { r.page }}") { r.page == 68 }; Thread.sleep(700)
         key(ok); Thread.sleep(700); key(right); key(ok); shot("p02-9-paginas", 2_500); key(right); key(ok); until("a miniatura leva até ela") { r.page == 69 }; Thread.sleep(700)
         // A busca, com o texto vindo do teclado da TV ou do celular.
-        main { r.find("fotossintese") }; until("achou", 30_000) { r.hits.size == 3 }; main { r.stopFinding() }
+        main { r.find("fotossintese") }; until("achou", 30_000) { r.hits.size == 3 }; main { r.stopFinding(); r.go(69) }; until("de volta à 70") { r.page == 69 }
         main { r.fitWidth(); r.night(true) }; shot("p02-10-escuro", 1_500); main { r.night(false) }
         // A pinça do trackpad do celular, na tela normal da TV.
         val seen = main { r.zoom }; main { for (i in 0..5) a.pinch(1.08f) }; Thread.sleep(300); assertTrue("a pinça aproximou: $seen para ${main { r.zoom }}", main { r.zoom } in seen + 40..seen + 75); assertEquals(69, main { r.page }); main { r.fitWidth() }; Thread.sleep(300)

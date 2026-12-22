@@ -110,9 +110,10 @@ class MesaTelasTest {
         for (n in listOf("7", "8")) tap(a, n, 150); shot("m02-2-conta")
         tap(a, "Maximizar"); assertEquals(Zone.FULL, w.zone); shot("m02-3-maximizada"); tap(a, "Restaurar"); assertEquals(Zone.FREE, w.zone)
         // Arrastar pela roda até a borda da esquerda: encaixa na metade.
-        to(a, w.x + 200f, w.y + 14f); hold(ok); until("roda") { a.ring != null }; log("roda em ${a.cursor.x}, ${a.cursor.y}, ${px(a)} pontos por medida, janela ${w.box}"); key(KeyEvent.KEYCODE_DPAD_DOWN); Thread.sleep(900)
-        main { a.cursor.to(a.cursor.x - 60f, a.cursor.y + 40f) }; Thread.sleep(100); log("depois de andar um pouco: ${w.box}, ponteiro ${a.cursor.x}, ${a.cursor.y}"); main { a.cursor.to(1f, a.resources.displayMetrics.heightPixels * 0.4f) }; Thread.sleep(250); shot("m02-4-encaixe", 0); key(ok); Thread.sleep(600)
-        assertEquals("encaixou na metade", Zone.LEFT, w.zone); shot("m02-5-metade")
+        to(a, w.x + 200f, w.y + 14f); hold(ok); until("roda") { a.ring != null }; val began = w.box; key(KeyEvent.KEYCODE_DPAD_DOWN); Thread.sleep(1_800)
+        // Em passos, com quadros no meio, como quem segura a seta. Numa TV 4K, é aqui que a imagem em repouso dá lugar à de movimento.
+        val x0 = a.cursor.x; val y0 = a.cursor.y; for (i in 1..8) { main { a.cursor.to(x0 * (1f - i / 8f) + 1f, y0 + (a.resources.displayMetrics.heightPixels * 0.4f - y0) * i / 8f) }; Thread.sleep(120); log("passo $i: ${main { w.box }}, encaixe ${main { desk.hint }}, ponteiro ${a.cursor.x}, ${a.cursor.y}") }
+        until("a janela foi junto: de $began para ${w.box}") { w.x < began.x - 200f }; shot("m02-4-encaixe", 500); key(ok); until("encaixou na metade") { w.zone == Zone.LEFT }; Thread.sleep(500); shot("m02-5-metade")
         tap(a, "Minimizar"); assertTrue(w.small); shot("m02-6-minimizada"); tap(a, "Calculadora"); assertTrue(!w.small)
         open("write"); open("files"); open("calendar"); shot("m02-7-quatro-janelas", 1_500)
         main { desk.arrange() }; shot("m02-8-organizadas", 1_200)
@@ -153,7 +154,13 @@ class MesaTelasTest {
         }
         for (l in I18n.available(app).filter { it.base == null && it.tag != "pt-BR" }) {
             val a = enter(tag = l.tag)
-            for (x in listOf("write", "files", "browser", "study", "calc", "devices", "help")) { val w = open(x); look(l.tag, x, 500); main { desk.close(w) }; Thread.sleep(200) }
+            for (x in listOf("write", "files", "browser", "study", "calc", "devices", "help")) {
+                val w = open(x); look(l.tag, x, 500)
+                // Os botões da janela têm de estar dentro dela, também nos idiomas que se escrevem da direita para a esquerda.
+                val b = main { w.box }; val k = px(a); val low = reads.pecas().firstOrNull { it.botao && t("Minimizar") in it.texto }
+                if (low == null) bad += "${l.tag} $x: sem botão de minimizar à mostra" else if (low.caixa.left / k < b.x - 1 || low.caixa.right / k > b.right + 1) bad += "${l.tag} $x: a janela está em $b e o botão de minimizar em ${low.caixa.left / k}"
+                main { desk.close(w) }; Thread.sleep(200)
+            }
             val w = open("pdf", pdf.path); look(l.tag, "pdf", 900); main { desk.close(w) }; val e = open("pdf"); look(l.tag, "estante", 900); main { desk.close(e) }
             val c = open("prefs"); for (q in listOf("wall", "floor", "dock", "windows", "pointer", "browser", "speed")) { main { c.arg = q }; look(l.tag, "prefs-$q", 450) }; main { desk.close(c) }
             main { desk.layer = Layer.MENU }; look(l.tag, "menu", 700); main { desk.layer = Layer.NONE; a.finish() }; Thread.sleep(900)

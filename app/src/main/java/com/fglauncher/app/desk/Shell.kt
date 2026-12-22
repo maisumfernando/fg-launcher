@@ -106,12 +106,13 @@ fun DeskShell(hub: Hub, desk: Desk, devices: Devices, leave: () -> Unit) {
     val base = LocalDensity.current
     val tips = remember { Tips() }
     CompositionLocalProvider(LocalDensity provides Density(base.density * conf.scale / 100f, base.fontScale), LocalDesk provides desk, LocalTips provides tips, LocalDevices provides devices) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        // As medidas da mesa contam sempre a partir da esquerda, também nos idiomas que se escrevem da direita para a esquerda.
+        BoxWithConstraints(Modifier.fillMaxSize(), AbsoluteAlignment.TopLeft) {
             val whole = Area(0f, 0f, maxWidth.value, maxHeight.value)
             LaunchedEffect(whole, conf.dockHide, conf.dockSide, conf.dockSize, conf.dockLook) { desk.whole = whole; desk.fit(desk.roomOf(whole)); desk.restore() }
             CompositionLocalProvider(LocalScreen provides whole) {
                 FloorView(hub, desk, leave)
-                Box(Modifier.fillMaxSize().zIndex(if (desk.cinema != null) 5f else 1f)) {
+                Box(Modifier.fillMaxSize().zIndex(if (desk.cinema != null) 5f else 1f), AbsoluteAlignment.TopLeft) {
                     desk.wins.forEach { w -> key(w.id) { WindowFrame(w) } }
                 }
                 Marks(desk)
@@ -197,7 +198,7 @@ private fun Overview(desk: Desk) {
     if (!on) return
     val c = Fg.c
     Box(Modifier.fillMaxSize().zIndex(0.5f).background(c.deep.copy(alpha = 0.62f)))
-    Box(Modifier.fillMaxSize().zIndex(3f).pointerInput(Unit) { awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); if (e.type == PointerEventType.Press && e.changes.none { it.isConsumed }) { e.changes.forEach { it.consume() }; desk.layer = Layer.NONE } } } }) {
+    Box(Modifier.fillMaxSize().zIndex(3f).pointerInput(Unit) { awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); if (e.type == PointerEventType.Press && e.changes.none { it.isConsumed }) { e.changes.forEach { it.consume() }; desk.layer = Layer.NONE } } } }, AbsoluteAlignment.TopLeft) {
         if (list.isEmpty()) Box(Modifier.fillMaxSize(), Alignment.Center) { Txt(t("Nenhuma janela aberta"), Type.title, Color.White) }
         list.forEach { w ->
             val b = desk.thumbs[w.id] ?: return@forEach
@@ -267,7 +268,7 @@ private fun Menu(hub: Hub, desk: Desk, leave: () -> Unit) {
 @Composable
 private fun Tile(hub: Hub, desk: Desk, id: String, name: String) {
     val over = rememberOver()
-    Column(Modifier.fillMaxWidth().height(92.dp).wash(over, 14.dp).mouse(over, name, onRight = { x, y -> desk.popup = Popup(x, y) { close -> TileMenu(desk, id, close) } }) { desk.launch(id) }.padding(horizontal = 5.dp, vertical = 9.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxWidth().height(100.dp).wash(over, 14.dp).mouse(over, name, onRight = { x, y -> desk.popup = Popup(x, y) { close -> TileMenu(desk, id, close) } }) { desk.launch(id) }.padding(horizontal = 3.dp, vertical = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
         Face(hub, id, 44.dp)
         Txt(name, Type.small, lines = 2, align = TextAlign.Center)
     }

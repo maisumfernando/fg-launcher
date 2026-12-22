@@ -133,7 +133,7 @@ fun Writer(hub: Hub, w: Win) {
         onDispose { paper.flush(); w.closing = null; w.keys = null; paper.sheet = null }
     }
     Row(Modifier.fillMaxSize()) {
-        if (side && w.w > 560) Column(Modifier.width(196.dp).fillMaxHeight().background(c.deep.copy(alpha = if (c.dark) 0.35f else 0.05f)).padding(8.dp)) {
+        if (side && w.w > 560) Column(Modifier.width(184.dp).fillMaxHeight().background(c.deep.copy(alpha = if (c.dark) 0.35f else 0.05f)).padding(8.dp)) {
             Word(t("Texto novo"), Ic.plus, modifier = Modifier.fillMaxWidth()) { paper.fresh(); paper.sheet?.requestFocus() }
             Spacer(Modifier.height(8.dp))
             val rows = remember(paper.turn) { paper.shelf.list() }
