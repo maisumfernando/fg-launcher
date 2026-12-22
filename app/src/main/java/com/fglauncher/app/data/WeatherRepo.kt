@@ -17,7 +17,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.snapshotFlow
 
 data class Hour(val hour: Int, val temp: Int, val code: Int, val rain: Int)
 data class Weather(val temp: Int, val feels: Int, val code: Int, val day: Boolean, val max: Int, val min: Int, val rain: Int, val humidity: Int, val hours: List<Hour>, val sunrise: String, val sunset: String)
@@ -30,7 +32,7 @@ class WeatherRepo(private val store: Store, scope: CoroutineScope) {
 
     init {
         scope.launch {
-            store.config.map { it.lat to it.lon }.distinctUntilChanged().collectLatest { (lat, lon) ->
+            combine(store.config.map { it.lat to it.lon }.distinctUntilChanged(), snapshotFlow { fahrenheit() }) { at, _ -> at }.collectLatest { (lat, lon) ->
                 state.value = null
                 if (lat == 0.0 && lon == 0.0) return@collectLatest
                 while (true) {
@@ -41,8 +43,10 @@ class WeatherRepo(private val store: Store, scope: CoroutineScope) {
         }
     }
 
+    private fun fahrenheit() = I18n.current.tag == "en-US"
+
     private suspend fun fetch(lat: Double, lon: Double): Weather {
-        val unit = if (I18n.current.tag == "en-US") "&temperature_unit=fahrenheit" else ""
+        val unit = if (fahrenheit()) "&temperature_unit=fahrenheit" else ""
         val j = Http.json("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m&hourly=temperature_2m,weather_code,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=2$unit")
         val c = j["current"]
         val now = c["time"].str?.take(13).orEmpty()

@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -403,20 +404,23 @@ fun CineCard(hub: Hub, first: FocusRequester? = null, onClose: () -> Unit) {
     val s by hub.cine.state.collectAsState()
     val phone = s.phone ?: return
     val small = s.where == CineWhere.FLOAT
+    // Cinco botões numa linha estreita: o nome do que está em foco aparece embaixo do nome do celular.
+    var name by remember { mutableStateOf<String?>(null) }
+    val say: (String?) -> Unit = { name = it }
     Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(20.dp)).background(Fg.c.raised.copy(alpha = 0.6f)), Arrangement.Top) { HaloHost(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(42.dp).background(Fg.c.line, CircleShape), Alignment.Center) { Icon(Ic.record, 21.dp, if (s.camera.recording) Fg.c.danger else Fg.c.accent, true) }
-            Column(Modifier.weight(1f)) { Txt(phone.name, Type.label, lines = 1, slide = true); Txt(if (s.camera.recording) t("Gravando") else t("Câmera do FG Cine"), Type.small, Fg.c.muted, lines = 1) }
+            Column(Modifier.weight(1f)) { Txt(phone.name, Type.label, lines = 1, slide = true); Txt(name ?: if (s.camera.recording) t("Gravando") else t("Câmera do FG Cine"), Type.small, if (name != null) Fg.c.accent else Fg.c.muted, lines = 1) }
         }
-        Row(Modifier.fillMaxWidth().keepFocus(), Arrangement.spacedBy(8.dp)) {
-            Bud(Ic.openOut, t("Tela cheia"), requester = first) { onClose(); hub.cine.open(CineWhere.FULL) }
-            if (!small) Bud(Ic.copy, t("Janela pequena")) { onClose(); hub.cine.open(CineWhere.FLOAT) }
+        Row(Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) name = null }.keepFocus(), Arrangement.spacedBy(8.dp)) {
+            Bud(Ic.openOut, t("Tela cheia"), requester = first, say = say) { onClose(); hub.cine.open(CineWhere.FULL) }
+            if (!small) Bud(Ic.copy, t("Janela pequena"), say = say) { onClose(); hub.cine.open(CineWhere.FLOAT) }
             else {
-                Bud(Ic.move, t("Outro canto")) { hub.store.edit { it.copy(cineCorner = (it.cineCorner + 1) % 4) } }
-                Bud(Ic.zoomIn, t("Tamanho")) { hub.store.edit { it.copy(cineSize = (it.cineSize + 1) % 3) } }
+                Bud(Ic.move, t("Outro canto"), say = say) { hub.store.edit { it.copy(cineCorner = (it.cineCorner + 1) % 4) } }
+                Bud(Ic.zoomIn, t("Tamanho"), say = say) { hub.store.edit { it.copy(cineSize = (it.cineSize + 1) % 3) } }
             }
-            if (s.camera.ready) Bud(if (s.camera.recording) Ic.stop else if (s.camera.photo) Ic.camera else Ic.record, if (s.camera.recording) t("Parar") else if (s.camera.photo) t("Fotografar") else t("Gravar")) { hub.cine.shutter() }
-            if (small) Bud(Ic.x, t("Fechar")) { hub.cine.close() }
+            if (s.camera.ready) Bud(if (s.camera.recording) Ic.stop else if (s.camera.photo) Ic.camera else Ic.record, if (s.camera.recording) t("Parar") else if (s.camera.photo) t("Fotografar") else t("Gravar"), say = say) { hub.cine.shutter() }
+            if (small) Bud(Ic.x, t("Fechar"), say = say) { hub.cine.close() }
         }
     } } }
 }

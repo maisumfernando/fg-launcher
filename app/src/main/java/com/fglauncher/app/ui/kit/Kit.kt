@@ -38,6 +38,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -151,10 +152,15 @@ fun Button(label: String, glyph: Glyph? = null, primary: Boolean = false, danger
     }
 }
 
-/** Botão só de ícone, que se abre e mostra o nome quando recebe o foco. */
+/**
+ * Botão só de ícone, que se abre e mostra o nome quando recebe o foco.
+ * @param say onde falta largura, o nome vai para quem chamou, em vez de abrir o botão; nulo quando o foco sai.
+ */
 @Composable
-fun Bud(glyph: Glyph, label: String, on: Boolean = false, badge: Int = 0, requester: FocusRequester? = null, tone: Color = Color.Unspecified, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+fun Bud(glyph: Glyph, label: String, on: Boolean = false, badge: Int = 0, requester: FocusRequester? = null, tone: Color = Color.Unspecified, say: ((String?) -> Unit)? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val touch = rememberTouch()
+    if (say != null) LaunchedEffect(touch.focused, label) { if (touch.focused) say(label) }
+    if (say != null) DisposableEffect(Unit) { onDispose { if (touch.focused) say(null) } }
     val c = Fg.c
     val ink = if (on) c.accent else tone.takeOrElse { c.text }
     Box {
@@ -164,7 +170,7 @@ fun Bud(glyph: Glyph, label: String, on: Boolean = false, badge: Int = 0, reques
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(glyph, 20.dp, ink, on, heat = touch.heat, hot = c.onAccent)
-            Unfold(touch.heat) { Txt(label, Type.label, c.onAccent, Modifier.padding(start = 9.dp, end = 5.dp), lines = 1) }
+            if (say == null) Unfold(touch.heat) { Txt(label, Type.label, c.onAccent, Modifier.padding(start = 9.dp, end = 5.dp), lines = 1) }
         }
         if (badge > 0) Box(Modifier.align(Alignment.TopEnd).size(16.dp).background(c.second, CircleShape), Alignment.Center) { Txt(if (badge > 9) "9+" else "$badge", Type.small.copy(fontSize = Type.small.fontSize * 0.75f), if (c.dark) c.deep else Color.White) }
     }
