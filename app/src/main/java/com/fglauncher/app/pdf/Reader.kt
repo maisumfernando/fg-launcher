@@ -85,14 +85,15 @@ class Hit(val page: Int, val zones: List<Zone4>)
  * modo desktop e na tela da TV; só os botões e as teclas mudam de um para o outro.
  * @param origin o arquivo da pessoa.
  * @param file o que está aberto de verdade, que pode ser uma cópia de passagem.
+ * @param sofa lido de longe, na tela da TV: o tamanho da letra escolhido ali é outro, e fica guardado à parte.
  */
-class Reader private constructor(private val hub: Hub, val origin: File, private val file: File, val pages: Pages, was: Reading?) : AutoCloseable {
+class Reader private constructor(private val hub: Hub, val origin: File, private val file: File, val pages: Pages, private val was: Reading?, private val sofa: Boolean) : AutoCloseable {
     val count get() = pages.count
     val name: String get() = origin.name
     /** 100 é a folha da largura da janela. */
-    var zoom by mutableIntStateOf(was?.zoom ?: 100); private set
+    var zoom by mutableIntStateOf((if (sofa) was?.sofa else was?.zoom) ?: 100); private set
     /** A folha inteira à vista, uma por vez. */
-    var whole by mutableStateOf(was?.whole ?: false); private set
+    var whole by mutableStateOf((if (sofa) was?.sofaWhole else was?.whole) ?: false); private set
     var turn by mutableIntStateOf(was?.turn ?: 0); private set
     /** Duas folhas lado a lado, como num livro aberto. */
     var pair by mutableStateOf(was?.pair ?: false); private set
@@ -100,7 +101,8 @@ class Reader private constructor(private val hub: Hub, val origin: File, private
     val marks = mutableStateListOf<Int>().apply { addAll(was?.marks.orEmpty().filter { it in 0 until pages.count }) }
     val resumed = was != null && was.page > 0
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // Este relógio é o da tela: sem ele, a rolagem animada não teria quadros para seguir.
+    private val scope = CoroutineScope(SupervisorJob() + androidx.compose.ui.platform.AndroidUiDispatcher.Main)
 
     // ---- As medidas ----
 
@@ -235,12 +237,12 @@ class Reader private constructor(private val hub: Hub, val origin: File, private
     internal fun note() { noting?.cancel(); noting = scope.launch { delay(900); write() } }
     private fun write() {
         if (sight.height == 0) return
-        val r = rowAt(0f); hub.readings.save(Reading(origin.path, size, if (r != null && !whole) (r.first * cols).coerceIn(0, count - 1) else page, count, if (whole) 0f else r?.second ?: 0f, zoom, whole, turn, pair, dark, marks.toList(), System.currentTimeMillis()))
+        val r = rowAt(0f); hub.readings.save(Reading(origin.path, size, if (r != null && !whole) (r.first * cols).coerceIn(0, count - 1) else page, count, if (whole) 0f else r?.second ?: 0f, if (sofa) was?.zoom ?: 100 else zoom, if (sofa) was?.whole ?: false else whole, turn, pair, dark, marks.toList(), System.currentTimeMillis(), if (sofa) zoom else was?.sofa ?: 100, if (sofa) whole else was?.sofaWhole ?: false))
     }
     private val size = origin.length()
 
     /** Na primeira vez que a janela tem tamanho, vai para o ponto exato em que a leitura parou. */
-    internal fun settle() { if (wantPart > 0f) { val row = list.firstVisibleItemIndex; list.requestScrollToItem(row, (wantPart * rowTall(row)).roundToInt()); wantPart = 0f } }
+    internal fun settle() { if (wantPart > 0f) { val row = list.firstVisibleItemIndex; list.requestScrollToItem(row, (wantPart * rowTall(row)).roundToInt()); wantPart = 0f }; if (spills) wantSide = (rowWide() - sight.width) / 2 }
 
     init {
         scope.launch {
@@ -260,14 +262,14 @@ class Reader private constructor(private val hub: Hub, val origin: File, private
         /** Os tamanhos dos botões de aumentar e diminuir. */
         val STEPS = listOf(25, 33, 50, 67, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400, 500)
 
-        suspend fun open(hub: Hub, f: File, onPart: (Float) -> Unit = {}): Opened {
+        suspend fun open(hub: Hub, f: File, sofa: Boolean = false, onPart: (Float) -> Unit = {}): Opened {
             val was = hub.readings.of(f)
             return withContext(Dispatchers.IO) {
                 if (!f.isFile) return@withContext Opened(null, Trouble.GONE)
                 val file = try { Passage.take(hub, f, onPart) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Throwable) { return@withContext Opened(null, if (f.isFile) Trouble.BROKEN else Trouble.GONE) }
                 val p = runCatching { Pages(file, Load.of(hub.app)) }.getOrNull()
                 if (p == null) { val shut = runCatching { PdfBook.open(file)?.use { it.locked } }.getOrNull() == true; Passage.drop(file, hub.app); return@withContext Opened(null, if (shut) Trouble.LOCKED else Trouble.BROKEN) }
-                withContext(Dispatchers.Main) { Opened(Reader(hub, f, file, p, was), null) }
+                withContext(Dispatchers.Main) { Opened(Reader(hub, f, file, p, was, sofa), null) }
             }
         }
     }
@@ -278,8 +280,9 @@ class Reader private constructor(private val hub: Hub, val origin: File, private
 /** Papel claro à noite cansa: aqui o branco vira um marrom quase preto, e a letra, um branco morno. */
 private val NIGHT = ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(-0.82f, 0f, 0f, 0f, 236f, 0f, -0.83f, 0f, 0f, 230f, 0f, 0f, -0.82f, 0f, 222f, 0f, 0f, 0f, 1f, 0f)))
 private val NIGHT_PAPER = Color(27, 18, 13)
-private val PEN = Color(0xFFFFD54F)
-private val PEN_NOW = Color(0xFFFF9A3C)
+// Tinta de marca-texto: multiplica o papel e deixa a letra preta. O Modulate, ao contrário do Multiply, existe desde o Android 8.
+private val PEN = Color(0xFFFFE27A)
+private val PEN_NOW = Color(0xFFFFB061)
 
 private class Sharp(val image: ImageBitmap, val clip: IntRect, val wide: Int)
 
@@ -339,7 +342,7 @@ private fun Leaf(r: Reader, i: Int, part: Float, full: Float) {
         drawRect(if (r.dark) NIGHT_PAPER else Color.White)
         pic?.let { drawImage(it, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), colorFilter = night, filterQuality = FilterQuality.Low) }
         sharp?.takeIf { it.wide == fine }?.let { s -> val k = size.width / fine; drawImage(s.image, dstOffset = IntOffset((s.clip.left * k).roundToInt(), (s.clip.top * k).roundToInt()), dstSize = IntSize((s.clip.width * k).roundToInt(), (s.clip.height * k).roundToInt()), colorFilter = night, filterQuality = FilterQuality.Low) }
-        if (r.hits.isNotEmpty()) { val now = r.hits.getOrNull(r.at); r.hits.forEach { x -> if (x.page == i) x.zones.forEach { z0 -> val z = z0.turned(turn); val p = 1.5f.dp.toPx(); drawRoundRect(if (x === now) PEN_NOW else PEN, Offset(z.l * size.width - p, z.t * size.height - p), Size((z.r - z.l) * size.width + 2 * p, (z.b - z.t) * size.height + 2 * p), CornerRadius(3.dp.toPx()), alpha = if (r.dark) 0.45f else 0.9f, blendMode = if (r.dark) BlendMode.SrcOver else BlendMode.Multiply) } } }
+        if (r.hits.isNotEmpty()) { val now = r.hits.getOrNull(r.at); r.hits.forEach { x -> if (x.page == i) x.zones.forEach { z0 -> val z = z0.turned(turn); val p = 1.5f.dp.toPx(); drawRoundRect(if (x === now) PEN_NOW else PEN, Offset(z.l * size.width - p, z.t * size.height - p), Size((z.r - z.l) * size.width + 2 * p, (z.b - z.t) * size.height + 2 * p), CornerRadius(3.dp.toPx()), alpha = if (r.dark) 0.45f else 1f, blendMode = if (r.dark) BlendMode.SrcOver else BlendMode.Modulate) } } }
         if (i in r.marks) { val s = 20.dp.toPx(); val x = size.width - 1.7f * s; drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(x, 0f); lineTo(x + s, 0f); lineTo(x + s, 1.5f * s); lineTo(x + s / 2, 1.1f * s); lineTo(x, 1.5f * s); close() }, PEN_NOW) }
     })
 }

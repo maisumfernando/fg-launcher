@@ -88,6 +88,8 @@ class PdfTelasTest {
 
     private fun enter(): DesktopActivity { main { (Front.now as? DesktopActivity)?.finish() }; Thread.sleep(400); File(app.filesDir, "desk-session.json").delete(); main { Desk.enter(hub) }; until("mesa", 25_000) { (Front.now as? DesktopActivity)?.cursor?.on == true }; Thread.sleep(700); return Front.now as DesktopActivity }
     private fun read(f: File): Pair<Win, Reader> { val t = SystemClock.uptimeMillis(); val w = main { desk.open("pdf", f.path) }!!; until("documento aberto") { w.own is Reader }; val r = w.own as Reader; until("primeira página") { r.pages.peek(r.page, r.turn, r.pages.base(1f)) != null || r.list.layoutInfo.visibleItemsInfo.isNotEmpty() }; log("abrir ${f.name}: ${SystemClock.uptimeMillis() - t} ms, ${r.count} páginas"); return w to r }
+    /** O item com este texto está com o foco. */
+    private fun lit(text: String): Boolean = runCatching { var o = ui.findObject(By.text(text)); var n = 0; while (o != null && n++ < 4) { if (o.isFocused) return true; o = o.parent }; false }.getOrDefault(false)
     private fun px(a: DesktopActivity) = a.resources.displayMetrics.density * desk.conf.scale / 100f
 
     @Test fun p01_na_janela() {
@@ -110,10 +112,11 @@ class PdfTelasTest {
     }
 
     @Test fun p02_na_tela_da_tv() {
+        main { hub.readings.of(book)?.let(hub.readings::forget) }
         app.startActivity(android.content.Intent(app, FilesActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); until("arquivos") { Front.now is FilesActivity }; Thread.sleep(1_800)
         // Só com o controle: entra em Documentos e abre o livro.
-        ui.wait(Until.findObject(By.text("Documents")), 6_000); for (i in 0..14) { if (ui.findObject(By.text("Documents"))?.let { it.isFocused || it.parent?.isFocused == true } == true) break; key(down, gap = 160) }; shot("p02-0-arquivos", 300)
-        key(ok); Thread.sleep(900); shot("p02-1-pasta", 300); if (ui.findObject(By.text("Biologia do Cerrado.pdf")) == null) main { PdfActivity.open(app, book) } else { for (i in 0..8) { if (ui.findObject(By.text("Biologia do Cerrado.pdf"))?.let { it.isFocused || it.parent?.isFocused == true } == true) break; key(down, gap = 160) }; key(ok) }
+        ui.wait(Until.findObject(By.text("Documents")), 6_000); for (i in 0..14) { if (lit("Documents")) break; key(down, gap = 160) }; shot("p02-0-arquivos", 300)
+        key(ok); Thread.sleep(900); shot("p02-1-pasta", 300); if (ui.findObject(By.text("Biologia do Cerrado.pdf")) == null) main { PdfActivity.open(app, book) } else { for (i in 0..8) { if (lit("Biologia do Cerrado.pdf")) break; key(down, gap = 160) }; key(ok) }
         until("o leitor abriu", 20_000) { (Front.now as? PdfActivity)?.open != null }; val a = Front.now as PdfActivity; val r = a.open!!; shot("p02-2-leitor", 1_500)
         key(down); Thread.sleep(500); assertTrue("para baixo rola", main { r.list.firstVisibleItemScrollOffset } > 40); key(right); until("para o lado troca de página") { r.page == 1 }; key(left); until("e volta") { r.page == 0 }
         key(ok); shot("p02-3-ferramentas", 900); assertNotNull("as ferramentas têm nome", ui.wait(Until.findObject(By.desc("Girar")), 3_000))

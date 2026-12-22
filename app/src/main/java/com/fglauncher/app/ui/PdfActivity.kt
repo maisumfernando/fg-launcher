@@ -111,7 +111,7 @@ class PdfActivity : ScreenActivity() {
     override fun Content() {
         LaunchedEffect(Unit) { Palco.of(this@PdfActivity)?.crisp = hub.desk.canFine }
         var part by remember(path) { mutableFloatStateOf(0f) }; var trouble by remember(path) { mutableStateOf<Trouble?>(null) }
-        val r by produceState<Reader?>(null, path) { value = null; reader?.close(); reader = null; val o = Reader.open(hub, File(path)) { part = it }; trouble = o.trouble; reader = o.reader; value = o.reader }
+        val r by produceState<Reader?>(null, path) { value = null; reader?.close(); reader = null; val o = Reader.open(hub, File(path), sofa = true) { part = it }; trouble = o.trouble; reader = o.reader; value = o.reader }
         val now = r
         if (now != null) return Document(now)
         Box(Modifier.fillMaxSize(), Alignment.Center) {
@@ -124,8 +124,9 @@ class PdfActivity : ScreenActivity() {
         }
     }
 
+    /** De fundo cheio: sobre uma página de letras, o vidro as deixaria aparecer por trás das daqui. */
     @Composable
-    private fun BoxScope.Pill(modifier: Modifier, content: @Composable () -> Unit) = Glass(modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp), corner = 30.dp) { Box(Modifier.padding(horizontal = 20.dp, vertical = 11.dp)) { content() } }
+    private fun BoxScope.Pill(modifier: Modifier, content: @Composable () -> Unit) = Box(modifier.align(Alignment.BottomCenter).padding(bottom = 26.dp).background(Fg.c.raised, RoundedCornerShape(30.dp)).border(1.dp, Fg.c.line, RoundedCornerShape(30.dp)).padding(horizontal = 20.dp, vertical = 11.dp)) { content() }
 
     @Composable
     private fun Document(r: Reader) {

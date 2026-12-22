@@ -17,6 +17,8 @@ data class Reading(
     val path: String, val size: Long = 0, val page: Int = 0, val count: Int = 0, val part: Float = 0f,
     val zoom: Int = 100, val whole: Boolean = false, val turn: Int = 0, val pair: Boolean = false, val dark: Boolean = false,
     val marks: List<Int> = emptyList(), val time: Long = 0,
+    /** O tamanho na tela da TV, lida de longe. */
+    val sofa: Int = 100, val sofaWhole: Boolean = false,
 ) { val name: String get() = path.substringAfterLast('/') }
 
 /** A memória de leitura, num arquivo pequeno do próprio launcher. Nada dela sai da TV. */
@@ -31,11 +33,11 @@ class Readings(private val hub: Hub) {
     /** Os últimos documentos que ainda estão ao alcance. */
     suspend fun recent(n: Int = 12): List<Reading> { val l = list().sortedByDescending { it.time }; return withContext(Dispatchers.IO) { l.asSequence().filter { File(it.path).let { f -> f.isFile && f.length() == it.size } }.take(n).toList() } }
 
-    fun save(r: Reading) {
-        val l = list(); l.removeAll { it.path == r.path }; l.add(0, r); while (l.size > 120) l.removeAt(l.lastIndex)
-        job?.cancel(); job = hub.scope.launch { delay(700); val b = Book(l.toList()); withContext(Dispatchers.IO) { runCatching { val temp = File(file.path + ".novo"); temp.writeText(Store.json.encodeToString(Book.serializer(), b)); temp.renameTo(file) } } }
+    fun save(r: Reading) { val l = list(); l.removeAll { it.path == r.path }; l.add(0, r); while (l.size > 120) l.removeAt(l.lastIndex); keep() }
+    fun forget(r: Reading) { if (list().removeAll { it.path == r.path }) keep() }
+    private fun keep() {
+        job?.cancel(); job = hub.scope.launch { delay(700); val b = Book(list().toList()); withContext(Dispatchers.IO) { runCatching { val temp = File(file.path + ".novo"); temp.writeText(Store.json.encodeToString(Book.serializer(), b)); temp.renameTo(file) } } }
     }
-    fun forget(r: Reading) { list().removeAll { it.path == r.path }; hub.scope.launch { save(list().firstOrNull() ?: return@launch) } }
 }
 
 /**
