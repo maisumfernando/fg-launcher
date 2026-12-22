@@ -86,7 +86,7 @@ class BotoesTelasTest {
     }
     private val front get() = HelperService.instance?.front
     /** A TV abre um aplicativo por conta própria, sem o launcher saber. */
-    private fun tvAbre(pkg: String) = sh("am start -W -n " + if (pkg == mine) "$mine/com.fglauncher.app.OutroApp" else "$brand/com.fglauncher.ponte.MainActivity")
+    private fun tvAbre(pkg: String) = sh("am start -W -f 0x10008000 -n " + if (pkg == mine) "$mine/com.fglauncher.app.OutroApp" else "$brand/com.fglauncher.ponte.MainActivity")
     private fun fica(pkg: String, why: String, ms: Long = 6_000) { val t0 = System.currentTimeMillis(); val good = leitor.espera(ms) { front == pkg }; log("$why: na frente $front, em ${System.currentTimeMillis() - t0} ms"); if (!good) shot("falha-${why.take(20).replace(' ', '-')}", 0); assertEquals(why, pkg, front) }
     /** O item em foco no aplicativo de baixo: se ele muda, uma seta vazou. */
     private fun embaixo() = ui.findObjects(By.pkg(mine).focused(true)).joinToString { it.visibleBounds.toShortString() }
@@ -130,7 +130,7 @@ class BotoesTelasTest {
         // Esquecido aberto, ele se fecha sozinho.
         c.sinal(743); leitor.espera { Overs.fiveOpen }; assertTrue("fecha sozinho", leitor.espera(15_000) { !Overs.fiveOpen })
         // Fundo claro: os nomes têm de continuar legíveis.
-        sh("am start -W -n $mine/com.fglauncher.app.OutroApp --ez claro true"); Thread.sleep(1_200); c.sinal(743); leitor.espera { Overs.fiveOpen }; shot("b02-painel-claro"); key(back)
+        sh("am start -W -f 0x10008000 -n $mine/com.fglauncher.app.OutroApp --ez claro true"); Thread.sleep(1_200); c.sinal(743); leitor.espera { Overs.fiveOpen }; shot("b02-painel-claro"); key(back)
     }
 
     @Test fun b03_tela_preta_e_de_fabrica() {
@@ -145,7 +145,7 @@ class BotoesTelasTest {
         conf { it.copy(remotes = emptyList(), plainApps = setOf(mine)) }; tvAbre(mine); Thread.sleep(1_200); c.aperta(KeyEvent.KEYCODE_VOLUME_MUTE, hold = 800); Thread.sleep(700); assertFalse("aplicativo sem mudança", Overs.isDark)
         // Voltar com três funções continua voltando com um toque.
         conf { it.copy(plainApps = emptySet(), buttons = listOf(rule(Press.LONG, "black", RemoteButton(back)), rule(Press.DOUBLE, "strip", RemoteButton(back)))) }
-        assertEquals(mine, front); key(back); assertTrue("Voltar continua voltando", leitor.espera { front != mine })
+        assertEquals(mine, front); key(back); val foi = leitor.espera { front != mine }; log("depois de Voltar: na frente $front, launcher à vista ${MainActivity.visible}"); if (!foi) shot("falha-voltar", 0); assertTrue("Voltar continua voltando", foi)
     }
 
     @Test fun b04_botao_que_a_tv_reserva() {
@@ -179,14 +179,20 @@ class BotoesTelasTest {
     private fun percorre(foto: String?): List<String> {
         val seen = ArrayList<String>(); repeat(30) { key(up, gap = 90) }
         for (i in 0 until 30) {
-            val f = leitor.foco()?.texto ?: throw AssertionError("sem foco depois de $seen"); if (f == seen.lastOrNull()) break
+            val f = foco(); if (f.isEmpty()) throw AssertionError("sem foco depois de $seen"); if (f == seen.lastOrNull()) break
             seen += f; if (foto != null) shot("$foto-${i + 10}", 300)
-            key(right, gap = 420); val inside = leitor.foco()?.texto; key(left, gap = 420); val again = leitor.foco()?.texto
-            // Dentro da página, a seta para baixo chega a tudo o que há nela.
-            if (inside != null && inside != f) { key(right, gap = 420); val alcance = LinkedHashSet<String>(); val visto = LinkedHashSet<String>(); val meio = leitor.foco()!!.caixa.left - 20
-                for (n in 0 until 24) { val antes = foco(); alcance += antes; visto += leitor.pecas().filter { it.botao && it.caixa.left >= meio && it.caixa.height > 20 }.map { it.texto }; key(down, gap = 150); if (foco() == antes) break }
-                log("  alcança ${alcance.size} de ${visto.size}: ${(visto - alcance).map { it.take(24) }}"); for (n in 0 until 24) { val antes = foco(); key(up, gap = 80); if (foco() == antes) break }; key(left, gap = 420); if (foco() != f) key(left, gap = 420) }
-            log("$f -> $inside"); assertEquals("a esquerda volta para o mesmo item", f, again); key(down, gap = 200)
+            val x = leitor.foco()!!.caixa.left; key(right, gap = 420); val dentro = leitor.foco()
+            // A página "Testar o controle" ainda não tem nada para escolher.
+            if (dentro == null || dentro.caixa.left <= x) { log("$f: a direita não entra"); if ("Testar" !in f) { shot("falha-direita", 0); key(right, gap = 600); log("de novo: ${leitor.foco()}"); throw AssertionError("a direita não entra na página de \"$f\"; o foco: $dentro") } }
+            else {
+                // Dentro da página, a seta para baixo chega a tudo o que há nela.
+                val alcance = LinkedHashSet<String>(); val visto = LinkedHashSet<String>()
+                for (n in 0 until 24) { val antes = foco(); alcance += antes; visto += leitor.pecas().filter { it.botao && it.caixa.left > x + 200 && it.caixa.height > 20 }.map { it.texto }; key(down, gap = 150); if (foco() == antes) break }
+                log("$f -> ${dentro.texto}: alcança ${alcance.size} de ${visto.size}, falta ${(visto - alcance).map { it.take(24) }}")
+                for (n in 0 until 6) { if (leitor.foco()?.let { it.caixa.left <= x } == true) break; key(left, gap = 320) }
+            }
+            if (foco() != f) { shot("falha-esquerda", 0); throw AssertionError("a esquerda devia voltar a \"$f\", e foi a \"${foco()}\"") }
+            key(down, gap = 220)
         }
         return seen
     }
@@ -215,6 +221,16 @@ class BotoesTelasTest {
     @Test fun b07_criar_um_botao() {
         helper(); abre(); shot("b07-comeco"); desce("Novo botão"); key(ok); assertTrue("espera o botão", leitor.espera { leitor.tem("Aperte o botão do controle") }); shot("b07-esperando")
         c.sinal(743); assertTrue("reconhece", leitor.espera { leitor.tem("Botão 743") && leitor.tem("Um toque") }); shot("b07-botao"); assertTrue("com o foco no primeiro toque: ${leitor.foco()}", leitor.foco()?.texto.orEmpty().contains("Um toque"))
+        // A janela de escolha: as cinco abas ao alcance, e em cada uma a seta para baixo passa por tudo.
+        key(ok); leitor.espera { leitor.tem("Botão 743, ") }; Thread.sleep(700)
+        for (aba in listOf("Aplicativos", "Ações", "Painéis", "Meus itens", "Mais opções")) {
+            for (n in 0 until 5) { if (foco() == aba) break; key(right, gap = 260) }; assertEquals("aba ao alcance", aba, foco()); Thread.sleep(300); shot("b07-aba-${aba.take(4)}", 0)
+            val alcance = LinkedHashSet<String>(); val visto = LinkedHashSet<String>(); val alto = leitor.foco()!!.caixa.bottom
+            for (n in 0 until 60) { val antes = foco(); key(down, gap = 110); if (foco() == antes) break; alcance += foco(); visto += leitor.pecas().filter { it.botao && it.caixa.top > alto && it.caixa.height > 20 }.map { it.texto } }
+            log("aba $aba: alcança ${alcance.size} de ${visto.size}"); assertEquals("fora do alcance em $aba", emptyList<String>(), (visto - alcance).filter { v -> alcance.none { it.substringBefore(" | ") == v.substringBefore(" | ") } })
+            for (n in 0 until 60) { val antes = foco(); key(up, gap = 80); if (foco() == antes) break }
+        }
+        key(back, gap = 700); assertTrue("fechar volta à linha: ${foco()}", "Um toque" in foco())
         for ((press, wish) in listOf("Um toque" to "Minha Música", "Dois toques" to "TV da Marca", "Três toques" to "Cine Praça")) {
             desce(press); key(ok); leitor.espera { leitor.tem("Botão 743, ") }; if (press == "Um toque") shot("b07-escolher"); desce(wish); key(ok); assertTrue(press, leitor.espera { leitor.pecas().any { it.foco && press in it.texto && wish in it.texto } })
         }
@@ -244,7 +260,7 @@ class BotoesTelasTest {
         if (Build.VERSION.SDK_INT >= 31) helper()
         val long = RemoteButton(0, 747, "Botão com um nome bem comprido, para ver como fica")
         conf { it.copy(remotes = listOf(marca.copy(opens = brand), long, RemoteButton(0, 752, "Parado", paused = true)), fives = listOf(panel, Five("p2", "Vazio")), swaps = listOf(Swap("demo.serie", "five:p1")), plainApps = setOf("demo.jogo"),
-            buttons = listOf(rule(Press.SHORT, "app:$mine"), rule(Press.DOUBLE, "five:p1"), rule(Press.LONG, "key:${KeyEvent.KEYCODE_MENU}"), ButtonRule(0, Press.SHORT, "play", app = "demo.cine", scan = 743), rule(Press.DOUBLE, "camgrid", long), rule(Press.TRIPLE, "strip", long), rule(Press.SHORT, "last", RemoteButton(0, 752)), rule(Press.LONG, "panel", RemoteButton(KeyEvent.KEYCODE_HOME)))) }
+            buttons = listOf(rule(Press.SHORT, "app:$mine"), rule(Press.DOUBLE, "five:p1"), rule(Press.LONG, "key:${KeyEvent.KEYCODE_MENU}"), ButtonRule(0, Press.SHORT, "play", app = "demo.cine", scan = 743), rule(Press.DOUBLE, "cameras", long), rule(Press.TRIPLE, "strip", long), rule(Press.SHORT, "last", RemoteButton(0, 752)), rule(Press.LONG, "panel", RemoteButton(KeyEvent.KEYCODE_HOME)))) }
         abre(); val all = percorre("b09"); log("páginas: $all"); assertTrue("${all.size} páginas", all.size >= 12)
         if (Build.VERSION.SDK_INT < 31) return
         desce("Testar o controle", up); c.sinal(743, 2); c.sinal(752, hold = 700); Thread.sleep(500); shot("b09-teste"); assertTrue("mostra o que ouviu: ${leitor.textos()}", leitor.tem("Botão da marca") && leitor.textos().any { "Dois toques" in it && "0/743" in it } && leitor.textos().any { "0/752" in it })
