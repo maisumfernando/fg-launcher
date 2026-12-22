@@ -52,13 +52,7 @@ fim() {
 if [ "$TESTE" = publicacao ]; then
   # A versão de publicação, reduzida pelo R8, precisa abrir e andar sozinha.
   R=com.fglauncher.app.teste; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk
-  mkdir -p telas; adb logcat -c; foto() { sleep "$2"; adb exec-out screencap -p > "telas/$1.png"; }
-  adb shell am start -W -n $R/com.fglauncher.app.MainActivity; foto r1 6
-  adb shell input keyevent 23; foto r2 3; adb shell input keyevent 23; foto r3 3
-  adb shell input keyevent 20 20 23; foto r4 4; adb shell input keyevent 4; sleep 2
-  for a in ui.CameraActivity ui.ChannelsActivity ui.FilesActivity ui.PlayerActivity ui.tools.ToolsActivity; do adb shell "su 0 am start -W -n $R/com.fglauncher.app.$a"; foto "r-${a##*.}" 3; done
-  for t in calc timer convert calendar score draw sounds lamp 2048 tucano ladrilhos games; do adb shell "su 0 am start -W -n $R/com.fglauncher.app.ui.tools.ToolsActivity --es tool $t"; foto "r-$t" 2; done
-  adb shell pidof $R && ! adb logcat -d | grep -q "FATAL EXCEPTION" && echo "PUBLICACAO VIVA" > /tmp/resultado.txt
+  timeout 540 python3 tools/publicacao.py
   fim
 fi
 adb install -r -g app/build/outputs/apk/completa/debug/app-completa-debug.apk && adb install -r app/build/outputs/apk/androidTest/completa/debug/app-completa-debug-androidTest.apk
