@@ -560,7 +560,7 @@ class NovidadesTest {
         // O caso do Fernando: põe uma ideia pronta, abre, passa por todas as opções, usa cada uma e remove.
         fun remapear(como: String) {
             caso = como; conf { it.copy(buttons = emptyList()) }; mostra { close -> com.fglauncher.app.ui.settings.ButtonsEditor(hub, close) }
-            espera("Segurar Início", 9_000); c.aperta(ok, gap = 700); if (regra() == null) return falha("a ideia pronta não foi guardada"); for (i in 1..8) { if (foco().startsWith(linha)) break; c.aperta(up, gap = 200) }
+            espera("Segurar Início", 9_000); c.aperta(ok, gap = 700); if (!leitor.espera(4_000) { regra() != null }) return falha("a ideia pronta não foi guardada"); for (i in 1..8) { if (foco().startsWith(linha)) break; c.aperta(up, gap = 200) }
             espera(linha); c.aperta(ok); if (!espera(opcoes[0])) return; shot("n20-opcoes-$como", 400)
             for (o in opcoes.drop(1)) { c.aperta(down, gap = 250); espera(o, 1_500) }; c.aperta(back, gap = 500); espera(linha)
             c.aperta(ok); espera(opcoes[0]); c.aperta(ok); espera("Ações"); c.aperta(down, down, gap = 250); val nova = foco(); c.aperta(ok, gap = 800); if (regra()?.action == "panel") falha("não trocou a ação, com o foco em \"$nova\""); espera(linha)
@@ -570,6 +570,8 @@ class NovidadesTest {
             if (!leitor.espera(3_000) { foco().isNotEmpty() }) falha("depois de remover, o controle ficou sem lugar") else log("$como: depois de remover, o foco ficou em \"${foco()}\""); shot("n20-removeu-$como", 0)
             c.aperta(down, gap = 250); if (foco().isEmpty()) falha("depois de remover, a seta não anda")
         }
+        // Na primeira abertura, o "ir para o início" do teste pode chegar depois da janela e fechá-la.
+        home(); leitor.espera(9_000) { leitor.pecas().count { it.botao } > 8 }; Thread.sleep(3_000)
         remapear("normal")
         // A TV engasgada: a tela só anda aos trancos, e a pessoa aperta sem esperar a janela aparecer.
         val main = android.os.Handler(android.os.Looper.getMainLooper()); val pesa = java.util.concurrent.atomic.AtomicBoolean(true)
