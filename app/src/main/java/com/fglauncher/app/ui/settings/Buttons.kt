@@ -170,7 +170,7 @@ private fun makeFive(hub: Hub, model: String): String {
     val c = hub.store.now
     val f = when (model) {
         "apps" -> {
-            val own = c.favorites.map { "app:$it" } + List(5) { "" }
+            val own = c.favorites.filter { !it.startsWith(Config.CAM) || c.cameraOf(it) != null }.map { if (it.startsWith(Config.CAM)) it else "app:$it" } + List(5) { "" }
             Five(id, t("Meus aplicativos"), own[0].ifEmpty { "search" }, own[1].ifEmpty { "last" }, own[2].ifEmpty { "screenshot" }, own[3].ifEmpty { "panel" }, own[4].ifEmpty { "strip" })
         }
         "media" -> Five(id, t("Som e reprodução"), "volup", "ff", "voldown", "rew", "play", stay = true)

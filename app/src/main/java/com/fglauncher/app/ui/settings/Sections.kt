@@ -104,6 +104,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
 
         Section("inicio", t("Tela inicial"), Ic.house, t("O que aparece ao ligar a TV e em que ordem."), items = listOf(
             Item(t("Fileiras"), t("Ordem, nomes e o que fica à mostra"), Ic.layout, t("{0} à mostra", c.rows.count { it.visible })) { m.open { close -> RowsEditor(hub, close) } },
+            Item(t("Câmeras na tela inicial"), t("Nos favoritos, com a prévia ao vivo ou a última imagem"), Ic.camera, c.favorites.count { c.cameraOf(it) != null }.let { if (it == 0) null else "$it" }) { m.open { close -> com.fglauncher.app.ui.HomeCameras(hub, close) } },
             Item(t("Relógio"), glyph = Ic.clock, value = t(c.clock.label)) { m.open { close -> ClockSheet(hub, close) } },
             Item(t("Tamanho do relógio"), glyph = Ic.textSize, slide = Range(c.clockSize, 60..140, 10) { v -> set { it.copy(clockSize = v) } }),
             Item(t("Altura do topo"), t("Baixo deixa mais fileiras à vista"), Ic.up, t(c.hero.label)) { m.pick(t("Altura do topo"), HeroSize.entries.map { it to t(it.label) }, c.hero) { v -> set { it.copy(hero = v) } } },
@@ -113,7 +114,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Cidade do clima"), glyph = Ic.cloudSun, value = c.city.ifBlank { t("Escolher") }) { askCity(hub, m) },
             Item(t("Modo calmo"), t("Depois de um tempo parada, a tela vira um vídeo aéreo ou um quadro"), Ic.moonStars, if (c.calmAfter == 0) t("Desligado") else t("{0} min", c.calmAfter)) { m.pick(t("Entrar no modo calmo depois de"), listOf(1, 2, 3, 5, 10, 20).map { it to t("{0} min", it) } + (0 to t("Nunca")), c.calmAfter) { v -> set { it.copy(calmAfter = v) } } },
             Item(t("Ao ligar a TV, abrir"), glyph = Ic.power, value = if (c.startApp.isEmpty()) t("Tela inicial") else Actions.info(hub, c.startApp).title) { m.open { close -> com.fglauncher.app.ui.ActionPicker(hub, close) { v -> set { it.copy(startApp = if (v == "home" || v == "none") "" else v) } } } },
-            Item(t("Sugerir os favoritos de novo"), glyph = Ic.magic) { set { it.copy(favorites = hub.apps.suggested()) }; hub.toast(t("Favoritos refeitos")) },
+            Item(t("Sugerir os favoritos de novo"), glyph = Ic.magic) { set { it.copy(favorites = hub.apps.suggested() + it.favorites.filter { f -> f.startsWith(Config.CAM) }) }; hub.toast(t("Favoritos refeitos")) },
         )),
 
         Section("papel", t("Papel de parede"), Ic.image, t("Fotografias, fundos do tema e vídeos aéreos."), items = listOf(

@@ -193,7 +193,7 @@ fun AppStrip(hub: Hub, onClose: () -> Unit) = Floating(hub) {
     val (recent, rest) = remember {
         val front = HelperService.instance?.front
         val r = hub.apps.recents(conf).filter { it != front && it !in conf.hidden }.take(4)
-        r to conf.favorites.filter { it !in r && it != front }.take(14)
+        r to conf.favoriteApps.filter { it !in r && it != front }.take(14)
     }
     LaunchedEffect(Unit) { y.to(0f); repeat(24) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) } }
     Box(Modifier.fillMaxWidth().graphicsLayer { translationY = y.value * size.height }.drawBehind { drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)))) }.padding(start = 40.dp, end = 40.dp, top = 40.dp, bottom = 26.dp), Alignment.BottomCenter) {

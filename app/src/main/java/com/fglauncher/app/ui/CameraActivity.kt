@@ -3,12 +3,10 @@ package com.fglauncher.app.ui
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.view.KeyEvent
 import android.view.TextureView
 import androidx.annotation.OptIn
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,14 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
@@ -62,6 +57,7 @@ import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import com.fglauncher.app.Hub
 import com.fglauncher.app.camera.Brand
 import com.fglauncher.app.camera.Brands
+import com.fglauncher.app.camera.Dye
 import com.fglauncher.app.camera.Found
 import com.fglauncher.app.camera.Onvif
 import com.fglauncher.app.camera.RawView
@@ -69,6 +65,7 @@ import com.fglauncher.app.camera.Rtsp
 import com.fglauncher.app.camera.Setup
 import com.fglauncher.app.camera.Way
 import com.fglauncher.app.core.Camera
+import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.Lens
 import com.fglauncher.app.core.t
 import com.fglauncher.app.theme.Fg
@@ -98,7 +95,6 @@ import com.fglauncher.app.ui.kit.veiled
 import com.fglauncher.app.ui.settings.Tall
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.io.File
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
@@ -107,7 +103,7 @@ import kotlin.math.sqrt
  * primeira. Quando nenhum funciona, diz o motivo em vez de deixar a tela preta. Em câmeras de duas lentes, mostra a metade pedida.
  */
 @Composable
-fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boolean = true, sound: Boolean = false, zoom: Float = 1f, lens: Lens = cam.lens, quiet: Boolean = false) {
+fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boolean = true, sound: Boolean = false, zoom: Float = 1f, lens: Lens = cam.lens, cover: Boolean = false) {
     val url = if (high || cam.lowUrl.isBlank()) cam.url else cam.lowUrl
     val ways = remember(cam.id, url, cam.transport, sound) { Way.order(cam) }
     var video by remember(cam.id, url) { mutableStateOf<VideoSize?>(null) }
@@ -143,8 +139,10 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
         }
         round++
     }
-    // Uma cópia pequena do quadro vira a capa da câmera na tela inicial, renovada enquanto ela está aberta.
-    LaunchedEffect(url, ok, round) { if (ok) { delay(2_200); while (true) { view?.let { keepFrame(hub, cam, it) }; delay(30_000) } } }
+    // Uma cópia pequena do quadro vira a miniatura da câmera na tela inicial: a cada pouco, enquanto ela está aberta, e na saída.
+    val copy by rememberUpdatedState { if (ok) view?.let { take(hub, cam, it, video, lens) } }
+    LaunchedEffect(url, ok, round) { if (ok) { delay(2_200); while (true) { copy(); delay(20_000) } } }
+    DisposableEffect(Unit) { val f = { copy(); Unit }; takers += f; onDispose { takers -= f } }
 
     Box(modifier.background(Color.Black)) {
         androidx.compose.runtime.key(cam.id, url, cam.transport, sound, round) {
@@ -157,9 +155,11 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
             else CommonFeed(url, way.udp, sound, { view = it; place(it) }, { video = it }, onFirst, onEnd)
         }
         LaunchedEffect(view, video, lens, zoom) { view?.let { place(it) } }
+        // Enquanto a imagem não chega, a da miniatura, escurecida, no lugar da tela preta. Só se for de agora há pouco.
+        if (!ok && cover) hub.previews.of(cam.id).let { p -> if (p.any && System.currentTimeMillis() - p.seen < 60_000) androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().drawBehind { p.tick.intValue; p.front?.let { picture(it, true, 0.45f) } }) }
         if (!ok) Column(Modifier.align(Alignment.Center).padding(18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
             Busy(28.dp, Color.White)
-            if (!quiet) why?.let { Txt(it, Type.label, Color.White, lines = 3, align = androidx.compose.ui.text.style.TextAlign.Center); Txt(t("Tentando de novo. OK abre as opções."), Type.small, Color.White.copy(alpha = 0.75f), lines = 2, align = androidx.compose.ui.text.style.TextAlign.Center) }
+            why?.let { Txt(it, Type.label, Color.White, lines = 3, align = androidx.compose.ui.text.style.TextAlign.Center); Txt(t("Tentando de novo. OK abre as opções."), Type.small, Color.White.copy(alpha = 0.75f), lines = 2, align = androidx.compose.ui.text.style.TextAlign.Center) }
         }
     }
 }
@@ -237,34 +237,18 @@ private fun frame(w: Float, h: Float, size: VideoSize?, lens: Lens, zoom: Float)
 
 /** Recorte de uma metade sem deixar a outra vazar para fora da área. */
 @Composable
-private fun LensBox(hub: Hub, cam: Camera, modifier: Modifier, high: Boolean, sound: Boolean, zoom: Float, lens: Lens = cam.lens) = Box(modifier.clip(RoundedCornerShape(0.dp)), Alignment.Center) { CameraView(hub, cam, Modifier.fillMaxSize(), high, sound, zoom, lens) }
+private fun LensBox(hub: Hub, cam: Camera, modifier: Modifier, high: Boolean, sound: Boolean, zoom: Float, lens: Lens = cam.lens, cover: Boolean = false) = Box(modifier.clip(RoundedCornerShape(0.dp)), Alignment.Center) { CameraView(hub, cam, Modifier.fillMaxSize(), high, sound, zoom, lens, cover = cover) }
 
-private val fresh = kotlinx.coroutines.flow.MutableStateFlow(0)
+/** Quem está mostrando uma câmera agora: ao sair da tela, cada um entrega a última imagem. */
+private val takers = ArrayList<() -> Unit>()
 
-private suspend fun keepFrame(hub: Hub, cam: Camera, v: TextureView) {
-    if (v.width <= 0) return
-    val b = runCatching { v.getBitmap(480, 480 * v.height / v.width) }.getOrNull() ?: return
-    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { thumb(hub, cam).outputStream().use { o -> b.compress(Bitmap.CompressFormat.JPEG, 82, o) } } }
-    fresh.value++
-}
-
-private fun thumb(hub: Hub, c: Camera) = File(hub.app.cacheDir, "camera-${c.id}.jpg")
-
-@Composable
-fun CameraCard(hub: Hub, cam: Camera, width: Dp = 168.dp, onClick: () -> Unit) {
-    val touch = rememberTouch()
-    val stamp by fresh.collectAsState()
-    val still by produceState<Bitmap?>(null, cam.id, stamp) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { BitmapFactory.decodeFile(thumb(hub, cam).path) } }
-    var live by remember { mutableStateOf(false) }
-    // Parou em cima por um instante: o cartão já mostra a câmera ao vivo.
-    LaunchedEffect(touch.rested) { live = touch.rested }
-    Column(Modifier.width(width), Arrangement.spacedBy(9.dp)) {
-        CardFrame(touch, Modifier.size(width, width * 0.5625f), Fg.conf.corner.dp, onClick = onClick) {
-            still?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: Box(Modifier.fillMaxSize(), Alignment.Center) { Icon(Ic.camera, 30.dp, Fg.c.muted) }
-            if (live) CameraView(hub, cam, Modifier.fillMaxSize(), high = false, quiet = true)
-        }
-        Txt(cam.name, Type.small, lines = 1)
-    }
+/** A imagem inteira da câmera, sem o recorte da tela, e só a lente escolhida. */
+private fun take(hub: Hub, cam: Camera, v: TextureView, size: VideoSize?, lens: Lens) {
+    if (size == null || size.width <= 0 || !v.isAvailable) return
+    val ratio = size.height / (size.width * size.pixelWidthHeightRatio)
+    val b = runCatching { v.getBitmap(640, (640 * ratio).toInt().coerceIn(90, 1280)) }.getOrNull() ?: return
+    val c = Dye.cut(b.width, b.height, lens)
+    hub.previews.keep(cam.id, if (c.w == b.width && c.h == b.height) b else Bitmap.createBitmap(b, c.x, c.y, c.w, c.h))
 }
 
 /** Janela pequena sobre outro aplicativo: o portão no canto enquanto o filme continua. */
@@ -278,6 +262,7 @@ class CameraActivity : ScreenActivity() {
     override val keepOn = true
     private var target by mutableStateOf<String?>(null)
 
+    override fun onPause() { takers.toList().forEach { it() }; super.onPause() }
     override fun onCreate(state: android.os.Bundle?) { target = intent.getStringExtra("id"); super.onCreate(state) }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); target = intent.getStringExtra("id") }
 
@@ -359,7 +344,7 @@ class CameraActivity : ScreenActivity() {
                 else -> false
             }
         }.tv(touch, 0.dp, gap = 300.dp, requester = focus) { modals.open { close -> CameraMenu(hub, c, close, onSteer = if (c.control.isNotEmpty()) ({ steer = true }) else null) } }) {
-            LensBox(hub, c, Modifier.fillMaxSize(), high = true, sound = c.sound, zoom = zoom)
+            LensBox(hub, c, Modifier.fillMaxSize(), high = true, sound = c.sound, zoom = zoom, cover = true)
             if (bar) Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)))).padding(horizontal = 44.dp, vertical = 26.dp), Arrangement.SpaceBetween, Alignment.Bottom) {
                 Column { Txt(c.name, Type.title, Color.White); if (c.dual) Txt(t(c.lens.label), Type.label, Fg.c.accent) }
                 Txt(when { steer -> t("Setas giram a câmera. Voltar termina."); lenses.size > 1 -> t("Cima e baixo trocam a lente. OK abre as opções."); all.size > 1 -> t("Lados trocam de câmera. Cima aproxima. OK abre as opções."); else -> t("Cima aproxima. OK abre as opções.") }, Type.small, Color.White.copy(alpha = 0.8f))
@@ -370,12 +355,18 @@ class CameraActivity : ScreenActivity() {
     companion object { fun open(context: Context, id: String? = null) = context.startActivity(Intent(context, CameraActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply { if (id != null) putExtra("id", id) }) }
 }
 
+/** Tudo o que se faz com uma câmera: abre com OK sobre a imagem, ou segurando OK sobre a miniatura. */
 @Composable
-private fun CameraMenu(hub: Hub, start: Camera, close: () -> Unit, onSteer: (() -> Unit)? = null) {
+fun CameraMenu(hub: Hub, start: Camera, close: () -> Unit, onSteer: (() -> Unit)? = null, onMove: (() -> Unit)? = null) {
     val c = Fg.conf.cameras.firstOrNull { it.id == start.id } ?: return
     val modals = LocalModals.current
     fun save(n: Camera) = hub.store.edit { s -> s.copy(cameras = s.cameras.map { if (it.id == c.id) n else it }) }
+    val fav = Config.CAM + c.id in Fg.conf.favorites
     Tall(c.name, width = 520, foot = { Button(t("Fechar"), primary = true) { close() } }) {
+        if (onMove != null) item { Line(t("Mover"), glyph = Ic.move) { close(); onMove() } }
+        item { Line(if (fav) t("Tirar dos favoritos") else t("Pôr nos favoritos"), if (fav) null else t("Na tela inicial, junto dos aplicativos"), Ic.star) { hub.store.edit { it.starred(c.id, !fav) }; hub.toast(if (fav) t("{0} saiu dos favoritos", c.name) else t("{0} está nos favoritos", c.name)); if (onMove != null) close() } }
+        item { Line(t("Mudar o nome"), glyph = Ic.pencil) { nameCamera(hub, modals, c) } }
+        item { LiveLine(hub) }
         if (onSteer != null) item { Line(t("Girar a câmera"), t("Com as setas do controle"), Ic.move) { close(); onSteer() } }
         item { Line(t("Câmera de duas lentes"), t("Uma fixa e outra que gira, na mesma imagem"), Ic.splitV, on = c.dual) { save(c.copy(dual = !c.dual, lens = if (!c.dual) Lens.TOP else Lens.BOTH)) } }
         if (c.dual) items(Lens.entries) { l -> Line(t(l.label), glyph = Ic.eye, end = { heat -> if (c.lens == l) Icon(Ic.check, 17.dp, Fg.c.accent, true, heat = heat, hot = Fg.c.onAccent) }) { save(c.copy(lens = l)) } }
@@ -383,10 +374,9 @@ private fun CameraMenu(hub: Hub, start: Camera, close: () -> Unit, onSteer: (() 
         item { Line(t("Endereço e senha"), t("Se a câmera mudou de IP ou de senha"), Ic.key) { modals.open { c2 -> CameraForm(hub, Brands.byId(c.brand), null, c) { c2() } } } }
         item { Line(t("Som da câmera"), if (c.way.startsWith("OWN")) t("Esta câmera manda só a imagem para a TV") else null, Ic.volume, on = c.sound) { save(c.copy(sound = !c.sound, way = if (c.sound) c.way else "")) } }
         item { Line(t("Flutuar sobre os aplicativos"), t("Continua no canto enquanto você assiste a outra coisa"), Ic.copy) { close(); com.fglauncher.app.system.Actions.run(hub, "camfloat:${c.id}") } }
-        item { Line(t("Mudar o nome"), glyph = Ic.pencil) { modals.type(t("Mudar o nome"), c.name) { n -> if (n.isNotEmpty()) save(c.copy(name = n)) } } }
         item { Line(t("Transmissão"), t("Se travar ou não abrir, experimente outra"), Ic.broadcast, c.transport.uppercase()) { save(c.copy(way = "", transport = when (c.transport) { "auto" -> "tcp"; "tcp" -> "udp"; else -> "auto" })) } }
         item { Line(t("Endereço do vídeo"), veiled(c.url.replace(Regex("//[^@/]*@"), "//")), Ic.link) { modals.type(t("Endereço do vídeo"), c.url, kind = Typing.URL) { u -> if (u.startsWith("rtsp")) save(c.copy(url = u, way = "")) } } }
-        item { Line(t("Remover câmera"), glyph = Ic.trash) { modals.confirm(t("Remover {0}?", c.name), t("Ela sai só da TV. A câmera continua funcionando no aplicativo dela."), t("Remover"), danger = true) { hub.store.edit { s -> s.copy(cameras = s.cameras.filterNot { it.id == c.id }) }; close() } } }
+        item { Line(t("Remover câmera"), glyph = Ic.trash) { modals.confirm(t("Remover {0}?", c.name), t("Ela sai só da TV. A câmera continua funcionando no aplicativo dela."), t("Remover"), danger = true) { hub.store.edit { s -> s.without(c.id) }; close() } } }
     }
 }
 
@@ -433,7 +423,11 @@ private fun CameraForm(hub: Hub, b: Brand, f: Found?, edit: Camera? = null, onEn
         onEnd(true)
         if (edit != null) hub.toast(t("Câmera atualizada"))
         else if (done.more.isNotEmpty()) hub.toast(t("{0} câmeras adicionadas", done.more.size + 1))
-        else modals.type(if (tested) t("Funcionou. Que nome dar a ela?") else t("Que nome dar à câmera?"), hint = t("Exemplo: Portão. Ela já está salva, e você pode pular."), action = t("Salvar")) { n -> if (n.isNotEmpty()) hub.store.edit { s -> s.copy(cameras = s.cameras.map { if (it.id == done.camera.id) it.copy(name = n) else it }) } }
+        else {
+            // Por baixo fica a pergunta dos favoritos: ela aparece quando a do nome fecha, de qualquer jeito.
+            offerFavorite(hub, modals, done.camera.id)
+            nameCamera(hub, modals, done.camera, if (tested) t("Funcionou. Que nome dar a ela?") else t("Que nome dar à câmera?"))
+        }
     }
     Glass(Modifier.width(820.dp).height(480.dp)) {
         Row(Modifier.padding(26.dp), Arrangement.spacedBy(30.dp)) {

@@ -49,6 +49,15 @@ BOTOES = {
     "botoes14": (B, ""), "botoes4k": (b("b02_painel_de_cinco", "b07_criar_um_botao", "b09_paginas"), "", 31, "tv_4k"),
     "botoesfraca": (b("b06_ligar_o_assistente", "b09_paginas"), "", 26, "tv_1080p", 2, 1024),
 }
+# As câmeras na tela inicial, da 1.4: em fileiras, ao vivo, com defeito e o peso delas em cada tipo de TV.
+C = "com.fglauncher.app.CamerasTelasTest"
+def c(*names): return ",".join(f"{C}#{x}" for x in names)
+CAMERAS = {
+    "camfavoritas": (c("c01_favoritos", "c02_cadastro"), "1", 31), "camprevia": (c("c03_previa", "c05_lentes"), "1", 31),
+    "camproblemas": (c("c04_problemas"), "1", 31), "campeso": (c("c06_peso_leveza"), "1", 31), "camidiomas": (c("c07_idiomas"), "1", 31),
+    "cam14": (c("c03_previa", "c05_lentes"), "1"), "cam4k": (c("c08_no_palco", "c06_peso_leveza"), "1", 31, "tv_4k"),
+    "camfraca": (c("c06_peso_leveza"), "1", 26, "tv_1080p", 2, 1024),
+}
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.
 P = "com.fglauncher.app.PdfTelasTest"
 def pdf(*names): return ",".join(f"{P}#{x}" for x in names)
@@ -66,7 +75,7 @@ TUDO = {
     "telas4": (t("t09_assistente", "t10_temas", "t11_ponte"), "1"),
     "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "")}
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
-ALL = {**NOVO, **MESA, **BOTOES, **TUDO, **FONE}
+ALL = {**NOVO, **MESA, **BOTOES, **CAMERAS, **TUDO, **FONE}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
 if "#" in asked or "Test" in asked: chosen = {"celular" if "Celular" in asked else "pedido": (asked, "1")}
 elif asked: chosen = {k: ALL[k] for k in asked.split(",") if k in ALL}

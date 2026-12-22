@@ -47,24 +47,10 @@ class RawView(url: String, udp: Boolean, private val surface: Surface, private v
     }
     private val eye = thread(name = "FG câmera imagem") { runCatching { decode() }.onFailure { e -> if (!closed) { closed = true; session.close(); onEnd(e) } } }
 
-    fun close() { closed = true; session.close(); eye.join(700); net.interrupt() }
+    fun close() { closed = true; thread(name = "FG câmera tchau") { session.leave(); net.interrupt() }; eye.join(700) }
 
-    @OptIn(UnstableApi::class)
     private fun format(first: ByteArray): MediaFormat {
-        var w = 1920; var h = 1080
-        runCatching {
-            var i = 0
-            while (i + 5 < first.size) {
-                if (first[i].toInt() == 0 && first[i + 1].toInt() == 0 && first[i + 2].toInt() == 0 && first[i + 3].toInt() == 1) {
-                    val at = i + 4
-                    var end = at; while (end + 4 <= first.size && !(first[end].toInt() == 0 && first[end + 1].toInt() == 0 && first[end + 2].toInt() == 0 && first[end + 3].toInt() == 1)) end++
-                    if (end + 4 > first.size) end = first.size
-                    if (h265 && first[at].toInt() shr 1 and 63 == 33) { NalUnitUtil.parseH265SpsNalUnit(first, at, end, null).let { w = it.width; h = it.height }; break }
-                    if (!h265 && first[at].toInt() and 31 == 7) { NalUnitUtil.parseSpsNalUnit(first, at, end).let { w = it.width; h = it.height }; break }
-                    i = end
-                } else i++
-            }
-        }
+        val (w, h) = sizeOf(first, h265)
         return MediaFormat.createVideoFormat(if (h265) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
             setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, (w * h).coerceAtLeast(1_500_000))
             setInteger(MediaFormat.KEY_PRIORITY, 0)
@@ -106,4 +92,24 @@ class RawView(url: String, udp: Boolean, private val surface: Surface, private v
             }
         } finally { runCatching { codec?.stop() }; runCatching { codec?.release() } }
     }
+}
+
+/** O tamanho da imagem, lido do cabeçalho que vem junto do primeiro quadro inteiro. */
+@OptIn(UnstableApi::class)
+internal fun sizeOf(first: ByteArray, h265: Boolean): Pair<Int, Int> {
+    var w = 1920; var h = 1080
+    runCatching {
+        var i = 0
+        while (i + 5 < first.size) {
+            if (first[i].toInt() == 0 && first[i + 1].toInt() == 0 && first[i + 2].toInt() == 0 && first[i + 3].toInt() == 1) {
+                val at = i + 4
+                var end = at; while (end + 4 <= first.size && !(first[end].toInt() == 0 && first[end + 1].toInt() == 0 && first[end + 2].toInt() == 0 && first[end + 3].toInt() == 1)) end++
+                if (end + 4 > first.size) end = first.size
+                if (h265 && first[at].toInt() shr 1 and 63 == 33) { NalUnitUtil.parseH265SpsNalUnit(first, at, end, null).let { w = it.width; h = it.height }; break }
+                if (!h265 && first[at].toInt() and 31 == 7) { NalUnitUtil.parseSpsNalUnit(first, at, end).let { w = it.width; h = it.height }; break }
+                i = end
+            } else i++
+        }
+    }
+    return w to h
 }

@@ -137,6 +137,7 @@ data class Config(
     val owner: String = "",
     val hero: HeroSize = HeroSize.TALL,
     val rows: List<RowSpec> = defaultRows,
+    /** Aplicativos, pelo nome do pacote, e câmeras, como "cam:id", na ordem em que aparecem. */
     val favorites: List<String> = emptyList(),
     val hidden: Set<String> = emptySet(),
     val shortcuts: List<String> = defaultShortcuts,
@@ -184,6 +185,8 @@ data class Config(
     // Câmeras e celular
     val cameras: List<Camera> = emptyList(),
     val cameraGrid: Int = 4,
+    /** Na tela inicial, a miniatura mostra a câmera ao vivo. Desligado, mostra a última imagem vista. */
+    val cameraLive: Boolean = true,
     val phoneKey: String = "",
     val phoneNotices: Boolean = false,
     val noticeSeconds: Int = 7,
@@ -235,6 +238,18 @@ data class Config(
     /** Modo desktop: ver [com.fglauncher.app.desk.DeskConf]. */
     val desk: com.fglauncher.app.desk.DeskConf = com.fglauncher.app.desk.DeskConf(),
 ) {
+    /** Só os aplicativos entre os favoritos. */
+    val favoriteApps: List<String> get() = favorites.filterNot { it.startsWith(CAM) }
+
+    /** A câmera deste favorito, ou nulo se ele é um aplicativo ou se a câmera já foi removida. */
+    fun cameraOf(favorite: String): Camera? = if (favorite.startsWith(CAM)) cameras.firstOrNull { it.id == favorite.substring(CAM.length) } else null
+
+    /** Põe a câmera nos favoritos, no fim da fileira, ou a tira de lá. */
+    fun starred(camera: String, on: Boolean): Config = copy(favorites = (favorites - (CAM + camera)).let { if (on) it + (CAM + camera) else it })
+
+    /** Sem esta câmera, em lugar nenhum da tela inicial. */
+    fun without(camera: String): Config = copy(cameras = cameras.filterNot { it.id == camera }, favorites = favorites - (CAM + camera))
+
     /** Traz para hoje o que uma versão anterior deixou gravado: acervos que saíram e o vídeo atrás da tela inicial. */
     fun current(): Config = copy(
         ambient = if (ambient == AmbientKind.AERIAL) AmbientKind.LIVING else ambient,
@@ -259,6 +274,9 @@ data class Config(
     }
 
     companion object {
+        /** Começo do nome de uma câmera entre os favoritos: o mesmo da ação que a abre em tela cheia. */
+        const val CAM = "cam:"
+
         val defaultRows = listOf(
             RowSpec("favorites", RowKind.FAVORITES, k("Favoritos")),
             RowSpec("recents", RowKind.RECENTS, k("Abertos recentemente")),

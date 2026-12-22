@@ -28,7 +28,9 @@ class RtpSession(private val url: String, private val udp: Boolean, private val 
     private var ears: Pair<DatagramSocket, DatagramSocket>? = null
     private var seq = 0
     private var challenge: String? = null
-    private var session = ""
+    @Volatile private var session = ""
+    /** O endereço que a própria câmera usa para se referir à transmissão. */
+    @Volatile private var base = ""
 
     private val address = URI(url)
     private val port = if (address.port > 0) address.port else 554
@@ -39,13 +41,23 @@ class RtpSession(private val url: String, private val udp: Boolean, private val 
 
     fun close() { closed = true; runCatching { socket?.close() }; ears?.let { runCatching { it.first.close() }; runCatching { it.second.close() } } }
 
+    /**
+     * Encerra avisando a câmera. As baratas aceitam uma ou duas pessoas por vez, e a vaga de quem some sem avisar fica presa
+     * por até um minuto. Fala pela rede: não pode ser chamado da linha da tela.
+     */
+    fun leave() {
+        closed = true
+        if (session.isNotEmpty()) runCatching { send("TEARDOWN", base.ifEmpty { clean }); Thread.sleep(30) }
+        close()
+    }
+
     /** Fica aqui até a câmera parar, dar erro ou [close] ser chamado. */
     fun run() {
         try {
             connect()
             runCatching { ask("OPTIONS", clean) }.onFailure { connect() }
             val about = ask("DESCRIBE", clean, "Accept: application/sdp")
-            val base = (about.first("content-base") ?: about.first("content-location") ?: clean).trimEnd('/')
+            base = (about.first("content-base") ?: about.first("content-location") ?: clean).trimEnd('/')
             val sdp = Sdp.read(about.body) ?: throw IOException("A câmera não oferece vídeo.")
             onVideo(sdp.h265)
             val track = when { sdp.control.startsWith("rtsp://", true) -> sdp.control; sdp.control.isEmpty() || sdp.control == "*" -> base; else -> "$base/${sdp.control}" }
@@ -74,6 +86,7 @@ class RtpSession(private val url: String, private val udp: Boolean, private val 
         s.connect(InetSocketAddress(address.host, port), 3_000); s.soTimeout = 7_000; s.tcpNoDelay = true
         reached = true
         input = BufferedInputStream(s.getInputStream(), 64 * 1024)
+        if (closed) throw EOFException("Encerrada antes de abrir.")
     }
 
     private fun ask(method: String, uri: String, vararg more: String): Reply {
@@ -92,6 +105,7 @@ class RtpSession(private val url: String, private val udp: Boolean, private val 
         throw Refused(401)
     }
 
+    @Synchronized
     private fun send(method: String, uri: String, vararg more: String) {
         val text = buildString {
             append("$method $uri RTSP/1.0\r\nCSeq: ${++seq}\r\nUser-Agent: FGLauncher\r\n")

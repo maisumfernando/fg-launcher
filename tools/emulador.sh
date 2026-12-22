@@ -33,6 +33,7 @@ P
 # Duas câmeras com manias: uma só aceita UDP e fecha a conexão ao pedir a senha; a outra só não diz como o vídeo foi codificado.
 ffmpeg -y -loglevel error -i quintal.mp4 -c:v libx264 -g 15 -bf 0 -b:v 2M -f h264 teimosa.h264
 (python3 "$GITHUB_WORKSPACE/tools/camera_teimosa.py" 8555 teimosa.h264 udp fecha > teimosa.log 2>&1 &); (python3 "$GITHUB_WORKSPACE/tools/camera_teimosa.py" 8556 teimosa.h264 tcp > teimosa2.log 2>&1 &)
+case "$TESTE" in *CamerasTelasTest*) bash "$GITHUB_WORKSPACE/tools/cameras.sh";; esac
 mkdir -p midia; for i in 1 2 3; do cp $C/capa$i.jpg .; done
 t=("Estrada de Terra" "Café Coado" "Fim de Tarde"); for i in 1 2 3; do ffmpeg -y -loglevel error -f lavfi -i "sine=frequency=$((180*i)):duration=60" -i capa$i.jpg -map 0 -map 1 -c:a libmp3lame -b:a 96k -id3v2_version 3 -metadata title="${t[$((i-1))]}" -metadata artist="Trio Buriti" -metadata album="Caminhos" "midia/0$i ${t[$((i-1))]}.mp3"; cp capa$i.jpg midia/viagem-$i.jpg; done
 cp simples.mp4 "midia/Passeio no parque.mp4"; mkdir -p "midia/Viagem 2026" && cp midia/viagem-1.jpg "midia/Viagem 2026/"
@@ -43,6 +44,7 @@ fim() {
   touch /tmp/acabou
   mkdir -p telas; timeout 90 adb pull /data/local/tmp/telas/. telas > /dev/null
   [ -n "$MIDIA" ] && sort /tmp/srv/teimosa.log | uniq -c > telas/teimosa.txt
+  [ -f /tmp/srv/uma.log ] && for n in uma pisca muda errada; do echo "== $n"; sort /tmp/srv/$n.log | uniq -c; done > telas/manias.txt
   timeout 60 adb logcat -d -v brief -s FGTESTE:I > telas/fg.txt
   # De cada queda, o começo já diz tudo: o resto da pilha só enche o registro.
   timeout 60 adb logcat -d -v threadtime | python3 tools/quedas.py > telas/log.txt
