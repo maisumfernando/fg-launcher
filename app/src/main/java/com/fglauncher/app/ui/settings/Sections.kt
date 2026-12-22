@@ -158,6 +158,12 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Trocar a chave de acesso"), t("Desconecta todos os celulares que já leram o código"), Ic.key) { hub.phone.newKey(); hub.toast(t("Chave trocada. Leia o código de novo.")) },
         )),
 
+        Section("mesa", t("Modo desktop"), Ic.layout, t("A TV como um computador simples: janelas, navegador, textos e arquivos. Funciona com mouse, teclado, celular ou só com este controle."), items = listOf(
+            Item(t("Abrir o modo desktop"), glyph = Ic.layout) { Actions.run(hub, "desktop") },
+            Item(t("Celular como trackpad"), t("A tela do celular ou do tablet move o ponteiro da TV"), Ic.pointer) { Actions.run(hub, "trackpad") },
+            Item(t("Oferecer ao ligar mouse ou teclado"), t("A pergunta aparece na tela inicial"), Ic.usb, on = c.desk.offer) { set { it.copy(desk = it.desk.copy(offer = !it.desk.offer)) } },
+        )),
+
         Section("extras", t("Mais recursos"), Ic.sparkle, t("Ferramentas que costumam exigir um aplicativo para cada."), items = listOf(
             Item(t("Ferramentas"), t("Calculadora, timer, conversor, placar, sorteio e outras"), Ic.wrench) { Actions.run(hub, "tools") },
             Item(t("Jogos"), t("2048, Voo do tucano e Ladrilhos, sem internet"), Ic.game) { Actions.run(hub, "games") },

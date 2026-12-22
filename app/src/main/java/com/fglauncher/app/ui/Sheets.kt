@@ -60,7 +60,7 @@ fun PhoneSheet(hub: Hub, close: () -> Unit, section: String = "") {
                 Txt(t("Use o celular na TV"), Type.hero)
                 Txt(t("Aponte a câmera do celular para o código. Abre uma página, sem instalar nada."), Type.text, Fg.c.muted)
                 Spacer(Modifier.height(2.dp))
-                listOf(Ic.keyboard to t("Digitar textos e senhas"), Ic.hand to t("Controlar a TV"), Ic.image to t("Enviar fotos, vídeos e aplicativos"), Ic.camera to t("Cadastrar câmeras e listas"), Ic.headphones to t("Ouvir a TV no fone")).forEach { (g, s) -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(g, 19.dp, Fg.c.accent); Txt(s, Type.label) } }
+                listOf(Ic.keyboard to t("Digitar textos e senhas"), Ic.hand to t("Controlar a TV, também como trackpad"), Ic.image to t("Enviar fotos, vídeos e aplicativos"), Ic.camera to t("Cadastrar câmeras e listas"), Ic.headphones to t("Ouvir a TV no fone")).forEach { (g, s) -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(g, 19.dp, Fg.c.accent); Txt(s, Type.label) } }
                 Spacer(Modifier.height(4.dp))
                 if (address == null) Txt(t("A TV está sem rede. Conecte-a ao mesmo Wi-Fi do celular."), Type.small, Fg.c.danger)
                 else if (visit > opened) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.checkCircle, 20.dp, Fg.c.accent, true); Txt(t("Celular conectado"), Type.label, Fg.c.accent) }

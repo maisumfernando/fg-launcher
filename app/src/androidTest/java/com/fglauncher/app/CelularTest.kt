@@ -67,4 +67,61 @@ class CelularTest {
         sh("am force-stop com.android.chrome"); abre(); acha("Falando com a TV", 20_000); Thread.sleep(1_500); if (ui.hasObject(By.textContains("Use em tela cheia")) || ui.hasObject(By.textContains("Toque na tela para voltar"))) falhas += "insistiu depois de a pessoa sair pelo botão"; if (acha("Tela cheia") == null) falhas += "o botão sumiu"; shot("c01-12-recusado", 0)
         assertEquals("tela cheia no celular", emptyList<String>(), falhas)
     }
+
+    // ---- O celular como trackpad ----
+
+    /** Vários dedos ao mesmo tempo, cada um de um ponto a outro, do jeito que a tela os entrega. */
+    private fun dedos(vararg caminhos: List<Float>, passos: Int = 14, segura: Long = 0) {
+        val t0 = android.os.SystemClock.uptimeMillis(); val auto = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        val quem = Array(caminhos.size) { android.view.MotionEvent.PointerProperties().apply { id = it; toolType = android.view.MotionEvent.TOOL_TYPE_FINGER } }
+        fun manda(acao: Int, quantos: Int, f: Float) {
+            val onde = Array(quantos) { n -> android.view.MotionEvent.PointerCoords().apply { val c = caminhos[n]; x = c[0] + (c[2] - c[0]) * f; y = c[1] + (c[3] - c[1]) * f; pressure = 1f; size = 1f } }
+            val e = android.view.MotionEvent.obtain(t0, android.os.SystemClock.uptimeMillis(), acao, quantos, quem.copyOf(quantos).requireNoNulls(), onde, 0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)
+            auto.injectInputEvent(e, true); e.recycle()
+        }
+        for (n in caminhos.indices) manda(if (n == 0) android.view.MotionEvent.ACTION_DOWN else android.view.MotionEvent.ACTION_POINTER_DOWN or (n shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT), n + 1, 0f)
+        if (segura > 0) Thread.sleep(segura)
+        if (passos > 0) for (p in 1..passos) { manda(android.view.MotionEvent.ACTION_MOVE, caminhos.size, p / passos.toFloat()); Thread.sleep(12) }
+        for (n in caminhos.indices.reversed()) manda(if (n == 0) android.view.MotionEvent.ACTION_UP else android.view.MotionEvent.ACTION_POINTER_UP or (n shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT), n + 1, 1f)
+    }
+
+    @Test fun c02_trackpad() {
+        Configurator.getInstance().setWaitForIdleTimeout(0); sh("mkdir -p /data/local/tmp/telas")
+        ins.runOnMainSync { hub.store.edit { com.fglauncher.app.core.Config(language = "pt-BR", onboarded = true) }; com.fglauncher.app.core.I18n.load(app, "pt-BR"); hub.phone.key; hub.phone.start() }
+        val address = runBlocking { withTimeoutOrNull(10_000) { hub.phone.address.first { it != null } } }!!
+        val url = "http://127.0.0.1:" + address.substringAfterLast(':').trimEnd('/') + "/#trackpad"
+        val falhas = ArrayList<String>(); val chegou = java.util.concurrent.CopyOnWriteArrayList<String>(); hub.phone.pad.heard = { if (it != "p") chegou += it }
+        sh("settings put global hide_error_dialogs 1"); sh("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS"); sh("settings put secure immersive_mode_confirmations confirmed")
+        sh("am force-stop com.android.chrome"); sh("am start -W -a android.intent.action.VIEW -d $url com.android.chrome"); Thread.sleep(7_000)
+        repeat(3) { for (b in listOf("Wait", "Close app", "Use without an account", "Accept & continue", "No thanks", "No Thanks", "Got it", "Not now")) ui.findObject(By.text(b))?.let { runCatching { it.click() }; Thread.sleep(1_200) } }
+        assertNotNull("a página abriu no trackpad", acha("Um dedo move", 30_000)); shot("c02-1-trackpad")
+        ui.findObjects(By.text("Tela cheia")).lastOrNull()?.click(); Thread.sleep(1_600); shot("c02-2-cheia")
+        val espera = runBlocking { withTimeoutOrNull(8_000) { hub.phone.pad.on.first { it } } }; if (espera == null) falhas += "a linha com a TV não abriu"
+        val area = acha("Um dedo move")?.parent?.visibleBounds ?: android.graphics.Rect(0, 300, ui.displayWidth, ui.displayHeight / 2); val x = area.exactCenterX(); val y = area.exactCenterY(); log("superfície $area")
+        fun confere(nome: String, ms: Long = 900, faz: () -> Unit, certo: (List<String>) -> Boolean) { chegou.clear(); faz(); Thread.sleep(ms); val l = chegou.toList(); log("GESTO $nome: ${l.size} comandos, ${l.take(4)} … ${l.takeLast(2)}"); if (!certo(l)) falhas += "$nome: ${l.take(6)}" }
+        confere("mover", faz = { dedos(listOf(x - 200, y, x + 200, y + 60)) }) { l -> l.size > 4 && l.all { it.startsWith("m,") } && l.sumOf { it.split(',')[1].toDouble() } > 40 }
+        confere("toque", faz = { dedos(listOf(x, y, x, y), passos = 0) }) { it == listOf("c,1") }
+        confere("dois toques", faz = { dedos(listOf(x, y, x, y), passos = 0); Thread.sleep(60); dedos(listOf(x, y, x, y), passos = 0) }) { it == listOf("c,1", "c,1") }
+        confere("toque e arrasta", faz = { dedos(listOf(x, y, x, y), passos = 0); Thread.sleep(60); dedos(listOf(x - 100, y, x + 160, y)) }) { l -> l.firstOrNull() == "c,1" && "d" in l && l.last() == "u" && l.any { it.startsWith("m,") } }
+        confere("segurar", faz = { dedos(listOf(x, y, x, y), passos = 0, segura = 800) }) { it == listOf("c,2") }
+        confere("rolar", 1_500, { dedos(listOf(x - 90, y + 150, x - 90, y - 150), listOf(x + 90, y + 150, x + 90, y - 150)) }) { l -> l.size > 3 && l.all { it.startsWith("s,") } }
+        confere("toque com dois", faz = { dedos(listOf(x - 90, y, x - 90, y), listOf(x + 90, y, x + 90, y), passos = 0) }) { it == listOf("c,2") }
+        confere("pinça abre", faz = { dedos(listOf(x - 60, y, x - 260, y), listOf(x + 60, y, x + 260, y)) }) { l -> l.firstOrNull() == "z,0,1" && l.last() == "z,2,1" && l.filter { it.startsWith("z,1") }.fold(1.0) { a, m -> a * m.split(',')[2].toDouble() } > 1.8 }
+        confere("pinça fecha", faz = { dedos(listOf(x - 260, y, x - 60, y), listOf(x + 260, y, x + 60, y)) }) { l -> l.firstOrNull() == "z,0,1" && l.filter { it.startsWith("z,1") }.fold(1.0) { a, m -> a * m.split(',')[2].toDouble() } < 0.6 }
+        for ((nome, dx, dy) in listOf(Triple("up", 0f, -220f), Triple("down", 0f, 220f), Triple("left", -220f, 0f), Triple("right", 220f, 0f))) confere("três dedos $nome", faz = { dedos(*Array(3) { val px = x - 160 + it * 160; listOf(px, y, px + dx, y + dy) }) }) { it == listOf("g,$nome") }
+        val zoom = ui.findObject(By.textContains("Botão direito"))?.visibleBounds; log("a página não aumentou: botão em $zoom, tela ${ui.displayWidth}")
+        if (zoom == null || zoom.right > ui.displayWidth || zoom.width() > ui.displayWidth / 2) falhas += "a pinça mexeu na página"
+        confere("botão direito", faz = { ui.findObject(By.textContains("Botão direito"))?.click() }) { "c,2" in it }
+        shot("c02-3-depois", 200)
+        ui.findObject(By.text("Gestos"))?.click(); shot("c02-4-gestos"); acha("Entendi")?.let { b -> if (b.visibleBounds.bottom > ui.displayHeight) ui.swipe(ui.displayWidth / 2, ui.displayHeight * 3 / 4, ui.displayWidth / 2, ui.displayHeight / 4, 20); acha("Entendi")?.click() }; Thread.sleep(500)
+        ui.findObject(By.text("Teclado"))?.click(); Thread.sleep(2_000); if (!teclado()) falhas += "o teclado do celular não abriu"; shot("c02-5-teclado", 300)
+        confere("escrever", 1_500, { sh("input text casa") }) { l -> l.filter { it.startsWith("t,") }.joinToString("") { it.drop(2) } == "casa" || l.any { it == "t,casa" } }
+        confere("apagar", faz = { sh("input keyevent 67") }) { l -> l == listOf("b,1") }
+        confere("copiar", faz = { acha("Copiar", 1_500)?.click() }) { l -> l.any { it.startsWith("k,31,12288") } }
+        shot("c02-6-escrito", 200); sh("input keyevent 4"); Thread.sleep(800); acha("Fechar", 1_500)?.click(); Thread.sleep(500)
+        ui.setOrientationLeft(); shot("c02-7-deitado", 2_200); ui.setOrientationNatural(); Thread.sleep(1_500)
+        // Um tablet, na mesma página.
+        sh("wm size 1600x2560"); sh("wm density 320"); Thread.sleep(3_500); shot("c02-8-tablet", 500); sh("wm size reset"); sh("wm density reset"); Thread.sleep(1_500)
+        hub.phone.pad.heard = null; sh("am force-stop com.android.chrome"); assertEquals("trackpad", emptyList<String>(), falhas)
+    }
 }

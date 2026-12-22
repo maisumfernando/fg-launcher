@@ -33,6 +33,8 @@ class Pad(private val hub: Hub) {
     val on: StateFlow<Boolean> = state
     private var own: Pair<android.app.Activity, ScreenTarget>? = null
     private var app: Pair<HelperService, AppTarget>? = null
+    /** Só os testes ouvem aqui: cada comando que chegou do celular. */
+    internal var heard: ((String) -> Unit)? = null
 
     /** A tela que recebe o dedo. Troca sozinha quando a TV troca de tela. */
     private fun target(): PadTarget? {
@@ -107,9 +109,10 @@ class Pad(private val hub: Hub) {
     private suspend fun work(line: Channel<String>) {
         for (first in line) {
             var m = first
+            heard?.invoke(m)
             // Se a TV se atrasou, os movimentos à espera viram um só: o ponteiro alcança o dedo em vez de repetir o caminho.
             while (m.startsWith("m,") || m.startsWith("s,")) {
-                val next = line.tryReceive().getOrNull() ?: break
+                val next = line.tryReceive().getOrNull() ?: break; heard?.invoke(next)
                 if (next.take(2) == m.take(2)) { val a = m.split(','); val b = next.split(','); m = "${a[0]},${num(a, 1) + num(b, 1)},${num(a, 2) + num(b, 2)},${maxOf(num(a, 3), num(b, 3))}" }
                 else { obey(m); m = next; if (!m.startsWith("m,") && !m.startsWith("s,")) break }
             }
