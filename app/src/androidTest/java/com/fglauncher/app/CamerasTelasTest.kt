@@ -160,7 +160,8 @@ class CamerasTelasTest {
         sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS allow"); sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService"); sh("settings put secure accessibility_enabled 1"); assertTrue(ate(8_000) { HelperService.instance != null })
         ins.runOnMainSync { HelperService.instance?.floatCamera(rua) }; Thread.sleep(6_000); assertTrue("as miniaturas seguem com o vídeo", anda(quintal)); shot("c03-com-video", 200); ins.runOnMainSync { HelperService.instance?.floatCamera(rua) }
         // Ninguém vendo, nada aberto, e nenhum decodificador preso.
-        fun presos() = decodificadores(sh("dumpsys media.resource_manager")); log("decodificadores com quatro ao vivo: ${presos()}")
+        fun presos() = decodificadores(sh("dumpsys media.resource_manager"))
+        log("decodificadores com quatro ao vivo: ${presos()}")
         fun fechou(quando: String, solta: Boolean = false) {
             val t = System.currentTimeMillis(); assertTrue("$quando encerra as conversas", ate(2_500) { hub.previews.open == 0 }); log("$quando: encerrou em ${System.currentTimeMillis() - t} ms")
             if (solta) { assertTrue("$quando solta os decodificadores, e ainda há ${presos()}", ate(5_000) { presos() == 0 }); log("$quando: decodificadores soltos em ${System.currentTimeMillis() - t} ms") }
