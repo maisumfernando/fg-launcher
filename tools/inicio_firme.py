@@ -84,8 +84,8 @@ def protecao(i, a, h):
         # Uma tecla só acorda a TV se ela estiver mesmo dormindo: senão, abriria o aplicativo em foco, e o teste acusaria o launcher.
         abre(); sh(f"settings put secure screensaver_enabled 1; settings put secure screensaver_components {P + '/' + A + '.system.Screensaver' if quem == 'a do launcher' else DE_FABRICA}"); time.sleep(1); sh("am start -n com.android.systemui/.Somnambulator"); time.sleep(3)
         def dorme(): return "mWakefulness=Dreaming" in sh("dumpsys power")
-        # Cada Android começa a proteção de um jeito, e alguns só com a TV na tomada.
-        for pede in ("dumpsys battery set ac 1; dumpsys battery set status 2; am start -n com.android.systemui/.Somnambulator", "cmd dreams start-dreaming", "settings put secure screensaver_activate_on_sleep 1; settings put secure sleep_timeout -1; input keyevent 223", "settings put system screen_off_timeout 5000"):
+        # Cada Android começa a proteção de um jeito, e alguns só com a TV na tomada e a bateria, que o emulador diz estar em zero, cheia.
+        for pede in ("dumpsys battery set ac 1; dumpsys battery set status 2; dumpsys battery set level 100; am start -n com.android.systemui/.Somnambulator", "cmd dreams start-dreaming", "settings put secure screensaver_activate_on_sleep 1; settings put secure sleep_timeout -1; input keyevent 223", "settings put system screen_off_timeout 5000"):
             if not dorme(): print("   pede a proteção:", pede[-40:], "|", sh(pede).strip()[-120:].replace("\n", " "), flush=True); time.sleep(8 if "timeout 5000" in pede else 3)
         dorme() or print("   sem proteção:", re.findall(r"m(?:Wakefulness|DreamsSupported|DreamsEnabled\w*|IsPowered|PlugType|DreamsActivate\w*|BatteryLevel\w*)=\S+", sh("dumpsys power")), sh("dumpsys dreams | head -30").replace("\n", " ")[:700], flush=True)
         sh("settings put system screen_off_timeout 2147483647"); time.sleep(3)
