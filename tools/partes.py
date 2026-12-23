@@ -19,8 +19,9 @@ NOVO = {
 # O modo desktop, da 1.3. O Android 12 é o da TCL C6K, que entrega ao aplicativo uma tela de 4K.
 D = "com.fglauncher.app.SondaDesktopTest"
 MESA = {
-    # No Android 14, a sondagem do mouse derruba o emulador, e não o aplicativo: separada, não leva as outras junto. No 12 ela passa.
-    "sonda": (f"{D}#s01_paginas,{D}#s03_servicos", ""), "sondamouse": (f"{D}#s02_mouse", ""),
+    # A visita a trinta sites de fora (s03_servicos) não confere nada do launcher, só anota como eles se portam, e derruba a placa de vídeo do emulador:
+    # não entra na rodada. Para repetir, peça "com.fglauncher.app.SondaDesktopTest#s03_servicos".
+    "sonda": (f"{D}#s01_paginas", ""), "sondamouse": (f"{D}#s02_mouse", ""),
     "sonda12": (f"{D}#s01_paginas,{D}#s02_mouse,{D}#s04_janelas_livres", "", 31),
     "sonda4k": (f"{D}#s01_paginas", "", 31, "tv_4k"),
 }
