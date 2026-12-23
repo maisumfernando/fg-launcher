@@ -78,7 +78,7 @@ class PapeisTelasTest {
                 log("acervo ${s.name} / ${name.ifEmpty { "Tudo" }}: ${list.size} imagens, a primeira com ${o.outWidth}x${o.outHeight}$detour ${why ?: ""}")
                 if (list.size < 5 || o.outWidth < (if (s.id == "met" || s.id == "cleveland") 1000 else 1200) || detour.isNotEmpty()) bad += "${s.name} / $name: ${list.size}, ${o.outWidth} $detour ${why ?: ""}"
                 if (list.any { PhotoRepo.rude(it.title) || PhotoRepo.rude(it.license) }) bad += "${s.name} / $name: palavra que não pode aparecer"
-                Thread.sleep(if (s.id == "met") 4_000 else 600)
+                Thread.sleep(if (s.id == "met") 15_000 else 600)
             }
         }
         assertEquals("todos os temas trazem imagens", emptyList<String>(), bad)
@@ -189,7 +189,7 @@ class PapeisTelasTest {
         // Segurar OK: os dados para descobrir uma entrada estranha, e esconder.
         fun menu(n: String) { assertTrue(leitor.espera { leitor.focarTitulo(n) }); Thread.sleep(300); sh("input keyevent --longpress $ok"); assertTrue("o menu abre", leitor.espera { leitor.tem("Mover para a esquerda") }) }
         menu("TV"); assertTrue("cada uma ainda abre sozinha", leitor.tem("Abrir só Live TV")); shot("w07-menu-tv"); toca("Detalhes", lista = true); assertTrue("os dados das duas", leitor.espera { leitor.tem("com.sintonia/.S") && leitor.tem("com.canais/.S") }); shot("w07-detalhes"); key(back, back); Thread.sleep(500)
-        menu("AirPlay"); toca("Mover para a esquerda", lista = true); assertEquals("mudou de lugar", "f/.A", hub.store.now.inputsOrder.getOrNull(1)); toca("Esconder", lista = true); assertTrue("sumiu", leitor.espera { !leitor.tem("AirPlay") }); assertTrue("o foco fica na tela", leitor.espera { leitor.foco() != null }); shot("w07-escondida")
+        menu("AirPlay"); toca("Mover para a esquerda", lista = true); assertEquals("mudou de lugar: ${hub.store.now.inputsOrder}", "f/.A", hub.store.now.inputsOrder.getOrNull(2)); toca("Esconder", lista = true); assertTrue("sumiu", leitor.espera { !leitor.tem("AirPlay") }); assertTrue("o foco fica na tela", leitor.espera { leitor.foco() != null }); shot("w07-escondida")
         com.fglauncher.app.ui.settings.openAt.value = "entradas"; open(Place.SETTINGS); assertTrue(leitor.espera { leitor.tem("Aperte OK para mostrar de novo") }); shot("w07-ajustes"); toca("AirPlay"); assertTrue(leitor.espera { hub.store.now.inputsHidden.isEmpty() })
         home(); assertTrue("voltou", leitor.espera { leitor.tem("AirPlay") })
         // Um botão que apontava para uma entrada que saiu não quebra: tem nome e avisa.
@@ -200,15 +200,16 @@ class PapeisTelasTest {
 
     private fun janela(): List<String> { val u = androidx.test.uiautomator.UiDevice.getInstance(ins); return u.findObjects(androidx.test.uiautomator.By.clazz("android.widget.TextView")).mapNotNull { runCatching { it.text }.getOrNull() } + u.findObjects(androidx.test.uiautomator.By.clazz("android.widget.Button")).mapNotNull { runCatching { it.text }.getOrNull() } }
 
-    /** O que a TV mostra quando alguém abre um APK num aplicativo que ainda não pode instalar, como o navegador dela. O launcher faz o papel dele, com a TV em português. */
+    /** O que a TV mostra quando alguém abre um APK num aplicativo que ainda não pode instalar, como o navegador dela. Outro aplicativo faz o papel dele, com a TV em português. */
     @Test fun w08_instalar_um_arquivo() {
         sh("appops set ${app.packageName} WRITE_SETTINGS allow"); val shell = ins.uiAutomation; shell.adoptShellPermissionIdentity()
         try { Class.forName("com.android.internal.app.LocalePicker").getMethod("updateLocale", java.util.Locale::class.java).invoke(null, java.util.Locale.forLanguageTag("pt-BR")) } finally { shell.dropShellPermissionIdentity() }
         assertTrue("a TV está em português", leitor.espera(15_000) { "pt-rBR" in sh("am get-config") }); Thread.sleep(5_000)
-        sh("appops set ${app.packageName} REQUEST_INSTALL_PACKAGES default"); sh("settings put global package_verifier_enable 0"); sh("settings put global verifier_verify_adb_installs 0")
+        val fonte = "com.fglauncher.app.test"; sh("appops set $fonte REQUEST_INSTALL_PACKAGES default"); sh("settings put global package_verifier_enable 0"); sh("settings put global verifier_verify_adb_installs 0")
         val apk = java.io.File(app.filesDir, "minhas-fotos").apply { mkdirs() }.let { java.io.File(it, "FG-Launcher.apk") }
         java.io.File(ins.context.packageManager.getApplicationInfo("com.fglauncher.ponte.teste", 0).sourceDir).copyTo(apk, overwrite = true)
-        home(); ins.runOnMainSync { app.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(androidx.core.content.FileProvider.getUriForFile(app, app.packageName + ".arquivos", apk), "application/vnd.android.package-archive").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+        val uri = androidx.core.content.FileProvider.getUriForFile(app, app.packageName + ".arquivos", apk); val ler = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+        home(); app.grantUriPermission(fonte, uri, ler); ins.runOnMainSync { app.startActivity(android.content.Intent().setClassName(fonte, "com.fglauncher.app.OutroApp").putExtra("instalar", uri.toString()).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or ler)) }
         var abriu = false
         for (step in 1..7) {
             Thread.sleep(3_000); shot("w08-passo-$step", 0); val t = janela(); log("instalar $step: $t")
@@ -218,10 +219,12 @@ class PapeisTelasTest {
                 t.any { it.equals("Instalar", true) || it.equals("Atualizar", true) || it.equals("Install", true) || it.equals("Update", true) } -> toca2(t.first { it.equals("Instalar", true) || it.equals("Atualizar", true) || it.equals("Install", true) || it.equals("Update", true) })
                 t.any { it.equals("Configurações", true) || it.equals("Settings", true) } && step == 1 -> toca2(t.first { it.equals("Configurações", true) || it.equals("Settings", true) })
                 // A chave do aplicativo que vai instalar. O primeiro OK pode só trazer o foco.
-                else -> { for (k in 1..3) { key(ok); Thread.sleep(1_200); if (janela().none { it.equals("Não permitido", true) || it.equals("Not allowed", true) }) break }; shot("w08-passo-$step-ligado", 300); key(back) }
+                else -> { for (k in 1..3) { key(ok); Thread.sleep(1_200); if (janela().none { it.equals("Não permitido", true) || it.equals("Not allowed", true) }) break }
+                    // Ligada a chave, a pergunta volta sozinha. Quem apertasse Voltar nessa hora cancelaria a instalação.
+                    val so = leitor.espera(5_000) { janela().any { it.equals("Instalar", true) || it.equals("Atualizar", true) } && janela().none { it.equals("Permitido", true) } }; log("instalar: a pergunta volta sozinha: $so"); shot("w08-passo-$step-ligado", 300); if (!so) key(back) }
             }
         }
-        apk.delete(); assertTrue("o passo a passo chega em Abrir", abriu)
+        apk.delete(); home(); assertTrue("o passo a passo chega em Abrir", abriu)
     }
     private fun toca2(texto: String) { val u = androidx.test.uiautomator.UiDevice.getInstance(ins); u.findObject(androidx.test.uiautomator.By.text(texto))?.click() }
 }

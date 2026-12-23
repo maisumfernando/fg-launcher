@@ -126,7 +126,10 @@ class PhotoRepo(private val app: Context, private val store: Store) {
 
     private suspend fun met(topic: String, page: Int): List<Photo> {
         val base = "https://collectionapi.metmuseum.org/public/collection/v1"
-        val ids = metIds?.takeIf { it.first == topic }?.second ?: Http.json("${base}.1/search?hasImages=true&medium=Paintings&limit=400&q=${Http.enc(topic)}")["objectIDs"].list.mapNotNull { it.str }.take(400).shuffled().also { metIds = topic to it }
+        val ask = "${base}.1/search?hasImages=true&medium=Paintings&limit=400&q=${Http.enc(topic)}"
+        val ids = metIds?.takeIf { it.first == topic }?.second
+            // Depois de muitos pedidos seguidos, o museu recusa por uns segundos.
+            ?: (try { Http.json(ask) } catch (e: Refused) { if (e.code != 403 && e.code != 429) throw e; delay(4_000); Http.json(ask) })["objectIDs"].list.mapNotNull { it.str }.take(400).shuffled().also { metIds = topic to it }
         // Cada obra é um pedido, e nem todas têm imagem livre. De três em três, a tela enche sem demorar; mais que isso, o museu recusa.
         return ids.drop(page * 12).take(12).chunked(3).flatMap { few -> coroutineScope { few.map { id -> async { work(base, id) } }.awaitAll() } }.filterNotNull()
     }

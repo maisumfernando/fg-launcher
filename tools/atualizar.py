@@ -25,7 +25,7 @@ print(roda(str(S / "aapt2"), "dump", "badging", "/tmp/nova.apk").stdout.splitlin
 # A imagem de Android TV não deixa entrar na pasta do aplicativo. A de celular, na mesma versão do Android, deixa.
 adb("root"); time.sleep(4); adb("wait-for-device"); assert sh("id -u").strip() == "0", "sem acesso à pasta do aplicativo: o teste não vale"
 # Avisos do próprio emulador ficariam por cima da tela que se quer ler.
-for c in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "pm disable-user --user 0 com.google.android.gms", "pm disable-user --user 0 com.google.android.apps.nexuslauncher", "wm dismiss-keyguard"): sh(c)
+for c in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "pm disable-user --user 0 com.google.android.gms", "pm disable-user --user 0 com.google.android.apps.nexuslauncher", "wm dismiss-keyguard"): sh(c)
 time.sleep(8)
 vale("Success" in adb("install", "/tmp/antiga.apk"), "a 1.1 instala")
 sh(f"am start -W -n {P}/.MainActivity"); time.sleep(5); sh(f"am force-stop {P}")
@@ -43,6 +43,8 @@ sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); foto("a1-antes"); t = te
 r = adb("install", "-r", "/tmp/nova.apk"); vale("Success" in r, f"a nova instala por cima: {r.strip()[-80:]}")
 v = sh(f"dumpsys package {P} | grep versionName"); vale("versionName=1.4" in v and "teste" not in v, f"versão {v.split()[0] if v.split() else v}")
 adb("logcat", "-c"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(9); foto("a2-depois"); t = textos()
+# As câmeras ficam mais abaixo: desce até elas.
+sh("input keyevent 20 20 20"); time.sleep(2); t += textos(); foto("a2-mais-abaixo"); sh("input keyevent 19 19 19"); time.sleep(1)
 for n in ("Meus ajustes", "Crianças", "Portão"): vale(any(n in x for x in t), f"\"{n}\" continua na tela inicial")
 ligado = sh("settings get secure enabled_accessibility_services").strip(); preso = sh("dumpsys accessibility | grep -m1 -A2 'Bound services'").strip(); print("assistente:", ligado, "|", preso[:300])
 vale("HelperService" in ligado and "label=" in preso, "o assistente do controle continua ligado")
@@ -50,7 +52,7 @@ vale(P in sh("cmd role get-role-holders android.app.role.HOME") or P in sh("cmd 
 # Abrir um favorito grava o arquivo: aí se vê o que a versão nova entendeu.
 sh("input keyevent 23"); time.sleep(4); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(3)
 depois = json.loads(sh(f"cat {D}/config.json") or "{}"); print("gravado:", json.dumps(depois, ensure_ascii=False)[:3000])
-vale(bool(depois.get("uses")), "o arquivo foi gravado pela versão nova")
+vale(any(x["title"] == "Abertos recentemente" for x in depois.get("rows", [])), "o arquivo foi gravado pela versão nova")
 for k in ("theme", "glass", "clock", "cardShape", "hero", "clickSound", "homeGuard", "calmAfter", "favorites", "names", "hidden", "locked", "pinHash", "ambient", "photoTopic", "photoFavorites", "city", "lat", "panel", "macros", "cameras", "playlists", "learned"): vale(depois.get(k) == antes[k], f"{k}: {json.dumps(depois.get(k), ensure_ascii=False)[:90]}")
 vale(depois.get("photoSource") == "commons", f"a fotografia continua a da Wikipédia: {depois.get('photoSource')}")
 vale([{k: b[k] for k in ("key", "press", "action")} for b in depois.get("buttons", [])] == antes["buttons"], "os botões remapeados")

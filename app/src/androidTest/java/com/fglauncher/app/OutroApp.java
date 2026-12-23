@@ -1,8 +1,10 @@
 package com.fglauncher.app;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -43,5 +45,8 @@ public class OutroApp extends Activity {
         }
         page.addView(row);
         setContentView(page);
+        // O papel do navegador: abre o arquivo que "baixou".
+        String apk = getIntent().getStringExtra("instalar");
+        if (apk != null && state == null) startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(apk), "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
     }
 }
