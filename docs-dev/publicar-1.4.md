@@ -1,25 +1,79 @@
 # Publicar a 1.4
 
-Só começa quando o Fernando assinar e der o comando. A chave e a senha ficam só com ele.
+Nada vai a público sem o comando do Fernando. A chave e a senha ficam com ele: ele mesmo as põe no GitHub, e ninguém as pede nem as recebe.
 
-1. **Compilar.** Enviar o código fechado a `lancar/1.4`. O GitHub deixa em `assinar/1.4` os três APKs sem assinatura, `SOMAS.txt`, `apksigner.jar` e `assinar.ps1`.
-2. **Assinar, no Windows do Fernando.** Passos abaixo. Ele devolve os três APKs assinados.
-3. **Conferir.** A impressão digital do leia-me, a versão 1.4, sem "teste" no nome, e o conteúdo igual ao compilado (as mesmas entradas do zip, fora a assinatura).
-4. **Publicar.** Enviar a `publicar/1.4` os APKs assinados, `SOMAS.txt` novo, `origem.txt`, `impressao.txt` com a impressão digital e `notas.md`, a partir de `docs-dev/notas-1.4.md`. Depois, `main` recebe o código e o site vai ao ar.
-5. **Olhar de fora.** Baixar pelos endereços da página, abrir a página e instalar por cima da 1.1.
+1. **Preparar, uma vez só.** O Fernando cria o ambiente e guarda a chave. Passos abaixo. O repositório tem de estar público: no plano gratuito, o revisor e os segredos de ambiente não existem num repositório privado.
+2. **Compilar.** Enviar o código fechado a `lancar/1.4`, só depois do passo 1. O GitHub compila os três APKs e para, à espera da aprovação.
+3. **Assinar.** O Fernando aprova. O trabalho `assinar` confere o ambiente, a chave e os arquivos, assina e guarda o resultado. Com a chave errada, a senha errada ou o ambiente sem revisor, ele para e diz por quê.
+4. **Publicar, só com o comando dele.** Enviar o mesmo commit a `publicar/1.4`. O GitHub confere a impressão digital, a versão e a edição leve, cria a versão com `docs-dev/notas-1.4.md` e baixa tudo de volta. Depois, `main` recebe o código e o site vai ao ar.
+5. **Olhar de fora.** Abrir a página, baixar por ela e instalar por cima da 1.1.
+
+Se a chave for nova, antes do passo 2: pôr a impressão digital dela em `tools/impressao.txt` e no leia-me, e trocar no leia-me, na página e nas notas tudo o que diz que a 1.4 instala por cima da 1.1.
 
 ## Os passos do Fernando
 
-1. Instale o Java Temurin, do site oficial: https://adoptium.net. É só avançar até o fim.
-2. Crie uma pasta, como `Documentos\FG-1.4`, e ponha nela os arquivos que o Claude enviou.
-3. Abra essa pasta, clique na barra de endereço, escreva `powershell` e aperte Enter.
-4. Cole esta linha e aperte Enter:
+Não precisa instalar nada. Você vai precisar do arquivo da chave, da senha dela e do seu Windows.
+
+### Guardar a chave no GitHub, uma vez só
+
+1. No repositório `fg-launcher`, abra **Settings**, **Environments** e **New environment**. Dê o nome `assinatura` e clique em **Configure environment**.
+2. Marque **Required reviewers**, escolha o seu usuário e clique em **Save protection rules**. Deixe **Prevent self-review** desmarcado, ou você não conseguiria aprovar.
+3. Em **Deployment branches and tags**, escolha **Selected branches and tags** e **Add deployment branch or tag rule**. Escreva `lancar/*` e clique em **Add rule**.
+4. No Windows, abra o PowerShell, cole estas linhas e aperte Enter. Na janela que abrir, escolha o arquivo da chave. O texto dela fica copiado, e nada é enviado.
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\assinar.ps1
+   & {
+     Add-Type -AssemblyName System.Windows.Forms
+     $j = New-Object System.Windows.Forms.OpenFileDialog
+     if ($j.ShowDialog() -ne 'OK') { 'Nada foi copiado.'; return }
+     $t = [Convert]::ToBase64String([IO.File]::ReadAllBytes($j.FileName))
+     $d = New-Object System.Windows.Forms.DataObject
+     $d.SetText($t)
+     $nao = New-Object IO.MemoryStream(, [byte[]](0, 0, 0, 0))
+     $d.SetData('ExcludeClipboardContentFromMonitorProcessing', $nao)
+     [System.Windows.Forms.Clipboard]::SetDataObject($d, $true)
+     'Copiado. Cole em FG_CHAVE, no GitHub.'
+   }
    ```
 
-5. Escolha o arquivo da chave na janela que abrir e digite a senha. Ela não aparece enquanto é digitada e não fica guardada.
-6. No fim, abre a pasta `assinados`. Envie os três arquivos dela ao Claude, e nunca a chave nem a senha.
+5. De volta ao ambiente `assinatura`, clique em **Add environment secret**. Dê o nome `FG_CHAVE`, cole o texto e clique em **Add secret**.
+6. Clique de novo em **Add environment secret**. Dê o nome `FG_SENHA`, digite a senha da chave e clique em **Add secret**.
 
-Se aparecer uma frase em amarelo, ela diz o que faltou. Nada é enviado por este script.
+### Aprovar a assinatura
+
+1. Quando o Claude avisar, abra **Actions** no repositório e entre em **Lançar versão**.
+2. Clique em **Review deployments**, marque `assinatura` e clique em **Approve and deploy**.
+
+A assinatura sai em poucos minutos, e nada é publicado ainda. A versão só vai a público com o seu comando.
+
+### Tirar a chave do GitHub depois, se quiser
+
+Em **Settings**, **Environments**, clique na lixeira ao lado de `assinatura` e confirme. Os dois segredos somem junto. Na versão seguinte, é só guardar a chave de novo.
+
+### Se você não encontrar a chave
+
+Ela não está no GitHub: o projeto nunca a enviou para lá. Procure um arquivo que termine em `.jks`, `.keystore`, `.p12` ou `.pfx`. O projeto foi preparado para guardar a chave numa pasta chamada `keystore`, e a senha num arquivo chamado `keystore.properties`.
+
+Se ela se perdeu, dá para criar outra. O preço é um só: a 1.4 não instala por cima da 1.1, e quem já tem o launcher precisa desinstalar antes. No PowerShell, cole estas linhas, aperte Enter e crie a senha:
+
+```powershell
+& {
+  $a = Read-Host 'Crie uma senha' -AsSecureString
+  $b = Read-Host 'Repita a senha' -AsSecureString
+  $ler = { param($s) (New-Object Net.NetworkCredential('', $s)).Password }
+  if ((& $ler $a) -cne (& $ler $b)) { 'As senhas nao batem. Cole de novo.'; return }
+  $p = @{ Subject = 'CN=FG Launcher'; KeyAlgorithm = 'RSA'; KeyLength = 4096 }
+  $p += @{ HashAlgorithm = 'SHA256'; KeyExportPolicy = 'Exportable' }
+  $p += @{ NotAfter = (Get-Date).AddYears(40) }
+  $p += @{ CertStoreLocation = 'Cert:\CurrentUser\My' }
+  $c = New-SelfSignedCertificate @p
+  $pasta = [Environment]::GetFolderPath('MyDocuments')
+  $f = Join-Path $pasta 'chave-fg.pfx'
+  Export-PfxCertificate -Cert $c -FilePath $f -Password $a | Out-Null
+  Remove-Item "Cert:\CurrentUser\My\$($c.Thumbprint)" -DeleteKey
+  "Chave criada em $f"
+  'Impressao digital: ' + $c.GetCertHashString('SHA256')
+}
+```
+
+O arquivo `chave-fg.pfx` fica em Documentos. Guarde uma cópia dele e a senha em outro lugar seguro: sem os dois, nenhuma versão futura atualiza a anterior. A impressão digital não é segredo, e o Claude precisa dela para o leia-me.

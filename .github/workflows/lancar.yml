@@ -1,20 +1,24 @@
-# Lançamento em dois tempos, para a chave de assinatura nunca ficar no GitHub:
-# 1. "lancar/X.Y" compila os APKs sem assinatura e os deixa no ramo "assinar/X.Y".
-# 2. Quem tem a chave assina no próprio computador e envia os arquivos ao ramo "publicar/X.Y".
-# 3. "publicar/X.Y" confere a assinatura e cria a versão.
+# Lançamento em dois tempos, cada um com o seu comando:
+# 1. "lancar/X.Y" compila os APKs e pede a assinatura. Ela espera a aprovação do dono, no ambiente "assinatura".
+# 2. "publicar/X.Y", no mesmo commit, confere o que foi assinado e cria a versão.
+# A chave fica cifrada nos segredos daquele ambiente. Só o trabalho "assinar" a recebe, e só depois da aprovação. Ele não usa ações de
+# terceiros, não baixa o código inteiro e não pode escrever no repositório. Os passos estão em docs-dev/publicar-1.4.md.
 name: Lançar versão
 on:
   push:
     branches: ['lancar/**', 'publicar/**']
-permissions:
-  contents: write
+permissions: {}
 jobs:
   compilar:
     if: startsWith(github.ref_name, 'lancar/')
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -25,32 +29,68 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" | tail -3
       - run: ./gradlew --no-daemon testCompletaDebugUnitTest :app:assembleCompletaRelease :app:assembleLeveRelease :ponte:assembleRelease
-      - name: Deixar para assinar
-        run: |
-          V="${GITHUB_REF_NAME#lancar/}"; D=$(mktemp -d)
-          cp app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk "$D/FG-Launcher.apk"
-          cp app/build/outputs/apk/leve/release/app-leve-release-unsigned.apk "$D/FG-Launcher-Leve.apk"
-          cp ponte/build/outputs/apk/release/ponte-release-unsigned.apk "$D/FG-Ponte.apk"
-          cp "$ANDROID_HOME/build-tools/37.0.0/lib/apksigner.jar" tools/assinar.ps1 "$D/"
-          echo "$GITHUB_SHA" > "$D/origem.txt"; (cd "$D" && sha256sum *.apk | tee SOMAS.txt)
-          cd "$D" && git init -q && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -q -b "assinar/$V" && git add . && git commit -q -m "APKs de $V, sem assinatura"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" "assinar/$V"
-  publicar:
-    if: startsWith(github.ref_name, 'publicar/')
+      - name: Juntar os três, ainda sem assinatura
+        run: bash tools/juntar.sh sem-assinatura
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sem-assinatura
+          path: sem-assinatura/
+          if-no-files-found: error
+          retention-days: 30
+  assinar:
+    needs: compilar
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: assinatura
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - uses: actions/checkout@v4
-      - name: Conferir e publicar
+      - name: Buscar o que foi compilado
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V="${GITHUB_REF_NAME#publicar/}"; S=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          for a in FG-Launcher.apk FG-Launcher-Leve.apk FG-Ponte.apk; do "$S/apksigner" verify --print-certs "$a" | tee "$a.txt"; grep -q "SHA-256 digest: $(tr -d ': \n' < impressao.txt | tr A-F a-f)" "$a.txt"; "$S/zipalign" -c 4 "$a"; done
-          "$S/aapt2" dump badging FG-Launcher.apk | grep "versionName='$V'"
-          ! "$S/aapt2" dump xmltree --file AndroidManifest.xml FG-Launcher-Leve.apk | grep -E "BIND_ACCESSIBILITY|BIND_NOTIFICATION_LISTENER"
-          gh release create "v$V" FG-Launcher.apk FG-Launcher-Leve.apk FG-Ponte.apk SOMAS.txt --target "$(cat origem.txt)" --title "FG Launcher $V" --notes-file notas.md --latest
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n sem-assinatura -D sem-assinatura
+          for f in assinar.sh ambiente_protegido.sh impressao.txt; do gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/tools/$f?ref=$GITHUB_SHA" > "$f"; done
+          bash ambiente_protegido.sh "$GITHUB_REPOSITORY" assinatura
+      - name: Assinar
+        env:
+          FG_CHAVE: ${{ secrets.FG_CHAVE }}
+          FG_SENHA: ${{ secrets.FG_SENHA }}
+        run: bash assinar.sh sem-assinatura assinados impressao.txt
+      # A chave já saiu da memória quando este passo começa. É uma ação do próprio GitHub, presa a um commit.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: assinados
+          path: assinados/
+          if-no-files-found: error
+          retention-days: 30
+  publicar:
+    if: startsWith(github.ref_name, 'publicar/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buscar e conferir os assinados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#publicar/}"
+          R=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=lancar/$V&head_sha=$GITHUB_SHA&status=success" --jq '[.workflow_runs[] | select(.path == ".github/workflows/lancar.yml")][0].id // empty')
+          [ -n "$R" ] || { echo "::error::Não há assinatura aprovada da $V neste commit."; exit 1; }
+          gh run download "$R" -R "$GITHUB_REPOSITORY" -n assinados -D assinados
+          bash tools/conferir_assinados.sh assinados "$V" tools/impressao.txt
+          test -s "docs-dev/notas-$V.md"
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${GITHUB_REF_NAME#publicar/}"; cd assinados
+          gh release create "v$V" FG-Launcher.apk FG-Launcher-Leve.apk FG-Ponte.apk SOMAS.txt -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "FG Launcher $V" --notes-file "../docs-dev/notas-$V.md" --latest
           sleep 5
-          for u in https://github.com/$GITHUB_REPOSITORY/releases/latest/download/FG-Launcher.apk https://github.com/$GITHUB_REPOSITORY/releases/latest/download/FG-Launcher-Leve.apk https://github.com/$GITHUB_REPOSITORY/releases/latest/download/FG-Ponte.apk; do curl -fsSL -o /tmp/x.apk "$u"; sha256sum /tmp/x.apk; done
+          for a in FG-Launcher FG-Launcher-Leve FG-Ponte; do curl -fsSL -o /tmp/x.apk "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$a.apk"; cmp /tmp/x.apk "$a.apk"; done
           for p in "" ponte.html privacidade.html assets/pix.svg assets/telas/02-inicio-foco.webp; do curl -fsS -o /dev/null -w "%{http_code} $p\n" "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/$p"; done
-          git push origin --delete "publicar/$V" "assinar/$V" "lancar/$V" || true
+          cd .. && git push origin --delete "publicar/$V" "lancar/$V" || true

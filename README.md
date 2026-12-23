@@ -43,7 +43,7 @@ O [site](https://maisumfernando.github.io/fg-launcher/#instalar) mostra três ca
 
 ### Conferir o arquivo
 
-Os APKs de cada versão são compilados pelo GitHub Actions a partir deste código e assinados com a chave do projeto, que não fica no GitHub. Têm cerca de 22 MB, quase tudo das doze paisagens em 4K. A impressão digital do certificado (SHA-256) é:
+Os APKs de cada versão são compilados pelo GitHub Actions a partir deste código e assinados ali mesmo com a chave do projeto, que fica cifrada e só é usada quando o autor aprova. Têm cerca de 22 MB, quase tudo das doze paisagens em 4K. A impressão digital do certificado (SHA-256) é:
 
 ```
 B7:75:52:6E:6B:3E:CA:C1:D2:B2:6E:35:88:11:D6:32:89:19:15:D9:4D:6F:FA:F2:3E:11:B4:7B:E7:D8:81:68

@@ -1,30 +1,87 @@
-# Confere, num Windows, o script que assina os APKs, com uma chave inventada na hora. Só roda quando a mensagem do commit traz [assinatura].
+# Ensaia a assinatura do lançamento com chaves inventadas na hora, sem tocar na chave de verdade, no ambiente dela nem na página de versões.
+# Só roda quando a mensagem do commit traz [assinatura].
 name: Conferir a assinatura
 on:
   push:
     branches: ['ensaio/**']
-permissions:
-  contents: read
+permissions: {}
 jobs:
-  assinar:
+  # Os comandos que o dono cola no PowerShell, tirados do próprio passo a passo.
+  windows:
     if: contains(github.event.head_commit.message, '[assinatura]')
     runs-on: windows-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - shell: powershell
         run: |
-          $ErrorActionPreference = 'Continue'
-          $t = "$env:RUNNER_TEMP\teste"; mkdir $t | Out-Null; $S = Get-ChildItem "$env:ANDROID_HOME\build-tools" | Sort-Object Name | Select-Object -Last 1
-          curl.exe -sfL -o "$t\um.apk" https://github.com/maisumfernando/fg-launcher/releases/download/v1.1/FG-Ponte.apk
-          foreach ($n in 'FG-Launcher.apk', 'FG-Launcher-Leve.apk', 'FG-Ponte.apk') { Copy-Item "$t\um.apk" "$t\$n" }
-          Copy-Item "$($S.FullName)\lib\apksigner.jar" $t
-          function Somas { Get-ChildItem "$t\FG-*.apk" | ForEach-Object { (Get-FileHash $_).Hash.ToLower() + '  ' + $_.Name } | Set-Content "$t\SOMAS.txt" }; Somas
-          foreach ($k in 'certa', 'outra') { keytool -genkeypair -keystore "$t\$k.jks" -storepass "senha de $k" -keypass "senha de $k" -alias fg -keyalg RSA -keysize 2048 -validity 30 -dname "CN=$k" 2>$null }
-          $d = (keytool -list -v -keystore "$t\certa.jks" -storepass 'senha de certa' 2>$null | Select-String 'SHA256: (.*)').Matches[0].Groups[1].Value.Trim(); echo "digital $d"
-          function Roda($chave, $senha, $digital = $d) { $global:LASTEXITCODE = 0; $x = "& { `$s = ConvertTo-SecureString '$senha' -AsPlainText -Force; & '$PWD\tools\assinar.ps1' -Pasta '$t' -Chave '$t\$chave.jks' -Senha `$s -Digital '$digital' }; exit `$LASTEXITCODE"; powershell -NoProfile -ExecutionPolicy Bypass -Command $x | Out-Host; $LASTEXITCODE }
-          $r = Roda 'certa' 'senha de certa'; if ($r -ne 0 -or (Get-ChildItem "$t\assinados\*.apk").Count -ne 3) { throw 'devia ter assinado' }
-          $r = Roda 'certa' 'senha errada'; if ($r -eq 0) { throw 'aceitou a senha errada' }
-          $r = Roda 'outra' 'senha de outra'; if ($r -eq 0 -or (Test-Path "$t\assinados\FG-Launcher.apk")) { throw 'aceitou a chave errada' }
-          Add-Content "$t\FG-Ponte.apk" 'x'; $r = Roda 'certa' 'senha de certa'; if ($r -eq 0) { throw 'aceitou um arquivo trocado' }
-          if (Test-Path Env:\FG_SENHA) { throw 'a senha ficou no ambiente' }; echo 'TUDO CERTO'; exit 0
+          $ErrorActionPreference = 'Stop'
+          $md = Get-Content -Raw -Encoding UTF8 docs-dev/publicar-1.4.md
+          $blocos = [regex]::Matches($md, '(?s)```powershell\r?\n(.*?)\s*```') | ForEach-Object { $_.Groups[1].Value }
+          if ($blocos.Count -ne 2) { throw "esperava dois blocos, achei $($blocos.Count)" }
+          $copiar, $criar = $blocos
+          # Criar: a senha que se digita vira uma de mentira, e a pasta Documentos existe também aqui.
+          New-Item -ItemType Directory -Force ([Environment]::GetFolderPath('MyDocuments')) | Out-Null
+          $criar = [regex]::Replace($criar, "Read-Host '[^']*' -AsSecureString", "ConvertTo-SecureString 'senha de teste ção' -AsPlainText -Force")
+          if ($criar -match 'Read-Host') { throw 'a senha não foi trocada' }
+          Set-Content -Encoding UTF8 criar.ps1 $criar; powershell -NoProfile -ExecutionPolicy Bypass -File criar.ps1; if ($LASTEXITCODE) { throw 'criar falhou' }
+          $pfx = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'chave-fg.pfx'; if (-not (Test-Path $pfx)) { throw 'a chave não foi criada' }
+          if (Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq 'CN=FG Launcher') { throw 'a chave ficou no Windows' }
+          # Copiar: a janela de escolher arquivo vira a resposta pronta.
+          $t = $copiar.Replace('New-Object System.Windows.Forms.OpenFileDialog', "[pscustomobject]@{ FileName = '$pfx' }").Replace('$j.ShowDialog()', "'OK'")
+          if ($t -match 'Dialog') { throw 'a janela não foi trocada' }
+          Set-Content -Encoding UTF8 copiar.ps1 $t; powershell -NoProfile -STA -ExecutionPolicy Bypass -File copiar.ps1; if ($LASTEXITCODE) { throw 'copiar falhou' }
+          $colado = powershell -NoProfile -STA -Command "Get-Clipboard -Raw"
+          $certo = [Convert]::ToBase64String([IO.File]::ReadAllBytes($pfx)); if (($colado -join '').Trim() -ne $certo) { throw 'o texto copiado não é a chave' }
+          Set-Content -NoNewline -Encoding ascii chave.txt $certo; echo "copiou $($certo.Length) letras"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chave-de-teste
+          path: chave.txt
+          retention-days: 1
+  compilar:
+    if: contains(github.event.head_commit.message, '[assinatura]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" | tail -3
+      - run: ./gradlew --no-daemon :app:assembleCompletaRelease :app:assembleLeveRelease :ponte:assembleRelease
+      - run: bash tools/juntar.sh sem-assinatura
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sem-assinatura
+          path: sem-assinatura/
+          retention-days: 1
+  # O mesmo script do lançamento, com as mesmas licenças e buscando os arquivos do mesmo jeito.
+  assinar:
+    needs: [windows, compilar]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n sem-assinatura -D sem-assinatura
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n chave-de-teste -D teste
+          for f in assinar.sh ambiente_protegido.sh impressao.txt conferir_assinados.sh ensaio_da_assinatura.sh; do gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/contents/tools/$f?ref=$GITHUB_SHA" > "$f"; done
+          gh api -H "Accept: application/vnd.github.raw+json" "repos/$GITHUB_REPOSITORY/readme?ref=$GITHUB_SHA" | grep -qxF "$(cat impressao.txt)" && echo "a impressão digital é a do leia-me"
+          bash ensaio_da_assinatura.sh
