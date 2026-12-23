@@ -14,7 +14,7 @@ Jogos
 - Ladrilhos agora é Gelatinas: as peças são bichinhos de gelatina que se emendam quando encostam. O recorde e a partida guardada continuam
 
 Ferramentas
-- Oito novas: previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de imagem e respiração
+- Oito novas: previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de tela e respiração
 - Qualquer ferramenta ou jogo pode ficar na tela inicial, entre os aplicativos favoritos, e também nos atalhos e no painel rápido. Segure OK nela para pôr, mudar de lugar ou tirar
 
 Controle e navegação

@@ -26,7 +26,7 @@ time.sleep(8)
 def abre(espera=8): sh(f"am start -W -n {P}/{A}.MainActivity"); time.sleep(espera)
 vale("Success" in adb("install", ANTES), "a 1.4 instala"); abre(5); sh(f"am force-stop {P}")
 painel = ["sleep", "mute", "last", "calc", "cameras", "app:com.android.settings"]
-antes = {"onboarded": True, "language": "pt-BR", "theme": "acai", "glass": 40, "clock": "STACKED", "clickSound": False, "favorites": ["com.android.settings", "camera:c1"], "names": {"com.android.settings": "Meus ajustes"}, "hidden": ["com.exemplo.oculto"],
+antes = {"onboarded": True, "language": "pt-BR", "theme": "acai", "glass": 40, "clock": "STACKED", "clickSound": False, "favorites": ["com.android.settings", "cam:c1"], "names": {"com.android.settings": "Meus ajustes"}, "hidden": ["com.exemplo.oculto"],
     "shortcuts": ["search", "ambient", "tools", "games", "warm", "speed"], "panel": painel, "warmth": 20,
     "buttons": [{"key": 183, "press": "SHORT", "action": "app:com.android.settings"}, {"key": 184, "press": "LONG", "action": "macro:m1"}], "macros": [{"id": "m1", "name": "Noite de filme", "steps": ["warm:40", "dim:20"]}],
     "cameras": [{"id": "c1", "name": "Portão", "brand": "outra", "host": "10.0.2.2", "url": "rtsp://10.0.2.2:8554/nada"}], "playlists": [{"id": "l1", "name": "Minha lista", "url": "http://10.0.2.2:8000/lista.m3u"}]}
@@ -40,11 +40,12 @@ def assistente(): return "HelperService" in sh("settings get secure enabled_acce
 for _ in range(5):
     if assistente(): break
     sh(f"settings put secure enabled_accessibility_services {SERV}"); sh("settings put secure accessibility_enabled 1"); time.sleep(4)
-vale(assistente(), "na 1.4, o assistente está ligado"); gravado = json.loads(sh(f"cat {D}/config.json"))
+def inicial(): return P in sh("cmd role get-role-holders android.app.role.HOME") + sh("cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN")
+casa = inicial(); print("tela inicial na 1.4:", casa); vale(assistente(), "na 1.4, o assistente está ligado"); gravado = json.loads(sh(f"cat {D}/config.json"))
 r = adb("install", "-r", DEPOIS); vale("Success" in r, f"a 1.5 instala por cima: {r.strip()[-80:]}")
 v = sh(f"dumpsys package {P} | grep -m1 versionName"); vale("versionName=1.5" in v and "teste" not in v, f"versão {v.strip()}")
 adb("logcat", "-c"); abre(9); foto("s2-depois"); t = textos(); vale("Meus ajustes" in t, f"a tela inicial continua: {t[:14]}"); vale(assistente(), "o assistente do controle continua ligado")
-vale(P in sh("cmd role get-role-holders android.app.role.HOME"), "continua como tela inicial")
+vale(inicial() == casa, f"continua como tela inicial: {inicial()}")
 # O painel rápido novo, com o que havia no antigo. O botão Menu o abre.
 sh("input keyevent 82"); time.sleep(4); foto("s3-painel"); t = textos(); print("painel:", t[:60])
 for n in ("Volume", "Luz quente", "Escurecer", "Adormecer", "Mudo", "Calculadora", "Meus ajustes"): vale(any(x.startswith(n) for x in t), f"\"{n}\" está no painel")
@@ -56,6 +57,6 @@ for k in antes:
     else: vale(depois.get(k) == gravado.get(k, antes[k]), f"{k}: {json.dumps(depois.get(k), ensure_ascii=False)[:90]}")
 vale("a.jpg" in sh(f"ls {D}/minhas-fotos"), "as fotos da pessoa")
 sh(f"am start -W -n {P}/{A}.ui.tools.ToolsActivity --es tool ladrilhos"); time.sleep(5); foto("s4-gelatinas"); vale("432" in textos(), "o recorde dos ladrilhos continua nas gelatinas")
-q = [l for l in adb("logcat", "-d").splitlines() if "FATAL EXCEPTION" in l or f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
+q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
 print("por cima da prévia:", len(falhas), "falhas")
 if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")

@@ -59,11 +59,11 @@ if [ "$TESTE" = ladoalado ]; then set -- $TELA; adb shell wm size $1; adb shell 
 # A prévia da 1.4, que o dono usa, recebendo a desta versão.
 if [ "$TESTE" = sobreprevia ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 900 python3 tools/sobreprevia.py; fim; fi
 # A edição leve, reduzida como a que se publica: abre tudo sozinha e aceita a completa por cima.
-if [ "$TESTE" = edicaoleve ]; then adb install -r app/build/outputs/apk/leve/ensaio/app-leve-ensaio.apk; LEVE=1 PACOTE=com.fglauncher.app.teste15 timeout 640 python3 tools/publicacao.py; fim; fi
+if [ "$TESTE" = edicaoleve ]; then adb install -r app/build/outputs/apk/leve/ensaio/app-leve-ensaio.apk; LEVE=1 PACOTE=com.fglauncher.app.teste15 timeout 1000 python3 tools/publicacao.py; fim; fi
 if [ "$TESTE" = publicacao ]; then
   # A versão de publicação, reduzida pelo R8, precisa abrir e andar sozinha.
   R=com.fglauncher.app.teste15; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk
-  PACOTE=$R timeout 540 python3 tools/publicacao.py; [ -s /tmp/resultado.txt ] || fim; rm -f /tmp/resultado.txt
+  PACOTE=$R timeout 1000 python3 tools/publicacao.py; [ -s /tmp/resultado.txt ] || fim; rm -f /tmp/resultado.txt
   # Daqui em diante, o que é da 1.3. Se o Android recusar uma tela, o teste falha.
   mkdir -p telas; foto() { sleep "$2"; adb exec-out screencap -p > "telas/$1.png"; }
   abre() { local a="$1"; shift; adb shell am start -W -n "$R/com.fglauncher.app.$a" "$@" | tee /tmp/abre.txt; grep -q "Status: ok" /tmp/abre.txt || echo "$a" >> /tmp/recusadas.txt; }

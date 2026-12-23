@@ -13,7 +13,7 @@ O FG Launcher 1.5 reúne tudo o que mudou desde a 1.1. Instala por cima da vers�
 - **Painel rápido:** blocos de quatro tamanhos que você move, aumenta, tira e põe, por cima de qualquer aplicativo.
 - **Tela inicial:** relógio com prévia, vidro com intensidade e desfoque, texto limpo no item selecionado e entradas que mostram só o que é da TV.
 - **Sete jogos, só com as setas e OK:** Voo do tucano, 2048, Feira de frutas, Travessia do tatu, Bolo nas alturas, Trem comprido e Gelatinas.
-- **Dezesseis ferramentas:** previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de imagem, respiração, calculadora, timer, conversor, calendário, placar, sorteio, sons para dormir e luminária. Qualquer uma pode ficar na tela inicial.
+- **Dezesseis ferramentas:** previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de tela, respiração, calculadora, timer, conversor, calendário, placar, sorteio, sons para dormir e luminária. Qualquer uma pode ficar na tela inicial.
 
 A lista completa está em [Novidades](https://github.com/maisumfernando/fg-launcher/blob/main/CHANGELOG.md).
 

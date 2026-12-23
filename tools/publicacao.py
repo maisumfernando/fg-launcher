@@ -16,9 +16,9 @@ def pecas():
             return [((n.get("text") or n.get("content-desc") or "").strip(), [int(v) for v in re.findall(r"\d+", n.get("bounds"))]) for n in nos]
         time.sleep(1)
     return []
-def acha(nome):
+def acha(nome, vezes=3):
     alvo = EN.get(nome, nome)
-    for _ in range(3):
+    for _ in range(vezes):
         for texto, (x0, y0, x1, y1) in pecas():
             if texto == alvo and x1 > x0 and y1 > y0 and y1 <= 1080: return (x0 + x1) // 2, (y0 + y1) // 2
         time.sleep(1)
@@ -26,6 +26,10 @@ def mudou(a, b):
     d = ImageChops.difference(a.resize((192, 108)), b.resize((192, 108))).convert("L"); return sum(1 for v in d.getdata() if v > 14) / (192 * 108)
 def abre(nome, arquivo, espera=2.5):
     onde = acha(nome)
+    # As estantes são mais altas que a tela: o que está embaixo aparece quando a seta desce.
+    for teclas in ("20", "20", "20", "19 19 19 19 19 19"):
+        if onde: break
+        sh(f"input keyevent {teclas}"); time.sleep(1); onde = acha(nome, 1)
     if not onde: falhas.append(f"{nome}: não apareceu"); foto().save(OUT / f"{arquivo}-falta.png"); return False
     antes = foto(); sh(f"input tap {onde[0]} {onde[1]}"); time.sleep(espera); depois = foto(); depois.save(OUT / f"{arquivo}.png"); quanto = mudou(antes, depois)
     print(f"{nome}: {quanto:.0%} da tela mudou", flush=True)
@@ -39,7 +43,7 @@ adb("logcat", "-c"); sh(f"am start -W -n {R}/com.fglauncher.app.MainActivity"); 
 for i, teclas in enumerate(["23", "23", "20 20 23"]): foto().save(OUT / f"r{i + 1}.png"); sh(f"input keyevent {teclas}"); time.sleep(3)
 time.sleep(2); foto().save(OUT / "r4-inicio.png")
 if abre("Ferramentas", "r-ferramentas"):
-    for n, f in [("Calculadora", "calculadora"), ("Timer e cronômetro", "timer"), ("Conversor", "conversor"), ("Calendário", "calendario"), ("Placar", "placar"), ("Sorteio", "sorteio"), ("Sons para dormir", "sons"), ("Luminária", "luminaria")]:
+    for n, f in [("Previsão do tempo", "previsao"), ("Recados", "recados"), ("Contagem de dias", "contagem"), ("Treino e foco", "treino"), ("Relógio mundial", "mundo"), ("Wi-Fi para visitas", "visitas"), ("Teste de tela", "imagem"), ("Respirar", "respirar"), ("Calculadora", "calculadora"), ("Timer e cronômetro", "timer"), ("Conversor", "conversor"), ("Calendário", "calendario"), ("Placar", "placar"), ("Sorteio", "sorteio"), ("Sons para dormir", "sons"), ("Luminária", "luminaria")]:
         if abre(n, f"r-{f}"): volta()
     volta()
 if abre("Jogos", "r-jogos"):
