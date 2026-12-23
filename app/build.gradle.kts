@@ -71,6 +71,15 @@ android {
             // O emulador usa processador x86.
             ndk { abiFilters += listOf("x86", "x86_64") }
         }
+        // A versão final, para o dono usar antes de a oficial ser assinada: o mesmo código, o mesmo número e nada a mais no manifesto.
+        // O pacote é outro porque a assinatura também é: com o nome oficial, ela não entraria por cima da que está publicada.
+        create("previa") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".v14"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            ndk { abiFilters += listOf("x86", "x86_64") }
+        }
     }
 
     buildFeatures {
