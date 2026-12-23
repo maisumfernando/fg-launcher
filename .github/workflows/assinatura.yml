@@ -22,7 +22,7 @@ jobs:
           function Somas { Get-ChildItem "$t\FG-*.apk" | ForEach-Object { (Get-FileHash $_).Hash.ToLower() + '  ' + $_.Name } | Set-Content "$t\SOMAS.txt" }; Somas
           foreach ($k in 'certa', 'outra') { keytool -genkeypair -keystore "$t\$k.jks" -storepass "senha de $k" -keypass "senha de $k" -alias fg -keyalg RSA -keysize 2048 -validity 30 -dname "CN=$k" 2>$null }
           $d = (keytool -list -v -keystore "$t\certa.jks" -storepass 'senha de certa' 2>$null | Select-String 'SHA256: (.*)').Matches[0].Groups[1].Value.Trim(); echo "digital $d"
-          function Roda($chave, $senha, $digital = $d) { $global:LASTEXITCODE = 0; $x = "& { `$s = ConvertTo-SecureString '$senha' -AsPlainText -Force; & '$PWD\tools\assinar.ps1' -Pasta '$t' -Chave '$t\$chave.jks' -Senha `$s -Digital '$digital' }"; powershell -NoProfile -ExecutionPolicy Bypass -Command $x | Out-Host; $LASTEXITCODE }
+          function Roda($chave, $senha, $digital = $d) { $global:LASTEXITCODE = 0; $x = "& { `$s = ConvertTo-SecureString '$senha' -AsPlainText -Force; & '$PWD\tools\assinar.ps1' -Pasta '$t' -Chave '$t\$chave.jks' -Senha `$s -Digital '$digital' }; exit `$LASTEXITCODE"; powershell -NoProfile -ExecutionPolicy Bypass -Command $x | Out-Host; $LASTEXITCODE }
           $r = Roda 'certa' 'senha de certa'; if ($r -ne 0 -or (Get-ChildItem "$t\assinados\*.apk").Count -ne 3) { throw 'devia ter assinado' }
           $r = Roda 'certa' 'senha errada'; if ($r -eq 0) { throw 'aceitou a senha errada' }
           $r = Roda 'outra' 'senha de outra'; if ($r -eq 0 -or (Test-Path "$t\assinados\FG-Launcher.apk")) { throw 'aceitou a chave errada' }

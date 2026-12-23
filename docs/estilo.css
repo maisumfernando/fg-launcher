@@ -54,7 +54,7 @@ nav{display:flex;gap:6px}nav a{color:var(--text);text-decoration:none;font-weigh
 .natv .aqui h1{font-size:clamp(40px,5.6vw,108px)}.natv .aqui p,.natv .aqui li{font-size:clamp(18px,1.62vw,31px);line-height:1.42;max-width:none}
 .baixar{display:grid;gap:2.6vh;justify-items:start}.botao.enorme{min-height:clamp(76px,13vh,150px);width:100%;font-size:clamp(26px,2.7vw,52px);border-radius:clamp(22px,2.2vw,42px)}
 .natv .aqui .passos li{min-height:0;padding:0 0 2.2vh clamp(50px,5vw,96px);margin-bottom:2.2vh}.natv .aqui .passos li::before{top:.4vh;font-size:clamp(40px,4.2vw,80px)}.natv .aqui .passos li:last-child{border:0;margin:0;padding-bottom:0}
-.travou{grid-column:1/-1;display:flex;gap:1.4vw;align-items:center;border-top:1px solid var(--line);padding-top:3vh}.travou p{flex:1;order:2}.travou b{color:var(--text);display:block}.travou .botao{min-height:clamp(52px,8vh,92px);font-size:clamp(17px,1.5vw,29px)}
+.travou{grid-column:1/-1;display:flex;gap:1.4vw;align-items:center;border-top:1px solid var(--line);padding-top:3vh}.travou p{flex:1;order:2}.travou a:last-child{order:3}.travou b{color:var(--text);display:block}.travou .botao{min-height:clamp(52px,8vh,92px);font-size:clamp(17px,1.5vw,29px)}
 .natv .botao.foco{outline:clamp(4px,.36vw,7px) solid var(--text);outline-offset:clamp(4px,.36vw,7px)}
 .natv #crema{height:100vh}
 @media(max-width:860px){.natv .aqui{grid-template-columns:minmax(0,1fr)}.travou{flex-direction:column;align-items:stretch}}

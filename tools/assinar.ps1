@@ -37,8 +37,8 @@ $ErrorActionPreference = 'Continue'
 try {
   $env:FG_SENHA = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($b)
   foreach ($f in $apks) {
-    & $java -jar apksigner.jar sign --ks $Chave --ks-pass env:FG_SENHA --out "assinados\$f" $f 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch '^WARNING' } | Out-Host
-    if ($LASTEXITCODE -ne 0) { Para "$f nao foi assinado. A senha ou a chave pode estar errada." }
+    $saida = @(& $java -jar apksigner.jar sign --ks $Chave --ks-pass env:FG_SENHA --out "assinados\$f" $f 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch '^WARNING|^\s+at ' })
+    if ($LASTEXITCODE -ne 0) { $saida | Select-Object -First 2 | Out-Host; Para "$f nao foi assinado. A senha ou a chave pode estar errada." }
   }
 } finally { $env:FG_SENHA = $null; Remove-Item Env:\FG_SENHA -ErrorAction SilentlyContinue; [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($b) }
 
