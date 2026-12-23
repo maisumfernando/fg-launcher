@@ -48,7 +48,7 @@ jobs:
         # A versão reduzida demora mais e só entra quando alguém vai usá-la: no teste de publicação ou para sair daqui.
         env:
           PUBLICA: ${{ contains(steps.partes.outputs.partes, 'atualizar') && '-Pemulador :app:assembleCompletaRelease' || '' }}
-          REDUZIDA: ${{ (contains(github.event.head_commit.message, '[apk]') || contains(steps.partes.outputs.partes, 'publicacao')) && ':app:assembleCompletaEnsaio' || '' }}
+          REDUZIDA: ${{ (contains(github.event.head_commit.message, '[apk]') || contains(steps.partes.outputs.partes, 'publicacao') || contains(steps.partes.outputs.partes, 'ladoalado')) && ':app:assembleCompletaEnsaio' || '' }}
           LEVE: ${{ contains(steps.partes.outputs.partes, 'edicaoleve') && ':app:assembleCompletaEnsaio :app:assembleLeveEnsaio' || '' }}
         run: |
           faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $LEVE :ponte:assembleEnsaio $PUBLICA; }
@@ -92,7 +92,7 @@ jobs:
           TESTE: ${{ matrix.parte.teste }}
           MIDIA: ${{ matrix.parte.midia }}
           TELA: ${{ matrix.parte.tela }}
-          GH_TOKEN: ${{ matrix.parte.teste == 'atualizar' && github.token || '' }}
+          GH_TOKEN: ${{ contains(fromJSON('["atualizar", "ladoalado"]'), matrix.parte.teste) && github.token || '' }}
         with:
           api-level: ${{ matrix.parte.api }}
           target: ${{ matrix.parte.alvo }}

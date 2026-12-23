@@ -54,6 +54,8 @@ fim() {
   pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; pkill -f camera_teimosa; exit 0
 }
 if [ "$TESTE" = atualizar ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 600 python3 tools/atualizar.py; fim; fi
+# A 1.4 de teste na mesma TV que a 1.1 publicada.
+if [ "$TESTE" = ladoalado ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 1500 python3 tools/ladoalado.py; fim; fi
 # A edição leve, reduzida como a que se publica: abre tudo sozinha e aceita a completa por cima.
 if [ "$TESTE" = edicaoleve ]; then adb install -r app/build/outputs/apk/leve/ensaio/app-leve-ensaio.apk; LEVE=1 PACOTE=com.fglauncher.app.teste14 timeout 640 python3 tools/publicacao.py; fim; fi
 if [ "$TESTE" = publicacao ]; then
