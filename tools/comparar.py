@@ -1,6 +1,6 @@
 """Compara versões do launcher na mesma TV emulada, uma depois da outra e em duas voltas: quanto cada tela custa ao processador, quanto
 demora cada quadro e quantos passam do tempo. O emulador não tem a placa de vídeo da TV: o que vale é a comparação, e não o número solto."""
-import json, pathlib, re, subprocess, sys, time
+import json, os, pathlib, re, subprocess, sys, time
 OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True); A = "com.fglauncher.app"
 def adb(*a, limite=120): return subprocess.run(["adb", *a], capture_output=True, timeout=limite).stdout.decode("utf-8", "replace")
 def sh(c, limite=120): return adb("shell", c, limite=limite)
@@ -71,18 +71,20 @@ def mede(nome, apk, volta):
     r["memoria_mb"] = int((re.search(r"TOTAL(?: PSS)?:?\s+(\d+)", sh(f"dumpsys meminfo {p}")) or [0, 0])[1]) // 1024
     # Os botões do alto: papel de parede é o segundo, e ajustes, o quinto.
     def alto(n): sh(casa); time.sleep(1.5); c(*["up"] * 7, gap=.15); c(*["left"] * 7, *["right"] * n, gap=.15); c("ok", gap=2.5)
-    if nome != "1.1":
+    if nome != "1.1" and not os.environ.get("SO_INICIO"):
         alto(4); foto(f"{nome}-{volta}-ajustes"); r["ajustes"] = cena(p, lambda: (c(*["down"] * 6), c("right", gap=.4), c(*["down"] * 5, *["up"] * 5), c("back", gap=.4), c(*["up"] * 6)), 2); c("back", "back", gap=.6)
         alto(1); time.sleep(3); foto(f"{nome}-{volta}-galeria"); r["galeria"] = cena(p, lambda: c(*["down"] * 4, *["right"] * 4, *["down"] * 4, *["up"] * 8, gap=.2), 2); c("back", "back", gap=.6)
         sh(casa); time.sleep(1); c(*["up"] * 7, gap=.12); c("down", gap=.3); c(*["right"] * 16, gap=.08); c("ok", gap=2); foto(f"{nome}-{volta}-aplicativos"); r["aplicativos"] = cena(p, lambda: c(*["right"] * 4, *["down"] * 3, *["up"] * 3, *["left"] * 4), 3); c("back", gap=.6)
         for n, x, teclas in (("ferramentas", "ui.tools.ToolsActivity", ["down"] * 4 + ["right"] * 3 + ["left"] * 3 + ["up"] * 4), ("jogo 2048", "ui.tools.ToolsActivity --es tool 2048", ["down", "right", "down", "left"] * 5), ("mesa", "desk.DesktopActivity", ["down", "right", "down", "left"] * 5)):
             sh(casa); time.sleep(1); sh(f"am start -W -n {p}/{A}.{x}"); time.sleep(4); n == "mesa" and c("ok", gap=2); foto(f"{nome}-{volta}-{n.replace(' ', '-')}"); r[n] = cena(p, lambda: c(*teclas), 3); c("back", "back", gap=.6)
+    print("   desenho:", (re.search(r"Pipeline=.*", sh(f"dumpsys gfxinfo {p}")) or ["?"])[0].strip(), "|", " ; ".join(l[-150:] for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-4:]), flush=True)
     sh(f"am force-stop {p}"); adb("uninstall", p); return r
 COM = __import__("os").environ.get("ASSISTENTE", "1") == "1"
 AAPT = sorted(pathlib.Path(__import__("os").environ["ANDROID_HOME"], "build-tools").iterdir())[-1] / "aapt2"
 for x in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "settings put global package_verifier_enable 0", "svc power stayon true"): sh(x)
 if len(sys.argv) > 2: sh(f"wm size {sys.argv[2].split()[0]}; wm density {sys.argv[2].split()[1]}")
 adb("root"); time.sleep(4); adb("wait-for-device")
+if os.environ.get("DESENHO"): sh(f"setprop debug.hwui.renderer {os.environ['DESENHO']}")
 print("com o assistente do controle" if COM else "sem o assistente", "|", sh("dumpsys SurfaceFlinger | grep -o -m1 EGL_EXT_buffer_age").strip() or "sem idade de quadro", "|", sh("wm size; wm density").strip().replace("\n", " ")); c = Controle(); lista = sorted(pathlib.Path(sys.argv[1]).glob("*.apk")); tudo = {}
 for volta in (1, 2):
     for a in (lista if volta == 1 else lista[::-1]):
