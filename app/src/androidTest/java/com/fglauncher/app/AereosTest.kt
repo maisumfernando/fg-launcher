@@ -72,6 +72,8 @@ class AereosTest {
     private fun calm() = ins.runOnMainSync { hub.events.tryEmit(UiEvent.Calm) }
     private fun wake() { val t = SystemClock.uptimeMillis(); ins.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); val d = SystemClock.uptimeMillis() - t; log("AEREOS a tecla que acorda levou $d ms"); assertTrue("a tela não respondeu ao controle: $d ms", d < 3_000); Thread.sleep(1_500) }
     private fun disk() = java.io.File(app.dataDir, "shared_prefs/videos.xml").let { if (it.exists()) it.readText() else "" }
+    /** A tela ainda some por um instante depois da tecla, e o Android grava quando pode: num aparelho lento, isso leva segundos. */
+    private fun limpo() = waitFor("a anotação sobrou no disco", 12) { "abrindo" !in disk() }
     private fun waitFor(what: String, limit: Int, ok: () -> Boolean) { repeat(limit * 2) { if (ok()) return; Thread.sleep(500) }; shot("aereos-falha"); throw AssertionError("$what: ${leitor.textos()}") }
 
     /** A TV parou enquanto um vídeo abria: na volta há uma imagem parada e o motivo, e só o pedido da pessoa tenta de novo. */
@@ -112,7 +114,7 @@ class AereosTest {
             ins.runOnMainSync { hub.store.edit { it.copy(aerialSources = emptySet(), aerialCustom = "http://10.0.2.2:9/nada.mp4") } }; home(); calm(); waitFor("o aviso de falta de rede não apareceu", 60) { leitor.textos().any { "não chegaram" in it } }; shot("b03-sem-rede", 1_000); wake()
             ins.runOnMainSync { hub.store.edit { it.copy(aerialSources = emptySet(), aerialCustom = "") } }; home(); calm(); waitFor("o aviso de nenhuma coleção não apareceu", 15) { leitor.textos().any { "Nenhuma coleção" in it } }; wake()
         } finally { bad.delete() }
-        assertTrue("a anotação sobrou no disco", "abrindo" !in disk())
+        limpo()
     }
 
     // ---- As setas ----
@@ -145,7 +147,7 @@ class AereosTest {
         for (k in listOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_BACK)) { waitFor("a proteção não abriu", 20) { descansa() }; ins.sendKeyDownUpSync(k); waitFor("a tecla $k não saiu", 6) { !descansa() }; Thread.sleep(800); calm(); Thread.sleep(1_500) }
         // De volta à proteção, a fila continua de onde estava, e a esquerda leva ao último que passou.
         waitFor("o vídeo não voltou", 60) { reel.shown != null }; val m = reel.shown!!; seta(KeyEvent.KEYCODE_DPAD_LEFT); waitFor("a esquerda não levou ao que passou antes", 60) { (reel.shown ?: m) < m }; wake()
-        assertTrue("a anotação sobrou no disco", "abrindo" !in disk())
+        limpo()
     }
 
     /** Como proteção de tela da TV, que entra sozinha quando ninguém mexe: as mesmas setas, sem a TV acordar. */
@@ -158,8 +160,8 @@ class AereosTest {
         waitFor("a proteção de tela não entrou", 20) { sonha() }; waitFor("o vídeo da proteção não tocou", 60) { reel.shown != null }; val n = reel.shown!!; val a = reel.at(n).id; Thread.sleep(2_000)
         seta(KeyEvent.KEYCODE_DPAD_RIGHT); shot("b05-1-passando", 250); assertTrue("a TV acordou com a seta", sonha()); val b = tocando(n + 1); assertTrue(a != b)
         seta(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals(a, tocando(n)); shot("b05-2-anterior", 2_000)
-        repeat(8) { sh("input keyevent 22") }; tocando(n + 8); assertTrue("a TV acordou com as setas", sonha()); assertTrue("decodificadores: ${codecs()}", codecs() <= 1)
+        repeat(8) { sh("input keyevent 22") }; chegou(n + 8); assertTrue("a TV acordou com as setas", sonha()); assertTrue("decodificadores: ${codecs()}", codecs() <= 1)
         Thread.sleep(12_000); assertTrue("a proteção saiu sozinha", sonha())
-        sh("input keyevent 4"); waitFor("Voltar não acordou a TV", 10) { !sonha() }; Thread.sleep(2_000); home(); assertTrue("a anotação sobrou no disco", "abrindo" !in disk())
+        sh("input keyevent 4"); waitFor("Voltar não acordou a TV", 10) { !sonha() }; Thread.sleep(2_000); home(); limpo()
     }
 }

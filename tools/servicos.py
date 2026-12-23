@@ -11,20 +11,36 @@ def quedas(): return [l[-230:] for l in adb("logcat", "-d", "-b", "main,system,e
 adb("root"); time.sleep(3); adb("wait-for-device"); print(sh("getprop ro.build.fingerprint").strip(), adb("install", "-r", "-g", APK, limite=180).strip()[-40:])
 sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow; settings put global hide_error_dialogs 1"); sh(f"am start -W -n {P}/{A}.MainActivity"); time.sleep(8)
 for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(3)
-print("letra dos emojis:", sh("cmd package query-content-providers --brief -a androidx.content.action.LOAD_EMOJI_FONT").strip()[-120:] or "nenhuma", "| serviços:", sh("pidof com.google.android.gms.persistent").strip() or "parados")
-adb("logcat", "-c"); perdeu = 0; vezes = int(os.environ.get("VEZES", "10"))
-for v in range(vezes):
-    # Sem o assistente, nada disfarça: se o launcher for encerrado, a tela de fábrica fica.
-    sh(f"am force-stop {P}; settings put secure enabled_accessibility_services ''; input keyevent 3"); time.sleep(3); antes = len(quedas()); sh(f"am start -W -n {P}/{A}.MainActivity"); fim = time.time() + 26; vistos = []
-    pid = sh(f"pidof {P}").strip()
+print("serviços:", sh("pidof com.google.android.gms.persistent").strip() or "parados")
+SERVICOS = "$(pidof com.google.android.gms.persistent com.google.android.gms com.google.process.gapps)"
+
+def amarras(d):
+    """As ligações do launcher com o provedor de letras: quantas são firmes, das que levam os dois juntos, e quantas são soltas."""
+    dono = ""; firmes = soltas = 0
+    for l in d.splitlines():
+        if "ContentProviderRecord{" in l: dono = l
+        m = re.search(re.escape(P) + r"/\S+ s(\d+)/\d+ u(\d+)/\d+", l)
+        if m and "ont" in dono and "google" in dono: firmes += int(m[1]); soltas += int(m[2])
+    return firmes, soltas
+
+def fatia(limite, espera=0):
+    """
+    Abre o launcher e o congela em fatias de poucos milésimos, até vê-lo ligado aos serviços do Google. Aí os serviços são derrubados, como numa
+    atualização. Se a ligação for firme, o Android encerra o launcher junto. Sem o assistente, nada disfarça.
+    """
+    sh(f"am force-stop {P}; settings put secure enabled_accessibility_services ''; input keyevent 3"); time.sleep(14); sh(f"am start -W -n {P}/{A}.MainActivity"); pid = sh(f"pidof {P}").strip(); time.sleep(espera)
+    n = 0; visto = (0, 0); mais = 0; fim = time.time() + limite
     while time.time() < fim:
-        sh("for p in $(pidof com.google.android.gms.persistent com.google.android.gms com.google.process.gapps); do kill -9 $p; done"); time.sleep(.35); f = frente()
-        if not vistos or vistos[-1] != f: vistos.append(f)
-    n = len(quedas()) - antes; trocou = sh(f"pidof {P}").strip() != pid; perdeu += trocou
-    print(f"{'1.5' if ANTES else 'agora'} vez {v + 1}: encerrado junto {n}, trocou de processo {trocou}, na frente: {' > '.join(x.split('.')[-1] for x in vistos)}", flush=True)
-    if trocou: foto(f"vez-{v + 1}")
-print("\n".join(quedas()[-12:])); print("FG:", "\n".join(l[-160:] for l in adb("logcat", "-d", "-s", "FG:I").splitlines() if "emoji" in l)[:900]); print(f"RESUMO {'1.5' if ANTES else 'agora'}: o launcher caiu em {perdeu} de {vezes}")
+        d = sh(f"kill -CONT {pid}; usleep 9000; kill -STOP {pid}; dumpsys activity providers"); n += 1; f, s = amarras(d); mais = max(mais, s)
+        if f or (s and not ANTES): visto = (f, s); break
+    if visto != (0, 0): sh(f"kill -9 {SERVICOS}"); time.sleep(1.5)
+    sh(f"kill -CONT {pid}"); time.sleep(5); caiu = sh(f"pidof {P}").strip() != pid
+    print(f"{'1.5' if ANTES else 'agora'}: {n} fatias, ligação firme {visto[0]}, solta {max(visto[1], mais)}, o launcher caiu {caiu}, na frente {frente()}", flush=True); return visto, caiu
+
+adb("logcat", "-c"); r = [fatia(70, 0 if ANTES else 7) for _ in range(int(os.environ.get("VEZES", "6")))]
+print("\n".join(quedas()[-12:])); firme = sum(1 for v, _ in r if v[0]); viu = sum(1 for v, _ in r if v != (0, 0)); caiu = sum(1 for _, c in r if c)
+print(f"RESUMO {'1.5' if ANTES else 'agora'}: ligado aos serviços em {viu} de {len(r)}, de forma firme em {firme}, e o launcher caiu em {caiu}")
 # Depois da tempestade, com os serviços de pé, os emojis chegam.
 if not ANTES:
-    sh(f"am force-stop {P}"); adb("logcat", "-c"); sh(f"am start -W -n {P}/{A}.MainActivity"); time.sleep(40); print("emojis com os serviços de pé:", [l[-120:] for l in adb("logcat", "-d", "-s", "FG:I").splitlines() if "emoji" in l] or "sem reclamação")
-if ANTES or perdeu == 0: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
+    time.sleep(15); sh(f"am force-stop {P}"); adb("logcat", "-c"); sh(f"am start -W -n {P}/{A}.MainActivity"); time.sleep(40); print("emojis com os serviços de pé:", [l[-120:] for l in adb("logcat", "-d", "-s", "FG:I").splitlines() if "emoji" in l] or "sem reclamação")
+if ANTES or firme == caiu == 0: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
