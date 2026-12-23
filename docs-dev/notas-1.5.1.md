@@ -1,4 +1,4 @@
-O FG Launcher 1.5 reúne tudo o que mudou desde a 1.1. Instala por cima da versão anterior e mantém as suas escolhas.
+O FG Launcher 1.5.1 reúne tudo o que mudou desde a 1.1. Instala por cima da versão anterior e mantém as suas escolhas.
 
 **Instalar:** na TV, abra [maisumfernando.github.io/fg-launcher](https://maisumfernando.github.io/fg-launcher/) no navegador e aperte OK em "Baixar o FG Launcher". A página também explica como instalar pelo celular e por pendrive.
 

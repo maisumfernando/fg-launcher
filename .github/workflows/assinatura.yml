@@ -20,7 +20,7 @@ jobs:
       - shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $md = Get-Content -Raw -Encoding UTF8 docs-dev/publicar-1.5.md
+          $md = Get-Content -Raw -Encoding UTF8 docs-dev/publicar-1.5.1.md
           $blocos = [regex]::Matches($md, '(?s)```powershell\r?\n(.*?)\s*```') | ForEach-Object { $_.Groups[1].Value }
           if ($blocos.Count -ne 2) { throw "esperava dois blocos, achei $($blocos.Count)" }
           $copiar, $criar = $blocos

@@ -54,10 +54,10 @@ jobs:
         run: |
           faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $PREVIA $LEVE :ponte:assembleEnsaio $PUBLICA; }
           faz || { sleep 45; faz; } || { sleep 100; faz; }
-      - name: A prévia da 1.4, para receber esta por cima
+      - name: A prévia da 1.5, para receber esta por cima
         if: contains(steps.partes.outputs.partes, 'sobreprevia')
         env:
-          ENTREGUE: bf07f69fae951f12e1376d4c3aa7906d1e3c373a
+          ENTREGUE: c58c227cd2569e8264516f697912c53392e7c5e7
         run: |
           git fetch --quiet --depth 1 origin "$ENTREGUE" && git worktree add /tmp/anterior "$ENTREGUE"
           cd /tmp/anterior && { ./gradlew --no-daemon :app:assembleCompletaPrevia || { sleep 45; ./gradlew --no-daemon :app:assembleCompletaPrevia; }; }
