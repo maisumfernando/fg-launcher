@@ -96,3 +96,9 @@ class Controle(ins: Instrumentation) : AutoCloseable {
     fun sinal(code: Int, times: Int = 1, gap: Long = 110, hold: Long = 40) = repeat(times) { say("""{"id":1,"command":"inject","events":[1,$code,1,0,0,0]}"""); Thread.sleep(hold); say("""{"id":1,"command":"inject","events":[1,$code,0,0,0,0]}"""); Thread.sleep(gap) }
     override fun close() { runCatching { out.close() }; runCatching { pipes[0].close() } }
 }
+
+/** Quantos decodificadores de vídeo este aplicativo está segurando, segundo o próprio Android. [dump] vem de "dumpsys media.resource_manager". */
+fun decodificadores(dump: String): Int {
+    val l = dump.lines(); val i = l.indexOfFirst { "Pid: ${android.os.Process.myPid()}" in it }
+    return if (i < 0) 0 else l.drop(i + 1).takeWhile { "Pid:" !in it && "Events" !in it }.count { it.trim().startsWith("Client") }
+}

@@ -284,6 +284,10 @@ class NovidadesTest {
         ins.runOnMainSync { CameraActivity.open(app) }; shot("n06-udp", 14_000); assertTrue("a câmera por UDP não mostrou a imagem: ${leitor.textos()}", leitor.textos().none { "não chegou" in it }); log("caminho: ${hub.store.now.cameras.single().way.ifEmpty { "o primeiro" }}")
         val tcp = find("10.0.2.2:8556", "segredo#1") as Setup.Result.Done
         conf { it.copy(cameras = listOf(tcp.camera.copy(id = "t", name = "Quintal", transport = "auto"))) }; home(); ins.runOnMainSync { CameraActivity.open(app) }; shot("n06-tcp-sem-aviso", 16_000); assertTrue("a câmera por TCP não mostrou a imagem: ${leitor.textos()}", leitor.textos().none { "não chegou" in it })
+        // Fora da tela, a câmera para de verdade; na volta, a imagem reaparece.
+        fun held() = decodificadores(sh("dumpsys media.resource_manager")); fun wait(what: String, ok: () -> Boolean) { repeat(40) { if (ok()) return; Thread.sleep(500) }; throw AssertionError("$what: ${held()}") }
+        wait("a câmera devia estar tocando") { held() == 1 }; ins.runOnMainSync { ToolsActivity.open(app) }; wait("a câmera continuou tocando fora da tela") { held() == 0 }
+        ins.runOnMainSync { CameraActivity.open(app) }; wait("a câmera não voltou") { held() == 1 }; shot("n06-de-volta", 6_000); assertTrue("a câmera voltou sem imagem: ${leitor.textos()}", leitor.textos().none { "não chegou" in it })
         log("caminho: ${hub.store.now.cameras.single().way.ifEmpty { "o primeiro" }}")
         conf { it.copy(cameras = listOf(tcp.camera.copy(id = "e", name = "Garagem", url = tcp.camera.url.replace("segredo%231", "errada"), transport = "auto"))) }; home(); ins.runOnMainSync { CameraActivity.open(app) }; shot("n06-senha-recusada", 9_000)
         conf { it.copy(cameras = emptyList()) }; home(); ins.runOnMainSync { CameraActivity.open(app) }; Thread.sleep(2_000); key(ok); shot("n06-adicionar", 9_000)

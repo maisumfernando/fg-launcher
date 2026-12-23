@@ -43,6 +43,13 @@ Celular como trackpad
 - O mesmo código QR agora abre um trackpad, que serve para o celular e para o tablet, em tela cheia, no Android e no iPhone
 - Um dedo move e clica, dois rolam e dão zoom, três trocam de janela, e o teclado do celular escreve na TV
 
+Vídeos aéreos e câmeras
+- Se a TV parar enquanto um vídeo aéreo abre, o launcher volta com uma imagem parada, explica o motivo e só tenta de novo quando você pedir, com um arquivo mais leve
+- Vídeo que a TV recusa, ou que não chega pela internet, dá lugar a uma imagem parada em poucos segundos, com um aviso
+- A qualidade automática usa 4K só nas TVs que mostram 4K e têm um decodificador para isso
+- Vídeos aéreos, câmeras, canais e o reprodutor devolvem o decodificador da TV quando você sai deles pelo botão Início
+- A proteção de tela não derruba mais o launcher quando o Android a encerra no meio
+
 ## 1.2
 
 Relógio, botão Início e vidro

@@ -47,6 +47,8 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -190,6 +192,9 @@ private fun CommonFeed(url: String, udp: Boolean, sound: Boolean, place: (Textur
         player.addListener(l)
         onDispose { player.removeListener(l); player.release() }
     }
+    // Fora da tela, a câmera para de verdade: o decodificador da TV e a internet ficam livres para outro aplicativo. Na volta, ela reconecta.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.stop() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (player.playbackState == Player.STATE_IDLE && player.playerError == null) player.prepare() }
     AndroidView({ TextureView(it).also { v -> player.setVideoTextureView(v) } }, Modifier.fillMaxSize(), update = { v -> place(v) })
 }
 
@@ -198,7 +203,10 @@ private fun CommonFeed(url: String, udp: Boolean, sound: Boolean, place: (Textur
 private fun OwnFeed(url: String, udp: Boolean, place: (TextureView) -> Unit, onSize: (Int, Int) -> Unit, onFirst: () -> Unit, onEnd: (Throwable?) -> Unit) {
     val alive = remember { booleanArrayOf(true) }
     val raw = remember { arrayOfNulls<RawView>(1) }
+    val open = remember { arrayOfNulls<() -> Unit>(1) }
     DisposableEffect(Unit) { onDispose { alive[0] = false; raw[0]?.close(); raw[0] = null } }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { raw[0]?.close(); raw[0] = null }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (raw[0] == null) open[0]?.invoke() }
     AndroidView({ context ->
         TextureView(context).apply {
             val hand = android.os.Handler(android.os.Looper.getMainLooper())
@@ -207,10 +215,10 @@ private fun OwnFeed(url: String, udp: Boolean, place: (TextureView) -> Unit, onS
                 private var surface: android.view.Surface? = null
                 override fun onSurfaceTextureAvailable(t: android.graphics.SurfaceTexture, w: Int, h: Int) {
                     if (!alive[0]) return
-                    surface = android.view.Surface(t).also { s -> raw[0] = RawView(url, udp, s, { x, y -> main { onSize(x, y) } }, { main(onFirst) }, { e -> main { onEnd(e) } }) }
+                    surface = android.view.Surface(t).also { s -> open[0] = { raw[0] = RawView(url, udp, s, { x, y -> main { onSize(x, y) } }, { main(onFirst) }, { e -> main { onEnd(e) } }) }; open[0]?.invoke() }
                 }
                 override fun onSurfaceTextureSizeChanged(t: android.graphics.SurfaceTexture, w: Int, h: Int) = place(this@apply)
-                override fun onSurfaceTextureDestroyed(t: android.graphics.SurfaceTexture): Boolean { raw[0]?.close(); raw[0] = null; surface?.release(); surface = null; return true }
+                override fun onSurfaceTextureDestroyed(t: android.graphics.SurfaceTexture): Boolean { open[0] = null; raw[0]?.close(); raw[0] = null; surface?.release(); surface = null; return true }
                 override fun onSurfaceTextureUpdated(t: android.graphics.SurfaceTexture) = Unit
             }
         }
