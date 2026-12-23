@@ -41,38 +41,32 @@ def imagem(nome, url):
         print(f"    {nome} como {quem}: HTTP {s} {tipo} {h.get('Content-Range', '')} {h.get('Server', '')} {dt:.1f}s {'' if s in (200, 206) else b[:120]}")
 
 
+def commons(tema, busca, mostra=0):
+    """Pergunta como o aplicativo pergunta: se a busca está ocupada, espera e tenta de novo."""
+    for espera in (0, 2, 5, 9):
+        time.sleep(espera)
+        s, _, b, dt, _ = pede(f"https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=30&gsroffset=0&gsrsearch={enc(busca)}&prop=imageinfo&iiprop=url%7Csize&iiurlwidth=500")
+        j = json.loads(b) if s == 200 else {}
+        if "error" not in j and s == 200: break
+        print("    ocupado:", j.get("error", {}).get("code", s))
+    bons = [(x["title"], x["imageinfo"][0]) for x in j.get("query", {}).get("pages", {}).values() if 1.3 <= x["imageinfo"][0]["width"] / x["imageinfo"][0]["height"] <= 2.4]
+    print(f"Commons {tema}: {len(bons)} boas, {sum(1 for _, x in bons if x['width'] >= 3840)} em 4K")
+    for t, _ in bons[:mostra]: print("      ", t[5:90])
+    time.sleep(1)
+    return bons
+
+
 if __name__ == "__main__":
-    w = "https://wallhaven.cc/api/v1/search?q={}&categories=100&purity=100&sorting={}&atleast=2560x1440&ratios=16x9,16x10&page=1"
-    for t, o in (("landscape", "toplist&topRange=1y"), ("mountains", "favorites"), ("dark nature", "favorites"), ("city night", "favorites"), ("minimalism", "favorites")):
-        i = conta(f"Wallhaven {t}", w.format(enc(t), o), lambda j: j["data"])
-        if i and t in ("landscape", "mountains"):
-            imagem("miniatura", i[0]["thumbs"]["large"]); imagem("inteira", i[0]["path"])
-            print("    tamanhos", sorted(x["file_size"] // 1000 for x in i))
-    for c in sys.argv[1:] or ["photography@lemmy.world", "wildlifephotography@lemmy.world", "astrophotography@lemmy.world", "pics@lemmy.world", "wallpapers@lemmy.world", "wallpapers@lemmy.ml", "naturephotography@lemmy.world", "landscape_photography@lemmy.world"]:
+    d = 'incategory:"Featured pictures on Wikimedia Commons" filemime:jpeg filew:>3000 '
+    for t in ("landscape", "waterfall", "beach", "lake", "sunset", "snow", "autumn", "bird", "lighthouse", "castle", "underwater", "desert", "bridge", "volcano", "mountain", "sea", "forest", "animal", "city", "night", "Brazil", "flower", "architecture"):
+        commons(t, d + t, 6 if t in ("landscape", "underwater", "beach", "snow", "autumn", "castle", "bridge", "volcano", "night") else 0)
+    commons("deepcat", 'deepcat:"Featured pictures of landscapes" filemime:jpeg filew:>3000', 6)
+    commons("incategory landscapes", 'incategory:"Featured pictures of landscapes" filemime:jpeg filew:>3000', 6)
+    for t in ("nebula", "earth from space", "galaxy", "mars surface", "moon", "jupiter", "saturn"):
+        for it in conta(f"NASA {t}", f"https://images-api.nasa.gov/search?q={enc(t)}&media_type=image&page_size=40&page=1", lambda j: j["collection"]["items"])[:2]:
+            print("   ", [(l["href"].split("~")[-1], l.get("width"), l.get("size")) for l in it["links"]])
+    for c in ("photography@lemmy.world", "travelphotography@lemmy.world", "wildlifephotography@lemmy.world", "astrophotography@lemmy.world", "wallpapers@lemmy.ca", "nature@lemmy.world", "photography@lemmy.ml", "abandoned@lemmy.world", "reclaimedbynature@lemmy.world"):
         p = conta(f"Lemmy {c}", f"https://lemmy.world/api/v3/post/list?community_name={enc(c)}&sort=TopYear&limit=50&page=1", lambda j: j["posts"])
-        if p: print("    com foto", sum(1 for x in p if str(x["post"].get("url_content_type", "")).startswith("image/")), "hosts", sorted({x["post"].get("url", "").split("/")[2] for x in p if x["post"].get("url", "").startswith("http")})[:8])
-    for q in ("landscape", "nature", "wallpaper", "mountains", "photography", "earth"):
-        for r in conta(f"Lemmy procura {q}", f"https://lemmy.world/api/v3/search?q={q}&type_=Communities&limit=30&sort=TopAll&listing_type=All", lambda j: sorted(j["communities"], key=lambda r: -r["counts"]["subscribers"]))[:7]:
-            c = r["community"]; print("   ", c["name"], c["actor_id"].split("/")[2], r["counts"]["subscribers"], r["counts"]["posts"], "nsfw" if c["nsfw"] else "", repr(c["title"])[:50])
-    for t in ("", "mountain", "Brazil", "waterfall", "beach", "desert", "snow", "underwater", "sunset", "aurora", "lighthouse", "bridge", "castle", "garden", "birds", "butterfly", "lake", "volcano", "autumn"):
-        b = f'incategory:"Featured pictures on Wikimedia Commons" filemime:jpeg filew:>3000 {t}'
-        i = conta(f"Commons {t or 'tudo'}", f"https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=30&gsroffset=0&gsrsearch={enc(b)}&prop=imageinfo&iiprop=url%7Csize&iiurlwidth=500", lambda j: list(j["query"]["pages"].values()))
-        bons = [x["imageinfo"][0] for x in i if 1.3 <= x["imageinfo"][0]["width"] / x["imageinfo"][0]["height"] <= 2.4]
-        print("    na proporção", len(bons), "4K", sum(1 for x in bons if x["width"] >= 3840))
-        if bons and t in ("", "waterfall"):
-            imagem("miniatura", bons[0]["thumburl"]); print("   ", bons[0]["thumburl"])
-            import re
-            imagem("4K", re.sub(r"/\d+px-", "/3840px-", bons[0]["thumburl"])); imagem("inteira", bons[0]["url"])
-    for t in ("nebula", "earth from space", "galaxy", "mars surface", "moon", "aurora", "launch"):
-        i = conta(f"NASA {t}", f"https://images-api.nasa.gov/search?q={enc(t)}&media_type=image&page_size=40&page=1", lambda j: j["collection"]["items"])
-        if i:
-            u = i[0]["links"][0]["href"].replace("http://", "https://").replace(" ", "%20"); imagem("miniatura", u); imagem("grande", u.replace("~thumb", "~large").replace("~medium", "~large").replace("~small", "~large"))
-    for t in ("landscape", "sea", "flowers", "impressionism", "japan", "garden", "street"):
-        i = conta(f"Met {t}", f"https://collectionapi.metmuseum.org/public/collection/v1.1/search?hasImages=true&medium=Paintings&limit=400&q={t}", lambda j: j["objectIDs"])
-        if i and t == "landscape":
-            o = json.loads(pede(f"https://collectionapi.metmuseum.org/public/collection/v1/objects/{i[0]}")[2] or b"{}"); print("   ", o.get("title"), o.get("primaryImageSmall"))
-            if o.get("primaryImageSmall"): imagem("miniatura", o["primaryImageSmall"]); imagem("inteira", o["primaryImage"])
-        i = conta(f"Cleveland {t}", f"https://openaccess-api.clevelandart.org/api/artworks/?q={t}&type=Painting&has_image=1&cc0=1&limit=40&skip=0&fields=id,title,creators,creation_date,images", lambda j: j["data"])
-        if i and t == "landscape": imagem("miniatura", i[0]["images"]["web"]["url"]); imagem("impressão", i[0]["images"]["print"]["url"])
-    i = conta("Bing pt-BR", "https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=pt-BR", lambda j: j["images"])
-    if i: imagem("miniatura", f"https://www.bing.com{i[0]['urlbase']}_1920x1080.jpg&w=480&h=270"); imagem("4K", f"https://www.bing.com{i[0]['urlbase']}_UHD.jpg")
+        CASAS = {"lemmy.world", "lemmy.ml", "sh.itjust.works", "lemmy.ca", "feddit.org", "lemmy.zip", "programming.dev", "discuss.tchncs.de", "sopuli.xyz", "beehaw.org", "aussie.zone", "slrpnk.net", "lemmy.dbzer0.com", "i.imgur.com"}
+        ok = [x for x in p if x["post"].get("url", "").startswith("https://") and x["post"]["url"].split("/")[2] in CASAS and not x["post"].get("nsfw") and 1.25 <= ((x.get("image_details") or {}).get("width") or 16) / ((x.get("image_details") or {}).get("height") or 9) <= 2.6]
+        print("    servem", len(ok), "largura", sorted((x.get("image_details") or {}).get("width") or 0 for x in ok)[-12:], [x["post"]["name"][:40] for x in ok[:5]])
