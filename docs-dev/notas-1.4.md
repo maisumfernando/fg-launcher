@@ -1,0 +1,30 @@
+O FG Launcher 1.4 reúne tudo o que mudou desde a 1.1. Instala por cima da versão anterior e mantém as suas escolhas.
+
+**Instalar:** na TV, abra [maisumfernando.github.io/fg-launcher](https://maisumfernando.github.io/fg-launcher/) no navegador e aperte OK em "Baixar o FG Launcher". A página também explica como instalar pelo celular e por pendrive.
+
+## O que há de novo
+
+- **Botões do controle:** cada botão abre o que você escolher, até os que têm a marca de um aplicativo. São quatro funções por botão (um toque, dois, três e segurar) e um painel de cinco funções por cima de qualquer aplicativo.
+- **Modo desktop:** janelas, navegador com abas, editor que abre e salva Word e PDF, e gerenciador de arquivos. Funciona com mouse e teclado, com o celular ou só com o controle.
+- **Leitor de PDF:** apostilas e livros do pendrive na tela da TV, com zoom, sumário, busca, marcas e fundo escuro.
+- **Câmeras na tela inicial:** entre os favoritos, com a imagem ao vivo na miniatura.
+- **Celular como trackpad**, e digitar pelo celular em qualquer campo da TV.
+- **Papéis de parede:** paisagens em 4K por tema, com autor e licença, e aviso com o motivo quando um acervo não responde.
+- **Tela inicial:** relógio com prévia, vidro com intensidade e desfoque, texto limpo no item selecionado e entradas que mostram só o que é da TV.
+- **Jogos e ferramentas:** 2048, Voo do tucano, Ladrilhos, calculadora, timer, conversor, calendário, placar, sorteio, sons para dormir e luminária.
+
+A lista completa está em [Novidades](https://github.com/maisumfernando/fg-launcher/blob/main/CHANGELOG.md).
+
+## Qual arquivo baixar
+
+| Arquivo | Para quem |
+|---|---|
+| FG-Launcher.apk | A versão completa |
+| FG-Launcher-Leve.apk | Se a TV disser "App bloqueado para proteger o dispositivo". Não tem o remapeamento de botões, o ponteiro nem os avisos |
+| FG-Ponte.apk | Opcional, no celular Android: leva as notificações para a TV |
+
+## Bom saber
+
+- No Android 13 ou mais novo, o sistema pede uma autorização a mais para o assistente do controle. O launcher mostra o caminho.
+- Alguns botões do controle são reservados pela TV e aceitam uma função só. "Testar o controle" mostra o caso de cada um.
+- Os vídeos aéreos dependem da internet e do decodificador da TV. Se um não abrir, fica uma imagem parada e o motivo.

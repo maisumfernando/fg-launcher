@@ -57,7 +57,8 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
             // Televisores usam processadores ARM; o debug, usado no emulador, mantém todos.
-            ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
+            // Só o teste de atualização, num emulador, pede também os dele (-Pemulador).
+            ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") + if (project.hasProperty("emulador")) listOf("x86", "x86_64") else emptyList() }
         }
         // Para experimentar antes de publicar: igual ao oficial, com outro nome de pacote. Instala-se ao lado dele e das
         // experiências das outras versões, porque cada uma é assinada por uma chave provisória diferente.

@@ -1,0 +1,57 @@
+"""Instala a 1.1 que está publicada, dá a ela a configuração de quem já usa, instala a versão nova por cima e confere que nada se
+perdeu. As duas são assinadas aqui com a mesma chave de teste, porque a de verdade só existe com o dono do projeto."""
+import json, os, pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
+P = "com.fglauncher.app"; OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True); falhas = []
+def roda(*a, **k): return subprocess.run(a, capture_output=True, text=True, **k)
+def adb(*a, limite=120): return roda("adb", *a, timeout=limite).stdout
+def sh(c): return adb("shell", c)
+def foto(n): (OUT / f"{n}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
+def vale(ok, o): print(("certo: " if ok else "ERRADO: ") + o, flush=True); ok or falhas.append(o)
+def textos():
+    for _ in range(4):
+        sh("rm -f /sdcard/t.xml; uiautomator dump /sdcard/t.xml"); x = sh("cat /sdcard/t.xml")
+        if "<hierarchy" in x: return [(n.get("text") or n.get("content-desc") or "").strip() for n in ET.fromstring(x[x.index("<hierarchy"):x.index("</hierarchy>") + 12]).iter("node")]
+        time.sleep(1)
+    return []
+S = sorted(pathlib.Path(os.environ["ANDROID_HOME"], "build-tools").iterdir())[-1]
+def assina(de, para): roda("cp", de, para); r = roda(str(S / "apksigner"), "sign", "--ks", "/tmp/k.jks", "--ks-pass", "pass:ensaio", "--key-pass", "pass:ensaio", para); assert r.returncode == 0, r.stderr
+roda("keytool", "-genkeypair", "-keystore", "/tmp/k.jks", "-storepass", "ensaio", "-keypass", "ensaio", "-alias", "t", "-keyalg", "RSA", "-keysize", "2048", "-validity", "30", "-dname", "CN=ensaio")
+r = roda("gh", "release", "download", "v1.1", "-p", "FG-Launcher.apk", "-D", "/tmp/v11", "--clobber", "-R", os.environ["GITHUB_REPOSITORY"]); assert r.returncode == 0, r.stderr
+# A publicada só traz as bibliotecas dos processadores de TV; o emulador precisa da dele, que é a mesma nas duas versões.
+roda("bash", "-c", "cd /tmp && rm -rf lib && unzip -qo $OLDPWD/app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk 'lib/x86*/*' && zip -q -d v11/FG-Launcher.apk 'lib/*' 'META-INF/*.SF' 'META-INF/*.RSA'; zip -q -0 -r v11/FG-Launcher.apk lib")
+r = roda(str(S / "zipalign"), "-f", "-p", "4", "/tmp/v11/FG-Launcher.apk", "/tmp/v11/pronta.apk"); assert r.returncode == 0, r.stderr
+assina("/tmp/v11/pronta.apk", "/tmp/antiga.apk"); assina("app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk", "/tmp/nova.apk")
+print(roda(str(S / "aapt2"), "dump", "badging", "/tmp/nova.apk").stdout.splitlines()[0]); print("tamanho", os.path.getsize("/tmp/nova.apk") // 1000, "kB")
+adb("root"); time.sleep(4); adb("wait-for-device")
+vale("Success" in adb("install", "/tmp/antiga.apk"), "a 1.1 instala")
+sh(f"am start -W -n {P}/.MainActivity"); time.sleep(5); sh(f"am force-stop {P}")
+foto_salva = "\u001f".join(["c1", "Lago", "Ana", "CC BY-SA 4.0", "https://upload.wikimedia.org/a.jpg", "https://upload.wikimedia.org/b.jpg"])
+antes = {"onboarded": True, "language": "pt-BR", "theme": "acai", "light": "DARK", "glass": 40, "clock": "STACKED", "cardShape": "SQUARE", "hero": "MEDIUM", "clickSound": False, "homeGuard": False, "calmAfter": 0,
+    "favorites": ["com.android.tv.settings", P + ".nada"], "names": {"com.android.tv.settings": "Meus ajustes"}, "hidden": ["com.exemplo.oculto"], "locked": ["com.exemplo.trancado"], "pinHash": "abc123", "shortcuts": ["search", "warm", "speed"],
+    "rows": [{"id": "favorites", "kind": "FAVORITES", "title": "Favoritos"}, {"id": "g1", "kind": "GROUP", "title": "Crianças", "apps": ["com.android.tv.settings"]}, {"id": "now", "kind": "NOW", "title": "Para agora"}, {"id": "shortcuts", "kind": "SHORTCUTS", "title": "Atalhos"}, {"id": "cameras", "kind": "CAMERAS", "title": "Câmeras"}, {"id": "inputs", "kind": "INPUTS", "title": "Entradas"}, {"id": "recents", "kind": "RECENTS", "title": "Usados há pouco", "visible": False}, {"id": "continue", "kind": "CONTINUE", "title": "Continuar assistindo", "visible": False}],
+    "ambient": "PHOTO", "photoTopic": "mountain", "photoFavorites": [foto_salva], "city": "Palmas", "lat": -10.18, "lon": -48.33, "warmth": 0, "panel": ["volume", "sleep", "mute"],
+    "buttons": [{"key": 183, "press": "SHORT", "action": "app:com.android.tv.settings"}, {"key": 183, "press": "LONG", "action": "macro:m1"}, {"key": 3, "press": "DOUBLE", "action": "last"}], "macros": [{"id": "m1", "name": "Noite de filme", "steps": ["warm:40", "wait:300", "dim:20"]}],
+    "cameras": [{"id": "c1", "name": "Portão", "brand": "outra", "host": "10.0.2.2", "url": "rtsp://10.0.2.2:8554/nada", "dual": True, "lens": "TOP"}], "playlists": [{"id": "l1", "name": "Minha lista", "url": "http://10.0.2.2:8000/lista.m3u"}], "learned": [{"id": "a1", "title": "Modo de imagem", "space": "system", "key": "picture_mode", "options": [{"label": "Filme", "value": "2"}]}]}
+pathlib.Path("/tmp/config.json").write_text(json.dumps(antes)); adb("push", "/tmp/config.json", "/data/local/tmp/config.json")
+D = f"/data/data/{P}/files"; dono = sh(f"stat -c %u:%g {D}").strip(); sh(f"cp /data/local/tmp/config.json {D}/config.json; rm -f {D}/config.anterior.json; chown {dono} {D}/config.json; restorecon -R {D}; mkdir -p {D}/minhas-fotos; echo x > {D}/minhas-fotos/a.jpg; chown -R {dono} {D}/minhas-fotos")
+SERV = f"{P}/{P}.system.HelperService"; sh(f"settings put secure enabled_accessibility_services {SERV}"); sh("settings put secure accessibility_enabled 1"); sh(f"cmd role add-role-holder android.app.role.HOME {P}"); sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow")
+sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); foto("a1-antes"); t = textos(); vale("Meus ajustes" in t and "Crianças" in t, f"a 1.1 lê a configuração: {t[:14]}")
+r = adb("install", "-r", "/tmp/nova.apk"); vale("Success" in r, f"a nova instala por cima: {r.strip()[-80:]}")
+v = sh(f"dumpsys package {P} | grep versionName"); vale("versionName=1.4" in v and "teste" not in v, f"versão {v.split()[0] if v.split() else v}")
+adb("logcat", "-c"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(9); foto("a2-depois"); t = textos()
+for n in ("Meus ajustes", "Crianças", "Portão"): vale(any(n in x for x in t), f"\"{n}\" continua na tela inicial")
+vale(SERV in sh("settings get secure enabled_accessibility_services").replace(f"{P}/.system", f"{P}/{P}.system") and "HelperService" in sh(f"dumpsys accessibility | grep -m1 -A3 'Bound services'"), "o assistente do controle continua ligado")
+vale(P in sh("cmd role get-role-holders android.app.role.HOME") or P in sh("cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN"), "continua como tela inicial")
+# Abrir um favorito grava o arquivo: aí se vê o que a versão nova entendeu.
+sh("input keyevent 23"); time.sleep(4); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(3)
+depois = json.loads(sh(f"cat {D}/config.json") or "{}"); print("gravado:", json.dumps(depois, ensure_ascii=False)[:3000])
+vale(bool(depois.get("uses")), "o arquivo foi gravado pela versão nova")
+for k in ("theme", "glass", "clock", "cardShape", "hero", "clickSound", "homeGuard", "calmAfter", "favorites", "names", "hidden", "locked", "pinHash", "ambient", "photoTopic", "photoFavorites", "city", "lat", "panel", "macros", "cameras", "playlists", "learned"): vale(depois.get(k) == antes[k], f"{k}: {json.dumps(depois.get(k), ensure_ascii=False)[:90]}")
+vale(depois.get("photoSource") == "commons", f"a fotografia continua a da Wikipédia: {depois.get('photoSource')}")
+vale([{k: b[k] for k in ("key", "press", "action")} for b in depois.get("buttons", [])] == antes["buttons"], "os botões remapeados")
+vale([r["id"] for r in depois.get("rows", [])] == [r["id"] for r in antes["rows"]] and "Crianças" in [r["title"] for r in depois["rows"]], "as fileiras e a ordem delas"); vale(all(s in depois.get("shortcuts", []) for s in antes["shortcuts"]), "os atalhos")
+vale("a.jpg" in sh(f"ls {D}/minhas-fotos"), "as fotos da pessoa")
+sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(6); foto("a3-reaberta"); vale("Meus ajustes" in textos(), "abre de novo do mesmo jeito")
+q = [l for l in adb("logcat", "-d").splitlines() if "FATAL EXCEPTION" in l or f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
+print("atualização:", len(falhas), "falhas")
+if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")

@@ -257,7 +257,9 @@ data class Config(
     /** Traz para hoje o que uma versão anterior deixou gravado: acervos que saíram e o vídeo atrás da tela inicial. */
     fun current(): Config = copy(
         ambient = if (ambient == AmbientKind.AERIAL) AmbientKind.LIVING else ambient,
-        photoSource = when { photoSource in setOf("pexels", "unsplash", "picsum") -> "bing"; photoSource == "community" && retired(photoTopic) -> "lands"; else -> photoSource },
+        photoSource = when { photoSource in setOf("pexels", "unsplash", "picsum") -> "bing"; photoSource == "community" && retired(photoTopic) -> "lands"
+            // Até a 1.1, a fotografia de fábrica era a da Wikipédia, e o arquivo não dizia isso: só a falta do modo desktop mostra que ele é daquele tempo.
+            !desk.known && ambient == AmbientKind.PHOTO && photoSource == "bing" -> "commons"; else -> photoSource },
         photoTopic = if (photoSource in setOf("pexels", "unsplash", "picsum") || retired(photoTopic)) "" else photoTopic,
         communities = communities.filterNot(::retired),
         photoFavorites = photoFavorites.map(::unnamed),

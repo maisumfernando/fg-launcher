@@ -1,0 +1,29 @@
+# Confere, num Windows, o script que assina os APKs, com uma chave inventada na hora. Só roda quando a mensagem do commit traz [assinatura].
+name: Conferir a assinatura
+on:
+  push:
+    branches: ['ensaio/**']
+permissions:
+  contents: read
+jobs:
+  assinar:
+    if: contains(github.event.head_commit.message, '[assinatura]')
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - shell: powershell
+        run: |
+          $t = "$env:RUNNER_TEMP\teste"; mkdir $t | Out-Null; $S = Get-ChildItem "$env:ANDROID_HOME\build-tools" | Sort-Object Name | Select-Object -Last 1
+          curl.exe -sfL -o "$t\um.apk" https://github.com/maisumfernando/fg-launcher/releases/download/v1.1/FG-Ponte.apk
+          foreach ($n in 'FG-Launcher.apk', 'FG-Launcher-Leve.apk', 'FG-Ponte.apk') { Copy-Item "$t\um.apk" "$t\$n" }
+          Copy-Item "$($S.FullName)\lib\apksigner.jar" $t
+          function Somas { Get-ChildItem "$t\FG-*.apk" | ForEach-Object { (Get-FileHash $_).Hash.ToLower() + '  ' + $_.Name } | Set-Content "$t\SOMAS.txt" }; Somas
+          foreach ($k in 'certa', 'outra') { keytool -genkeypair -keystore "$t\$k.jks" -storepass "senha de $k" -keypass "senha de $k" -alias fg -keyalg RSA -keysize 2048 -validity 30 -dname "CN=$k" 2>$null }
+          $d = (keytool -list -v -keystore "$t\certa.jks" -storepass 'senha de certa' 2>$null | Select-String 'SHA256: (.*)').Matches[0].Groups[1].Value.Trim(); echo "digital $d"
+          function Roda($chave, $senha, $digital = $d) { $global:LASTEXITCODE = 0; $x = "& { `$s = ConvertTo-SecureString '$senha' -AsPlainText -Force; & '$PWD\tools\assinar.ps1' -Pasta '$t' -Chave '$t\$chave.jks' -Senha `$s -Digital '$digital' }"; powershell -NoProfile -ExecutionPolicy Bypass -Command $x | Out-Host; $LASTEXITCODE }
+          $r = Roda 'certa' 'senha de certa'; if ($r -ne 0 -or (Get-ChildItem "$t\assinados\*.apk").Count -ne 3) { throw 'devia ter assinado' }
+          $r = Roda 'certa' 'senha errada'; if ($r -eq 0) { throw 'aceitou a senha errada' }
+          $r = Roda 'outra' 'senha de outra'; if ($r -eq 0 -or (Test-Path "$t\assinados\FG-Launcher.apk")) { throw 'aceitou a chave errada' }
+          Add-Content "$t\FG-Ponte.apk" 'x'; $r = Roda 'certa' 'senha de certa'; if ($r -eq 0) { throw 'aceitou um arquivo trocado' }
+          if (Test-Path Env:\FG_SENHA) { throw 'a senha ficou no ambiente' }; echo 'TUDO CERTO'; exit 0

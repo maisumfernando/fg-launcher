@@ -2,6 +2,8 @@
 
 ## 1.4
 
+Reúne tudo o que mudou desde a 1.1. A 1.2 e a 1.3 foram só de teste e não chegaram a ser publicadas.
+
 Botões do controle
 - Qualquer botão abre o que você escolher, também os que têm a marca de um aplicativo: o do Globoplay pode abrir o Spotify
 - Quatro funções no mesmo botão: um toque, dois, três e segurar. Cada botão tem a própria tela, com os quatro à vista
@@ -12,16 +14,6 @@ Botões do controle
 - "Testar o controle" mostra o que a TV entrega ao launcher, botão por botão. Dá para dar nome, pausar e remover cada um
 - Botões que chegam sem nome, comuns nos controles de TV, deixam de se confundir uns com os outros
 - As escolhas da versão anterior continuam valendo
-
-Câmeras na tela inicial
-- Uma câmera pode ficar entre os favoritos, ao lado dos aplicativos: segure OK nela e escolha "Pôr nos favoritos". Dá para mudar de lugar, dar outro nome e tirar, tudo com o controle
-- A miniatura mostra a câmera ao vivo. Um OK abre em tela cheia
-- A prévia ao vivo liga e desliga em Ajustes, Tela inicial, "Câmeras na tela inicial". Desligada, a miniatura mostra a última imagem que você viu, com a hora
-- A prévia usa a imagem leve da câmera, não ocupa o circuito de vídeo da TV e para quando ninguém está vendo: noutra tela, na proteção de tela e com a TV apagada
-- Câmera sem resposta, com a senha errada ou sem imagem avisa no próprio cartão, por cima da última imagem que ela mandou
-- Ao cadastrar, dá para escolher o nome numa lista: garagem, sala, quintal, portão e outros
-
-## 1.3
 
 Modo desktop
 - A TV vira um computador simples: área de trabalho, barra de aplicativos e janelas que se movem, mudam de tamanho, minimizam, maximizam e se encaixam nas metades e nos cantos. Funciona com mouse e teclado USB ou Bluetooth, com o celular ou só com o controle da TV
@@ -39,58 +31,53 @@ Leitor de PDF
 - Na TV, tudo com o controle: as setas rolam e trocam de página, os números levam direto a uma, e OK abre as ferramentas
 - PDFs com senha de abertura ainda não abrem
 
-Celular como trackpad
-- O mesmo código QR agora abre um trackpad, que serve para o celular e para o tablet, em tela cheia, no Android e no iPhone
-- Um dedo move e clica, dois rolam e dão zoom, três trocam de janela, e o teclado do celular escreve na TV
+Câmeras
+- Uma câmera pode ficar entre os favoritos, ao lado dos aplicativos: segure OK nela e escolha "Pôr nos favoritos". Dá para mudar de lugar, dar outro nome e tirar, tudo com o controle
+- A miniatura mostra a câmera ao vivo, e um OK abre em tela cheia. A prévia liga e desliga em Ajustes, Tela inicial, "Câmeras na tela inicial". Desligada, a miniatura mostra a última imagem que você viu, com a hora
+- A prévia usa a imagem leve da câmera, não ocupa o circuito de vídeo da TV e para quando ninguém está vendo: noutra tela, na proteção de tela e com a TV apagada
+- Câmera sem resposta, com a senha errada ou sem imagem avisa no próprio cartão, por cima da última imagem que ela mandou
+- Câmeras que só aceitam UDP, ou que fecham a conexão ao pedir a senha, agora abrem, e dá para trazer todas as de um gravador de uma vez
+- Câmeras mais simples abrem em tela cheia também nas TVs com Android 11 e 12 que recusavam o modo de imagem imediata
+- Nas câmeras de duas lentes, escolher uma delas mostra só a imagem dela. Ao cadastrar, dá para escolher o nome numa lista: garagem, sala, quintal, portão e outros
 
-Vídeos aéreos e câmeras
+Tela inicial
+- O relógio tem prévia de verdade na escolha do formato, e nenhum formato fica cortado ou encostado em outro texto, em qualquer tamanho
+- O botão Início volta ao começo do launcher de qualquer lugar: ajustes, janelas, ferramentas, câmeras e outros aplicativos. Segurar Início abre o painel rápido
+- O vidro ganhou controle de intensidade e de desfoque, e a cor do texto acompanha o tema e o que está atrás dele
+- Relógio, data e nomes dos aplicativos continuam legíveis sobre fotos claras ou cheias de detalhes. O texto do item selecionado fica limpo, sem sombra atrás dele
+- "Entradas" mostra só o que é da TV: HDMI, AV, antena e o que o fabricante integra. Aplicativos que se registram como entrada ficam entre os aplicativos. Segurar OK numa entrada muda o nome e o lugar ou a esconde
+- "Ligado" só aparece na entrada HDMI que tem mesmo um aparelho ligado
+- O atalho "Proteção de tela" abre a proteção de tela, e os atalhos que não tinham o que mostrar agora dizem por quê
+- Dois temas novos, Pequi e Jatobá, fundos parados e mais leves, e "Abertos recentemente" com "Mais usados neste horário"
+
+Papéis de parede e vídeos aéreos
+- Paisagens: praias, cachoeiras, lagos, neve, vulcões, faróis, castelos, pontes, amanhecer e pôr do sol, das fotos em destaque da Wikipédia, em 4K, com autor e licença
+- Foto do dia do Bing, os mais votados do Wallhaven e comunidades de fotografia, viagens, vida selvagem e céu noturno
+- Quando as imagens de um acervo não chegam, a tela diz o motivo e oferece tentar de novo. Se for o dos mais votados, entram outras fotos no lugar
+- Vídeos aéreos da Apple, com o crédito na tela
 - Se a TV parar enquanto um vídeo aéreo abre, o launcher volta com uma imagem parada, explica o motivo e só tenta de novo quando você pedir, com um arquivo mais leve
 - Vídeo que a TV recusa, ou que não chega pela internet, dá lugar a uma imagem parada em poucos segundos, com um aviso
 - A qualidade automática usa 4K só nas TVs que mostram 4K e têm um decodificador para isso
 - Vídeos aéreos, câmeras, canais e o reprodutor devolvem o decodificador da TV quando você sai deles pelo botão Início
-- A proteção de tela não derruba mais o launcher quando o Android a encerra no meio
-
-## 1.2
-
-Relógio, botão Início e vidro
-- O relógio tem prévia de verdade na escolha do formato, e nenhum formato fica cortado ou encostado em outro texto, em qualquer tamanho
-- O botão Início volta ao começo do launcher de qualquer lugar: ajustes, janelas, ferramentas, câmeras e outros aplicativos. Segurar Início abre o painel rápido
-- O vidro ganhou controle de intensidade e de desfoque, e a cor do texto acompanha o tema e o que está atrás dele
-- Relógio, data e nomes dos aplicativos continuam legíveis sobre fotos claras ou cheias de detalhes
-- O texto do item selecionado fica limpo sobre a cor de destaque, sem sombra nem contorno. Eles só aparecem quando a letra está direto sobre a foto
-
-Primeiro uso
-- As permissões têm dois caminhos claros: liberar tudo de uma vez, com um passo de cada vez, ou escolher uma por uma. O foco nunca se perde, e o launcher volta sozinho quando a TV muda
-- Aviso e solução para as TVs que desligam sozinhas a chave de acessibilidade
 
 Celular
+- Trackpad: o mesmo código QR abre um trackpad em tela cheia, no celular e no tablet, no Android e no iPhone. Um dedo move e clica, dois rolam e dão zoom, três trocam de janela, e o teclado do celular escreve na TV
 - Digitar pelo celular funciona em qualquer aplicativo com campo de texto, inclusive em páginas da internet, e o que se escreve aparece na hora
 - "Colar" no painel rápido e no teclado do launcher, para pôr em qualquer campo o texto copiado no celular
 - FG Ponte manda sozinho para a TV o que se copia no celular, se você ligar essa opção
 - A página do celular abre em tela cheia com um toque, e lembra a escolha
+- Opção de esconder os endereços da rede para quem mostra ou grava a tela
 
-Ponteiro
-- O clique aciona o item que está embaixo do ponteiro, e não só toca na tela: agora abre aplicativos, ajustes e os itens da tela original da TV. Segurar OK vale por segurar o item, e empurrar o ponteiro contra a borda rola a tela
-- Nas TVs com Android 12 ou anterior, o clique também alcança os itens que só respondem ao OK do controle
+Ponteiro, janelas e primeiro uso
+- O clique do ponteiro aciona o item que está embaixo dele, e não só toca na tela: agora abre aplicativos, ajustes e os itens da tela original da TV. Segurar OK vale por segurar o item, e empurrar o ponteiro contra a borda rola a tela
+- Em toda janela com uma lista, a seta para baixo chega aos botões que ficam embaixo dela. Uma janela aberta por cima de outra assume o controle na hora e, ao fechar, o foco volta ao item de antes
+- As permissões têm dois caminhos claros: liberar tudo de uma vez, com um passo de cada vez, ou escolher uma por uma
+- Aviso e solução para as TVs que desligam sozinhas a chave de acessibilidade
 
-Janelas e remapeamento
-- Em toda janela com uma lista, a seta para baixo agora chega aos botões que ficam embaixo dela, como "Novo botão", "Adicionar" e "Criar macro"
-- Uma janela aberta por cima de outra assume o controle na hora: dá para trocar, limitar e remover um botão remapeado
-- Ao fechar uma janela, o foco volta ao item de onde ela saiu, também na tela inicial e nos ajustes
-- "Novo botão" pode ser escolhido sempre. Se faltar o assistente do controle, o launcher diz por quê, ajuda a ligar e continua de onde você parou
-
-Jogos e ferramentas
+Jogos, ferramentas e mídia
 - Três jogos sem internet e sem anúncio: 2048, Voo do tucano e Ladrilhos
 - Calculadora, timer e cronômetro, conversor, calendário, placar, sorteio, sons para dormir e luminária
-
-Imagens e câmeras
-- Foto do dia do Bing, Wallhaven e comunidades do Lemmy entre os papéis de parede, e os vídeos aéreos da Apple
-- Dois temas novos, Pequi e Jatobá, fundos parados e mais leves, e "Abertos recentemente" com "Mais usados neste horário"
-- Câmeras que só aceitam UDP, ou que fecham a conexão ao pedir a senha, agora abrem, e dá para trazer todas as de um gravador de uma vez
-- Câmeras mais simples abrem em tela cheia também nas TVs com Android 11 e 12 que recusavam o modo de imagem imediata
-- Nas câmeras de duas lentes, escolher uma delas mostra só a imagem dela
 - No reprodutor de músicas, os botões de tocar, próxima e anterior do controle funcionam
-- Opção de esconder os endereços da rede para quem mostra ou grava a tela
 
 ## 1.1
 

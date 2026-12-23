@@ -51,6 +51,7 @@ fim() {
   # Nada pode continuar rodando, ou a etapa não termina.
   pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; pkill -f camera_teimosa; exit 0
 }
+if [ "$TESTE" = atualizar ]; then timeout 600 python3 tools/atualizar.py; fim; fi
 if [ "$TESTE" = publicacao ]; then
   # A versão de publicação, reduzida pelo R8, precisa abrir e andar sozinha.
   R=com.fglauncher.app.teste14; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk

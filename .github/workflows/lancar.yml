@@ -31,7 +31,7 @@ jobs:
           cp app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk "$D/FG-Launcher.apk"
           cp app/build/outputs/apk/leve/release/app-leve-release-unsigned.apk "$D/FG-Launcher-Leve.apk"
           cp ponte/build/outputs/apk/release/ponte-release-unsigned.apk "$D/FG-Ponte.apk"
-          cp "$ANDROID_HOME/build-tools/37.0.0/lib/apksigner.jar" "$D/"
+          cp "$ANDROID_HOME/build-tools/37.0.0/lib/apksigner.jar" tools/assinar.ps1 "$D/"
           echo "$GITHUB_SHA" > "$D/origem.txt"; (cd "$D" && sha256sum *.apk | tee SOMAS.txt)
           cd "$D" && git init -q && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q -b "assinar/$V" && git add . && git commit -q -m "APKs de $V, sem assinatura"

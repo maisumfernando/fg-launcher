@@ -47,8 +47,14 @@ class PapeisTest {
         for (p in c.photoFavorites + c.photoPinned) { val f = p.split('\u001f'); assertEquals(6, f.size); assertEquals(listOf("l1", "Lago", "ana", "Lemmy", "https://lemmy.ml/p/1", "https://lemmy.ml/i/1"), f) }
         assertFalse(Store.json.encodeToString(Config.serializer(), c).contains("earthporn", ignoreCase = true)); assertEquals(c, c.current())
         // Com a comunidade escolhida antes e outro acervo em uso, nada muda além dela.
-        assertEquals("bing", old("""{"photoSource":"bing","photoTopic":"earthporn@lemmy.ml"}""").photoSource)
+        assertEquals("nasa", old("""{"photoSource":"nasa","photoTopic":"earthporn@lemmy.ml"}""").photoSource)
         assertEquals("photography@lemmy.world", old("""{"photoSource":"community","photoTopic":"photography@lemmy.world"}""").photoTopic)
+    }
+
+    @Test fun `quem vem da 1_1 com fotografia continua na wikipedia`() {
+        assertEquals("commons" to "mountain", old("""{"onboarded":true,"ambient":"PHOTO","photoTopic":"mountain"}""").let { it.photoSource to it.photoTopic })
+        assertEquals("sem fotografia no fundo, vale o de fábrica de agora", "bing", old("""{"onboarded":true}""").photoSource)
+        val new = old("""{"onboarded":true}""").copy(ambient = com.fglauncher.app.core.AmbientKind.PHOTO); assertEquals("quem escolhe a do Bing depois continua nela", "bing", new.current().photoSource)
     }
 
     @Test fun `a palavra nao aparece em lugar nenhum da tela`() {
