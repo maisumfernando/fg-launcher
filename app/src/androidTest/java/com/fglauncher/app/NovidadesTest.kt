@@ -395,7 +395,8 @@ class NovidadesTest {
         while (vistos.size < limite) {
             val t = leitor.pecas().filter { it.botao && it.texto.isNotBlank() }.map { it.texto }.firstOrNull { it !in vistos && it !in menos } ?: break; vistos += t
             if (!leitor.focar(t)) continue; Thread.sleep(420)
-            var r = leitor.realce() ?: continue
+            // Num emulador lento, o realce ainda pode estar a caminho.
+            var r = leitor.realce() ?: run { Thread.sleep(900); leitor.focar(t); Thread.sleep(500); leitor.realce() } ?: continue
             if (r.letras.any { !it.limpa }) { Thread.sleep(600); r = leitor.realce() ?: continue }
             itens++; n += r.letras.size; r.letras.forEach { pior = maxOf(pior, it.contorno); fraco = minOf(fraco, it.contraste) }
             r.letras.filter { !it.limpa }.forEach { falhas += "$onde: $it" }

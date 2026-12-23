@@ -295,7 +295,12 @@ class PapeisTelasTest {
                 t.any { it.equals("Instalar", true) || it.equals("Atualizar", true) || it.equals("Install", true) || it.equals("Update", true) } -> toca2(t.first { it.equals("Instalar", true) || it.equals("Atualizar", true) || it.equals("Install", true) || it.equals("Update", true) })
                 t.any { it.equals("Configurações", true) || it.equals("Settings", true) } && step == 1 -> toca2(t.first { it.equals("Configurações", true) || it.equals("Settings", true) })
                 // A chave do aplicativo que vai instalar. O primeiro OK pode só trazer o foco.
-                else -> { for (k in 1..3) { key(ok); Thread.sleep(1_200); if (janela().none { it.equals("Não permitido", true) || it.equals("Not allowed", true) }) break }
+                else -> {
+                    // Na TV, a tela é uma lista de todos os que podem instalar, e o foco começa no primeiro: desce até o certo.
+                    val u = androidx.test.uiautomator.UiDevice.getInstance(ins)
+                    if (fonte in t) for (k in 1..12) { if (u.findObjects(androidx.test.uiautomator.By.focused(true)).any { o -> o.findObjects(androidx.test.uiautomator.By.clazz("android.widget.TextView")).any { runCatching { it.text }.getOrNull() == fonte } }) break; key(down) }
+                    fun ligada() = janela().let { l -> l.indexOf(fonte).let { i -> if (i < 0) l.none { it.equals("Não permitido", true) || it.equals("Not allowed", true) } else l.getOrNull(i + 1).let { it.equals("Permitido", true) || it.equals("Allowed", true) } } }
+                    for (k in 1..3) { key(ok); Thread.sleep(1_200); if (ligada()) break }
                     // Ligada a chave, a pergunta volta sozinha. Quem apertasse Voltar nessa hora cancelaria a instalação.
                     val so = leitor.espera(5_000) { janela().any { it.equals("Instalar", true) || it.equals("Atualizar", true) } && janela().none { it.equals("Permitido", true) } }; log("instalar: a pergunta volta sozinha: $so"); shot("w08-passo-$step-ligado", 300); if (!so) key(back) }
             }

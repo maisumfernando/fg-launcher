@@ -8,10 +8,11 @@ def sh(c): return adb("shell", c)
 def foto(n): (OUT / f"{n}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
 def vale(ok, o): print(("certo: " if ok else "ERRADO: ") + o, flush=True); ok or falhas.append(o)
 def textos():
-    for _ in range(4):
+    # Enquanto a tela se mexe, a ferramenta não a lê: insiste até ela parar.
+    for _ in range(14):
         sh("rm -f /sdcard/t.xml; uiautomator dump /sdcard/t.xml"); x = sh("cat /sdcard/t.xml")
         if "<hierarchy" in x: return [(n.get("text") or n.get("content-desc") or "").strip() for n in ET.fromstring(x[x.index("<hierarchy"):x.index("</hierarchy>") + 12]).iter("node")]
-        time.sleep(1)
+        time.sleep(2)
     return []
 S = sorted(pathlib.Path(os.environ["ANDROID_HOME"], "build-tools").iterdir())[-1]
 def assina(de, para): roda("cp", de, para); r = roda(str(S / "apksigner"), "sign", "--ks", "/tmp/k.jks", "--ks-pass", "pass:ensaio", "--key-pass", "pass:ensaio", para); assert r.returncode == 0, r.stderr

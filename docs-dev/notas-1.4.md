@@ -9,7 +9,7 @@ O FG Launcher 1.4 reúne tudo o que mudou desde a 1.1. Instala por cima da vers�
 - **Leitor de PDF:** apostilas e livros do pendrive na tela da TV, com zoom, sumário, busca, marcas e fundo escuro.
 - **Câmeras na tela inicial:** entre os favoritos, com a imagem ao vivo na miniatura.
 - **Celular como trackpad**, e digitar pelo celular em qualquer campo da TV.
-- **Papéis de parede:** paisagens em 4K por tema, com autor e licença, e aviso com o motivo quando um acervo não responde.
+- **Papéis de parede:** paisagens em 4K por tema, com autor e licença, e aviso com o motivo quando um acervo não responde. Um botão para eles já vem nos atalhos e no painel rápido.
 - **Tela inicial:** relógio com prévia, vidro com intensidade e desfoque, texto limpo no item selecionado e entradas que mostram só o que é da TV.
 - **Jogos e ferramentas:** 2048, Voo do tucano, Ladrilhos, calculadora, timer, conversor, calendário, placar, sorteio, sons para dormir e luminária.
 
