@@ -507,7 +507,8 @@ class NovidadesTest {
         // 2048
         c.aperta(down); Thread.sleep(300); c.aperta(left, left, left, right); c.aperta(ok); assertTrue("abre o 2048: ${leitor.textos().take(8)}", leitor.espera(8_000) { leitor.tem("Junte os números iguais") }); Thread.sleep(600); shot("n12-2048-comeco", 200)
         for (i in 0 until 60) { c.aperta(listOf(left, down, right, down)[i % 4], gap = 95); if (i == 37) shot("n12-2048-meio", 60) }
-        val antes = book.text("2048-partida"); shot("n12-2048-depois", 300); c.aperta(ok, hold = 900, gap = 500); assertTrue("segurar OK desfaz", book.text("2048-partida") != antes)
+        // A última jogada pode ainda estar a caminho: lida cedo demais, a partida de antes seria a mesma de depois de desfazer.
+        Thread.sleep(900); val antes = book.text("2048-partida"); shot("n12-2048-depois", 300); c.aperta(ok, hold = 900, gap = 500); assertTrue("segurar OK desfaz", book.text("2048-partida") != antes)
         c.aperta(ok); Thread.sleep(700); assertTrue(leitor.tem("Desfazer o último lance")); shot("n12-2048-menu", 200); c.aperta(back); Thread.sleep(500); assertTrue("volta ao tabuleiro", !leitor.tem("Desfazer o último lance"))
         c.aperta(back); Thread.sleep(900); assertTrue("volta à prateleira no jogo de antes: ${leitor.foco()}", "| 2048 |" in leitor.foco()?.texto.orEmpty())
         nota("2048-partida", "18200;1024,512,256,128,1024,64,32,16,2,4,8,4,0,0,2,0"); c.aperta(ok); Thread.sleep(1_200); c.aperta(down); shot("n12-2048-vitoria", 900); assertTrue("chegou a 2048", ",2048" in book.text("2048-partida") || ";2048" in book.text("2048-partida")); c.aperta(back)
