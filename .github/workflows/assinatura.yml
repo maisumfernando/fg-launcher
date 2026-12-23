@@ -26,7 +26,7 @@ jobs:
           $copiar, $criar = $blocos
           # Criar: a senha que se digita vira uma de mentira, e a pasta Documentos existe também aqui.
           New-Item -ItemType Directory -Force ([Environment]::GetFolderPath('MyDocuments')) | Out-Null
-          $criar = [regex]::Replace($criar, "Read-Host '[^']*' -AsSecureString", "ConvertTo-SecureString 'senha de teste ção' -AsPlainText -Force")
+          $criar = [regex]::Replace($criar, "Read-Host '[^']*' -AsSecureString", "ConvertTo-SecureString ('senha de teste ' + [char]0xE7 + [char]0xE3 + 'o') -AsPlainText -Force")
           if ($criar -match 'Read-Host') { throw 'a senha não foi trocada' }
           Set-Content -Encoding UTF8 criar.ps1 $criar; powershell -NoProfile -ExecutionPolicy Bypass -File criar.ps1; if ($LASTEXITCODE) { throw 'criar falhou' }
           $pfx = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'chave-fg.pfx'; if (-not (Test-Path $pfx)) { throw 'a chave não foi criada' }

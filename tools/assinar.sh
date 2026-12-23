@@ -28,7 +28,7 @@ mkdir -p "$saida"; apelido=(); [ "$entradas" = 1 ] || apelido=(--ks-key-alias fg
 for a in "$de"/*.apk; do
   n=$(basename "$a")
   "$S/apksigner" sign --ks "$cofre/chave" --ks-pass env:FG_SENHA "${apelido[@]}" --v4-signing-enabled false --out "$saida/$n" "$a" > /dev/null 2>&1 || para "$n não foi assinado."
-  "$S/apksigner" verify --print-certs "$saida/$n" | grep -q "certificate SHA-256 digest: $digital" || { rm -f "$saida/$n"; para "A assinatura de $n não confere."; }
+  certos=$("$S/apksigner" verify --print-certs "$saida/$n" 2> /dev/null) && [[ $certos == *"certificate SHA-256 digest: $digital"* ]] || { rm -f "$saida/$n"; para "A assinatura de $n não confere."; }
   python3 -I - "$a" "$saida/$n" <<'P' || { rm -f "$saida/$n"; para "O conteúdo de $n mudou."; }
 import re, sys, zipfile
 def tudo(p): return {i.filename: (i.CRC, i.file_size, i.compress_type) for i in zipfile.ZipFile(p).infolist() if not re.fullmatch(r"META-INF/([^/]+\.(SF|RSA|DSA|EC)|MANIFEST\.MF)", i.filename)}

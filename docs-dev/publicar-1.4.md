@@ -52,9 +52,9 @@ Em **Settings**, **Environments**, clique na lixeira ao lado de `assinatura` e c
 
 ### Se você não encontrar a chave
 
-Ela não está no GitHub: o projeto nunca a enviou para lá. Procure um arquivo que termine em `.jks`, `.keystore`, `.p12` ou `.pfx`. O projeto foi preparado para guardar a chave numa pasta chamada `keystore`, e a senha num arquivo chamado `keystore.properties`.
+Ela não está no repositório nem no histórico dele. Procure um arquivo que termine em `.jks`, `.keystore`, `.p12` ou `.pfx`. O projeto foi preparado para guardar a chave numa pasta chamada `keystore`, e a senha num arquivo chamado `keystore.properties`.
 
-Se ela se perdeu, dá para criar outra. O preço é um só: a 1.4 não instala por cima da 1.1, e quem já tem o launcher precisa desinstalar antes. No PowerShell, cole estas linhas, aperte Enter e crie a senha:
+Se ela se perdeu, dá para criar outra. O preço é um só: a 1.4 não instala por cima da 1.1, e quem já tem o launcher precisa desinstalar antes. Até 23/12, a 1.1 tinha 15 downloads, contando os dos testes. No PowerShell, cole estas linhas, aperte Enter e crie a senha:
 
 ```powershell
 & {

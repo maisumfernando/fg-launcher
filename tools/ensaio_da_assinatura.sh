@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # O ensaio da assinatura: chaves inventadas, a certa e as erradas. Chamado por .github/workflows/assinatura.yml.
-set -euo pipefail; t=$(mktemp -d); V=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging sem-assinatura/FG-Launcher.apk | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1); echo "versão $V"
+set -euo pipefail; export LC_ALL=C.UTF-8; t=$(mktemp -d); ficha=$("$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging sem-assinatura/FG-Launcher.apk); V=$(sed -n "1s/.*versionName='\([^']*\)'.*/\1/p" <<< "$ficha"); echo "versão $V"
 cria() { keytool -genkeypair -keystore "$t/$1" -storepass "$2" -keypass "$2" -alias "$3" -keyalg RSA -keysize 2048 -validity 30 -dname "CN=$1" "${@:4}" 2> /dev/null; }
 digital() { keytool -list -rfc -alias "$3" -keystore "$t/$1" -storepass "$2" 2> /dev/null | openssl x509 -outform der | sha256sum | cut -d' ' -f1; }
 roda() { rm -rf saida; FG_CHAVE=$1 FG_SENHA=$2 bash assinar.sh "${4:-sem-assinatura}" saida "$3" > "$t/registro.txt" 2>&1 && r=0 || r=$?; cat "$t/registro.txt"
