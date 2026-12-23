@@ -141,7 +141,7 @@ class NovidadesTest {
     }
 
     @Test fun n01_inicio_e_botao_home() {
-        conf { it.copy(homeGuard = true) }; home(); shot("n01-inicio", 3_000)
+        conf { it.copy(homeGuard = true) }; home(); val t0 = System.currentTimeMillis(); val pronta = leitor.espera(12_000) { leitor.foco() != null }; log("início com foco: $pronta em ${System.currentTimeMillis() - t0} ms"); shot("n01-inicio", 3_000)
         Controle(ins).use { c ->
             c.aperta(down); Thread.sleep(400); val teve = leitor.foco(); c.aperta(up); assertNotNull("o controle de teste mexe no foco", teve)
             // Do jeito que a maioria usa: o assistente ligado e a tela original ainda instalada.
