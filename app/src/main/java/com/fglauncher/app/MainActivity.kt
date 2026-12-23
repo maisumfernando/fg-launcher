@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
             var dark by remember { mutableStateOf(conf.isDark()) }
             LaunchedEffect(conf.light) { while (true) { dark = hub.store.now.isDark(); delay(60_000) } }
             // Em telas de 4K a interface é desenhada na largura que a placa de vídeo aguenta com folga. Sobre vídeo, na da tela.
-            val best by produceState(Sharpness.saved(this@MainActivity), conf.sharpness) { value = Sharpness.pick(this@MainActivity, conf.sharpness) }
+            val best by produceState(Sharpness.saved(this@MainActivity), conf.sharpness, com.fglauncher.app.system.Rhythm.changed.intValue) { value = Sharpness.pick(this@MainActivity, conf.sharpness) }
             val width = if (calm && conf.calmStyle == AmbientKind.AERIAL) 0 else best
             LaunchedEffect(width) { palco.draw(width) }
             LaunchedEffect(conf.rate) { Sharpness.rate(this@MainActivity, conf.rate) }
@@ -248,6 +248,8 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         Fluid.touch()
         touched = System.currentTimeMillis()
+        // Durante a medida da fluidez as teclas são do próprio launcher; uma do controle a encerra.
+        if (com.fglauncher.app.system.Rhythm.walking && event.deviceId >= 0) { if (event.action == KeyEvent.ACTION_DOWN) com.fglauncher.app.system.Rhythm.interrupt(); return true }
         if (HelperService.instance?.owns(event) == true) return true
         // Segurar uma seta manda uma rajada de repetições. Se a tela ainda não deu conta da anterior, a repetição é
         // dispensada: assim o foco para no instante em que a pessoa solta o botão.
@@ -314,7 +316,7 @@ class MainActivity : ComponentActivity() {
         } }
     }
 
-    override fun onPause() { visible = false; hub.previews.stage(false); plugs?.close(); plugs = null; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
+    override fun onPause() { visible = false; com.fglauncher.app.system.Rhythm.interrupt(); hub.previews.stage(false); plugs?.close(); plugs = null; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
     override fun onDestroy() { if (current === this) current = null; super.onDestroy() }
     override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) immersive() }
 

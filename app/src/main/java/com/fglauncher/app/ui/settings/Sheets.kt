@@ -13,6 +13,7 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -304,3 +306,37 @@ fun PhoneNotices(hub: Hub, close: () -> Unit) {
 /** Com a conexão aberta, mostra que está ligada e deixa desligar. Sem ela, é o passo a passo. */
 @Composable
 fun AdvancedSheet(hub: Hub, close: () -> Unit) = com.fglauncher.app.ui.UnlockSheet(hub, close, connect = true)
+
+/** A fluidez medida nesta TV, com as telas do launcher passando sozinhas. Os números ficam à vista para uma foto. */
+@Composable
+fun PaceSheet(hub: Hub, close: () -> Unit) {
+    val c = Fg.c
+    val r = remember { com.fglauncher.app.system.Rhythm.last }
+    fun go() { val a = com.fglauncher.app.MainActivity.current ?: return; close(); com.fglauncher.app.system.Rhythm.walk(a, hub) { hub.events.tryEmit(com.fglauncher.app.UiEvent.Show { shut -> PaceSheet(hub, shut) }) } }
+    Glass(Modifier.width(620.dp)) {
+        Column(Modifier.padding(30.dp), Arrangement.spacedBy(9.dp)) {
+            Txt(t("Fluidez nesta TV"), Type.title)
+            if (r == null) Txt(t("O launcher passeia sozinho pelas telas por uns quarenta segundos, como se alguém usasse o controle, e conta os quadros que se perdem. Não aperte nada enquanto isso: qualquer tecla encerra."), Type.text, c.muted)
+            else {
+                Txt(when {
+                    r.stopped -> t("A medida foi interrompida. Estas são as partes que deu tempo de ver.")
+                    r.missing < 1.5f -> t("Muito fluida: quase nenhum quadro se perdeu.")
+                    r.missing < 5f -> t("Fluida, com um ou outro quadro perdido.")
+                    r.missing < 12f -> t("Com pequenos engasgos.")
+                    else -> t("Engasgando: a TV não está dando conta.")
+                }, Type.label)
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(c.raised.copy(alpha = 0.45f), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(5.dp)) {
+                    r.parts.forEach { p -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
+                        Txt(t(p.name), Type.text, c.muted, Modifier.weight(1f), lines = 1)
+                        Txt(t("{0} de {1} quadros por segundo", p.rate, r.hz), Type.label, lines = 1)
+                        Txt(t("maior espera: {0} ms", p.worst), Type.small, c.muted, lines = 1)
+                    } }
+                }
+                Txt(t("Quadros perdidos: {0}%. Interface desenhada em {1} pontos de largura, numa tela de {2}.", com.fglauncher.app.core.tenth(r.missing), r.width, r.screen), Type.small, c.muted)
+                if (r.eased) Txt(t("Por causa disso, a nitidez da interface passou para 1920 x 1080. Meça de novo para comparar."), Type.small)
+                Txt(r.facts, Type.small, c.muted)
+            }
+            Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(10.dp)) { Button(if (r == null) t("Medir agora") else t("Medir de novo"), Ic.gauge, primary = true) { go() }; Button(t("Fechar")) { close() } }
+        }
+    }
+}

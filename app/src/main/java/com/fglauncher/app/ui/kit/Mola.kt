@@ -42,6 +42,7 @@ object Pulse : Choreographer.FrameCallback {
 
     override fun doFrame(now: Long) {
         val gap = if (last == 0L) frame else (now - last).coerceAtLeast(1_000_000L)
+        if (last != 0L) com.fglauncher.app.system.Rhythm.beat(gap, frame)
         last = now
         val dt = (gap / 1e9f).coerceAtMost(0.05f) / pace.coerceAtLeast(0.05f)
         var i = 0
