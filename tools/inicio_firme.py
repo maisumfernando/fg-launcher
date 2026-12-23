@@ -54,17 +54,24 @@ def mesa():
 def abre_tela(classe, *extra): abre(); sh(f"am start -n {P}/{A}.{classe} " + " ".join(extra)); time.sleep(4)
 print(sh("getprop ro.build.fingerprint").strip(), "| de fábrica:", sh("cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN").strip().splitlines()[-1:])
 for c in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0"): sh(c)
-print(adb("install", "-r", "-g", APK, limite=180).strip()[-60:]); sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow; cmd notification allow_listener {P}/{A}.system.NoticeService")
+adb("root"); time.sleep(3); adb("wait-for-device"); print(adb("install", "-r", "-g", APK, limite=180).strip()[-60:]); sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow; cmd notification allow_listener {P}/{A}.system.NoticeService")
 sh(f"am start -W -n {P}/{A}.MainActivity"); time.sleep(8)
 for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(3)
 DE_FABRICA = sh("settings get secure screensaver_components").strip(); foto("0-casa"); c = Controle(); adb("logcat", "-c"); MODO = "preparo"
 # A primeira vez na mesa tem boas-vindas.
 mesa(); foto("1-mesa"); toca("Começar"); time.sleep(3); foto("2-mesa"); c("back", "back", gap=.4); segue("primeira volta da mesa", firme=False)
+def mata(): sh(f"kill -9 $(pidof {P})")
+def mortes(a, h):
+    """O launcher morre com a própria tela inicial à mostra: a TV fica com a de fábrica, e quem o traz de volta é o assistente, ao renascer."""
+    for nome, faz in (("encerrado ao sair da mesa", lambda: (mesa(), c("back", "back", gap=.4), time.sleep(1.2), mata())), ("encerrado no meio da saída", lambda: (mesa(), c("back", "back", gap=.3), time.sleep(.15), mata())),
+                      ("queda na tela inicial", lambda: (abre(), sh(f"am crash {P}"))), ("encerrado na tela inicial", lambda: (abre(), mata())), ("encerrado de novo", lambda: (abre(), mata()))):
+        time.sleep(3); faz(); segue(nome, 16, firme=a or h); print("   assistente:", vivo(), flush=True)
 MODOS = [("assistente, sem ser a inicial", True, False), ("assistente e inicial", True, True), ("inicial, sem assistente", False, True), ("nem um nem outro", False, False)]
 pedido = os.environ.get("MODOS", "")
 for i, (MODO, a, h) in enumerate(MODOS):
     if pedido and str(i) not in pedido: continue
     casa(h); assistente(a); abre(); print("==", MODO, "| assistente:", vivo(), flush=True)
+    if os.environ.get("SO_MORTES"): mortes(a, h); continue
     mesa(); c("back", "back", gap=.4); segue("mesa, Voltar duas vezes")
     mesa(); c("home"); segue("mesa, Início", certo=(P,) if a or h else (P, "com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx")); 
     mesa(); sh("am start -a android.settings.SETTINGS"); time.sleep(3); sh("input keyevent 4"); time.sleep(2.5); c("back", "back", gap=.4); segue("mesa, aplicativo por cima, Voltar, e sair")
@@ -86,6 +93,7 @@ for i, (MODO, a, h) in enumerate(MODOS):
     time.sleep(3); mesa(); sh(f"am crash {P}"); segue("queda na mesa", 14, firme=a or h); print("   assistente:", vivo())
     time.sleep(2); mesa(); sh(f"am crash {P}"); segue("segunda queda na mesa", 16, firme=a or h); print("   assistente:", vivo()); foto(f"queda-{i}")
     time.sleep(62); abre(); print("   depois de reaberto, assistente:", vivo()); c("home"); segue("Início depois das quedas", certo=(P,) if a or h else (P, "com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx"))
+    mortes(a, h)
     if i == 0: mesa(); sh("am start -a android.settings.SETTINGS"); time.sleep(130); sh("input keyevent 4"); time.sleep(4); foto("mesa-dormida"); c("back", "back", gap=.4); segue("mesa esquecida por dois minutos")
 q = [l[:220] for l in adb("logcat", "-d", "-b", "main,system,crash,events").splitlines() if P in l and re.search(r"am_crash|am_proc_died|am_kill|FATAL|has died|Force removing|Force finishing|am_anr|wm_task_removed|Background activity (start|launch) blocked", l)]
 print("\n".join(q[-90:])); print("fora do lugar:", len(falhas)); print("\n".join(falhas))

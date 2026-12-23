@@ -60,6 +60,8 @@ if [ "$TESTE" = ladoalado ]; then set -- $TELA; adb shell wm size $1; adb shell 
 if [ "$TESTE" = sobreprevia ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 900 python3 tools/sobreprevia.py; fim; fi
 # O launcher continua na frente depois de cada saída.
 if [ "$TESTE" = firme ]; then timeout 2400 python3 tools/inicio_firme.py; fim; fi
+if [ "$TESTE" = mortes ]; then SO_MORTES=1 MODOS=012 timeout 1500 python3 tools/inicio_firme.py; fim; fi
+if [ "$TESTE" = mortesantes ]; then ANTES=1 SO_MORTES=1 MODOS=012 timeout 1500 python3 tools/inicio_firme.py; fim; fi
 if [ "$TESTE" = perfil ]; then timeout 1500 python3 tools/perfil.py; fim; fi
 if [ "$TESTE" = firmeantes ]; then ANTES=1 MODOS=012 timeout 2400 python3 tools/inicio_firme.py; fim; fi
 # A edição leve, reduzida como a que se publica: abre tudo sozinha e aceita a completa por cima.
