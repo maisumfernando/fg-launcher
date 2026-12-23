@@ -138,7 +138,7 @@ private fun PhotoTab(hub: Hub) {
     fun retry() { runCatching { here.requestFocus() }; hub.photos.comeBack(); again++ }
     val grid = rememberLazyGridState()
     LaunchedEffect(source, topic, again) { grid.scrollToItem(0) }
-    val nearEnd by remember { derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) > photos.size - 9 && photos.size > 8 } }
+    val nearEnd by remember { derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) > photos.size - 9 && photos.isNotEmpty() } }
     LaunchedEffect(nearEnd, source, topic, again) { while (nearEnd && source !in setOf("mine", "liked")) { val n = photos.size; shelf.more(source, topic); if (photos.size == n) break; delay(300) } }
 
     LazyRow(Modifier.keepFocus(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

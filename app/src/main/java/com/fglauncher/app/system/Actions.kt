@@ -176,7 +176,8 @@ object Actions {
             "sleep" -> if (arg.isEmpty()) hub.sleep.cycle().let { m -> hub.toast(if (m == 0) t("Adormecer desligado") else t("A TV desliga em {0} minutos", m)) } else hub.sleep.start(arg.toIntOrNull() ?: 0)
             "warm" -> filter(hub) { c -> c.copy(warmth = arg.toIntOrNull() ?: if (c.warmth > 0) 0 else 45) }
             "dim" -> filter(hub) { c -> c.copy(dim = arg.toIntOrNull() ?: if (c.dim > 0) 0 else 35) }
-            "volume" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI)
+            // Na tela inicial, a barra da TV some logo e nem sempre aparece: no painel rápido, o volume é o primeiro item e obedece às setas.
+            "volume" -> if (MainActivity.visible) panel(hub) else audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI)
             "volup" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
             "voldown" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
             "mute" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)

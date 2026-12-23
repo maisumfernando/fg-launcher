@@ -127,8 +127,8 @@ class PhotoRepo(private val app: Context, private val store: Store) {
     private suspend fun met(topic: String, page: Int): List<Photo> {
         val base = "https://collectionapi.metmuseum.org/public/collection/v1"
         val ids = metIds?.takeIf { it.first == topic }?.second ?: Http.json("${base}.1/search?hasImages=true&medium=Paintings&limit=400&q=${Http.enc(topic)}")["objectIDs"].list.mapNotNull { it.str }.take(400).shuffled().also { metIds = topic to it }
-        // Cada obra é um pedido, e nem todas têm imagem livre. De seis em seis, a tela enche sem demorar.
-        return ids.drop(page * 24).take(24).chunked(6).flatMap { six -> coroutineScope { six.map { id -> async { work(base, id) } }.awaitAll() } }.filterNotNull()
+        // Cada obra é um pedido, e nem todas têm imagem livre. De três em três, a tela enche sem demorar; mais que isso, o museu recusa.
+        return ids.drop(page * 12).take(12).chunked(3).flatMap { few -> coroutineScope { few.map { id -> async { work(base, id) } }.awaitAll() } }.filterNotNull()
     }
 
     private suspend fun work(base: String, id: String): Photo? = try {
@@ -186,9 +186,9 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         if (p["nsfw"].str == "true" || r["community"]["nsfw"].str == "true") return@mapNotNull null
         val full = p["url"].str?.takeIf(::known) ?: return@mapNotNull null
         if (p["url_content_type"].str?.startsWith("image/")?.let { !it } ?: !Regex("""\.(jpe?g|png|webp)(\?.*)?$""", RegexOption.IGNORE_CASE).containsMatchIn(full)) return@mapNotNull null
-        // Nem toda publicação diz o tamanho da foto. As que dizem e não servem para uma TV saem; as outras vão para o fim da lista.
+        // As medidas são as da miniatura, e dizem só o formato. As fotos em pé saem, e as que não trazem medida vão para o fim da lista.
         val wide = r["image_details"]["width"].num; val tall = r["image_details"]["height"].num
-        if (wide != null && tall != null && (wide < 1280 || wide / tall !in 1.25..2.6)) return@mapNotNull null
+        if (wide != null && tall != null && wide / tall !in 1.25..2.6) return@mapNotNull null
         (if (wide == null || tall == null) 1 else 0) to Photo("l" + p["id"].str, clean(p["name"].str.orEmpty()).replace(Regex("""\s*[\[(](OC|\d{3,5} ?[x×] ?\d{3,5}|\d+ ?MP)[])]""", RegexOption.IGNORE_CASE), ""), r["creator"]["name"].str.orEmpty(), "Lemmy, $id", p["thumbnail_url"].str?.takeIf(::known) ?: full, full)
     }.sortedBy { it.first }.map { it.second }
 

@@ -85,7 +85,7 @@ class Leitor(private val ins: Instrumentation) {
     private fun focar(serve: (String) -> Boolean): Boolean {
         var ok = false
         ins.runOnMainSync {
-            for (w in WindowInspector.getGlobalWindowViews()) if (!ok && w.isShown && w.hasWindowFocus()) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
+            for (w in janelas()) if (!ok && w.isShown && w.hasWindowFocus()) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
                 if (ok || !n.layoutInfo.isPlaced || n.boundsInRoot.isEmpty || n.config.getOrNull(SemanticsActions.OnClick) == null || !serve(words(n).joinToString(" | "))) continue
                 ok = n.config.getOrNull(SemanticsActions.RequestFocus)?.action?.invoke() == true
             }

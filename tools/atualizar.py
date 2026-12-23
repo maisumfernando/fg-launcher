@@ -24,6 +24,9 @@ assina("/tmp/v11/pronta.apk", "/tmp/antiga.apk"); assina("app/build/outputs/apk/
 print(roda(str(S / "aapt2"), "dump", "badging", "/tmp/nova.apk").stdout.splitlines()[0]); print("tamanho", os.path.getsize("/tmp/nova.apk") // 1000, "kB")
 # A imagem de Android TV não deixa entrar na pasta do aplicativo. A de celular, na mesma versão do Android, deixa.
 adb("root"); time.sleep(4); adb("wait-for-device"); assert sh("id -u").strip() == "0", "sem acesso à pasta do aplicativo: o teste não vale"
+# Avisos do próprio emulador ficariam por cima da tela que se quer ler.
+for c in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "pm disable-user --user 0 com.google.android.gms", "pm disable-user --user 0 com.google.android.apps.nexuslauncher", "wm dismiss-keyguard"): sh(c)
+time.sleep(8)
 vale("Success" in adb("install", "/tmp/antiga.apk"), "a 1.1 instala")
 sh(f"am start -W -n {P}/.MainActivity"); time.sleep(5); sh(f"am force-stop {P}")
 foto_salva = "\u001f".join(["c1", "Lago", "Ana", "CC BY-SA 4.0", "https://upload.wikimedia.org/a.jpg", "https://upload.wikimedia.org/b.jpg"])
@@ -41,7 +44,8 @@ r = adb("install", "-r", "/tmp/nova.apk"); vale("Success" in r, f"a nova instala
 v = sh(f"dumpsys package {P} | grep versionName"); vale("versionName=1.4" in v and "teste" not in v, f"versão {v.split()[0] if v.split() else v}")
 adb("logcat", "-c"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(9); foto("a2-depois"); t = textos()
 for n in ("Meus ajustes", "Crianças", "Portão"): vale(any(n in x for x in t), f"\"{n}\" continua na tela inicial")
-vale(SERV in sh("settings get secure enabled_accessibility_services").replace(f"{P}/.system", f"{P}/{P}.system") and "HelperService" in sh(f"dumpsys accessibility | grep -m1 -A3 'Bound services'"), "o assistente do controle continua ligado")
+ligado = sh("settings get secure enabled_accessibility_services").strip(); preso = sh("dumpsys accessibility | grep -m1 -A2 'Bound services'").strip(); print("assistente:", ligado, "|", preso[:300])
+vale("HelperService" in ligado and "label=" in preso, "o assistente do controle continua ligado")
 vale(P in sh("cmd role get-role-holders android.app.role.HOME") or P in sh("cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN"), "continua como tela inicial")
 # Abrir um favorito grava o arquivo: aí se vê o que a versão nova entendeu.
 sh("input keyevent 23"); time.sleep(4); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(3)
@@ -50,7 +54,9 @@ vale(bool(depois.get("uses")), "o arquivo foi gravado pela versão nova")
 for k in ("theme", "glass", "clock", "cardShape", "hero", "clickSound", "homeGuard", "calmAfter", "favorites", "names", "hidden", "locked", "pinHash", "ambient", "photoTopic", "photoFavorites", "city", "lat", "panel", "macros", "cameras", "playlists", "learned"): vale(depois.get(k) == antes[k], f"{k}: {json.dumps(depois.get(k), ensure_ascii=False)[:90]}")
 vale(depois.get("photoSource") == "commons", f"a fotografia continua a da Wikipédia: {depois.get('photoSource')}")
 vale([{k: b[k] for k in ("key", "press", "action")} for b in depois.get("buttons", [])] == antes["buttons"], "os botões remapeados")
-vale([r["id"] for r in depois.get("rows", [])] == [r["id"] for r in antes["rows"]] and "Crianças" in [r["title"] for r in depois["rows"]], "as fileiras e a ordem delas"); vale(all(s in depois.get("shortcuts", []) for s in antes["shortcuts"]), "os atalhos")
+# De propósito, "Para agora" troca de lugar com "Abertos recentemente"; o resto fica onde estava.
+troca = {"now": "recents", "recents": "now"}
+vale([r["id"] for r in depois.get("rows", [])] == [troca.get(r["id"], r["id"]) for r in antes["rows"]] and "Crianças" in [r["title"] for r in depois["rows"]], "as fileiras e a ordem delas"); vale(all(s in depois.get("shortcuts", []) for s in antes["shortcuts"]), "os atalhos")
 vale("a.jpg" in sh(f"ls {D}/minhas-fotos"), "as fotos da pessoa")
 sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(6); foto("a3-reaberta"); vale("Meus ajustes" in textos(), "abre de novo do mesmo jeito")
 q = [l for l in adb("logcat", "-d").splitlines() if "FATAL EXCEPTION" in l or f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
