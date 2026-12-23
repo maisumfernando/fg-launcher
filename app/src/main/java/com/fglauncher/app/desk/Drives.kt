@@ -54,7 +54,7 @@ class Drives(private val hub: Hub, private val desk: Desk) {
                     left = left.filter { r -> list.none { it.root.path == r } }.toSet()
                     if (i.action == Intent.ACTION_MEDIA_UNMOUNTABLE || i.action == Intent.ACTION_MEDIA_NOFS) { strange = t("A TV não lê o formato deste aparelho. Num computador, formate em exFAT ou FAT32, depois de copiar o que há nele."); hub.toast(strange!!) }
                     else if (came) { strange = null; fresh = list.firstOrNull { it.root.path == path } ?: list.firstOrNull { n -> was.none { it.root == n.root } } }
-                    else { if (fresh?.root?.path == path) fresh = null; was.filter { o -> list.none { it.root == o.root } }.forEach { gone(it) } }
+                    else if (fresh?.root?.path == path) fresh = null
                 }
             }
         }
@@ -65,7 +65,12 @@ class Drives(private val hub: Hub, private val desk: Desk) {
 
     fun stop() { watching?.let { runCatching { hub.app.unregisterReceiver(it) } }; watching = null; fresh = null }
 
-    suspend fun read() { list = withContext(Dispatchers.IO) { runCatching { hub.files.volumes().filter { it.removable } }.getOrDefault(emptyList()) } }
+    /** Quem percebe primeiro que um pendrive saiu pode ser o aviso do Android ou a cópia que parou no meio: nos dois casos, a mesa fica sabendo. */
+    suspend fun read() {
+        val was = list
+        list = withContext(Dispatchers.IO) { runCatching { hub.files.volumes().filter { it.removable } }.getOrDefault(emptyList()) }
+        was.filter { o -> list.none { it.root == o.root } }.forEach { gone(it) }
+    }
 
     /** Onde estavam os que saíram. A pasta ainda existe por uns instantes, e quem a mostra precisa saber que ela morreu. */
     var left by mutableStateOf<Set<String>>(emptySet())
@@ -73,6 +78,7 @@ class Drives(private val hub: Hub, private val desk: Desk) {
     fun lost(f: File) = !f.exists() || left.any { f.path == it || f.path.startsWith("$it/") }
 
     private fun gone(v: Volume) {
+        if (v.root.path in left) return
         left = left + v.root.path
         val lost = jobs.filter { (it.busy || it.pulled) && (it.to.path.startsWith(v.root.path) || it.from.any { f -> f.path.startsWith(v.root.path) }) }
         lost.forEach { it.stop(); it.pulled = false; it.error = t("{0} foi retirado antes de terminar", v.name) }
