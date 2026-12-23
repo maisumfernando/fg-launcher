@@ -34,10 +34,16 @@ class Controle:
             time.sleep(gap)
 SERV = f"{P}/{A}.system.HelperService"
 def assistente(liga): sh(f"settings put secure enabled_accessibility_services '{SERV if liga else ''}'; settings put secure accessibility_enabled {1 if liga else 0}"); time.sleep(3)
-def vivo(): return "HelperService" in sh("dumpsys activity services " + P + " | grep -A12 HelperService | grep -m1 'app=ProcessRecord'") or "HelperService" in sh("dumpsys accessibility | grep -A3 'Bound services'")
+def vivo(): return "HelperService" in sh("dumpsys accessibility | grep -m1 'Enabled services'") and "HelperService" in sh("dumpsys activity services " + P + " | grep -m1 'HelperService'")
+def inicial(): return (sh("cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN").strip().splitlines() or ["?"])[-1]
+CASAS = re.findall(r"^\s*([\w.]+/[\w.$]+)\s*$", sh("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME"), re.M)
+FABRICA = next((x for x in CASAS if not x.startswith("com.fglauncher") and "tvsettings" not in x and "com.android" not in x and "Fallback" not in x), "")
 def casa(liga):
     if liga: sh(f"cmd role add-role-holder android.app.role.HOME {P}"); sh(f"cmd package set-home-activity {P}/{A}.MainActivity")
-    else: sh(f"cmd role remove-role-holder android.app.role.HOME {P}")
+    else:
+        # Tirar o papel do launcher não o devolve à tela de fábrica: é preciso entregá-lo a ela.
+        sh(f"cmd role remove-role-holder android.app.role.HOME {P}")
+        if FABRICA: sh(f"cmd role add-role-holder android.app.role.HOME {FABRICA.split('/')[0]}; cmd package set-home-activity {FABRICA}")
     time.sleep(2)
 def abre(): sh(f"am start -n {P}/{A}.MainActivity"); time.sleep(3)
 def segue(nome, segundos=8, certo=(P,), firme=True):
@@ -72,13 +78,12 @@ def mortes(a, h):
             mesa(); c("back", "back", gap=.4); time.sleep(.3)
             for espera in (1.2, 2.5, .1): sh(f"am start -n {FABRICA}"); time.sleep(espera)
         time.sleep(3); insiste(); segue("a tela de fábrica se põe na frente três vezes", 12)
-CASAS = re.findall(r"^\s*([\w.]+/[\w.$]+)\s*$", sh("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME"), re.M)
-FABRICA = next((x for x in CASAS if not x.startswith("com.fglauncher") and "tvsettings" not in x and "com.android.settings" not in x and "Fallback" not in x), ""); print("telas iniciais:", CASAS, "| de fábrica:", FABRICA)
+print("telas iniciais:", CASAS, "| de fábrica:", FABRICA)
 MODOS = [("assistente, sem ser a inicial", True, False), ("assistente e inicial", True, True), ("inicial, sem assistente", False, True), ("nem um nem outro", False, False)]
 pedido = os.environ.get("MODOS", "")
 for i, (MODO, a, h) in enumerate(MODOS):
     if pedido and str(i) not in pedido: continue
-    casa(h); assistente(a); abre(); print("==", MODO, "| assistente:", vivo(), flush=True)
+    casa(h); assistente(a); abre(); print("==", MODO, "| assistente:", vivo(), "| tela inicial do Android:", inicial(), flush=True)
     if os.environ.get("SO_MORTES"): mortes(a, h); continue
     mesa(); c("back", "back", gap=.4); segue("mesa, Voltar duas vezes")
     mesa(); c("home"); segue("mesa, Início", certo=(P,) if a or h else (P, "com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx")); 
