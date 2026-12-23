@@ -20,8 +20,9 @@ def amarras(d):
     for l in d.splitlines():
         if "ContentProviderRecord{" in l: dono = l
         m = re.search(re.escape(P) + r"/\S+ s(\d+)/\d+ u(\d+)/\d+", l)
-        if m and "ont" in dono and "google" in dono: firmes += int(m[1]); soltas += int(m[2])
+        if m and "google" in dono and "font" in dono.lower(): firmes += int(m[1]); soltas += int(m[2]); QUEM.add(re.sub(r".*?(\S+/\S+)}.*", r"\1", dono.strip()))
     return firmes, soltas
+QUEM = set()
 
 def fatia(limite, espera=0):
     """
@@ -38,7 +39,7 @@ def fatia(limite, espera=0):
     print(f"{'1.5' if ANTES else 'agora'}: {n} fatias, ligação firme {visto[0]}, solta {max(visto[1], mais)}, o launcher caiu {caiu}, na frente {frente()}", flush=True); return visto, caiu
 
 adb("logcat", "-c"); r = [fatia(70, 0 if ANTES else 7) for _ in range(int(os.environ.get("VEZES", "6")))]
-print("\n".join(quedas()[-12:])); firme = sum(1 for v, _ in r if v[0]); viu = sum(1 for v, _ in r if v != (0, 0)); caiu = sum(1 for _, c in r if c)
+print("\n".join(quedas()[-12:])); print("provedores vistos:", sorted(QUEM)); firme = sum(1 for v, _ in r if v[0]); viu = sum(1 for v, _ in r if v != (0, 0)); caiu = sum(1 for _, c in r if c)
 print(f"RESUMO {'1.5' if ANTES else 'agora'}: ligado aos serviços em {viu} de {len(r)}, de forma firme em {firme}, e o launcher caiu em {caiu}")
 # Depois da tempestade, com os serviços de pé, os emojis chegam.
 if not ANTES:
