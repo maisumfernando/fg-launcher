@@ -7,7 +7,9 @@ const ler = f => fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}
 const tags = ['pt-BR', 'pt-PT', ...fs.readdirSync(TELAS, { withFileTypes: true }).filter(d => d.isDirectory() && d.name !== 'pt-PT').map(d => d.name)], rtl = t => t.startsWith('ar')
 const texto = t => { const x = t.startsWith('pt') ? ler(`${I18N}${t}.json`) : { ...ler(I18N + 'en-US.json'), ...ler(`${I18N}${t}.json`) }; return s => x[s] || s }
 const molde = fs.readFileSync('app/src/main/assets/celular.html', 'utf8')
-const celular = t => molde.replace(/\{\{([^]+?)\}\}/g, (_, s) => texto(t)(s)).replaceAll('%BASE%', '/').replaceAll('%LANG%', t).replaceAll('%DIR%', rtl(t) ? 'rtl' : 'ltr')
+// Os textos entram na página do mesmo jeito que no launcher (PhonePanel.fill), cada um com o escape do lugar onde cai.
+const corte = molde.indexOf('<script>'), poe = (h, t, f) => h.replace(/\{\{([^]+?)\}\}/g, (_, s) => f(texto(t)(s)))
+const celular = t => (poe(molde.slice(0, corte), t, x => x.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')) + poe(molde.slice(corte), t, x => x.replace(/[\\'"]/g, '\\$&'))).replaceAll('%BASE%', '/').replaceAll('%LANG%', t).replaceAll('%DIR%', rtl(t) ? 'rtl' : 'ltr')
 const tons = { base: '#1c0f08', surface: '#291a11', raised: '#3b291f', text: '#f9eee4', muted: '#c1afa1', accent: '#e4ab6b', onAccent: '#211203', line: '#55402f' }
 const frase = 'Sua TV abre no que você usa.', titulo = t => ler(`tools/site/textos/${t}.json`)[frase] || frase
 const previa = t => `<!doctype html><html lang="${t}" dir="${rtl(t) ? 'rtl' : 'ltr'}"><meta charset="utf-8"><style>

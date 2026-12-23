@@ -129,4 +129,24 @@ class CelularTest {
         sh("wm size 1600x2560"); sh("wm density 320"); Thread.sleep(3_500); shot("c02-8-tablet", 500); sh("wm size reset"); sh("wm density reset"); Thread.sleep(1_500)
         hub.phone.pad.heard = null; sh("am force-stop com.android.chrome"); assertEquals("trackpad", emptyList<String>(), falhas)
     }
+
+    /** A página tem de funcionar em cada idioma: o trackpad só abre a linha com a TV se o programa dela rodar inteiro. */
+    @Test fun c03_em_cada_idioma() {
+        Configurator.getInstance().setWaitForIdleTimeout(0); sh("mkdir -p /data/local/tmp/telas"); ins.runOnMainSync { hub.phone.key; hub.phone.start() }
+        val address = runBlocking { withTimeoutOrNull(10_000) { hub.phone.address.first { it != null } } }!!; val url = "http://127.0.0.1:" + address.substringAfterLast(':').trimEnd('/') + "/"
+        sh("settings put global hide_error_dialogs 1"); sh("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS"); sh("settings put secure immersive_mode_confirmations confirmed")
+        val falhas = ArrayList<String>(); val idiomas = com.fglauncher.app.core.I18n.available(app).map { it.tag }
+        for ((i, tag) in idiomas.withIndex()) {
+            ins.runOnMainSync { hub.store.edit { it.copy(language = tag, onboarded = true) }; com.fglauncher.app.core.I18n.load(app, tag) }
+            var foi = false
+            for (vez in 1..2) {
+                sh("am force-stop com.android.chrome"); runBlocking { withTimeoutOrNull(6_000) { hub.phone.pad.on.first { !it } } }
+                sh("am start -W -a android.intent.action.VIEW -d $url#trackpad com.android.chrome"); val ate = System.currentTimeMillis() + if (i == 0) 40_000 else 14_000
+                while (!hub.phone.pad.on.value && System.currentTimeMillis() < ate) { Thread.sleep(300); if (i == 0) for (b in listOf("Wait", "Close app", "Use without an account", "Accept & continue", "No thanks", "No Thanks", "Got it", "Not now")) ui.findObject(By.text(b))?.let { runCatching { it.click() } } }
+                foi = hub.phone.pad.on.value; if (foi) break
+            }
+            log("IDIOMA $tag: ${if (foi) "a página fala com a TV" else "PARADA"}"); if (!foi) falhas += tag; if (!foi || tag in listOf("en-US", "ar", "tr-TR")) shot("c03-$tag", 600)
+        }
+        ins.runOnMainSync { hub.store.edit { it.copy(language = "pt-BR") }; com.fglauncher.app.core.I18n.load(app, "pt-BR") }; sh("am force-stop com.android.chrome"); assertEquals("a página parou nestes idiomas", emptyList<String>(), falhas)
+    }
 }

@@ -185,6 +185,20 @@ class RegrasTest {
         assertTrue(list[0].secure && list[0].level == 4 && !list[1].secure)
     }
 
+    @Test fun `os textos nao quebram a pagina do celular`() {
+        val html = java.io.File("src/main/assets/celular.html").readText(); val plain = com.fglauncher.app.remote.PhonePanel.fill(html) { "x" }
+        // O programa, sem o que está entre aspas simples: se um texto fechar as aspas antes da hora, sobra um pedaço dele do lado de fora.
+        fun outside(page: String) = page.substringAfter("<script>").replace(Regex("""'(?:[^'\\\n]|\\.)*'"""), "''")
+        fun tags(page: String) = page.substringBefore("<script>").replace(Regex("""="[^"]*""""), "=").filter { it == '<' || it == '"' }.length
+        val files = java.io.File("src/main/assets/i18n").listFiles()!!.filter { it.extension == "json" }; assertTrue(files.size >= 18)
+        for (f in files) {
+            val texts = kotlinx.serialization.json.Json.parseToJsonElement(f.readText()) as kotlinx.serialization.json.JsonObject
+            val page = com.fglauncher.app.remote.PhonePanel.fill(html) { (texts[it] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: it }
+            assertEquals(f.name, outside(plain), outside(page)); assertEquals(f.name, tags(plain), tags(page))
+        }
+        assertEquals("<b title=\"&quot;a&quot;\"><script>say('didn\\'t \\\\ ok')", com.fglauncher.app.remote.PhonePanel.fill("<b title=\"{{a}}\"><script>say('{{b}}')") { if (it == "a") "\"a\"" else "didn't \\ ok" })
+    }
+
     @Test fun `comandos com aspas nao escapam do texto`() = assertEquals("'a'\\''; reboot'", Tv.quote("a'; reboot"))
 
     @Test fun `a chave de depuracao confere`() {

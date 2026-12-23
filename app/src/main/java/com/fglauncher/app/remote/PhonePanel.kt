@@ -157,8 +157,7 @@ class PhonePanel(private val hub: Hub) {
         return java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
     }
 
-    private fun page(): String = hub.app.assets.open("celular.html").bufferedReader().use { it.readText() }
-        .replace(Regex("""\{\{(.+?)\}\}""")) { t(it.groupValues[1]) }
+    private fun page(): String = fill(hub.app.assets.open("celular.html").bufferedReader().use { it.readText() }) { t(it) }
         .replace("/*MARCAS*/[]", brands())
         .replace("%BASE%", "/${hub.store.now.phoneKey}/").replace("%LANG%", I18n.current.tag).replace("%DIR%", if (I18n.rtl) "rtl" else "ltr")
 
@@ -295,5 +294,15 @@ class PhonePanel(private val hub: Hub) {
         } else folder.listFiles().orEmpty().firstOrNull { it.name == name }?.let { reply(200, "image/png", it.readBytes(), "") } ?: reply(404, "text/plain", ByteArray(0), "")
     }
 
-    companion object { const val PORT = 8765 }
+    companion object {
+        const val PORT = 8765
+
+        /** Põe os textos no molde da página, cada um com o escape do lugar onde cai: um apóstrofo, como o de "didn't", encerrava uma frase do programa e parava a página inteira. */
+        internal fun fill(html: String, text: (String) -> String): String {
+            val program = html.indexOf("<script>").let { if (it < 0) html.length else it }
+            fun String.put(safe: (String) -> String) = Regex("""\{\{(.+?)\}\}""").replace(this) { safe(text(it.groupValues[1])) }
+            return html.take(program).put { it.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;") } +
+                html.drop(program).put { it.replace("\\", "\\\\").replace("'", "\\'").replace("\"", "\\\"").replace("\n", "\\n").replace("</", "<\\/") }
+        }
+    }
 }
