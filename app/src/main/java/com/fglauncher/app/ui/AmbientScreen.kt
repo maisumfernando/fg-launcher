@@ -134,7 +134,10 @@ private fun PhotoTab(hub: Hub) {
     val here = remember { FocusRequester() }
     LaunchedEffect(source, topic, again) { shelf.open(source, topic) { delay(250) } }
     // Se nenhuma das primeiras miniaturas carrega, o problema não é de uma imagem: é do acervo inteiro nesta rede.
-    LaunchedEffect(shelf.blanks) { if (shelf.blanks >= 6) { runCatching { here.requestFocus() }; if (source == "best" && detour == null) { hub.photos.leave(Blank()); again++ } else shelf.blank() } }
+    fun blind() { runCatching { here.requestFocus() }; if (source == "best" && detour == null) { hub.photos.leave(Blank()); again++ } else shelf.blank() }
+    LaunchedEffect(shelf.blanks) { if (shelf.blanks >= 6) blind() }
+    // E se elas nem falham nem chegam, a espera também acaba: quadros vazios para sempre são o mesmo que nada.
+    LaunchedEffect(shelf.state, source, topic, again) { if (shelf.state == Shelf.State.READY && source !in setOf("mine", "liked")) { delay(if (source == "best" && detour == null) 7_000 else 14_000); if (shelf.stuck) blind() } }
     // A lista some enquanto busca de novo: o foco volta para o acervo escolhido, e não para o nada.
     fun retry() { runCatching { here.requestFocus() }; hub.photos.comeBack(); again++ }
     val grid = rememberLazyGridState()
@@ -157,9 +160,11 @@ private fun PhotoTab(hub: Hub) {
             modals.pick(t("Trocar a cada"), listOf(5 to t("5 minutos"), 15 to t("15 minutos"), 30 to t("30 minutos"), 60 to t("1 hora"), 180 to t("3 horas"), 1440 to t("1 dia")), conf.photoEvery) { m -> hub.store.edit { it.copy(photoEvery = m, photoSource = source, photoTopic = topic, photoPinned = "", ambient = AmbientKind.PHOTO) }; hub.toast(t("Pronto. As imagens deste acervo vão se revezar.")) }
         } }
     }
+    // De onde vêm as fotos, sempre à vista: "Mais votados", sozinho, não diz por quem nem onde.
+    if (!(source == "best" && shelf.state == Shelf.State.READY && detour != null)) Txt(if (source == "best" && topic.isNotEmpty()) t("Os papéis de parede deste tema com mais favoritos no Wallhaven, um site aberto onde as pessoas publicam e votam.") else t(s.note), Type.label, Fg.c.muted, Modifier.padding(start = 60.dp, end = 52.dp, top = 6.dp, bottom = 2.dp), lines = 1)
     if (source == "best" && shelf.state == Shelf.State.READY) detour?.let { e ->
         Row(Modifier.padding(horizontal = 52.dp, vertical = 5.dp).lane(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            Txt(PhotoRepo.why(e, s.who) + " " + t("No lugar, as fotos em destaque da Wikipédia."), Type.label, Fg.c.muted, Modifier.weight(1f, false), lines = 2)
+            Txt((if (topic.isEmpty()) t("Estas são as finalistas da Foto do Ano da Wikipédia, escolhidas por voto.") else t("Estas são as fotos em destaque da Wikipédia, escolhidas por voto.")) + " " + PhotoRepo.why(e, s.who), Type.label, Fg.c.muted, Modifier.weight(1f, false), lines = 2)
             Chip(t("Tentar de novo"), false, Ic.refresh) { retry() }
         }
     }

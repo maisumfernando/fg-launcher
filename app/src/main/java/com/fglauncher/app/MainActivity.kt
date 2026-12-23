@@ -285,7 +285,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        hub.tv.keepHelper()
+        hub.tv.keepHelper(); hub.tv.wakeHelper()
         visible = true
         hub.previews.stage(true)
         current = this

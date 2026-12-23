@@ -28,7 +28,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import okhttp3.OkHttpClient
 import java.io.File
 
 /** O que a interface precisa abrir quando o pedido vem de fora dela: um botão do controle, o celular, um atalho. */
@@ -90,7 +89,7 @@ class Hub(val app: Context) {
 class FgApp : Application(), SingletonImageLoader.Factory {
     /** Os acervos abertos pedem que cada programa se identifique; sem isso, recusam as miniaturas. */
     override fun newImageLoader(context: coil3.PlatformContext): ImageLoader = ImageLoader.Builder(context)
-        .components { add(OkHttpNetworkFetcherFactory(callFactory = { OkHttpClient.Builder().addInterceptor { it.proceed(it.request().newBuilder().header("User-Agent", Http.AGENT).build()) }.build() })) }
+        .components { add(OkHttpNetworkFetcherFactory(callFactory = { Http.client })) }
         .crossfade(260).build()
 
     override fun onCreate() {

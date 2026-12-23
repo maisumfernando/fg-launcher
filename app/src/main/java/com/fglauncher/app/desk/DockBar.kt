@@ -245,6 +245,7 @@ private fun Tray(hub: Hub, desk: Desk, leave: () -> Unit, tall: Boolean, k: Floa
     if (drives.list.isNotEmpty()) Tap(Ic.usb, if (drives.list.size == 1) drives.list[0].name else t("{0} aparelhos ligados", drives.list.size), 34.dp * k, on = drives.fresh != null, onRight = { x, y -> desk.popup = desk.fromDock(x, y) { close -> DrivesPanel(desk, close) } }) { drives.fresh = null; if (drives.list.size == 1) desk.open("files", drives.list[0].root.path) else desk.spots["tray"]?.let { (x, y) -> desk.popup = desk.fromDock(x, y) { close -> DrivesPanel(desk, close) } } }
     Tap(Ic.copy, t("Todas as janelas"), 34.dp * k, on = desk.layer == Layer.OVERVIEW) { desk.layer = if (desk.layer == Layer.OVERVIEW) Layer.NONE else Layer.OVERVIEW }
     Tap(Ic.phone, t("Usar o celular como trackpad"), 34.dp * k, on = devices.phone) { hub.events.tryEmit(UiEvent.Show { close -> com.fglauncher.app.ui.PadSheet(hub, close) }) }
+    Tap(Ic.sliders, t("Personalizar"), 34.dp * k) { desk.open("prefs", "floor") }
     val over = rememberOver(); val (time, _) = rememberClock(); val density = LocalDensity.current.density
     val net by hub.net.now.collectAsState()
     val icon = when (net.link) { Net.CABLE -> Ic.ethernet; Net.NONE -> Ic.wifiOff; else -> Ic.wifi }
@@ -272,6 +273,8 @@ private fun TrayPanel(hub: Hub, desk: Desk, leave: () -> Unit, close: () -> Unit
     desk.drives.list.forEach { v -> Item(v.name, Ic.usb, t("{0} livres", heft(v.free)), end = { Tap(Ic.eject, t("Preparar para retirar"), 26.dp) { close(); desk.drives.eject(v) } }) { close(); desk.open("files", v.root.path) } }
     Rule()
     Row(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("Tamanho da interface"), Type.text, lines = 1); ScaleChoice(desk) }
+    IconStep(desk)
+    Switch(desk.floor.clock, t("Hora na área de trabalho"), glyph = Ic.clock) { on -> desk.floor.clock(on) }
     Switch(!c.dark, t("Cores claras"), glyph = Ic.sun) { on -> hub.store.edit { it.copy(light = if (on) LightMode.LIGHT else LightMode.DARK) } }
     Item(t("Personalizar"), Ic.sliders) { close(); desk.open("prefs") }
     Item(t("Como usar"), Ic.info) { close(); desk.open("help") }

@@ -107,6 +107,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     /** Fora da tela, as páginas param na hora; dois minutos depois, devolvem também a memória. */
     override fun onStop() {
         super.onStop()
+        if (leaving && !isFinishing) { main.removeCallbacks(gone); finish() }
         desk.store(); desk.wins.forEach { (it.own as? Tabs)?.pause() }
         if (!isFinishing) main.postDelayed(nap, 120_000)
     }
@@ -128,7 +129,14 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     }
 
     /** Volta para a tela da TV e desmonta a mesa. */
-    private fun exit() { if (Ending.ready(desk)) { Actions.home(this); finish() } }
+    private fun exit() {
+        if (leaving || !Ending.ready(desk)) return
+        // A mesa só se fecha quando a tela inicial já está à mostra. Fechada antes, a tela de baixo aparecia no intervalo, e numa TV em que
+        // o launcher não é a inicial de fábrica essa tela é a do Google.
+        leaving = true; Actions.home(this); main.postDelayed(gone, 2_500)
+    }
+    private var leaving = false
+    private val gone = Runnable { if (leaving && !isFinishing) finish() }
 
     /**
      * Quem mexeu por último foi um mouse de verdade: o ponteiro é o do Android, e o nosso fica guardado. Não basta haver um

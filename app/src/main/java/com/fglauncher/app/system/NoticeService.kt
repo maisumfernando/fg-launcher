@@ -42,6 +42,12 @@ object Notices {
         NoticeService.instance?.let { runCatching { it.cancelNotification(key) } }
     }
 
+    /** A pessoa mudou quem pode avisar: a lista é refeita com o que ainda está valendo. */
+    fun review(hub: Hub) {
+        state.value = state.value.filter { it.fromPhone || it.source.isEmpty() || Quiet.speaks(it.source, hub.store.now.noticeApps, Quiet.sort(hub.app, it.source, it.app)) }
+        NoticeService.instance?.again()
+    }
+
     fun clear() {
         state.value = emptyList()
         NoticeService.instance?.let { runCatching { it.cancelAllNotifications() } }
@@ -78,6 +84,8 @@ class NoticeService : NotificationListenerService() {
         watch(emptyList())
     }
 
+    fun again() { runCatching { activeNotifications.orEmpty().forEach { take(it, popup = false) } } }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) = take(sbn, popup = true)
     override fun onNotificationRemoved(sbn: StatusBarNotification) = Notices.gone(sbn.key)
 
@@ -87,7 +95,12 @@ class NoticeService : NotificationListenerService() {
         val title = n.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val text = (n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: n.extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
         if (title.isBlank() && text.isBlank()) return
-        Notices.add(hub, Notice(sbn.key, hub.apps.labelOf(sbn.packageName), title, text, sbn.postTime, fromPhone = false, source = sbn.packageName), popup)
+        val pkg = sbn.packageName; val label = hub.apps.labelOf(pkg); val conf = hub.store.now
+        if (pkg !in conf.noticeSeen) hub.store.edit { c -> c.copy(noticeSeen = (listOf(pkg) + (c.noticeSeen - pkg)).take(40)) }
+        if (!Quiet.speaks(pkg, conf.noticeApps, Quiet.sort(hub.app, pkg, label))) { Notices.gone(sbn.key); return }
+        // O que o próprio Android considera sem pressa entra na lista, mas não surge na tela.
+        val loud = runCatching { Ranking().let { r -> !currentRanking.getRanking(sbn.key, r) || r.importance >= android.app.NotificationManager.IMPORTANCE_DEFAULT } }.getOrDefault(true)
+        Notices.add(hub, Notice(sbn.key, label, title, text, sbn.postTime, fromPhone = false, source = pkg), popup && loud)
     }
 
     private fun watch(controllers: List<MediaController>) {

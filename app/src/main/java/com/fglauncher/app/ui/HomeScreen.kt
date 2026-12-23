@@ -37,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -222,6 +224,13 @@ internal fun Modifier.carried(lifted: Boolean, at: Int, move: (Int) -> Unit, dro
 
 private val MOVE_KEYS = setOf(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BACK)
 
+/** Diz aos avisos que aqui há o que ver. */
+@Composable
+internal fun Modifier.occupies(id: String): Modifier {
+    androidx.compose.runtime.DisposableEffect(id) { onDispose { com.fglauncher.app.system.Vacant.mark(id, null) } }
+    return onGloballyPositioned { val b = it.boundsInWindow(); com.fglauncher.app.system.Vacant.mark(id, com.fglauncher.app.system.Patch(b.left, b.top, b.right, b.bottom)) }
+}
+
 /** Os dois trocam de lugar. O que não está à vista, como um aplicativo escondido, fica onde estava. */
 internal fun swapped(l: List<String>, one: String, other: String): List<String> { val a = l.indexOf(one); val b = l.indexOf(other); return if (a < 0 || b < 0) l else l.toMutableList().apply { this[a] = other; this[b] = one } }
 
@@ -257,7 +266,7 @@ private fun Hero(hub: Hub, onOpen: (Place) -> Unit, modifier: Modifier) {
     val (time, day) = rememberClock()
     Box(modifier.fillMaxWidth().heightIn(min = conf.heroHeight).padding(start = 52.dp, end = 44.dp, top = 30.dp)) {
         // Botões do alto: um toque para cima a partir dos aplicativos.
-        Row(Modifier.align(Alignment.TopEnd).keepFocus(), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+        Row(Modifier.align(Alignment.TopEnd).occupies("botoes").keepFocus(), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
             if (playing != null) Bud(Ic.music, playing!!.title.take(26), on = playing!!.playing) { PlayerActivity.nowPlaying(hub.app) }
             Bud(Ic.search, t("Buscar")) { onOpen(Place.SEARCH) }
             Bud(Ic.image, t("Papel de parede")) { onOpen(Place.AMBIENT) }
@@ -266,7 +275,7 @@ private fun Hero(hub: Hub, onOpen: (Place) -> Unit, modifier: Modifier) {
             Bud(if (net.link == Link.NONE) Ic.wifiOff else Ic.gear, if (net.link == Link.NONE) t("Sem internet") else t("Ajustes"), on = net.link == Link.NONE) { onOpen(Place.SETTINGS) }
             Bud(Ic.coffee, t("Apoiar o projeto")) { onOpen(Place.SUPPORT) }
         }
-        HeroClock(time, day, weather, Modifier.align(Alignment.BottomStart))
+        HeroClock(time, day, weather, Modifier.align(Alignment.BottomStart).occupies("hora"))
     }
 }
 

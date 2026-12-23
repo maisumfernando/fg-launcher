@@ -11,12 +11,17 @@ class FloorPlan(private val hub: Hub, private val desk: Desk) {
     var cols by mutableIntStateOf(12)
     var rows by mutableIntStateOf(6)
 
-    /** De fábrica: o relógio com a data à direita e, à esquerda, o que mais serve a quem precisa trabalhar ou estudar. */
-    fun first(): List<Piece> {
-        val l = ArrayList<Piece>()
-        listOf("write", "browser", "files", "study").forEachIndexed { i, id -> if (i < rows) l += Piece(i + 1, id, 0, i) }
-        if (cols >= 6) l += Piece(10, "w:clock", cols - 3, 0, 3, 2)
-        return l
+    /** De fábrica: só, à esquerda, o que mais serve a quem precisa trabalhar ou estudar. A hora já está na barra. */
+    fun first(): List<Piece> = listOf("write", "browser", "files", "study").take(rows).mapIndexed { i, id -> Piece(i + 1, id, 0, i) }
+
+    /** O widget da hora está na área de trabalho. */
+    val clock: Boolean get() = all.any { it.what == "w:clock" }
+    /** Põe a hora no canto direito, no tamanho pequeno se não couber o grande, ou tira. */
+    fun clock(on: Boolean) {
+        if (!on) return change { l -> l.filter { it.what != "w:clock" } }
+        val l = all; val id = (l.maxOfOrNull { it.id } ?: 0) + 1
+        for ((w, h) in listOf(3 to 2, 2 to 1)) { val x = cols - w; if (x >= 0 && l.none { it.x < x + w && it.x + it.w > x && it.y < h }) return change { it + Piece(id, "w:clock", x, 0, w, h) } }
+        put("w:clock", w = 2, h = 1)
     }
 
     val all: List<Piece> get() = desk.conf.floor ?: first()

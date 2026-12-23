@@ -96,6 +96,17 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
     /** Algumas TVs desligam os assistentes a cada reinício. Se a pessoa quis o dela ligado, ele volta. */
     fun keepHelper() { refresh(); val c = store.now; if (c.helperOn && c.helperKeep && !state.value.helper) setHelper(true) }
 
+    /**
+     * O assistente está marcado como ligado, mas não está rodando: acontece quando o Android o encerra e desiste de religar. Desligar e
+     * ligar de novo o acorda. Sem a licença de ajustes protegidos, só a pessoa pode fazer isso.
+     */
+    fun wakeHelper() = scope.launch {
+        delay(5_000); refresh()
+        if (!state.value.helper || HelperService.instance != null || !store.now.helperOn) return@launch
+        android.util.Log.i("FG", "o assistente estava parado")
+        if (state.value.secure) { setHelper(false); delay(700); setHelper(true) }
+    }
+
     private fun hasUsage(): Boolean = runCatching {
         val ops = app.getSystemService(AppOpsManager::class.java)
         @Suppress("DEPRECATION")
@@ -253,6 +264,18 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
     // ---- Tela inicial padrão ----
 
     fun isHome(): Boolean = app.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == me
+
+    /** As telas iniciais que vieram na TV: as do Google e, se houver, a do fabricante. As que a pessoa instalou não entram. */
+    private val factory: Set<String> by lazy {
+        val found = runCatching {
+            app.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_ALL).filter { r ->
+                // Os ajustes da TV trazem uma tela inicial vazia, que só existe enquanto a TV liga.
+                r.priority > -100 && r.activityInfo.packageName != me && !r.activityInfo.packageName.startsWith("com.fglauncher.") && !r.activityInfo.packageName.endsWith(".settings") && r.activityInfo.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
+            }.map { it.activityInfo.packageName }
+        }.getOrDefault(emptyList())
+        STOCK.toSet() + found
+    }
+    fun stock(pkg: String) = pkg in factory
 
     // ---- Energia ----
 

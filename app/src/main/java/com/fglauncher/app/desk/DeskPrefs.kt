@@ -98,7 +98,7 @@ fun DeskPrefs(hub: Hub, w: Win) {
 private fun Reset(desk: Desk, close: () -> Unit) = Panel(Modifier.width(360.dp), pad = 18.dp) {
     Txt(t("Voltar ao de fábrica?"), Type.heading); Spacer(Modifier.height(6.dp))
     Txt(t("Papel de parede, ícones, widgets, barra e ajustes voltam a ser os do primeiro dia. Seus textos, arquivos e endereços guardados ficam."), Type.text, Fg.c.muted)
-    Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(8.dp, Alignment.End)) { Word(t("Cancelar")) { close() }; Word(t("Voltar ao de fábrica"), danger = true) { close(); desk.edit { d -> DeskConf(met = true, known = true, sites = d.sites) } } }
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(8.dp, Alignment.End)) { Word(t("Cancelar")) { close() }; Word(t("Voltar ao de fábrica"), danger = true) { close(); desk.edit { d -> DeskConf(met = true, known = true, bare = true, sites = d.sites) } } }
 }
 
 /** Uma linha: o nome à esquerda e a escolha à direita. */
@@ -165,7 +165,8 @@ private fun WallCard(hub: Hub, desk: Desk, p: Picture) {
 private fun ColumnScope.Icons(desk: Desk) {
     val conf = Fg.conf.desk
     Txt(t("Arraste um ícone para mudar o lugar. Solte sobre outro para criar uma pasta."), Type.text, Fg.c.muted)
-    Dial(t("Tamanho dos ícones"), conf.iconSize, 70..170) { v -> desk.edit { it.copy(iconSize = v) } }
+    IconStep(desk)
+    Switch(desk.floor.clock, t("Hora na área de trabalho"), t("Sem ela, a hora continua na barra"), Ic.clock) { on -> desk.floor.clock(on) }
     Switch(conf.iconNames, t("Mostrar os nomes"), glyph = Ic.textSize) { v -> desk.edit { it.copy(iconNames = v) } }
     Switch(conf.fixed, t("Travar no lugar"), t("Ninguém tira nada do lugar sem querer"), Ic.lock) { v -> desk.edit { it.copy(fixed = v) } }
     Rule()

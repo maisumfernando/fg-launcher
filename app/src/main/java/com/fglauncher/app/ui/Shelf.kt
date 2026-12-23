@@ -60,6 +60,9 @@ class Shelf(private val ask: suspend (source: String, topic: String, page: Int) 
     /** Uma ou outra que não carrega sai da lista. Enquanto nenhuma carregou, ficam todas: pode ser a rede. */
     private fun prune() { if (broken.isEmpty()) return; photos.removeAll { it.id in broken && it.id != held }; broken.clear() }
 
+    /** A lista está na tela e nenhuma miniatura chegou ainda, nem boa nem ruim: a rede as deixou esperando. */
+    val stuck: Boolean get() = state == State.READY && shown == 0
+
     /** A lista veio, mas as imagens dela não: é o mesmo que não ter vindo nada, e a tela tem de dizer. */
     fun blank() = fail(Blank())
 

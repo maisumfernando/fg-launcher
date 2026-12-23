@@ -52,7 +52,23 @@ abstract class ScreenActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent) = com.fglauncher.app.system.HelperService.instance?.owns(event) == true || super.dispatchKeyEvent(event)
 
+    /** Quem abriu esta tela estava no launcher, e não num aplicativo por baixo do painel rápido. */
+    private var fromHome = true
+    private fun came() { fromHome = com.fglauncher.app.system.HelperService.instance?.front.let { it == null || it == packageName || hub.tv.stock(it) } }
+
+    /**
+     * Fechar uma tela do launcher leva à tela inicial dele. Deixar o Android escolher o que vem por baixo quase sempre dá certo; quando a
+     * tela inicial tinha sido desmontada para poupar memória, o que vinha era a tela de fábrica da TV.
+     */
+    override fun finish() {
+        if (fromHome && !isFinishing && this !is com.fglauncher.app.desk.DesktopActivity && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) runCatching { com.fglauncher.app.system.Actions.home(this, reset = false) }
+        super.finish()
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); came() }
+
     override fun onCreate(state: Bundle?) {
+        came()
         super.onCreate(state)
         if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val screen: @Composable () -> Unit = {

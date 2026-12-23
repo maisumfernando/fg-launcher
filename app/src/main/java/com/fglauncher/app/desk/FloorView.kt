@@ -55,6 +55,7 @@ import com.fglauncher.app.ui.kit.Backing
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.LocalShade
 import com.fglauncher.app.ui.kit.Palco
+import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Txt
 import kotlin.math.floor
 import kotlin.math.max
@@ -71,9 +72,9 @@ fun FloorView(hub: Hub, desk: Desk, leave: () -> Unit) {
         awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); val p = e.changes.first(); if (e.type == PointerEventType.Press && !p.isConsumed) { p.consume(); desk.layer = Layer.NONE; desk.popup = if (e.buttons.isSecondaryPressed) Popup(p.position.x / density, p.position.y / density) { close -> FloorMenu(hub, desk, leave, close) } else null } } }
     }) { Wall(hub, desk) }
 
-    // As casas: largas o bastante para o nome caber em duas linhas.
+    // As casas: largas o bastante para o nome caber em duas linhas. Num ícone pequeno, quem manda é o nome, que não encolhe junto.
     val k = conf.iconSize / 100f; val a = desk.roomOf(LocalScreen.current)
-    val cw = 98f * k; val ch = (if (conf.iconNames) 98f else 78f) * k
+    val cw = if (conf.iconNames) max(98f * k, 78f) else 98f * k; val ch = if (conf.iconNames) max(98f * k, 52f * k + 44f) else 78f * k
     val cols = floor(a.w / cw).toInt().coerceAtLeast(2); val rows = floor(a.h / ch).toInt().coerceAtLeast(2)
     val gx = a.w / cols; val gy = a.h / rows
     LaunchedEffect(cols, rows) { desk.floor.cols = cols; desk.floor.rows = rows }
@@ -144,12 +145,32 @@ private fun PieceMenu(hub: Hub, desk: Desk, p: Piece, close: () -> Unit) = Panel
         if (!p.folder) { Item(t("Abrir"), Ic.openOut) { close(); desk.floor.open(p.what) }; val on = desk.pinned(p.what); Item(if (on) t("Tirar da barra") else t("Manter na barra"), Ic.bookmark, on = on) { close(); desk.pin(p.what, !on) } }
         else Item(t("Desfazer a pasta"), Ic.copy) { close(); desk.floor.change { l -> var n = l.filter { it.id != p.id }; for (x in p.inside) n = Grid.put(n, Piece(0, x, 0, 0), desk.floor.cols, desk.floor.rows) ?: return@change l; n } }
         Rule()
+        IconStep(desk)
+        Rule()
         Item(t("Tirar da área de trabalho"), Ic.trash, p.what.takeIf { it.startsWith("file:") }?.let { t("O arquivo continua onde está") }, danger = true) { close(); desk.floor.drop(p.id) }
     }
 }
 
+/** O tamanho dos ícones, sem sair do menu: cada clique já muda o que está atrás. */
 @Composable
-private fun FloorMenu(hub: Hub, desk: Desk, leave: () -> Unit, close: () -> Unit) = Panel(Modifier.width(290.dp)) {
+fun IconStep(desk: Desk) {
+    val now = Fg.conf.desk.iconSize; val steps = ICON_STEPS
+    fun to(v: Int?) { if (v != null) desk.edit { it.copy(iconSize = v) } }
+    Row(Modifier.fillMaxWidth().padding(start = 11.dp, end = 5.dp, top = 3.dp, bottom = 3.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Icon(Ic.grid, 18.dp, Fg.c.accent)
+        Txt(t("Tamanho dos ícones"), Type.text.copy(fontWeight = Type.label.fontWeight), modifier = Modifier.padding(start = 5.dp).weight(1f), lines = 1)
+        Tap(Ic.minus, t("Diminuir os ícones"), 30.dp) { to(steps.lastOrNull { it < now }) }
+        Txt("$now%", Type.small, Fg.c.muted, Modifier.width(38.dp), lines = 1, align = TextAlign.Center)
+        Tap(Ic.plus, t("Aumentar os ícones"), 30.dp) { to(steps.firstOrNull { it > now }) }
+    }
+}
+val ICON_STEPS = listOf(45, 55, 65, 75, 85, 100, 115, 130, 150, 170)
+
+@Composable
+private fun FloorMenu(hub: Hub, desk: Desk, leave: () -> Unit, close: () -> Unit) = Panel(Modifier.width(300.dp)) {
+    IconStep(desk)
+    Switch(desk.floor.clock, t("Hora na área de trabalho"), glyph = Ic.clock) { on -> desk.floor.clock(on) }
+    Rule()
     Item(t("Papel de parede"), Ic.image) { close(); desk.open("prefs", "wall") }
     Item(t("Colocar um widget"), Ic.plus) { close(); desk.open("prefs", "widgets") }
     Item(t("Pasta nova"), Ic.folder) { close(); desk.floor.change { l -> Grid.put(l, Piece(0, "folder", 0, 0), desk.floor.cols, desk.floor.rows) ?: l } }

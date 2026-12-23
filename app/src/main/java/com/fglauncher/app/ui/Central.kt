@@ -143,7 +143,7 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
     }
     fun light(change: (com.fglauncher.app.core.Config) -> com.fglauncher.app.core.Config) { hub.store.edit(change); if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) }
 
-    Glass(Modifier.padding(vertical = 18.dp, horizontal = 20.dp).width(WIDTH).fillMaxHeight().graphicsLayer { translationX = ahead * x.value * (WIDTH + 30.dp).toPx() }.onPreviewKeyEvent { bench.keys(it.nativeKeyEvent, ahead) }, corner = 30.dp) {
+    Glass(Modifier.padding(vertical = 18.dp, horizontal = 20.dp).occupies("painel").width(WIDTH).fillMaxHeight().graphicsLayer { translationX = ahead * x.value * (WIDTH + 30.dp).toPx() }.onPreviewKeyEvent { bench.keys(it.nativeKeyEvent, ahead) }, corner = 30.dp) {
         Column(Modifier.fillMaxSize().keepFocus()) {
             var above by remember { mutableStateOf(false) }
             Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 11.dp, bottom = 5.dp).onFocusChanged { above = it.hasFocus }.lane(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -198,13 +198,30 @@ private val GAP = 8.dp
 /** Os avisos, num quadro só deles. */
 @Composable
 private fun NoticeList(hub: Hub, notices: List<Notice>, onClose: () -> Unit) {
-    val conf = Fg.conf
+    val conf = Fg.conf; val modals = com.fglauncher.app.ui.kit.LocalModals.current
     Column(Modifier.fillMaxWidth().edge(20.dp).padding(horizontal = 6.dp, vertical = 8.dp), Arrangement.spacedBy(2.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 2.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("Notificações"), Type.label); Bud(Ic.broom, t("Limpar")) { Notices.clear() } }
         notices.take(12).forEach { n -> androidx.compose.runtime.key(n.key) {
-            Line(n.title.ifBlank { n.app }, if (conf.noticePrivate && n.fromPhone) n.app else n.text, if (n.fromPhone) Ic.phone else Ic.bell, DateFormat.getTimeInstance(DateFormat.SHORT, I18n.locale).format(Date(n.at)), onLong = { Notices.remove(n.key) }) { if (n.source.isNotEmpty()) { onClose(); hub.apps.launch(n.source) } else Notices.remove(n.key) }
+            Line(n.title.ifBlank { n.app }, if (conf.noticePrivate && n.fromPhone) n.app else n.text, if (n.fromPhone) Ic.phone else Ic.bell, DateFormat.getTimeInstance(DateFormat.SHORT, I18n.locale).format(Date(n.at)), onLong = { if (n.source.isEmpty()) Notices.remove(n.key) else modals.open { close -> NoticeMenu(hub, n, close) } }) { if (n.source.isNotEmpty()) { onClose(); hub.apps.launch(n.source) } else Notices.remove(n.key) }
         } }
-        Txt(t("Segure OK para dispensar um aviso"), Type.small, Fg.c.muted, Modifier.padding(start = 12.dp, top = 2.dp))
+        Txt(t("Segure OK num aviso para dispensar ou silenciar o aplicativo"), Type.small, Fg.c.muted, Modifier.padding(start = 12.dp, top = 2.dp))
+    }
+}
+
+@Composable
+private fun NoticeMenu(hub: Hub, n: Notice, close: () -> Unit) = com.fglauncher.app.ui.kit.Sheet(n.app, n.title.takeIf { it != n.app }) {
+    Line(t("Dispensar este aviso"), glyph = Ic.broom) { close(); Notices.remove(n.key) }
+    Line(t("Não mostrar mais avisos deste aplicativo"), t("Dá para voltar atrás em Ajustes, Avisos"), Ic.bellOff) { close(); hub.store.edit { it.copy(noticeApps = it.noticeApps + (n.source to false)) }; Notices.review(hub) }
+}
+
+/** Os aplicativos que já tentaram avisar, cada um com a sua chave. Os internos da TV vêm desligados. */
+@Composable
+fun NoticeApps(hub: Hub, close: () -> Unit) {
+    val conf = Fg.conf
+    val list = remember(conf.noticeSeen) { conf.noticeSeen.map { p -> Triple(p, hub.apps.labelOf(p), com.fglauncher.app.system.Quiet.sort(hub.app, p, hub.apps.labelOf(p))) }.sortedWith(compareBy({ com.fglauncher.app.system.Quiet.inner(it.first, it.third) }, { it.second.lowercase() })) }
+    com.fglauncher.app.ui.settings.Tall(t("Quem pode avisar"), if (list.isEmpty()) t("Nenhum aplicativo da TV avisou nada ainda. Os que avisarem aparecem aqui.") else t("Os aplicativos internos da TV, que rodam no fundo, vêm calados. OK muda."), foot = { com.fglauncher.app.ui.kit.Button(t("Fechar")) { close() } }) {
+        items(list.size, key = { list[it].first }) { i -> val (p, label, s) = list[i]; val on = com.fglauncher.app.system.Quiet.speaks(p, conf.noticeApps, s)
+            Line(label, if (com.fglauncher.app.system.Quiet.inner(p, s)) t("Interno da TV") else null, if (on) Ic.bell else Ic.bellOff, on = on) { hub.store.edit { it.copy(noticeApps = it.noticeApps + (p to !on)) }; Notices.review(hub) } }
     }
 }
 
@@ -238,12 +255,20 @@ fun rememberPosition(p: NowPlaying): Long {
 
 /** O aviso que surge no canto, por cima do que estiver aberto, e some sozinho. */
 @Composable
-fun NoticeToast(hub: Hub, n: Notice) {
+fun NoticeToast(hub: Hub, n: Notice, slim: Boolean = false) {
     val conf by hub.store.config.collectAsState()
     FgTheme(conf) {
         val a = remember { Mola(0f, 520f, 0.86f) }
         LaunchedEffect(Unit) { a.to(1f); delay(conf.noticeSeconds * 1000L - 420); a.to(0f) }
-        Glass(Modifier.fillMaxWidth().graphicsLayer { alpha = a.value.coerceIn(0f, 1f); translationX = (1 - a.value) * 90.dp.toPx() }, corner = 22.dp) {
+        // No launcher, uma faixa baixa, em duas linhas; por cima de um filme, o quadro de sempre.
+        if (slim) Glass(Modifier.fillMaxWidth().graphicsLayer { alpha = a.value.coerceIn(0f, 1f); translationY = (a.value - 1) * 40.dp.toPx() }, corner = 20.dp) {
+            Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                Icon(if (n.fromPhone) Ic.phone else Ic.bell, 20.dp, Fg.c.accent, true)
+                val secret = conf.noticePrivate && n.fromPhone
+                Column { Txt(if (secret || n.title.isBlank()) n.app else n.title, Type.label, lines = 1); Txt(if (secret) t("Nova notificação") else n.text.ifBlank { n.app }, Type.small, Fg.c.muted, lines = 1) }
+            }
+        }
+        else Glass(Modifier.fillMaxWidth().graphicsLayer { alpha = a.value.coerceIn(0f, 1f); translationX = (1 - a.value) * 90.dp.toPx() }, corner = 22.dp) {
             Row(Modifier.padding(16.dp), Arrangement.spacedBy(14.dp)) {
                 Icon(if (n.fromPhone) Ic.phone else Ic.bell, 24.dp, Fg.c.accent, true)
                 Column {

@@ -39,6 +39,7 @@ import com.fglauncher.app.core.I18n
 import com.fglauncher.app.core.LightMode
 import com.fglauncher.app.core.Motion
 import com.fglauncher.app.core.Store
+import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
 import com.fglauncher.app.data.arranged
 import com.fglauncher.app.data.detailOf
@@ -157,11 +158,16 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Câmera do FG Cine"), t("Veja na TV a imagem do celular enquanto você se grava"), Ic.record) { m.open { close -> com.fglauncher.app.ui.CineSheet(hub, close) } },
             Item(t("Notificações do celular na TV"), t("Com o aplicativo FG Ponte no Android"), Ic.bell, on = c.phoneNotices) { m.open { close -> PhoneNotices(hub, close) } },
             Item(t("Esconder o texto dos avisos do celular"), t("Mostra só o nome do aplicativo"), Ic.eyeOff, on = c.noticePrivate) { set { it.copy(noticePrivate = !it.noticePrivate) } },
-            Item(t("Tempo do aviso na tela"), glyph = Ic.hourglass, slide = Range(c.noticeSeconds, 3..20, 1, " s") { v -> set { it.copy(noticeSeconds = v) } }),
-            Item(t("Não perturbe"), glyph = Ic.bellOff, value = if (c.quietFrom < 0) t("Desligado") else "${c.quietFrom}h - ${c.quietTo}h") { m.pick(t("Sem avisos na tela"), listOf(-1 to t("Desligado"), 20 to "20h - 7h", 22 to "22h - 7h", 23 to "23h - 8h"), c.quietFrom) { v -> set { it.copy(quietFrom = v, quietTo = when (v) { -1 -> -1; 23 -> 8; else -> 7 }) } } },
             Item(t("Ouvir pelo celular"), t("O som sai no fone de cada pessoa e a TV fica muda"), Ic.headphones, on = SoundShare.active.value) { ListenActivity.toggle(hub.app); if (!SoundShare.active.value) hub.events.tryEmit(UiEvent.Open(Place.PHONE)) },
             Item(t("Colar sozinho o que eu copiar"), t("Com um campo vazio aberto na TV, o texto copiado no celular já entra nele"), Ic.clipboard, on = c.clipPaste) { set { it.copy(clipPaste = !it.clipPaste) } },
             Item(t("Trocar a chave de acesso"), t("Desconecta todos os celulares que já leram o código"), Ic.key) { hub.phone.newKey(); hub.toast(t("Chave trocada. Leia o código de novo.")) },
+        )),
+
+        Section("avisos", t("Avisos"), Ic.bell, t("Quem pode avisar, onde o aviso aparece e quando a TV fica quieta."), items = listOf(
+            Item(t("Quem pode avisar"), t("Os aplicativos internos da TV vêm calados"), Ic.bell) { m.open { close -> com.fglauncher.app.ui.NoticeApps(hub, close) } },
+            Item(t("Lugar do aviso na tela"), t("No automático, ele não cobre os botões do launcher"), Ic.frame, SPOTS.firstOrNull { it.first == c.noticeSpot }?.let { t(it.second) }) { m.pick(t("Lugar do aviso na tela"), SPOTS.map { it.first to t(it.second) }, c.noticeSpot) { v -> set { it.copy(noticeSpot = v) } } },
+            Item(t("Tempo do aviso na tela"), glyph = Ic.hourglass, slide = Range(c.noticeSeconds, 3..20, 1, " s") { v -> set { it.copy(noticeSeconds = v) } }),
+            Item(t("Não perturbe"), glyph = Ic.bellOff, value = if (c.quietFrom < 0) t("Desligado") else "${c.quietFrom}h - ${c.quietTo}h") { m.pick(t("Sem avisos na tela"), listOf(-1 to t("Desligado"), 20 to "20h - 7h", 22 to "22h - 7h", 23 to "23h - 8h"), c.quietFrom) { v -> set { it.copy(quietFrom = v, quietTo = when (v) { -1 -> -1; 23 -> 8; else -> 7 }) } } },
         )),
 
         Section("mesa", t("Modo desktop"), Ic.layout, t("A TV como um computador simples: janelas, navegador, textos e arquivos. Funciona com mouse, teclado, celular ou só com este controle."), items = listOf(
@@ -349,3 +355,6 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.swatch(p: Palette, 
         drawRoundRect(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.9f), Color.White.copy(alpha = 0.15f), Color.White.copy(alpha = 0.6f)), at, at + Offset(s.width, s.height)), at, s, r, style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
     }
 }
+
+/** Onde um aviso pode aparecer. */
+private val SPOTS = listOf("auto" to k("Automático"), "topright" to k("Em cima, à direita"), "topleft" to k("Em cima, à esquerda"), "bottomright" to k("Embaixo, à direita"), "bottomleft" to k("Embaixo, à esquerda"))

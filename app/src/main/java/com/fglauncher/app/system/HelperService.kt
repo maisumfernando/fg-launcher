@@ -77,6 +77,9 @@ class HelperService : AccessibilityService() {
             hub.store.config.map { Triple(it.warmth, it.dim, it.warmAuto) }.distinctUntilChanged().collect { updateFilter() }
         }
         hub.scope.launch { while (instance == this@HelperService) { updateFilter(); delay(60_000) } }
+        // O Android acabou de ligar o assistente, ou de religá-lo depois de encerrar o launcher. A tela de fábrica pode já estar à mostra,
+        // e nenhum aviso novo chegaria: é preciso olhar.
+        main.postDelayed(regain, 350)
         hub.scope.launch { delay(6_000); if (instance == this@HelperService) Overs.warm(hub) }
     }
 
@@ -103,9 +106,27 @@ class HelperService : AccessibilityService() {
         val before = front
         front = pkg
         door.front(pkg, false, hub.apps.all.value.any { it.pkg == pkg })
-        if (pkg !in Tv.STOCK && pkg != before) hub.apps.onFront(pkg)
+        if (!hub.tv.stock(pkg) && pkg != before) hub.apps.onFront(pkg)
         // Sem a depuração, o botão Início ainda abre a tela original: o assistente troca de volta na hora.
-        if (pkg in Tv.STOCK && "setupwraith" !in pkg && hub.store.now.homeGuard && hub.store.now.onboarded) Actions.home(this)
+        if (guards(pkg)) { Actions.home(this); tries = 0; main.removeCallbacks(regain); main.postDelayed(regain, 900) }
+    }
+
+    // ---- A tela inicial é do launcher ----
+
+    private fun guards(pkg: String) = hub.tv.stock(pkg) && "setupwraith" !in pkg && hub.store.now.let { it.homeGuard && it.onboarded }
+
+    /** O aplicativo da janela que está na frente agora, perguntado ao Android, e não lembrado. */
+    private fun ahead(): String? = runCatching { getWindows().filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }.let { l -> l.firstOrNull { it.isActive } ?: l.maxByOrNull { it.layer } }?.root?.packageName?.toString() }.getOrNull() ?: runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
+
+    private var tries = 0
+    /** A tela de fábrica ficou na frente mesmo depois do pedido, ou apareceu sem aviso: pede de novo, com calma e poucas vezes. */
+    private val regain: Runnable = object : Runnable {
+        override fun run() {
+            if (instance == null || com.fglauncher.app.remote.Front.now != null || !guards(ahead() ?: front.orEmpty())) { tries = 0; return }
+            android.util.Log.i("FG", "a tela de fábrica estava na frente: volta ${tries + 1}")
+            Actions.home(this@HelperService)
+            if (++tries < 4) main.postDelayed(this, 900L * (tries + 1)) else tries = 0
+        }
     }
 
     // ---- Botões ----
@@ -509,9 +530,18 @@ class HelperService : AccessibilityService() {
 
     fun showNotice(n: Notice) {
         notice?.close()
-        val d = resources.displayMetrics
-        val lp = params(w = (400 * d.density).toInt(), h = WindowManager.LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.TOP or Gravity.END; x = (30 * d.density).toInt(); y = (26 * d.density).toInt() }
-        val window = OverlayWindow(this, windows, lp) { NoticeToast(hub, n) }
+        val d = resources.displayMetrics; val spot = hub.store.now.noticeSpot
+        val lp = params(w = (400 * d.density).toInt(), h = WindowManager.LayoutParams.WRAP_CONTENT).apply {
+            x = (30 * d.density).toInt(); y = (26 * d.density).toInt()
+            gravity = when (spot) { "topleft" -> Gravity.TOP or Gravity.LEFT; "bottomright" -> Gravity.BOTTOM or Gravity.RIGHT; "bottomleft" -> Gravity.BOTTOM or Gravity.LEFT; else -> Gravity.TOP or Gravity.RIGHT }
+            // Numa tela do launcher há botões no alto: o aviso entra mais baixo e mais estreito, onde não cobre nenhum.
+            if (spot == "auto" && com.fglauncher.app.remote.Front.now != null) {
+                width = (350 * d.density).toInt(); gravity = Gravity.TOP or Gravity.LEFT
+                val (px, py) = Vacant.find(width.toFloat(), 64 * d.density, d.widthPixels.toFloat(), d.heightPixels.toFloat(), Vacant.taken(), 24 * d.density)
+                x = px.toInt(); y = py.toInt()
+            }
+        }
+        val window = OverlayWindow(this, windows, lp) { NoticeToast(hub, n, slim = spot == "auto" && com.fglauncher.app.remote.Front.now != null) }
         notice = window
         main.postDelayed({ if (notice === window) { window.close(); notice = null } }, hub.store.now.noticeSeconds * 1000L)
     }

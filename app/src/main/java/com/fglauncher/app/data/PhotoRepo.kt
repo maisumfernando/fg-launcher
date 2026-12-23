@@ -13,6 +13,7 @@ import com.fglauncher.app.core.num
 import com.fglauncher.app.core.str
 import com.fglauncher.app.core.t
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import java.io.File
 import java.net.SocketTimeoutException
@@ -56,13 +58,25 @@ class PhotoRepo(private val app: Context, private val store: Store) {
 
     /** Por que os "Mais votados" vêm agora de outro lugar. Nulo: vêm do Wallhaven, como devem. */
     val detour = MutableStateFlow<Throwable?>(null)
-    @Volatile private var restUntil = 0L
+    private val notes by lazy { app.getSharedPreferences("acervos", Context.MODE_PRIVATE) }
 
-    /** O Wallhaven não chega a esta TV: por uns minutos, nem se tenta. */
-    fun leave(why: Throwable) { detour.value = why; restUntil = System.nanoTime() + 300_000_000_000L }
-    fun comeBack() { detour.value = null; restUntil = 0L }
+    /**
+     * O Wallhaven não chega a esta TV: por meio dia, nem se tenta, e a lista já abre com as fotos da Wikipédia. A casa em que ele não responde
+     * hoje costuma ser a mesma em que não vai responder amanhã, e ninguém deve pagar essa espera a cada vez.
+     */
+    fun leave(why: Throwable) { detour.value = why; notes.edit().putLong("wallhaven", System.currentTimeMillis() + 12 * 3_600_000L).putString("motivo", if (why is UnknownHostException) "nome" else if (why is Refused) "recusa" else "demora").apply() }
+    fun comeBack() { detour.value = null; notes.edit().clear().apply() }
+    private fun resting(): Boolean {
+        if (System.currentTimeMillis() >= notes.getLong("wallhaven", 0L)) return false
+        if (detour.value == null) detour.value = if (notes.getString("motivo", "") == "nome") UnknownHostException("wallhaven.cc") else SocketTimeoutException()
+        return true
+    }
 
-    suspend fun page(source: String, topic: String, page: Int): List<Photo> = ask(source, topic, page).let { l -> if (source == "mine" || source == "liked") l else l.filterNot { rude(it.title) || rude(it.author) } }
+    /**
+     * Uma página de um acervo. A espera tem fim: poucos segundos para a primeira, que é a que deixa a tela girando, e um pouco mais para as
+     * seguintes. O The Met pede as obras uma por uma e ganha mais tempo.
+     */
+    suspend fun page(source: String, topic: String, page: Int): List<Photo> = (if (source == "mine" || source == "liked") ask(source, topic, page) else Http.within(if (source == "met") 20_000 else if (page == 0) 12_000 else 18_000) { ask(source, topic, page) }).let { l -> if (source == "mine" || source == "liked") l else l.filterNot { rude(it.title) || rude(it.author) } }
 
     private suspend fun ask(source: String, topic: String, page: Int): List<Photo> = when (source) {
         "best" -> best(topic, page)
@@ -95,19 +109,34 @@ class PhotoRepo(private val app: Context, private val store: Store) {
 
     /** Fotos em destaque da Wikipédia. Os temas da tela têm categoria pronta; um assunto digitado passa pela busca. */
     private suspend fun commons(topic: String, page: Int): List<Photo> {
-        val info = "&prop=imageinfo&iiprop=url%7Cextmetadata%7Csize%7Cmime&iiextmetadatafilter=ObjectName%7CArtist%7CLicenseShortName&iiurlwidth=500"
-        val ids = if (topic in ready) members(topic).drop(page * 40).take(40).ifEmpty { return emptyList() } else null
-        val j = wiki(WIKI + info + if (ids != null) "&pageids=${ids.joinToString("%7C")}" else "&generator=search&gsrnamespace=6&gsrlimit=30&gsroffset=${page * 30}&gsrsearch=${Http.enc("incategory:\"Featured pictures on Wikimedia Commons\" filemime:jpeg filew:>3000 $topic")}")
-        val found = (j["query"]["pages"] as? kotlinx.serialization.json.JsonObject)?.values.orEmpty()
-        return (if (ids == null) found else ids.mapNotNull { id -> found.firstOrNull { it["pageid"].str == id } }).mapNotNull { p ->
-            val i = p["imageinfo"][0]
-            val w = i["width"].num ?: 0.0
-            val h = i["height"].num ?: 1.0
-            if (w < 2560 || w / h !in 1.3..2.4 || i["mime"].str != "image/jpeg") return@mapNotNull null
-            val thumb = i["thumburl"].str ?: return@mapNotNull null
-            val meta = i["extmetadata"]
-            Photo("c" + p["pageid"].str, clean(meta["ObjectName"]["value"].str ?: p["title"].str.orEmpty()), credit(meta["Artist"]["value"].str.orEmpty()), meta["LicenseShortName"]["value"].str.orEmpty(), thumb, if (w >= 3840) thumb.replace(Regex("""/\d+px-"""), "/3840px-") else i["url"].str ?: thumb)
-        }
+        if (topic in ready) return pictures(members(topic).drop(page * 40).take(40))
+        val j = wiki(WIKI + INFO + "&generator=search&gsrnamespace=6&gsrlimit=30&gsroffset=${page * 30}&gsrsearch=${Http.enc("incategory:\"Featured pictures on Wikimedia Commons\" filemime:jpeg filew:>3000 $topic")}")
+        return (j["query"]["pages"] as? kotlinx.serialization.json.JsonObject)?.values.orEmpty().mapNotNull(::picture)
+    }
+
+    /** As finalistas da Foto do Ano, que a comunidade da Wikipédia elege com milhares de votos: dois anos por página, do mais novo ao mais antigo. */
+    private suspend fun yearly(page: Int): List<Photo> {
+        val last = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) - 1
+        val years = (last downTo 2008).drop(page * 2).take(2)
+        val ids = coroutineScope { years.map { y -> async { members["ano $y"] ?: wiki("$WIKI&list=categorymembers&cmtitle=${Http.enc("Category:Pictures of the Year/$y (finalist)")}&cmtype=file&cmprop=ids&cmlimit=100")["query"]["categorymembers"].list.mapNotNull { it["pageid"].str }.also { if (it.isNotEmpty()) members["ano $y"] = it } } }.awaitAll() }
+        return coroutineScope { ids.flatten().distinct().chunked(50).map { few -> async { pictures(few) } }.awaitAll() }.flatten()
+    }
+
+    private suspend fun pictures(ids: List<String>): List<Photo> {
+        if (ids.isEmpty()) return emptyList()
+        val found = (wiki(WIKI + INFO + "&pageids=${ids.joinToString("%7C")}")["query"]["pages"] as? kotlinx.serialization.json.JsonObject)?.values.orEmpty()
+        return ids.mapNotNull { id -> found.firstOrNull { it["pageid"].str == id } }.mapNotNull(::picture)
+    }
+
+    /** Uma foto da Wikipédia que serve de papel de parede: grande, deitada e em JPEG. */
+    private fun picture(p: JsonElement): Photo? {
+        val i = p["imageinfo"][0]
+        val w = i["width"].num ?: 0.0
+        val h = i["height"].num ?: 1.0
+        if (w < 2560 || w / h !in 1.3..2.4 || i["mime"].str != "image/jpeg") return null
+        val thumb = i["thumburl"].str ?: return null
+        val meta = i["extmetadata"]
+        return Photo("c" + p["pageid"].str, clean(meta["ObjectName"]["value"].str ?: p["title"].str.orEmpty()), credit(meta["Artist"]["value"].str.orEmpty()), meta["LicenseShortName"]["value"].str.orEmpty(), thumb, if (w >= 3840) thumb.replace(Regex("""/\d+px-"""), "/3840px-") else i["url"].str ?: thumb)
     }
 
     /** A NASA guarda cada imagem em vários tamanhos, e nem todas têm todos. Fica o maior que não pesa demais, e as pequenas para uma TV ficam de fora. */
@@ -149,15 +178,29 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         Photo("v" + r["id"].str, r["title"].str.orEmpty(), listOfNotNull(r["creators"][0]["description"].str?.substringBefore(" ("), r["creation_date"].str).filter { it.isNotBlank() }.joinToString(", "), "Cleveland Museum of Art", thumb, r["images"]["print"]["url"].str ?: thumb)
     }
 
-    /** Os mais votados. Se o Wallhaven não responde ou não traz nada, entram as fotos que a Wikipédia escolheu, também por voto, e a tela diz por quê. */
-    private suspend fun best(topic: String, page: Int): List<Photo> {
-        if (page > 0 && detour.value == null) return wallhaven(topic, page)
-        if (page == 0 && System.nanoTime() > restUntil) try {
-            wallhaven(topic, 0).takeIf { it.isNotEmpty() }?.let { detour.value = null; return it }
-            detour.value = NoPictures()
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { leave(e) }
-        return commons(topic.ifEmpty { "landscape" }, page).ifEmpty { if (page == 0) commons("landscape", 0) else emptyList() }
+    /**
+     * Os mais votados. O Wallhaven tem quatro segundos e meio para responder. A Wikipédia começa a ser perguntada antes disso, para a troca não
+     * custar outra espera, e entra no lugar dele com as fotos do ano, que também são as mais votadas. A tela diz de quem são e por quê.
+     */
+    private suspend fun best(topic: String, page: Int): List<Photo> = coroutineScope {
+        if (page > 0) return@coroutineScope if (detour.value == null) wallhaven(topic, page) else voted(topic, page)
+        if (resting()) return@coroutineScope voted(topic, 0)
+        val gone = CompletableDeferred<Unit>()
+        val spare = async { withTimeoutOrNull(1_800) { gone.await() }; runCatching { voted(topic, 0) } }
+        val why: Throwable = try {
+            val got = Http.within(4_500) { wallhaven(topic, 0) }
+            if (got.isNotEmpty()) { detour.value = null; spare.cancel(); return@coroutineScope got }
+            NoPictures()
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { e }
+        gone.complete(Unit)
+        val got = spare.await().getOrElse { if (it is CancellationException) throw it; throw why }
+        if (got.isEmpty()) throw why
+        if (why is NoPictures) detour.value = why else leave(why)
+        got
     }
+
+    /** As fotos mais votadas da Wikipédia: sem tema, as finalistas da Foto do Ano; com tema, as que ganharam o selo de destaque. */
+    private suspend fun voted(topic: String, page: Int): List<Photo> = if (topic.isEmpty()) yearly(page) else commons(topic, page).ifEmpty { if (page == 0) commons("landscape", 0) else emptyList() }
 
     /** Wallhaven: os papéis de parede mais bem votados, só os próprios para todos, em 16:9 e a partir de 1440 linhas. */
     private suspend fun wallhaven(topic: String, page: Int): List<Photo> {
@@ -295,6 +338,7 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         }
         private val walls = listOf(k("Em alta") to "", k("Montanhas") to "mountains", k("Praias") to "beach", k("Mar") to "ocean", k("Florestas") to "forest", k("Cachoeiras") to "waterfall", k("Pôr do sol") to "sunset", k("Auroras") to "aurora", k("Espaço") to "space", k("Cidades à noite") to "city night", k("Animais") to "animals", k("Outono") to "autumn", k("Neve") to "snow", k("Minimalista") to "minimalism", k("Abstrato") to "abstract", k("Tons escuros") to "dark nature")
         private const val WIKI = "https://commons.wikimedia.org/w/api.php?action=query&format=json"
+        private const val INFO = "&prop=imageinfo&iiprop=url%7Cextmetadata%7Csize%7Cmime&iiextmetadatafilter=ObjectName%7CArtist%7CLicenseShortName&iiurlwidth=500"
 
         /** Os temas com categoria pronta na Wikipédia ("Featured pictures of ..."). Vários nomes juntos entram intercalados. */
         private val ready = mapOf(
@@ -310,7 +354,7 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         val sources = listOf(
             PhotoSource("bing", k("Foto do dia"), k("A do Bing, nova a cada dia"), emptyList(), "Bing"),
             PhotoSource("lands", k("Paisagens"), k("Fotos em destaque da Wikipédia, com o autor e a licença de cada uma"), lands, "Wikimedia Commons"),
-            PhotoSource("best", k("Mais votados"), k("Papéis de parede publicados e votados pelas pessoas no Wallhaven, com filtro de conteúdo adulto"), walls, "Wallhaven"),
+            PhotoSource("best", k("Mais votados"), k("Os papéis de parede mais votados do ano no Wallhaven, um site aberto onde as pessoas publicam e votam"), walls, "Wallhaven"),
             PhotoSource("community", k("Comunidades"), k("Fotos que as pessoas publicam e votam no Lemmy, uma rede aberta parecida com o Reddit"), emptyList(), "Lemmy"),
             PhotoSource("nasa", "NASA", k("Espaço e Terra vistos pela agência"), space),
             PhotoSource("commons", "Wikimedia Commons", k("As fotografias em destaque da Wikipédia"), nature),

@@ -196,6 +196,12 @@ data class Config(
     val phoneNotices: Boolean = false,
     val noticeSeconds: Int = 7,
     val noticePrivate: Boolean = false,
+    /** Aplicativos sobre os quais a pessoa já decidiu: verdadeiro mostra os avisos, falso esconde. Os outros seguem a regra de [com.fglauncher.app.system.Quiet]. */
+    val noticeApps: Map<String, Boolean> = emptyMap(),
+    /** Os que já tentaram avisar alguma vez, para a lista dos ajustes. */
+    val noticeSeen: List<String> = emptyList(),
+    /** Onde o aviso aparece: "auto" procura um lugar vago no launcher e usa o alto à direita nos outros aplicativos. */
+    val noticeSpot: String = "auto",
     val quietFrom: Int = -1,
     val quietTo: Int = -1,
 
@@ -270,7 +276,7 @@ data class Config(
         photoPinned = unnamed(photoPinned),
         rows = renamed(),
         shortcuts = shortcuts.let { if ("tools" !in it && rows.any { r -> r.title == "Para agora" }) it + "tools" + "games" else it }.let { if (!desk.known && "desktop" !in it) it + "desktop" else it },
-        desk = if (desk.known) desk else desk.copy(known = true),
+        desk = desk.copy(known = true, bare = true, floor = if (desk.bare) desk.floor else desk.floor?.filterNot { it.id == 10 && it.what == "w:clock" }),
         panel = if (panelGrid || panel == defaultPanel) panel else (listOf("volume", "warm", "dim", "playing") + panel + "notices").distinct(),
         panelGrid = true,
         aerialSources = (aerialSources - "pexels").let { if (it == setOf("commons") || it.isEmpty()) setOf("jetson", "fourcade") else it },

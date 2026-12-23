@@ -28,6 +28,8 @@ data class DeskConf(
     val met: Boolean = false,
     /** Quem veio de uma versão sem o modo desktop ganha o atalho dele uma vez; se tirar, ele não volta. */
     val known: Boolean = false,
+    /** A hora grande que vinha de fábrica na área de trabalho já saiu. Quem a quiser de volta põe o widget, e esse fica. */
+    val bare: Boolean = false,
     /** Tamanho da interface, em porcentagem do tamanho que o launcher usa no resto das telas. */
     val scale: Int = 78,
     /** Ícones fixos da barra; vazia, vale a de fábrica. */
