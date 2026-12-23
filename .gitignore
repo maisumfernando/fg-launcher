@@ -22,3 +22,6 @@ keystore.properties
 
 # Python
 __pycache__/
+saida/
+telas/
+node_modules/

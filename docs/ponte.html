@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<!--cabeca-->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FG Ponte: o celular ligado à TV</title>
 <meta name="description" content="Aplicativo gratuito para Android que mostra na TV as notificações do celular e deixa o som da TV tocar no fone.">
@@ -14,7 +15,7 @@
 <body>
 <header>
   <a class="marca" href="./"><svg viewBox="0 0 114 114" aria-hidden="true"><path d="M57.00,16.00C58.81,16.38 64.45,17.07 67.87,18.29C71.28,19.52 74.61,21.29 77.51,23.35C80.41,25.42 83.07,27.97 85.25,30.69C87.44,33.41 89.27,36.52 90.61,39.67C91.94,42.81 92.84,46.24 93.26,49.56C93.68,52.88 93.61,56.34 93.12,59.58C92.64,62.81 91.65,66.06 90.33,68.97C89.01,71.89 87.22,74.68 85.21,77.08C83.19,79.47 80.76,81.62 78.23,83.33C75.70,85.05 72.85,86.42 70.01,87.36C67.18,88.29 64.13,88.83 61.22,88.95C58.31,89.08 55.31,88.77 52.54,88.12C49.77,87.46 47.04,86.37 44.62,85.02C42.20,83.67 39.92,81.93 38.01,80.02C36.10,78.11 34.44,75.87 33.15,73.57C31.87,71.28 30.91,68.74 30.31,66.25C29.72,63.76 29.50,61.13 29.60,58.65C29.71,56.16 30.20,53.64 30.96,51.35C31.71,49.06 32.84,46.83 34.16,44.89C35.47,42.96 37.11,41.18 38.86,39.72C40.60,38.26 42.60,37.04 44.61,36.15C46.62,35.25 48.80,34.64 50.91,34.34C53.02,34.04 55.21,34.06 57.25,34.34C59.29,34.62 61.33,35.22 63.14,36.01C64.96,36.81 66.69,37.91 68.17,39.13C69.64,40.35 70.95,41.83 71.99,43.35C73.03,44.87 73.85,46.58 74.41,48.27C74.97,49.95 75.27,51.75 75.34,53.45C75.41,55.15 75.21,56.89 74.82,58.47C74.43,60.06 73.79,61.60 73.01,62.95C72.24,64.31 71.23,65.56 70.16,66.59C69.09,67.63 67.84,68.50 66.59,69.17C65.33,69.83 63.96,70.30 62.64,70.57C61.32,70.84 59.94,70.90 58.66,70.79C57.39,70.69 56.12,70.38 55.00,69.94C53.87,69.51 52.81,68.89 51.90,68.19C51.00,67.50 50.21,66.65 49.58,65.79C48.95,64.93 48.47,63.95 48.14,63.01C47.81,62.07 47.64,61.07 47.60,60.14C47.56,59.21 47.85,57.89 47.90,57.45" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/></svg><span>FG Launcher</span></a>
-  <nav aria-label="Seções"><a href="./#instalar">Instalar</a><a href="https://github.com/maisumfernando/fg-launcher">Código</a></nav>
+  <div class="lado"><nav aria-label="Seções"><a href="./#instalar">Instalar</a><a href="https://github.com/maisumfernando/fg-launcher">Código</a></nav><button class="lingua" id="lingua" data-f data-cheio aria-haspopup="dialog" aria-controls="linguas" aria-label="Idioma"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 4 5.6 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.6-4-9s1.4-6.5 4-9z"/></svg><span><!--idioma--></span></button></div>
 </header>
 <main class="texto">
 <h1>Ligue o celular à TV</h1>
@@ -34,6 +35,8 @@
 
 </main>
 <footer><p>Criado por Fernando Godinho com ajuda de inteligência artificial. <a href="https://github.com/maisumfernando/fg-launcher/blob/main/LICENSE">Licença Apache 2.0</a>.</p></footer>
+<div class="linguas" id="linguas" role="dialog" aria-modal="true" aria-labelledby="t-linguas" hidden><div class="folha"><h2 id="t-linguas">Idioma</h2><ul><!--idiomas--></ul><button class="botao leve" id="fecha-linguas" data-f data-cheio>Fechar</button></div></div>
+<script src="idiomas.js"></script>
 <script>
 (()=>{const m=/^#(\d{1,3}(?:\.\d{1,3}){3}:\d{2,5}\/[a-z0-9]{8,32})$/.exec(location.hash),b=document.getElementById('conectar');
 if(m)b.href='intent://tv/'+m[1]+'#Intent;scheme=fgponte;package=com.fglauncher.ponte;end';else{b.hidden=true;document.getElementById('sem').hidden=false}

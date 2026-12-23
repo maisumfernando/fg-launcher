@@ -2,20 +2,22 @@
 const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)],raiz=document.documentElement,natv=raiz.classList.contains('natv'),
 /* Numa TV, o fundo fica parado: o navegador dela mal dá conta da página. */
 calmo=natv||matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* O português é a própria chave; nas páginas dos outros idiomas, TEXTOS traz a tradução. */
+const T=s=>(window.TEXTOS||{})[s]||s,lingua=raiz.lang;
 const guarda={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 
 /* Temas: as mesmas paletas do launcher */
 let tema=TEMAS.find(t=>t.id===guarda.get('tema'))||TEMAS[0],claro=guarda.get('claro')==='1';
 const cores=()=>claro?tema.claro:tema.escuro;
 const caixa=$('#paletas');
-TEMAS.forEach(t=>{const b=document.createElement('button');b.dataset.f='';b.setAttribute('role','option');b.textContent=t.nome;b.style.cssText=`--b:${t.escuro.base};--s:${t.escuro.swirl};--c:${t.escuro.accent};--t:${t.escuro.text}`;b.onclick=()=>{tema=t;pinta()};b.dataset.t=t.id;caixa.append(b)});
-function pinta(){const c=cores();for(const k in c)raiz.style.setProperty('--'+k,c[k]);raiz.classList.toggle('claro',claro);$$('button',caixa).forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tema.id));$('#tema-nota').textContent=`${tema.nome}: ${tema.nota.toLowerCase()}.`;$('#modo').textContent=claro?'Ver no modo escuro':'Ver no modo claro';$('meta[name=theme-color]').content=c.base;guarda.set('tema',tema.id);guarda.set('claro',claro?'1':'0');alvo=[c.deep,c.base,c.swirl,c.accent].map(rgb).concat([[claro?0:1]])}
+TEMAS.forEach(t=>{const b=document.createElement('button');b.dataset.f='';b.setAttribute('role','option');b.textContent=T(t.nome);b.style.cssText=`--b:${t.escuro.base};--s:${t.escuro.swirl};--c:${t.escuro.accent};--t:${t.escuro.text}`;b.onclick=()=>{tema=t;pinta()};b.dataset.t=t.id;caixa.append(b)});
+function pinta(){const c=cores();for(const k in c)raiz.style.setProperty('--'+k,c[k]);raiz.classList.toggle('claro',claro);$$('button',caixa).forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tema.id));{const n=T(tema.nota);$('#tema-nota').textContent=T('{0}: {1}.').replace('{0}',T(tema.nome)).replace('{1}',lingua.startsWith('de')?n:n[0].toLocaleLowerCase(lingua)+n.slice(1))};$('#modo').textContent=claro?T('Ver no modo escuro'):T('Ver no modo claro');$('meta[name=theme-color]').content=c.base;guarda.set('tema',tema.id);guarda.set('claro',claro?'1':'0');alvo=[c.deep,c.base,c.swirl,c.accent].map(rgb).concat([[claro?0:1]])}
 $('#modo').onclick=()=>{claro=!claro;pinta()};
 
 /* Aplicativos inventados, para a demonstração não usar marcas de ninguém */
 const f=p=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>${p}</svg>`)}")`;
-[['Cine Praça','#b3261e','#5b0f12',"<path d='M7 4v16l13-8z'/>",'Seus favoritos ficam aqui. Segure OK para mover'],['Rádio Sertão','#1f8a5b','#0b3b2a',"<path d='M4 9h3v6H4zM9 4h3v16H9zM14 7h3v10h-3zM19 10h2v4h-2z'/>",'O que tocar aparece no painel e em tela cheia'],['Série+','#274b9f','#0e1c45',"<path d='M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z'/>",'Tranque com código o que não é para todos'],['Bola em Campo','#2e7d32','#133d18',"<path d='M12 2a10 10 0 100 20 10 10 0 000-20zm0 6a4 4 0 110 8 4 4 0 010-8z'/>",'"Para agora" aprende o que a casa abre em cada horário'],['Álbum','#e09f3e','#9e4a1b',"<circle cx='12' cy='12' r='5'/><path d='M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4z'/>",'Troque a capa de qualquer aplicativo'],['Pixel Mania','#7b3fc4','#2c1457',"<path d='M3 11h5v5H3zM9.500 11h5v5h-5zM16 11h5v5h-5zM9.500 4.500h5v5h-5z'/>",'Agrupe os jogos numa fileira só deles']].forEach(([n,a,b,s,d])=>{const e=document.createElement('button');e.className='app';e.dataset.f='';e.dataset.diz=d;e.textContent=n;e.style.cssText=`background:linear-gradient(135deg,${a},${b});`;e.style.setProperty('--f',f(s));$('#fila').append(e)});
-const relogio=()=>{const d=new Date;$('#hora').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});const s=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});$('#dia').textContent=s[0].toUpperCase()+s.slice(1)};relogio();setInterval(relogio,5e3);
+[[T('Cine Praça'),'#b3261e','#5b0f12',"<path d='M7 4v16l13-8z'/>",T('Seus favoritos ficam aqui. Segure OK para mover')],[T('Rádio Sertão'),'#1f8a5b','#0b3b2a',"<path d='M4 9h3v6H4zM9 4h3v16H9zM14 7h3v10h-3zM19 10h2v4h-2z'/>",T('O que tocar aparece no painel e em tela cheia')],[T('Série+'),'#274b9f','#0e1c45',"<path d='M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z'/>",T('Tranque com código o que não é para todos')],[T('Bola em Campo'),'#2e7d32','#133d18',"<path d='M12 2a10 10 0 100 20 10 10 0 000-20zm0 6a4 4 0 110 8 4 4 0 010-8z'/>",T('"Mais usados neste horário" aprende o que a casa abre')],[T('Álbum'),'#e09f3e','#9e4a1b',"<circle cx='12' cy='12' r='5'/><path d='M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4z'/>",T('Troque a capa de qualquer aplicativo')],[T('Pixel Mania'),'#7b3fc4','#2c1457',"<path d='M3 11h5v5H3zM9.500 11h5v5h-5zM16 11h5v5h-5zM9.500 4.500h5v5h-5z'/>",T('Agrupe os jogos numa fileira só deles')]].forEach(([n,a,b,s,d])=>{const e=document.createElement('button');e.className='app';e.dataset.f='';e.dataset.diz=d;e.textContent=n;e.style.cssText=`background:linear-gradient(135deg,${a},${b});`;e.style.setProperty('--f',f(s));$('#fila').append(e)});
+const relogio=()=>{const d=new Date;$('#hora').textContent=d.toLocaleTimeString(lingua+'-u-nu-latn',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});const s=d.toLocaleDateString(lingua+'-u-nu-latn',{weekday:'long',day:'numeric',month:'long'});$('#dia').textContent=s[0].toUpperCase()+s.slice(1)};relogio();setInterval(relogio,5e3);
 
 /* Foco líquido: um retângulo só, com cada borda numa mola. A da frente chega antes. */
 const halo=$('#halo'),agora=[0,0,0,0],meta=[0,0,0,0],vel=[0,0,0,0],puxa=[600,600,600,600];let dono=null,raio=14,anda=false,novo=true,ult=0;
@@ -30,7 +32,8 @@ const desenha=()=>{halo.style.transform=`translate(${agora[0]}px,${agora[1]}px)`
 function passo(t){const dt=Math.min(.034,(t-ult)/1e3)/2;ult=t;if(dono){const n=area(dono);n.forEach((v,i)=>meta[i]=v)}let m=false;for(let k=0;k<2;k++)for(let i=0;i<4;i++){vel[i]+=((meta[i]-agora[i])*puxa[i]-vel[i]*2*Math.sqrt(puxa[i])*.86)*dt;agora[i]+=vel[i]*dt}for(let i=0;i<4;i++)if(Math.abs(meta[i]-agora[i])>.3||Math.abs(vel[i])>5)m=true;desenha();if(m||performance.now()-ultimo<900)requestAnimationFrame(passo);else anda=false}
 let ultimo=0;const acorda=()=>{ultimo=performance.now();if(!anda&&dono){anda=true;ult=ultimo;requestAnimationFrame(passo)}};
 addEventListener('resize',acorda);caixa.addEventListener('scroll',acorda);
-const itens=()=>$$('[data-f]').filter(e=>e.offsetParent!==null);
+/* Com a lista de idiomas aberta, as setas só andam nela. */
+const itens=()=>$$('[data-f]',$('#linguas:not([hidden])')||document).filter(e=>e.offsetParent!==null);
 document.addEventListener('pointerover',e=>{const x=e.target.closest('[data-f]');if(x&&e.pointerType==='mouse'){ultimo=performance.now();foca(x)}});
 document.addEventListener('focusin',e=>{const x=e.target.closest('[data-f]');if(x){ultimo=performance.now();foca(x)}});
 /* Navegação espacial, como na TV */
@@ -43,8 +46,11 @@ $$('#mao button').forEach(b=>b.onclick=()=>{b.dataset.d==='ok'?dono&&dono.click(
 
 /* Abas da instalação */
 const abas=$$('[role=tab]');abas.forEach(a=>a.onclick=()=>abas.forEach(b=>{const s=a===b;b.setAttribute('aria-selected',s);$('#'+b.getAttribute('aria-controls')).hidden=!s}));
-if(natv){$('#a2').click();const b=$('#baixar');b.focus({preventScroll:true});foca(b)}
-$('#copiar').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText('fjgs@outlook.com');b.textContent='Chave copiada'}catch(x){getSelection().selectAllChildren($('#chave'));b.textContent='Chave selecionada'}setTimeout(()=>b.textContent='Copiar a chave',2600)};
+if(natv){$('#a2').click();
+ /* Os três passos têm de caber na primeira tela em todos os idiomas: onde a frase é mais comprida, a letra encolhe um pouco. */
+ const cabe=()=>{let k=1;raiz.style.setProperty('--letra',1);while(k>.62&&$('.aqui .passos').getBoundingClientRect().bottom+scrollY>innerHeight)raiz.style.setProperty('--letra',k-=.03)};cabe();if(document.fonts)document.fonts.ready.then(cabe);
+ const b=$('#baixar');b.focus({preventScroll:true});foca(b)}
+$('#copiar').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText('fjgs@outlook.com');b.textContent=T('Chave copiada')}catch(x){getSelection().selectAllChildren($('#chave'));b.textContent=T('Chave selecionada')}setTimeout(()=>b.textContent=T('Copiar a chave'),2600)};
 
 /* Crema: o mesmo fundo do launcher, com o mesmo código de desenho, em resolução cheia */
 let alvo=[],cor=null;const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);pinta();

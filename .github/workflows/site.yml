@@ -1,9 +1,9 @@
-# Publica a pasta docs/ em https://maisumfernando.github.io/fg-launcher/
+# Monta a pasta docs/ nos idiomas do launcher (tools/site/gerar.py) e a publica em https://maisumfernando.github.io/fg-launcher/
 name: Publicar o site
 on:
   push:
     branches: [main]
-    paths: ['docs/**', '.github/workflows/site.yml']
+    paths: ['docs/**', 'tools/site/**', 'app/src/main/assets/i18n/**', '.github/workflows/site.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,9 +20,10 @@ jobs:
       url: ${{ steps.p.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - run: python3 tools/site/gerar.py saida
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: saida
       - id: p
         uses: actions/deploy-pages@v4

@@ -1,5 +1,8 @@
 @font-face{font-family:"RH Display";src:url(assets/fontes/red-hat-display.woff2) format("woff2");font-weight:300 900;font-display:swap}
 @font-face{font-family:"RH Text";src:url(assets/fontes/red-hat-text.woff2) format("woff2");font-weight:300 700;font-display:swap}
+/* As letras do turco e de outras línguas do leste da Europa vêm à parte: só quem precisa delas as baixa. */
+@font-face{font-family:"RH Display";src:url(assets/fontes/red-hat-display-ext.woff2) format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1EFF}
+@font-face{font-family:"RH Text";src:url(assets/fontes/red-hat-text-ext.woff2) format("woff2");font-weight:300 700;font-display:swap;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1EFF}
 @property --base{syntax:"<color>";inherits:true;initial-value:#1c0f08}@property --surface{syntax:"<color>";inherits:true;initial-value:#291a11}@property --raised{syntax:"<color>";inherits:true;initial-value:#3b291f}@property --line{syntax:"<color>";inherits:true;initial-value:#55402f}@property --text{syntax:"<color>";inherits:true;initial-value:#f9eee4}@property --muted{syntax:"<color>";inherits:true;initial-value:#c1afa1}@property --accent{syntax:"<color>";inherits:true;initial-value:#e4ab6b}@property --onAccent{syntax:"<color>";inherits:true;initial-value:#211203}@property --deep{syntax:"<color>";inherits:true;initial-value:#0f0603}
 :root{color-scheme:dark;transition:--base .7s,--surface .7s,--raised .7s,--line .7s,--text .7s,--muted .7s,--accent .7s,--onAccent .7s,--deep .7s;--lado:clamp(20px,5vw,84px)}
 :root.claro{color-scheme:light}
@@ -21,6 +24,16 @@ header{position:sticky;top:0;z-index:8;display:flex;justify-content:space-betwee
 header::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(var(--base),transparent);opacity:.82}
 .marca{display:flex;align-items:center;gap:11px;font:600 20px "RH Display";letter-spacing:-.02em;color:var(--text);text-decoration:none;padding:6px 10px;border-radius:14px}.marca svg{width:30px;color:var(--accent)}
 nav{display:flex;gap:6px}nav a{color:var(--text);text-decoration:none;font-weight:500;padding:8px 15px;border-radius:99px}
+.lado{display:flex;align-items:center;gap:6px;min-width:0}
+.lingua{display:inline-flex;align-items:center;gap:9px;flex:none;min-height:42px;padding:0 15px;border:0;border-radius:99px;background:color-mix(in srgb,var(--raised) 80%,transparent);font-weight:500}.lingua svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.7}
+.lingua.foco,.linguas a.foco{background:var(--accent);color:var(--onAccent)}
+
+/* A lista de idiomas */
+.parada{overflow:hidden}
+.linguas{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:clamp(12px,3vh,40px) clamp(12px,3vw,60px);overflow:auto;background:#000a;background:color-mix(in srgb,var(--deep) 80%,transparent)}
+.folha{width:min(1120px,100%);display:grid;gap:clamp(16px,2.6vh,30px);justify-items:start;padding:clamp(20px,3vw,46px);border-radius:34px;background:var(--surface);box-shadow:0 40px 120px -20px #000b}.folha h2{font-size:clamp(26px,2.7vw,48px)}
+.folha ul{list-style:none;margin:0;padding:0;width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:9px}
+.folha a{display:flex;align-items:center;min-height:52px;height:100%;padding:7px 17px;border-radius:17px;background:var(--raised);color:var(--text);text-decoration:none;font-weight:600;line-height:1.22}.folha a[aria-current]{box-shadow:inset 0 0 0 2px var(--accent)}
 
 .abre{padding:clamp(24px,5vh,70px) var(--lado) 40px;display:grid;gap:clamp(34px,5vh,64px)}
 .fala{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px clamp(30px,6vw,110px);align-items:end}
@@ -51,13 +64,14 @@ nav{display:flex;gap:6px}nav a{color:var(--text);text-decoration:none;font-weigh
 .aqui{display:none}
 .natv .aqui{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:3.4vh 5vw;align-items:start;padding:2vh var(--lado) 7vh}
 .natv .abre,.natv .mao,.natv nav{display:none}.natv header{position:static;padding-block:3vh 2vh}
-.natv .aqui h1{font-size:clamp(40px,5.6vw,108px)}.natv .aqui p,.natv .aqui li{font-size:clamp(18px,1.62vw,31px);line-height:1.42;max-width:none}
-.baixar{display:grid;gap:2.6vh;justify-items:start}.botao.enorme{min-height:clamp(76px,13vh,150px);width:100%;font-size:clamp(26px,2.7vw,52px);border-radius:clamp(22px,2.2vw,42px)}
+.natv .aqui h1{font-size:calc(clamp(40px,5.6vw,108px)*var(--letra,1))}.natv .aqui p,.natv .aqui li{font-size:calc(clamp(18px,1.62vw,31px)*var(--letra,1));line-height:1.42;max-width:none}
+.natv .lingua{min-height:clamp(46px,6vh,74px);padding:0 1.5vw;font-size:clamp(17px,1.35vw,27px)}.natv .lingua svg{width:1.4em}.natv .folha ul{grid-template-columns:repeat(4,minmax(0,1fr))}.natv .folha a{min-height:clamp(50px,8.6vh,96px);font-size:clamp(16px,1.35vw,27px)}
+.baixar{display:grid;gap:2.6vh;justify-items:start}.botao.enorme{white-space:normal;text-align:center;line-height:1.14;padding-block:.35em;min-height:clamp(76px,13vh,150px);width:100%;font-size:clamp(26px,2.7vw,52px);border-radius:clamp(22px,2.2vw,42px)}
 .natv .aqui .passos li{min-height:0;padding:0 0 2.2vh clamp(50px,5vw,96px);margin-bottom:2.2vh}.natv .aqui .passos li::before{top:.4vh;font-size:clamp(40px,4.2vw,80px)}.natv .aqui .passos li:last-child{border:0;margin:0;padding-bottom:0}
-.travou{grid-column:1/-1;display:flex;gap:1.4vw;align-items:center;border-top:1px solid var(--line);padding-top:3vh}.travou p{flex:1;order:2}.travou a:last-child{order:3}.travou b{color:var(--text);display:block}.travou .botao{min-height:clamp(52px,8vh,92px);font-size:clamp(17px,1.5vw,29px)}
+.travou{grid-column:1/-1;display:flex;gap:1.4vw;align-items:center;border-top:1px solid var(--line);padding-top:3vh}.travou p{flex:1;order:2}.travou a:last-child{order:3}.travou b{color:var(--text);display:block}.travou .botao{white-space:normal;text-align:center;line-height:1.2;padding-block:.4em;max-width:27vw;min-height:clamp(52px,8vh,92px);font-size:clamp(17px,1.5vw,29px)}
 .natv .botao.foco{outline:clamp(4px,.36vw,7px) solid var(--text);outline-offset:clamp(4px,.36vw,7px)}
 .natv #crema{height:100vh}
-@media(max-width:860px){.natv .aqui{grid-template-columns:minmax(0,1fr)}.travou{flex-direction:column;align-items:stretch}}
+@media(max-width:860px){.natv .aqui{grid-template-columns:minmax(0,1fr)}.travou{flex-direction:column;align-items:stretch}.travou .botao{max-width:none}}
 
 #recursos{padding:clamp(80px,15vh,190px) var(--lado) 0;display:grid;gap:clamp(90px,17vh,210px)}
 article h2+p{margin-top:22px}article p+p{margin-top:14px}
@@ -91,8 +105,27 @@ footer{padding:60px var(--lado) 130px}footer p{font-size:14px}
  .larga,.larga.inv{margin:0 calc(var(--lado)*-1)}.larga figure img,.larga.inv figure img{border-radius:0}.larga>div{padding:0 var(--lado)}.larga.inv figure{order:0}
  .remoto{justify-self:center}.celular{grid-template-columns:minmax(0,1fr)}.celular figure{width:min(66vw,280px);margin:0 auto}
  .paredes .tres{grid-template-columns:1fr}.tres figure:first-child{grid-row:auto}.tres figcaption{font-size:15px}
- .apoio{flex-direction:column;align-items:flex-start}nav a{padding:8px 9px;font-size:15px}.marca{font-size:0;gap:0}.marca svg{width:34px}
+ .apoio{flex-direction:column;align-items:flex-start}nav{flex-wrap:wrap;justify-content:flex-end;height:40px;overflow:hidden}nav a{padding:8px 9px;font-size:15px}.lingua{padding:0 11px}.lingua span{display:none}.natv .lingua span{display:inline}.folha{border-radius:26px}.folha ul{grid-template-columns:repeat(auto-fill,minmax(146px,1fr))}.marca{font-size:0;gap:0}.marca svg{width:34px}
  .paletas button{flex-basis:104px}.passos li{padding-left:54px}.mao{width:112px;height:112px;right:12px;bottom:12px}
  .diz{display:none}.hora{top:13cqw}.fila{bottom:5cqw}.app{flex-basis:21cqw;font-size:2.5cqw}.app::before{width:4.4cqw;height:4.4cqw}.cima button{width:7cqw;height:7cqw}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* Cada escrita pede o seu espaço: sem isto, o árabe e o híndi perdem pedaços das letras, e o japonês e o chinês ficam grandes demais. */
+:is(:lang(ar),:lang(hi),:lang(ja),:lang(zh)):is(h1,h2,h3,.acao,.hora span){letter-spacing:0}
+:is(:lang(ar),:lang(hi)):is(h1){line-height:1.24;font-size:clamp(40px,5.7vw,98px)}:is(:lang(ar),:lang(hi)):is(h2){line-height:1.3}:is(:lang(ar),:lang(hi)):is(h3,.acao){line-height:1.45}
+:is(:lang(ja),:lang(zh)):is(h1){line-height:1.18;font-size:clamp(36px,5vw,84px)}:is(:lang(ja),:lang(zh)):is(h2){line-height:1.26;font-size:clamp(28px,3.1vw,52px)}
+.natv :is(:lang(ar),:lang(hi),:lang(ja),:lang(zh)):is(h1){font-size:calc(clamp(36px,4.6vw,88px)*var(--letra,1))}
+:lang(ja):is(h1,h2,h3){word-break:auto-phrase}:is(:lang(de),:lang(ru),:lang(tr)):is(h1,h2){overflow-wrap:break-word;hyphens:auto}
+
+/* Da direita para a esquerda. Os botões do controle, os endereços e os comandos continuam como são. */
+[dir=rtl] :is(.mao,.remoto,code){direction:ltr}[dir=rtl] code{unicode-bidi:isolate}[dir=rtl] .remoto button{direction:rtl}
+[dir=rtl] .larga{margin:0 calc(var(--lado)*-1) 0 0}[dir=rtl] .larga figure img{border-radius:26px 0 0 26px}
+[dir=rtl] .larga.inv{margin:0 0 0 calc(var(--lado)*-1)}[dir=rtl] .larga.inv figure img{border-radius:0 26px 26px 0}
+[dir=rtl] .cima{right:auto;left:4.5cqw}[dir=rtl] .hora{left:auto;right:5.4cqw}[dir=rtl] .hora span{padding:0 .5cqw 0 0}[dir=rtl] .diz{left:auto;right:5.4cqw}
+[dir=rtl] :is(.app,.paletas button){text-align:right}[dir=rtl] .paletas button::after{right:auto;left:-16px}
+[dir=rtl] .passos li{padding:24px clamp(60px,9vw,150px) 24px 0}[dir=rtl] .passos li::before{left:auto;right:0}
+[dir=rtl].natv .aqui .passos li{padding:0 clamp(50px,5vw,96px) 2.2vh 0}[dir=rtl].natv .aqui .passos li:last-child{padding-bottom:0}
+[dir=rtl] .tres figcaption{padding:12px 22px 0 var(--lado)}[dir=rtl] .tres figure:first-child figcaption{padding-right:var(--lado)}
+[dir=rtl] .mao{right:auto;left:22px}[dir=rtl] .pular:focus{left:auto;right:16px}
+@media(max-width:860px){[dir=rtl] :is(.larga,.larga.inv){margin:0 calc(var(--lado)*-1)}[dir=rtl] :is(.larga,.larga.inv) figure img{border-radius:0}[dir=rtl] .passos li{padding-right:54px}[dir=rtl] .mao{left:12px}}

@@ -1,4 +1,4 @@
-# Confere o site numa tela de TV, só com as setas e o OK. Só roda quando a mensagem do commit traz [site]. Não publica nada.
+# Monta o site nos idiomas do launcher e o confere na TV, só com as setas e o OK, no computador e no celular. Só roda quando a mensagem do commit traz [site]. Não publica nada.
 name: Conferir o site
 on:
   push:
@@ -9,9 +9,11 @@ jobs:
   site:
     if: contains(github.event.head_commit.message, '[site]')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1 && node tools/site_na_tv.mjs
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-cjk > /dev/null
+      - run: python3 tools/site/gerar.py saida
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1 && node tools/site/conferir.mjs
       - if: always()
         run: pip install --quiet pillow && python3 tools/capturas_no_registro.py telas 70 1280
