@@ -120,6 +120,7 @@ Celular
 - Digitar pelo celular funciona em qualquer aplicativo com campo de texto, inclusive em páginas da internet, e o que se escreve aparece na hora
 - "Colar" no painel rápido e no teclado do launcher, para pôr em qualquer campo o texto copiado no celular
 - FG Ponte manda sozinho para a TV o que se copia no celular, se você ligar essa opção
+- A página do celular responde em todos os idiomas. Em inglês, francês, italiano e turco, um apóstrofo nos textos parava a página inteira
 - A página do celular abre em tela cheia com um toque, e lembra a escolha
 - Opção de esconder os endereços da rede para quem mostra ou grava a tela
 
