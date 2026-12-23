@@ -144,7 +144,10 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
         round++
     }
     // Uma cópia pequena do quadro vira a miniatura da câmera na tela inicial: a cada pouco, enquanto ela está aberta, e na saída.
-    val copy by rememberUpdatedState { if (ok) view?.let { take(hub, cam, it, video, lens) } }
+    // Fora da tela, a câmera para e o último quadro continua ali: ele não pode ser guardado de novo, com a hora de agora.
+    val now = remember { booleanArrayOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { now[0] = false }
+    val copy by rememberUpdatedState { if (ok && now[0]) view?.let { take(hub, cam, it, video, lens) } }
     LaunchedEffect(url, ok, round) { if (ok) { delay(2_200); while (true) { copy(); delay(20_000) } } }
     DisposableEffect(Unit) { val f = { copy(); Unit }; takers += f; onDispose { takers -= f } }
 
@@ -152,7 +155,7 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
         androidx.compose.runtime.key(cam.id, url, cam.transport, sound, round) {
             val mine = round
             val onFirst = {
-                if (mine == round) { ok = true; why = null; if (cam.way != way.name && (cam.way.isNotEmpty() || step > 0)) hub.store.edit { s -> s.copy(cameras = s.cameras.map { if (it.id == cam.id) it.copy(way = way.name) else it }) } }
+                if (mine == round) { ok = true; now[0] = true; why = null; if (cam.way != way.name && (cam.way.isNotEmpty() || step > 0)) hub.store.edit { s -> s.copy(cameras = s.cameras.map { if (it.id == cam.id) it.copy(way = way.name) else it }) } }
             }
             val onEnd = { e: Throwable? -> if (mine == round && fallen != round) { fall = e; fallen = round } }
             if (way.own) OwnFeed(url, way.udp, { view = it; place(it) }, { w, h -> video = VideoSize(w, h) }, onFirst, onEnd)
