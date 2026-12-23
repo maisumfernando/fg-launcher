@@ -385,7 +385,7 @@ class NovidadesTest {
     }
 
     /** Dá o foco a tudo o que está à mostra, um por um, e mede a letra de cada item que se pinta de cor cheia. */
-    private fun varre(onde: String, falhas: MutableList<String>, guarda: Boolean, limite: Int = 40): Int {
+    private fun varre(onde: String, falhas: MutableList<String>, guarda: Boolean, limite: Int = 40, minimo: Int = 0): Int {
         val vistos = HashSet<String>(); val cortes = ArrayList<android.graphics.Bitmap>(); var n = 0; var pior = 1.0; var fraco = 99.0; var itens = 0
         while (vistos.size < limite) {
             val t = leitor.pecas().filter { it.botao && it.texto.isNotBlank() }.map { it.texto }.firstOrNull { it !in vistos } ?: break; vistos += t
@@ -397,6 +397,7 @@ class NovidadesTest {
             if (guarda) cortes += r.recorte
         }
         log("realce $onde: $itens itens, $n textos, contorno até %.2f, contraste desde %.1f".format(pior, fraco)); folha("n22-$onde", cortes)
+        if (itens < minimo) falhas += "$onde: só $itens itens medidos, de $minimo"
         return n
     }
 
@@ -410,7 +411,7 @@ class NovidadesTest {
             ins.runOnMainSync { hub.photos.pin(com.fglauncher.app.data.Photo(caminho, "", "", "", caminho, caminho)) }
             temas.forEachIndexed { i, tema ->
                 conf { it.withTheme(tema).copy(light = luz, ambient = AmbientKind.PHOTO, veil = 20, glass = 0) }; Thread.sleep(3_200)
-                for (vidro in if (i == 0) listOf(0, 50, 100) else listOf(50)) { conf { it.copy(glass = vidro) }; Thread.sleep(600); n += varre("$nome-${luz.name.lowercase()}-$tema-$vidro", falhas, i == 0 || nome == "xadrez", 26) }
+                for (vidro in if (i == 0) listOf(0, 50, 100) else listOf(50)) { conf { it.copy(glass = vidro) }; Thread.sleep(600); n += varre("$nome-${luz.name.lowercase()}-$tema-$vidro", falhas, i == 0 || nome == "xadrez", 44, 16) }
             }
         }
         hub.photos.mine.listFiles().orEmpty().filter { it.name.startsWith("teste-") }.forEach { it.delete() }
@@ -419,9 +420,12 @@ class NovidadesTest {
     }
 
     /** As outras telas e as janelas: abas, botões, menus, listas e teclado, no escuro e no claro. */
-    @Test fun n22_realce_nas_telas() {
+    @Test fun n22_realce_telas_no_escuro() = telas(LightMode.DARK)
+    @Test fun n22_realce_telas_no_claro() = telas(LightMode.LIGHT)
+
+    private fun telas(luz: LightMode) {
         home(); val falhas = ArrayList<String>(); var n = 0
-        for (luz in listOf(LightMode.DARK, LightMode.LIGHT)) for (vidro in listOf(0, 100)) {
+        for (vidro in listOf(0, 100)) {
             conf { it.withTheme("mata").copy(light = luz, glass = vidro) }; Thread.sleep(1_800); val m = "${luz.name.lowercase()}-$vidro"
             for (p in listOf(Place.APPS, Place.SEARCH, Place.AMBIENT, Place.CENTRAL, Place.PHONE)) { open(p); n += varre("$m-${p.name.lowercase()}", falhas, true, 16); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700) }
             for (s in listOf("inicio", "aparencia", "controle")) { com.fglauncher.app.ui.settings.openAt.value = s; open(Place.SETTINGS); n += varre("$m-ajustes-$s", falhas, true, 26); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700) }
@@ -429,7 +433,7 @@ class NovidadesTest {
             ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_300); n += varre("$m-janela", falhas, true, 12); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700)
         }
         log("realce: $n textos medidos, ${falhas.size} com defeito"); falhas.take(40).forEach { log(it) }
-        assertTrue("mediu as telas: $n", n > 200); assertEquals("a letra sobre o realce está limpa", emptyList<String>(), falhas.take(8))
+        assertTrue("mediu as telas: $n", n > 100); assertEquals("a letra sobre o realce está limpa", emptyList<String>(), falhas.take(8))
     }
 
     /** O foco vai de um atalho ao outro bem devagar. Em volta da letra, a cor tem de ir de uma à outra sem voltar atrás: voltar seria piscar. */
@@ -437,9 +441,10 @@ class NovidadesTest {
         home(); val falhas = ArrayList<String>(); val d = app.resources.displayMetrics.density
         for ((nome, caminho) in paredes().filter { it.first == "branco" || it.first == "preto" }) for (luz in listOf(LightMode.DARK, LightMode.LIGHT)) {
             ins.runOnMainSync { hub.photos.pin(com.fglauncher.app.data.Photo(caminho, "", "", "", caminho, caminho)) }
-            conf { it.withTheme("mata").copy(light = luz, ambient = AmbientKind.PHOTO, veil = 20, glass = 50) }; Thread.sleep(3_200)
+            // Poucos atalhos e poucas fileiras: nada rola, e os dois itens ficam parados onde estão.
+            conf { it.withTheme("mata").copy(light = luz, ambient = AmbientKind.PHOTO, veil = 20, glass = 50, shortcuts = listOf("search", "sleep", "warm", "speed"), rows = it.rows.filter { r -> r.id == "favorites" || r.id == "shortcuts" }) }; Thread.sleep(3_200)
             val (um, outro) = hub.store.now.shortcuts.drop(1).take(2).map { Actions.info(hub, it).title }
-            assertTrue(leitor.focar(um)); Thread.sleep(900); assertTrue(leitor.focar(outro)); Thread.sleep(900); assertTrue(leitor.focar(um)); Thread.sleep(900)
+            assertTrue("há o atalho $um: ${leitor.textos()}", leitor.focar(um)); Thread.sleep(900); assertTrue(leitor.focar(outro)); Thread.sleep(900); assertTrue(leitor.focar(um)); Thread.sleep(900)
             fun item(t: String) = leitor.pecas().first { it.botao && it.texto == t }.caixa.let { intArrayOf(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) }
             fun letra(t: String) = leitor.pecas().first { !it.botao && it.texto == t }.letras.let { intArrayOf(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) }
             val antes = leitor.imagem()!!; val w = antes.second; val filme = ArrayList<IntArray>(); filme += antes.first
