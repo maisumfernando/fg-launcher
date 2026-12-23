@@ -85,6 +85,7 @@ jobs:
         include:
           - { nome: 'hd', perfil: tv_1080p, tela: '', com: '1' }
           - { nome: 'hd-sem', perfil: tv_1080p, tela: '', com: '0' }
+          - { nome: '4k', perfil: tv_4k, tela: '3840x2160 640', com: '1' }
     name: medir-${{ matrix.nome }}
     steps:
       - uses: actions/checkout@v4

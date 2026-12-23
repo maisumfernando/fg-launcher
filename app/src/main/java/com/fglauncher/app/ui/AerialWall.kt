@@ -1,6 +1,7 @@
 package com.fglauncher.app.ui
 
 import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.Surface
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
@@ -11,8 +12,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.AndroidExternalSurface
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -54,6 +58,7 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import com.fglauncher.app.Hub
+import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.core.Http
 import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
@@ -61,13 +66,19 @@ import com.fglauncher.app.data.AerialRepo
 import com.fglauncher.app.desk.Pictures
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
+import com.fglauncher.app.ui.kit.Ic
+import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Txt
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Por que há uma imagem parada no lugar do vídeo. A pessoa lê o motivo na tela. */
 internal enum class Trouble(val text: String) {
@@ -116,7 +127,23 @@ fun AerialWall(hub: Hub, onPlace: (Pair<String, String>?) -> Unit) {
 @Composable
 private fun Note(text: String) = Txt(text, Type.label, Color.White, Modifier.widthIn(max = 620.dp).background(Color.Black.copy(alpha = 0.62f), RoundedCornerShape(22.dp)).padding(horizontal = 24.dp, vertical = 14.dp), lines = 5, align = TextAlign.Center)
 
-private enum class Opened { YES, REFUSED, LATE }
+private enum class Opened { YES, REFUSED, LATE, LEFT }
+
+/**
+ * Na proteção de tela, a seta da direita passa para o próximo vídeo, e a da esquerda volta ao anterior. Falso quando a tecla não é uma
+ * delas, ou quando não há vídeo na tela: aí ela segue o caminho de sempre, que é sair.
+ */
+internal fun Hub.steers(e: KeyEvent): Boolean {
+    val by = when (e.keyCode) { KeyEvent.KEYCODE_DPAD_RIGHT -> 1; KeyEvent.KEYCODE_DPAD_LEFT -> -1; else -> return false }
+    if (store.now.calmStyle != AmbientKind.AERIAL || !aerial.reel.live) return false
+    if (e.action == KeyEvent.ACTION_DOWN) aerial.reel.step(by, e.repeatCount > 0)
+    return true
+}
+
+/** Quanto se espera, depois da última seta, para abrir o vídeo em que a pessoa parou. */
+private const val REST = 420L
+/** O menor tempo entre uma abertura e outra. Abrir e largar vídeos um atrás do outro é o que já travou o decodificador de uma TV. */
+private const val APART = 1_300L
 
 /** Faltou a internet. Qualquer outro erro é da TV com o arquivo: o decodificador recusou, ou o vídeo não presta. */
 private val PlaybackException.lost get() = errorCode in 2_000..2_999 || errorCode == PlaybackException.ERROR_CODE_TIMEOUT
@@ -153,13 +180,16 @@ private fun Aerials(hub: Hub, onPlace: (Pair<String, String>?) -> Unit, onTroubl
     }
     DisposableEffect(player) { onDispose { seen.gone = true; player.release() } }
 
-    suspend fun open(url: String, care: Int): Opened {
+    val reel = hub.aerial.reel
+
+    suspend fun open(url: String, care: Int, at: Int): Opened {
         seen.drawn = false; seen.lost = 0
         // De saída, só toca o que o decodificador diz que aguenta. Quem escolheu 4K à mão, ou já caiu para o leve, passa por cima disso.
         chooser.parameters = chooser.buildUponParameters().setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true).setExceedRendererCapabilitiesIfNecessary(care > 0 || hub.store.now.aerialQuality != "auto").build()
         player.setMediaItem(MediaItem.fromUri(url)); player.prepare()
         val limit = SystemClock.elapsedRealtime() + PATIENCE
         while (SystemClock.elapsedRealtime() < limit) {
+            if (reel.aim.value != at) return Opened.LEFT
             player.playerError?.let { return if (it.lost) Opened.LATE else Opened.REFUSED }
             if (player.playbackState == Player.STATE_READY) { if (!player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) return Opened.REFUSED; if (seen.drawn) return Opened.YES }
             delay(60)
@@ -168,31 +198,39 @@ private fun Aerials(hub: Hub, onPlace: (Pair<String, String>?) -> Unit, onTroubl
         return if (player.playbackState == Player.STATE_READY) Opened.REFUSED else Opened.LATE
     }
 
-    suspend fun show(): Trouble {
+    suspend fun show(): Trouble = coroutineScope {
         val guard = hub.aerial.guard
-        val list = runCatching { hub.aerial.list() }.getOrDefault(emptyList()).filter { it.uhd != null || it.hd != null || it.safe != null }.shuffled()
-        if (list.isEmpty()) return Trouble.EMPTY
+        val list = runCatching { hub.aerial.list() }.getOrDefault(emptyList()).filter { it.uhd != null || it.hd != null || it.safe != null }
+        if (list.isEmpty()) return@coroutineScope Trouble.EMPTY
+        reel.fill(list); reel.live = true
         var care = guard.care
-        var refused = 0; var late = 0; var at = 0
+        var refused = 0; var late = 0; var asked = false; var opened = 0L
         while (true) {
-            val a = list[at++ % list.size]
+            if (asked) {
+                // A pessoa trocou: escurece depressa e espera ela parar de apertar. Só o último vídeo escolhido é aberto.
+                cover.animateTo(1f, tween(240)); player.pause()
+                while (true) { val now = reel.aim.value; if (withTimeoutOrNull(maxOf(REST, opened + APART - SystemClock.elapsedRealtime())) { reel.aim.first { it != now } } == null) break }
+                asked = false
+            }
+            val at = reel.aim.value; val a = reel.at(at)
             // Uma segunda chance no arquivo mais compatível antes de pular para outro vídeo.
             val ways = listOfNotNull(hub.aerial.pick(a, care), hub.aerial.pick(a, 2)).distinct()
             onPlace(AerialRepo.place(a, 0) to a.credit)
-            waiting = true
-            guard.opening(ways.first())
+            waiting = true; opened = SystemClock.elapsedRealtime(); reel.opened++
+            guard.opening(ways.first()); player.playWhenReady = true
             var got = Opened.LATE
-            for (u in ways) { got = open(u, care); if (got == Opened.YES) break; if (got == Opened.REFUSED) care = minOf(2, care + 1); android.util.Log.w("FG", "vídeo aéreo não abriu ($got): ${a.id} ${player.playerError?.errorCodeName.orEmpty()}") }
+            for (u in ways) { got = open(u, care, at); if (got == Opened.YES || got == Opened.LEFT) break; if (got == Opened.REFUSED) care = minOf(2, care + 1); android.util.Log.w("FG", "vídeo aéreo não abriu ($got): ${a.id} ${player.playerError?.errorCodeName.orEmpty()}") }
+            if (got == Opened.LEFT) { asked = true; continue }
             if (got != Opened.YES) {
                 player.stop(); guard.settled()
                 if (got == Opened.REFUSED) refused++ else late++
-                if (refused >= 3) return Trouble.REFUSED
-                if (late >= 3) return Trouble.OFFLINE
-                delay(400); continue
+                if (refused >= 3) return@coroutineScope Trouble.REFUSED
+                if (late >= 3) return@coroutineScope Trouble.OFFLINE
+                delay(400); reel.pass(at, reel.way); continue
             }
-            waiting = false
-            delay(180)
-            cover.animateTo(0f, tween(1_300))
+            android.util.Log.i("FG", "vídeo aéreo: $at, ${a.id}")
+            waiting = false; reel.onward(); reel.shown = at
+            val clearing = launch { delay(180); cover.animateTo(0f, tween(1_300)) }
             var second = -1; var steady = SystemClock.elapsedRealtime(); val began = steady; var last = -1L; var calm = false; var watch = steady
             while (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING) {
                 val now = SystemClock.elapsedRealtime(); val p = player.currentPosition
@@ -205,20 +243,25 @@ private fun Aerials(hub: Hub, onPlace: (Pair<String, String>?) -> Unit, onTroubl
                 if (now - watch > 10_000) { watch = now; seen.lost = 0 }
                 if (care == 0 && seen.lost > 90) { care = 1; android.util.Log.w("FG", "vídeo aéreo: ${seen.lost} quadros perdidos em 4K, segue em 1080p"); break }
                 if (player.duration > 0 && player.duration - p < 1_600) break
-                delay(400)
+                if (withTimeoutOrNull(400) { reel.aim.first { it != at } } != null) { asked = true; break }
             }
+            clearing.cancel()
+            // Um vídeo que tocou por alguns segundos até a pessoa trocar é um vídeo que abre bem.
+            if (asked) { if (SystemClock.elapsedRealtime() - began > 4_000) { refused = 0; late = 0 }; guard.settled(); continue }
             player.playerError?.let { if (it.lost) late++ else { refused++; care = minOf(2, care + 1) } }
             cover.animateTo(1f, tween(1_100))
-            if (refused >= 3) return Trouble.REFUSED
-            if (late >= 3) return Trouble.OFFLINE
+            if (refused >= 3) return@coroutineScope Trouble.REFUSED
+            if (late >= 3) return@coroutineScope Trouble.OFFLINE
+            if (reel.aim.value == at) reel.pass(at) else asked = true
         }
+        @Suppress("UNREACHABLE_CODE") Trouble.EMPTY
     }
 
     LaunchedEffect(player, conf.aerialSources, conf.aerialQuality, conf.aerialCustom) {
         // Fora da tela, o vídeo não fica só parado: ele devolve o decodificador, que outro aplicativo pode precisar.
         life.repeatOnLifecycle(Lifecycle.State.STARTED) {
             Turn.hold(seen) {
-                try { cover.snapTo(1f); onTrouble(show()) } finally { waiting = false; hub.aerial.guard.settled(); if (!seen.gone) { player.stop(); player.clearMediaItems() } }
+                try { cover.snapTo(1f); onTrouble(show()) } finally { reel.live = false; reel.shown = null; waiting = false; hub.aerial.guard.settled(); if (!seen.gone) { player.stop(); player.clearMediaItems() } }
             }
         }
     }
@@ -237,6 +280,19 @@ private fun Aerials(hub: Hub, onPlace: (Pair<String, String>?) -> Unit, onTroubl
         // Com a tela escura por mais de dois segundos, a pessoa acharia que travou.
         var slow by remember { mutableStateOf(false) }
         LaunchedEffect(waiting) { slow = false; if (waiting) { delay(2_000); slow = true } }
-        AnimatedVisibility(slow, Modifier.align(Alignment.Center), fadeIn(), fadeOut()) { Txt(t("Abrindo o vídeo. Qualquer botão volta."), Type.label, Color.White.copy(alpha = 0.8f)) }
+// Ao trocar com as setas, o nome aparece na hora: a pessoa sabe para onde foi antes de o vídeo abrir.
+        var moved by remember { mutableStateOf<Pair<Int, String>?>(null) }
+        val told = remember { arrayOfNulls<Pair<Int, String>>(1) }; moved?.let { told[0] = it }
+        LaunchedEffect(Unit) { reel.steps.collectLatest { by -> moved = by to AerialRepo.place(reel.at(reel.aim.value), 0); delay(2_800); moved = null } }
+        Column(Modifier.align(Alignment.Center), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+            AnimatedVisibility(moved != null, enter = fadeIn(tween(120)), exit = fadeOut(tween(500))) { told[0]?.let { (by, name) ->
+                Row(Modifier.widthIn(max = 640.dp).background(Color.Black.copy(alpha = 0.62f), RoundedCornerShape(26.dp)).padding(horizontal = 22.dp, vertical = 13.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                    if (by < 0) Icon(Ic.left, 22.dp, Color.White)
+                    Txt(name, Type.label, Color.White, Modifier.weight(1f, fill = false), lines = 1)
+                    if (by > 0) Icon(Ic.right, 22.dp, Color.White)
+                }
+            } }
+            AnimatedVisibility(slow, enter = fadeIn(), exit = fadeOut()) { Txt(t("Abrindo o vídeo. As setas para os lados trocam, e Voltar sai."), Type.label, Color.White.copy(alpha = 0.8f)) }
+        }
     }
 }

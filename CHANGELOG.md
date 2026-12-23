@@ -23,6 +23,10 @@ Modo desktop
 - A área de trabalho começa sem a hora grande. Ela é um widget: entra e sai em "Hora na área de trabalho"
 - Os ícones diminuem e aumentam em dez tamanhos, de 45% a 170%, no menu da própria área de trabalho, no menu de cada ícone e no botão "Personalizar", novo, na barra
 
+Proteção de tela
+- Nos vídeos aéreos, a seta da direita passa para o próximo e a da esquerda volta ao que acabou de passar, sem sair da proteção de tela. As outras teclas continuam saindo
+- A ordem dos vídeos fica guardada: ao entrar de novo, a proteção continua de onde parou, em vez de sortear tudo outra vez
+
 Papéis de parede
 - "Mais votados" não fica mais carregando sem fim. Se o Wallhaven não responder em poucos segundos, entram as finalistas da Foto do Ano da Wikipédia, também escolhidas por voto. A tela diz de onde são as fotos
 - Em todos os acervos, a espera tem limite: ou as imagens aparecem, ou a tela explica o que houve e oferece tentar de novo

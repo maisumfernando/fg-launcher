@@ -41,7 +41,7 @@ MESA.update({
     "mesa4k": (m("m01_primeira_vez", "m02_janelas", "m10_leveza"), "", 31, "tv_4k"),
     # A TV fraca: o Android mais antigo que o launcher aceita, dois núcleos e 1 GB de memória.
     # Os vídeos aéreos, que na TV do Fernando travaram tudo na primeira vez.
-    "aereos": ("com.fglauncher.app.AereosTest", "", 31), "aereos4k": ("com.fglauncher.app.AereosTest", "", 31, "tv_4k"),
+    "aereos": ("com.fglauncher.app.AereosTest", "", 31), "setas": ("com.fglauncher.app.AereosTest#b04_setas_trocam_o_video,com.fglauncher.app.AereosTest#b05_setas_na_protecao_da_tv", "", 31), "setas14": ("com.fglauncher.app.AereosTest#b04_setas_trocam_o_video,com.fglauncher.app.AereosTest#b05_setas_na_protecao_da_tv", ""), "aereos4k": ("com.fglauncher.app.AereosTest", "", 31, "tv_4k"),
     "abrir": (m("m15_aberturas"), "", 31), "abrirfraca": (m("m15_aberturas"), "", 26, "tv_1080p", 2, 1024),
     "mesafraca": (m("m10_leveza", "m01_primeira_vez", "m02_janelas", "m05_escrever"), "", 26, "tv_1080p", 2, 1024),
 })
@@ -111,7 +111,7 @@ TUDO = {
     "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "", 31), "edicaoleve": ("edicaoleve", "", 31), "atualizar": ("atualizar", "", 31), "atualizar14": ("atualizar", ""), "ladoalado": ("ladoalado", ""), "sobreprevia": ("sobreprevia", "", 31)}  # No 14, o emulador cai com as janelas da mesa.
 # Quem fica na frente depois de cada saída, com o launcher do Google na mesma TV.
 TUDO.update({"firme": ("firme", "", 31), "firme14": ("firme", ""), "firmegoogle": ("firme", "", 34)})
-ANTES = {"antesfirme": ("firmeantes", "", 31), "antesfirme14": ("firmeantes", ""), "antesfirmegoogle": ("firmeantes", "", 34)}  # A 1.5, para comparar. Só quando pedido.
+ANTES = {"antesfirme": ("firmeantes", "", 31), "antesfirme14": ("firmeantes", ""), "antesfirmegoogle": ("firmeantes", "", 34), "perfil": ("perfil", "", 31)}  # A 1.5, para comparar. Só quando pedido.
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
 DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "sobre", "original", "cameras")}

@@ -10,6 +10,10 @@ import com.fglauncher.app.core.num
 import com.fglauncher.app.core.str
 import com.fglauncher.app.core.t
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import java.io.File
@@ -17,6 +21,49 @@ import java.io.File
 data class Aerial(val id: String, val title: String, val place: String, val night: Boolean, val uhd: String?, val hd: String?, val safe: String?, val credit: String, val points: Map<Int, String> = emptyMap())
 
 data class AerialSource(val id: String, val name: String, val note: String, val built: Boolean = false, val categories: List<String> = emptyList())
+
+/**
+ * A ordem em que os vídeos passam. É sorteada uma vez e fica guardada enquanto o launcher estiver aberto: voltar leva sempre ao que se
+ * acabou de ver, e a proteção de tela, quando entra de novo, continua de onde parou, sem repetir os do começo.
+ */
+class Reel {
+    private var list = emptyList<Aerial>()
+    private var begun = false
+    private var stepped = 0L
+    private val spot = MutableStateFlow(0)
+    /** O lugar, na ordem, do vídeo que deve estar na tela. */
+    val aim: StateFlow<Int> get() = spot
+    /** Para onde a pessoa ia da última vez: 1 para a frente, -1 para trás. É para lá que se pula um vídeo que não abre. */
+    var way = 1; private set
+    /** Cada seta que a pessoa aperta. */
+    val steps = MutableSharedFlow<Int>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    /** Os vídeos estão na tela. Sem eles, as setas não têm o que trocar. */
+    @Volatile var live = false
+
+    /** O vídeo que está mesmo tocando, e quantos já foram abertos: é o que os testes conferem. */
+    @Volatile internal var shown: Int? = null
+    @Volatile internal var opened = 0
+
+    /** A lista de agora. Se ela é a mesma de antes, a ordem continua, a partir do seguinte. */
+    fun fill(all: List<Aerial>) {
+        if (all.size == list.size && all.mapTo(HashSet()) { it.id } == list.mapTo(HashSet()) { it.id }) { if (begun) spot.value++ } else { list = all.shuffled(); spot.value = 0 }
+        begun = true; way = 1
+    }
+
+    fun at(i: Int): Aerial = list[i.mod(list.size)]
+
+    /** A pessoa pediu o próximo (1) ou o anterior (-1). Com a seta segurada, um a cada meio segundo. */
+    fun step(by: Int, held: Boolean = false, now: Long = android.os.SystemClock.uptimeMillis()): Boolean {
+        if (held && now - stepped < 480) return false
+        stepped = now; way = by; spot.value += by; steps.tryEmit(by); return true
+    }
+
+    /** Um vídeo abriu: daqui em diante, a fila anda para a frente. */
+    fun onward() { way = 1 }
+
+    /** O vídeo [from] acabou, ou não abriu: passa adiante, a menos que a pessoa já tenha escolhido outro. */
+    fun pass(from: Int, by: Int = 1) { spot.compareAndSet(from, from + by) }
+}
 
 /**
  * Vídeos aéreos em repetição. As coleções tocam direto do servidor de quem as publica, com o crédito na tela. Também entende o formato aberto "entries.json", criado pelo projeto Aerial, para quem quiser
@@ -40,6 +87,7 @@ class AerialRepo(private val app: Context, private val store: Store) {
     }
 
     val guard by lazy { VideoGuard(app) }
+    val reel = Reel()
 
     /** A TV mostra 4K e tem um decodificador próprio para isso. Numa TV mais simples, baixar 4K só gasta internet e memória. */
     val sharp: Boolean by lazy { runCatching {

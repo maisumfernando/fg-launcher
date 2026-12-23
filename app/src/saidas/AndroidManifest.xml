@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Só no teste das saídas: as telas de dentro podem ser abertas pelo computador que testa. -->
+<!-- Só nos testes: as telas de dentro podem ser abertas pelo computador que testa, e ele pode ver para onde vai o tempo. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <application>
+        <profileable android:shell="true" tools:targetApi="29" />
         <activity android:name="com.fglauncher.app.ui.CameraActivity" android:exported="true" tools:replace="android:exported" />
         <activity android:name="com.fglauncher.app.ui.CineActivity" android:exported="true" tools:replace="android:exported" />
         <activity android:name="com.fglauncher.app.ui.ChannelsActivity" android:exported="true" tools:replace="android:exported" />

@@ -116,4 +116,30 @@ class AvisosTest {
         val c = Rhythm.Count(); repeat(90) { c.add(16.7f, 16.67f) }; repeat(5) { c.add(33.4f, 16.67f) }; c.add(83.4f, 16.67f)
         assertEquals(96, c.came); assertEquals(5 + 4, c.lost); assertEquals(83.4f, c.worst, 0.1f); assertEquals(9 * 100f / 105, c.missing, 0.01f)
     }
+
+    // ---- A fila dos vídeos da proteção de tela ----
+
+    private fun videos(n: Int) = List(n) { com.fglauncher.app.data.Aerial("v$it", "", "", false, null, "x", null, "") }
+
+    @Test fun a_esquerda_volta_ao_que_acabou_de_passar() {
+        val r = com.fglauncher.app.data.Reel(); r.fill(videos(9)); val vistos = List(5) { r.at(it).id }; assertEquals(5, vistos.toSet().size)
+        repeat(4) { r.step(1, now = it * 1_000L) }; assertEquals(4, r.aim.value)
+        for (i in 3 downTo 0) { r.step(-1, now = 9_000L); assertEquals(vistos[i], r.at(r.aim.value).id) }
+        // Antes do primeiro, o último da ordem: a tecla nunca fica sem resposta.
+        r.step(-1, now = 9_000L); assertEquals(r.at(8).id, r.at(-1).id)
+    }
+
+    @Test fun a_fila_continua_de_onde_parou() {
+        val r = com.fglauncher.app.data.Reel(); r.fill(videos(9)); repeat(3) { r.pass(it) }; val era = r.at(3).id
+        r.fill(videos(9).reversed()); assertEquals("a mesma coleção, noutra ordem de chegada", 4, r.aim.value); assertEquals(era, r.at(3).id)
+        r.fill(videos(5)); assertEquals("outra coleção começa do começo", 0, r.aim.value)
+    }
+
+    @Test fun o_fim_do_video_nao_atropela_a_escolha() {
+        val r = com.fglauncher.app.data.Reel(); r.fill(videos(9)); r.step(1, now = 1_000L); r.step(1, now = 1_100L); r.pass(0); assertEquals(2, r.aim.value)
+        // Quem voltava e cai num vídeo que não abre continua voltando.
+        r.step(-1, now = 1_200L); r.pass(1, r.way); assertEquals(0, r.aim.value); r.onward(); r.pass(0, r.way); assertEquals(1, r.aim.value)
+        // Com a seta segurada, um por vez, com calma.
+        assertFalse(r.step(1, held = true, now = 1_300L)); assertTrue(r.step(1, held = true, now = 1_700L))
+    }
 }

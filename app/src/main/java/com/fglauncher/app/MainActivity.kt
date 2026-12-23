@@ -59,6 +59,7 @@ import com.fglauncher.app.ui.AmbientScreen
 import com.fglauncher.app.ui.AppsScreen
 import com.fglauncher.app.ui.Backdrop
 import com.fglauncher.app.ui.CalmScreen
+import com.fglauncher.app.ui.steers
 import com.fglauncher.app.ui.CentralPanel
 import com.fglauncher.app.ui.HomeScreen
 import com.fglauncher.app.ui.LocalDrawWidth
@@ -259,6 +260,7 @@ class MainActivity : ComponentActivity() {
             lastStep = now
         }
         if (calm) {
+            if (hub.steers(event)) return true
             // A primeira tecla só acorda; não aciona nada por engano. Soltar o botão que abriu a proteção não é tecla nova.
             if (event.action == KeyEvent.ACTION_DOWN) { if (event.repeatCount == 0) waking = event.keyCode } else if (event.action == KeyEvent.ACTION_UP && waking == event.keyCode) { waking = 0; calm = false }
             return true

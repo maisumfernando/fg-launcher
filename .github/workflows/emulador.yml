@@ -50,7 +50,7 @@ jobs:
           PUBLICA: ${{ (contains(steps.partes.outputs.partes, 'atualizar') || contains(steps.partes.outputs.partes, 'ladoalado')) && '-Pemulador :app:assembleCompletaRelease' || '' }}
           REDUZIDA: ${{ contains(steps.partes.outputs.partes, 'publicacao') && ':app:assembleCompletaEnsaio' || '' }}
           PREVIA: ${{ (contains(github.event.head_commit.message, '[apk]') || contains(steps.partes.outputs.partes, 'ladoalado') || contains(steps.partes.outputs.partes, 'sobreprevia')) && ':app:assembleCompletaPrevia' || '' }}
-          SAIDAS: ${{ contains(steps.partes.outputs.partes, 'firme') && ':app:assembleCompletaSaidas' || '' }}
+          SAIDAS: ${{ (contains(steps.partes.outputs.partes, 'firme') || contains(steps.partes.outputs.partes, 'perfil", "midia')) && ':app:assembleCompletaSaidas' || '' }}
           LEVE: ${{ contains(steps.partes.outputs.partes, 'edicaoleve') && ':app:assembleCompletaEnsaio :app:assembleLeveEnsaio' || '' }}
         run: |
           faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $PREVIA $SAIDAS $LEVE :ponte:assembleEnsaio $PUBLICA; }

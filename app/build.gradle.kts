@@ -86,6 +86,7 @@ android {
         create("saidas") {
             initWith(getByName("release"))
             applicationIdSuffix = ".v14"
+            proguardFiles(file("src/saidas/nomes.pro"))
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
             ndk { abiFilters += listOf("x86", "x86_64") }

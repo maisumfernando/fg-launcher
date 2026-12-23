@@ -10,6 +10,7 @@ O FG Launcher 1.5.1 reúne tudo o que mudou desde a 1.1. Instala por cima da ver
 - **Câmeras na tela inicial:** entre os favoritos, com a imagem ao vivo na miniatura.
 - **Celular como trackpad**, e digitar pelo celular em qualquer campo da TV.
 - **Papéis de parede:** paisagens em 4K por tema, com autor e licença, e aviso com o motivo quando um acervo não responde. Um botão para eles já vem nos atalhos e no painel rápido.
+- **Vídeos aéreos na proteção de tela:** as setas para os lados passam para o próximo ou voltam ao anterior, sem sair dela.
 - **Painel rápido:** blocos de quatro tamanhos que você move, aumenta, tira e põe, por cima de qualquer aplicativo.
 - **Fluidez:** a interface repinta só o que mudou, se ajusta ao que a TV aguenta e tem um botão que mede os quadros perdidos na sua TV, em Ajustes, Mais recursos.
 - **Avisos:** os aplicativos internos da TV ficam calados, e o aviso surge sem cobrir os botões. Você escolhe quem pode avisar.

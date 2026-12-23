@@ -233,7 +233,7 @@ private fun AerialTab(hub: Hub) {
         item {
             Row(Modifier.padding(bottom = 10.dp).lane(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Button(t("Ver agora"), Ic.play, primary = true) { hub.aerial.guard.retry(); hub.store.edit { it.copy(calmStyle = AmbientKind.AERIAL) }; hub.events.tryEmit(UiEvent.Calm) }
-                Txt(if (conf.calmStyle != AmbientKind.AERIAL) t("A proteção de tela está mostrando outra coisa.") else if (conf.calmAfter == 0) t("Passam quando você escolher \"Ver agora\".") else t("Passam sozinhos depois de {0} min sem uso.", conf.calmAfter), Type.small, Fg.c.muted)
+                Txt(if (conf.calmStyle != AmbientKind.AERIAL) t("A proteção de tela está mostrando outra coisa.") else (if (conf.calmAfter == 0) t("Passam quando você escolher \"Ver agora\".") else t("Passam sozinhos depois de {0} min sem uso.", conf.calmAfter)) + " " + t("Enquanto passam, as setas para os lados trocam de vídeo."), Type.small, Fg.c.muted)
             }
         }
         if (halted) item { Txt(t("Da última vez, a TV parou enquanto um vídeo abria. Os vídeos ficam desligados até você escolher \"Ver agora\", que tenta de novo com um arquivo mais leve."), Type.label, Fg.c.muted, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), lines = 4) }
