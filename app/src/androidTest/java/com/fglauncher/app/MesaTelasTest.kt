@@ -37,6 +37,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -183,6 +184,24 @@ class MesaTelasTest {
         // Um ícone solto sobre outro vira pasta.
         main { desk.edit { it.copy(wall = "", dockLook = "cup", floor = null) }; val l = desk.floor.all.filter { !it.widget }; desk.floor.move(l[1].id, l[0].x, l[0].y) }
         assertEquals(1, desk.floor.all.count { it.folder }); shot("m04-pasta", 900)
+    }
+
+    /** A área de trabalho enxuta: sem a hora de fábrica, com ícones que diminuem ali mesmo e a hora só para quem a quiser. */
+    @Test fun m16_enxuta() {
+        val a = enter(); assertTrue("sem a hora", main { desk.floor.all.none { it.what == "w:clock" } }); shot("m16-1-de-fabrica", 1_200)
+        val w = main { desk.room.w }; val h = main { desk.room.h }
+        // Segurar OK num lugar vazio abre o menu, com o tamanho dos ícones em cima.
+        to(a, w * 0.62f, h * 0.4f); hold(ok); find("Tamanho dos ícones"); shot("m16-2-menu", 500); val antes = main { desk.conf.iconSize }
+        repeat(3) { tap(a, "Diminuir os ícones", 350) }; val menor = main { desk.conf.iconSize }; assertTrue("diminuiu: $antes para $menor", menor < antes); assertEquals(3, com.fglauncher.app.desk.ICON_STEPS.count { it in menor until antes }); shot("m16-3-menores", 500)
+        repeat(8) { tap(a, "Diminuir os ícones", 200) }; assertEquals("o menor", com.fglauncher.app.desk.ICON_STEPS.first(), main { desk.conf.iconSize })
+        // A hora entra e sai pelo mesmo menu.
+        tap(a, "Hora na área de trabalho", 700); assertTrue(main { desk.floor.clock }); key(back); shot("m16-4-menor-com-hora", 900)
+        to(a, w * 0.5f, h * 0.55f); hold(ok); tap(a, "Hora na área de trabalho", 700); assertFalse(main { desk.floor.clock }); key(back)
+        // Uma tela cheia de ícones, no menor tamanho: nenhum nome cortado, nenhum por cima do outro.
+        main { desk.edit { c -> var l = desk.floor.first(); for (id in com.fglauncher.app.desk.Catalog.all.map { it.id }) l = Grid.put(l, Piece(0, id, 0, 0), desk.floor.cols, desk.floor.rows) ?: l; c.copy(floor = l) } }; shot("m16-5-cheia-menor", 1_500)
+        main { desk.edit { it.copy(iconSize = 170) } }; shot("m16-6-maior", 1_500)
+        // Pela barra: o botão que leva a essas escolhas.
+        main { desk.edit { it.copy(iconSize = 85, floor = null) } }; tap(a, "Personalizar", 1_200); assertTrue("abre a parte certa", main { desk.wins.any { it.app == "prefs" && it.arg == "floor" } }); shot("m16-7-personalizar", 900)
     }
 
     @Test fun m05_escrever() {

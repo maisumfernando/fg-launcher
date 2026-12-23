@@ -64,6 +64,9 @@ class OverlayWindow(context: Context, private val windows: WindowManager, privat
         root.requestFocus(View.FOCUS_DOWN)
     }
 
+    /** O lugar dela na tela, em pontos. */
+    internal fun box(): Patch { val at = IntArray(2); root.getLocationOnScreen(at); return Patch(at[0].toFloat(), at[1].toFloat(), (at[0] + root.width).toFloat(), (at[1] + root.height).toFloat()) }
+
     /** Muda o tamanho ou o lugar da janela aberta. */
     fun move(change: WindowManager.LayoutParams.() -> Unit) {
         params.change()

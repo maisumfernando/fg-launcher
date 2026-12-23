@@ -32,6 +32,9 @@ class Refused(val code: Int, url: String) : IOException("$code em $url")
 object Http {
     const val AGENT = "FGLauncher/1.5.1 (https://github.com/maisumfernando/fg-launcher)"
 
+    /** Só nos testes: manda um site para outro endereço, para ver o que acontece quando ele não responde. */
+    internal var lost: (String) -> String? = { null }
+
     /**
      * O mesmo cliente para tudo: as conexões abertas são reaproveitadas, e a segunda pergunta a um site já não paga a apresentação.
      * Primeiro os endereços IPv4. Em muitas casas o IPv6 existe só pela metade: o endereço aparece, ninguém responde nele, e cada
@@ -39,7 +42,7 @@ object Http {
      */
     val client: OkHttpClient by lazy {
         OkHttpClient.Builder().connectTimeout(5, TimeUnit.SECONDS).readTimeout(12, TimeUnit.SECONDS).writeTimeout(12, TimeUnit.SECONDS)
-            .dns(object : Dns { override fun lookup(hostname: String): List<InetAddress> = Dns.SYSTEM.lookup(hostname).sortedBy { it is Inet6Address } })
+            .dns(object : Dns { override fun lookup(hostname: String): List<InetAddress> = lost(hostname)?.let { listOf(InetAddress.getByName(it)) } ?: Dns.SYSTEM.lookup(hostname).sortedBy { it is Inet6Address } })
             .addInterceptor { c -> c.proceed(if (c.request().header("User-Agent") != null) c.request() else c.request().newBuilder().header("User-Agent", AGENT).build()) }
             .build()
     }

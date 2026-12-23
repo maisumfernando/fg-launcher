@@ -1,0 +1,157 @@
+package com.fglauncher.app
+
+import android.os.ParcelFileDescriptor
+import android.view.KeyEvent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.fglauncher.app.core.AmbientKind
+import com.fglauncher.app.core.Config
+import com.fglauncher.app.core.Http
+import com.fglauncher.app.core.I18n
+import com.fglauncher.app.core.t
+import com.fglauncher.app.data.PhotoRepo
+import com.fglauncher.app.remote.Front
+import com.fglauncher.app.system.Actions
+import com.fglauncher.app.system.HelperService
+import com.fglauncher.app.system.NoticeService
+import com.fglauncher.app.system.Notices
+import com.fglauncher.app.system.Overs
+import com.fglauncher.app.system.Patch
+import com.fglauncher.app.system.Rhythm
+import com.fglauncher.app.system.Vacant
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/** A 1.5.1 na tela: os avisos, os acervos que não respondem e a medida da fluidez. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class AvisosTelasTest {
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private val app = ins.targetContext.applicationContext
+    private val hub get() = Hub.get(app)
+    private val leitor by lazy { Leitor(ins) }
+    private val up = KeyEvent.KEYCODE_DPAD_UP; private val down = KeyEvent.KEYCODE_DPAD_DOWN; private val left = KeyEvent.KEYCODE_DPAD_LEFT; private val right = KeyEvent.KEYCODE_DPAD_RIGHT
+    private val ok = KeyEvent.KEYCODE_DPAD_CENTER; private val back = KeyEvent.KEYCODE_BACK
+    private val auto get() = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+    private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(auto.executeShellCommand(c)).bufferedReader().readText()
+    private fun shot(name: String, wait: Long = 700) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); leitor.confere(name) }
+    private fun key(vararg k: Int, gap: Long = 260) = k.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
+    private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(250) }
+    private fun home() { ins.runOnMainSync { Actions.home(app) }; leitor.espera(12_000) { MainActivity.visible }; Thread.sleep(1_000) }
+    private fun open(p: Place) { ins.runOnMainSync { hub.pending.value = p }; Thread.sleep(1_300) }
+    private fun log(s: String) = android.util.Log.i("FGTESTE", s)
+    private fun toca(texto: String) {
+        if (!leitor.espera(3_000) { leitor.focarTitulo(texto) }) { for (k in List(10) { left } + List(16) { right }) { key(k, gap = 120); if (leitor.focarTitulo(texto)) break } }
+        assertTrue("há \"$texto\": ${leitor.textos().take(40)}", leitor.espera(6_000) { leitor.focarTitulo(texto) }); Thread.sleep(300); key(ok)
+    }
+
+    @Before fun ready() {
+        androidx.test.uiautomator.Configurator.getInstance().uiAutomationFlags = android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
+        sh("mkdir -p /data/local/tmp/telas")
+        ins.runOnMainSync { hub.apps.demo(TelasTest.apps, TelasTest.covers, TelasTest.inputs); I18n.load(app, "pt-BR"); Overs.closeAll(); Notices.clear() }
+        conf { TelasTest.start.copy(ambient = AmbientKind.LIVING, calmStyle = AmbientKind.LIVING) }
+        hub.photos.comeBack()
+    }
+    @After fun rede() { Http.lost = { null }; assertEquals("a letra do item em foco se lê em toda captura", emptyList<String>(), Leitor.acerto().take(12)) }
+
+    // ---- Avisos ----
+
+    private fun assistente() {
+        sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS allow"); sh("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow")
+        sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService"); sh("settings put secure accessibility_enabled 1")
+        sh("cmd notification allow_listener ${app.packageName}/com.fglauncher.app.system.NoticeService")
+        assertTrue("assistente ligado", leitor.espera(12_000) { HelperService.instance != null }); assertTrue("lê os avisos", leitor.espera(15_000) { NoticeService.instance != null }); Thread.sleep(3_000)
+    }
+    /** Quem avisa é o "shell" do Android: uma peça do sistema que ninguém abre, como o Ginga. */
+    private fun avisa(n: Int) = sh("cmd notification post -S bigtext -t \"Aviso_$n\" teste$n \"Texto do aviso número $n\"")
+    private fun caixa(): Patch? = HelperService.instance?.noticeBox()
+    private val shell = "com.android.shell"
+
+    @Test fun a01_avisos() {
+        assistente(); home()
+        // Uma peça interna: nada na tela, nada na lista, nada no número do botão.
+        avisa(1); Thread.sleep(2_500)
+        assertEquals("a lista fica vazia", emptyList<String>(), Notices.all.value.map { it.source }); assertEquals("nada surge", null, caixa()); shot("a01-1-interno-calado")
+        assertTrue("mas fica anotado, para quem quiser ouvi-lo", leitor.espera { shell in hub.store.now.noticeSeen })
+        // Com a permissão da pessoa, ele aparece, sem cobrir nada do alto da tela.
+        conf { it.copy(noticeApps = mapOf(shell to true), noticeSeconds = 12) }; avisa(2)
+        assertTrue("surge", leitor.espera(6_000) { caixa()?.let { it.right > it.left + 100 } == true }); Thread.sleep(900)
+        val a = caixa()!!; log("aviso em $a; ocupados: ${Vacant.taken()}"); shot("a01-2-no-inicio", 200)
+        assertTrue("os botões e a hora foram marcados: ${Vacant.taken()}", Vacant.taken().size >= 2)
+        for (t in Vacant.taken()) assertEquals("cobre $t", 0f, t.over(a), 0f)
+        for (b in leitor.pecas().filter { it.botao }) assertEquals("cobre \"${b.texto}\"", 0f, Patch(b.caixa.left, b.caixa.top, b.caixa.right, b.caixa.bottom).over(a), 0f)
+        assertEquals("entra na lista", 1, Notices.all.value.size)
+        // Com o painel rápido aberto, ele vai para o outro lado.
+        Thread.sleep(13_000); open(Place.CENTRAL); assertTrue(leitor.espera(8_000) { Vacant.taken().size >= 3 }); avisa(3); assertTrue(leitor.espera(6_000) { caixa()?.let { it.right > it.left + 100 } == true }); Thread.sleep(900)
+        val p = caixa()!!; shot("a01-3-com-o-painel", 200); for (t in Vacant.taken()) assertEquals("cobre $t", 0f, t.over(p), 0f)
+        key(back); Thread.sleep(12_500)
+        // Uma escolha de canto continua valendo.
+        conf { it.copy(noticeSpot = "bottomleft") }; avisa(4); assertTrue(leitor.espera(6_000) { caixa()?.let { it.right > it.left + 100 } == true }); Thread.sleep(700)
+        val m = app.resources.displayMetrics; val q = caixa()!!; assertTrue("embaixo, à esquerda: $q", q.left < m.widthPixels / 3 && q.top > m.heightPixels / 2); shot("a01-4-canto-escolhido", 100)
+        // Calado de novo, some da lista na hora.
+        conf { it.copy(noticeApps = emptyMap(), noticeSpot = "auto") }; ins.runOnMainSync { Notices.review(hub) }; assertTrue(leitor.espera { Notices.all.value.isEmpty() })
+        for (n in 1..4) sh("cmd notification cancel teste$n")
+    }
+
+    @Test fun a02_ajustes_dos_avisos() {
+        conf { it.copy(noticeSeen = listOf(shell, "com.android.settings", "com.google.android.gms"), noticeApps = mapOf(shell to true)) }
+        home(); open(Place.SETTINGS); toca("Avisos"); shot("a02-1-avisos", 1_200); toca("Quem pode avisar"); assertTrue("abre: ${leitor.textos().take(30)}", leitor.espera { leitor.tem("Quem pode avisar") }); shot("a02-2-quem", 1_500); key(back, back, gap = 700)
+    }
+
+    // ---- Acervos que não respondem ----
+
+    /** Um endereço para onde a ligação sai e de onde nada volta, nem recusa. */
+    private val nada = "10.255.255.1"
+    private fun miniaturas() = leitor.pecas().count { it.botao && it.caixa.height > 150 && it.caixa.top > 250 }
+    private fun acabou() = leitor.tem("As imagens não vieram") || leitor.tem("Sem internet")
+    /** Quanto a pessoa espera até ver fotos ou uma explicação. */
+    private fun espera(limite: Long): Long { val t = System.currentTimeMillis(); val veio = leitor.espera(limite) { miniaturas() >= 4 || acabou() }; assertTrue("a espera acaba em $limite ms: ${leitor.textos().take(30)}", veio); return System.currentTimeMillis() - t }
+
+    @Test fun a03_mais_votados_sem_o_wallhaven() {
+        home(); open(Place.AMBIENT); leitor.espera(20_000) { miniaturas() >= 4 || acabou() }
+        // O Wallhaven não responde, como na TV do dono: entram as da Wikipédia, e a tela diz de onde elas são.
+        Http.lost = { h -> if ("wallhaven" in h) nada else null }
+        toca("Mais votados"); val t = espera(16_000); log("mais votados, sem o Wallhaven: $t ms, ${miniaturas()} fotos")
+        assertTrue("com fotos: ${leitor.textos().take(30)}", leitor.espera(8_000) { miniaturas() >= 8 }); assertFalse(acabou()); assertTrue("diz de onde vêm: ${leitor.textos()}", leitor.textos().any { "Wikip" in it }); shot("a03-1-reserva", 3_500)
+        // Na segunda vez nem se tenta: abre depressa.
+        toca("NASA"); espera(16_000); toca("Mais votados"); val t2 = espera(9_000); log("de novo: $t2 ms"); assertTrue("$t2", t2 < 6_500); assertFalse(acabou())
+        // Um tema também.
+        toca("Montanhas"); espera(12_000); assertFalse(acabou()); shot("a03-2-tema", 2_500)
+        // Nem um nem outro: a tela explica e oferece tentar de novo.
+        Http.lost = { h -> if ("wallhaven" in h || "wiki" in h) nada else null }; hub.photos.comeBack(); toca("Tudo"); toca("Tentar de novo".takeIf { leitor.tem(it) } ?: "Mais votados")
+        val t3 = espera(16_000); log("sem nenhum dos dois: $t3 ms"); assertTrue("explica: ${leitor.textos().take(30)}", leitor.espera(16_000) { acabou() }); assertTrue(leitor.tem("Tentar de novo")); shot("a03-3-sem-nenhum", 900)
+        // A rede volta, e o botão também funciona.
+        Http.lost = { null }; toca("Tentar de novo"); assertTrue(leitor.espera(25_000) { miniaturas() >= 8 }); assertFalse(acabou()); shot("a03-4-voltou", 2_500)
+    }
+
+    @Test fun a04_nenhum_acervo_prende_a_tela() {
+        home(); open(Place.AMBIENT); leitor.espera(20_000) { miniaturas() >= 4 || acabou() }; Http.lost = { nada }
+        for (s in PhotoRepo.sources.filter { it.id !in setOf("mine", "liked") }) {
+            val nome = t(s.name); toca(nome); Thread.sleep(400); val t = espera(23_000); log("$nome, sem resposta: $t ms"); assertTrue("$nome explica: ${leitor.textos().take(30)}", acabou()); assertTrue(leitor.tem("Tentar de novo"))
+        }
+        shot("a04-explica", 500)
+        // A lista chega, mas as fotos não: quadros vazios para sempre também não valem.
+        Http.lost = { h -> if ("upload.wikimedia" in h || "assets.nasa" in h) nada else null }
+        val t0 = System.currentTimeMillis(); toca("Wikimedia Commons"); assertTrue("sem miniaturas, explica: ${leitor.textos().take(20)}", leitor.espera(40_000) { acabou() }); log("lista sem fotos: ${System.currentTimeMillis() - t0} ms"); shot("a04-sem-miniaturas", 500)
+    }
+
+    // ---- A medida da fluidez ----
+
+    @Test fun a05_medir_a_fluidez() {
+        home(); open(Place.SETTINGS); toca("Aparência"); Thread.sleep(900); toca("Medir a fluidez"); assertTrue("abre: ${leitor.textos().take(30)}", leitor.espera { leitor.tem("Fluidez nesta TV") }); shot("a05-1-antes", 900)
+        toca("Medir agora"); assertTrue("começa", leitor.espera(5_000) { Rhythm.walking }); Thread.sleep(9_000); shot("a05-2-passeando", 0)
+        assertTrue("termina", leitor.espera(90_000) { !Rhythm.walking }); assertTrue("mostra os números: ${leitor.textos().take(30)}", leitor.espera(6_000) { leitor.tem("quadros por segundo") }); shot("a05-3-depois", 1_200)
+        val r = Rhythm.last!!; log("fluidez: $r"); assertEquals("passou por todas as telas", 6, r.parts.size); assertFalse(r.stopped)
+        // Uma tecla do controle encerra o passeio e não faz mais nada.
+        val a = MainActivity.current!!; ins.runOnMainSync { Rhythm.walk(a, hub) { } }; Thread.sleep(4_000)
+        ins.runOnMainSync { a.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, right, 0, 0, 5, 106)) }; assertTrue("encerra", leitor.espera(3_000) { !Rhythm.walking }); assertTrue(Rhythm.last!!.stopped)
+        assertTrue(Front.now is MainActivity)
+    }
+}

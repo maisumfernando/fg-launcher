@@ -111,8 +111,8 @@ class PapeisTelasTest {
     @Test fun w03_quando_a_rede_falha() {
         // O Wallhaven bloqueado: entram as da Wikipédia, a tela diz por quê e "Tentar de novo" volta ao Wallhaven.
         home(); open(Place.AMBIENT); galeria(); hub.photos.leave(UnknownHostException("wallhaven.cc"))
-        toca("Mais votados"); assertTrue(galeria()); assertTrue("diz o motivo: ${leitor.textos().take(30)}", leitor.tem("Wallhaven")); assertTrue(leitor.tem("fotos em destaque da Wikipédia")); shot("w03-reserva", 2_500)
-        toca("Tentar de novo"); assertTrue("o Wallhaven volta", leitor.espera(20_000) { !leitor.tem("fotos em destaque da Wikipédia") && !leitor.tem("As imagens não vieram") }); assertTrue(galeria())
+        toca("Mais votados"); assertTrue(galeria()); assertTrue("diz o motivo: ${leitor.textos().take(30)}", leitor.tem("Wallhaven")); assertTrue(leitor.tem("finalistas da Foto do Ano")); shot("w03-reserva", 2_500)
+        toca("Tentar de novo"); assertTrue("o Wallhaven volta", leitor.espera(20_000) { !leitor.tem("finalistas da Foto do Ano") && !leitor.tem("As imagens não vieram") }); assertTrue(galeria())
         assertTrue("o foco não se perde: ${leitor.foco()}", leitor.espera { leitor.foco() != null })
         // Sem internet nenhuma.
         sh("cmd connectivity airplane-mode enable"); sh("svc wifi disable"); sh("svc data disable"); Thread.sleep(3_000)

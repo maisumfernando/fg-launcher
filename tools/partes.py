@@ -32,7 +32,7 @@ MESA.update({
     # navegador novo é conferido no outro aparelho.
     "mesa": (m("m01_primeira_vez", "m02_janelas", "m11_volta"), "", 31),
     "mesaapps": (m("m03_aplicativos", "m04_personalizar", "m13_em_uso"), "", 31),
-    "mesaidiomas": (m("m14_idiomas"), "", 31),
+    "mesaidiomas": (m("m14_idiomas"), "", 31), "mesaenxuta": (m("m16_enxuta"), "", 31),
     "mesatexto": (m("m05_escrever", "m07_teclado_e_mouse_usb", "m08_trackpad"), "", 31),
     "mesaweb": (m("m06_navegador"), "", 31), "mesaweb14": (m("m06_navegador"), ""),
     "mesalinks": (m("m12_servicos"), "", 31), "mesalinks14": (m("m12_servicos"), ""),
@@ -86,6 +86,13 @@ MELHORIAS = {
     "setas": (x("x01_papeis_com_as_setas", "x02_teclado"), "", 31), "mover": (x("x03_mover"), "", 31), "arrumar": (x("x04_painel_arrumar"), "", 31), "painelcheio": (x("x05_painel_cheio"), "", 31),
     "caixa": (x("x06_ferramentas"), "", 31), "emcasa": (x("x07_ferramentas_em_casa"), "", 31), "jogosnovos": (x("x08_jogos"), "", 31), "melhoriasidiomas": (x("x09_idiomas"), "", 31),
 }
+# A 1.5.1: os avisos, os acervos que não respondem e a medida da fluidez.
+V = "com.fglauncher.app.AvisosTelasTest"
+MELHORIAS.update({
+    "avisos": (f"{V}#a01_avisos,{V}#a02_ajustes_dos_avisos", "", 31), "avisos14": (f"{V}#a01_avisos,{V}#a02_ajustes_dos_avisos", ""),
+    "votados": (f"{V}#a03_mais_votados_sem_o_wallhaven", "", 31), "semresposta": (f"{V}#a04_nenhum_acervo_prende_a_tela", "", 31),
+    "medidor": (f"{V}#a05_medir_a_fluidez", "", 31), "medidor4k": (f"{V}#a05_medir_a_fluidez", "", 31, "tv_4k"),
+})
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.
 P = "com.fglauncher.app.PdfTelasTest"
 def pdf(*names): return ",".join(f"{P}#{x}" for x in names)

@@ -546,6 +546,9 @@ class HelperService : AccessibilityService() {
         main.postDelayed({ if (notice === window) { window.close(); notice = null } }, hub.store.now.noticeSeconds * 1000L)
     }
 
+    /** Onde está o aviso que surgiu na tela, para os testes. */
+    internal fun noticeBox(): Patch? = notice?.box()
+
     companion object {
         @Volatile var instance: HelperService? = null
             private set
