@@ -268,7 +268,7 @@ internal fun Bar(id: String, title: String, glyph: Glyph, value: Int, top: Int, 
             }
             Canvas(Modifier.fillMaxWidth().height(if (gripped) 10.dp else 7.dp)) {
                 val r = CornerRadius(size.height); val h = touch.heat.value.coerceIn(0f, 1f)
-                drawRoundRect(lerp(c.line, c.onAccent.copy(alpha = 0.26f), h), cornerRadius = r)
+                drawRoundRect(lerp(if (bench.editing) c.text.copy(alpha = 0.20f) else c.line, c.onAccent.copy(alpha = 0.26f), h), cornerRadius = r)
                 if (part.value > 0.004f) drawRoundRect(lerp(c.accent, c.onAccent, h), size = size.copy(width = (size.width * part.value).coerceIn(size.height, size.width)), cornerRadius = r)
             }
         }

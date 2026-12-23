@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -195,6 +196,7 @@ internal fun NotesTool(hub: Hub) {
                         Icon(Ic.plus, 30.dp, c.accent, heat = touch.heat, hot = c.onAccent); Txt(t("Novo recado"), Type.label, heat = touch.heat, hot = c.onAccent)
                     }
                 }
+                if (notes.isEmpty()) item(key = "vazio", span = { GridItemSpan(3) }) { Empty(t("Nenhum recado ainda"), t("Escreva um lembrete para quem ligar a TV: comprar pão, tirar a roupa do varal, ligar para alguém.")) }
                 itemsIndexed(notes, key = { _, n -> n.id }) { _, n ->
                     val touch = rememberTouch()
                     val paper = PAPERS[n.tone.mod(PAPERS.size)]
@@ -207,6 +209,10 @@ internal fun NotesTool(hub: Hub) {
         }
     }
 }
+
+/** O que se lê numa lista que ainda está vazia. */
+@Composable
+private fun Empty(title: String, text: String) = Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), Arrangement.spacedBy(5.dp)) { Txt(title, Type.heading, lines = 1); Txt(text, Type.text, Fg.c.muted, lines = 3) }
 
 private fun Modals.noteMenu(n: Drawer.NoteCard, onWrite: () -> Unit) = open { close ->
     fun put(change: (Drawer.NoteCard) -> Drawer.NoteCard) { Drawer.notes = Drawer.notes.map { if (it.id == n.id) change(it) else it } }
@@ -312,6 +318,7 @@ internal fun DaysTool() {
     }
     ToolFrame(t("Contagem de dias")) {
         Pivot(0.2f) { LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize().keepFocus(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (dates.isEmpty()) item(key = "vazio", span = { GridItemSpan(2) }) { Box(Modifier.height(116.dp)) { Empty(t("Nada marcado ainda"), t("Ponha uma viagem, uma prova ou um aniversário e veja quantos dias faltam.")) } }
             itemsIndexed(dates, key = { _, d -> d.id }) { i, d ->
                 val touch = rememberTouch(); val left = d.left(today); val day = today.plusDays(left)
                 Row(Modifier.animateItem().fillMaxWidth().height(116.dp).edge(22.dp, touch.heat, left == 0L).body(touch, 22.dp, c.surface).tv(touch, 22.dp, fill = true, requester = if (i == 0) start else null) {

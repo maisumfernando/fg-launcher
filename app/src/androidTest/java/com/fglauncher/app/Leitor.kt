@@ -82,6 +82,13 @@ class Leitor(private val ins: Instrumentation) {
     /** Como [focar], mas basta o começo: o título de um item que também tem uma segunda linha. */
     fun focarTitulo(texto: String): Boolean = focar(texto) || focar { it.startsWith("$texto | ") }
 
+    /** O foco nesta peça, e não em outra de mesmo nome: as teclas de símbolo não têm nome. */
+    fun focarPeca(p: Peca): Boolean {
+        var ok = false
+        ins.runOnMainSync { for (w in janelas()) if (!ok && w.isShown && w.hasWindowFocus()) for (r in roots(w)) r.semanticsOwner.getAllSemanticsNodes(false).firstOrNull { it.id == p.id && it.layoutInfo.isPlaced }?.let { ok = ok || it.config.getOrNull(SemanticsActions.RequestFocus)?.action?.invoke() == true } }
+        return ok
+    }
+
     private fun focar(serve: (String) -> Boolean): Boolean {
         var ok = false
         ins.runOnMainSync {

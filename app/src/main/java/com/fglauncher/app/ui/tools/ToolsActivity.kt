@@ -198,7 +198,7 @@ private fun ToolCard(hub: Hub, x: Tool, requester: FocusRequester?, onLong: () -
     val touch = rememberTouch()
     val c = Fg.c
     val live = toolNote(hub, x.id)
-    Column(Modifier.fillMaxWidth().height(142.dp).edge(24.dp, touch.heat).body(touch, 24.dp, c.surface, sink = 0.03f).tv(touch, 24.dp, fill = true, requester = requester, onLong = onLong, onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp), Arrangement.SpaceBetween) {
+    Column(Modifier.fillMaxWidth().height(142.dp).edge(24.dp, touch.heat).body(touch, 24.dp, c.surface, sink = 0.03f).tv(touch, 24.dp, fill = true, requester = requester, onLong = onLong, onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp), Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             Icon(x.glyph, 34.dp, c.accent, heat = touch.heat, hot = c.onAccent)
             // O que já está na tela inicial leva a estrela.

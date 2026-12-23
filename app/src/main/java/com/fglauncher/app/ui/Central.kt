@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
 import com.fglauncher.app.Place
 import com.fglauncher.app.core.I18n
+import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
 import com.fglauncher.app.system.Actions
 import com.fglauncher.app.system.Clip
@@ -95,10 +97,10 @@ fun CentralPanel(hub: Hub, floating: Boolean, onClose: () -> Unit, arrange: Bool
 
 /** Traz o item em foco para dentro com uma folga, para ele nunca ficar colado na beirada nem cortado por ela. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-private class Leeway(private val room: Float) : BringIntoViewSpec {
+private class Leeway(private val room: Float, private val foot: Float) : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = when {
         offset < room -> offset - room
-        offset + size > containerSize - room -> minOf(offset + size - containerSize + room, offset - room)
+        offset + size > containerSize - foot -> minOf(offset + size - containerSize + foot, offset - room)
         else -> 0f
     }
 }
@@ -143,10 +145,11 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
 
     Glass(Modifier.padding(vertical = 18.dp, horizontal = 20.dp).width(WIDTH).fillMaxHeight().graphicsLayer { translationX = ahead * x.value * (WIDTH + 30.dp).toPx() }.onPreviewKeyEvent { bench.keys(it.nativeKeyEvent, ahead) }, corner = 30.dp) {
         Column(Modifier.fillMaxSize().keepFocus()) {
-            Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 14.dp, bottom = 8.dp).lane(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            var above by remember { mutableStateOf(false) }
+            Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 12.dp, bottom = 7.dp).onFocusChanged { above = it.hasFocus }.lane(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Txt(if (bench.editing) t("Arrumar o painel") else rememberClock().first, if (bench.editing) Type.title else Type.hero, lines = 1)
-                    Txt(when { bench.held != null -> t("Setas para mover, OK para soltar"); bench.grip != null -> t("Setas mudam, OK termina"); bench.editing -> t("OK pega. Segure OK para o tamanho"); else -> net.label.ifEmpty { t("Sem internet") } }, Type.small, if (bench.held != null || bench.grip != null) c.accent else c.muted, lines = 1)
+                    Txt(if (bench.editing) t(if (above) k("Arrumar") else k("Arrumar o painel")) else rememberClock().first, if (bench.editing) Type.title else Type.hero, lines = 1)
+                    Txt(when { bench.held != null -> t("Setas para mover, OK para soltar"); bench.grip != null -> t("Setas mudam, OK termina"); bench.editing -> if (above) "" else t("OK pega. Segure OK para o tamanho"); else -> net.label.ifEmpty { t("Sem internet") } }, Type.small, if (bench.held != null || bench.grip != null) c.accent else c.muted, lines = 1)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     if (bench.editing) {
@@ -160,13 +163,13 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
                 }
             }
             val scroll = rememberScrollState()
-            val spec = with(LocalDensity.current) { val r = 12.dp.toPx(); remember(r) { Leeway(r) } }
+            val spec = with(LocalDensity.current) { val r = 12.dp.toPx(); remember(r) { Leeway(r, r * 3) } }
             androidx.compose.runtime.CompositionLocalProvider(LocalBringIntoViewSpec provides spec) { Box(Modifier.weight(1f)) {
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 16.dp), Arrangement.spacedBy(GAP)) {
+                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 12.dp), Arrangement.spacedBy(GAP)) {
                     if (!bench.editing) CineCard(hub, if (camera) first else null, onClose)
                     if (!bench.editing) copied.firstOrNull()?.let { text -> Line(t("Colar"), text.replace(Regex("\\s+"), " ").take(60), Ic.clipboard, onLong = { Clip.forget() }) { onClose(); Actions.run(hub, "paste") } }
                     // Com a letra maior, o bloco cresce junto, e o nome continua cabendo em duas linhas.
-                    Mosaic(spots, (45f + 27f * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp, GAP) { s ->
+                    Mosaic(spots, (43f + 27f * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp, GAP) { s ->
                         val id = s.id; val at = if (id == start && !camera) first else null
                         val menu = { modals.tileMenu(hub, id, bench) }
                         Box(Modifier.followed(bench.held == id, s), propagateMinConstraints = true) { when (id) {

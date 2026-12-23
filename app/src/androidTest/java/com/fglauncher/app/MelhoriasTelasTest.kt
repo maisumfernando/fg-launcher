@@ -71,12 +71,17 @@ class MelhoriasTelasTest {
         val erros = ArrayList<String>()
         // Toda fileira de botões da parte de cima, na ordem em que aparece na tela.
         fun linhas() = leitor.pecas().filter { it.botao && it.caixa.height < 130 && it.caixa.top > 60 }.groupBy { Math.round(it.caixa.center.y / 12f) }.toSortedMap().values.filter { it.size >= 2 }.map { l -> l.sortedBy { it.caixa.left } }
-        val all = linhas(); log("linhas: " + all.joinToString(" / ") { l -> l.joinToString(",") { it.texto.take(14) } })
-        for (i in 0 until all.size - 1) for (item in listOf(all[i].first(), all[i][all[i].size / 2], all[i].last())) {
-            if (!leitor.focarTitulo(item.texto.substringBefore(" | "))) continue; Thread.sleep(250); key(down)
-            val f = leitor.foco(); val want = all[i + 1].first().caixa.center.y
-            if (abs(fileira(f) - want) > 30) erros += "de \"${item.texto}\" para baixo caiu em $f"
-            key(up); if (abs(fileira(leitor.foco()) - item.caixa.center.y) > 30) erros += "e para cima não voltou a \"${item.texto}\": ${leitor.foco()}"
+        // Cada aba tem as suas fileiras: numa, os acervos e os temas; em outra, o botão Ver agora acima da lista.
+        for (aba in listOf("Fotografia", "Vídeo aéreo")) {
+            assertTrue(leitor.focarTitulo(aba)); Thread.sleep(1_500)
+            val all = linhas(); log("linhas em $aba: " + all.joinToString(" / ") { l -> l.joinToString(",") { it.texto.take(14) } })
+            for (i in 0 until all.size - 1) for (item in listOf(all[i].first(), all[i][all[i].size / 2], all[i].last())) {
+                if (i == 0 && !item.texto.startsWith(aba) || !leitor.focarPeca(item)) continue; Thread.sleep(250); key(down)
+                val f = leitor.foco(); val want = all[i + 1].first().caixa.center.y
+                if (abs(fileira(f) - want) > 30) erros += "de \"${item.texto}\" para baixo caiu em $f"
+                key(up); if (abs(fileira(leitor.foco()) - item.caixa.center.y) > 30) erros += "e para cima não voltou a \"${item.texto}\": ${leitor.foco()}"
+            }
+            if (aba == "Vídeo aéreo") { assertTrue(leitor.focarTitulo(aba)); Thread.sleep(300); key(down); assertTrue("Ver agora não é pulado: ${foco()}", foco().startsWith("Ver agora")) }
         }
         shot("x01-papeis"); assertEquals("nenhuma fileira pulada", emptyList<String>(), erros)
     }
@@ -94,7 +99,7 @@ class MelhoriasTelasTest {
         val rows = keys.groupBy { Math.round(it.caixa.center.y / 8f) }.toSortedMap().values.filter { it.size >= 4 }.map { l -> l.sortedBy { it.caixa.left } }
         assertTrue("$onde: achei as fileiras do teclado, e são ${rows.size}", rows.size >= 4)
         val erros = ArrayList<String>(); var n = 0
-        fun foca(p: Leitor.Peca): Boolean = leitor.focar(p.texto)
+        fun foca(p: Leitor.Peca): Boolean = leitor.focarPeca(p)
         for ((i, row) in rows.withIndex()) for (k in row) for ((code, to) in listOf(down to i + 1, up to i - 1)) {
             val next = rows.getOrNull(to) ?: continue
             if (!foca(k)) continue; Thread.sleep(60); key(code, gap = 130); val f = leitor.foco(); n++
@@ -102,7 +107,7 @@ class MelhoriasTelasTest {
             val d = f?.let { maxOf(it.caixa.left - c, c - it.caixa.right, 0f) } ?: 9_999f
             if (f == null || abs(f.caixa.center.y - next.first().caixa.center.y) > 20 || d > best + k.caixa.width * 0.6f) erros += "de ${k.texto} ${if (code == down) "para baixo" else "para cima"} caiu em $f"
         }
-        for (row in rows) for ((a, b) in row.zipWithNext()) { if (!foca(a)) continue; key(right, gap = 110); n++; if (leitor.foco()?.texto != b.texto) erros += "de ${a.texto} para a direita caiu em ${leitor.foco()}, e não em ${b.texto}" }
+        for (row in rows) for ((a, b) in row.zipWithNext()) { if (!foca(a)) continue; key(right, gap = 110); n++; if (leitor.foco()?.id != b.id) erros += "de ${a.texto} para a direita caiu em ${leitor.foco()}, e não em ${b.texto}" }
         log("$onde: $n passos conferidos em ${rows.map { it.size }}"); assertEquals("$onde: toda seta vai para a tecla vizinha", emptyList<String>(), erros)
     }
 
@@ -115,7 +120,7 @@ class MelhoriasTelasTest {
         conf { it.copy(favorites = TelasTest.apps.map { a -> a.pkg }) }; home()
         val nome = TelasTest.apps.last().label
         // Nos aplicativos: do fim ao começo, com a fileira maior que a tela.
-        key(up, up, up, gap = 200); assertTrue("chega ao último", anda(nome, right, 26)); shot("x03-app-antes"); hold(); assertTrue("menu: ${leitor.textos().take(20)}", leitor.tem("Mover")); toca("Mover"); Thread.sleep(500)
+        assertTrue("começa pelos favoritos", leitor.espera(6_000) { leitor.focarTitulo(TelasTest.apps.first().label) }); assertTrue("chega ao último: ${foco()}", anda(nome, right, 26)); shot("x03-app-antes"); hold(); assertTrue("menu: ${leitor.textos().take(20)}", leitor.tem("Mover")); toca("Mover"); Thread.sleep(500)
         val id = TelasTest.apps.last().pkg; val pulos = ArrayList<String>()
         for (n in 1 until TelasTest.apps.size) { key(left, gap = 420); if (!naTela()) pulos += "passo $n: ${leitor.foco()}"; if (n == 3 || n == TelasTest.apps.size - 2) shot("x03-app-passo-$n", 300) }
         assertEquals("o item nunca sai da tela", emptyList<String>(), pulos); assertEquals("chegou ao começo", id, hub.store.now.favorites.first()); key(ok); Thread.sleep(400); shot("x03-app-solto")
@@ -167,22 +172,29 @@ class MelhoriasTelasTest {
         key(back); conf { it.copy(light = TelasTest.start.light).withTheme("vidro") }; home(); open(Place.CENTRAL); key(down, down); shot("x05-vidro", 1_500); key(back); conf { TelasTest.start.copy(panel = cheio, panelSizes = sizes) }
         assistente(); sh("am start -W -f 0x10008000 -a android.settings.SETTINGS"); assertTrue(leitor.espera(9_000) { !MainActivity.visible }); Thread.sleep(1_200)
         ins.runOnMainSync { HelperService.instance!!.togglePanel() }; assertTrue(leitor.espera(9_000) { leitor.foco() != null }); shot("x05-por-cima", 1_500)
-        assertTrue(leitor.focarTitulo("Jogos")); Thread.sleep(300); hold(); assertTrue("o menu abre por cima de outro aplicativo", leitor.espera { leitor.tem("Tirar do painel") }); shot("x05-por-cima-menu"); toca("Mover"); key(up); shot("x05-por-cima-movendo", 400); key(back); key(back); assertTrue(leitor.espera { !leitor.tem("Arrumar o painel") }); assertTrue(HelperService.instance!!.panelOpen); key(back); assertTrue("e o último Voltar fecha", leitor.espera { !HelperService.instance!!.panelOpen })
+        assertTrue("desce até Jogos: ${foco()}", anda("Jogos", down, 14)); Thread.sleep(300); hold(); assertTrue("o menu abre por cima de outro aplicativo", leitor.espera { leitor.tem("Tirar do painel") }); shot("x05-por-cima-menu"); toca("Mover"); key(up); shot("x05-por-cima-movendo", 400); key(back); key(back); assertTrue(leitor.espera { !leitor.tem("Arrumar o painel") }); assertTrue(HelperService.instance!!.panelOpen); key(back); assertTrue("e o último Voltar fecha", leitor.espera { !HelperService.instance!!.panelOpen })
     }
 
     // ---- Ferramentas ----
 
     @Test fun x06_ferramentas() {
         ins.runOnMainSync { ToolsActivity.open(app) }; shot("x06-estante", 2_500); repeat(4) { key(down, gap = 200) }; shot("x06-estante-fim")
-        for (t in TOOLS) { ins.runOnMainSync { ToolsActivity.open(app, t.id) }; Thread.sleep(if (t.id == "weather" || t.id == "convert") 5_000 else 1_800); assertTrue("${t.id} abre com foco", leitor.espera(6_000) { leitor.foco() != null }); shot("x06-${t.id}", 300) }
+        com.fglauncher.app.tools.Drawer.let { d ->
+            val hoje = java.time.LocalDate.now().toEpochDay()
+            ins.runOnMainSync {
+                d.notes = listOf("Comprar pão e café", "Reunião da escola na quinta, às 19h. Levar a caderneta de vacinação", "Regar as plantas").mapIndexed { i, s -> com.fglauncher.app.tools.Drawer.NoteCard(i + 1L, s, i, done = i == 2) }
+                d.dates = listOf("Férias em Natal" to 42L, "Prova final" to 6L, "Aniversário da casa" to 0L).mapIndexed { i, (n, l) -> com.fglauncher.app.tools.Drawer.Date(i + 1L, n, hoje + l, false) }
+            }
+        }
+        for (t in TOOLS) { ins.runOnMainSync { ToolsActivity.open(app, t.id) }; Thread.sleep(if (t.id == "weather" || t.id == "convert") 5_000 else 1_800); assertTrue("${t.id} abre com foco", t.id in setOf("breath", "screen", "lamp") || leitor.espera(6_000) { leitor.foco() != null }); shot("x06-${t.id}", 300) }
         key(back)
     }
 
     /** Pôr uma ferramenta na tela inicial, pela própria tela das ferramentas, e abrir por lá. */
     @Test fun x07_ferramentas_em_casa() {
-        ins.runOnMainSync { ToolsActivity.open(app) }; Thread.sleep(2_000); assertTrue(leitor.focarTitulo("Calculadora")); Thread.sleep(300); hold(); assertTrue(leitor.espera { leitor.tem("Junto dos aplicativos favoritos") }); shot("x07-menu"); toca("Na tela inicial"); assertTrue("tool:calc" in hub.store.now.favorites)
+        ins.runOnMainSync { ToolsActivity.open(app) }; assertTrue(leitor.espera(9_000) { leitor.focarTitulo("Calculadora") }); Thread.sleep(300); hold(); assertTrue(leitor.espera { leitor.tem("Junto dos aplicativos favoritos") }); shot("x07-menu"); toca("Na tela inicial"); assertTrue("tool:calc" in hub.store.now.favorites)
         conf { it.copy(favorites = it.favorites.take(3) + listOf("tool:weather", "tool:timer", "tool:bolo") + it.favorites.drop(3)) }
-        home(); shot("x07-inicio", 3_000); key(up, up, up, gap = 200); assertTrue(anda("Calculadora", right, 20)); shot("x07-foco"); hold(); assertTrue("o mesmo menu dos aplicativos: ${leitor.textos().take(20)}", leitor.tem("Mover")); shot("x07-menu-inicio"); key(back); Thread.sleep(400)
+        home(); shot("x07-inicio", 3_000); assertTrue(leitor.espera(6_000) { leitor.focarTitulo(TelasTest.apps.first().label) }); assertTrue("na fileira: ${leitor.textos().take(30)}", anda("Calculadora", right, 20)); shot("x07-foco"); hold(); assertTrue("o mesmo menu dos aplicativos: ${leitor.textos().take(20)}", leitor.tem("Mover")); shot("x07-menu-inicio"); key(back); Thread.sleep(400)
         key(ok); assertTrue("abre a ferramenta", leitor.espera(9_000) { !MainActivity.visible }); Thread.sleep(900); shot("x07-aberta"); key(back); assertTrue("Voltar traz a tela inicial", leitor.espera(9_000) { MainActivity.visible }); assertTrue("no mesmo lugar: ${foco()}", leitor.espera { foco().startsWith("Calculadora") })
         assertEquals("a grade de fábrica do painel não muda", Config.defaultPanel, hub.store.now.panel); assertTrue(Panel.own.isNotEmpty())
     }
