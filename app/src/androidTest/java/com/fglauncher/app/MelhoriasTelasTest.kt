@@ -11,7 +11,7 @@ import com.fglauncher.app.core.Panel
 import com.fglauncher.app.system.Actions
 import com.fglauncher.app.system.HelperService
 import com.fglauncher.app.system.Overs
-import com.fglauncher.app.ui.kit.typeForTest
+import com.fglauncher.app.ui.kit.type
 import com.fglauncher.app.ui.settings.withTheme
 import com.fglauncher.app.ui.tools.TOOLS
 import com.fglauncher.app.ui.tools.ToolsActivity
@@ -89,14 +89,15 @@ class MelhoriasTelasTest {
     /** No teclado do launcher, a seta vai sempre para a tecla vizinha: a mais próxima na fileira de cima ou de baixo. */
     @Test fun x02_teclado() {
         home(); open(Place.SETTINGS)
-        ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { _ -> val m = com.fglauncher.app.ui.kit.LocalModals.current; androidx.compose.runtime.LaunchedEffect(Unit) { m.stack.clear(); m.typeForTest { } } }) }
+        ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { _ -> val m = com.fglauncher.app.ui.kit.LocalModals.current; androidx.compose.runtime.LaunchedEffect(Unit) { m.stack.clear(); m.type("Um texto") { } } }) }
         Thread.sleep(1_500); vizinhas("janela de texto"); shot("x02-teclado"); key(back); Thread.sleep(500)
         home(); open(Place.SEARCH); Thread.sleep(800); vizinhas("busca"); shot("x02-busca")
     }
     private fun vizinhas(onde: String) {
         val keys = leitor.pecas().filter { it.botao && it.caixa.height in 30f..150f }
         // As fileiras de teclas: muitas peças na mesma altura.
-        val rows = keys.groupBy { Math.round(it.caixa.center.y / 8f) }.toSortedMap().values.filter { it.size >= 4 }.map { l -> l.sortedBy { it.caixa.left } }
+        val lines = keys.groupBy { Math.round(it.caixa.center.y / 8f) }.toSortedMap().values.map { l -> l.sortedBy { it.caixa.left } }
+        val rows = lines.drop(lines.indexOfFirst { it.size >= 6 }).takeWhile { it.size >= 2 }
         assertTrue("$onde: achei as fileiras do teclado, e são ${rows.size}", rows.size >= 4)
         val erros = ArrayList<String>(); var n = 0
         fun foca(p: Leitor.Peca): Boolean = leitor.focarPeca(p)
@@ -172,7 +173,7 @@ class MelhoriasTelasTest {
         key(back); conf { it.copy(light = TelasTest.start.light).withTheme("vidro") }; home(); open(Place.CENTRAL); key(down, down); shot("x05-vidro", 1_500); key(back); conf { TelasTest.start.copy(panel = cheio, panelSizes = sizes) }
         assistente(); sh("am start -W -f 0x10008000 -a android.settings.SETTINGS"); assertTrue(leitor.espera(9_000) { !MainActivity.visible }); Thread.sleep(1_200)
         ins.runOnMainSync { HelperService.instance!!.togglePanel() }; assertTrue(leitor.espera(9_000) { leitor.foco() != null }); shot("x05-por-cima", 1_500)
-        assertTrue("desce até Jogos: ${foco()}", anda("Jogos", down, 14)); Thread.sleep(300); hold(); assertTrue("o menu abre por cima de outro aplicativo", leitor.espera { leitor.tem("Tirar do painel") }); shot("x05-por-cima-menu"); toca("Mover"); key(up); shot("x05-por-cima-movendo", 400); key(back); key(back); assertTrue(leitor.espera { !leitor.tem("Arrumar o painel") }); assertTrue(HelperService.instance!!.panelOpen); key(back); assertTrue("e o último Voltar fecha", leitor.espera { !HelperService.instance!!.panelOpen })
+        assertTrue("desce até as câmeras: ${foco()}", anda("Câmeras", down, 14)); key(right); assertTrue("Jogos ao lado: ${foco()}", foco().startsWith("Jogos")); Thread.sleep(300); hold(); assertTrue("o menu abre por cima de outro aplicativo", leitor.espera { leitor.tem("Tirar do painel") }); shot("x05-por-cima-menu"); toca("Mover"); key(up); shot("x05-por-cima-movendo", 400); key(back); key(back); assertTrue(leitor.espera { !leitor.tem("Arrumar o painel") }); assertTrue(HelperService.instance!!.panelOpen); key(back); assertTrue("e o último Voltar fecha", leitor.espera { !HelperService.instance!!.panelOpen })
     }
 
     // ---- Ferramentas ----
@@ -192,7 +193,7 @@ class MelhoriasTelasTest {
 
     /** Pôr uma ferramenta na tela inicial, pela própria tela das ferramentas, e abrir por lá. */
     @Test fun x07_ferramentas_em_casa() {
-        ins.runOnMainSync { ToolsActivity.open(app) }; assertTrue(leitor.espera(9_000) { leitor.focarTitulo("Calculadora") }); Thread.sleep(300); hold(); assertTrue(leitor.espera { leitor.tem("Junto dos aplicativos favoritos") }); shot("x07-menu"); toca("Na tela inicial"); assertTrue("tool:calc" in hub.store.now.favorites)
+        ins.runOnMainSync { ToolsActivity.open(app) }; assertTrue(leitor.espera(9_000) { leitor.foco() != null }); Thread.sleep(1_500); assertTrue(leitor.espera(9_000) { leitor.focarTitulo("Calculadora") }); Thread.sleep(300); hold(); assertTrue(leitor.espera { leitor.tem("Junto dos aplicativos favoritos") }); shot("x07-menu"); toca("Na tela inicial"); assertTrue("tool:calc" in hub.store.now.favorites)
         conf { it.copy(favorites = it.favorites.take(3) + listOf("tool:weather", "tool:timer", "tool:bolo") + it.favorites.drop(3)) }
         home(); shot("x07-inicio", 3_000); assertTrue(leitor.espera(6_000) { leitor.focarTitulo(TelasTest.apps.first().label) }); assertTrue("na fileira: ${leitor.textos().take(30)}", anda("Calculadora", right, 20)); shot("x07-foco"); hold(); assertTrue("o mesmo menu dos aplicativos: ${leitor.textos().take(20)}", leitor.tem("Mover")); shot("x07-menu-inicio"); key(back); Thread.sleep(400)
         key(ok); assertTrue("abre a ferramenta", leitor.espera(9_000) { !MainActivity.visible }); Thread.sleep(900); shot("x07-aberta"); key(back); assertTrue("Voltar traz a tela inicial", leitor.espera(9_000) { MainActivity.visible }); assertTrue("no mesmo lugar: ${foco()}", leitor.espera { foco().startsWith("Calculadora") })

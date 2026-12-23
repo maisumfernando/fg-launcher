@@ -16,7 +16,7 @@ import kotlin.random.Random
 
 /** Os sons dos jogos, criados por conta: madeira, marimba e louça. Curtos e baixos, para jogar sem incomodar a casa. */
 enum class Blip(val seconds: Float) {
-    FLAP(0.16f), POINT(0.34f), FRUIT(0.42f), COFFEE(0.62f), KNOCK(0.30f), THUD(0.30f), SLIDE(0.09f), JOIN(0.38f), TAP(0.16f), LINE(0.80f), NOPE(0.24f), WIN(1.30f), TURN(0.07f);
+    FLAP(0.16f), POINT(0.34f), FRUIT(0.42f), COFFEE(0.62f), KNOCK(0.30f), THUD(0.30f), SLIDE(0.09f), JOIN(0.38f), TAP(0.16f), LINE(0.80f), NOPE(0.24f), WIN(1.30f), TURN(0.07f), HOP(0.12f), SPLASH(0.50f), BELL(0.55f), HORN(0.75f), WHOOSH(0.70f), PLOP(0.22f);
 
     /** O som, amostra por amostra, em 22.050 por segundo. */
     fun wave(): ShortArray {
@@ -39,6 +39,13 @@ enum class Blip(val seconds: Float) {
             NOPE -> { note(0f, 196f, 0.42f, 16f); note(0.10f, 185f, 0.42f, 16f) }
             WIN -> listOf(523f to 0f, 659f to 0.12f, 784f to 0.24f, 1_047f to 0.36f, 784f to 0.50f, 1_047f to 0.62f, 1_319f to 0.62f).forEach { (h, at) -> note(at, h, 0.30f, 4.6f) }
             TURN -> { note(0f, 990f, 0.22f, 60f) }
+            HOP -> { drop(300f, 620f, 0.40f, 26f); noise(0.25f, 70f, 0.3f) }
+            SPLASH -> { noise(1.0f, 9f, 0.22f, 90f); drop(520f, 120f, 0.35f, 14f); note(0.10f, 740f, 0.10f, 20f); note(0.17f, 980f, 0.08f, 20f) }
+            BELL -> { note(0f, 1_175f, 0.30f, 14f); note(0.26f, 1_175f, 0.30f, 14f) }
+            // A buzina do trem: três notas juntas, que incham e somem.
+            HORN -> for (i in 0 until n) { val t = i / rate.toFloat(); val shape = min(1f, t * 14f) * min(1f, (seconds - t) * 6f); for (h in listOf(311f, 392f, 466f)) { val p = (t * h) % 1f; out[i] += ((p * 2 - 1) * 0.10f + sin(2 * PI * h * t).toFloat() * 0.13f) * shape } }
+            WHOOSH -> { var low = 0f; for (i in 0 until n) { val t = i / rate.toFloat() / seconds; low += (luck.nextFloat() * 2 - 1 - low) * (0.05f + 0.22f * sin(PI * t).toFloat()); out[i] += low * 1.5f * sin(PI * t).toFloat() } }
+            PLOP -> { drop(240f, 90f, 0.75f, 18f); note(0.02f, 392f, 0.16f, 26f) }
         }
         // O fim chega a zero, para não estalar.
         val tail = min(n, 260); for (i in 0 until tail) out[n - 1 - i] *= i / tail.toFloat()
