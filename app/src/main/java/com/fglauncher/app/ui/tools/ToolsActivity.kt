@@ -129,7 +129,7 @@ private fun ToolCard(x: Tool, requester: FocusRequester?, onClick: () -> Unit) {
         Icon(x.glyph, 38.dp, c.accent, heat = touch.heat, hot = c.onAccent)
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Txt(t(x.title), Type.heading, lines = 1, slide = touch.rested, heat = touch.heat, hot = c.onAccent)
-            Txt(t(x.note), Type.small, c.muted, lines = 2, heat = touch.heat, hot = c.onAccent.copy(alpha = 0.82f))
+            Txt(t(x.note), Type.small, c.muted, lines = 2, heat = touch.heat, hot = c.onAccentSoft)
         }
     }
 }

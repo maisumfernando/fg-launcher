@@ -261,7 +261,7 @@ fun Line(title: String, detail: String? = null, glyph: Glyph? = null, value: Str
         if (lead != null) lead(heat) else if (glyph != null) Icon(glyph, 21.dp, tone.takeOrElse { c.accent }, heat = heat, hot = c.onAccent)
         Column(Modifier.weight(1f)) {
             Txt(title, Type.label, c.text, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)
-            if (!detail.isNullOrEmpty()) Txt(detail, Type.small, c.muted, lines = 2, heat = heat, hot = c.onAccent.copy(alpha = 0.82f))
+            if (!detail.isNullOrEmpty()) Txt(detail, Type.small, c.muted, lines = 2, heat = heat, hot = c.onAccentSoft)
         }
         if (value != null) Txt(value, Type.label, c.accent, Modifier.fillMaxWidth(0.42f), lines = 1, align = TextAlign.End, heat = heat, hot = c.onAccent)
         end?.invoke(this, heat)

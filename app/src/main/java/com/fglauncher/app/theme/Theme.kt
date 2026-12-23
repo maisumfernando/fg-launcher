@@ -41,6 +41,8 @@ data class Colors(
     /** Vidro: a superfície deixa passar um pouco do papel de parede. */
     val glass: Color = surface.copy(alpha = if (dark) 0.84f else 0.90f)
     val glassLow: Color = surface.copy(alpha = if (dark) 0.54f else 0.74f)
+    /** A segunda linha de um item em foco. No claro, o destaque é escuro, e a letra só se lê bem quase cheia. */
+    val onAccentSoft: Color = onAccent.copy(alpha = if (dark) 0.84f else 0.95f)
 
     companion object {
         fun of(p: Palette) = Colors(p.dark, Color(p.base), Color(p.surface), Color(p.raised), Color(p.line), Color(p.text), Color(p.muted), Color(p.accent), Color(p.onAccent), Color(p.second), Color(p.deep), Color(p.danger))

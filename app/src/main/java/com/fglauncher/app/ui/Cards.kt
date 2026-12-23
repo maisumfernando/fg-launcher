@@ -167,7 +167,7 @@ fun GlyphCard(glyph: Glyph, label: String, detail: String? = null, on: Boolean =
         // Ligado e sem vidro, o cartão é de cor quase cheia, e a letra não está mais sobre a foto.
         CompositionLocalProvider(LocalShade provides LocalShade.current?.takeIf { glass || !on }) { Column {
             Txt(label, Type.small, c.text, lines = if (detail == null) 2 else 1, heat = touch.heat, hot = hot)
-            if (detail != null) Txt(detail, Type.small.copy(fontSize = Type.small.fontSize * 0.86f), c.muted, lines = 1, heat = touch.heat, hot = hot.copy(alpha = 0.85f))
+            if (detail != null) Txt(detail, Type.small.copy(fontSize = Type.small.fontSize * 0.86f), c.muted, lines = 1, heat = touch.heat, hot = c.onAccentSoft)
         } }
     }
 }
