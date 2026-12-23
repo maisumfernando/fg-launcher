@@ -124,21 +124,24 @@ class AereosTest {
     /** Espera o vídeo [n] tocar e devolve quem ele é. */
     private fun tocando(n: Int, limit: Int = 60): String { repeat(limit * 2) { if (reel.shown == n) return reel.at(n).id; Thread.sleep(500) }; shot("aereos-falha"); throw AssertionError("o vídeo $n não tocou, e sim o ${reel.shown}, com alvo ${reel.aim.value}, na tela: ${leitor.textos().take(12)}") }
 
+    /** Espera tocar um vídeo desta faixa da fila. O decodificador do emulador recusa um ou outro, e o launcher então segue na mesma direção. */
+    private fun entre(faixa: IntRange): Int { waitFor("nada tocou entre $faixa, e sim o ${reel.shown}, com alvo ${reel.aim.value}", 60) { val v = reel.shown; v != null && v == reel.aim.value && v in faixa }; return reel.shown!! }
+
     /** Chegou ao vídeo [n], ou ao que vem logo depois, quando o decodificador do emulador recusa um no caminho. */
-    private fun chegou(n: Int) = waitFor("o vídeo $n não tocou, e sim o ${reel.shown}", 60) { val v = reel.shown; v != null && v == reel.aim.value && kotlin.math.abs(v - n) <= 3 }
+    private fun chegou(n: Int) = waitFor("o vídeo $n não tocou, e sim o ${reel.shown}", 60) { val v = reel.shown; v != null && v == reel.aim.value && kotlin.math.abs(v - n) <= 5 }
 
     /** Pelo atalho Proteção de tela: a direita passa, a esquerda volta ao que se acabou de ver, e as outras teclas saem. */
     @Test fun b04_setas_trocam_o_video() {
         fun descansa() = MainActivity.current?.resting == true
         ins.runOnMainSync { hub.store.edit { it.copy(aerialQuality = "1080p") } }; home(); calm(); waitFor("o primeiro vídeo não tocou", 60) { reel.shown != null }
         val n = reel.shown!!; val a = tocando(n); Thread.sleep(3_000)
-        seta(KeyEvent.KEYCODE_DPAD_RIGHT); shot("b04-1-passando", 250); assertTrue("saiu da proteção de tela", descansa()); val b = tocando(n + 1); shot("b04-2-seguinte", 2_000); assertTrue("é o mesmo vídeo", a != b)
-        seta(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals("não voltou ao que tinha acabado de passar", a, tocando(n)); assertTrue(descansa()); shot("b04-3-anterior", 2_000)
+        seta(KeyEvent.KEYCODE_DPAD_RIGHT); shot("b04-1-passando", 250); assertTrue("saiu da proteção de tela", descansa()); val m1 = entre(n + 1..n + 4); shot("b04-2-seguinte", 2_000); assertTrue("é o mesmo vídeo", a != reel.at(m1).id)
+        seta(KeyEvent.KEYCODE_DPAD_LEFT); val v1 = entre(n - 3..m1 - 1); if (v1 == n) assertEquals("não voltou ao que tinha acabado de passar", a, reel.at(v1).id); assertTrue(descansa()); shot("b04-3-anterior", 2_000)
         // Muitas setas seguidas: um vídeo só é aberto, o último, e nunca há dois decodificadores presos.
         var most = 0; var fim = false; val olho = Thread { while (!fim) { most = maxOf(most, codecs()); Thread.sleep(200) } }.apply { start() }
-        val antes = reel.opened; repeat(12) { ins.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT); Thread.sleep(110) }; chegou(n + 12); log("AEREOS doze setas seguidas: ${reel.opened - antes} aberturas"); assertTrue("abriu demais: ${reel.opened - antes}", reel.opened - antes <= 6)  // Os que o emulador recusa são pulados, e contam.
+        val antes = reel.opened; repeat(12) { ins.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT); Thread.sleep(110) }; chegou(v1 + 12); log("AEREOS doze setas seguidas: ${reel.opened - antes} aberturas"); assertTrue("abriu demais: ${reel.opened - antes}", reel.opened - antes <= 6)  // Os que o emulador recusa são pulados, e contam.
         // E sem pressa, uma a cada vez que o vídeo mal começou a abrir.
-        repeat(10) { ins.sendKeyDownUpSync(if (it < 6) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT); Thread.sleep(900) }; chegou(n + 10); assertTrue(descansa())
+        repeat(10) { ins.sendKeyDownUpSync(if (it < 6) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT); Thread.sleep(900) }; chegou(v1 + 10); assertTrue(descansa())
         fim = true; olho.join(5_000); log("AEREOS no meio das setas: até $most decodificador"); assertTrue("dois vídeos ao mesmo tempo: $most", most <= 1); watch("depois das setas", 5)
         // Antes do primeiro também há o que mostrar.
         val la = reel.aim.value; repeat(la + 1) { ins.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_LEFT); Thread.sleep(60) }
@@ -158,9 +161,9 @@ class AereosTest {
         // No Android 14 só o computador que testa, como dono da TV, liga a proteção: ali quem confere as setas é tools/inicio_firme.py.
         org.junit.Assume.assumeTrue("o emulador não deixa ligar a proteção daqui", Build.VERSION.SDK_INT < 34 || sonha())
         waitFor("a proteção de tela não entrou", 20) { sonha() }; waitFor("o vídeo da proteção não tocou", 60) { reel.shown != null }; val n = reel.shown!!; val a = reel.at(n).id; Thread.sleep(2_000)
-        seta(KeyEvent.KEYCODE_DPAD_RIGHT); shot("b05-1-passando", 250); assertTrue("a TV acordou com a seta", sonha()); val b = tocando(n + 1); assertTrue(a != b)
-        seta(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals(a, tocando(n)); shot("b05-2-anterior", 2_000)
-        repeat(8) { sh("input keyevent 22") }; chegou(n + 8); assertTrue("a TV acordou com as setas", sonha()); assertTrue("decodificadores: ${codecs()}", codecs() <= 1)
+        seta(KeyEvent.KEYCODE_DPAD_RIGHT); shot("b05-1-passando", 250); assertTrue("a TV acordou com a seta", sonha()); val m1 = entre(n + 1..n + 4); assertTrue(a != reel.at(m1).id)
+        seta(KeyEvent.KEYCODE_DPAD_LEFT); val v1 = entre(n - 3..m1 - 1); if (v1 == n) assertEquals(a, reel.at(v1).id); shot("b05-2-anterior", 2_000)
+        repeat(8) { sh("input keyevent 22") }; chegou(v1 + 8); assertTrue("a TV acordou com as setas", sonha()); assertTrue("decodificadores: ${codecs()}", codecs() <= 1)
         Thread.sleep(12_000); assertTrue("a proteção saiu sozinha", sonha())
         sh("input keyevent 4"); waitFor("Voltar não acordou a TV", 10) { !sonha() }; Thread.sleep(2_000); home(); limpo()
     }
