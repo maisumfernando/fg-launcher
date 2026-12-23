@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FG Launcher: sua TV abre no que você usa</title>
-<meta name="description" content="Tela inicial gratuita e de código aberto para Google TV e Android TV. Seus aplicativos em primeiro lugar, sem propaganda, com câmeras de segurança, controle remapeável, celular como teclado, vídeos aéreos, ferramentas, jogos e 19 temas.">
+<meta name="description" content="Tela inicial gratuita e de código aberto para Google TV e Android TV. Seus aplicativos em primeiro lugar, sem propaganda, com câmeras de segurança, controle remapeável, modo desktop, leitor de PDF, celular como teclado, vídeos aéreos, ferramentas, jogos e 19 temas.">
 <meta name="theme-color" content="#1c0f08">
 <link rel="canonical" href="https://maisumfernando.github.io/fg-launcher/">
 <link rel="icon" href="assets/marca.svg" type="image/svg+xml">
@@ -16,6 +16,10 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fontes/red-hat-display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css">
+<script>
+/* Aberta na própria TV, a página começa pelo botão de baixar. "?tv" no endereço mostra essa versão em qualquer aparelho. */
+(u=>{const semToque=!navigator.maxTouchPoints;if(/[?&]tv\b/.test(location.search)||/BrowseHere|Google ?TV|Android ?TV|Android.*\b(TV|BRAVIA|AFT\w*|SHIELD|MIBOX\w*|Chromecast|TCL)\b/i.test(u)||(semToque&&(/Android/.test(u)||/Linux (arm|aarch)/.test(navigator.platform))))document.documentElement.classList.add('natv')})(navigator.userAgent)
+</script>
 <script src="temas.js"></script>
 </head>
 <body>
@@ -29,6 +33,25 @@
 </header>
 
 <main id="topo">
+<section class="aqui" aria-labelledby="t-aqui">
+  <div class="baixar">
+    <h1 id="t-aqui">Instale nesta TV</h1>
+    <p>Grátis, sem conta e sem anúncios. Para Google TV e Android TV 8 ou mais novo.</p>
+    <a class="botao enorme" id="baixar" href="https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Launcher.apk" data-f data-cheio>Baixar o FG Launcher</a>
+    <p class="peso">O arquivo tem 22 MB. Aperte OK e espere terminar.</p>
+  </div>
+  <ol class="passos">
+    <li><b>Abra o arquivo que baixou.</b> Ele aparece num aviso no fim do download ou em Downloads, no menu do navegador.</li>
+    <li><b>Deixe o navegador instalar.</b> Se a TV disser que não pode instalar aplicativos desconhecidos, escolha Configurações, ligue a chave do navegador e aperte Voltar.</li>
+    <li><b>Escolha Instalar</b> e, no fim, Abrir. Três telas e está pronto.</li>
+  </ol>
+  <div class="travou">
+    <p><b>Apareceu "App bloqueado para proteger o dispositivo"?</b> Baixe a edição leve. Ela só não tem o assistente do controle e os avisos.</p>
+    <a class="botao leve" href="https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Launcher-Leve.apk" data-f data-cheio>Baixar a edição leve</a>
+    <a class="botao leve" href="#recursos" data-f data-cheio>Ver o que ele faz</a>
+  </div>
+</section>
+
 <section class="abre">
   <div class="fala">
     <h1>Sua TV abre no que você usa.</h1>
@@ -112,7 +135,7 @@
 
 <section id="instalar" aria-labelledby="t-inst">
   <h2 id="t-inst">Como instalar</h2>
-  <p class="sub">Leva uns cinco minutos. Serve para TVs, caixinhas e projetores com Google TV ou Android TV 8 ou mais novo. O arquivo tem 3 MB e fala 19 idiomas.</p>
+  <p class="sub">Leva uns cinco minutos. Serve para TVs, caixinhas e projetores com Google TV ou Android TV 8 ou mais novo. O arquivo tem 22 MB, quase tudo de paisagens em 4K, e fala 19 idiomas.</p>
   <div class="abas" role="tablist"><button role="tab" aria-selected="true" aria-controls="p1" id="a1" data-f>Pelo celular, com o LocalSend</button><button role="tab" aria-selected="false" aria-controls="p2" id="a2" data-f>Pelo navegador da TV</button><button role="tab" aria-selected="false" aria-controls="p3" id="a3" data-f>Com um pendrive</button></div>
   <ol class="passos" role="tabpanel" id="p1" aria-labelledby="a1">
     <li><b>Prepare a TV.</b> Na Play Store da TV, instale o LocalSend e o File Manager Plus (o ícone é uma pasta).</li>

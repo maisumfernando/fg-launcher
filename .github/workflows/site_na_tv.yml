@@ -1,0 +1,17 @@
+# Confere o site numa tela de TV, só com as setas e o OK. Só roda quando a mensagem do commit traz [site]. Não publica nada.
+name: Conferir o site
+on:
+  push:
+    branches: ['ensaio/**']
+permissions:
+  contents: read
+jobs:
+  site:
+    if: contains(github.event.head_commit.message, '[site]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1 && node tools/site_na_tv.mjs
+      - if: always()
+        run: pip install --quiet pillow && python3 tools/capturas_no_registro.py telas 70 1280

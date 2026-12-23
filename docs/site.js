@@ -1,5 +1,7 @@
 (()=>{
-const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)],raiz=document.documentElement,calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)],raiz=document.documentElement,natv=raiz.classList.contains('natv'),
+/* Numa TV, o fundo fica parado: o navegador dela mal dá conta da página. */
+calmo=natv||matchMedia('(prefers-reduced-motion:reduce)').matches;
 const guarda={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 
 /* Temas: as mesmas paletas do launcher */
@@ -41,7 +43,7 @@ $$('#mao button').forEach(b=>b.onclick=()=>{b.dataset.d==='ok'?dono&&dono.click(
 
 /* Abas da instalação */
 const abas=$$('[role=tab]');abas.forEach(a=>a.onclick=()=>abas.forEach(b=>{const s=a===b;b.setAttribute('aria-selected',s);$('#'+b.getAttribute('aria-controls')).hidden=!s}));
-if(/Android.*(TV|BRAVIA|AFT)|TCL|BrowseHere/i.test(navigator.userAgent))$('#a2').click();
+if(natv){$('#a2').click();const b=$('#baixar');b.focus({preventScroll:true});foca(b)}
 $('#copiar').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText('fjgs@outlook.com');b.textContent='Chave copiada'}catch(x){getSelection().selectAllChildren($('#chave'));b.textContent='Chave selecionada'}setTimeout(()=>b.textContent='Copiar a chave',2600)};
 
 /* Crema: o mesmo fundo do launcher, com o mesmo código de desenho, em resolução cheia */
