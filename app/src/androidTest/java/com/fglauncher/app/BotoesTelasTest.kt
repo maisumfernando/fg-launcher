@@ -228,7 +228,7 @@ class BotoesTelasTest {
     /** Sem o assistente, nada se guarda sem funcionar, e não há beco sem saída: a janela explica, ajuda a ligar e continua. */
     @Test fun b06_ligar_o_assistente() {
         helper(false); abre(); shot("b06-desligado")
-        val all = percorre(null); assertTrue("Novo botão ao alcance: $all", all.any { "Novo botão" in it }); assertTrue(all.any { "Aplicativos sem mudança" in it }); assertTrue(all.any { "Ligar o assistente" in it })
+        val all = percorre(null); assertTrue("Novo botão ao alcance: $all", all.any { "Novo botão" in it }); assertTrue(all.any { "Aplicativos sem mudança" in it }); assertTrue(all.any { "Assistente do controle | Sem ele" in it })
         if (Build.VERSION.SDK_INT < 31) return
         // Sem licença para ligar daqui: a TV abre a tela dela, a pessoa vira a chave, e o launcher volta sozinho para continuar.
         assertFalse("ainda sem licença", hub.tv.access.value.secure)
