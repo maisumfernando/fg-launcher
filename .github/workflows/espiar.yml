@@ -20,7 +20,11 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" | tail -1
           ./gradlew --no-daemon -q :app:compileCompletaDebugKotlin || ./gradlew --no-daemon -q :app:compileCompletaDebugKotlin
-          A=$(find ~/.gradle -name 'ui-android-*.aar' -o -name 'ui-release.aar' | grep -v sources | head -1); echo "$A"; mkdir -p /tmp/x && cd /tmp/x && unzip -q -o "$A" classes.jar && unzip -q -o classes.jar
+          mkdir -p /tmp/x && cd /tmp/x; find ~/.gradle -path '*compose.ui*' \( -name '*.aar' -o -name '*.jar' \) | grep -v sources | head -40
+          for A in $(find ~/.gradle \( -name '*.aar' -o -name '*.jar' \) -path '*ui*' | grep -v sources); do
+            case "$A" in *.aar) rm -f classes.jar; unzip -q -o "$A" classes.jar 2> /dev/null; J=classes.jar;; *) J="$A";; esac
+            unzip -l "$J" 2> /dev/null | grep -q AndroidComposeViewAccessibilityDelegateCompat.class && { echo "ACHEI $A"; unzip -q -o "$J"; break; }
+          done
           D=androidx/compose/ui/platform/AndroidComposeViewAccessibilityDelegateCompat.class; javap -p "$D" | head -150
           javap -p -c "$D" | grep -n -A14 "isEnabled\$ui\|boolean isEnabled\|getEnabledServices\|setEnabledServices\|_init_\$lambda\|onViewAttachedToWindow\|void onSemanticsChange\|void onLayoutChange" | grep -E "isEnabled|EnabledAcc|enabledServices|invoke|getfield|putfield|ifeq|ifne|return|^[0-9]+[:-]  [a-z]" | cut -c1-200 | head -150
           javap -p androidx/compose/ui/platform/AndroidComposeView.class | grep -i "access\|semantic" | head -20
