@@ -209,7 +209,10 @@ class MainActivity : ComponentActivity() {
         val flip = picture && !Fg.c.dark && darkWall.value
         val p = if (flip) remember(conf.theme, conf.photoHue) { Palette.of(Themes.of(conf.theme, conf.photoHue), true) } else LocalPalette.current
         val c = if (flip) remember(p) { Colors.of(p) } else Fg.c
-        CompositionLocalProvider(LocalPalette provides p, LocalColors provides c, LocalShade provides if (picture) Shadow(c.deep, blurRadius = 14f) else null, content = content)
+        CompositionLocalProvider(LocalPalette provides p, LocalColors provides c, LocalShade provides if (picture) Shadow(c.deep, blurRadius = 14f) else null) {
+            // O realce mora aqui dentro para usar as cores desta versão do tema: a letra em foco conta com elas por baixo.
+            HaloHost(Modifier.fillMaxSize()) { content() }
+        }
     }
 
     /** Uma tela. Quando não está à mostra continua montada, mas não é desenhada, não recebe foco e não acompanha mudanças. */

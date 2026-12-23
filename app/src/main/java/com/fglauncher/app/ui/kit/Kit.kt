@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -113,6 +114,10 @@ import kotlinx.coroutines.withContext
 /** Sombra leve nos textos que ficam direto sobre foto ou vídeo. */
 val LocalShade = compositionLocalOf<Shadow?> { null }
 
+/** O que está sobre uma cor cheia, e não sobre a foto: ali a letra dispensa contorno e sombra. */
+@Composable
+fun Solid(content: @Composable () -> Unit) = CompositionLocalProvider(LocalShade provides null, content = content)
+
 /**
  * Um texto. Quando acompanha um item do controle, [heat] leva a cor de [color] a [hot] só na hora de desenhar, sem refazer
  * a tela.
@@ -123,10 +128,13 @@ fun Txt(text: String, style: TextStyle = Type.text, color: Color = Fg.c.text, mo
     val shade = LocalShade.current
     val tone = if (color == Fg.c.accent && shade == null && Fg.conf.glass > 0) Tone.bright(Fg.c, Fg.conf.glass / 100f) else if (color != Fg.c.muted) color else if (shade != null) lerp(color, Fg.c.text, 0.62f) else if (Fg.conf.glass > 0) Tone.soft(Fg.c, Fg.conf.glass / 100f) else color
     val over = shade?.takeIf { kotlin.math.abs(it.color.luminance() - tone.luminance()) > 0.12f }
+    // A cor da letra sobre o realce só existe com o realce cheio por baixo. Ali não há foto atrás da letra: o contorno e a sombra
+    // saem de cena junto com a chegada dele. O nome de um cartão continua sobre a foto, em foco ou não, e continua com os dois.
+    val covered = heat?.takeIf { over != null && hot.copy(alpha = 1f) == Fg.c.onAccent }
     val laid = remember { mutableStateOf<TextLayoutResult?>(null) }
     BasicText(
-        text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 300) else Modifier).then(if (over != null) Modifier.drawBehind { lift(laid.value, over) } else Modifier),
-        style.copy(color = tone, textAlign = align ?: style.textAlign, shadow = style.shadow ?: over),
+        text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 300) else Modifier).then(if (over != null) Modifier.drawBehind { lift(laid.value, over, covered) } else Modifier),
+        style.copy(color = tone, textAlign = align ?: style.textAlign, shadow = style.shadow ?: over.takeIf { covered == null }),
         onTextLayout = if (over != null) { r -> laid.value = r } else null,
         maxLines = lines, overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis,
         color = if (heat == null) null else ColorProducer { lerp(tone, hot, heat.value.coerceIn(0f, 1f)) },
@@ -136,14 +144,20 @@ fun Txt(text: String, style: TextStyle = Type.text, color: Color = Fg.c.text, mo
 /**
  * Separa a letra de uma foto clara ou cheia de detalhes: um contorno largo e macio da cor oposta, por baixo dela. Só a sombra
  * da letra, que é fina, não bastava sobre neve, areia ou um céu claro.
+ * @param covered o realce que cobre a foto atrás da letra: quanto mais dele chegou, menos se desenha aqui. Nesse caso a sombra
+ * fina também sai daqui, porque a do estilo do texto não sabe sumir aos poucos.
  */
-private fun DrawScope.lift(text: TextLayoutResult?, shade: Shadow) {
+private fun DrawScope.lift(text: TextLayoutResult?, shade: Shadow, covered: Mola? = null) {
     if (text == null) return
+    // Some um pouco antes de a letra terminar de trocar de cor: no meio do caminho ela tem o tom do próprio contorno.
+    val seen = if (covered == null) 1f else (1f - covered.value / 0.7f).coerceIn(0f, 1f)
+    if (seen < 0.02f) return
     val type = text.layoutInput.style.fontSize
     val wide = (type.toPx() * 0.33f).coerceIn(3.dp.toPx(), 9.dp.toPx())
     // Letra grande já se lê sozinha: nela, o contorno é só um sopro.
     val big = ((type.value - 20f) / 50f).coerceIn(0f, 1f)
-    drawText(text, shade.color.copy(alpha = 0.30f - 0.22f * big), shadow = Shadow(shade.color.copy(alpha = 1f - 0.62f * big), blurRadius = wide * 2.2f), drawStyle = Stroke(wide * (1f - 0.35f * big), join = StrokeJoin.Round))
+    drawText(text, shade.color.copy(alpha = (0.30f - 0.22f * big) * seen), shadow = Shadow(shade.color.copy(alpha = (1f - 0.62f * big) * seen), blurRadius = wide * 2.2f), drawStyle = Stroke(wide * (1f - 0.35f * big), join = StrokeJoin.Round))
+    if (covered != null) drawText(text, shade.color.copy(alpha = seen), shadow = Shadow(shade.color.copy(alpha = seen), shade.offset, shade.blurRadius), drawStyle = Fill)
 }
 
 /** Um texto com mais de uma cor. */
@@ -211,7 +225,7 @@ fun Bud(glyph: Glyph, label: String, on: Boolean = false, badge: Int = 0, reques
             Icon(glyph, 20.dp, ink, on, heat = touch.heat, hot = c.onAccent)
             if (say == null) Unfold(touch.heat) { Txt(label, Type.label, c.onAccent, Modifier.padding(start = 9.dp, end = 5.dp), lines = 1) }
         }
-        if (badge > 0) Box(Modifier.align(Alignment.TopEnd).size(16.dp).background(c.second, CircleShape), Alignment.Center) { Txt(if (badge > 9) "9+" else "$badge", Type.small.copy(fontSize = Type.small.fontSize * 0.75f), if (c.dark) c.deep else Color.White) }
+        if (badge > 0) Box(Modifier.align(Alignment.TopEnd).size(16.dp).background(c.second, CircleShape), Alignment.Center) { Solid { Txt(if (badge > 9) "9+" else "$badge", Type.small.copy(fontSize = Type.small.fontSize * 0.75f), if (c.dark) c.deep else Color.White) } }
     }
 }
 
