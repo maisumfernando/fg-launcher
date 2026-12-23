@@ -125,9 +125,9 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
     val room = with(LocalDensity.current) { (WIDTH + 22.dp).roundToPx() }
     DisposableEffect(Unit) { CineWindows.beside.value = room; onDispose { CineWindows.beside.value = 0 } }
     LaunchedEffect(Unit) { x.to(0f); repeat(12) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) } }
-    // O que muda sem avisar, como o volume no botão do controle ou o Wi-Fi, é conferido a cada segundo.
+    // O que muda sem avisar, como o volume no botão do controle ou o Wi-Fi, é conferido a cada segundo, mas nunca enquanto se anda pelo painel.
     var beat by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) { while (true) { delay(1_000); volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC); beat++ } }
+    LaunchedEffect(Unit) { while (true) { delay(1_000); while (com.fglauncher.app.system.Fluid.busy(500)) delay(150); volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC); beat++ } }
     LocalEntry.current?.let { e -> DisposableEffect(e) { e.back = bench::back; onDispose { e.back = null } } }
 
     fun shown(id: String) = when (id) { "playing" -> bench.editing || playing != null; "notices" -> bench.editing || notices.isNotEmpty(); else -> true }

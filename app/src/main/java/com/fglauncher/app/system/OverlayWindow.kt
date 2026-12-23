@@ -28,6 +28,7 @@ class OverlayWindow(context: Context, private val windows: WindowManager, privat
     }
     private val root = object : FrameLayout(context) {
         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+            Fluid.touch()
             if (keys?.invoke(event) == true || HelperService.instance?.owns(event) == true) return true
             if (event.keyCode == KeyEvent.KEYCODE_BACK && onBack != null) {
                 if (super.dispatchKeyEvent(event)) return true

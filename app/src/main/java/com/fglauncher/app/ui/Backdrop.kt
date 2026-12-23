@@ -140,6 +140,9 @@ private fun BoxScope.Reflection(glow: () -> Color?) {
     })
 }
 
+/** Uma imagem de fundo: [dim] diz se ela é do lado escuro do tema, e [shown], quanto dela já apareceu. */
+private class Sheet(val image: ImageBitmap, val dim: Boolean, val shown: Mola)
+
 /**
  * O fundo do tema: uma imagem parada, pintada uma vez pelo [ArtRoom]. Ao trocar de tema, a nova aparece por cima da antiga. Do
  * claro para o escuro, ou o contrário, a antiga sai na hora: a letra já mudou de cor e sumiria sobre ela.
@@ -150,22 +153,22 @@ fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<
     val glass = Fg.conf.glass > 0
     val blur = Fg.conf.glassBlur
     val dim = look.dark
-    val layers = remember { mutableStateListOf<Pair<ImageBitmap, Boolean>>() }
+    val layers = remember { mutableStateListOf<Sheet>() }
     var last by remember { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(look, w, h) {
         val b = ArtRoom.still(look, w, h) ?: return@LaunchedEffect
         last = b
-        layers += b.asImageBitmap() to dim
+        layers += Sheet(b.asImageBitmap(), dim, Mola(0f, 60f))
         if (layers.size > 1) { delay(900); while (layers.size > 1) layers.removeAt(0) }
     }
     if (backing != null) LaunchedEffect(last, glass, blur) { backing.value = if (glass) last?.let { withContext(Dispatchers.Default) { frost(it, blur) } } else null }
     // Enquanto a primeira não chega, um degradê simples nas mesmas cores.
     val top = Color(look.base); val bottom = Color(look.deep)
-    Box(modifier.drawWithCache { val b = Brush.linearGradient(listOf(top, bottom), Offset.Zero, Offset(size.width * 0.5f, size.height)); onDrawBehind { drawRect(b) } }) {
-        layers.forEachIndexed { i, (b, forDim) -> key(b) {
-            val k = remember { Mola(if (i == 0 && layers.size == 1 && last == null) 1f else 0f, 60f) }
-            LaunchedEffect(Unit) { k.to(1f) }
-            Image(b, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (forDim == dim) k.value.coerceIn(0f, 1f) else 0f; compositingStrategy = CompositingStrategy.ModulateAlpha }, contentScale = ContentScale.FillBounds)
+    // Com a imagem inteira à vista, ele fica por baixo dela e não precisa ser pintado: seria uma tela inteira pintada à toa em cada quadro.
+    Box(modifier.drawWithCache { val b = Brush.linearGradient(listOf(top, bottom), Offset.Zero, Offset(size.width * 0.5f, size.height)); onDrawBehind { if (layers.none { it.dim == dim && it.shown.value >= 1f }) drawRect(b) } }) {
+        layers.forEach { l -> key(l) {
+            LaunchedEffect(Unit) { l.shown.to(1f) }
+            Image(l.image, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (l.dim == dim) l.shown.value.coerceIn(0f, 1f) else 0f; compositingStrategy = CompositingStrategy.ModulateAlpha }, contentScale = ContentScale.FillBounds)
         } }
     }
 }
