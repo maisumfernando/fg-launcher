@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.AndroidExternalSurface
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -54,6 +58,7 @@ import com.fglauncher.app.core.Http
 import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
 import com.fglauncher.app.data.AerialRepo
+import com.fglauncher.app.desk.Pictures
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Txt
@@ -95,8 +100,13 @@ fun AerialWall(hub: Hub, onPlace: (Pair<String, String>?) -> Unit) {
     var trouble by remember { mutableStateOf<Trouble?>(null) }
     val why = if (halted) Trouble.HALTED else trouble
     if (why == null) { Aerials(hub, onPlace) { trouble = it }; return }
-    LaunchedEffect(why) { onPlace(null); if (why == Trouble.OFFLINE) { delay(180_000); trouble = null } }
+    // Uma das paisagens que acompanham o launcher: não depende da internet nem do decodificador.
+    val view = remember { Pictures.all(hub).randomOrNull() }
+    val still by produceState<ImageBitmap?>(null) { view?.let { value = Pictures.load(hub, "pic:" + it.id, 1920) } }
+    LaunchedEffect(why, still) { onPlace(view?.takeIf { still != null }?.let { listOf(t(it.name), t(it.place)).filter(String::isNotBlank).joinToString(", ") to it.author + ", " + it.license }) }
+    LaunchedEffect(why) { if (why == Trouble.OFFLINE) { delay(180_000); trouble = null } }
     LivingWall(rememberLook(Fg.conf.living), Modifier.fillMaxSize())
+    still?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     // O aviso sai depois de um tempo: nada fica marcado na tela.
     var told by remember(why) { mutableStateOf(true) }
     LaunchedEffect(why) { delay(20_000); told = false }
@@ -107,6 +117,9 @@ fun AerialWall(hub: Hub, onPlace: (Pair<String, String>?) -> Unit) {
 private fun Note(text: String) = Txt(text, Type.label, Color.White, Modifier.widthIn(max = 620.dp).background(Color.Black.copy(alpha = 0.62f), RoundedCornerShape(22.dp)).padding(horizontal = 24.dp, vertical = 14.dp), lines = 5, align = TextAlign.Center)
 
 private enum class Opened { YES, REFUSED, LATE }
+
+/** Faltou a internet. Qualquer outro erro é da TV com o arquivo: o decodificador recusou, ou o vídeo não presta. */
+private val PlaybackException.lost get() = errorCode in 2_000..2_999 || errorCode == PlaybackException.ERROR_CODE_TIMEOUT
 
 /** Quanto se espera por um vídeo antes de tentar outro. */
 private const val PATIENCE = 14_000L
@@ -147,7 +160,7 @@ private fun Aerials(hub: Hub, onPlace: (Pair<String, String>?) -> Unit, onTroubl
         player.setMediaItem(MediaItem.fromUri(url)); player.prepare()
         val limit = SystemClock.elapsedRealtime() + PATIENCE
         while (SystemClock.elapsedRealtime() < limit) {
-            player.playerError?.let { return if (it.errorCode in PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..4_999) Opened.REFUSED else Opened.LATE }
+            player.playerError?.let { return if (it.lost) Opened.LATE else Opened.REFUSED }
             if (player.playbackState == Player.STATE_READY) { if (!player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) return Opened.REFUSED; if (seen.drawn) return Opened.YES }
             delay(60)
         }
@@ -194,7 +207,7 @@ private fun Aerials(hub: Hub, onPlace: (Pair<String, String>?) -> Unit, onTroubl
                 if (player.duration > 0 && player.duration - p < 1_600) break
                 delay(400)
             }
-            if (player.playerError?.errorCode in PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..4_999) { refused++; care = minOf(2, care + 1) } else if (player.playerError != null) late++
+            player.playerError?.let { if (it.lost) late++ else { refused++; care = minOf(2, care + 1) } }
             cover.animateTo(1f, tween(1_100))
             if (refused >= 3) return Trouble.REFUSED
             if (late >= 3) return Trouble.OFFLINE

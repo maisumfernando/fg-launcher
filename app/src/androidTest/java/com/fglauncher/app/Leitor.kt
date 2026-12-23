@@ -92,3 +92,9 @@ class Controle(ins: Instrumentation) : AutoCloseable {
     fun aperta(vararg keys: Int, gap: Long = 180, hold: Long = 40) = keys.forEach { k -> val c = codes.getValue(k); say("""{"id":1,"command":"inject","events":[1,$c,1,0,0,0]}"""); Thread.sleep(hold); say("""{"id":1,"command":"inject","events":[1,$c,0,0,0,0]}"""); Thread.sleep(gap) }
     override fun close() { runCatching { out.close() }; runCatching { pipes[0].close() } }
 }
+
+/** Quantos decodificadores de vídeo este aplicativo está segurando, segundo o próprio Android. [dump] vem de "dumpsys media.resource_manager". */
+fun decodificadores(dump: String): Int {
+    val l = dump.lines(); val i = l.indexOfFirst { "Pid: ${android.os.Process.myPid()}" in it }
+    return if (i < 0) 0 else l.drop(i + 1).takeWhile { "Pid:" !in it && "Events" !in it }.count { it.trim().startsWith("Client") }
+}

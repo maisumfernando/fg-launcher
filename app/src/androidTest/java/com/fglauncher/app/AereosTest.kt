@@ -45,9 +45,7 @@ class AereosTest {
     private var told = false
     /** Quantos decodificadores a TV diz que este aplicativo está segurando. */
     private fun codecs(): Int {
-        val pid = android.os.Process.myPid().toString(); val l = sh("dumpsys media.resource_manager").lines(); val i = l.indexOfFirst { "Pid: $pid" in it }; if (i < 0) return 0
-        val mine = l.drop(i + 1).takeWhile { "Pid:" !in it && "Events" !in it }; if (!told) { told = true; log("AEREOS recursos: " + mine.joinToString(" / ") { it.trim() }.take(600)) }
-        return mine.count { it.trim().startsWith("Client") }
+        val d = sh("dumpsys media.resource_manager"); val n = decodificadores(d); if (n > 0 && !told) { told = true; log("AEREOS recursos: " + d.lines().dropWhile { "Pid: ${android.os.Process.myPid()}" !in it }.take(14).joinToString(" / ") { it.trim() }.take(600)) }; return n
     }
 
     @Test fun a02_tocar() {
@@ -55,7 +53,7 @@ class AereosTest {
         sh("dumpsys gfxinfo com.fglauncher.app reset"); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Calm) }; watch("tocando", 40)
         shot("a02-tocando"); log("AEREOS quadros da interface: " + sh("dumpsys gfxinfo com.fglauncher.app").lines().filter { "Total frames" in it || "Janky frames:" in it || "50th" in it || "90th" in it }.joinToString { it.trim() })
         // Sair para outro aplicativo sem fechar o vídeo: nada pode continuar preso na TV.
-        sh("am start -a android.settings.SETTINGS"); watch("fora do launcher", 10)
+        ins.runOnMainSync { com.fglauncher.app.ui.tools.ToolsActivity.open(app) }; watch("fora do launcher", 10)
         home(); watch("de volta", 10)
         val t = SystemClock.uptimeMillis(); ins.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); log("AEREOS a tecla que acorda levou ${SystemClock.uptimeMillis() - t} ms"); watch("depois de acordar", 5); shot("a02-depois")
     }
@@ -91,7 +89,8 @@ class AereosTest {
     /** Fora da tela, nenhum decodificador fica preso; e a proteção de tela da TV não abre um segundo vídeo por cima do primeiro. */
     @Test fun b02_um_por_vez() {
         home(); calm(); waitFor("o vídeo não abriu", 60) { codecs() == 1 }
-        sh("am start -a android.settings.SETTINGS"); waitFor("o decodificador ficou preso fora do launcher", 15) { codecs() == 0 }
+        // Os ajustes da TV abrem como uma faixa ao lado, com o vídeo ainda à vista. Aqui precisa de uma tela inteira por cima.
+        ins.runOnMainSync { com.fglauncher.app.ui.tools.ToolsActivity.open(app) }; waitFor("o decodificador ficou preso fora do launcher", 15) { codecs() == 0 }
         ins.runOnMainSync { Actions.home(app, reset = false) }; Thread.sleep(3_000); if (!MainActivity.visible) home()
         calm(); waitFor("o vídeo não voltou", 60) { codecs() == 1 }
         sh("settings put secure screensaver_enabled 1"); sh("settings put secure screensaver_components com.fglauncher.app/com.fglauncher.app.system.Screensaver"); log("AEREOS proteção: ${sh("am start -n com.android.systemui/.Somnambulator").trim().take(160)}")
@@ -102,7 +101,7 @@ class AereosTest {
     /** O que a TV recusa e o que não chega: em pouco tempo há uma imagem parada, com o motivo, e o controle responde. */
     @Test fun b03_recusado_e_sem_rede() {
         val dir = java.io.File(app.filesDir, "meus-videos").apply { mkdirs() }; val bad = java.io.File(dir, "impossivel.webm")
-        // Um vídeo de 8K com quadros sem sentido: o decodificador recusa o tamanho ou o conteúdo.
+        // Um vídeo de 8K com quadros sem sentido, que nenhuma TV abre.
         android.media.MediaMuxer(bad.path, android.media.MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM).apply {
             val i = addTrack(MediaFormat.createVideoFormat("video/x-vnd.on2.vp9", 7680, 4320)); start(); val b = java.nio.ByteBuffer.wrap(ByteArray(4_000) { (it * 31).toByte() })
             repeat(300) { n -> writeSampleData(i, b, android.media.MediaCodec.BufferInfo().apply { set(0, 4_000, n * 33_333L, if (n % 30 == 0) 1 else 0) }) }; stop(); release()
