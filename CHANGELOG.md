@@ -7,6 +7,7 @@ Relógio, botão Início e vidro
 - O botão Início volta ao começo do launcher de qualquer lugar: ajustes, janelas, ferramentas, câmeras e outros aplicativos. Segurar Início abre o painel rápido
 - O vidro ganhou controle de intensidade e de desfoque, e a cor do texto acompanha o tema e o que está atrás dele
 - Relógio, data e nomes dos aplicativos continuam legíveis sobre fotos claras ou cheias de detalhes
+- O texto do item selecionado fica limpo sobre a cor de destaque, sem sombra nem contorno. Eles só aparecem quando a letra está direto sobre a foto
 
 Primeiro uso
 - As permissões têm dois caminhos claros: liberar tudo de uma vez, com um passo de cada vez, ou escolher uma por uma. O foco nunca se perde, e o launcher volta sozinho quando a TV muda
