@@ -127,7 +127,7 @@ else:
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 # Na tela do reprodutor de músicas, e passando depressa por muitas telas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
-OUTRO = dict.fromkeys(("musica", "realcetelasescuro", "realcetelasclaro", "atalhos14", "atalhosoutros", "painelcasa", "painelcasa14", "painelfora", "painelfora14"), "swangle_indirect")
+OUTRO = dict.fromkeys(("musica", "realcetelasescuro", "realcetelasclaro", "atalhos14", "atalhosoutros", "painelcasa", "painelcasa14", "painelfora", "painelfora14", "firme14", "firmegoogle", "antesfirme14", "antesfirmegoogle"), "swangle_indirect")
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
     phone = name in FONE or name in ("quatrok", "sondamouse", "mesaweb14", "mesalinks14", "atualizar", "atualizar14", "ladoalado", "sobreprevia")
     return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "google-tv" if name.endswith("firmegoogle") else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14", "ladoalado", "sobreprevia") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}

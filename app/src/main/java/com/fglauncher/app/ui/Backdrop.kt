@@ -41,16 +41,17 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
@@ -65,10 +66,11 @@ import com.fglauncher.app.theme.Themes
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Backing
 import com.fglauncher.app.ui.kit.Mola
+import com.fglauncher.app.ui.kit.Tone
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.frost
 import com.fglauncher.app.ui.kit.rememberMola
-import com.fglauncher.app.ui.kit.Tone
+import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -135,9 +137,21 @@ private fun BoxScope.Reflection(glow: () -> Color?) {
     }
     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.44f).graphicsLayer { alpha = k.value.coerceIn(0f, 1f) * (if (dark) 0.24f else 0.20f); compositingStrategy = CompositingStrategy.ModulateAlpha }.drawBehind {
         val c = shown.value
-        // Uma elipse que se apaga antes de chegar à borda de cima: não pode aparecer um corte.
-        if (c.alpha > 0f) scale(2.1f, 1f, Offset(size.width * 0.5f, size.height)) { drawRect(Brush.radialGradient(0f to c, 0.45f to c.copy(alpha = 0.38f), 1f to Color.Transparent, center = Offset(size.width * 0.5f, size.height * 1.08f), radius = size.height * 1.06f)) }
+        if (c.alpha > 0f) drawImage(Pool, dstSize = IntSize(ceil(size.width).toInt(), ceil(size.height).toInt()), colorFilter = ColorFilter.tint(c))
     })
+}
+
+/**
+ * A forma do reflexo: uma elipse que se apaga antes de chegar à borda de cima, para não aparecer um corte. Fica pronta numa imagem pequena.
+ * Assim a placa de vídeo só copia pontos, em vez de fazer uma conta para cada um deles em quase metade da tela.
+ */
+private val Pool: ImageBitmap by lazy {
+    val w = 480; val h = 119; val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    fun white(a: Float) = ((a * 255).toInt() shl 24) or 0xFFFFFF
+    val round = android.graphics.RadialGradient(w * 0.5f, h * 1.08f, h * 1.06f, intArrayOf(white(1f), white(0.38f), white(0f)), floatArrayOf(0f, 0.45f, 1f), android.graphics.Shader.TileMode.CLAMP)
+    round.setLocalMatrix(android.graphics.Matrix().apply { setScale(2.1f, 1f, w * 0.5f, h.toFloat()) })
+    android.graphics.Canvas(b).drawPaint(android.graphics.Paint(android.graphics.Paint.DITHER_FLAG).apply { shader = round })
+    b.asImageBitmap()
 }
 
 /** Uma imagem de fundo: [dim] diz se ela é do lado escuro do tema, e [shown], quanto dela já apareceu. */

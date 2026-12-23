@@ -57,7 +57,7 @@ for c in ("settings put secure immersive_mode_confirmations confirmed", "setting
 print(adb("install", "-r", "-g", APK, limite=180).strip()[-60:]); sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow; cmd notification allow_listener {P}/{A}.system.NoticeService")
 sh(f"am start -W -n {P}/{A}.MainActivity"); time.sleep(8)
 for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(3)
-foto("0-casa"); c = Controle(); adb("logcat", "-c"); MODO = "preparo"
+DE_FABRICA = sh("settings get secure screensaver_components").strip(); foto("0-casa"); c = Controle(); adb("logcat", "-c"); MODO = "preparo"
 # A primeira vez na mesa tem boas-vindas.
 mesa(); foto("1-mesa"); toca("Começar"); time.sleep(3); foto("2-mesa"); c("back", "back", gap=.4); segue("primeira volta da mesa", firme=False)
 MODOS = [("assistente, sem ser a inicial", True, False), ("assistente e inicial", True, True), ("inicial, sem assistente", False, True), ("nem um nem outro", False, False)]
@@ -71,7 +71,11 @@ for i, (MODO, a, h) in enumerate(MODOS):
     for _ in range(3): mesa(); c("back", "back", gap=.12); time.sleep(.6)
     segue("mesa três vezes depressa")
     for n, x in (("ui.tools.ToolsActivity", ()), ("ui.tools.ToolsActivity", ("--es", "tool", "2048")), ("ui.FilesActivity", ()), ("ui.CameraActivity", ()), ("ui.ChannelsActivity", ())): abre_tela(n, *x); c("back", gap=1.2); f = frente(); f[1] != "MainActivity" and c("back", gap=1); segue(n.split(".")[-1] + " " + " ".join(x[2:]), 5)
-    sh("am start -n com.android.systemui/.Somnambulator"); time.sleep(5); c("ok"); segue("proteção de tela do Android")
+    for quem in ("a do launcher", "a de fábrica"):
+        # Uma tecla só acorda a TV se ela estiver mesmo dormindo: senão, abriria o aplicativo em foco, e o teste acusaria o launcher.
+        abre(); sh(f"settings put secure screensaver_enabled 1; settings put secure screensaver_components {P + '/' + A + '.system.Screensaver' if quem == 'a do launcher' else DE_FABRICA}"); time.sleep(1); sh("am start -n com.android.systemui/.Somnambulator"); time.sleep(6)
+        if "mWakefulness=Dreaming" in sh("dumpsys power"): c("ok"); segue(f"proteção de tela, {quem}")
+        else: print("   a proteção não entrou:", quem)
     abre(); sh("input keyevent 223"); time.sleep(4); sh("input keyevent 224"); segue("tela apagada e acesa")
     # O Android encerra o launcher enquanto outro aplicativo está aberto.
     abre(); sh("am start -a android.settings.SETTINGS"); time.sleep(4); sh(f"am kill {P}"); time.sleep(3); print("   processo depois de encerrado:", sh(f"pidof {P}").strip() or "nenhum"); c("back", gap=1); c("back"); segue("encerrado por memória, Voltar", 10, firme=a or h)

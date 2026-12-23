@@ -131,7 +131,8 @@ class AvisosTelasTest {
         Http.lost = { h -> if ("wallhaven" in h || "wiki" in h) nada else null }; hub.photos.comeBack(); toca("Praias")
         val t3 = espera(16_000); log("sem nenhum dos dois: $t3 ms"); assertTrue("explica: ${leitor.textos().take(30)}", leitor.espera(16_000) { acabou() }); assertTrue(leitor.tem("Tentar de novo")); shot("a03-3-sem-nenhum", 900)
         // A rede volta, e o botão também funciona.
-        Http.lost = { null }; toca("Tentar de novo"); assertTrue(leitor.espera(25_000) { miniaturas() >= 8 }); assertFalse(acabou()); shot("a03-4-voltou", 2_500)
+        var outra = 0; Http.lost = { h -> if ("wallhaven" in h) outra++; null }; toca("Tentar de novo"); assertTrue(leitor.espera(25_000) { miniaturas() >= 8 }); assertFalse(acabou()); shot("a03-4-voltou", 2_500)
+        log("de volta: ${outra} perguntas ao Wallhaven"); assertTrue("Tentar de novo tem de perguntar ao Wallhaven outra vez", outra > 0)
     }
 
     @Test fun a04_nenhum_acervo_prende_a_tela() {
@@ -141,8 +142,12 @@ class AvisosTelasTest {
         }
         shot("a04-explica", 500)
         // A lista chega, mas as fotos não: quadros vazios para sempre também não valem.
-        Http.lost = { h -> if ("upload.wikimedia" in h || "assets.nasa" in h) nada else null }
-        val t0 = System.currentTimeMillis(); toca("Wikimedia Commons"); Thread.sleep(5_000); log("lista: ${miniaturas()} quadros, ${leitor.textos().takeLast(12)}"); shot("a04-esperando", 0); if (!leitor.espera(30_000) { acabou() }) { shot("a04-falha", 0); log("não acabou: ${leitor.textos().takeLast(12)}") }; assertTrue("sem miniaturas, explica: ${leitor.textos().take(20)}", leitor.espera(40_000) { acabou() }); log("lista sem fotos: ${System.currentTimeMillis() - t0} ms"); shot("a04-sem-miniaturas", 500)
+        val pedidos = java.util.Collections.synchronizedSet(sortedSetOf<String>())
+        Http.lost = { h -> pedidos += h; if (h == "images-api.nasa.gov") null else nada }
+        val t0 = System.currentTimeMillis(); toca("NASA"); Thread.sleep(3_000); log("lista: ${miniaturas()} quadros"); shot("a04-esperando", 0)
+        val acabou = leitor.espera(35_000) { acabou() }; log("sem miniaturas: $acabou em ${System.currentTimeMillis() - t0} ms, sites $pedidos"); shot("a04-sem-miniaturas", 0)
+        assertTrue("sem miniaturas, explica: ${leitor.textos().take(20)}", acabou)
+        Http.lost = { null }
     }
 
     // ---- A medida da fluidez ----
