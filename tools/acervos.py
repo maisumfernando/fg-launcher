@@ -56,17 +56,32 @@ def commons(tema, busca, mostra=0):
     return bons
 
 
+def categorias():
+    """As categorias de fotos em destaque da Wikipédia que têm fotos bastantes. Lê a lista pronta, sem passar pela busca, que vive ocupada."""
+    seguir, tudo = {}, []
+    for _ in range(12):
+        q = {"action": "query", "format": "json", "list": "allcategories", "acprefix": "Featured pictures ", "acprop": "size", "aclimit": "500", "acmin": "30", **seguir}
+        s, _, b, _, _ = pede("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(q)); j = json.loads(b)
+        tudo += [(c["*"], c["files"]) for c in j["query"]["allcategories"]]
+        if "continue" not in j: break
+        seguir = j["continue"]
+    print(len(tudo), "categorias:", "; ".join(f"{n[18:]}={f}" for n, f in tudo))
+
+
+def categoria(nome, mostra=0):
+    s, _, b, dt, _ = pede("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({"action": "query", "format": "json", "list": "categorymembers", "cmtitle": "Category:" + nome, "cmtype": "file", "cmprop": "ids", "cmlimit": "500", "cmsort": "timestamp", "cmdir": "desc"}))
+    j = json.loads(b) if s == 200 else {}
+    ids = [str(m["pageid"]) for m in j.get("query", {}).get("categorymembers", [])]
+    if not ids: print(f"{nome}: vazia, HTTP {s} {j.get('error')}"); return
+    s, _, b, dt2, _ = pede("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({"action": "query", "format": "json", "pageids": "|".join(ids[:40]), "prop": "imageinfo", "iiprop": "url|size|mime|extmetadata", "iiurlwidth": "500"}))
+    pags = list(json.loads(b).get("query", {}).get("pages", {}).values())
+    bons = [(x["title"], x["imageinfo"][0]) for x in pags if x.get("imageinfo") and x["imageinfo"][0]["mime"] == "image/jpeg" and 1.3 <= x["imageinfo"][0]["width"] / x["imageinfo"][0]["height"] <= 2.4 and x["imageinfo"][0]["width"] >= 2560]
+    print(f"{nome}: {len(ids)} fotos, na 1ª página {len(bons)} boas, {sum(1 for _, x in bons if x['width'] >= 3840)} em 4K, {dt + dt2:.1f}s")
+    for t, _ in bons[:mostra]: print("      ", t[5:95])
+
+
 if __name__ == "__main__":
-    d = 'incategory:"Featured pictures on Wikimedia Commons" filemime:jpeg filew:>3000 '
-    for t in ("landscape", "waterfall", "beach", "lake", "sunset", "snow", "autumn", "bird", "lighthouse", "castle", "underwater", "desert", "bridge", "volcano", "mountain", "sea", "forest", "animal", "city", "night", "Brazil", "flower", "architecture"):
-        commons(t, d + t, 6 if t in ("landscape", "underwater", "beach", "snow", "autumn", "castle", "bridge", "volcano", "night") else 0)
-    commons("deepcat", 'deepcat:"Featured pictures of landscapes" filemime:jpeg filew:>3000', 6)
-    commons("incategory landscapes", 'incategory:"Featured pictures of landscapes" filemime:jpeg filew:>3000', 6)
-    for t in ("nebula", "earth from space", "galaxy", "mars surface", "moon", "jupiter", "saturn"):
-        for it in conta(f"NASA {t}", f"https://images-api.nasa.gov/search?q={enc(t)}&media_type=image&page_size=40&page=1", lambda j: j["collection"]["items"])[:2]:
-            print("   ", [(l["href"].split("~")[-1], l.get("width"), l.get("size")) for l in it["links"]])
-    for c in ("photography@lemmy.world", "travelphotography@lemmy.world", "wildlifephotography@lemmy.world", "astrophotography@lemmy.world", "wallpapers@lemmy.ca", "nature@lemmy.world", "photography@lemmy.ml", "abandoned@lemmy.world", "reclaimedbynature@lemmy.world"):
-        p = conta(f"Lemmy {c}", f"https://lemmy.world/api/v3/post/list?community_name={enc(c)}&sort=TopYear&limit=50&page=1", lambda j: j["posts"])
-        CASAS = {"lemmy.world", "lemmy.ml", "sh.itjust.works", "lemmy.ca", "feddit.org", "lemmy.zip", "programming.dev", "discuss.tchncs.de", "sopuli.xyz", "beehaw.org", "aussie.zone", "slrpnk.net", "lemmy.dbzer0.com", "i.imgur.com"}
-        ok = [x for x in p if x["post"].get("url", "").startswith("https://") and x["post"]["url"].split("/")[2] in CASAS and not x["post"].get("nsfw") and 1.25 <= ((x.get("image_details") or {}).get("width") or 16) / ((x.get("image_details") or {}).get("height") or 9) <= 2.6]
-        print("    servem", len(ok), "largura", sorted((x.get("image_details") or {}).get("width") or 0 for x in ok)[-12:], [x["post"]["name"][:40] for x in ok[:5]])
+    categorias()
+    for n in ("landscapes", "waterfalls", "beaches", "lakes", "mountains", "sunsets", "sunrises and sunsets", "snow", "winter", "autumn", "birds", "lighthouses", "castles", "underwater", "deserts", "bridges", "volcanoes", "forests", "seas", "animals", "cityscapes", "night", "flowers", "architecture", "Brazil", "auroras", "space", "coasts", "gardens"):
+        categoria("Featured pictures of " + n, 3)
+    categoria("Featured pictures on Wikimedia Commons", 3)
