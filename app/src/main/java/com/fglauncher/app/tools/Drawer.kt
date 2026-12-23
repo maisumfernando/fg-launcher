@@ -36,6 +36,8 @@ object Drawer {
 
     fun text(key: String): String { page; return box?.getString(key, "").orEmpty() }
     fun put(key: String, v: String) { box?.edit()?.putString(key, v)?.apply(); page++ }
+    /** Voltar ao padrão de fábrica apaga também o que se escreveu nas ferramentas. */
+    fun clear() { box?.edit()?.clear()?.apply(); page++ }
 
     var notes: List<NoteCard>
         get() = runCatching { json.decodeFromString(ListSerializer(NoteCard.serializer()), text("recados")) }.getOrDefault(emptyList())

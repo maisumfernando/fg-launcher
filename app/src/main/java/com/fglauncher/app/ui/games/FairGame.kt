@@ -103,7 +103,7 @@ internal fun FairGame() {
         onHold = { p, down -> if (p == Press.LEFT || p == Press.RIGHT) { val way = if (p == Press.LEFT) -1 else 1; if (down) game.push = way else if (game.push == way) game.push = 0 } },
         draw = { a -> with(a) { scene(game, puffs, glad[0]) } },
     ) {
-        Column(Modifier.align(Alignment.TopStart).padding(start = 40.dp, top = 34.dp).width(210.dp), Arrangement.spacedBy(12.dp)) {
+        if (phase != Fair.Phase.READY) Column(Modifier.align(Alignment.TopStart).padding(start = 40.dp, top = 34.dp).width(210.dp), Arrangement.spacedBy(12.dp)) {
             Score(t("Pontos"), "$score", Modifier.fillMaxWidth(), strong = true)
             Score(t("Recorde"), "${max(GameBook.number(GameBook.FAIR), score)}", Modifier.fillMaxWidth())
         }
@@ -112,7 +112,7 @@ internal fun FairGame() {
             Glass(Modifier.fillMaxWidth(), corner = 22.dp) { Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp)) { Txt(t("Da menor para a maior"), Type.small, Fg.c.muted, lines = 1); Ladder(top) } }
         }
         when (phase) {
-            Fair.Phase.READY -> Slip(Alignment.BottomStart, 236.dp) { Txt(t("Feira de frutas"), Type.title, lines = 2); Txt(t("Duas frutas iguais viram uma maior. Chegue à melancia sem passar da linha."), Type.small, Fg.c.muted); Hint(Ic.move, t("Setas levam a fruta")); Hint(Ic.cursorClick, t("OK solta")); Hint(Ic.up, t("Cima troca pela seguinte")) }
+            Fair.Phase.READY -> Slip(Alignment.CenterStart, 236.dp) { Txt(t("Feira de frutas"), Type.title, lines = 2); Txt(t("Duas frutas iguais viram uma maior. Chegue à melancia sem passar da linha."), Type.small, Fg.c.muted); Hint(Ic.move, t("Setas levam a fruta")); Hint(Ic.cursorClick, t("OK solta")); Hint(Ic.up, t("Cima troca pela seguinte")); if (GameBook.number(GameBook.FAIR) > 0) Hint(Ic.trophy, t("Seu recorde: {0}", GameBook.number(GameBook.FAIR))) }
             Fair.Phase.OVER -> Slip(Alignment.CenterEnd) { Ending(t(rank(top)), t(said), score, GameBook.number(GameBook.FAIR), record, t("OK joga de novo")) }
             else -> Unit
         }

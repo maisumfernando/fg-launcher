@@ -43,7 +43,7 @@ if abre("Ferramentas", "r-ferramentas"):
         if abre(n, f"r-{f}"): volta()
     volta()
 if abre("Jogos", "r-jogos"):
-    for n, f in [("2048", "2048"), ("Voo do tucano", "tucano"), ("Ladrilhos", "ladrilhos")]:
+    for n, f in [("2048", "2048"), ("Voo do tucano", "tucano"), ("Gelatinas", "ladrilhos"), ("Feira de frutas", "feira"), ("Travessia do tatu", "tatu"), ("Bolo nas alturas", "bolo"), ("Trem comprido", "trem")]:
         if abre(n, f"r-{f}", 3): volta()
     volta()
 if abre("Ajustes", "r-ajustes"):

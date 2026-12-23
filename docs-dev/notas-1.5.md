@@ -1,4 +1,4 @@
-O FG Launcher 1.4 reúne tudo o que mudou desde a 1.1. Instala por cima da versão anterior e mantém as suas escolhas.
+O FG Launcher 1.5 reúne tudo o que mudou desde a 1.1. Instala por cima da versão anterior e mantém as suas escolhas.
 
 **Instalar:** na TV, abra [maisumfernando.github.io/fg-launcher](https://maisumfernando.github.io/fg-launcher/) no navegador e aperte OK em "Baixar o FG Launcher". A página também explica como instalar pelo celular e por pendrive.
 
@@ -10,8 +10,10 @@ O FG Launcher 1.4 reúne tudo o que mudou desde a 1.1. Instala por cima da vers�
 - **Câmeras na tela inicial:** entre os favoritos, com a imagem ao vivo na miniatura.
 - **Celular como trackpad**, e digitar pelo celular em qualquer campo da TV.
 - **Papéis de parede:** paisagens em 4K por tema, com autor e licença, e aviso com o motivo quando um acervo não responde. Um botão para eles já vem nos atalhos e no painel rápido.
+- **Painel rápido:** blocos de quatro tamanhos que você move, aumenta, tira e põe, por cima de qualquer aplicativo.
 - **Tela inicial:** relógio com prévia, vidro com intensidade e desfoque, texto limpo no item selecionado e entradas que mostram só o que é da TV.
-- **Jogos e ferramentas:** 2048, Voo do tucano, Ladrilhos, calculadora, timer, conversor, calendário, placar, sorteio, sons para dormir e luminária.
+- **Sete jogos, só com as setas e OK:** Voo do tucano, 2048, Feira de frutas, Travessia do tatu, Bolo nas alturas, Trem comprido e Gelatinas.
+- **Dezesseis ferramentas:** previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de imagem, respiração, calculadora, timer, conversor, calendário, placar, sorteio, sons para dormir e luminária. Qualquer uma pode ficar na tela inicial.
 
 A lista completa está em [Novidades](https://github.com/maisumfernando/fg-launcher/blob/main/CHANGELOG.md).
 

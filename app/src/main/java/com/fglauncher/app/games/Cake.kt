@@ -53,7 +53,12 @@ class Cake(private val luck: Random = Random.Default) {
         x = if (way > 0) MID - REACH else MID + REACH
     }
 
-    fun release() { if (phase == Phase.OVER || falling) return; phase = Phase.STACKING; drop = 0.001f; beats += Beat(Kind.DROP, x, height) }
+    /** O primeiro OK só começa: o cartão do começo cobre metade do caminho, e soltar ali seria no escuro. */
+    fun release() {
+        if (phase == Phase.OVER || falling) return
+        if (phase == Phase.READY) { phase = Phase.STACKING; bring(); return }
+        drop = 0.001f; beats += Beat(Kind.DROP, x, height)
+    }
 
     /** A altura da parte de baixo da camada que está no ar. */
     val height: Float get() = layers.size * HIGH

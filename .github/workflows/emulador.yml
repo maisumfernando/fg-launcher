@@ -49,11 +49,19 @@ jobs:
         env:
           PUBLICA: ${{ (contains(steps.partes.outputs.partes, 'atualizar') || contains(steps.partes.outputs.partes, 'ladoalado')) && '-Pemulador :app:assembleCompletaRelease' || '' }}
           REDUZIDA: ${{ contains(steps.partes.outputs.partes, 'publicacao') && ':app:assembleCompletaEnsaio' || '' }}
-          PREVIA: ${{ (contains(github.event.head_commit.message, '[apk]') || contains(steps.partes.outputs.partes, 'ladoalado')) && ':app:assembleCompletaPrevia' || '' }}
+          PREVIA: ${{ (contains(github.event.head_commit.message, '[apk]') || contains(steps.partes.outputs.partes, 'ladoalado') || contains(steps.partes.outputs.partes, 'sobreprevia')) && ':app:assembleCompletaPrevia' || '' }}
           LEVE: ${{ contains(steps.partes.outputs.partes, 'edicaoleve') && ':app:assembleCompletaEnsaio :app:assembleLeveEnsaio' || '' }}
         run: |
           faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $PREVIA $LEVE :ponte:assembleEnsaio $PUBLICA; }
           faz || { sleep 45; faz; } || { sleep 100; faz; }
+      - name: A prévia da 1.4, para receber esta por cima
+        if: contains(steps.partes.outputs.partes, 'sobreprevia')
+        env:
+          ENTREGUE: bf07f69fae951f12e1376d4c3aa7906d1e3c373a
+        run: |
+          git fetch --quiet --depth 1 origin "$ENTREGUE" && git worktree add /tmp/anterior "$ENTREGUE"
+          cd /tmp/anterior && { ./gradlew --no-daemon :app:assembleCompletaPrevia || { sleep 45; ./gradlew --no-daemon :app:assembleCompletaPrevia; }; }
+          mkdir -p "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior" && cp app/build/outputs/apk/completa/previa/app-completa-previa.apk "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior/"
       - uses: actions/upload-artifact@v4
         with:
           name: aplicativos

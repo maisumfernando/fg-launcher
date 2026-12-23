@@ -1,8 +1,26 @@
 # Novidades
 
-## 1.4
+## 1.5
 
-Reúne tudo o que mudou desde a 1.1. A 1.2 e a 1.3 foram só de teste e não chegaram a ser publicadas.
+Reúne tudo o que mudou desde a 1.1. A 1.2, a 1.3 e a 1.4 foram só de teste e não chegaram a ser publicadas.
+
+Painel rápido
+- Os itens viraram blocos com contorno próprio, em quatro tamanhos: pequeno, largo, grande e de ponta a ponta. Os maiores mostram mais: a previsão, a capa da música, os últimos avisos
+- "Arrumar" muda tudo com o controle: levar um bloco para outro lugar, mudar o tamanho, tirar e pôr outros. Segurar OK num bloco faz o mesmo sem entrar em "Arrumar"
+- Entram no painel aplicativos, ferramentas, jogos, câmeras, macros e as funções do launcher. "Voltar ao painel de fábrica" desfaz tudo
+
+Jogos
+- Quatro jogos novos: Feira de frutas, Travessia do tatu, Bolo nas alturas e Trem comprido. Com Voo do tucano, 2048 e Gelatinas, são sete, só com as setas e OK, sem internet e sem anúncio
+- Ladrilhos agora é Gelatinas: as peças são bichinhos de gelatina que se emendam quando encostam. O recorde e a partida guardada continuam
+
+Ferramentas
+- Oito novas: previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de imagem e respiração
+- Qualquer ferramenta ou jogo pode ficar na tela inicial, entre os aplicativos favoritos, e também nos atalhos e no painel rápido. Segure OK nela para pôr, mudar de lugar ou tirar
+
+Controle e navegação
+- "Mover" é igual nos aplicativos e nos atalhos: o item acompanha as setas, a tela acompanha o item, e OK o deixa no lugar
+- As setas não pulam mais fileiras de botões. Isso acontecia nos papéis de parede, nos vídeos aéreos, nos aplicativos, nos canais, no timer e no sorteio
+- No teclado do launcher, a seta vai sempre para a tecla mais próxima naquela direção
 
 Botões do controle
 - Qualquer botão abre o que você escolher, também os que têm a marca de um aplicativo: o do Globoplay pode abrir o Spotify
@@ -78,7 +96,6 @@ Ponteiro, janelas e primeiro uso
 - Aviso e solução para as TVs que desligam sozinhas a chave de acessibilidade
 
 Jogos, ferramentas e mídia
-- Três jogos sem internet e sem anúncio: 2048, Voo do tucano e Ladrilhos
 - Calculadora, timer e cronômetro, conversor, calendário, placar, sorteio, sons para dormir e luminária
 - No reprodutor de músicas, os botões de tocar, próxima e anterior do controle funcionam
 

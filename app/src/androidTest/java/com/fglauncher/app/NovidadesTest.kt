@@ -538,7 +538,7 @@ class NovidadesTest {
         // Este aparelho emulado tem tela de toque: a primeira seta avisa que agora é o controle.
         leitor.espera(6_000) { leitor.pecas().isNotEmpty() }; c.aperta(down); val achou = leitor.espera(9_000) { leitor.foco() != null }; shot("n15-inicio", 2_000); assertTrue("foco no início: ${leitor.textos().take(9)}, janela na frente: ${sh("dumpsys window displays").lineSequence().firstOrNull { "mCurrentFocus" in it }?.trim()}", achou)
         fun jogo(id: String) { ins.runOnMainSync { ToolsActivity.open(app, id) }; leitor.espera(15_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && (leitor.foco() != null || id == "tucano") } }
-        jogo("games"); shot("n15-jogos", 1_500); c.aperta(right, ok, gap = 600); leitor.espera(9_000) { leitor.tem("OK bate as asas") }; shot("n15-tucano-pronto", 1_500); c.aperta(ok)
+        jogo("games"); shot("n15-jogos", 1_500); c.aperta(ok, gap = 600); leitor.espera(9_000) { leitor.tem("OK bate as asas") }; shot("n15-tucano-pronto", 1_500); c.aperta(ok)
         com.fglauncher.app.ui.games.pilot = { f -> val g = f.gates.firstOrNull { it.x > 235f }; f.y > (if (g == null) 250f else (g.top + g.foot) / 2 + 26f) && f.speedY > -60f }; shot("n15-tucano", 5_000); com.fglauncher.app.ui.games.pilot = null
         c.aperta(back, gap = 700); c.aperta(back, gap = 700); jogo("ladrilhos"); shot("n15-ladrilhos", 1_500); assertTrue("ladrilhos na tela", leitor.tem("Complete fileiras e colunas"))
         home(); assertTrue("o início segue vivo depois do jogo", leitor.espera(9_000) { leitor.foco() != null }); shot("n15-inicio-depois", 2_000); open(Place.SETTINGS); shot("n15-ajustes", 2_000); assertTrue(leitor.espera(5_000) { leitor.foco() != null }); c.close()
@@ -582,7 +582,7 @@ class NovidadesTest {
         }
         val macro = com.fglauncher.app.core.Macro("m1", "Noite de filme", listOf("panel", "last"))
         janela("Fileiras", listOf("Criar um grupo", "Pronto")) { close -> com.fglauncher.app.ui.settings.RowsEditor(hub, close) }
-        janela("Blocos do painel", listOf("Adicionar", "Pronto")) { close -> com.fglauncher.app.ui.settings.ListEditor(hub, close, "Blocos do painel rápido", { it.panel }) { k, l -> k.copy(panel = l) } }
+        janela("Atalhos", listOf("Adicionar", "Pronto")) { close -> com.fglauncher.app.ui.settings.ListEditor(hub, close, "Atalhos", { it.shortcuts }) { k, l -> k.copy(shortcuts = l) } }
         janela("Lista vazia", listOf("Adicionar", "Pronto")) { close -> com.fglauncher.app.ui.settings.ListEditor(hub, close, "Lista vazia", { emptyList() }) { k, _ -> k } }
         conf { it.copy(macros = emptyList()) }; janela("Macros vazias", listOf("Criar macro", "Fechar")) { close -> com.fglauncher.app.ui.settings.MacrosEditor(hub, close) }
         conf { it.copy(macros = listOf(macro)) }; janela("Macros", listOf("Criar macro", "Fechar")) { close -> com.fglauncher.app.ui.settings.MacrosEditor(hub, close) }
@@ -621,7 +621,7 @@ class NovidadesTest {
         // As outras janelas que abrem por cima de uma lista.
         val macro = com.fglauncher.app.core.Macro("m1", "Noite de filme", listOf("panel", "last")); conf { it.copy(macros = listOf(macro), buttons = emptyList()) }
         mostra { close -> com.fglauncher.app.ui.settings.RowsEditor(hub, close) }; porCima("opções de uma fileira", segura = 900); desce("Pronto"); c.aperta(left, gap = 250); porCima("nome do grupo")
-        mostra { close -> com.fglauncher.app.ui.settings.ListEditor(hub, close, "Blocos do painel rápido", { it.panel }) { k, l -> k.copy(panel = l) } }; desce("Pronto"); c.aperta(left, gap = 250); porCima("adicionar um bloco")
+        mostra { close -> com.fglauncher.app.ui.settings.ListEditor(hub, close, "Atalhos", { it.shortcuts }) { k, l -> k.copy(shortcuts = l) } }; desce("Pronto"); c.aperta(left, gap = 250); porCima("adicionar um atalho")
         mostra { close -> com.fglauncher.app.ui.settings.MacrosEditor(hub, close) }; porCima("passos da macro", fica = true); for (i in 1..4) { if (foco() in setOf("Adicionar passo", "Testar", "Pronto")) break; c.aperta(down, gap = 200) }; c.aperta(left, left, gap = 200); porCima("adicionar um passo", fica = true); c.aperta(up, up, up, gap = 200); repeat(6) { if (foco() != "Mais opções") c.aperta(right, gap = 300) }; caso = "esperar"; c.aperta(down, gap = 300); espera("Esperar"); porCima("quarta janela, a duração")
         mostra { close -> com.fglauncher.app.ui.settings.DnsSheet(hub, close) { } }; if (desce("Outro endereço")) porCima("endereço do DNS")
         // Na tela inicial e nos ajustes, a primeira janela também abre por cima de uma lista.

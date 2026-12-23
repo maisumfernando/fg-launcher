@@ -3,7 +3,7 @@
 #    oficial, para instalar e experimentar, e nada vai a público.
 # 2. "publicar/X.Y", dali a uma hora ou a dois meses, confere o que foi assinado e cria a versão. O aplicativo tem de ser o mesmo.
 # A chave fica cifrada nos segredos daquele ambiente. Só o trabalho "assinar" a recebe, e só depois da aprovação. Ele não usa ações de
-# terceiros, não baixa o código inteiro e não pode escrever no repositório. Os passos estão em docs-dev/publicar-1.4.md.
+# terceiros, não baixa o código inteiro e não pode escrever no repositório. Os passos estão em docs-dev/publicar-1.5.md.
 name: Lançar versão
 on:
   push:

@@ -56,11 +56,13 @@ fim() {
 if [ "$TESTE" = atualizar ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 600 python3 tools/atualizar.py; fim; fi
 # A prévia da 1.4 na mesma TV que a 1.1 publicada, e a troca pela oficial.
 if [ "$TESTE" = ladoalado ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 1500 python3 tools/ladoalado.py; fim; fi
+# A prévia da 1.4, que o dono usa, recebendo a desta versão.
+if [ "$TESTE" = sobreprevia ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 900 python3 tools/sobreprevia.py; fim; fi
 # A edição leve, reduzida como a que se publica: abre tudo sozinha e aceita a completa por cima.
-if [ "$TESTE" = edicaoleve ]; then adb install -r app/build/outputs/apk/leve/ensaio/app-leve-ensaio.apk; LEVE=1 PACOTE=com.fglauncher.app.teste14 timeout 640 python3 tools/publicacao.py; fim; fi
+if [ "$TESTE" = edicaoleve ]; then adb install -r app/build/outputs/apk/leve/ensaio/app-leve-ensaio.apk; LEVE=1 PACOTE=com.fglauncher.app.teste15 timeout 640 python3 tools/publicacao.py; fim; fi
 if [ "$TESTE" = publicacao ]; then
   # A versão de publicação, reduzida pelo R8, precisa abrir e andar sozinha.
-  R=com.fglauncher.app.teste14; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk
+  R=com.fglauncher.app.teste15; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk
   PACOTE=$R timeout 540 python3 tools/publicacao.py; [ -s /tmp/resultado.txt ] || fim; rm -f /tmp/resultado.txt
   # Daqui em diante, o que é da 1.3. Se o Android recusar uma tela, o teste falha.
   mkdir -p telas; foto() { sleep "$2"; adb exec-out screencap -p > "telas/$1.png"; }

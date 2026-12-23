@@ -245,7 +245,7 @@ private fun Side(name: String, score: Int, wins: Int, modifier: Modifier, reques
     val c = Fg.c
     Column(modifier.fillMaxHeight().body(touch, 30.dp, c.surface, sink = 0.02f).tv(touch, 30.dp, fill = true, requester = requester, onLong = onLess, onClick = onMore).padding(24.dp), Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
         Txt(name, Type.title, lines = 1, heat = touch.heat, hot = c.onAccent)
-        Txt("$score", Type.clock.copy(fontSize = Type.clock.fontSize * if (score > 99) 1.5f else 1.8f, lineHeight = Type.clock.lineHeight * if (score > 99) 1.5f else 1.8f), lines = 1, heat = touch.heat, hot = c.onAccent)
+        Txt("$score", Type.clock.copy(fontSize = Type.clock.fontSize * if (score > 99) 1.4f else 1.55f, lineHeight = Type.clock.lineHeight * if (score > 99) 1.4f else 1.55f), lines = 1, heat = touch.heat, hot = c.onAccent)
         Txt(if (wins == 0) " " else if (wins == 1) t("1 vitória") else t("{0} vitórias", wins), Type.label, c.muted, lines = 1, heat = touch.heat, hot = c.onAccent)
     }
 }

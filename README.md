@@ -27,7 +27,7 @@
 
 **Idiomas.** Dezenove, com variações por país: português do Brasil e de Portugal, inglês, espanhol, francês, alemão, italiano, turco, russo, árabe, híndi, indonésio, chinês e japonês.
 
-**Ferramentas e jogos.** Calculadora, timer, conversor de moedas e medidas, calendário, placar, sorteio, sons para dormir e luminária. E três jogos feitos para o controle, sem internet e sem anúncio: 2048, Voo do tucano e Ladrilhos.
+**Ferramentas e jogos.** Previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de imagem, respiração, calculadora, timer, conversor de moedas e medidas, calendário, placar, sorteio, sons para dormir e luminária. Qualquer uma pode ficar na tela inicial, junto dos aplicativos. E sete jogos feitos para o controle, sem internet e sem anúncio: Voo do tucano, 2048, Feira de frutas, Travessia do tatu, Bolo nas alturas, Trem comprido e Gelatinas.
 
 **Mídia.** Música, vídeo e fotos do pendrive, o que está tocando no Spotify e em outros aplicativos, gerenciador de arquivos e leitor de listas M3U com guia. O launcher não fornece canais nem listas.
 

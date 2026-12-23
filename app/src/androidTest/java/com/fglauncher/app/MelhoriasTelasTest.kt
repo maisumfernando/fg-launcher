@@ -94,11 +94,14 @@ class MelhoriasTelasTest {
         home(); open(Place.SEARCH); Thread.sleep(800); vizinhas("busca"); shot("x02-busca")
     }
     private fun vizinhas(onde: String) {
-        val keys = leitor.pecas().filter { it.botao && it.caixa.height in 30f..150f }
+        // A tela de trás continua montada: o teclado é onde estão as teclas de uma letra só, mais a fileira de baixo.
+        val todas = leitor.pecas().filter { it.botao && it.caixa.height in 30f..150f }; val letra = todas.filter { it.texto.length == 1 && it.texto[0].isLetterOrDigit() }.ifEmpty { todas }
+        val x0 = letra.minOf { it.caixa.left } - 160f; val x1 = letra.maxOf { it.caixa.right } + 160f; val y0 = letra.minOf { it.caixa.top } - 4f; val y1 = letra.maxOf { it.caixa.bottom } + letra.first().caixa.height * 1.4f
+        val keys = todas.filter { it.caixa.left >= x0 && it.caixa.right <= x1 && it.caixa.top >= y0 && it.caixa.bottom <= y1 }
         // As fileiras de teclas: muitas peças na mesma altura.
         val lines = keys.groupBy { Math.round(it.caixa.center.y / 8f) }.toSortedMap().values.map { l -> l.sortedBy { it.caixa.left } }
         val rows = lines.drop(lines.indexOfFirst { it.size >= 6 }).takeWhile { it.size >= 2 }
-        assertTrue("$onde: achei as fileiras do teclado, e são ${rows.size}", rows.size >= 4)
+        assertTrue("$onde: achei as fileiras do teclado, e são ${lines.map { l -> l.map { it.texto } }}", rows.size >= 4)
         val erros = ArrayList<String>(); var n = 0
         fun foca(p: Leitor.Peca): Boolean = leitor.focarPeca(p)
         for ((i, row) in rows.withIndex()) for (k in row) for ((code, to) in listOf(down to i + 1, up to i - 1)) {

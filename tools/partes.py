@@ -101,7 +101,7 @@ TUDO = {
     "telas2": (t("t05_papel_de_parede", "t06_cameras"), "1"),
     "telas3": (t("t07_canais", "t08_arquivos_e_midia"), "1"),
     "telas4": (t("t09_assistente", "t10_temas", "t11_ponte"), "1"),
-    "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "", 31), "edicaoleve": ("edicaoleve", "", 31), "atualizar": ("atualizar", "", 31), "atualizar14": ("atualizar", ""), "ladoalado": ("ladoalado", "")}  # No 14, o emulador cai com as janelas da mesa.
+    "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "", 31), "edicaoleve": ("edicaoleve", "", 31), "atualizar": ("atualizar", "", 31), "atualizar14": ("atualizar", ""), "ladoalado": ("ladoalado", ""), "sobreprevia": ("sobreprevia", "", 31)}  # No 14, o emulador cai com as janelas da mesa.
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
 DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "sobre", "original", "cameras")}
@@ -119,7 +119,7 @@ else:
 # Na tela do reprodutor de músicas, e passando depressa por muitas telas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
 OUTRO = dict.fromkeys(("musica", "realcetelasescuro", "realcetelasclaro", "atalhos14", "atalhosoutros", "painelcasa", "painelcasa14", "painelfora", "painelfora14"), "swangle_indirect")
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
-    phone = name in FONE or name in ("quatrok", "sondamouse", "mesaweb14", "mesalinks14", "atualizar", "atualizar14", "ladoalado")
-    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14", "ladoalado") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
+    phone = name in FONE or name in ("quatrok", "sondamouse", "mesaweb14", "mesalinks14", "atualizar", "atualizar14", "ladoalado", "sobreprevia")
+    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14", "ladoalado", "sobreprevia") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))

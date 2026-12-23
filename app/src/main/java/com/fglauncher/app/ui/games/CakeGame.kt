@@ -82,17 +82,17 @@ internal fun CakeGame() {
         draw = { a -> with(a) { scene(game, puffs) } },
     ) {
         val shade = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 3f), 12f)
-        if (phase != Cake.Phase.READY) Column(Modifier.align(Alignment.TopEnd).padding(end = 56.dp, top = 22.dp), Arrangement.spacedBy(2.dp), Alignment.End) {
+        if (phase == Cake.Phase.STACKING) Column(Modifier.align(Alignment.TopEnd).padding(end = 56.dp, top = 22.dp), Arrangement.spacedBy(2.dp), Alignment.End) {
             Txt("$score", Type.clock.copy(shadow = shade), Color.White, lines = 1, align = TextAlign.End)
             Txt(if (score == 1) t("andar") else t("andares"), Type.label.copy(shadow = shade), Color.White, lines = 1)
-            if (combo >= 2 && phase == Cake.Phase.STACKING) Txt(t("{0} em cheio seguidos", combo), Type.title.copy(shadow = shade), Color(0xFFFFE27A), Modifier.padding(top = 8.dp), lines = 1)
+            if (combo >= 2) Txt(t("{0} em cheio seguidos", combo), Type.title.copy(shadow = shade), Color(0xFFFFE27A), Modifier.padding(top = 8.dp), lines = 1)
         }
         if (cheer.isNotEmpty() && phase == Cake.Phase.STACKING) Txt(t(cheer), Type.title.copy(shadow = shade), Color.White, Modifier.align(Alignment.TopStart).padding(start = 48.dp, top = 34.dp), lines = 1)
         when (phase) {
             Cake.Phase.READY -> Slip(Alignment.CenterEnd) {
                 Txt(t("Bolo nas alturas"), Type.hero, lines = 2)
                 Txt(t("O que sobra para fora é cortado. Três camadas em cheio seguidas fazem o bolo crescer de novo."), Type.text, Fg.c.muted)
-                Hint(Ic.cursorClick, t("OK solta a camada"))
+                Hint(Ic.play, t("OK começa")); Hint(Ic.cursorClick, t("OK solta a camada"))
                 if (GameBook.number(GameBook.CAKE) > 0) Hint(Ic.trophy, t("Seu recorde: {0}", GameBook.number(GameBook.CAKE)))
             }
             Cake.Phase.OVER -> Slip(Alignment.CenterEnd) { Ending(t(title(score)), t(said), score, GameBook.number(GameBook.CAKE), record, t("OK faz outro bolo")) }

@@ -149,7 +149,8 @@ class Fair(private val luck: Random = Random.Default) {
                 val x = (a.x + b.x) / 2; val y = (a.y + b.y) / 2; val k = a.kind + 1
                 fruits.removeAt(j); fruits.removeAt(i)
                 chain++; calm = 0f
-                score += k * (k + 1) / 2 * (if (chain > 2) 2 else 1)
+                // Depois de transbordar, o que ainda se junta não conta: o recorde já foi anotado.
+                if (phase != Phase.OVER) score += k * (k + 1) / 2 * (if (chain > 2) 2 else 1)
                 // Duas das maiores somem de uma vez, e abrem espaço.
                 if (k < SIZES.size) { val r = SIZES[k] * 0.72f; fruits += Fruit(made++, k, x.coerceIn(LEFT + r, RIGHT - r), min(y, FLOOR - r)).also { it.born = true; it.landed = true; it.speedX = (a.speedX + b.speedX) / 2; it.speedY = min(0f, (a.speedY + b.speedY) / 2); it.turn = (a.turn + b.turn) / 2 }; if (k > top) top = k } else score += 60
                 beats += Beat(Kind.JOIN, x, y, k, chain)

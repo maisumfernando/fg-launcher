@@ -19,7 +19,7 @@ class Refused(val code: Int, url: String) : IOException("$code em $url")
 
 /** Rede sem cerimônia: GET com tempo limite, sempre fora da tela principal. */
 object Http {
-    const val AGENT = "FGLauncher/1.4 (https://github.com/maisumfernando/fg-launcher)"
+    const val AGENT = "FGLauncher/1.5 (https://github.com/maisumfernando/fg-launcher)"
 
     suspend fun text(url: String, headers: Map<String, String> = emptyMap()): String = withContext(Dispatchers.IO) {
         open(url, headers).run {
