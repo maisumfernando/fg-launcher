@@ -66,6 +66,7 @@ internal fun FairGame() {
 
     fun keep() = GameBook.put(SAVED, game.save())
     fun again() { game = Fair(); puffs.clear(); phase = Fair.Phase.READY; score = 0; top = 0; record = false; over = 0f; keep() }
+    val kept = remember { game.score.takeIf { game.phase == Fair.Phase.PLAYING } }
     fun react(b: Fair.Beat) {
         val luck = Random.Default
         when (b.kind) {
@@ -101,6 +102,8 @@ internal fun FairGame() {
             else when (p) { Press.LEFT -> game.nudge(-1); Press.RIGHT -> game.nudge(1); Press.UP -> game.swap(); Press.DOWN, Press.OK -> game.drop(); else -> Unit }
         },
         onHold = { p, down -> if (p == Press.LEFT || p == Press.RIGHT) { val way = if (p == Press.LEFT) -1 else 1; if (down) game.push = way else if (game.push == way) game.push = 0 } },
+        // O recorde da partida largada fica.
+        onAgain = { GameBook.best(GameBook.FAIR, game.score); again() }, kept = kept,
         draw = { a -> with(a) { scene(game, puffs, glad[0]) } },
     ) {
         if (phase != Fair.Phase.READY) Column(Modifier.align(Alignment.TopStart).padding(start = 40.dp, top = 34.dp).width(210.dp), Arrangement.spacedBy(12.dp)) {

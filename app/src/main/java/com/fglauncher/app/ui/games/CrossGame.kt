@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -89,6 +90,8 @@ internal fun CrossGame() {
         }
     }
 
+    // Quem larga a partida no meio não perde o recorde que já tinha passado.
+    DisposableEffect(Unit) { onDispose { GameBook.best(GameBook.CROSS, game.score) } }
     Arena(t("Travessia do tatu"), phase == Cross.Phase.WALKING, { CrossArt(it).also { a -> a.warm() } },
         onStep = { dt ->
             robot?.invoke(game)
@@ -106,6 +109,7 @@ internal fun CrossGame() {
                 Cross.Phase.OVER -> when (p) { Press.OK -> if (game.gone > 1.1f) again(); Press.LEFT -> dress(-1); Press.RIGHT -> dress(1); else -> Unit }
             }
         },
+        onAgain = { GameBook.best(GameBook.CROSS, game.score); again() },
         draw = { a -> with(a) { scene(game, coat, puffs) } },
     ) {
         val shade = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 3f), 12f)

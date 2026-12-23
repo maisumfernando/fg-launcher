@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
@@ -70,6 +71,8 @@ internal fun CakeGame() {
         }
     }
 
+    // Quem larga a partida no meio não perde o recorde que já tinha passado.
+    DisposableEffect(Unit) { onDispose { GameBook.best(GameBook.CAKE, game.score) } }
     Arena(t("Bolo nas alturas"), phase == Cake.Phase.STACKING, { CakeArt(it).also { a -> a.warm() } },
         onStep = { dt ->
             robot?.invoke(game)
@@ -80,6 +83,7 @@ internal fun CakeGame() {
             if (game.score != score) score = game.score
         },
         onPress = { p -> if (p == Press.OK || p == Press.DOWN) { if (phase == Cake.Phase.OVER) { if (p == Press.OK && game.gone > 1f) again() } else game.release() } },
+        onAgain = { GameBook.best(GameBook.CAKE, game.score); again() },
         draw = { a -> with(a) { scene(game, puffs) } },
     ) {
         val shade = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 3f), 12f)

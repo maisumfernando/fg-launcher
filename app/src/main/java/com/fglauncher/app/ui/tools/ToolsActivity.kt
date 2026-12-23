@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -69,6 +70,7 @@ import com.fglauncher.app.ui.ScreenActivity
 import com.fglauncher.app.ui.games.FlightGame
 import com.fglauncher.app.ui.games.FloorGame
 import com.fglauncher.app.ui.games.GAMES
+import com.fglauncher.app.ui.games.RecordsCard
 import com.fglauncher.app.ui.games.TwentyGame
 import com.fglauncher.app.ui.kit.Chip
 import com.fglauncher.app.ui.kit.Glyph
@@ -183,10 +185,12 @@ private fun Shelf(hub: Hub, games: Boolean, onGames: (Boolean) -> Unit, last: St
         }
         val start = rememberStart(games)
         val here = (if (games) GAMES.map { it.id } else TOOLS.map { it.id }).let { l -> l.indexOf(last).coerceAtLeast(0) }
+        // Só aparece para quem tem o que zerar, e não some da mão de quem acabou de zerar.
+        val app = LocalContext.current; val marks = remember(games) { GameBook.open(app); GAMES.any { GameBook.number(it.id) > 0 } }
         val hold: (String) -> Unit = { id -> modals.open { close -> ToolMenu(hub, id, close, null) } }
         Pivot(0.30f) {
             LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxSize().keepFocus(), rememberLazyGridState((here / 4 * 4 - 4).coerceAtLeast(0)), PaddingValues(4.dp, 4.dp, 4.dp, 40.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (games) itemsIndexed(GAMES, key = { _, g -> g.id }) { i, g -> GameCard(g, if (i == here) start else null, { hold(g.id) }) { onOpen(g.id) } }
+                if (games) { itemsIndexed(GAMES, key = { _, g -> g.id }) { i, g -> GameCard(g, if (i == here) start else null, { hold(g.id) }) { onOpen(g.id) } }; if (marks) item(key = "recordes") { RecordsCard() } }
                 else itemsIndexed(TOOLS, key = { _, x -> x.id }) { i, x -> ToolCard(hub, x, if (i == here) start else null, { hold(x.id) }) { onOpen(x.id) } }
             }
         }

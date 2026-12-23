@@ -211,6 +211,43 @@ class MelhoriasTelasTest {
         }
     }
 
+    /** Começar do zero, nos sete jogos: na pausa e ao abrir uma partida guardada. O recorde só some para quem pede. */
+    @Test fun x10_recomecar() {
+        val book = com.fglauncher.app.games.GameBook; ins.runOnMainSync { book.open(app); for (g in listOf("feira", "tatu", "bolo", "trem", "tucano", "2048", "ladrilhos")) book.put(g, 0); for (g in listOf("feira", "2048", "ladrilhos")) book.put("$g-partida", ""); book.put("pequis", 7) }
+        val anew = "Começar outra partida"; val prontos = mapOf("feira" to "OK solta", "tatu" to "Cima começa", "bolo" to "OK solta a camada", "trem" to "Setas viram o trem", "tucano" to "OK bate as asas")
+        fun abre(id: String) { ins.runOnMainSync { ToolsActivity.open(app, id) }; Thread.sleep(1_200) }
+        fun ponto(id: String) { ins.runOnMainSync { book.put(id, 3) } }
+        for ((id, dica) in prontos) {
+            abre(id); assertTrue("$id abre direto: ${leitor.textos().take(20)}", leitor.espera(12_000) { leitor.tem(dica) }); assertFalse("sem partida guardada, não pergunta", leitor.tem(anew)); ponto(id)
+            com.fglauncher.app.ui.games.robot = Jogadores.todos(); com.fglauncher.app.ui.games.pilot = { f -> val g = f.gates.firstOrNull { it.x > 235f }; f.y > (if (g == null) 250f else (g.top + g.foot) / 2 + 26f) && f.speedY > -60f }
+            key(if (id == "tatu") up else ok); Thread.sleep(5_000)
+            key(back); assertTrue("$id: Voltar pausa: ${leitor.textos().take(20)}", leitor.espera { leitor.tem("Pausado") }); com.fglauncher.app.ui.games.robot = null; com.fglauncher.app.ui.games.pilot = null
+            assertTrue("a pausa oferece outra partida", leitor.tem(anew)); shot("x10-$id-pausa", 300); key(down); shot("x10-$id-outra", 300); key(ok)
+            assertTrue("$id volta ao começo: ${leitor.textos().take(20)}", leitor.espera(6_000) { leitor.tem(dica) && !leitor.tem("Pausado") }); assertTrue("o recorde de $id fica: ${book.number(id)}", book.number(id) >= 3); shot("x10-$id-zero", 500)
+            key(back); Thread.sleep(900)
+        }
+        // A feira guardada: quem abre escolhe. Continuar mantém o caixote; a outra opção o esvazia.
+        abre("feira"); leitor.espera(9_000) { leitor.tem("OK solta") }; com.fglauncher.app.ui.games.robot = Jogadores.todos(); key(ok); Thread.sleep(8_000); key(back); leitor.espera { leitor.tem("Pausado") }; com.fglauncher.app.ui.games.robot = null; key(back); Thread.sleep(1_200)
+        val cesto = book.text("feira-partida"); log("feira guardada: $cesto"); assertTrue("a partida foi guardada", cesto.count { it == ';' } > 2); val marca = book.number("feira")
+        abre("feira"); assertTrue("pergunta ao abrir: ${leitor.textos().take(20)}", leitor.espera(9_000) { leitor.tem(anew) && leitor.tem("Há uma partida guardada") }); shot("x10-feira-guardada", 900); key(ok); assertTrue("continua", leitor.espera { !leitor.tem(anew) }); shot("x10-feira-continua", 1_200)
+        key(back); leitor.espera { leitor.tem("Pausado") }; key(back); Thread.sleep(1_200); assertTrue("o caixote continua cheio", book.text("feira-partida").count { it == ';' } > 2)
+        abre("feira"); leitor.espera(9_000) { leitor.tem(anew) }; Thread.sleep(500); key(down, ok); assertTrue("caixote vazio: ${leitor.textos().take(20)}", leitor.espera(6_000) { leitor.tem("OK solta") && !leitor.tem(anew) }); shot("x10-feira-vazia", 900); assertEquals("", book.text("feira-partida")); assertTrue("o recorde fica", book.number("feira") >= marca)
+        key(back); Thread.sleep(1_000); abre("feira"); assertTrue(leitor.espera(9_000) { leitor.tem("OK solta") }); assertFalse("vazio, abre direto", leitor.tem(anew)); key(back); Thread.sleep(900)
+        // Os dois de tabuleiro perguntam do mesmo jeito.
+        ins.runOnMainSync { book.put("2048", 5_000); book.put("ladrilhos", 900); book.put("2048-partida", "900;2,4,8,16,0,0,0,0,8,16,0,0,0,0,0,0"); book.put("ladrilhos-partida", "120,5,1,1;1111111022334400220303041111000100000000003300000044000000550000;0.0.1,3.0.2,5.0.4") }
+        for (id in listOf("2048", "ladrilhos")) {
+            abre(id); assertTrue("$id pergunta: ${leitor.textos().take(20)}", leitor.espera(9_000) { leitor.tem(anew) }); shot("x10-$id-guardada", 900); val antes = book.text("$id-partida"); key(ok); assertTrue(leitor.espera { !leitor.tem(anew) }); assertEquals("continuar não mexe em nada", antes, book.text("$id-partida")); key(back); Thread.sleep(900)
+            abre(id); leitor.espera(9_000) { leitor.tem(anew) }; Thread.sleep(500); key(down, ok); assertTrue(leitor.espera { !leitor.tem(anew) }); Thread.sleep(500); shot("x10-$id-zero", 700); assertTrue("$id do zero: ${book.text("$id-partida")}", book.text("$id-partida").startsWith("0")); key(back); Thread.sleep(900)
+            abre(id); Thread.sleep(1_500); assertFalse("$id novo abre direto", leitor.tem(anew)); key(back); Thread.sleep(900)
+        }
+        assertEquals(5_000, book.number("2048")); assertEquals(900, book.number("ladrilhos"))
+        // Zerar os recordes: pergunta, e só mexe neles.
+        ins.runOnMainSync { book.put("feira-partida", cesto) }; abre("games"); assertTrue(leitor.espera(9_000) { leitor.focarTitulo("Zerar os recordes") || leitor.textos().any { it.startsWith("Seu recorde") } }); if (!leitor.focarTitulo("Zerar os recordes")) { key(down, down, right, right, right) }; assertTrue("a opção na estante: ${leitor.textos().takeLast(20)}", leitor.focarTitulo("Zerar os recordes")); shot("x10-estante", 900)
+        key(ok); assertTrue(leitor.espera { leitor.tem("voltam a zero") }); shot("x10-zerar-pergunta", 600); key(ok); Thread.sleep(500); assertEquals("cancelar vem escolhido", 5_000, book.number("2048"))
+        key(ok); leitor.espera { leitor.tem("voltam a zero") }; Thread.sleep(400); key(right, ok); Thread.sleep(700); for (g in prontos.keys + listOf("2048", "ladrilhos")) assertEquals("recorde de $g", 0, book.number(g))
+        assertEquals("a partida guardada fica", cesto, book.text("feira-partida")); assertEquals("os pequis ficam", 7, book.number("pequis")); assertTrue("o foco continua na estante: ${leitor.foco()}", leitor.foco() != null); shot("x10-estante-zerada", 900); key(back)
+    }
+
     /** O que é novo, nas línguas de palavras mais compridas e nas de outras letras: nada pode ficar cortado. */
     @Test fun x09_idiomas() {
         for (l in listOf("de-DE", "ru-RU", "fr-FR", "ar", "hi-IN", "ja-JP")) {

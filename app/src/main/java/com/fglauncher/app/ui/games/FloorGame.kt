@@ -103,6 +103,7 @@ internal fun FloorGame() {
         val n = floor.swap() ?: run { speaker.play(Blip.NOPE); said = t("Complete mais fileiras para ganhar uma troca."); return }
         remembering(n); said = t("Peças novas na mão."); speaker.play(Blip.COFFEE, volume = 0.5f); slot = 0
     }
+    LaunchedEffect(Unit) { if ((floor.score > 0 || floor.cells.any { it != 0 }) && !floor.over) modals.resume(t("Gelatinas"), floor.score, ::fresh) }
     fun menu() = modals.menu(t("Gelatinas"), null, Triple(t("Continuar"), Ic.play) {}, Triple(t("Desfazer o último lance"), Ic.undo, ::undo), Triple(t("Começar outra partida"), Ic.refresh, ::fresh))
     fun lay() {
         val p = floor.hand[slot] ?: return

@@ -22,6 +22,9 @@ object GameBook {
     /** Guarda se for maior. Devolve verdadeiro quando é mesmo um recorde novo. */
     fun best(key: String, v: Int): Boolean { val old = number(key); if (v <= old) return false; put(key, v); return true }
 
+    /** Os recordes voltam a zero. As partidas no meio e o que se juntou têm outras chaves, e ficam. */
+    fun forget(keys: List<String>) { notes?.edit()?.apply { keys.forEach(::remove) }?.apply(); page++ }
+
     var sound: Boolean
         get() = on
         set(v) { on = v; notes?.edit()?.putBoolean("som", v)?.apply() }

@@ -171,7 +171,7 @@ class AvisosTelasTest {
 
     @Test fun a06_a_tv_desliga_o_assistente() {
         val aviso = "Falta ligar o assistente do controle"
-        assistente(); home(); assertTrue(hub.store.now.helperOn)
+        assistente(); conf { it.copy(homeGuard = true) }; home(); assertTrue(hub.store.now.helperOn)
         sh("pm revoke ${app.packageName} android.permission.WRITE_SECURE_SETTINGS"); hub.tv.refresh(); assertFalse("sem a licença, só a pessoa religa", hub.tv.access.value.secure)
         ins.runOnMainSync { MainActivity.current!!.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) }; leitor.espera(5_000) { !MainActivity.visible }
         // Foi a TV que desligou, com outra tela na frente. De volta ao launcher, ele conta o que houve.

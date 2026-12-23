@@ -2,7 +2,9 @@ package com.fglauncher.app.ui.games
 
 import android.view.KeyEvent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -27,6 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -36,9 +40,11 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
@@ -114,16 +120,19 @@ internal var robot: ((Any) -> Unit)? = null
  * houver. As medidas do cenário são sempre 960 por 540.
  * @param playing se há uma partida correndo: só então o Voltar pausa em vez de sair.
  * @param make prepara as figuras, fora da linha principal; o número é a nitidez.
+ * @param onAgain larga a partida e começa outra, do zero. O recorde já feito tem de ser anotado antes.
+ * @param kept os pontos da partida guardada que acabou de ser aberta: antes de continuar nela, o jogo pergunta. Nulo quando não há nenhuma.
  */
 @Composable
-internal fun <A : Any> Arena(name: String, playing: Boolean, make: (Float) -> A, onStep: (Float) -> Unit, onPress: (Press) -> Unit, onHold: (Press, Boolean) -> Unit = { _, _ -> }, fast: Boolean = true, draw: DrawScope.(A) -> Unit, over: @Composable BoxScope.() -> Unit) {
-    var paused by remember { mutableStateOf(false) }
+internal fun <A : Any> Arena(name: String, playing: Boolean, make: (Float) -> A, onStep: (Float) -> Unit, onPress: (Press) -> Unit, onHold: (Press, Boolean) -> Unit = { _, _ -> }, fast: Boolean = true, onAgain: () -> Unit, kept: Int? = null, draw: DrawScope.(A) -> Unit, over: @Composable BoxScope.() -> Unit) {
+    var paused by remember { mutableStateOf(kept != null) }
+    val rest = remember { Rest(name.takeIf { kept != null }, kept ?: 0) }
     var frame by remember { mutableIntStateOf(0) }
     val going by rememberUpdatedState(playing); val step by rememberUpdatedState(onStep)
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { if (going) paused = true }
-    OnBack(playing && !paused) { paused = true }
+    OnBack(playing && !paused) { rest.again = false; rest.title = null; paused = true }
     LaunchedEffect(Unit) { var last = 0L; while (true) withFrameNanos { now -> val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceIn(0f, 0.1f); last = now; if (!paused) { step(dt); frame++ } } }
-    Table(name, Modifier.fillMaxSize(), fast = fast, onHold = { p, down -> if (!paused || !down) onHold(p, down) }, onPress = { p -> if (paused) { if (p == Press.OK) paused = false } else onPress(p) }) {
+    Table(name, Modifier.fillMaxSize(), fast = fast, onHold = { p, down -> if (!paused || !down) onHold(p, down) }, onPress = { p -> if (paused) rest.press(p, onAgain) { paused = false } else onPress(p) }) {
         Ltr {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val scale = max(constraints.maxWidth / 960f, constraints.maxHeight / 540f)
@@ -134,7 +143,39 @@ internal fun <A : Any> Arena(name: String, playing: Boolean, make: (Float) -> A,
                 else Canvas(Modifier.fillMaxSize()) { frame; scale(scale, scale, Offset.Zero) { translate((size.width / scale - 960f) / 2, (size.height / scale - 540f) / 2) { draw(a) } } }
             }
         }
-        if (paused) Slip(Alignment.Center) { Txt(t("Pausado"), Type.hero); Hint(Ic.play, t("OK continua")); Hint(Ic.arrowLeft, t("Voltar sai do jogo")) } else over()
+        if (paused) Slip(Alignment.Center) { rest.Card(onAgain) { paused = false } } else over()
+    }
+}
+
+/**
+ * A pausa de um jogo: continuar, começar outra partida ou sair. As setas e o OK chegam pela mesa do jogo, e não pelo foco comum; por isso a
+ * escolha é guardada aqui.
+ */
+internal class Rest(title: String? = null, private val points: Int = 0) {
+    var again by mutableStateOf(false)
+    /** O nome do jogo, quando esta não é uma pausa, e sim a pergunta de quem abre um jogo com partida guardada. */
+    var title by mutableStateOf(title)
+
+    fun press(p: Press, onAgain: () -> Unit, onGo: () -> Unit) { when (p) { Press.UP -> again = false; Press.DOWN -> again = true; Press.OK -> go(again, onAgain, onGo); else -> Unit } }
+
+    private fun go(anew: Boolean, onAgain: () -> Unit, onGo: () -> Unit) { if (anew) onAgain(); again = false; title = null; onGo() }
+
+    @Composable
+    fun Card(onAgain: () -> Unit, onGo: () -> Unit) {
+        title?.let { Txt(it, Type.title, lines = 2); Txt(kept(points), Type.text, Fg.c.muted, lines = 4) } ?: Txt(t("Pausado"), Type.hero)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Choice(Ic.play, t("Continuar"), !again) { go(false, onAgain, onGo) }
+            Choice(Ic.refresh, t("Começar outra partida"), again) { go(true, onAgain, onGo) }
+        }
+        Hint(Ic.arrowLeft, t("Voltar sai do jogo"))
+    }
+
+    @Composable
+    private fun Choice(glyph: Glyph, text: String, on: Boolean, run: () -> Unit) {
+        val act by rememberUpdatedState(run)
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(if (on) Fg.c.accent else Color.Transparent).semantics(mergeDescendants = true) { selected = on }.pointerInput(Unit) { detectTapGestures { act() } }.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Icon(glyph, 20.dp, if (on) Fg.c.onAccent else Fg.c.accent); Txt(text, Type.label, if (on) Fg.c.onAccent else Fg.c.text, lines = 1)
+        }
     }
 }
 
@@ -153,6 +194,17 @@ internal fun Ending(title: String, said: String, score: Int, best: Int, record: 
 
 /** Frases que não se repetem até acabarem. */
 internal class Lines(private val all: List<String>) { private val left = ArrayDeque<String>(); fun next(): String { if (left.isEmpty()) left.addAll(all.shuffled()); return left.removeFirst() } }
+
+/** Quem abre o jogo pode não ser quem o deixou no meio. */
+private fun kept(points: Int) = t("Há uma partida guardada, com {0} pontos. Começar outra não apaga o recorde.", points)
+
+/** A mesma pergunta, nos jogos de tabuleiro. Voltar também continua. */
+internal fun Modals.resume(title: String, points: Int, onAgain: () -> Unit) = open { close ->
+    Sheet(title, kept(points), width = 420.dp, glyph = Ic.game) {
+        Line(t("Continuar"), glyph = Ic.play) { close() }
+        Line(t("Começar outra partida"), glyph = Ic.refresh) { close(); onAgain() }
+    }
+}
 
 /** O menu de um jogo, que o OK abre. O som vale para todos. */
 internal fun Modals.menu(title: String, text: String? = null, vararg options: Triple<String, Glyph, () -> Unit>) = open { close ->

@@ -499,6 +499,8 @@ class NovidadesTest {
         val c = Controle(ins); val book = com.fglauncher.app.games.GameBook; book.open(app)
         fun jogo(id: String, wait: Long = 1_800) { val t0 = System.currentTimeMillis(); ins.runOnMainSync { ToolsActivity.open(app, id) }; leitor.espera(9_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && leitor.foco() != null || id == "tucano" }; log("$id abriu em ${System.currentTimeMillis() - t0} ms"); Thread.sleep(wait) }
         fun nota(chave: String, v: String) { ins.runOnMainSync { book.put(chave, v) } }
+        // Um jogo com partida guardada pergunta antes; continuar já vem escolhido.
+        fun segue() { assertTrue("pergunta se continua: ${leitor.textos().take(9)}", leitor.espera(8_000) { leitor.tem("Começar outra partida") }); Thread.sleep(500); c.aperta(ok, gap = 700); assertFalse(leitor.tem("Começar outra partida")) }
         // A prateleira: chega-se por um atalho, e as setas passam por tudo.
         home(); jogo("games", 600); assertTrue("foco num jogo: ${leitor.foco()}", "Voo do tucano" in leitor.foco()?.texto.orEmpty()); shot("n12-prateleira", 300)
         c.aperta(right); Thread.sleep(300); assertTrue("| 2048 |" in leitor.foco()?.texto.orEmpty()); c.aperta(right); Thread.sleep(300); assertTrue(leitor.foco()?.texto.orEmpty().startsWith("Feira de frutas")); shot("n12-prateleira-ladrilhos", 500)
@@ -511,8 +513,8 @@ class NovidadesTest {
         Thread.sleep(900); val antes = book.text("2048-partida"); shot("n12-2048-depois", 300); c.aperta(ok, hold = 900, gap = 500); assertTrue("segurar OK desfaz", book.text("2048-partida") != antes)
         c.aperta(ok); Thread.sleep(700); assertTrue(leitor.tem("Desfazer o último lance")); shot("n12-2048-menu", 200); c.aperta(back); Thread.sleep(500); assertTrue("volta ao tabuleiro", !leitor.tem("Desfazer o último lance"))
         c.aperta(back); Thread.sleep(900); assertTrue("volta à prateleira no jogo de antes: ${leitor.foco()}", "| 2048 |" in leitor.foco()?.texto.orEmpty())
-        nota("2048-partida", "18200;1024,512,256,128,1024,64,32,16,2,4,8,4,0,0,2,0"); c.aperta(ok); Thread.sleep(1_200); c.aperta(down); shot("n12-2048-vitoria", 900); assertTrue("chegou a 2048", ",2048" in book.text("2048-partida") || ";2048" in book.text("2048-partida")); c.aperta(back)
-        nota("2048-partida", "900;2,4,8,16,32,64,128,256,8,16,512,1024,32,64,128,0"); jogo("2048"); c.aperta(right, gap = 2_200); log("fim do 2048: ${book.text("2048-partida")}, ${leitor.textos().filter { it.isNotBlank() }.take(9)}"); shot("n12-2048-fim", 300); c.aperta(back); c.aperta(back); Thread.sleep(500)
+        nota("2048-partida", "18200;1024,512,256,128,1024,64,32,16,2,4,8,4,0,0,2,0"); c.aperta(ok); segue(); c.aperta(down); shot("n12-2048-vitoria", 900); assertTrue("chegou a 2048", ",2048" in book.text("2048-partida") || ";2048" in book.text("2048-partida")); c.aperta(back)
+        nota("2048-partida", "900;2,4,8,16,32,64,128,256,8,16,512,1024,32,64,128,0"); jogo("2048"); segue(); c.aperta(right, gap = 2_200); log("fim do 2048: ${book.text("2048-partida")}, ${leitor.textos().filter { it.isNotBlank() }.take(9)}"); shot("n12-2048-fim", 300); c.aperta(back); c.aperta(back); Thread.sleep(500)
 
         // Tucano: um piloto automático joga, para ver o cenário mudar.
         val sozinho = { f: com.fglauncher.app.games.Flight -> val g = f.gates.firstOrNull { it.x > 235f }; f.y > (if (g == null) 250f else (g.top + g.foot) / 2 + 26f) && f.speedY > -60f }
@@ -526,7 +528,7 @@ class NovidadesTest {
         nota("ladrilhos-partida", ""); jogo("ladrilhos"); shot("n12-ladrilhos-comeco", 200)
         c.aperta(down, gap = 300); c.aperta(ok, gap = 500); assertTrue("pegou a peça", leitor.tem("OK assenta")); c.aperta(left, left, down, down, down, down, down, gap = 90); shot("n12-ladrilhos-na-mao", 200); c.aperta(ok, gap = 500); assertTrue("assentou", !leitor.tem("OK assenta"))
         c.aperta(ok, gap = 400); c.aperta(ok, hold = 900, gap = 400); shot("n12-ladrilhos-girada", 200); c.aperta(back, gap = 500); assertTrue("Voltar devolve", leitor.tem("OK pega a peça"))
-        nota("ladrilhos-partida", "120,5,1,1;1111111022334400220303041111000100000000003300000044000000550000;0.0.1,3.0.2,5.0.4"); jogo("calc", 900); jogo("ladrilhos"); c.aperta(ok, gap = 300); for (i in 0..7) c.aperta(up, right, gap = 60); shot("n12-ladrilhos-quase", 200); c.aperta(ok, gap = 60); shot("n12-ladrilhos-pronta", 60); shot("n12-ladrilhos-depois", 900)
+        nota("ladrilhos-partida", "120,5,1,1;1111111022334400220303041111000100000000003300000044000000550000;0.0.1,3.0.2,5.0.4"); jogo("calc", 900); jogo("ladrilhos"); segue(); c.aperta(ok, gap = 300); for (i in 0..7) c.aperta(up, right, gap = 60); shot("n12-ladrilhos-quase", 200); c.aperta(ok, gap = 60); shot("n12-ladrilhos-pronta", 60); shot("n12-ladrilhos-depois", 900)
         log("ladrilhos: ${book.text("ladrilhos-partida")} ${leitor.textos().filter { it.isNotBlank() }.take(14)}"); assertTrue("ganhou troca e pontos", leitor.tem("Você ganhou uma troca"))
         c.aperta(right, right, gap = 200); shot("n12-ladrilhos-troca", 200); c.aperta(ok, gap = 500); assertTrue("trocou", leitor.tem("Peças novas na mão")); c.aperta(back)
         c.close()

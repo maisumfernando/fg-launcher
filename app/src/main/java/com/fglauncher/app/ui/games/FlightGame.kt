@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -83,6 +84,7 @@ internal fun FlightGame() {
     var pequis by remember { mutableIntStateOf(0) }
     var turbo by remember { mutableFloatStateOf(0f) }
     var paused by remember { mutableStateOf(false) }
+    val rest = remember { Rest() }
     var record by remember { mutableStateOf(false) }
     var gift by remember { mutableIntStateOf(0) }
     var said by remember { mutableStateOf("") }
@@ -114,7 +116,10 @@ internal fun FlightGame() {
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { if (phase == Flight.Phase.FLYING) paused = true }
-    OnBack(phase == Flight.Phase.FLYING && !paused) { paused = true }
+    OnBack(phase == Flight.Phase.FLYING && !paused) { rest.again = false; paused = true }
+    // Quem larga o voo no meio não perde o recorde que já tinha passado.
+    val anew = { GameBook.best(GameBook.FLIGHT, flight.score); again() }
+    DisposableEffect(Unit) { onDispose { GameBook.best(GameBook.FLIGHT, flight.score) } }
     LaunchedEffect(Unit) {
         var last = 0L
         while (true) withFrameNanos { now ->
@@ -134,7 +139,7 @@ internal fun FlightGame() {
 
     Table(t("Voo do tucano"), Modifier.fillMaxSize(), fast = true, onPress = { p ->
         when {
-            paused -> if (p == Press.OK || p == Press.UP) paused = false
+            paused -> rest.press(p, anew) { paused = false }
             phase == Flight.Phase.FLYING -> if (p == Press.OK || p == Press.UP) flight.flap()
             phase == Flight.Phase.READY -> when (p) { Press.OK, Press.UP -> flight.flap(); Press.LEFT -> wear(-1); Press.RIGHT -> wear(1); else -> Unit }
             // Quem estava batendo as asas ainda aperta OK por reflexo: o resultado fica ao menos um instante na tela.
@@ -156,7 +161,7 @@ internal fun FlightGame() {
         Pequis(pequis + if (phase == Flight.Phase.READY) GameBook.number(PEQUIS) else 0, shade)
         if (turbo > 0f) Column(Modifier.align(Alignment.TopCenter).padding(top = 104.dp).width(200.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Txt(t("Turbo de cafezinho!"), Type.label.copy(shadow = shade), Color.White, lines = 1); Meter(turbo / 3.4f, Modifier.fillMaxWidth(), Color(0xFFFFC23A)) }
         when {
-            paused -> Card(Alignment.Center) { Txt(t("Pausado"), Type.hero); Hint(Ic.play, t("OK continua")); Hint(Ic.arrowLeft, t("Voltar sai do jogo")) }
+            paused -> Card(Alignment.Center) { rest.Card(anew) { paused = false } }
             phase == Flight.Phase.READY -> Card(Alignment.CenterEnd) {
                 Txt(t("Voo do tucano"), Type.hero, lines = 1)
                 Txt(t("Passe pelos vãos, junte pequis e aproveite o cafezinho."), Type.text, Fg.c.muted)

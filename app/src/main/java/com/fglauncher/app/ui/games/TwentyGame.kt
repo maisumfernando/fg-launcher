@@ -77,6 +77,7 @@ internal fun TwentyGame() {
         if (joined == null) speaker.play(Blip.SLIDE) else speaker.play(Blip.JOIN, SCALE[(Integer.numberOfTrailingZeros(joined) - 2).coerceIn(SCALE.indices)] - 7)
         if (n.top > max(64, old.top)) { CHEERS[n.top]?.let { said = it }; if (n.top >= 2_048) { party++; speaker.play(Blip.WIN) } } else if (n.tiles.size < 9) said = said.takeIf { n.top >= 2_048 }.orEmpty()
     }
+    LaunchedEffect(Unit) { if ((game.score > 0 || game.tiles.size > 2) && !game.stuck) modals.resume("2048", game.score, ::fresh) }
     fun menu() = modals.menu("2048", null, Triple(t("Continuar"), Ic.play) {}, Triple(t("Desfazer o último lance"), Ic.undo, ::undo), Triple(t("Começar outra partida"), Ic.refresh, ::fresh))
 
     LaunchedEffect(game) { if (game.stuck) { delay(900); speaker.play(Blip.THUD); modals.menu(t("Acabou o espaço"), t(SORRY[game.score / 4 % SORRY.size]) + " " + t("{0} pontos.", game.score), Triple(t("Começar outra partida"), Ic.refresh, ::fresh), Triple(t("Desfazer o último lance"), Ic.undo, ::undo)) } }

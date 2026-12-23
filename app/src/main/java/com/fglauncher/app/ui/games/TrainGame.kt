@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,6 +67,8 @@ internal fun TrainGame() {
         }
     }
 
+    // Quem larga a partida no meio não perde o recorde que já tinha passado.
+    DisposableEffect(Unit) { onDispose { GameBook.best(GameBook.TRAIN, game.score) } }
     Arena(t("Trem comprido"), phase == Train.Phase.RUNNING, { TrainArt(it).also { a -> a.warm() } },
         onStep = { dt ->
             robot?.invoke(game)
@@ -86,6 +89,7 @@ internal fun TrainGame() {
                 else -> when (p) { Press.UP -> game.turn(0); Press.RIGHT -> game.turn(1); Press.DOWN -> game.turn(2); Press.LEFT -> game.turn(3); Press.OK -> if (phase == Train.Phase.READY) game.turn(1) else speaker.play(Blip.HORN, 3, 0.4f); else -> Unit }
             }
         },
+        onAgain = { GameBook.best(GameBook.TRAIN, game.score); again() },
         draw = { a -> with(a) { scene(game, smoke, sparks) } },
     ) {
         // O placar fica sobre a faixa de nuvens do alto, em letra escura.

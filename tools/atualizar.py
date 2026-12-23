@@ -23,6 +23,14 @@ def textos():
         if "<hierarchy" in x: return [(n.get("text") or n.get("content-desc") or "").strip() for n in ET.fromstring(x[x.index("<hierarchy"):x.index("</hierarchy>") + 12]).iter("node")]
         time.sleep(2)
     return []
+def sem_assistente(le):
+    """Com o assistente do launcher ligado e nenhum leitor de tela, a interface não se descreve: para ler o que está escrito, ele sai e volta."""
+    def faz():
+        antes = sh("settings get secure enabled_accessibility_services").strip(); sh("settings put secure enabled_accessibility_services ''"); time.sleep(1.5)
+        try: return le()
+        finally: antes and antes != "null" and sh(f"settings put secure enabled_accessibility_services '{antes}'; settings put secure accessibility_enabled 1"); time.sleep(3)
+    return faz
+foco, textos = sem_assistente(foco), sem_assistente(textos)
 S = sorted(pathlib.Path(os.environ["ANDROID_HOME"], "build-tools").iterdir())[-1]
 def assina(de, para): roda("cp", de, para); r = roda(str(S / "apksigner"), "sign", "--ks", "/tmp/k.jks", "--ks-pass", "pass:ensaio", "--key-pass", "pass:ensaio", para); assert r.returncode == 0, r.stderr
 roda("keytool", "-genkeypair", "-keystore", "/tmp/k.jks", "-storepass", "ensaio", "-keypass", "ensaio", "-alias", "t", "-keyalg", "RSA", "-keysize", "2048", "-validity", "30", "-dname", "CN=ensaio")

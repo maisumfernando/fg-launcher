@@ -54,7 +54,11 @@ import com.fglauncher.app.games.GameBook
 import com.fglauncher.app.games.Piece
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
+import com.fglauncher.app.ui.kit.LocalModals
 import com.fglauncher.app.ui.kit.Txt
+import com.fglauncher.app.ui.kit.body
+import com.fglauncher.app.ui.kit.confirm
+import com.fglauncher.app.ui.kit.edge
 import com.fglauncher.app.ui.kit.ease
 import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.rememberTouch
@@ -91,6 +95,19 @@ internal fun GameCard(g: Game, requester: FocusRequester?, onLong: () -> Unit, o
             val best = GameBook.number(g.id)
             Txt(if (best > 0) t("Seu recorde: {0}", best) else t(g.note), Type.small, if (best > 0) c.accent else c.muted, lines = 2)
         }
+    }
+}
+
+/** O último lugar da estante: os recordes de todos os jogos voltam a zero, depois de uma pergunta. */
+@Composable
+internal fun RecordsCard() {
+    val modals = LocalModals.current; val touch = rememberTouch(); val c = Fg.c
+    Column(Modifier.fillMaxWidth().height(200.dp).edge(22.dp, touch.heat).body(touch, 22.dp, c.surface, sink = 0.03f).tv(touch, 22.dp, fill = true, onClick = {
+        modals.confirm(t("Zerar os recordes"), t("Os recordes de todos os jogos voltam a zero. As partidas guardadas e tudo o que você já liberou continuam."), t("Zerar"), danger = true) { GameBook.forget(GAMES.map { it.id }) }
+    }).padding(horizontal = 18.dp, vertical = 18.dp), Arrangement.spacedBy(10.dp)) {
+        Icon(Ic.trophy, 30.dp, c.muted, heat = touch.heat, hot = c.onAccent)
+        Txt(t("Zerar os recordes"), Type.label, lines = 2, heat = touch.heat, hot = c.onAccent)
+        Txt(t("As partidas guardadas continuam"), Type.small, c.muted, lines = 3, heat = touch.heat, hot = c.onAccentSoft)
     }
 }
 

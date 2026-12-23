@@ -42,6 +42,9 @@ Painel rápido
 Jogos
 - Quatro jogos novos: Feira de frutas, Travessia do tatu, Bolo nas alturas e Trem comprido. Com Voo do tucano, 2048 e Gelatinas, são sete, só com as setas e OK, sem internet e sem anúncio
 - Ladrilhos agora é Gelatinas: as peças são bichinhos de gelatina que se emendam quando encostam. O recorde e a partida guardada continuam
+- Todo jogo começa do zero quando você quiser, sem perder o recorde: a pausa oferece "Começar outra partida", e um jogo com partida guardada pergunta, ao abrir, se você continua nela ou começa outra
+- "Zerar os recordes" fica na tela dos jogos, para quem quiser. Pede confirmação e não mexe nas partidas guardadas nem no que já foi liberado
+- O recorde conta também quando se sai no meio da partida
 
 Ferramentas
 - Oito novas: previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de tela e respiração
