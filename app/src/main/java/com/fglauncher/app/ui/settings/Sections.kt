@@ -103,7 +103,6 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Fundo reflete o aplicativo em foco"), glyph = Ic.sparkle, on = c.tintFromApp) { set { it.copy(tintFromApp = !it.tintFromApp) } },
             Item(t("Brilho em volta do foco"), glyph = Ic.sparkle, on = c.focusGlow) { set { it.copy(focusGlow = !it.focusGlow) } },
             Item(t("Movimento"), t("\"Reduzida\" tira as animações, para TVs antigas ou por conforto"), Ic.waves, t(c.motion.label)) { m.pick(t("Movimento"), Motion.entries.map { it to t(it.label) }, c.motion) { v -> set { it.copy(motion = v) } } },
-            Item(t("Medir a fluidez"), t("O launcher passeia pelas telas e conta os quadros que se perdem nesta TV"), Ic.gauge, com.fglauncher.app.system.Rhythm.last?.let { t("{0}% perdidos", com.fglauncher.app.core.tenth(it.missing)) }) { m.open { close -> PaceSheet(hub, close) } },
             Item(t("Tamanho do texto do launcher"), glyph = Ic.textSize, slide = Range(c.textScale, 85..130, 5) { v -> set { it.copy(textScale = v) } }),
             Item(t("Som ao navegar"), glyph = Ic.volumeLow, on = c.clickSound) { set { it.copy(clickSound = !it.clickSound) } },
         )),
@@ -185,6 +184,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("O que está tocando"), t("Spotify, Deezer e outros, em tela cheia"), Ic.music) { Actions.run(hub, "player") },
             Item(t("Canais"), t("Toca a sua lista M3U"), Ic.tv, if (c.playlists.isEmpty()) null else "${c.playlists.size}") { Actions.run(hub, "channels") },
             Item(t("Medir a internet"), glyph = Ic.gauge) { hub.events.tryEmit(UiEvent.Open(Place.SPEED)) },
+            Item(t("Medir a fluidez"), t("O launcher passeia pelas telas e conta os quadros que se perdem nesta TV"), Ic.gauge, com.fglauncher.app.system.Rhythm.last?.let { t("{0}% perdidos", com.fglauncher.app.core.tenth(it.missing)) }) { m.open { close -> PaceSheet(hub, close) } },
             Item(t("Teste de tela"), t("Cores lisas e grades para achar defeitos no painel"), Ic.tv) { m.open { close -> ScreenTest(close) } },
         )),
 

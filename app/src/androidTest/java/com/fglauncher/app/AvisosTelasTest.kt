@@ -52,6 +52,9 @@ class AvisosTelasTest {
         assertTrue("há \"$texto\": ${leitor.textos().take(40)}", leitor.espera(6_000) { leitor.focarTitulo(texto) }); Thread.sleep(300); key(ok)
     }
 
+    /** Numa lista comprida, só o que está perto da tela existe: anda por ela até chegar. */
+    private fun desce(texto: String) { for (i in 0..24) { if (leitor.foco()?.texto?.startsWith(texto) == true) { key(ok); return }; key(down, gap = 150) }; org.junit.Assert.fail("não cheguei a \"$texto\": ${leitor.foco()} ${leitor.textos().take(40)}") }
+
     @Before fun ready() {
         androidx.test.uiautomator.Configurator.getInstance().uiAutomationFlags = android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
         sh("mkdir -p /data/local/tmp/telas")
@@ -125,7 +128,7 @@ class AvisosTelasTest {
         // Um tema também.
         toca("Montanhas"); espera(12_000); assertFalse(acabou()); shot("a03-2-tema", 2_500)
         // Nem um nem outro: a tela explica e oferece tentar de novo.
-        Http.lost = { h -> if ("wallhaven" in h || "wiki" in h) nada else null }; hub.photos.comeBack(); toca("Tudo"); toca("Tentar de novo".takeIf { leitor.tem(it) } ?: "Mais votados")
+        Http.lost = { h -> if ("wallhaven" in h || "wiki" in h) nada else null }; hub.photos.comeBack(); toca("Em alta")
         val t3 = espera(16_000); log("sem nenhum dos dois: $t3 ms"); assertTrue("explica: ${leitor.textos().take(30)}", leitor.espera(16_000) { acabou() }); assertTrue(leitor.tem("Tentar de novo")); shot("a03-3-sem-nenhum", 900)
         // A rede volta, e o botão também funciona.
         Http.lost = { null }; toca("Tentar de novo"); assertTrue(leitor.espera(25_000) { miniaturas() >= 8 }); assertFalse(acabou()); shot("a03-4-voltou", 2_500)
@@ -145,7 +148,7 @@ class AvisosTelasTest {
     // ---- A medida da fluidez ----
 
     @Test fun a05_medir_a_fluidez() {
-        home(); open(Place.SETTINGS); toca("Aparência"); Thread.sleep(900); toca("Medir a fluidez"); assertTrue("abre: ${leitor.textos().take(30)}", leitor.espera { leitor.tem("Fluidez nesta TV") }); shot("a05-1-antes", 900)
+        home(); open(Place.SETTINGS); toca("Mais recursos"); Thread.sleep(900); key(right); desce("Medir a fluidez"); assertTrue("abre: ${leitor.textos().take(30)}", leitor.espera { leitor.tem("Fluidez nesta TV") }); shot("a05-1-antes", 900)
         toca("Medir agora"); assertTrue("começa", leitor.espera(5_000) { Rhythm.walking }); Thread.sleep(9_000); shot("a05-2-passeando", 0)
         assertTrue("termina", leitor.espera(90_000) { !Rhythm.walking }); assertTrue("mostra os números: ${leitor.textos().take(30)}", leitor.espera(6_000) { leitor.tem("quadros por segundo") }); shot("a05-3-depois", 1_200)
         val r = Rhythm.last!!; log("fluidez: $r"); assertEquals("passou por todas as telas", 6, r.parts.size); assertFalse(r.stopped)
