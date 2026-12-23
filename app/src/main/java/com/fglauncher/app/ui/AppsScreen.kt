@@ -42,6 +42,10 @@ import com.fglauncher.app.core.RowKind
 import com.fglauncher.app.core.RowSpec
 import com.fglauncher.app.core.t
 import com.fglauncher.app.data.AppKind
+import com.fglauncher.app.data.InputEntry
+import com.fglauncher.app.data.detailOf
+import com.fglauncher.app.data.nameOf
+import com.fglauncher.app.data.shown
 import com.fglauncher.app.files.FilesRepo
 import com.fglauncher.app.system.ActionInfo
 import com.fglauncher.app.system.Actions
@@ -51,27 +55,27 @@ import com.fglauncher.app.ui.kit.Button
 import com.fglauncher.app.ui.kit.Chip
 import com.fglauncher.app.ui.kit.Empty
 import com.fglauncher.app.ui.kit.Glass
-import com.fglauncher.app.ui.kit.enterOn
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Line
+import com.fglauncher.app.ui.kit.LocalActive
 import com.fglauncher.app.ui.kit.LocalModals
 import com.fglauncher.app.ui.kit.Modals
 import com.fglauncher.app.ui.kit.Pivot
 import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Txt
-import com.fglauncher.app.ui.kit.LocalActive
+import com.fglauncher.app.ui.kit.Typing
 import com.fglauncher.app.ui.kit.body
 import com.fglauncher.app.ui.kit.confirm
+import com.fglauncher.app.ui.kit.enterOn
 import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.pin
 import com.fglauncher.app.ui.kit.tv
-import com.fglauncher.app.ui.kit.Typing
 import com.fglauncher.app.ui.kit.type
 import com.fglauncher.app.ui.settings.settingsIndex
+import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 /** Abre um aplicativo, pedindo o código antes se ele estiver trancado. */
 fun openApp(hub: Hub, modals: Modals, pkg: String) {
@@ -188,6 +192,28 @@ fun ShortcutMenu(hub: Hub, id: String, close: () -> Unit) {
     }
 }
 
+/** O que dá para fazer com uma entrada da TV. O nome do pacote aparece porque, às vezes, só ele explica de onde ela vem. */
+@Composable
+fun InputMenu(hub: Hub, x: InputEntry, close: () -> Unit) {
+    val modals = LocalModals.current
+    val conf = Fg.conf
+    val key = "input:" + x.id
+    Sheet(conf.nameOf(x), listOf(if (key in conf.names || x.antenna) x.label else "", conf.detailOf(x).orEmpty()).filter { it.isNotEmpty() }.joinToString(", "), glyph = if (x.hdmi) Ic.input else Ic.tv) {
+        fun move(by: Int) = hub.store.edit { c ->
+            val list = c.shown(hub.apps.inputs.value).map { it.id }.toMutableList(); val a = list.indexOf(x.id); val b = (a + by).coerceIn(0, (list.size - 1).coerceAtLeast(0))
+            if (a >= 0) { list.removeAt(a); list.add(b, x.id) }
+            c.copy(inputsOrder = list + c.inputsOrder.filter { it !in list })
+        }
+        Line(t("Abrir"), glyph = Ic.play) { close(); Actions.run(hub, key) }
+        x.joined.forEach { j -> Line(t("Abrir só {0}", j.label), glyph = Ic.tv) { close(); Actions.run(hub, "input:" + j.id) } }
+        Line(t("Mover para a esquerda"), glyph = Ic.left) { move(-1) }
+        Line(t("Mover para a direita"), glyph = Ic.right) { move(1) }
+        Line(t("Mudar o nome"), glyph = Ic.pencil) { close(); modals.type(t("Mudar o nome"), conf.nameOf(x)) { v -> hub.store.edit { it.copy(names = if (v.isBlank()) it.names - key else it.names + (key to v.trim())) } } }
+        Line(t("Esconder"), t("Volta em Ajustes, Entradas e HDMI"), Ic.eyeOff) { hub.store.edit { it.copy(inputsHidden = it.inputsHidden - x.id + x.id) }; close() }
+        if (x.facts.isNotEmpty()) Txt(x.facts.joinToString("  "), Type.small, Fg.c.muted, Modifier.padding(start = 16.dp, top = 6.dp), lines = 4)
+    }
+}
+
 /**
  * Escolha de uma ação: serve aos atalhos, aos botões do controle, aos painéis e às macros.
  * @param title a pergunta, quando a comum não basta.
@@ -199,7 +225,8 @@ fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: 
     val modals = LocalModals.current
     val conf = Fg.conf
     val all by hub.apps.all.collectAsState()
-    val inputs by hub.apps.inputs.collectAsState()
+    val everyInput by hub.apps.inputs.collectAsState()
+    val inputs = conf.shown(everyInput)
     var tab by remember { mutableStateOf(start) }
     // Os favoritos primeiro: é quase sempre um deles que se quer num botão.
     val apps = remember(all) { all.sortedBy { a -> conf.favorites.indexOf(a.pkg).let { if (it < 0) Int.MAX_VALUE else it } } }
@@ -227,7 +254,7 @@ fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: 
                     "fixed" -> items(Actions.fixed, key = { it.id }) { a -> Line(t(a.title), t(a.hint), a.glyph) { done(a.id) } }
                     "apps" -> items(apps, key = { it.pkg }) { a -> Line(hub.apps.labelOf(a.pkg), lead = { ActionIcon(hub, "app:" + a.pkg, 26.dp) }) { done("app:" + a.pkg) } }
                     "mine" -> {
-                        items(inputs, key = { "i" + it.id }) { x -> Line(x.label, glyph = Ic.input) { done("input:" + x.id) } }
+                        items(inputs, key = { "i" + it.id }) { x -> Line(conf.nameOf(x), conf.detailOf(x), if (x.hdmi) Ic.input else Ic.tv) { done("input:" + x.id) } }
                         items(conf.cameras, key = { "c" + it.id }) { x -> Line(x.name, t("Tela cheia"), Ic.camera) { done("cam:" + x.id) } }
                         items(conf.cameras, key = { "f" + it.id }) { x -> Line(x.name, t("Janela flutuante sobre o que estiver aberto"), Ic.camera) { done("camfloat:" + x.id) } }
                         items(conf.macros, key = { "m" + it.id }) { x -> Line(x.name, glyph = Ic.lightning) { done("macro:" + x.id) } }

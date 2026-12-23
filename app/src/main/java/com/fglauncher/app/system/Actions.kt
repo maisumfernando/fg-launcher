@@ -18,10 +18,11 @@ import com.fglauncher.app.core.Keymap
 import com.fglauncher.app.core.LightMode
 import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
+import com.fglauncher.app.data.nameOf
 import com.fglauncher.app.theme.Themes
-import com.fglauncher.app.ui.settings.withTheme
 import com.fglauncher.app.ui.kit.Glyph
 import com.fglauncher.app.ui.kit.Ic
+import com.fglauncher.app.ui.settings.withTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -104,7 +105,7 @@ object Actions {
         val (kind, arg) = id.substringBefore(':') to id.substringAfter(':', "")
         return when (kind) {
             "app" -> ActionInfo(id, hub.apps.labelOf(arg), Ic.apps, "app")
-            "input" -> ActionInfo(id, hub.apps.inputs.value.firstOrNull { it.id == arg }?.label ?: t("Entrada"), Ic.input, "input")
+            "input" -> ActionInfo(id, hub.apps.inputs.value.firstOrNull { it.id == arg }?.let { conf.nameOf(it) } ?: conf.names[id] ?: hub.apps.inputLabel(arg) ?: t("Entrada"), Ic.input, "input")
             "macro" -> ActionInfo(id, conf.macros.firstOrNull { it.id == arg }?.name ?: t("Macro"), Ic.lightning, "macro")
             "cam" -> ActionInfo(id, conf.cameras.firstOrNull { it.id == arg }?.name ?: t("Câmera"), Ic.camera, "cam")
             "camfloat" -> ActionInfo(id, t("{0} flutuante", conf.cameras.firstOrNull { it.id == arg }?.name ?: t("Câmera")), Ic.camera, "cam")
@@ -132,10 +133,10 @@ object Actions {
         val arg = id.substringAfter(':', "")
         when (id.substringBefore(':')) {
             "home" -> home(app)
-            "back" -> helper?.back() ?: tv.sh("input keyevent 4")
-            "recents" -> helper?.recents() ?: tv.sh("input keyevent 187")
+            "back" -> helper?.back() ?: tv.sh("input keyevent 4") ?: needHelper(hub)
+            "recents" -> helper?.recents() ?: tv.sh("input keyevent 187") ?: needHelper(hub)
             "last" -> hub.apps.previous()?.let { hub.apps.launch(it) } ?: hub.toast(t("Nenhum aplicativo aberto antes deste"))
-            "closeapp" -> helper?.front?.takeIf { it != tv.me }?.let { pkg -> home(app); delay(400); hub.apps.stop(pkg) } ?: home(app)
+            "closeapp" -> if (MainActivity.visible) hub.toast(t("Nenhum aplicativo aberto para fechar")) else helper?.front?.takeIf { it != tv.me }?.let { pkg -> home(app); delay(400); hub.apps.stop(pkg) } ?: home(app)
             "pointer" -> helper?.togglePointer() ?: needHelper(hub)
             "panel" -> panel(hub)
             "five" -> Overs.five(hub, arg)
@@ -165,10 +166,11 @@ object Actions {
             "player" -> com.fglauncher.app.ui.PlayerActivity.nowPlaying(app)
             "listen" -> com.fglauncher.app.remote.ListenActivity.toggle(app)
             "channels" -> com.fglauncher.app.ui.ChannelsActivity.open(app)
-            "screensaver" -> { home(app); hub.events.emit(UiEvent.Calm) }
+            "screensaver" -> if (MainActivity.visible) hub.events.emit(UiEvent.Calm) else { hub.calmAt = android.os.SystemClock.elapsedRealtime(); home(app, reset = false) }
             "theme" -> hub.store.edit { c -> val i = Themes.all.indexOfFirst { it.id == c.theme }; c.withTheme(Themes.all[(i + 1) % Themes.all.size].id) }
             "light" -> hub.store.edit { c -> c.copy(light = if (c.light == LightMode.LIGHT) LightMode.DARK else LightMode.LIGHT) }
-            "nextphoto" -> { hub.store.edit { it.copy(ambient = if (it.ambient == AmbientKind.PLAIN) AmbientKind.PHOTO else it.ambient, photoPinned = "") }; hub.photos.next() }
+            "nextphoto" -> if (hub.store.now.ambient == AmbientKind.LIVING) hub.store.edit { c -> val i = com.fglauncher.app.ui.livings.indexOfFirst { it.id == c.living }; c.copy(living = com.fglauncher.app.ui.livings[(i + 1) % com.fglauncher.app.ui.livings.size].id) }
+                else { hub.store.edit { it.copy(ambient = AmbientKind.PHOTO, photoPinned = "") }; val before = hub.photos.now.value; val new = hub.photos.next(); if (new == null || new == before) hub.toast(t("A foto não pôde ser baixada. Confira a internet da TV.")) }
             "off" -> if (!tv.screenOff()) needHelper(hub)
             "reboot" -> if (!tv.reboot()) helper?.powerDialog() ?: needShell(hub)
             "sleep" -> if (arg.isEmpty()) hub.sleep.cycle().let { m -> hub.toast(if (m == 0) t("Adormecer desligado") else t("A TV desliga em {0} minutos", m)) } else hub.sleep.start(arg.toIntOrNull() ?: 0)
@@ -190,7 +192,7 @@ object Actions {
             "prev" -> media(audio, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
             "none" -> Unit
             "app" -> if (arg in hub.store.now.locked && hub.store.now.pinHash.isNotEmpty()) unlock(hub, arg) else if (!hub.apps.launch(arg)) hub.toast(t("Este aplicativo não está mais instalado"))
-            "input" -> openInput(hub, arg)
+            "input" -> if (!openInput(hub, arg)) hub.toast(t("Esta entrada não está mais nesta TV"))
             "cam" -> com.fglauncher.app.ui.CameraActivity.open(app, arg)
             "camfloat" -> hub.store.now.cameras.firstOrNull { it.id == arg }?.let { helper?.floatCamera(it) ?: needHelper(hub) }
             "learn" -> hub.store.now.learned.firstOrNull { it.id == arg }?.let { Learner.advance(hub, it) }
@@ -291,10 +293,15 @@ object Actions {
     }
 
     fun openInput(hub: Hub, inputId: String): Boolean {
+        val any = Intent(Intent.ACTION_VIEW, TvContract.Channels.CONTENT_URI)
+        if (inputId == com.fglauncher.app.data.Inputs.CHANNELS) return hub.tv.open(any) || hub.apps.inputs.value.firstOrNull { it.id == inputId }?.joined?.any { openInput(hub, it.id) } == true
         val manager = hub.app.getSystemService(TvInputManager::class.java)
-        val uri = runCatching { if (manager?.getTvInputInfo(inputId)?.isPassthroughInput == false) TvContract.buildChannelsUriForInput(inputId) else TvContract.buildChannelUriForPassthroughInput(inputId) }.getOrNull() ?: return false
-        return hub.tv.open(Intent(Intent.ACTION_VIEW, uri)) || hub.tv.open(Intent("com.android.tv.action.VIEW_INPUTS"))
+        val info = runCatching { manager?.getTvInputInfo(inputId) }.getOrNull()
+        return (info != null && hub.tv.open(inputIntent(inputId, info.isPassthroughInput))) || hub.tv.open(Intent("com.android.tv.action.VIEW_INPUTS"))
     }
+
+    /** Para onde vai uma entrada: a de cabo abre direto; a de canais abre o aplicativo de TV do aparelho, que costuma voltar ao último canal visto. */
+    fun inputIntent(inputId: String, passthrough: Boolean) = Intent(Intent.ACTION_VIEW, if (passthrough) TvContract.buildChannelUriForPassthroughInput(inputId) else TvContract.buildChannelsUriForInput(inputId))
 
     fun needHelper(hub: Hub) = hub.toast(if (com.fglauncher.app.BuildConfig.LEVE) t("Isto só existe na edição completa do FG Launcher") else t("Ligue o \"Assistente do controle\" em Ajustes, Controle e botões"))
     fun needShell(hub: Hub) = hub.toast(t("Esta TV só permite isso pela conexão avançada, em Ajustes, Avançado"))

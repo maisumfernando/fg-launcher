@@ -50,6 +50,8 @@ class Hub(val app: Context) {
     val events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 16)
     /** Lugar pedido enquanto a tela inicial ainda não estava aberta. */
     val pending = MutableStateFlow<Place?>(null)
+    /** Quando se pediu a proteção de tela de dentro de outro aplicativo: ela abre assim que o launcher chega à frente. */
+    @Volatile var calmAt = 0L
 
     val tv = Tv(app, store, scope)
     val net = Net(app, tv)

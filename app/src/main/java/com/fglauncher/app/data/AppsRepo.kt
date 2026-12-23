@@ -39,8 +39,6 @@ enum class AppKind(val label: String) { VIDEO(k("Filmes e séries")), MUSIC(k("M
 
 data class AppEntry(val pkg: String, val label: String, val kind: AppKind, val forTv: Boolean, val system: Boolean, val installed: Long, val enabled: Boolean = true)
 
-data class InputEntry(val id: String, val label: String, val hdmi: Boolean, val connected: Boolean)
-
 data class ProgramCard(val id: Long, val title: String, val detail: String, val art: String?, val intent: String?, val pkg: String, val progress: Float)
 
 /** A capa de um aplicativo: a arte larga de TV quando existe; senão, o ícone sobre a cor dele. */
@@ -105,14 +103,32 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
 
     private fun query(category: String): List<ResolveInfo> = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), 0)
 
+    /** O nome de toda entrada que a TV já mostrou, também das que não ficam na lista: um botão antigo pode apontar para elas. */
+    private val inputLabels = ConcurrentHashMap<String, String>()
+    fun inputLabel(id: String): String? = inputLabels[id]?.ifBlank { null }
+
+    /** Um serviço de filmes, séries ou canais. Alguns vêm de fábrica e se registram como entrada, mas são aplicativos. */
+    private fun streams(pkg: String) = pkg in KNOWN || listOf(AppKind.VIDEO, AppKind.LIVE).any { k -> HINTS.getValue(k).any { it in pkg } }
+
     private suspend fun loadInputs() = withContext(Dispatchers.IO) {
         if (frozen) return@withContext
         inputState.value = runCatching {
             val manager = app.getSystemService(TvInputManager::class.java) ?: return@runCatching emptyList()
-            manager.tvInputList.filter { it.parentId == null || it.type == TvInputInfo.TYPE_HDMI }.filter { it.isPassthroughInput || it.type == TvInputInfo.TYPE_TUNER }.map { i ->
+            val raw = manager.tvInputList.filter { it.parentId == null || it.type == TvInputInfo.TYPE_HDMI }.map { i ->
+                val pkg = i.serviceInfo?.packageName.orEmpty()
                 val custom = runCatching { i.loadCustomLabel(app)?.toString() }.getOrNull()
-                InputEntry(i.id, custom?.ifBlank { null } ?: i.loadLabel(app).toString(), i.type == TvInputInfo.TYPE_HDMI, runCatching { manager.getInputState(i.id) == TvInputManager.INPUT_STATE_CONNECTED }.getOrDefault(false))
-            }.distinctBy { it.label }.sortedBy { it.label }
+                RawInput(
+                    i.id, custom?.ifBlank { null } ?: runCatching { i.loadLabel(app)?.toString() }.getOrNull().orEmpty(), i.type, i.isPassthroughInput, pkg, labelOf(pkg),
+                    system = runCatching { pm.getApplicationInfo(pkg, 0).flags and ApplicationInfo.FLAG_SYSTEM != 0 }.getOrDefault(true),
+                    maker = runCatching { pm.checkSignatures("android", pkg) == PackageManager.SIGNATURE_MATCH || TUNER_RIGHTS.any { pm.checkPermission(it, pkg) == PackageManager.PERMISSION_GRANTED } }.getOrDefault(false),
+                    launcher = runCatching { pm.getLeanbackLaunchIntentForPackage(pkg) != null || pm.getLaunchIntentForPackage(pkg) != null }.getOrDefault(false),
+                    hidden = runCatching { i.isHidden(app) }.getOrDefault(false),
+                    connected = runCatching { manager.getInputState(i.id) == TvInputManager.INPUT_STATE_CONNECTED }.getOrDefault(false),
+                    target = runCatching { pm.resolveActivity(com.fglauncher.app.system.Actions.inputIntent(i.id, i.isPassthroughInput), PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.takeIf { it.packageName != "android" }?.let { it.packageName + "/" + it.name } }.getOrNull().orEmpty(),
+                )
+            }
+            raw.forEach { inputLabels[it.id] = it.label }
+            Inputs.pick(raw, ::streams)
         }.getOrDefault(emptyList())
     }
 
@@ -311,6 +327,7 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
             sum / n
         }.getOrDefault(0f)
 
+        private val TUNER_RIGHTS = listOf("android.permission.TV_INPUT_HARDWARE", "android.permission.TUNER_RESOURCE_ACCESS")
         val KNOWN = listOf(
             "com.google.android.youtube.tv", "com.netflix.ninja", "com.globo.globotv", "com.amazon.amazonvideo.livingroom", "com.disney.disneyplus", "com.wbd.stream", "com.hbo.hbonow",
             "com.apple.atve.androidtv.appletv", "com.cbs.ca", "com.cbs.ott", "com.spotify.tv.android", "deezer.android.tv", "com.google.android.youtube.tvmusic", "com.plexapp.android", "org.videolan.vlc", "com.crunchyroll.crunchyroid", "tv.pluto.android", "com.mubi", "com.stremio.one", "org.xbmc.kodi",

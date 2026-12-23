@@ -14,14 +14,17 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
+/** O servidor respondeu, e a resposta foi não. */
+class Refused(val code: Int, url: String) : IOException("$code em $url")
+
 /** Rede sem cerimônia: GET com tempo limite, sempre fora da tela principal. */
 object Http {
-    const val AGENT = "FGLauncher/1.3 (https://github.com/maisumfernando/fg-launcher)"
+    const val AGENT = "FGLauncher/1.4 (https://github.com/maisumfernando/fg-launcher)"
 
     suspend fun text(url: String, headers: Map<String, String> = emptyMap()): String = withContext(Dispatchers.IO) {
         open(url, headers).run {
             try {
-                if (responseCode !in 200..299) throw IOException("$responseCode em $url")
+                if (responseCode !in 200..299) throw Refused(responseCode, url)
                 inputStream.bufferedReader().use { it.readText() }
             } finally {
                 disconnect()
@@ -34,7 +37,7 @@ object Http {
     suspend fun download(url: String, to: File, onProgress: (Long, Long) -> Unit = { _, _ -> }) = withContext(Dispatchers.IO) {
         val c = open(url, emptyMap())
         try {
-            if (c.responseCode !in 200..299) throw IOException("${c.responseCode} em $url")
+            if (c.responseCode !in 200..299) throw Refused(c.responseCode, url)
             val total = c.contentLengthLong
             val temp = File(to.path + ".parte")
             c.inputStream.use { input ->

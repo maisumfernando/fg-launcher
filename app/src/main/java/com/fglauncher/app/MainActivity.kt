@@ -87,6 +87,9 @@ class MainActivity : ComponentActivity() {
     private val hub by lazy { Hub.get(this) }
     @Volatile private var touched = 0L
     private var calm by mutableStateOf(false)
+    /** A proteção de tela está passando. */
+    val resting: Boolean get() = calm
+    private var waking = 0
     private var place by mutableStateOf(Place.HOME)
     /** Em que tela o launcher está. */
     val where: Place get() = place
@@ -148,12 +151,13 @@ class MainActivity : ComponentActivity() {
                         when (e) {
                             is UiEvent.Open -> go(e.place)
                             is UiEvent.Toast -> toast = e.text
-                            is UiEvent.Calm -> { modals.closeAll(); calm = true }
+                            is UiEvent.Calm -> calm = true
                             is UiEvent.Text -> Unit
                             is UiEvent.Show -> { calm = false; modals.open { close -> e.content(close) } }
                         }
                     }
                 }
+                LaunchedEffect(calm) { waking = 0; if (calm) modals.closeAll() }
                 LaunchedEffect(pending) { pending?.let { hub.pending.value = null; calm = false; go(it) } }
                 LaunchedEffect(homeAgain) { if (homeAgain > 0) { modals.closeAll(); place = Place.HOME } }
                 OnBack(place != Place.HOME && modals.stack.isEmpty()) { place = Place.HOME }
@@ -252,8 +256,8 @@ class MainActivity : ComponentActivity() {
             lastStep = now
         }
         if (calm) {
-            // A primeira tecla só acorda; não aciona nada por engano.
-            if (event.action == KeyEvent.ACTION_UP) calm = false
+            // A primeira tecla só acorda; não aciona nada por engano. Soltar o botão que abriu a proteção não é tecla nova.
+            if (event.action == KeyEvent.ACTION_DOWN) { if (event.repeatCount == 0) waking = event.keyCode } else if (event.action == KeyEvent.ACTION_UP && waking == event.keyCode) { waking = 0; calm = false }
             return true
         }
         if (event.action == KeyEvent.ACTION_UP && hub.store.now.onboarded) when (event.keyCode) {
@@ -291,6 +295,7 @@ class MainActivity : ComponentActivity() {
         hub.tv.compile()
         immersive()
         listen()
+        if (hub.calmAt > 0) { if (SystemClock.elapsedRealtime() - hub.calmAt < 6_000 && hub.store.now.onboarded) calm = true; hub.calmAt = 0 }
     }
 
     // ---- Mouse ou teclado que chega ----

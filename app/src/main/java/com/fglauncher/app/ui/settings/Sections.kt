@@ -21,10 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.BuildConfig
 import com.fglauncher.app.Hub
@@ -32,7 +32,6 @@ import com.fglauncher.app.Place
 import com.fglauncher.app.UiEvent
 import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.core.CardShape
-import com.fglauncher.app.ui.ClockSheet
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.HeroSize
 import com.fglauncher.app.core.I18n
@@ -40,6 +39,9 @@ import com.fglauncher.app.core.LightMode
 import com.fglauncher.app.core.Motion
 import com.fglauncher.app.core.Store
 import com.fglauncher.app.core.t
+import com.fglauncher.app.data.arranged
+import com.fglauncher.app.data.detailOf
+import com.fglauncher.app.data.nameOf
 import com.fglauncher.app.files.FilesRepo
 import com.fglauncher.app.remote.ListenActivity
 import com.fglauncher.app.remote.SoundShare
@@ -55,6 +57,7 @@ import com.fglauncher.app.theme.Palette
 import com.fglauncher.app.theme.Themes
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.CardFrame
+import com.fglauncher.app.ui.ClockSheet
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Modals
@@ -203,7 +206,10 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
         }),
 
         Section("entradas", t("Entradas e HDMI"), Ic.input, t("Aparelhos ligados à TV por cabo."), items = buildList {
-            hub.apps.inputs.value.forEach { i -> add(Item(i.label, if (i.connected) t("Ligado") else null, if (i.hdmi) Ic.input else Ic.tv) { Actions.openInput(hub, i.id) }) }
+            c.arranged(hub.apps.inputs.value).forEach { i ->
+                if (i.id in c.inputsHidden) add(Item(c.nameOf(i), t("Escondida. Aperte OK para mostrar de novo"), Ic.eyeOff) { set { it.copy(inputsHidden = it.inputsHidden - i.id) }; hub.toast(t("{0} voltou para as entradas", c.nameOf(i))) })
+                else add(Item(c.nameOf(i), c.detailOf(i), if (i.hdmi) Ic.input else Ic.tv) { Actions.run(hub, "input:" + i.id) })
+            }
             add(toggle(t("Controlar aparelhos HDMI juntos"), t("Um controle só para a TV e o que está ligado nela (CEC)"), Ic.link, Space.GLOBAL, "hdmi_control_enabled", "1", "android.settings.HDMI_CEC_SETTINGS"))
             add(toggle(t("Desligar os aparelhos junto com a TV"), null, Ic.power, Space.GLOBAL, "hdmi_control_auto_device_off_enabled", "1", "android.settings.HDMI_CEC_SETTINGS"))
             add(toggle(t("Ligar a TV quando um aparelho ligar"), null, Ic.lightning, Space.GLOBAL, "hdmi_control_auto_wakeup_enabled", "1", "android.settings.HDMI_CEC_SETTINGS"))

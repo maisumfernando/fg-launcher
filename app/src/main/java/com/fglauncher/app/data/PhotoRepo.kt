@@ -4,28 +4,42 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.fglauncher.app.core.Http
+import com.fglauncher.app.core.Refused
 import com.fglauncher.app.core.Store
 import com.fglauncher.app.core.get
 import com.fglauncher.app.core.k
 import com.fglauncher.app.core.list
 import com.fglauncher.app.core.num
 import com.fglauncher.app.core.str
+import com.fglauncher.app.core.t
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
 import java.io.File
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.security.MessageDigest
 
 /** Uma imagem de papel de parede com os créditos que a licença pede. [full] é a versão grande; [thumb], a da galeria. */
 data class Photo(val id: String, val title: String, val author: String, val license: String, val thumb: String, val full: String)
 
-data class PhotoSource(val id: String, val name: String, val note: String, val topics: List<Pair<String, String>>)
+/** [who] é o serviço de onde as imagens vêm: é dele que a tela fala quando elas não chegam. */
+data class PhotoSource(val id: String, val name: String, val note: String, val topics: List<Pair<String, String>>, val who: String = name)
 
 /** Uma comunidade de fotos. [id] é nome@servidor. */
 data class Community(val id: String, val title: String, val people: Int)
+
+/** O acervo respondeu, mas sem nenhuma imagem. */
+class NoPictures : java.io.IOException("sem imagens")
+
+/** A lista veio, mas nenhuma das imagens dela carregou. */
+class Blank : java.io.IOException("imagens não carregam")
 
 /** Acervos gratuitos. Nenhum pede cadastro nem chave. */
 class PhotoRepo(private val app: Context, private val store: Store) {
@@ -37,11 +51,22 @@ class PhotoRepo(private val app: Context, private val store: Store) {
     private var queueKey = ""
     private val lock = Mutex()
 
-    suspend fun page(source: String, topic: String, page: Int): List<Photo> = when (source) {
+    /** Por que os "Mais votados" vêm agora de outro lugar. Nulo: vêm do Wallhaven, como devem. */
+    val detour = MutableStateFlow<Throwable?>(null)
+    @Volatile private var restUntil = 0L
+
+    /** O Wallhaven não chega a esta TV: por uns minutos, nem se tenta. */
+    fun leave(why: Throwable) { detour.value = why; restUntil = System.nanoTime() + 300_000_000_000L }
+    fun comeBack() { detour.value = null; restUntil = 0L }
+
+    suspend fun page(source: String, topic: String, page: Int): List<Photo> = ask(source, topic, page).let { l -> if (source == "mine" || source == "liked") l else l.filterNot { rude(it.title) || rude(it.author) } }
+
+    private suspend fun ask(source: String, topic: String, page: Int): List<Photo> = when (source) {
         "best" -> best(topic, page)
         "bing" -> bing(page)
         "community" -> community(topic.ifEmpty { suggested.first() }, page)
         "commons" -> commons(topic, page)
+        "lands" -> commons(topic.ifEmpty { "landscape" }, page)
         "nasa" -> nasa(topic.ifEmpty { "nebula" }, page)
         "met" -> met(topic.ifEmpty { "landscape" }, page)
         "cleveland" -> cleveland(topic.ifEmpty { "landscape" }, page)
@@ -52,24 +77,46 @@ class PhotoRepo(private val app: Context, private val store: Store) {
 
     // ---- Acervos ----
 
+    /** Com muita gente buscando, a Wikipédia responde "ocupada" com cara de resposta certa. Vale esperar um pouco antes de desistir. */
+    private suspend fun wiki(url: String): JsonElement {
+        for (rest in listOf(0L, 1_500L, 4_000L)) { delay(rest); val j = Http.json(url); if (j["error"] == null) return j }
+        throw Refused(429, url)
+    }
+
+    private val members = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
+
+    /** As fotos das categorias prontas da Wikipédia, as mais novas primeiro. É uma lista curta de números, pedida uma vez só. */
+    private suspend fun members(topic: String): List<String> = members[topic] ?: ready.getValue(topic).split('|').map { c ->
+        wiki("$WIKI&list=categorymembers&cmtitle=${Http.enc("Category:Featured pictures of $c")}&cmtype=file&cmprop=ids&cmlimit=500&cmsort=timestamp&cmdir=desc")["query"]["categorymembers"].list.mapNotNull { it["pageid"].str }
+    }.let { all -> (0 until (all.maxOfOrNull { it.size } ?: 0)).flatMap { i -> all.mapNotNull { it.getOrNull(i) } }.distinct() }.also { if (it.isNotEmpty()) members[topic] = it }
+
+    /** Fotos em destaque da Wikipédia. Os temas da tela têm categoria pronta; um assunto digitado passa pela busca. */
     private suspend fun commons(topic: String, page: Int): List<Photo> {
-        val search = "incategory:\"Featured pictures on Wikimedia Commons\" filemime:jpeg filew:>3000 $topic"
-        val j = Http.json("https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=30&gsroffset=${page * 30}&gsrsearch=${Http.enc(search)}${if (topic.isEmpty()) "&gsrsort=random" else ""}&prop=imageinfo&iiprop=url%7Cextmetadata%7Csize&iiurlwidth=500")
-        return (j["query"]["pages"] as? kotlinx.serialization.json.JsonObject)?.values.orEmpty().mapNotNull { p ->
+        val info = "&prop=imageinfo&iiprop=url%7Cextmetadata%7Csize%7Cmime&iiextmetadatafilter=ObjectName%7CArtist%7CLicenseShortName&iiurlwidth=500"
+        val ids = if (topic in ready) members(topic).drop(page * 40).take(40).ifEmpty { return emptyList() } else null
+        val j = wiki(WIKI + info + if (ids != null) "&pageids=${ids.joinToString("%7C")}" else "&generator=search&gsrnamespace=6&gsrlimit=30&gsroffset=${page * 30}&gsrsearch=${Http.enc("incategory:\"Featured pictures on Wikimedia Commons\" filemime:jpeg filew:>3000 $topic")}")
+        val found = (j["query"]["pages"] as? kotlinx.serialization.json.JsonObject)?.values.orEmpty()
+        return (if (ids == null) found else ids.mapNotNull { id -> found.firstOrNull { it["pageid"].str == id } }).mapNotNull { p ->
             val i = p["imageinfo"][0]
             val w = i["width"].num ?: 0.0
             val h = i["height"].num ?: 1.0
-            if (w / h !in 1.3..2.4) return@mapNotNull null
+            if (w < 2560 || w / h !in 1.3..2.4 || i["mime"].str != "image/jpeg") return@mapNotNull null
             val thumb = i["thumburl"].str ?: return@mapNotNull null
             val meta = i["extmetadata"]
             Photo("c" + p["pageid"].str, clean(meta["ObjectName"]["value"].str ?: p["title"].str.orEmpty()), credit(meta["Artist"]["value"].str.orEmpty()), meta["LicenseShortName"]["value"].str.orEmpty(), thumb, if (w >= 3840) thumb.replace(Regex("""/\d+px-"""), "/3840px-") else i["url"].str ?: thumb)
         }
     }
 
-    private suspend fun nasa(topic: String, page: Int) = Http.json("https://images-api.nasa.gov/search?q=${Http.enc(topic)}&media_type=image&page_size=40&page=${page + 1}")["collection"]["items"].list.mapNotNull { r ->
+    /** A NASA guarda cada imagem em vários tamanhos, e nem todas têm todos. Fica o maior que não pesa demais, e as pequenas para uma TV ficam de fora. */
+    private suspend fun nasa(topic: String, page: Int) = Http.json("https://images-api.nasa.gov/search?q=${Http.enc(topic)}&media_type=image&page_size=100&page=${page + 1}")["collection"]["items"].list.mapNotNull { r ->
         val d = r["data"][0]
-        val thumb = r["links"][0]["href"].str?.replace("http://", "https://")?.replace(" ", "%20") ?: return@mapNotNull null
-        Photo("n" + d["nasa_id"].str, d["title"].str.orEmpty(), d["photographer"].str ?: "NASA", "NASA", thumb, thumb.replace("~thumb", "~large").replace("~medium", "~large").replace("~small", "~large"))
+        fun url(l: JsonElement) = l["href"].str.orEmpty().replace("http://", "https://").replace(" ", "%20")
+        val sizes = r["links"].list.filter { l -> url(l).let { it.endsWith(".jpg", true) || it.endsWith(".png", true) } }
+        val best = sizes.filter { (it["size"].num ?: 0.0) in 1.0..12_000_000.0 }.maxByOrNull { it["width"].num ?: 0.0 } ?: return@mapNotNull null
+        val w = best["width"].num ?: 0.0
+        if (w < 1280 || w / (best["height"].num ?: (w / 1.6)) !in 1.2..2.6) return@mapNotNull null
+        val thumb = sizes.filter { (it["width"].num ?: 0.0) >= 480 }.minByOrNull { it["width"].num ?: 0.0 } ?: best
+        Photo("n" + d["nasa_id"].str, d["title"].str.orEmpty(), d["photographer"].str ?: "NASA", "NASA", url(thumb), url(best))
     }
 
     private var metIds: Pair<String, List<String>>? = null
@@ -94,8 +141,18 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         Photo("v" + r["id"].str, r["title"].str.orEmpty(), listOfNotNull(r["creators"][0]["description"].str?.substringBefore(" ("), r["creation_date"].str).filter { it.isNotBlank() }.joinToString(", "), "Cleveland Museum of Art", thumb, r["images"]["print"]["url"].str ?: thumb)
     }
 
-    /** Wallhaven: os papéis de parede mais bem votados, só os próprios para todos, em 16:9 e a partir de 1440 linhas. */
+    /** Os mais votados. Se o Wallhaven não responde ou não traz nada, entram as fotos que a Wikipédia escolheu, também por voto, e a tela diz por quê. */
     private suspend fun best(topic: String, page: Int): List<Photo> {
+        if (page > 0 && detour.value == null) return wallhaven(topic, page)
+        if (page == 0 && System.nanoTime() > restUntil) try {
+            wallhaven(topic, 0).takeIf { it.isNotEmpty() }?.let { detour.value = null; return it }
+            detour.value = NoPictures()
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { leave(e) }
+        return commons(topic.ifEmpty { "landscape" }, page).ifEmpty { if (page == 0) commons("landscape", 0) else emptyList() }
+    }
+
+    /** Wallhaven: os papéis de parede mais bem votados, só os próprios para todos, em 16:9 e a partir de 1440 linhas. */
+    private suspend fun wallhaven(topic: String, page: Int): List<Photo> {
         val order = if (topic.isEmpty()) "toplist&topRange=1y" else "favorites"
         val word = topic.ifEmpty { "landscape" }
         return Http.json("https://wallhaven.cc/api/v1/search?q=${Http.enc(word)}&categories=100&purity=100&sorting=$order&atleast=2560x1440&ratios=16x9,16x10&page=${page + 1}")["data"].list.mapNotNull { r ->
@@ -137,7 +194,7 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         val q = words.trim().removePrefix("/").replace(Regex("^(r|c)/", RegexOption.IGNORE_CASE), "").removePrefix("!")
         return Http.json("$LEMMY/search?q=${Http.enc(q)}&type_=Communities&limit=30&sort=TopAll&listing_type=All")["communities"].list.mapNotNull { r ->
             val c = r["community"]
-            if (c["nsfw"].str == "true" || c["removed"].str == "true" || (r["counts"]["posts"].num ?: 0.0) < 10) return@mapNotNull null
+            if (c["nsfw"].str == "true" || c["removed"].str == "true" || rude(c["name"].str.orEmpty()) || rude(c["title"].str.orEmpty()) || (r["counts"]["posts"].num ?: 0.0) < 10) return@mapNotNull null
             val home = c["actor_id"].str?.substringAfter("://")?.substringBefore('/') ?: return@mapNotNull null
             Community(c["name"].str.orEmpty() + "@" + home, c["title"].str.orEmpty(), r["counts"]["subscribers"].num?.toInt() ?: 0)
         }.sortedByDescending { it.people }
@@ -204,15 +261,45 @@ class PhotoRepo(private val app: Context, private val store: Store) {
 
         private val HOSTS = setOf("lemmy.world", "lemmy.ml", "sh.itjust.works", "lemmy.ca", "feddit.org", "lemmy.zip", "programming.dev", "discuss.tchncs.de", "sopuli.xyz", "beehaw.org", "aussie.zone", "slrpnk.net", "lemmy.dbzer0.com", "i.imgur.com")
         private const val LEMMY = "https://lemmy.world/api/v3"
-        val suggested = listOf("earthporn@lemmy.ml", "photography@lemmy.world", "wildlifephotography@lemmy.world", "astrophotography@lemmy.world", "earthporn@lemmy.world")
+        val suggested = listOf("photography@lemmy.world", "travelphotography@lemmy.world", "wildlifephotography@lemmy.world", "astrophotography@lemmy.world")
+        private val called = mapOf("photography" to k("Fotografia"), "travelphotography" to k("Viagens"), "wildlifephotography" to k("Vida selvagem"), "astrophotography" to k("Céu noturno"))
+
+        /** O nome de uma comunidade na tela. As sugeridas têm nome no idioma da TV. */
+        fun label(community: String) = community.substringBefore('@').let { n -> called[n]?.takeIf { community in suggested }?.let { t(it) } ?: n }
+
+        /** Há comunidades de fotos com um palavrão no nome. São fotos comuns, mas a palavra não aparece na TV da família. */
+        fun rude(name: String) = name.contains("porn", ignoreCase = true)
+
+        /** Por que as imagens de [who] não vieram, numa frase que serve para a pessoa decidir o que fazer. */
+        fun why(e: Throwable?, who: String): String = when {
+            e is NoPictures -> t("{0} não tem imagens deste tema agora.", who)
+            e is Blank -> t("As imagens de {0} não chegaram a esta TV.", who)
+            e is UnknownHostException -> t("A rede da TV não achou o endereço de {0}. Um filtro de internet ou o provedor pode estar bloqueando.", who)
+            e is SocketTimeoutException -> t("{0} demorou demais para responder.", who)
+            e is Refused && e.code == 429 -> t("{0} está com pedidos demais agora. Espere um pouco e tente de novo.", who)
+            e is Refused && e.code in setOf(401, 403, 451) -> t("{0} recusou o pedido desta rede (código {1}).", who, e.code)
+            e is Refused -> t("{0} está com defeito agora (código {1}).", who, e.code)
+            else -> t("Não deu para falar com {0}.", who)
+        }
         private val walls = listOf(k("Em alta") to "", k("Montanhas") to "mountains", k("Praias") to "beach", k("Mar") to "ocean", k("Florestas") to "forest", k("Cachoeiras") to "waterfall", k("Pôr do sol") to "sunset", k("Auroras") to "aurora", k("Espaço") to "space", k("Cidades à noite") to "city night", k("Animais") to "animals", k("Outono") to "autumn", k("Neve") to "snow", k("Minimalista") to "minimalism", k("Abstrato") to "abstract", k("Tons escuros") to "dark nature")
+        private const val WIKI = "https://commons.wikimedia.org/w/api.php?action=query&format=json"
+
+        /** Os temas com categoria pronta na Wikipédia ("Featured pictures of ..."). Vários nomes juntos entram intercalados. */
+        private val ready = mapOf(
+            "" to "landscapes|birds in flight|lakes|bridges|flowers|cityscapes", "landscape" to "landscapes",
+            "beach" to "beaches", "waterfall" to "waterfalls", "lake" to "lakes", "sunset" to "sunsets", "sunrise" to "sunrises", "snow" to "snow", "volcano" to "volcanoes", "lighthouse" to "lighthouses", "castle" to "castles", "bridge" to "bridges",
+            "mountain" to "mountains", "sea" to "coasts", "forest" to "forests", "animal" to "animals in Brazil|animals in Namibia|animals in Tanzania|birds in flight", "city" to "cityscapes", "night" to "twilights",
+            "Brazil" to "Brazil by User:Wilfredor|São Paulo|Mato Grosso|animals in Brazil", "flower" to "flowers", "architecture" to "palaces|architecture|castles",
+        )
+        private val lands = listOf(k("Tudo") to "", k("Praias") to "beach", k("Cachoeiras") to "waterfall", k("Lagos") to "lake", k("Pôr do sol") to "sunset", k("Amanhecer") to "sunrise", k("Neve") to "snow", k("Vulcões") to "volcano", k("Faróis") to "lighthouse", k("Castelos") to "castle", k("Pontes") to "bridge")
         private val nature = listOf(k("Tudo") to "", k("Montanhas") to "mountain", k("Mar") to "sea", k("Florestas") to "forest", k("Animais") to "animal", k("Cidades") to "city", k("Noite") to "night", k("Brasil") to "Brazil", k("Flores") to "flower", k("Arquitetura") to "architecture")
         private val space = listOf(k("Nebulosas") to "nebula", k("Terra") to "earth from space", k("Galáxias") to "galaxy", k("Marte") to "mars surface", k("Lua") to "moon", k("Auroras") to "aurora", k("Foguetes") to "launch")
         private val art = listOf(k("Paisagens") to "landscape", k("Mar") to "sea", k("Flores") to "flowers", k("Impressionismo") to "impressionism", k("Japão") to "japan", k("Jardins") to "garden", k("Cenas de rua") to "street")
         val sources = listOf(
-            PhotoSource("bing", k("Foto do dia"), k("A do Bing, nova a cada dia"), emptyList()),
-            PhotoSource("best", k("Mais votados"), k("Papéis de parede publicados e votados pelas pessoas no Wallhaven, com filtro de conteúdo adulto"), walls),
-            PhotoSource("community", k("Comunidades"), k("Fotos que as pessoas publicam e votam no Lemmy, uma rede aberta parecida com o Reddit"), emptyList()),
+            PhotoSource("bing", k("Foto do dia"), k("A do Bing, nova a cada dia"), emptyList(), "Bing"),
+            PhotoSource("lands", k("Paisagens"), k("Fotos em destaque da Wikipédia, com o autor e a licença de cada uma"), lands, "Wikimedia Commons"),
+            PhotoSource("best", k("Mais votados"), k("Papéis de parede publicados e votados pelas pessoas no Wallhaven, com filtro de conteúdo adulto"), walls, "Wallhaven"),
+            PhotoSource("community", k("Comunidades"), k("Fotos que as pessoas publicam e votam no Lemmy, uma rede aberta parecida com o Reddit"), emptyList(), "Lemmy"),
             PhotoSource("nasa", "NASA", k("Espaço e Terra vistos pela agência"), space),
             PhotoSource("commons", "Wikimedia Commons", k("As fotografias em destaque da Wikipédia"), nature),
             PhotoSource("met", "The Met", k("Pinturas em domínio público, para o modo galeria"), art),

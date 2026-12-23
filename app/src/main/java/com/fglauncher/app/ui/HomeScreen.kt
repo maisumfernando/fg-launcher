@@ -44,6 +44,9 @@ import com.fglauncher.app.core.RowKind
 import com.fglauncher.app.core.RowSpec
 import com.fglauncher.app.core.t
 import com.fglauncher.app.data.ProgramCard
+import com.fglauncher.app.data.detailOf
+import com.fglauncher.app.data.nameOf
+import com.fglauncher.app.data.shown
 import com.fglauncher.app.system.Actions
 import com.fglauncher.app.system.Link
 import com.fglauncher.app.system.Notices
@@ -74,7 +77,8 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     val conf = Fg.conf
     val c = Fg.c
     val apps by hub.apps.all.collectAsState()
-    val inputs by hub.apps.inputs.collectAsState()
+    val everyInput by hub.apps.inputs.collectAsState()
+    val inputs = remember(everyInput, conf.inputsHidden, conf.inputsOrder) { conf.shown(everyInput) }
     val cine = rememberCinePhone(hub)
     val modals = LocalModals.current
     val active = LocalActive.current
@@ -139,7 +143,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                                 GlyphCard(Ic.grid, t("Todos"), width = cardWidth() * (if (banner) 0.72f else 1f), height = cardWidth() * (if (banner) 0.5625f else 1f), requester = if (i == 0 && list.isEmpty()) first else null, onFocus = { onGlow(null) }) { onOpen(Place.APPS) }
                             })
                         }
-                        RowKind.INPUTS -> inputs.mapIndexed { n, x -> Piece(x.id) { GlyphCard(if (x.hdmi) Ic.input else Ic.tv, x.label, if (x.connected) t("Ligado") else null, on = x.connected, onFocus = { onGlow(null) }) { Actions.openInput(hub, x.id) } } }
+                        RowKind.INPUTS -> inputs.mapIndexed { n, x -> Piece(x.id) { GlyphCard(if (x.hdmi) Ic.input else Ic.tv, conf.nameOf(x), conf.detailOf(x), on = x.connected, onFocus = { onGlow(null) }, onLong = { modals.open { close -> InputMenu(hub, x, close) } }) { Actions.run(hub, "input:" + x.id) } } }
                         RowKind.SHORTCUTS -> conf.shortcuts.mapIndexed { n, id -> Piece(id) {
                             val a = remember(id, conf.names, conf.cameras, conf.macros) { Actions.info(hub, id) }
                             val state = shortcutState(hub, id)

@@ -226,6 +226,9 @@ data class Config(
 
     val covers: Map<String, String> = emptyMap(),
     val names: Map<String, String> = emptyMap(),
+    /** As entradas da TV que a pessoa escondeu e a ordem que ela deu às outras. */
+    val inputsHidden: List<String> = emptyList(),
+    val inputsOrder: List<String> = emptyList(),
     val learned: List<LearnedSetting> = emptyList(),
     val uses: Map<String, AppUse> = emptyMap(),
     val adbPort: Int = 5555,
@@ -254,13 +257,22 @@ data class Config(
     /** Traz para hoje o que uma versão anterior deixou gravado: acervos que saíram e o vídeo atrás da tela inicial. */
     fun current(): Config = copy(
         ambient = if (ambient == AmbientKind.AERIAL) AmbientKind.LIVING else ambient,
-        photoSource = if (photoSource in setOf("pexels", "unsplash", "picsum")) "bing" else photoSource,
-        photoTopic = if (photoSource in setOf("pexels", "unsplash", "picsum")) "" else photoTopic,
+        photoSource = when { photoSource in setOf("pexels", "unsplash", "picsum") -> "bing"; photoSource == "community" && retired(photoTopic) -> "lands"; else -> photoSource },
+        photoTopic = if (photoSource in setOf("pexels", "unsplash", "picsum") || retired(photoTopic)) "" else photoTopic,
+        communities = communities.filterNot(::retired),
+        photoFavorites = photoFavorites.map(::unnamed),
+        photoPinned = unnamed(photoPinned),
         rows = renamed(),
         shortcuts = shortcuts.let { if ("tools" !in it && rows.any { r -> r.title == "Para agora" }) it + "tools" + "games" else it }.let { if (!desk.known && "desktop" !in it) it + "desktop" else it },
         desk = if (desk.known) desk else desk.copy(known = true),
         aerialSources = (aerialSources - "pexels").let { if (it == setOf("commons") || it.isEmpty()) setOf("jetson", "fourcade") else it },
     )
+
+    /** A comunidade de paisagens que saiu na 1.4: o nome dela incomodava. Quem a usava passa às Paisagens. */
+    private fun retired(community: String) = community.substringBefore('@').equals("earthporn", ignoreCase = true)
+
+    /** Uma imagem guardada continua guardada, e só o nome daquela comunidade sai dos créditos. */
+    private fun unnamed(photo: String) = if (!photo.contains("earthporn", ignoreCase = true)) photo else photo.split('\u001f').mapIndexed { i, v -> if (i in 1..3) v.replace(Regex(",? *#?earthporn(@[\\w.-]+)?", RegexOption.IGNORE_CASE), "").trim(' ', ',') else v }.joinToString("\u001f")
 
     /** "Para agora" confundia. No lugar dela entra "Abertos recentemente", e quem já tinha mudado as fileiras mantém o que escolheu. */
     private fun renamed(): List<RowSpec> {

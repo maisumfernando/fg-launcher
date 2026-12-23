@@ -47,7 +47,9 @@ import com.fglauncher.app.UiEvent
 import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.core.t
 import com.fglauncher.app.data.AerialRepo
+import com.fglauncher.app.data.Blank
 import com.fglauncher.app.data.Community
+import com.fglauncher.app.data.NoPictures
 import com.fglauncher.app.data.Photo
 import com.fglauncher.app.data.PhotoRepo
 import com.fglauncher.app.theme.Fg
@@ -120,30 +122,31 @@ private fun LivingTab(hub: Hub) {
 private fun PhotoTab(hub: Hub) {
     val conf = Fg.conf
     val modals = LocalModals.current
-    var source by remember { mutableStateOf(conf.photoSource) }
+    var source by remember { mutableStateOf(conf.photoSource.takeIf { id -> PhotoRepo.sources.any { it.id == id } } ?: "bing") }
     var topic by remember { mutableStateOf(conf.photoTopic) }
-    val photos = remember { mutableStateListOf<Photo>() }
-    var page by remember { mutableStateOf(0) }
-    var state by remember { mutableStateOf("load") }
+    val shelf = remember { Shelf(hub.photos::page) }
+    val photos = shelf.photos
     val s = PhotoRepo.sources.first { it.id == source }
     var again by remember { mutableStateOf(0) }
-    LaunchedEffect(source, topic, again) {
-        photos.clear(); page = 0; state = "load"
-        delay(250)
-        state = runCatching { photos += hub.photos.page(source, topic, 0) }.fold({ if (photos.isEmpty()) "empty" else "ok" }, { "error" })
-    }
-    LaunchedEffect(page) { if (page > 0) runCatching { val more = hub.photos.page(source, topic, page); photos += more.filter { m -> photos.none { it.id == m.id } } } }
+    val detour by hub.photos.detour.collectAsState()
+    val here = remember { FocusRequester() }
+    LaunchedEffect(source, topic, again) { shelf.open(source, topic) { delay(250) } }
+    // Se nenhuma das primeiras miniaturas carrega, o problema não é de uma imagem: é do acervo inteiro nesta rede.
+    LaunchedEffect(shelf.blanks) { if (shelf.blanks >= 6) { runCatching { here.requestFocus() }; if (source == "best" && detour == null) { hub.photos.leave(Blank()); again++ } else shelf.blank() } }
+    // A lista some enquanto busca de novo: o foco volta para o acervo escolhido, e não para o nada.
+    fun retry() { runCatching { here.requestFocus() }; hub.photos.comeBack(); again++ }
     val grid = rememberLazyGridState()
+    LaunchedEffect(source, topic, again) { grid.scrollToItem(0) }
     val nearEnd by remember { derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) > photos.size - 9 && photos.size > 8 } }
-    LaunchedEffect(nearEnd) { if (nearEnd && source !in setOf("mine", "liked")) page++ }
+    LaunchedEffect(nearEnd, source, topic, again) { while (nearEnd && source !in setOf("mine", "liked")) { val n = photos.size; shelf.more(source, topic); if (photos.size == n) break; delay(300) } }
 
     LazyRow(Modifier.keepFocus(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(PhotoRepo.sources, key = { it.id }) { x -> Chip(t(x.name), x.id == source) { source = x.id; topic = if (x.id == "community") conf.photoTopic.takeIf { '@' in it } ?: (conf.communities + PhotoRepo.suggested).first() else "" } }
+        items(PhotoRepo.sources, key = { it.id }) { x -> Chip(t(x.name), x.id == source, requester = if (x.id == source) here else null) { source = x.id; topic = if (x.id == "community") conf.photoTopic.takeIf { '@' in it } ?: (conf.communities + PhotoRepo.suggested).first() else "" } }
     }
     LazyRow(Modifier.keepFocus(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (source == "community") {
             item { Chip(t("Procurar comunidade"), false, Ic.search) { modals.open { close -> FindCommunity(hub, close) { topic = it } } } }
-            items((conf.communities + PhotoRepo.suggested).distinct(), key = { it }) { id -> Chip(id.substringBefore('@'), id == topic, onLong = if (id in conf.communities) ({ hub.store.edit { it.copy(communities = it.communities - id) } }) else null) { topic = id } }
+            items((conf.communities + PhotoRepo.suggested).distinct(), key = { it }) { id -> Chip(PhotoRepo.label(id), id == topic, onLong = if (id in conf.communities) ({ hub.store.edit { it.copy(communities = it.communities - id) } }) else null) { topic = id } }
         }
         items(s.topics, key = { it.second }) { (label, word) -> Chip(t(label), word == topic) { topic = word } }
         if (s.topics.size > 1) item { Chip(t("Outro tema"), topic.isNotEmpty() && s.topics.none { it.second == topic }, Ic.search) { modals.type(t("Que imagens você quer?"), hint = t("Em inglês há mais resultados")) { topic = it } } }
@@ -152,16 +155,27 @@ private fun PhotoTab(hub: Hub) {
             modals.pick(t("Trocar a cada"), listOf(5 to t("5 minutos"), 15 to t("15 minutos"), 30 to t("30 minutos"), 60 to t("1 hora"), 180 to t("3 horas"), 1440 to t("1 dia")), conf.photoEvery) { m -> hub.store.edit { it.copy(photoEvery = m, photoSource = source, photoTopic = topic, photoPinned = "", ambient = AmbientKind.PHOTO) }; hub.toast(t("Pronto. As imagens deste acervo vão se revezar.")) }
         } }
     }
-    when (state) {
-        "load" -> Box(Modifier.fillMaxSize(), Alignment.Center) { Busy() }
-        "error" -> Box(Modifier.fillMaxSize(), Alignment.Center) { Empty(Ic.wifiOff, t("O acervo não respondeu"), t("Confira a internet da TV ou escolha outro acervo."), t("Tentar de novo")) { again++ } }
-        "empty" -> Box(Modifier.fillMaxSize(), Alignment.Center) { if (source == "mine") Empty(Ic.phone, t("Nenhuma foto ainda"), t("Abra \"Usar o celular\", leia o código e envie quantas fotos quiser."), t("Usar o celular")) { hub.events.tryEmit(UiEvent.Open(com.fglauncher.app.Place.PHONE)) } else Empty(Ic.image, t("Nada por aqui"), if (source == "liked") t("Segure OK sobre uma imagem para marcá-la como favorita.") else t("Tente outro tema.")) }
+    if (source == "best" && shelf.state == Shelf.State.READY) detour?.let { e ->
+        Row(Modifier.padding(horizontal = 52.dp, vertical = 5.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Txt(PhotoRepo.why(e, s.who) + " " + t("No lugar delas, as fotos em destaque da Wikipédia."), Type.label, Fg.c.muted, Modifier.weight(1f, false), lines = 2)
+            Chip(t("Tentar de novo"), false, Ic.refresh) { retry() }
+        }
+    }
+    when (shelf.state) {
+        Shelf.State.LOADING -> Box(Modifier.fillMaxSize(), Alignment.Center) { Busy() }
+        Shelf.State.FAILED -> Box(Modifier.fillMaxSize(), Alignment.Center) { when {
+            source == "mine" -> Empty(Ic.phone, t("Nenhuma foto ainda"), t("Abra \"Usar o celular\", leia o código e envie quantas fotos quiser."), t("Usar o celular")) { hub.events.tryEmit(UiEvent.Open(com.fglauncher.app.Place.PHONE)) }
+            source == "liked" -> Empty(Ic.image, t("Nada por aqui"), t("Segure OK sobre uma imagem para marcá-la como favorita."))
+            else -> Empty(Ic.wifiOff, t("As imagens não vieram"), PhotoRepo.why(shelf.why, s.who) + " " + (if (shelf.why is NoPictures) t("Tente outro tema.") else t("Confira a internet da TV ou escolha outro acervo.")), t("Tentar de novo")) { retry() }
+        } }
         else -> Pivot(0.25f) {
             LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxSize().keepFocus(), grid, PaddingValues(start = 52.dp, end = 52.dp, top = 14.dp, bottom = 60.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 itemsIndexed(photos, key = { i, p -> p.id + i }) { _, p ->
                     val touch = rememberTouch()
                     CardFrame(touch, Modifier.fillMaxWidth().aspectRatio(16f / 9), conf.corner.dp, onLong = { modals.open { close -> PhotoMenu(hub, p, close) } }, onClick = { hub.scope.launch { hub.toast(t("Aplicando…")); if (hub.photos.file(p) != null) hub.photos.pin(p) else hub.toast(t("Esta imagem não pôde ser baixada")) } }) {
-                        AsyncImage(p.thumb, p.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        var lost by remember(p.thumb) { mutableStateOf(false) }
+                        AsyncImage(p.thumb, p.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, onSuccess = { lost = false; shelf.loaded() }, onError = { lost = true; shelf.failed() })
+                        if (lost) Icon(Ic.image, 34.dp, Fg.c.muted, modifier = Modifier.align(Alignment.Center))
                         if (touch.rested && (p.author.isNotBlank() || p.title.isNotBlank())) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)))).padding(9.dp)) { Txt(listOf(p.title, p.author).filter { it.isNotBlank() }.joinToString(". "), Type.small, Color.White, lines = 1) }
                         if (conf.photoPinned.startsWith(p.id + "\u001f")) Icon(Ic.checkCircle, 20.dp, Fg.c.accent, true, Modifier.align(Alignment.TopEnd).padding(7.dp))
                     }
@@ -186,9 +200,9 @@ private fun FindCommunity(hub: Hub, close: () -> Unit, onPick: (String) -> Unit)
     var word by remember { mutableStateOf("") }
     var list by remember { mutableStateOf<List<Community>?>(emptyList()) }
     var failed by remember { mutableStateOf(false) }
-    fun ask() = modals.type(t("Que assunto você procura?"), word, t("Exemplo: EarthPorn, wallpapers, astronomy. Em inglês há mais resultados.")) { word = it }
+    fun ask() = modals.type(t("Que assunto você procura?"), word, t("Exemplo: wildlife, wallpapers, astronomy. Em inglês há mais resultados.")) { word = it }
     LaunchedEffect(Unit) { ask() }
-    LaunchedEffect(word) { if (word.isNotBlank()) { list = null; failed = false; list = runCatching { hub.photos.communities(word) }.getOrElse { failed = true; emptyList() } } }
+    LaunchedEffect(word) { if (word.isNotBlank()) { list = null; failed = false; list = try { hub.photos.communities(word) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { failed = true; emptyList() } } }
     com.fglauncher.app.ui.settings.Tall(t("Procurar comunidade"), when {
         failed -> t("A busca não respondeu. Tente de novo.")
         word.isBlank() -> t("O Reddit fechou o acesso às imagens dele neste ano. Estas comunidades são do Lemmy, uma rede aberta com muitas das mesmas.")
