@@ -1,0 +1,16 @@
+# Pergunta aos acervos de papel de parede, pela internet de verdade, o que eles respondem hoje. Só roda quando a mensagem
+# do commit traz [acervos]. A resposta fica no registro.
+name: Conferir os acervos
+on:
+  push:
+    branches: ['ensaio/**']
+permissions:
+  contents: read
+jobs:
+  acervos:
+    if: contains(github.event.head_commit.message, '[acervos]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u tools/acervos.py
