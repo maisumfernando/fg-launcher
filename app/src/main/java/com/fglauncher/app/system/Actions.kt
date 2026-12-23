@@ -181,15 +181,15 @@ object Actions {
             "voldown" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
             "mute" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
             "screenshot" -> screenshot(hub)
-            "wifi" -> if (!hub.net.setWifi(tv.read(Space.GLOBAL, "wifi_on") == "0")) needShell(hub)
-            "bluetooth" -> tv.sh("cmd bluetooth_manager ${if (tv.read(Space.GLOBAL, "bluetooth_on") == "0") "enable" else "disable"}") ?: needShell(hub)
+            "wifi" -> (tv.read(Space.GLOBAL, "wifi_on") == "0").let { on -> if (!hub.net.setWifi(on)) needShell(hub) else hub.toast(if (on) t("Wi-Fi ligado") else t("Wi-Fi desligado")) }
+            "bluetooth" -> (tv.read(Space.GLOBAL, "bluetooth_on") == "0").let { on -> if (tv.sh("cmd bluetooth_manager ${if (on) "enable" else "disable"}") == null) needShell(hub) else hub.toast(if (on) t("Bluetooth ligado") else t("Bluetooth desligado")) }
             "clean" -> hub.apps.clean().let { mb -> hub.toast(if (mb > 0) t("{0} MB de memória liberados", mb) else t("A memória já estava livre")) }
             "tvsettings" -> tv.openSettings()
-            "play" -> media(audio, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-            "rew" -> media(audio, KeyEvent.KEYCODE_MEDIA_REWIND)
-            "ff" -> media(audio, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
-            "next" -> media(audio, KeyEvent.KEYCODE_MEDIA_NEXT)
-            "prev" -> media(audio, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+            "play" -> media(hub, audio, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+            "rew" -> media(hub, audio, KeyEvent.KEYCODE_MEDIA_REWIND)
+            "ff" -> media(hub, audio, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
+            "next" -> media(hub, audio, KeyEvent.KEYCODE_MEDIA_NEXT)
+            "prev" -> media(hub, audio, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
             "none" -> Unit
             "app" -> if (arg in hub.store.now.locked && hub.store.now.pinHash.isNotEmpty()) unlock(hub, arg) else if (!hub.apps.launch(arg)) hub.toast(t("Este aplicativo não está mais instalado"))
             "input" -> if (!openInput(hub, arg)) hub.toast(t("Esta entrada não está mais nesta TV"))
@@ -234,9 +234,12 @@ object Actions {
         if (HelperService.instance == null) needHelper(hub)
     }
 
-    private fun media(audio: AudioManager, key: Int) {
+    private suspend fun media(hub: Hub, audio: AudioManager, key: Int) {
+        val was = audio.isMusicActive
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, key))
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, key))
+        // Na tela inicial, sem nada tocando, o botão parecia não funcionar.
+        if (!was && MainActivity.visible) { delay(900); if (!audio.isMusicActive && Notices.playing.value == null) hub.toast(t("Nada tocando agora")) }
     }
 
     /** Um aplicativo trancado pede o código também quando quem o abre é um botão do controle. */

@@ -264,6 +264,9 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         val suggested = listOf("photography@lemmy.world", "travelphotography@lemmy.world", "wildlifephotography@lemmy.world", "astrophotography@lemmy.world")
         private val called = mapOf("photography" to k("Fotografia"), "travelphotography" to k("Viagens"), "wildlifephotography" to k("Vida selvagem"), "astrophotography" to k("Céu noturno"))
 
+        /** O tema tem categoria pronta: não depende da busca da Wikipédia. */
+        internal fun steady(topic: String) = topic in ready
+
         /** O nome de uma comunidade na tela. As sugeridas têm nome no idioma da TV. */
         fun label(community: String) = community.substringBefore('@').let { n -> called[n]?.takeIf { community in suggested }?.let { t(it) } ?: n }
 

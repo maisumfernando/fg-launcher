@@ -64,6 +64,14 @@ CAMERAS = {
     "cam14": (c("c03_previa", "c05_lentes"), "1"), "cam4k": (c("c08_no_palco", "c06_peso_leveza"), "1", 31, "tv_4k"),
     "camfraca": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 26, "tv_1080p", 2, 1024),
 }
+# Papéis de parede com a internet de verdade, os atalhos um por um e as entradas da TV, da 1.4.
+W = "com.fglauncher.app.PapeisTelasTest"
+def w(*names): return ",".join(f"{W}#{x}" for x in names)
+PAPEIS = {
+    "acervos": (w("w01_todos_os_acervos"), "", 31), "papeis": (w("w02_galeria_com_o_controle", "w03_quando_a_rede_falha"), "", 31), "papeis14": (w("w02_galeria_com_o_controle", "w03_quando_a_rede_falha"), ""),
+    "atalhos": (w("w04_atalhos_de_fabrica", "w06_protecao_de_tela", "w07_entradas"), "", 31), "atalhos14": (w("w04_atalhos_de_fabrica", "w06_protecao_de_tela", "w07_entradas"), ""),
+    "atalhosoutros": (w("w05_os_outros_atalhos"), "", 31), "atalhosfraca": (w("w04_atalhos_de_fabrica", "w06_protecao_de_tela"), "", 26, "tv_1080p", 2, 1024),
+}
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.
 P = "com.fglauncher.app.PdfTelasTest"
 def pdf(*names): return ",".join(f"{P}#{x}" for x in names)
@@ -83,7 +91,7 @@ TUDO = {
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
 DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "sobre", "original", "cameras")}
-ALL = {**NOVO, **MESA, **BOTOES, **CAMERAS, **TUDO, **DOZE, **FONE}
+ALL = {**NOVO, **MESA, **BOTOES, **CAMERAS, **PAPEIS, **TUDO, **DOZE, **FONE}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
 if "#" in asked or "Test" in asked: chosen = {"celular" if "Celular" in asked else "pedido": (asked, "1")}
 elif asked: chosen = {k: ALL[k] for k in asked.split(",") if k in ALL}

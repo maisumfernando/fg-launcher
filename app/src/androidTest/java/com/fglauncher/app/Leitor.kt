@@ -78,11 +78,15 @@ class Leitor(private val ins: Instrumentation) {
     fun foco(): Peca? = pecas().filter { it.foco && it.botao }.minByOrNull { it.caixa.width * it.caixa.height }
 
     /** Dá o foco a um item à mostra, sem passar pelas setas. */
-    fun focar(texto: String): Boolean {
+    fun focar(texto: String): Boolean = focar { it == texto }
+    /** Como [focar], mas basta o começo: o título de um item que também tem uma segunda linha. */
+    fun focarTitulo(texto: String): Boolean = focar(texto) || focar { it.startsWith("$texto | ") }
+
+    private fun focar(serve: (String) -> Boolean): Boolean {
         var ok = false
         ins.runOnMainSync {
             for (w in WindowInspector.getGlobalWindowViews()) if (!ok && w.isShown && w.hasWindowFocus()) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
-                if (ok || !n.layoutInfo.isPlaced || n.boundsInRoot.isEmpty || n.config.getOrNull(SemanticsActions.OnClick) == null || words(n).joinToString(" | ") != texto) continue
+                if (ok || !n.layoutInfo.isPlaced || n.boundsInRoot.isEmpty || n.config.getOrNull(SemanticsActions.OnClick) == null || !serve(words(n).joinToString(" | "))) continue
                 ok = n.config.getOrNull(SemanticsActions.RequestFocus)?.action?.invoke() == true
             }
         }

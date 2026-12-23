@@ -49,11 +49,12 @@ Estas fotos acompanham o aplicativo, em `app/src/main/assets/paisagens`. Vieram 
 
 Fora as paisagens acima, papéis de parede e vídeos aéreos não fazem parte do aplicativo: vêm, na hora, dos acervos abaixo, e o launcher mostra o autor e a licença de cada um.
 
-- Wikimedia Commons: licença indicada em cada arquivo
+- Wikimedia Commons, em "Paisagens" e no acervo de mesmo nome: só fotos em destaque; a licença está em cada arquivo, e o launcher mostra o autor e a licença
+- Wallhaven, em "Mais votados": imagens publicadas pelas pessoas, com o filtro de conteúdo adulto do site no nível mais seguro. Elas são dos autores e servem só como papel de parede
+- Lemmy, em "Comunidades": fotos publicadas pelas pessoas, com o nome de quem publicou; as marcadas como adultas ficam de fora
+- Bing, em "Foto do dia": a Microsoft permite usar a foto só como papel de parede; o crédito aparece com ela
 - NASA Image and Video Library: em geral, sem direitos autorais; veja as [diretrizes da NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/)
 - The Metropolitan Museum of Art e Cleveland Museum of Art: obras em domínio público (CC0)
-- Lorem Picsum: fotos do Unsplash
-- Pexels e Unsplash: só com a chave gratuita da própria pessoa
 - Vídeos aéreos de Robin Fourcade: opcionais, desligados de fábrica
 
 As cenas usadas nas capturas de tela (câmeras, capas de disco e aplicativos) foram desenhadas para este projeto e não representam marcas reais.
