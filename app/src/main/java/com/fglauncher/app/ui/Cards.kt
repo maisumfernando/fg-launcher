@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +53,7 @@ import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.LocalShade
 import com.fglauncher.app.ui.kit.Mola
+import com.fglauncher.app.ui.kit.Solid
 import com.fglauncher.app.ui.kit.Touch
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.body
@@ -133,7 +135,7 @@ fun CardFrame(touch: Touch, modifier: Modifier, corner: Dp, requester: FocusRequ
         modifier.tv(touch, corner, grow = if (moving) 1.16f else grow, requester = requester, onLong = onLong, onFocus = onFocus, onClick = onClick)
             .graphicsLayer { val s = 1f + (grow - 1f) * touch.heat.value + 0.07f * lift.value - 0.06f * touch.push.value; scaleX = s; scaleY = s; shape = RoundedCornerShape(corner); clip = true }.background(Fg.c.raised),
     ) {
-        content()
+        Solid { content() }
         // A luz atravessa a capa uma vez, na chegada do foco. É uma faixa pronta que desliza.
         if (!still) Box(Modifier.matchParentSize().graphicsLayer {
             val k = touch.heat.value
@@ -158,10 +160,11 @@ fun GlyphCard(glyph: Glyph, label: String, detail: String? = null, on: Boolean =
         Arrangement.SpaceBetween,
     ) {
         Icon(glyph, 21.dp, if (on) c.accent else c.text, on, heat = touch.heat, hot = hot)
-        Column {
+        // Ligado e sem vidro, o cartão é de cor quase cheia, e a letra não está mais sobre a foto.
+        CompositionLocalProvider(LocalShade provides LocalShade.current?.takeIf { glass || !on }) { Column {
             Txt(label, Type.small, c.text, lines = if (detail == null) 2 else 1, heat = touch.heat, hot = hot)
             if (detail != null) Txt(detail, Type.small.copy(fontSize = Type.small.fontSize * 0.86f), c.muted, lines = 1, heat = touch.heat, hot = hot.copy(alpha = 0.85f))
-        }
+        } }
     }
 }
 

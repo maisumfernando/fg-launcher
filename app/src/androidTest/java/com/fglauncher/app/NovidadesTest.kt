@@ -36,6 +36,7 @@ import com.fglauncher.app.ui.tools.ToolsActivity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -57,7 +58,7 @@ class NovidadesTest {
     private val ui get() = UiDevice.getInstance(ins)
 
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
-    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); leitor.cortados().ifEmpty { null }?.let { log("LETRA CORTADA em $name: $it") } }
+    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); leitor.cortados().ifEmpty { null }?.let { log("LETRA CORTADA em $name: $it") }; leitor.confere(name) }
     private fun key(vararg codes: Int, gap: Long = 260) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
     private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(200) }
     private fun home() { ins.runOnMainSync { Actions.home(app) }; repeat(40) { if (!MainActivity.visible) Thread.sleep(250) }; Thread.sleep(1_500) }
@@ -65,6 +66,8 @@ class NovidadesTest {
     private fun log(s: String) = android.util.Log.i("FGTESTE", s)
     private val up = KeyEvent.KEYCODE_DPAD_UP; private val down = KeyEvent.KEYCODE_DPAD_DOWN; private val left = KeyEvent.KEYCODE_DPAD_LEFT; private val right = KeyEvent.KEYCODE_DPAD_RIGHT
     private val ok = KeyEvent.KEYCODE_DPAD_CENTER; private val back = KeyEvent.KEYCODE_BACK
+
+    @After fun letras() = assertEquals("a letra do item em foco se lê em toda captura", emptyList<String>(), Leitor.acerto().take(12))
 
     @Before fun ready() {
         Configurator.getInstance().setWaitForIdleTimeout(0)
@@ -374,6 +377,90 @@ class NovidadesTest {
         hub.photos.mine.listFiles().orEmpty().filter { it.name.startsWith("teste-") }.forEach { it.delete() }
         log("vidro: $medidos textos medidos, ${falhas.size} abaixo do mínimo"); falhas.take(40).forEach { log(it) }
         assertEquals("todo texto se lê", emptyList<String>(), falhas.take(8))
+    }
+
+    /** Guarda, numa imagem só, os itens medidos, ampliados, para olhar de perto. */
+    private fun folha(nome: String, cortes: List<android.graphics.Bitmap>) {
+        if (cortes.isEmpty()) return; val z = 3; val w = 1800; val at = ArrayList<Pair<Int, Int>>(); var x = 12; var y = 12; var tall = 0
+        for (b in cortes) { if (x + b.width * z + 12 > w && x > 12) { x = 12; y += tall + 12; tall = 0 }; at += x to y; x += b.width * z + 12; tall = maxOf(tall, b.height * z) }
+        val out = android.graphics.Bitmap.createBitmap(w, y + tall + 12, android.graphics.Bitmap.Config.ARGB_8888); val c = android.graphics.Canvas(out); c.drawColor(0xFF808080.toInt())
+        cortes.forEachIndexed { i, b -> val (l, t) = at[i]; c.drawBitmap(b, null, android.graphics.Rect(l, t, l + b.width * z, t + b.height * z), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)) }
+        val pipes = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommandRw("dd of=/data/local/tmp/telas/$nome.png")
+        ParcelFileDescriptor.AutoCloseOutputStream(pipes[1]).use { out.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }; ParcelFileDescriptor.AutoCloseInputStream(pipes[0]).use { it.readBytes() }; out.recycle()
+    }
+
+    /** Dá o foco a tudo o que está à mostra, um por um, e mede a letra de cada item que se pinta de cor cheia. */
+    private fun varre(onde: String, falhas: MutableList<String>, guarda: Boolean, limite: Int = 40): Int {
+        val vistos = HashSet<String>(); val cortes = ArrayList<android.graphics.Bitmap>(); var n = 0; var pior = 1.0; var fraco = 99.0; var itens = 0
+        while (vistos.size < limite) {
+            val t = leitor.pecas().filter { it.botao && it.texto.isNotBlank() }.map { it.texto }.firstOrNull { it !in vistos } ?: break; vistos += t
+            if (!leitor.focar(t)) continue; Thread.sleep(420)
+            var r = leitor.realce() ?: continue
+            if (r.letras.any { !it.limpa }) { Thread.sleep(600); r = leitor.realce() ?: continue }
+            itens++; n += r.letras.size; r.letras.forEach { pior = maxOf(pior, it.contorno); fraco = minOf(fraco, it.contraste) }
+            r.letras.filter { !it.limpa }.forEach { falhas += "$onde: $it" }
+            if (guarda) cortes += r.recorte
+        }
+        log("realce $onde: $itens itens, $n textos, contorno até %.2f, contraste desde %.1f".format(pior, fraco)); folha("n22-$onde", cortes)
+        return n
+    }
+
+    // A tela inicial sobre fotografias, no escuro e no claro, com destaques claros, médios e escuros e com mais ou menos vidro.
+    @Test fun n22_realce_no_escuro() = realces(LightMode.DARK, "mata", "pitanga", "grafite")
+    @Test fun n22_realce_no_claro() = realces(LightMode.LIGHT, "mata", "ipe", "grafite")
+
+    private fun realces(luz: LightMode, vararg temas: String) {
+        home(); val falhas = ArrayList<String>(); var n = 0; val fotos = paredes().filter { it.first in listOf("branco", "preto", "xadrez") }
+        for ((nome, caminho) in fotos) {
+            ins.runOnMainSync { hub.photos.pin(com.fglauncher.app.data.Photo(caminho, "", "", "", caminho, caminho)) }
+            temas.forEachIndexed { i, tema ->
+                conf { it.withTheme(tema).copy(light = luz, ambient = AmbientKind.PHOTO, veil = 20, glass = 0) }; Thread.sleep(3_200)
+                for (vidro in if (i == 0) listOf(0, 50, 100) else listOf(50)) { conf { it.copy(glass = vidro) }; Thread.sleep(600); n += varre("$nome-${luz.name.lowercase()}-$tema-$vidro", falhas, i == 0 || nome == "xadrez", 26) }
+            }
+        }
+        hub.photos.mine.listFiles().orEmpty().filter { it.name.startsWith("teste-") }.forEach { it.delete() }
+        log("realce: $n textos medidos, ${falhas.size} com defeito"); falhas.take(40).forEach { log(it) }
+        assertTrue("mediu a tela inicial: $n", n > 100); assertEquals("a letra sobre o realce está limpa", emptyList<String>(), falhas.take(8))
+    }
+
+    /** As outras telas e as janelas: abas, botões, menus, listas e teclado, no escuro e no claro. */
+    @Test fun n22_realce_nas_telas() {
+        home(); val falhas = ArrayList<String>(); var n = 0
+        for (luz in listOf(LightMode.DARK, LightMode.LIGHT)) for (vidro in listOf(0, 100)) {
+            conf { it.withTheme("mata").copy(light = luz, glass = vidro) }; Thread.sleep(1_800); val m = "${luz.name.lowercase()}-$vidro"
+            for (p in listOf(Place.APPS, Place.SEARCH, Place.AMBIENT, Place.CENTRAL, Place.PHONE)) { open(p); n += varre("$m-${p.name.lowercase()}", falhas, true, 16); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700) }
+            for (s in listOf("inicio", "aparencia", "controle")) { com.fglauncher.app.ui.settings.openAt.value = s; open(Place.SETTINGS); n += varre("$m-ajustes-$s", falhas, true, 26); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700) }
+            key(down); sh("input keyevent --longpress $ok"); Thread.sleep(900); n += varre("$m-menu", falhas, true, 12); key(back)
+            ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_300); n += varre("$m-janela", falhas, true, 12); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700)
+        }
+        log("realce: $n textos medidos, ${falhas.size} com defeito"); falhas.take(40).forEach { log(it) }
+        assertTrue("mediu as telas: $n", n > 200); assertEquals("a letra sobre o realce está limpa", emptyList<String>(), falhas.take(8))
+    }
+
+    /** O foco vai de um atalho ao outro bem devagar. Em volta da letra, a cor tem de ir de uma à outra sem voltar atrás: voltar seria piscar. */
+    @Test fun n22_realce_sem_piscar() {
+        home(); val falhas = ArrayList<String>(); val d = app.resources.displayMetrics.density
+        for ((nome, caminho) in paredes().filter { it.first == "branco" || it.first == "preto" }) for (luz in listOf(LightMode.DARK, LightMode.LIGHT)) {
+            ins.runOnMainSync { hub.photos.pin(com.fglauncher.app.data.Photo(caminho, "", "", "", caminho, caminho)) }
+            conf { it.withTheme("mata").copy(light = luz, ambient = AmbientKind.PHOTO, veil = 20, glass = 50) }; Thread.sleep(3_200)
+            val (um, outro) = hub.store.now.shortcuts.drop(1).take(2).map { Actions.info(hub, it).title }
+            assertTrue(leitor.focar(um)); Thread.sleep(900); assertTrue(leitor.focar(outro)); Thread.sleep(900); assertTrue(leitor.focar(um)); Thread.sleep(900)
+            fun item(t: String) = leitor.pecas().first { it.botao && it.texto == t }.caixa.let { intArrayOf(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) }
+            fun letra(t: String) = leitor.pecas().first { !it.botao && it.texto == t }.letras.let { intArrayOf(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) }
+            val antes = leitor.imagem()!!; val w = antes.second; val filme = ArrayList<IntArray>(); filme += antes.first
+            ins.runOnMainSync { com.fglauncher.app.ui.kit.Pulse.pace = 14f }; leitor.focar(outro)
+            val end = System.currentTimeMillis() + 6_000; while (System.currentTimeMillis() < end) filme += leitor.imagem()!!.first
+            ins.runOnMainSync { com.fglauncher.app.ui.kit.Pulse.pace = 1f }; Thread.sleep(900); filme += leitor.imagem()!!.first
+            for ((t, pronta) in listOf(outro to filme.last(), um to filme.first())) {
+                val v = Tinta.volta(filme, pronta, w, item(t), letra(t), d); val sobe = v.last() > v.first(); var alto = v.first(); var volta = 0.0
+                for (x in v) { volta = maxOf(volta, if (sobe) alto - x else x - alto); alto = if (sobe) maxOf(alto, x) else minOf(alto, x) }
+                log("troca $nome ${luz.name} \"$t\": ${v.size} imagens, ${v.joinToString(" ") { "%.2f".format(it) }}, volta %.3f".format(volta)); if (volta > 0.04 || v.size < 8) falhas += "$nome ${luz.name} $t: volta %.3f em ${v.size}".format(volta)
+            }
+            val i = item(um); val j = item(outro); val passo = (filme.size / 12).coerceAtLeast(1)
+            folha("n22-troca-$nome-${luz.name.lowercase()}", filme.filterIndexed { k, _ -> k % passo == 0 }.map { android.graphics.Bitmap.createBitmap(it, i[1] * w + i[0], w, j[2] - i[0], i[3] - i[1], android.graphics.Bitmap.Config.ARGB_8888) })
+        }
+        hub.photos.mine.listFiles().orEmpty().filter { it.name.startsWith("teste-") }.forEach { it.delete() }
+        assertEquals("a troca de cor não pisca", emptyList<String>(), falhas)
     }
 
     @Test fun n09_fundos_e_temas() {
