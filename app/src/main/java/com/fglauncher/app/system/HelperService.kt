@@ -87,7 +87,7 @@ class HelperService : AccessibilityService() {
         Overs.closeAll()
         instance = null
         filterJob?.cancel()
-        listOfNotNull(panel, camera, notice).forEach { it.close() }
+        listOfNotNull(panel, camera, notice, rehearsal).forEach { it.close() }
         listOfNotNull<View>(filter, pointer).forEach { runCatching { windows.removeView(it) } }
         filter = null; pointer = null
         hub.tv.refresh()
@@ -506,11 +506,14 @@ class HelperService : AccessibilityService() {
         panel = OverlayWindow(this, windows, lp, onBack = ::closePanel) { CentralPanel(hub, floating = true, onClose = ::closePanel) }
     }
 
+    private var rehearsal: OverlayWindow? = null
+
     /** O ensaio invisível do painel rápido, para a primeira vez dele não demorar: ver [Overs.warm]. */
     fun warmPanel() {
         if (panel != null || hub.cine.state.value.phone != null) return
         val w = OverlayWindow(this, windows, params().apply { alpha = 0f }) { CentralPanel(hub, floating = true, onClose = {}) }
-        main.postDelayed({ w.close() }, 1_400)
+        rehearsal = w
+        main.postDelayed({ w.close(); if (rehearsal === w) rehearsal = null }, 1_400)
     }
 
     internal val panelOpen: Boolean get() = panel != null

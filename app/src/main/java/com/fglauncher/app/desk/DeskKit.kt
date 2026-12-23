@@ -333,7 +333,7 @@ fun Modifier.thumb(state: ScrollableState): Modifier {
             is LazyGridState -> { val i = state.layoutInfo; val n = i.totalItemsCount; if (n == 0 || i.visibleItemsInfo.isEmpty()) 1f to 0f else (i.visibleItemsInfo.size.toFloat() / n) to (state.firstVisibleItemIndex.toFloat() / n) }
             else -> 1f to 0f
         }
-        if (part < 0.985f) { val w = 4.dp.toPx(); val h = (size.height * part).coerceAtLeast(26.dp.toPx()); val y = ((size.height - h) * (at / (1f - part).coerceAtLeast(0.01f))).coerceIn(0f, size.height - h); drawRoundRect(c.muted.copy(alpha = 0.45f), Offset(size.width - w - 2.dp.toPx(), y), Size(w, h), CornerRadius(w)) }
+        if (part < 0.985f) { val w = 4.dp.toPx(); val h = (size.height * part).coerceAtLeast(26.dp.toPx()); val y = ((size.height - h) * (at / (1f - part).coerceAtLeast(0.01f))).coerceIn(0f, (size.height - h).coerceAtLeast(0f)); drawRoundRect(c.muted.copy(alpha = 0.45f), Offset(size.width - w - 2.dp.toPx(), y), Size(w, h), CornerRadius(w)) }
     }
 }
 

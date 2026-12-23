@@ -6,7 +6,6 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -85,7 +85,7 @@ abstract class ScreenActivity : ComponentActivity() {
                 }
             }
         }
-        if (!staged) return setContent(content = screen)
+        if (!staged) return setContentView(com.fglauncher.app.ui.kit.Firm(this).apply { addView(ComposeView(this@ScreenActivity).apply { setContent(screen) }) })
         val palco = Palco(this).also { it.tag = Palco.TAG }
         setContentView(palco)
         palco.content.setContent(screen)

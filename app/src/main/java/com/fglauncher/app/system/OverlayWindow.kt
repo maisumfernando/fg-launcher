@@ -26,7 +26,7 @@ class OverlayWindow(context: Context, private val windows: WindowManager, privat
         override val lifecycle: Lifecycle get() = registry
         override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
     }
-    private val root = object : FrameLayout(context) {
+    private val root = object : com.fglauncher.app.ui.kit.Firm(context) {
         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
             Fluid.touch()
             if (keys?.invoke(event) == true || HelperService.instance?.owns(event) == true) return true

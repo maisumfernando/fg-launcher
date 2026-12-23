@@ -185,4 +185,39 @@ class AvisosTelasTest {
         ins.runOnMainSync { MainActivity.current!!.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) }; leitor.espera(5_000) { !MainActivity.visible }; home()
         assertTrue("conta de novo", leitor.espera(15_000) { leitor.tem(aviso) }); key(back); assertTrue("Voltar fecha", leitor.espera(4_000) { !leitor.tem(aviso) }); assertTrue("Voltar não é um não", hub.store.now.helperOn)
     }
+
+    /** A TV desliga o assistente com janelas dele na tela, e o Android passa a dizer que elas não têm tamanho. O launcher continua de pé. */
+    @Test fun a07_janelas_que_a_tv_tirou() {
+        assistente(); home(); val pid = android.os.Process.myPid()
+        fun desliga() { sh("settings delete secure enabled_accessibility_services"); sh("settings put secure accessibility_enabled 0"); assertTrue("parou", leitor.espera(9_000) { HelperService.instance == null }); Thread.sleep(1_200) }
+        // Com o painel rápido aberto por cima, com o ensaio invisível dele no meio, e com um aviso surgindo.
+        for (caso in listOf("painel", "ensaio", "aviso")) {
+            if (HelperService.instance == null) assistente()
+            ins.runOnMainSync { MainActivity.current!!.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) }; leitor.espera(5_000) { !MainActivity.visible }
+            ins.runOnMainSync { HelperService.instance!!.let { s -> when (caso) { "painel" -> s.togglePanel(); "ensaio" -> s.warmPanel(); else -> s.showNotice(com.fglauncher.app.system.Notice("x", "Teste", "Teste", "Texto", System.currentTimeMillis(), false, source = "com.teste")) } } }
+            Thread.sleep(if (caso == "ensaio") 150 else 900); desliga(); log("$caso: assistente desligado com a janela aberta, processo de pé"); home()
+        }
+        // As mesmas contas em todas as telas, com a tela dizendo que tem zero de largura e, depois, voltando ao normal.
+        val telas = listOf(MainActivity::class.java, com.fglauncher.app.desk.DesktopActivity::class.java, com.fglauncher.app.ui.tools.ToolsActivity::class.java, com.fglauncher.app.ui.FilesActivity::class.java, com.fglauncher.app.ui.CameraActivity::class.java, com.fglauncher.app.ui.ChannelsActivity::class.java)
+        for (t in telas) { app.startActivity(android.content.Intent(app, t).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(4_000); log("${t.simpleName}: ${some()}"); Thread.sleep(700); assertTrue("${t.simpleName} volta a desenhar", leitor.pecas().isNotEmpty()); if (t != MainActivity::class.java) { key(back); Thread.sleep(1_200) } }
+        assertEquals(pid, android.os.Process.myPid())
+    }
+
+    /** A tela da frente medida sem largura, sem altura e muito estreita, como o Android faz com a que já saiu. */
+    private fun some(): String {
+        var r = "nenhuma"
+        ins.runOnMainSync {
+            val a = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).first(); val v = a.window.decorView; val w = v.width; val h = v.height
+            fun m(x: Int, y: Int) { v.measure(android.view.View.MeasureSpec.makeMeasureSpec(x, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(y, android.view.View.MeasureSpec.EXACTLY)); v.layout(0, 0, x, y) }
+            for ((x, y) in listOf(0 to 0, 0 to h, w to 0, 60 to 40, 200 to 120)) m(x, y)
+            m(w, h); v.requestLayout(); r = "${a.javaClass.simpleName} ${w}x$h"
+        }
+        return r
+    }
+
+    /** O que aconteceria sem a moldura, tela por tela. Só conta; não aprova nem reprova. */
+    @Test fun a08_sem_a_moldura() {
+        com.fglauncher.app.ui.kit.Firm.guard = false
+        try { for (t in listOf(com.fglauncher.app.desk.DesktopActivity::class.java, MainActivity::class.java)) { app.startActivity(android.content.Intent(app, t).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(5_000); log("sem moldura, ${t.simpleName}: " + runCatching { some() }.fold({ "aguenta" }, { "cai: ${it.message} ${it.cause?.message} ${it.cause?.stackTrace?.firstOrNull { f -> "fglauncher" in f.className }}" })) } } finally { com.fglauncher.app.ui.kit.Firm.guard = true }
+    }
 }

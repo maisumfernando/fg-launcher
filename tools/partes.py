@@ -92,7 +92,7 @@ MELHORIAS.update({
     "avisos": (f"{V}#a01_avisos,{V}#a02_ajustes_dos_avisos", "", 31), "avisos14": (f"{V}#a01_avisos,{V}#a02_ajustes_dos_avisos", ""),
     "votados": (f"{V}#a03_mais_votados_sem_o_wallhaven", "", 31), "semresposta": (f"{V}#a04_nenhum_acervo_prende_a_tela", "", 31),
     "medidor": (f"{V}#a05_medir_a_fluidez", "", 31), "medidor4k": (f"{V}#a05_medir_a_fluidez", "", 31, "tv_4k"),
-    "parou": (f"{V}#a06_a_tv_desliga_o_assistente", "", 31), "parou14": (f"{V}#a06_a_tv_desliga_o_assistente", ""),
+    "parou": (f"{V}#a06_a_tv_desliga_o_assistente", "", 31), "parou14": (f"{V}#a06_a_tv_desliga_o_assistente", ""), "janelas": (f"{V}#a07_janelas_que_a_tv_tirou", "", 31), "janelas14": (f"{V}#a07_janelas_que_a_tv_tirou", ""), "semmoldura": (f"{V}#a08_sem_a_moldura", "", 31),
 })
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.
 P = "com.fglauncher.app.PdfTelasTest"

@@ -8,6 +8,7 @@ A tela inicial é sempre a do launcher
 - Sair do modo desktop, de uma ferramenta, de um jogo, dos arquivos ou das câmeras leva sempre ao launcher, e não mais à tela original da TV, mesmo quando ele não é a tela inicial escolhida no Android
 - O assistente do controle confere quem ficou na frente e traz o launcher de volta também quando a tela original aparece sem avisar, ou quando ele mesmo acabou de ser reiniciado pela TV
 - O launcher não é mais encerrado quando os serviços do Google da TV caem ou se atualizam na hora em que ele abre
+- O launcher não se fecha mais quando a TV desliga o assistente do controle com o painel rápido, um aviso ou outra janela dele na tela
 - Se a TV desligar o assistente do controle, o launcher avisa e ajuda a religar. Sem ele, o botão Início abre a tela original da TV
 
 Fluidez

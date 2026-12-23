@@ -94,13 +94,14 @@ object Geometry {
     fun keep(b: Area, a: Area): Area {
         val w = b.w.coerceIn(min(MIN_W, a.w), a.w); val h = b.h.coerceIn(min(MIN_H, a.h), a.h)
         val grip = min(110f, w)
-        return Area(b.x.coerceIn(a.x - w + grip, a.right - grip), b.y.coerceIn(a.y, max(a.y, a.bottom - BAR)), w, h)
+        return Area(b.x.coerceIn(a.x - w + grip, max(a.x - w + grip, a.right - grip)), b.y.coerceIn(a.y, max(a.y, a.bottom - BAR)), w, h)
     }
 
     /** A janela inteira dentro da mesa. */
     fun inside(b: Area, a: Area): Area {
         val w = b.w.coerceAtMost(a.w); val h = b.h.coerceAtMost(a.h)
-        return Area(b.x.coerceIn(a.x, a.right - w), b.y.coerceIn(a.y, a.bottom - h), w, h)
+        // Com a janela do tamanho da mesa, a conta pode sobrar um fio para menos.
+        return Area(b.x.coerceIn(a.x, max(a.x, a.right - w)), b.y.coerceIn(a.y, max(a.y, a.bottom - h)), w, h)
     }
 
     /**

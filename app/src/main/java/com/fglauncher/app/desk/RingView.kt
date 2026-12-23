@@ -42,7 +42,7 @@ fun RingView(a: DesktopActivity) {
     CompositionLocalProvider(LocalDensity provides Density(base.density * Fg.conf.desk.scale / 100f, base.fontScale)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val side = 236.dp; val half = side / 2
-            val x = r.x.dp.coerceIn(half + 8.dp, maxWidth - half - 8.dp); val y = r.y.dp.coerceIn(half + 8.dp, maxHeight - half - 8.dp)
+            val x = r.x.dp.coerceIn(half + 8.dp, (maxWidth - half - 8.dp).coerceAtLeast(half + 8.dp)); val y = r.y.dp.coerceIn(half + 8.dp, (maxHeight - half - 8.dp).coerceAtLeast(half + 8.dp))
             Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(x - half, y - half).size(side).graphicsLayer { val v = k.value; scaleX = 0.7f + 0.3f * v; scaleY = scaleX; alpha = v.coerceIn(0f, 1f) }.background(c.surface.copy(alpha = 0.96f), CircleShape).border(1.5f.dp, c.accent, CircleShape)) {
                 Canvas(Modifier.fillMaxSize()) { drawCircle(c.line, 40.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx())) }
                 @androidx.compose.runtime.Composable fun part(at: Alignment, g: Glyph, name: String, key: Int, off: Pair<Int, Int>) { val over = rememberOver(); Column(Modifier.align(at).absoluteOffset(off.first.dp, off.second.dp).size(84.dp, 66.dp).wash(over, 18.dp).mouse(over, name) { a.choose(key) }, Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) { Icon(g, 22.dp, c.accent); Txt(name, Type.small, lines = 1) } }

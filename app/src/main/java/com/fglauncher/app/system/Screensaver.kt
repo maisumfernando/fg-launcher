@@ -39,7 +39,7 @@ class Screensaver : DreamService(), LifecycleOwner, SavedStateRegistryOwner {
         val view = ComposeView(this).apply { setContent { val conf by hub.store.config.collectAsState(); FgTheme(conf) { CalmScreen(hub, conf.calmStyle) } } }
         window.decorView.setViewTreeLifecycleOwner(this)
         window.decorView.setViewTreeSavedStateRegistryOwner(this)
-        setContentView(view)
+        setContentView(com.fglauncher.app.ui.kit.Firm(this).apply { addView(view) })
     }
 
     /** As setas para os lados trocam de vídeo, sem acordar a TV. Qualquer outra tecla acorda, como o Android faz. */

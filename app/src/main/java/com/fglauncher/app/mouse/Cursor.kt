@@ -50,7 +50,7 @@ class Cursor(private val activity: Activity, val hand: OwnHand) {
 
     /** Leva o ponteiro a um ponto da tela. Devolve quanto dele ficou para fora, em cada direção. */
     fun to(nx: Float, ny: Float): Pair<Float, Float> {
-        val cx = nx.coerceIn(0f, wide - 1f); val cy = ny.coerceIn(0f, tall - 1f)
+        val cx = nx.coerceIn(0f, (wide - 1f).coerceAtLeast(0f)); val cy = ny.coerceIn(0f, (tall - 1f).coerceAtLeast(0f))
         x = cx; y = cy
         val v = arrow; val p = lp
         if (v != null && p != null) { put(p, v); runCatching { manager.updateViewLayout(v, p) } }

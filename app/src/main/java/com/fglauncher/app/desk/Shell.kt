@@ -161,7 +161,7 @@ private fun Loose(p: Popup, close: () -> Unit) {
     Box(Modifier.fillMaxSize().zIndex(20f).pointerInput(p) { awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); if (e.type == PointerEventType.Press && e.changes.none { it.isConsumed }) { e.changes.forEach { it.consume() }; close() } } } }) {
         Layout({ p.content(close) }, Modifier.fillMaxSize()) { m, box ->
             val pad = 8.dp.roundToPx()
-            val i = m.map { it.measure(Constraints(maxWidth = box.maxWidth - 2 * pad, maxHeight = box.maxHeight - 2 * pad)) }.firstOrNull()
+            val i = m.map { it.measure(Constraints(maxWidth = (box.maxWidth - 2 * pad).coerceAtLeast(0), maxHeight = (box.maxHeight - 2 * pad).coerceAtLeast(0))) }.firstOrNull()
             layout(box.maxWidth, box.maxHeight) {
                 if (i == null) return@layout
                 val dx = when (p.way) { Way.ABOVE, Way.MIDDLE -> i.width / 2; Way.LEFT -> i.width; else -> 0 }; val dy = when (p.way) { Way.ABOVE -> i.height; Way.RIGHT, Way.LEFT, Way.MIDDLE -> i.height / 2; Way.HERE -> 0 }

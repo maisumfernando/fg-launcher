@@ -315,7 +315,7 @@ fun SliderLine(title: String, value: Int, range: IntRange, step: Int, unit: Stri
         Canvas(Modifier.size(bar, 8.dp)) {
             val r = androidx.compose.ui.geometry.CornerRadius(size.height); val h = heat.value.coerceIn(0f, 1f)
             drawRoundRect(lerp(c.line, c.onAccent.copy(alpha = 0.28f), h), cornerRadius = r)
-            drawRoundRect(lerp(tone.takeOrElse { c.accent }, c.onAccent, h), size = size.copy(width = (size.width * part.value).coerceIn(size.height, size.width)), cornerRadius = r)
+            drawRoundRect(lerp(tone.takeOrElse { c.accent }, c.onAccent, h), size = size.copy(width = (size.width * part.value).coerceIn(minOf(size.height, size.width), size.width)), cornerRadius = r)
         }
         Txt("$value$unit", Type.label, c.text, Modifier.width(54.dp), lines = 1, align = TextAlign.End, heat = heat, hot = c.onAccent)
     }) { onChange(if (value + step > range.last) range.first else value + step) }
@@ -584,7 +584,7 @@ fun Meter(part: Float, modifier: Modifier = Modifier, color: Color = Fg.c.accent
     Canvas(modifier.height(7.dp)) {
         val r = androidx.compose.ui.geometry.CornerRadius(size.height)
         drawRoundRect(back, cornerRadius = r)
-        if (v.value > 0) drawRoundRect(color, size = size.copy(width = (size.width * v.value).coerceIn(size.height, size.width)), cornerRadius = r)
+        if (v.value > 0) drawRoundRect(color, size = size.copy(width = (size.width * v.value).coerceIn(minOf(size.height, size.width), size.width)), cornerRadius = r)
     }
 }
 

@@ -154,7 +154,7 @@ internal fun noteOf(hub: Hub, id: String, beat: Int): Note? {
 /** A grade: cada bloco no lugar que as regras deram a ele. Os que crescem com o conteúdo esticam só a fileira deles. */
 @Composable
 internal fun Mosaic(spots: List<Spot>, cell: Dp, gap: Dp, tile: @Composable (Spot) -> Unit) = Layout({ spots.forEach { s -> key(s.id) { Box(Modifier.drift(), propagateMinConstraints = true) { tile(s) } } } }, Modifier.fillMaxWidth()) { all, k ->
-    val g = gap.roundToPx(); val h = cell.roundToPx(); val w = (k.maxWidth - g * (Panel.COLS - 1)) / Panel.COLS
+    val g = gap.roundToPx(); val h = cell.roundToPx(); val w = ((k.maxWidth - g * (Panel.COLS - 1)) / Panel.COLS).coerceAtLeast(0)
     val tall = IntArray(spots.maxOfOrNull { it.row + it.span.h } ?: 0) { h }
     fun wide(n: Int) = if (n == Panel.COLS) k.maxWidth else w * n + g * (n - 1)
     val ready = all.mapIndexed { i, m ->
@@ -269,7 +269,7 @@ internal fun Bar(id: String, title: String, glyph: Glyph, value: Int, top: Int, 
             Canvas(Modifier.fillMaxWidth().height(if (gripped) 10.dp else 7.dp)) {
                 val r = CornerRadius(size.height); val h = touch.heat.value.coerceIn(0f, 1f)
                 drawRoundRect(lerp(if (bench.editing) c.text.copy(alpha = 0.20f) else c.line, c.onAccent.copy(alpha = 0.26f), h), cornerRadius = r)
-                if (part.value > 0.004f) drawRoundRect(lerp(c.accent, c.onAccent, h), size = size.copy(width = (size.width * part.value).coerceIn(size.height, size.width)), cornerRadius = r)
+                if (part.value > 0.004f) drawRoundRect(lerp(c.accent, c.onAccent, h), size = size.copy(width = (size.width * part.value).coerceIn(minOf(size.height, size.width), size.width)), cornerRadius = r)
             }
         }
         Marks(bench, id, touch)

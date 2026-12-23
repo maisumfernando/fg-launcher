@@ -37,7 +37,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * caminho comum.
  */
 @SuppressLint("ViewConstructor")
-class Palco(context: Context) : FrameLayout(context), SurfaceHolder.Callback2, ViewTreeObserver.OnDrawListener {
+class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTreeObserver.OnDrawListener {
     val content = ComposeView(context)
     private val screen = SurfaceView(context)
     private var pen: Pen? = null
