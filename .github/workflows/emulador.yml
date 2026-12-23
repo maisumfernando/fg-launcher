@@ -50,7 +50,7 @@ jobs:
           PUBLICA: ${{ (contains(steps.partes.outputs.partes, 'atualizar') || contains(steps.partes.outputs.partes, 'ladoalado')) && '-Pemulador :app:assembleCompletaRelease' || '' }}
           REDUZIDA: ${{ contains(steps.partes.outputs.partes, 'publicacao') && ':app:assembleCompletaEnsaio' || '' }}
           PREVIA: ${{ (contains(github.event.head_commit.message, '[apk]') || contains(steps.partes.outputs.partes, 'ladoalado') || contains(steps.partes.outputs.partes, 'sobreprevia')) && ':app:assembleCompletaPrevia' || '' }}
-          SAIDAS: ${{ (contains(steps.partes.outputs.partes, 'firme') || contains(steps.partes.outputs.partes, 'mortes') || contains(steps.partes.outputs.partes, 'sozinho') || contains(steps.partes.outputs.partes, 'sonho') || contains(steps.partes.outputs.partes, 'perfil", "midia')) && ':app:assembleCompletaSaidas' || '' }}
+          SAIDAS: ${{ (contains(steps.partes.outputs.partes, 'firme') || contains(steps.partes.outputs.partes, 'mortes') || contains(steps.partes.outputs.partes, 'sozinho') || contains(steps.partes.outputs.partes, 'sonho') || contains(steps.partes.outputs.partes, 'servicos') || contains(steps.partes.outputs.partes, 'perfil", "midia')) && ':app:assembleCompletaSaidas' || '' }}
           LEVE: ${{ contains(steps.partes.outputs.partes, 'edicaoleve') && ':app:assembleCompletaEnsaio :app:assembleLeveEnsaio' || '' }}
         run: |
           faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $PREVIA $SAIDAS $LEVE :ponte:assembleEnsaio $PUBLICA; }
@@ -64,7 +64,7 @@ jobs:
           cd /tmp/anterior && { ./gradlew --no-daemon :app:assembleCompletaPrevia || { sleep 45; ./gradlew --no-daemon :app:assembleCompletaPrevia; }; }
           mkdir -p "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior" && cp app/build/outputs/apk/completa/previa/app-completa-previa.apk "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior/"
       - name: As mesmas saídas na 1.5, para comparar
-        if: contains(steps.partes.outputs.partes, 'firmeantes') || contains(steps.partes.outputs.partes, 'mortesantes') || contains(steps.partes.outputs.partes, 'sozinhoantes')
+        if: contains(steps.partes.outputs.partes, 'firmeantes') || contains(steps.partes.outputs.partes, 'mortesantes') || contains(steps.partes.outputs.partes, 'sozinhoantes') || contains(steps.partes.outputs.partes, 'servicosantes')
         env:
           ENTREGUE: c58c227cd2569e8264516f697912c53392e7c5e7
         run: |

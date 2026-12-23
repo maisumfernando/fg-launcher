@@ -142,6 +142,10 @@
             </intent-filter>
         </receiver>
 
+        <!-- Os emojis são pedidos pelo próprio launcher, sem amarrá-lo aos serviços do Google; ver system/Emojis.kt. -->
+        <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup" android:exported="false" tools:node="merge">
+            <meta-data android:name="androidx.emoji2.text.EmojiCompatInitializer" tools:node="remove" />
+        </provider>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.arquivos"

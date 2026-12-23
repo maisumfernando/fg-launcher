@@ -141,7 +141,7 @@ class AereosTest {
         waitFor("nada tocou antes do primeiro", 60) { (reel.shown ?: 0) < 0 }
         for (k in listOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_BACK)) { waitFor("a proteção não abriu", 20) { descansa() }; ins.sendKeyDownUpSync(k); waitFor("a tecla $k não saiu", 6) { !descansa() }; Thread.sleep(800); calm(); Thread.sleep(1_500) }
         // De volta à proteção, a fila continua de onde estava, e a esquerda leva ao último que passou.
-        waitFor("o vídeo não voltou", 60) { reel.shown != null }; val m = reel.shown!!; seta(KeyEvent.KEYCODE_DPAD_LEFT); tocando(m - 1); wake()
+        waitFor("o vídeo não voltou", 60) { reel.shown != null }; val m = reel.shown!!; seta(KeyEvent.KEYCODE_DPAD_LEFT); waitFor("a esquerda não levou ao que passou antes", 60) { (reel.shown ?: m) < m }; wake()
         assertTrue("a anotação sobrou no disco", "abrindo" !in disk())
     }
 

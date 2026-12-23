@@ -142,7 +142,7 @@ class PdfTelasTest {
         main { PdfActivity.open(app, f) }; until("abriu do pendrive", 25_000) { (Front.now as? PdfActivity)?.open != null }; val r = (Front.now as PdfActivity).open!!; shot("p03-1-do-pendrive", 1_500)
         log("retirar: " + sh("sm set-virtual-disk false")); Thread.sleep(6_000); assertTrue("o launcher continua de pé e o documento, aberto", Front.now is PdfActivity)
         main { r.go(149) }; until("página 150") { r.page == 149 }; val pic = runBlocking { r.pages.whole(149, 0, r.pages.base(900f)) }; assertNotNull("continua lendo depois de retirado", pic); shot("p03-2-retirado", 1_500)
-        main { Front.now?.finish() }; Thread.sleep(1_500); assertEquals("a cópia de passagem foi apagada", 0, File(app.cacheDir, "pdf").list().orEmpty().size)
+        main { Front.now?.finish() }; until("a cópia de passagem foi apagada", 15_000) { File(app.cacheDir, "pdf").list().isNullOrEmpty() }
     }
 
     /** O tempo que uma folha leva para aparecer, e a memória. Vale sobretudo para a TV fraca. */

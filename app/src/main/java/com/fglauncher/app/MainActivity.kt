@@ -294,6 +294,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         hub.tv.keepHelper()
         if (HelperService.instance != null) told = false
+        hub.scope.launch { com.fglauncher.app.system.Emojis.load(hub.app) }
         minding = lifecycleScope.launch {
             if (!hub.tv.wakeHelper() || told || calm || com.fglauncher.app.BuildConfig.LEVE) return@launch
             told = true; hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.settings.HelperStopped(hub, close) })

@@ -66,6 +66,9 @@ if [ "$TESTE" = mortesantes ]; then ANTES=1 SO_MORTES=1 MODOS=012 timeout 1500 p
 if [ "$TESTE" = sozinho ]; then MODOS=3 timeout 1500 python3 tools/inicio_firme.py; fim; fi
 if [ "$TESTE" = sozinhoantes ]; then ANTES=1 MODOS=3 timeout 1500 python3 tools/inicio_firme.py; fim; fi
 if [ "$TESTE" = sonho ]; then SO_SONHO=1 MODOS=0 timeout 900 python3 tools/inicio_firme.py; fim; fi
+# Os serviços do Google caindo com o launcher aberto.
+if [ "$TESTE" = servicos ]; then timeout 1200 python3 tools/servicos.py; fim; fi
+if [ "$TESTE" = servicosantes ]; then ANTES=1 timeout 1200 python3 tools/servicos.py; fim; fi
 if [ "$TESTE" = perfil ]; then timeout 1500 python3 tools/perfil.py; fim; fi
 if [ "$TESTE" = firmeantes ]; then ANTES=1 MODOS=012 timeout 2400 python3 tools/inicio_firme.py; fim; fi
 # A edição leve, reduzida como a que se publica: abre tudo sozinha e aceita a completa por cima.
