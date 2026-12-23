@@ -81,19 +81,20 @@ def mede(nome, apk, volta):
     sh(f"am force-stop {p}"); adb("uninstall", p); return r
 COM = __import__("os").environ.get("ASSISTENTE", "1") == "1"
 AAPT = sorted(pathlib.Path(__import__("os").environ["ANDROID_HOME"], "build-tools").iterdir())[-1] / "aapt2"
-for x in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "settings put global package_verifier_enable 0", "svc power stayon true"): sh(x)
-if len(sys.argv) > 2: sh(f"wm size {sys.argv[2].split()[0]}; wm density {sys.argv[2].split()[1]}")
-adb("root"); time.sleep(4); adb("wait-for-device")
-if os.environ.get("DESENHO"): sh(f"setprop debug.hwui.renderer {os.environ['DESENHO']}")
-print("com o assistente do controle" if COM else "sem o assistente", "|", sh("dumpsys SurfaceFlinger | grep -o -m1 EGL_EXT_buffer_age").strip() or "sem idade de quadro", "|", sh("wm size; wm density").strip().replace("\n", " ")); c = Controle(); lista = sorted(pathlib.Path(sys.argv[1]).glob("*.apk")); tudo = {}
-for volta in (1, 2):
-    for a in (lista if volta == 1 else lista[::-1]):
-        try: tudo.setdefault(a.stem, []).append(mede(a.stem, str(a), volta))
-        except Exception as e: print("falhou", a.stem, repr(e), flush=True)
-for cena_ in ("parado", "para os lados", "cima e baixo", "segurando a seta", "painel", "ajustes", "galeria", "aplicativos", "ferramentas", "jogo 2048", "mesa"):
-    print("\nCENA", cena_)
-    for n, rs in tudo.items():
-        rs = [r[cena_] for r in rs if cena_ in r]
-        if rs: print("  ", n.ljust(10), "  ".join(f"{k}={'/'.join(str(r[k]) for r in rs)}" for k in rs[0]))
-for k in ("abertura", "memoria_mb"): print("\n" + k, {n: [r.get(k) for r in rs] for n, rs in tudo.items()})
-print("JSON", json.dumps(tudo))
+if __name__ == "__main__":
+    for x in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "settings put global package_verifier_enable 0", "svc power stayon true"): sh(x)
+    if len(sys.argv) > 2: sh(f"wm size {sys.argv[2].split()[0]}; wm density {sys.argv[2].split()[1]}")
+    adb("root"); time.sleep(4); adb("wait-for-device")
+    if os.environ.get("DESENHO"): sh(f"setprop debug.hwui.renderer {os.environ['DESENHO']}")
+    print("com o assistente do controle" if COM else "sem o assistente", "|", sh("dumpsys SurfaceFlinger | grep -o -m1 EGL_EXT_buffer_age").strip() or "sem idade de quadro", "|", sh("wm size; wm density").strip().replace("\n", " ")); c = Controle(); lista = sorted(pathlib.Path(sys.argv[1]).glob("*.apk")); tudo = {}
+    for volta in (1, 2):
+        for a in (lista if volta == 1 else lista[::-1]):
+            try: tudo.setdefault(a.stem, []).append(mede(a.stem, str(a), volta))
+            except Exception as e: print("falhou", a.stem, repr(e), flush=True)
+    for cena_ in ("parado", "para os lados", "cima e baixo", "segurando a seta", "painel", "ajustes", "galeria", "aplicativos", "ferramentas", "jogo 2048", "mesa"):
+        print("\nCENA", cena_)
+        for n, rs in tudo.items():
+            rs = [r[cena_] for r in rs if cena_ in r]
+            if rs: print("  ", n.ljust(10), "  ".join(f"{k}={'/'.join(str(r[k]) for r in rs)}" for k in rs[0]))
+    for k in ("abertura", "memoria_mb"): print("\n" + k, {n: [r.get(k) for r in rs] for n, rs in tudo.items()})
+    print("JSON", json.dumps(tudo))

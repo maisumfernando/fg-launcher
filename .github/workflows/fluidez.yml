@@ -41,12 +41,13 @@ jobs:
           mkdir -p /tmp/sai; cp $(find app/build/outputs/apk -name '*ensaio*.apk' | grep -v leve | head -1) "/tmp/sai/${{ matrix.nome }}.apk"
       - uses: actions/upload-artifact@v4
         with: { name: 'medir-${{ matrix.nome }}', path: /tmp/sai, retention-days: 3 }
-  # Repintar só o pedaço da tela que mudou depende de a placa dizer que idade tem cada quadro. A do emulador só diz isso pelo Vulkan.
+  # Em 4K, onde a interface é desenhada numa superfície menor. A TV emulada nunca entrega mais de 1920 pontos ao aplicativo: vai noutro
+  # aparelho. Repintar só o pedaço que mudou depende de a placa dizer que idade tem cada quadro, e a do emulador só diz isso pelo Vulkan.
   parcial:
     needs: compilar
     if: always() && contains(github.event.head_commit.message, '[medir')
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -55,19 +56,22 @@ jobs:
           rm -f /tmp/comparar/1.4.apk; ls -la /tmp/comparar
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: pip install --quiet pillow
       - name: Medir
         uses: reactivecircus/android-emulator-runner@v2
         env: { ASSISTENTE: '0', DESENHO: skiavk, SO_INICIO: '1' }
         with:
           api-level: 34
-          target: android-tv
-          arch: x86
-          profile: tv_4k
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
           cores: 4
           ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: timeout 2400 python3 tools/comparar.py /tmp/comparar "3840x2160 640"
+          script: |
+            timeout 1300 python3 tools/repintura.py /tmp/comparar/agora.apk "3840x2160 640"; echo "repintura: $?"
+            timeout 1500 python3 tools/comparar.py /tmp/comparar "3840x2160 640"
       - if: always()
         run: pip install --quiet pillow && python3 tools/capturas_no_registro.py telas 70 960
   medir:
@@ -81,7 +85,6 @@ jobs:
         include:
           - { nome: 'hd', perfil: tv_1080p, tela: '', com: '1' }
           - { nome: 'hd-sem', perfil: tv_1080p, tela: '', com: '0' }
-          - { nome: '4k', perfil: tv_4k, tela: '3840x2160 640', com: '1' }
     name: medir-${{ matrix.nome }}
     steps:
       - uses: actions/checkout@v4
