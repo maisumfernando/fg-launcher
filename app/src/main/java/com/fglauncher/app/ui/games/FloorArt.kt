@@ -49,14 +49,19 @@ class FloorArt(val cell: Float, k: Float) {
     fun DrawScope.board(cells: IntArray, faces: List<Int>, look: Offset?, blink: Boolean) {
         val n = Floor.SIZE
         for (i in cells.indices) if (cells[i] != 0) one(cells[i], i % n * cell, i / n * cell, joins = joins(i % n, i / n) { a, b -> a in 0 until n && b in 0 until n && cells[b * n + a] == cells[i] })
+        for (y in 1 until n) for (x in 1 until n) { val c = cells[y * n + x]; if (c != 0 && cells[y * n + x - 1] == c && cells[(y - 1) * n + x] == c && cells[(y - 1) * n + x - 1] == c) knot(c, x * cell, y * cell, cell) }
         for (i in faces) { val at = Offset((i % n + 0.5f) * cell, (i / n + 0.5f) * cell); face(cells[i], at, cell, look?.let { toward(at, it) } ?: Offset.Zero, blink) }
     }
 
     fun DrawScope.piece(p: Piece, x: Float, y: Float, s: Float = 1f, alpha: Float = 1f, filter: ColorFilter? = null, blink: Boolean = false, glad: Boolean = false) {
         val all = p.cells.toSet()
         p.cells.forEach { (a, b) -> with(bodies[(p.color - 1) * 16 + joins(a, b) { c, d -> (c to d) in all }]) { stamp(x + a * cell * s, y + b * cell * s, cell * s, cell * s, alpha, filter) } }
+        for ((a, b) in p.cells) if ((a - 1 to b) in all && (a to b - 1) in all && (a - 1 to b - 1) in all) knot(p.color, x + a * cell * s, y + b * cell * s, cell * s, alpha, filter)
         val (a, b) = heart(p.cells); face(p.color, Offset(x + (a + 0.5f) * cell * s, y + (b + 0.5f) * cell * s), cell * s, if (glad) Offset(0f, 0.5f) else Offset.Zero, blink)
     }
+
+    /** O ponto em que quatro casas da mesma gelatina se encontram: sem isto, sobraria um furo no meio. */
+    private fun DrawScope.knot(color: Int, x: Float, y: Float, s: Float, alpha: Float = 1f, filter: ColorFilter? = null) { val e = s * 0.042f; drawRect(INK[color - 1], Offset(x - e, y - e), Size(e * 2, e * 2), alpha, colorFilter = filter) }
 
     companion object {
         /** A cor que resume cada gelatina, para faíscas e contornos. */
