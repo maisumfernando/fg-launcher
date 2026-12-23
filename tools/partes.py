@@ -19,9 +19,9 @@ NOVO = {
 # O modo desktop, da 1.3. O Android 12 é o da TCL C6K, que entrega ao aplicativo uma tela de 4K.
 D = "com.fglauncher.app.SondaDesktopTest"
 MESA = {
-    # A visita a trinta sites de fora (s03_servicos) não confere nada do launcher, só anota como eles se portam, e derruba a placa de vídeo do emulador:
-    # não entra na rodada. Para repetir, peça "com.fglauncher.app.SondaDesktopTest#s03_servicos".
-    "sonda": (f"{D}#s01_paginas", ""), "sondamouse": (f"{D}#s02_mouse", ""),
+    # A sondagem não aprova nem reprova: só anota o que o Android responde. No 14, as páginas (s01) e a visita a trinta sites de fora (s03) derrubam o
+    # emulador ou os serviços do Google nele, e por isso saíram da rodada. Para repetir, peça "com.fglauncher.app.SondaDesktopTest#s01_paginas".
+    "sondamouse": (f"{D}#s02_mouse", ""),
     "sonda12": (f"{D}#s01_paginas,{D}#s02_mouse,{D}#s04_janelas_livres", "", 31),
     "sonda4k": (f"{D}#s01_paginas", "", 31, "tv_4k"),
 }
@@ -112,7 +112,7 @@ else:
 # Na tela do reprodutor de músicas, e passando depressa por muitas telas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
 OUTRO = dict.fromkeys(("musica", "realcetelasescuro", "realcetelasclaro", "atalhos14", "atalhosoutros", "painelcasa", "painelcasa14", "painelfora", "painelfora14"), "swangle_indirect")
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
-    phone = name in FONE or name in ("quatrok", "sonda", "sondamouse", "mesaweb14", "mesalinks14", "atualizar", "atualizar14")
+    phone = name in FONE or name in ("quatrok", "sondamouse", "mesaweb14", "mesalinks14", "atualizar", "atualizar14")
     return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))
