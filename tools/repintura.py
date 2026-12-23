@@ -30,7 +30,7 @@ def pedaco(nome):
         v = []
         for k in ida * 3 + volta * 3:
             c(k, gap=.02); v += [vermelho(quieta, tela()) for _ in range(3)]; time.sleep(.7)
-        v = sorted(x for x in v if x > 0); r[cena] = v; print(f"PEDAÇO {nome.ljust(6)} {cena.ljust(14)} vistos {len(v)}, do meio {v[len(v) // 2]:.0f}% da tela, de {v[0]:.0f}% a {v[-1]:.0f}%" if v else f"PEDAÇO {nome} {cena}: nenhum vermelho", flush=True)
+        v = sorted(x for x in v if x > 0); r[cena] = v; print("   ", nome, cena, [round(x) for x in v]); print(f"PEDAÇO {nome.ljust(6)} {cena.ljust(14)} vistos {len(v)}, do meio {v[len(v) // 2]:.0f}% da tela, de {v[0]:.0f}% a {v[-1]:.0f}%" if v else f"PEDAÇO {nome} {cena}: nenhum vermelho", flush=True)
     tela().save(OUT / f"pedaco-{nome}.png"); sh("setprop debug.hwui.show_dirty_regions false"); return r
 def prepara():
     # A primeira vez na mesa tem boas-vindas: ficam para trás antes da comparação.
@@ -51,7 +51,10 @@ def passa(inteira):
 def restos(a, b):
     d = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > 24 else 0); n = d.histogram()[255]; return n * 100 / (a.width * a.height), d.getbbox(), d
 for apk in sorted(pathlib.Path(sys.argv[1]).glob("*.apk")):
-    try: instala(str(apk)); pedaco(apk.stem)
+    try:
+        # Uma vez só engana: a foto de cada quadro pode pegar o anterior. São três rodadas, e a tela do palco é conferida.
+        instala(str(apk))
+        for _ in range(3): pedaco(apk.stem); print("   telas:", sorted(set(re.findall(r"SurfaceView[^\n]{0,70}", sh("dumpsys SurfaceFlinger --list"))))[:4], [l[-90:] for l in sh("logcat -d -s FG:I").splitlines() if "interface em" in l][-1:])
     except Exception as e: print("PEDAÇO falhou", apk.stem, repr(e), flush=True)
     if apk.stem != "agora": adb("uninstall", p)
 prepara()
