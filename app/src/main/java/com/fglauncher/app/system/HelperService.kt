@@ -77,6 +77,7 @@ class HelperService : AccessibilityService() {
             hub.store.config.map { Triple(it.warmth, it.dim, it.warmAuto) }.distinctUntilChanged().collect { updateFilter() }
         }
         hub.scope.launch { while (instance == this@HelperService) { updateFilter(); delay(60_000) } }
+        hub.scope.launch { delay(6_000); if (instance == this@HelperService) Overs.warm(hub) }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {

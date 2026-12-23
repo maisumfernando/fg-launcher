@@ -53,6 +53,7 @@ BOTOES = {
     "botoes14": (b("b01_quatro_toques", "b02_painel_de_cinco", "b03_tela_preta_e_de_fabrica", "b04_botao_que_a_tv_reserva", "b05_botao_que_chega_e_abre"), ""),
     "botoesajuste14": (b("b06_ligar_o_assistente", "b07_criar_um_botao", "b08_criar_um_painel", "b09_paginas", "b10_tv_engasgada"), ""),
     "botoesidiomas": (b("b11_idiomas"), "", 31), "botoes4k": (b("b02_painel_de_cinco", "b07_criar_um_botao", "b09_paginas"), "", 31, "tv_4k"),
+    "botoesfrio": (b("b12_painel_frio"), "", 31), "botoesensaiado": (b("b12_painel_ensaiado"), "", 31),
     "botoesfraca": (b("b06_ligar_o_assistente", "b09_paginas"), "", 26, "tv_1080p", 2, 1024),
 }
 # As câmeras na tela inicial, da 1.4: em fileiras, ao vivo, com defeito e o peso delas em cada tipo de TV.
@@ -104,7 +105,7 @@ else:
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 # Na tela do reprodutor de músicas, e passando depressa por muitas telas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
-OUTRO = dict.fromkeys(("musica", "realcetelasescuro", "realcetelasclaro"), "swangle_indirect")
+OUTRO = dict.fromkeys(("musica", "realcetelasescuro", "realcetelasclaro", "sonda"), "swangle_indirect")
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
     phone = name in FONE or name in ("quatrok", "mesaweb14", "mesalinks14", "atualizar", "atualizar14")
     return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}

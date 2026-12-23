@@ -109,6 +109,22 @@ class BotoesTelasTest {
         home(); c.sinal(747); Thread.sleep(1_500); assertTrue("o outro botão não faz nada", MainActivity.visible && !Overs.fiveOpen)
     }
 
+    /** Quanto tempo o painel e a barra levam para aparecer mesmo na tela, a contar do botão, na primeira vez e nas seguintes. */
+    private fun demora(ensaio: Boolean) {
+        Overs.warmed = !ensaio; helper(); conf { it.copy(remotes = listOf(marca), fives = listOf(panel), buttons = listOf(rule(Press.SHORT, "five:p1"))) }
+        home(); tvAbre(mine); c; Thread.sleep(6_000); if (ensaio) { ins.runOnMainSync { Overs.warm(hub) }; Thread.sleep(4_000); assertFalse("o ensaio não fica aberto", Overs.fiveOpen); shot("b12-ensaiado", 0) }
+        val tempos = (1..4).map { n ->
+            val (antes, w) = leitor.imagem()!!; val h = antes.size / w; val pontos = (-300..300 step 20).map { (h / 2) * w + w / 2 + it }
+            val t0 = System.nanoTime(); c.sinal(743, hold = 30, gap = 0); var ms = -1L
+            while (System.nanoTime() - t0 < 6_000_000_000L) { val quando = System.nanoTime(); val a = leitor.imagem()!!.first; if (pontos.count { a[it] != antes[it] } > pontos.size / 2) { ms = (quando - t0) / 1_000_000; break } }
+            if (n == 1) shot("b12-primeira-$ensaio", 0); key(back); leitor.espera { !Overs.fiveOpen }; Thread.sleep(1_500); ms
+        }
+        log("painel visível, ensaio $ensaio: $tempos ms"); assertTrue("ele aparece sempre: $tempos", tempos.none { it < 0 })
+        if (ensaio) assertTrue("a primeira vez não demora mais que as outras: $tempos", tempos[0] < 1_200)
+    }
+    @Test fun b12_painel_frio() = demora(false)
+    @Test fun b12_painel_ensaiado() = demora(true)
+
     @Test fun b02_painel_de_cinco() {
         helper(); val audio = app.getSystemService(AudioManager::class.java); fun volume() = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
         conf { it.copy(remotes = listOf(marca), fives = listOf(panel), buttons = listOf(rule(Press.SHORT, "five:p1"))) }
