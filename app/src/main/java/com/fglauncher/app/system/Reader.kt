@@ -3,9 +3,16 @@ package com.fglauncher.app.system
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.util.Log
+import android.view.View
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.view.ViewCompat
 import com.fglauncher.app.BuildConfig
+import java.lang.reflect.Field
 
 /**
  * Há alguém lendo a tela? Com qualquer serviço de acessibilidade ligado, o Compose refaz, a cada tecla e a cada décimo de
@@ -34,6 +41,21 @@ object Reader {
         look(app, am)
     }
 
+    /** Cada vez que um serviço de acessibilidade liga, desliga ou muda: a biblioteca da interface refaz a lista deles, e é preciso dizer de novo. */
+    var turn by mutableIntStateOf(0); private set
+
+    /**
+     * Diz à biblioteca que desenha a interface se há quem escute. Sem a parte dela que descreve a tela, o resto não muda: o foco, as teclas e o
+     * toque são outra coisa. Se um dia ela mudar por dentro e isto não encontrar o lugar, fica tudo como sempre foi, só que mais lento.
+     */
+    fun tell(view: View) {
+        if (BuildConfig.DEBUG) return
+        val scribe = ViewCompat.getAccessibilityDelegate(view) ?: return
+        val spot = place ?: runCatching { scribe.javaClass.getDeclaredField("_enabledServices").apply { isAccessible = true } }.onFailure { Log.w("FG", "a interface continua sendo descrita", it) }.getOrNull()?.also { place = it } ?: return
+        runCatching { if (!needed) spot.set(scribe, emptyList<AccessibilityServiceInfo>()) else if ((spot.get(scribe) as? List<*>)?.isEmpty() == true) spot.set(scribe, null) }
+    }
+    private var place: Field? = null
+
     private fun look(app: Context, am: AccessibilityManager) {
         // Os testes de tela encontram tudo por essa mesma lista.
         if (BuildConfig.DEBUG) return
@@ -44,6 +66,7 @@ object Reader {
             }
             needs(on, app.packageName, am.isTouchExplorationEnabled)
         }.getOrDefault(true)
+        turn++
     }
 
     /** Sem serviço nenhum, o Compose já não prepara lista nenhuma: fica como está. Na dúvida, a tela é descrita. */

@@ -1,8 +1,10 @@
 package com.fglauncher.app.theme
 
+import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -10,6 +12,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -97,6 +100,14 @@ fun FgTheme(config: Config, dark: Boolean = config.isDark(), content: @Composabl
     val density = remember(d, config.textScale) { Density(d.density, d.fontScale * config.textScale / 100f) }
     CompositionLocalProvider(LocalPalette provides p, LocalColors provides colors, LocalConfig provides config, LocalDensity provides density) {
         // Sem ninguém lendo a tela, ela não é descrita a cada passo do controle; ver [Reader].
-        Box(if (Reader.needed) Modifier else Modifier.clearAndSetSemantics { }, propagateMinConstraints = true) { content() }
+        val view = LocalView.current; val needed = Reader.needed; val turn = Reader.turn
+        DisposableEffect(view, needed, turn) {
+            // Já, e de novo quando a folha acaba de entrar na tela: é nessa hora que a biblioteca pergunta quem está ligado.
+            val again = Runnable { Reader.tell(view) }
+            val enters = object : View.OnAttachStateChangeListener { override fun onViewAttachedToWindow(v: View) { v.post(again) }; override fun onViewDetachedFromWindow(v: View) = Unit }
+            again.run(); view.post(again); view.addOnAttachStateChangeListener(enters)
+            onDispose { view.removeCallbacks(again); view.removeOnAttachStateChangeListener(enters) }
+        }
+        Box(if (needed) Modifier else Modifier.clearAndSetSemantics { }, propagateMinConstraints = true) { content() }
     }
 }
