@@ -27,7 +27,7 @@ const casa = http.createServer((q, r) => {
 }).listen(8124)
 const b = await chromium.launch({ channel: 'chrome' })
 for (const t of tags) {
-  const c = await b.newContext({ viewport: { width: 390, height: 750 }, deviceScaleFactor: 2, locale: t, hasTouch: true, isMobile: true }), p = await c.newPage()
+  const c = await b.newContext({ viewport: { width: 390, height: 750 }, deviceScaleFactor: 2, locale: t, hasTouch: true, isMobile: true }), p = await c.newPage(); await p.addInitScript(() => localStorage.setItem('fg-cheia', '0')) // já respondeu à oferta de tela cheia
   await p.goto(`http://localhost:8124/celular/${t}/`, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(1800); await p.screenshot({ path: `${SAIDA}${t}+celular-controle.png` }); await c.close()
   if (fs.existsSync(`${TELAS}${t === 'pt-BR' ? '' : t + '/'}02-inicio-foco.webp`)) {
     const g = await b.newPage({ viewport: { width: 1200, height: 630 } }); await g.goto(`http://localhost:8124/previa/${t}`, { waitUntil: 'networkidle' })

@@ -38,7 +38,7 @@ const defeitos = p => p.evaluate(() => {
   }
   return ruim
 })
-const DISTINTOS = tags.filter(t => !['en-GB', 'es-MX', 'es-AR', 'es-ES', 'fr-CA'].includes(t)), INTEIRAS = new Set(['ar', 'de-DE', 'hi-IN', 'ja-JP'])
+const DISTINTOS = tags.filter(t => !['en-GB', 'es-MX', 'es-AR', 'es-ES', 'fr-CA'].includes(t)), INTEIRAS = new Set(['pt-BR', 'en-US', 'ar', 'de-DE', 'hi-IN', 'ja-JP'])
 
 // 1. O português, na TV, passo a passo.
 for (const [nome, w, h, dpr] of TV) {
