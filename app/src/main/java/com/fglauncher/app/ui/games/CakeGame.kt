@@ -3,6 +3,7 @@ package com.fglauncher.app.ui.games
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -15,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
@@ -24,6 +24,7 @@ import com.fglauncher.app.games.Cake
 import com.fglauncher.app.games.GameBook
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
+import com.fglauncher.app.ui.kit.Glass
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Txt
 import kotlin.math.max
@@ -82,10 +83,10 @@ internal fun CakeGame() {
         draw = { a -> with(a) { scene(game, puffs) } },
     ) {
         val shade = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 3f), 12f)
-        if (phase == Cake.Phase.STACKING) Column(Modifier.align(Alignment.TopEnd).padding(end = 56.dp, top = 22.dp), Arrangement.spacedBy(2.dp), Alignment.End) {
-            Txt("$score", Type.clock.copy(shadow = shade), Color.White, lines = 1, align = TextAlign.End)
-            Txt(if (score == 1) t("andar") else t("andares"), Type.label.copy(shadow = shade), Color.White, lines = 1)
-            if (combo >= 2) Txt(t("{0} em cheio seguidos", combo), Type.title.copy(shadow = shade), Color(0xFFFFE27A), Modifier.padding(top = 8.dp), lines = 1)
+        // Numa placa, e não solto sobre as bandeirinhas: ali o número brigava com o fundo.
+        if (phase == Cake.Phase.STACKING) Column(Modifier.align(Alignment.TopEnd).padding(end = 40.dp, top = 34.dp), Arrangement.spacedBy(10.dp), Alignment.End) {
+            Score(if (score == 1) t("andar") else t("andares"), "$score", Modifier.width(150.dp), strong = true)
+            if (combo >= 2) Glass(corner = 18.dp) { Txt(t("{0} em cheio seguidos", combo), Type.label, Fg.c.accent, Modifier.padding(horizontal = 16.dp, vertical = 9.dp), lines = 1) }
         }
         if (cheer.isNotEmpty() && phase == Cake.Phase.STACKING) Txt(t(cheer), Type.title.copy(shadow = shade), Color.White, Modifier.align(Alignment.TopStart).padding(start = 48.dp, top = 34.dp), lines = 1)
         when (phase) {
