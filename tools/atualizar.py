@@ -50,6 +50,12 @@ pathlib.Path("/tmp/config.json").write_text(json.dumps(antes)); adb("push", "/tm
 D = f"/data/data/{P}/files"; dono = sh(f"stat -c %u:%g {D}").strip(); sh(f"cp /data/local/tmp/config.json {D}/config.json; rm -f {D}/config.anterior.json; chown {dono} {D}/config.json; restorecon -R {D}; mkdir -p {D}/minhas-fotos; echo x > {D}/minhas-fotos/a.jpg; chown -R {dono} {D}/minhas-fotos")
 SERV = f"{P}/{P}.system.HelperService"; sh(f"settings put secure enabled_accessibility_services {SERV}"); sh("settings put secure accessibility_enabled 1"); sh(f"cmd role add-role-holder android.app.role.HOME {P}"); sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow")
 sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); foto("a1-antes"); t = textos(); vale("Meus ajustes" in t and "Crianças" in t, f"a 1.1 lê a configuração: {t[:14]}")
+# Parar o aplicativo à força, lá em cima, também desliga o assistente, e num emulador lento essa ordem chega depois da de ligar. Aqui ele tem de estar ligado antes da troca.
+def assistente(): return "HelperService" in sh("settings get secure enabled_accessibility_services") and "label=" in sh("dumpsys accessibility | grep -m1 -A2 'Bound services'")
+for _ in range(5):
+    if assistente(): break
+    sh(f"settings put secure enabled_accessibility_services {SERV}"); sh("settings put secure accessibility_enabled 1"); time.sleep(4)
+vale(assistente(), "na 1.1, o assistente está ligado")
 r = adb("install", "-r", "/tmp/nova.apk"); vale("Success" in r, f"a nova instala por cima: {r.strip()[-80:]}")
 v = sh(f"dumpsys package {P} | grep versionName"); vale("versionName=1.4" in v and "teste" not in v, f"versão {v.split()[0] if v.split() else v}")
 adb("logcat", "-c"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(9); foto("a2-depois"); f = foco(); vale("Meus ajustes" in f, f"o primeiro favorito começa em foco: {f!r}"); t = textos()
