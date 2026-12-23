@@ -1,0 +1,76 @@
+"""Compara versões do launcher na mesma TV emulada, uma depois da outra e em duas voltas: quanto cada tela custa ao processador, quanto
+demora cada quadro e quantos passam do tempo. O emulador não tem a placa de vídeo da TV: o que vale é a comparação, e não o número solto."""
+import json, pathlib, re, subprocess, sys, time
+OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True); A = "com.fglauncher.app"
+def adb(*a, limite=120): return subprocess.run(["adb", *a], capture_output=True, timeout=limite).stdout.decode("utf-8", "replace")
+def sh(c, limite=120): return adb("shell", c, limite=limite)
+def foto(n): (OUT / f"{n}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
+class Controle:
+    C = {"home": 172, "back": 158, "up": 103, "down": 108, "left": 105, "right": 106, "ok": 353, "menu": 139}
+    def __init__(s):
+        s.p = subprocess.Popen(["adb", "shell", "uinput", "-"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL); s.diz({"id": 1, "command": "register", "name": "Controle", "vid": 6353, "pid": 11330, "bus": "bluetooth", "configuration": [{"type": 100, "data": [1]}, {"type": 101, "data": list(s.C.values())}]}); time.sleep(2)
+    def diz(s, o): s.p.stdin.write((json.dumps(o) + "\n").encode()); s.p.stdin.flush()
+    def __call__(s, *ks, gap=.13, hold=.04):
+        for k in ks:
+            for v, t in ((1, hold), (0, gap)): s.diz({"id": 1, "command": "inject", "events": [1, s.C[k], v, 0, 0, 0]}); time.sleep(t)
+def pid(p): return sh(f"pidof {p}").split()[0]
+def cpu(p):
+    """Milésimos de segundo de processador, no total e nas duas linhas que desenham."""
+    i = pid(p); r = {"todo": 0, "tela": 0, "placa": 0}
+    for l in sh(f"cat /proc/{i}/stat; for t in /proc/{i}/task/*; do cat $t/stat; done").splitlines():
+        m = re.match(r"(\d+) \((.*)\) \S (.*)", l)
+        if not m: continue
+        f = m[3].split(); ms = (int(f[10]) + int(f[11])) * 10
+        if "todo_" not in r and m[1] == i and not r.get("visto"): r["todo"] = ms; r["visto"] = 1
+        elif m[1] == i: r["tela"] = ms
+        elif m[2] == "RenderThread": r["placa"] += ms
+    return r
+def quadros(p, vistos):
+    raw = sh(f"dumpsys gfxinfo {p} framestats"); 
+    for block in re.findall(r"---PROFILEDATA---(.*?)---PROFILEDATA---", raw, re.S):
+        rows = [l.rstrip(",").split(",") for l in block.strip().splitlines()]
+        if len(rows) < 2: continue
+        col = {n: i for i, n in enumerate(rows[0])}
+        for r in rows[1:]:
+            try:
+                g = lambda n: int(r[col[n]])
+                if g("Flags") != 0 or g("FrameCompleted") <= 0: continue
+                vistos[g("IntendedVsync")] = ((g("SyncQueued") - g("HandleInputStart")) / 1e6, (g("FrameCompleted") - g("SyncStart")) / 1e6, (g("FrameCompleted") - g("IntendedVsync")) / 1e6)
+            except (KeyError, ValueError, IndexError): pass
+    m = re.search(r"Total frames rendered: (\d+)", raw); return int(m[1]) if m else 0
+def q(v, f): v = sorted(v); return round(v[min(len(v) - 1, int(len(v) * f))], 1) if v else None
+def cena(p, passos, vezes=1, antes=.4):
+    sh(f"dumpsys gfxinfo {p} reset"); time.sleep(antes); a = cpu(p); t = time.time(); v = {}; n = 0
+    for _ in range(vezes): passos(); n = quadros(p, v)
+    dt = time.time() - t; b = cpu(p); ui = [x[0] for x in v.values()]; gp = [x[1] for x in v.values()]
+    return {"quadros": n, "amostra": len(v), "ui50": q(ui, .5), "ui90": q(ui, .9), "ui99": q(ui, .99), "ui_mais_de_8": round(100 * sum(x > 8 for x in ui) / max(1, len(ui))), "placa50": q(gp, .5), "placa90": q(gp, .9), "cpu_tela": b["tela"] - a["tela"], "cpu_placa": b["placa"] - a["placa"], "cpu_todo": b["todo"] - a["todo"], "s": round(dt, 1)}
+def mede(nome, apk, volta):
+    p = re.search(r"package: name='([\w.]+)'", subprocess.run([AAPT, "dump", "badging", apk], capture_output=True, text=True).stdout)[1]
+    print("==", nome, p, adb("install", "-r", "-g", apk, limite=240).strip()[-20:], flush=True); sh(f"cmd package compile -m speed -f {p}", 240); r = {}
+    s = sh(f"am start -W -n {p}/{A}.MainActivity"); time.sleep(9)
+    for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(3)
+    sh(f"am force-stop {p}"); time.sleep(1); s = sh(f"am start -W -n {p}/{A}.MainActivity"); r["abertura"] = int((re.search(r"TotalTime: (\d+)", s) or [0, 0])[1]); time.sleep(16); foto(f"{nome}-{volta}-casa")
+    r["parado"] = cena(p, lambda: time.sleep(10)); c("right", "left"); time.sleep(1)
+    r["para os lados"] = cena(p, lambda: c(*["right"] * 4, *["left"] * 4), 6)
+    r["cima e baixo"] = cena(p, lambda: c("down", "down", "down", "up", "up", "up", gap=.2), 6)
+    r["segurando a seta"] = cena(p, lambda: (c("right", hold=1.2, gap=.3), c("left", hold=1.2, gap=.3)), 4)
+    c(*["up"] * 4, gap=.2); c("down"); time.sleep(1); foto(f"{nome}-{volta}-foco")
+    r["painel"] = cena(p, lambda: (c("menu", gap=.7), c("down", "right", "down", "left"), c("back", gap=.5)), 5)
+    c("menu", gap=1.5); foto(f"{nome}-{volta}-painel"); c("back", gap=1)
+    r["memoria_mb"] = int((re.search(r"TOTAL(?: PSS)?:?\s+(\d+)", sh(f"dumpsys meminfo {p}")) or [0, 0])[1]) // 1024
+    sh(f"am force-stop {p}"); adb("uninstall", p); return r
+AAPT = sorted(pathlib.Path(__import__("os").environ["ANDROID_HOME"], "build-tools").iterdir())[-1] / "aapt2"
+for x in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "settings put global package_verifier_enable 0", "svc power stayon true"): sh(x)
+if len(sys.argv) > 2: sh(f"wm size {sys.argv[2].split()[0]}; wm density {sys.argv[2].split()[1]}")
+print(sh("wm size; wm density").strip().replace("\n", " ")); c = Controle(); lista = sorted(pathlib.Path(sys.argv[1]).glob("*.apk")); tudo = {}
+for volta in (1, 2):
+    for a in (lista if volta == 1 else lista[::-1]):
+        try: tudo.setdefault(a.stem, []).append(mede(a.stem, str(a), volta))
+        except Exception as e: print("falhou", a.stem, repr(e), flush=True)
+for cena_ in ("parado", "para os lados", "cima e baixo", "segurando a seta", "painel"):
+    print("\nCENA", cena_)
+    for n, rs in tudo.items():
+        rs = [r[cena_] for r in rs if cena_ in r]
+        if rs: print("  ", n.ljust(10), "  ".join(f"{k}={'/'.join(str(r[k]) for r in rs)}" for k in rs[0]))
+for k in ("abertura", "memoria_mb"): print("\n" + k, {n: [r.get(k) for r in rs] for n, rs in tudo.items()})
+print("JSON", json.dumps(tudo))
