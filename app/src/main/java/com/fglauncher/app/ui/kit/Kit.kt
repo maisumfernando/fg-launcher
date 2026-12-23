@@ -91,6 +91,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -164,8 +165,10 @@ private fun DrawScope.lift(text: TextLayoutResult?, shade: Shadow, covered: Mola
 @Composable
 fun Txt(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier, color: Color = Fg.c.text) {
     val over = LocalShade.current?.takeIf { kotlin.math.abs(it.color.luminance() - color.luminance()) > 0.12f }
-    val laid = remember { mutableStateOf<TextLayoutResult?>(null) }
-    BasicText(text, if (over != null) modifier.drawBehind { lift(laid.value, over) } else modifier, style.copy(color = color, shadow = style.shadow ?: over), onTextLayout = if (over != null) { r -> laid.value = r } else null, softWrap = false)
+    // O contorno é o do texto sem as cores dele: a cor de um trecho vale mais que a do contorno, e os minutos ganhavam uma borda grossa da própria cor.
+    val measurer = rememberTextMeasurer(1)
+    val plain = if (over != null) remember(text.text, style) { measurer.measure(text.text, style, softWrap = false) } else null
+    BasicText(text, if (over != null) modifier.drawBehind { lift(plain, over) } else modifier, style.copy(color = color, shadow = style.shadow ?: over), softWrap = false)
 }
 
 @Composable

@@ -109,6 +109,11 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
         if (again > 0) scroll.animateScrollTo(0)
         repeat(20) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(30) }
     }
+    // Quando a TV liga, a lista de aplicativos chega um instante depois da tela, e o foco já estava em "Todos", o único item de
+    // então. Se ninguém mexeu no controle ainda, ele vai para o primeiro da fileira.
+    val filled = rows.firstOrNull()?.let { lists[it.id].orEmpty().isNotEmpty() } == true
+    val early = remember { booleanArrayOf(!filled) }
+    LaunchedEffect(filled) { if (filled && early[0]) { early[0] = false; if (active && modals.stack.isEmpty()) runCatching { first.requestFocus() } } }
     // De volta de outra tela, o foco retoma o item em que estava.
     val been = remember { booleanArrayOf(false) }
     LaunchedEffect(active) { if (active && been[0]) runCatching { home.requestFocus() }; been[0] = true }
@@ -116,7 +121,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     var ready by remember { mutableIntStateOf(1) }
     LaunchedEffect(rows.size) { while (ready < rows.size) { withFrameNanos { }; ready++ } }
 
-    Box(Modifier.fillMaxSize().focusRequester(home).keepFocus()) {
+    Box(Modifier.fillMaxSize().onPreviewKeyEvent { early[0] = false; false }.focusRequester(home).keepFocus()) {
         Pivot(0.60f) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 70.dp), Arrangement.spacedBy(18.dp)) {
                 Hero(hub, onOpen, Modifier.graphicsLayer { val gone = (scroll.value / (size.height * 0.7f)).coerceIn(0f, 1f); alpha = 1 - gone; translationY = gone * 40f; compositingStrategy = CompositingStrategy.ModulateAlpha })

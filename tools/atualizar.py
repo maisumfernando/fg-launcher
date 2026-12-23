@@ -7,6 +7,15 @@ def adb(*a, limite=120): return roda("adb", *a, timeout=limite).stdout
 def sh(c): return adb("shell", c)
 def foto(n): (OUT / f"{n}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
 def vale(ok, o): print(("certo: " if ok else "ERRADO: ") + o, flush=True); ok or falhas.append(o)
+def foco():
+    """O que está escrito no item em foco."""
+    for _ in range(8):
+        sh("rm -f /sdcard/t.xml; uiautomator dump /sdcard/t.xml"); x = sh("cat /sdcard/t.xml")
+        if "<hierarchy" in x:
+            n = [n for n in ET.fromstring(x[x.index("<hierarchy"):x.index("</hierarchy>") + 12]).iter("node") if n.get("focused") == "true"]
+            if n: return " ".join((f.get("text") or f.get("content-desc") or "").strip() for f in n[-1].iter("node")).strip()
+        time.sleep(2)
+    return ""
 def textos():
     # Enquanto a tela se mexe, a ferramenta não a lê: insiste até ela parar.
     for _ in range(14):
@@ -43,7 +52,7 @@ SERV = f"{P}/{P}.system.HelperService"; sh(f"settings put secure enabled_accessi
 sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); foto("a1-antes"); t = textos(); vale("Meus ajustes" in t and "Crianças" in t, f"a 1.1 lê a configuração: {t[:14]}")
 r = adb("install", "-r", "/tmp/nova.apk"); vale("Success" in r, f"a nova instala por cima: {r.strip()[-80:]}")
 v = sh(f"dumpsys package {P} | grep versionName"); vale("versionName=1.4" in v and "teste" not in v, f"versão {v.split()[0] if v.split() else v}")
-adb("logcat", "-c"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(9); foto("a2-depois"); t = textos()
+adb("logcat", "-c"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(9); foto("a2-depois"); f = foco(); vale("Meus ajustes" in f, f"o primeiro favorito começa em foco: {f!r}"); t = textos()
 # As câmeras ficam mais abaixo: desce até elas.
 sh("input keyevent 20 20 20"); time.sleep(2); t += textos(); foto("a2-mais-abaixo"); sh("input keyevent 19 19 19"); time.sleep(1)
 for n in ("Meus ajustes", "Crianças", "Portão"): vale(any(n in x for x in t), f"\"{n}\" continua na tela inicial")

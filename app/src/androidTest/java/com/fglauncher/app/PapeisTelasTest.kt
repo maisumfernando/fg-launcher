@@ -40,7 +40,9 @@ class PapeisTelasTest {
     private val up = KeyEvent.KEYCODE_DPAD_UP; private val down = KeyEvent.KEYCODE_DPAD_DOWN; private val left = KeyEvent.KEYCODE_DPAD_LEFT; private val right = KeyEvent.KEYCODE_DPAD_RIGHT
     private val ok = KeyEvent.KEYCODE_DPAD_CENTER; private val back = KeyEvent.KEYCODE_BACK
 
-    private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand(c)).bufferedReader().readText()
+    // Sem esta marca, a ferramenta de teste desligaria o assistente do launcher.
+    private val auto get() = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+    private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(auto.executeShellCommand(c)).bufferedReader().readText()
     private fun shot(name: String, wait: Long = 700) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); leitor.confere(name) }
     @org.junit.After fun letras() = org.junit.Assert.assertEquals("a letra do item em foco se lê em toda captura", emptyList<String>(), Leitor.acerto().take(12))
     private fun key(vararg k: Int, gap: Long = 260) = k.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
@@ -55,6 +57,7 @@ class PapeisTelasTest {
     }
 
     @Before fun ready() {
+        androidx.test.uiautomator.Configurator.getInstance().uiAutomationFlags = android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
         sh("mkdir -p /data/local/tmp/telas")
         ins.runOnMainSync { hub.apps.demo(TelasTest.apps, TelasTest.covers, TelasTest.inputs); I18n.load(app, "pt-BR"); Overs.closeAll() }
         conf { TelasTest.start.copy(ambient = AmbientKind.LIVING, calmStyle = AmbientKind.LIVING) }
@@ -98,6 +101,8 @@ class PapeisTelasTest {
         toca("Paisagens"); galeria(); toca("Cachoeiras"); assertTrue(galeria()); key(down); Thread.sleep(500)
         val f = leitor.foco(); assertTrue("o foco desceu para as fotos: $f", f != null && f.caixa.height > 150); shot("w02-cachoeiras")
         key(ok); assertTrue("a foto vira papel de parede", leitor.espera(40_000) { hub.store.now.photoPinned.isNotEmpty() }); key(back); shot("w02-inicio-com-foto", 4_000)
+        // O relógio de duas cores, sobre a foto: o contorno é escuro nas duas linhas.
+        conf { it.copy(clock = com.fglauncher.app.core.ClockStyle.STACKED) }; shot("w02-relogio-empilhado", 1_500); conf { it.copy(clock = TelasTest.start.clock) }
         // Trocar depressa de acervo, antes de o anterior responder: só vale o último.
         conf { it.copy(photoPinned = "") }; open(Place.AMBIENT); toca("The Met"); toca("Cleveland Museum of Art"); toca("Mais votados"); assertTrue(galeria()); Thread.sleep(9_000)
         assertFalse("a resposta atrasada não apaga as imagens", leitor.tem("As imagens não vieram")); assertTrue(galeria(1_000)); shot("w02-troca-rapida")
@@ -278,7 +283,7 @@ class PapeisTelasTest {
 
     /** O que a TV mostra quando alguém abre um APK num aplicativo que ainda não pode instalar, como o navegador dela. Outro aplicativo faz o papel dele, com a TV em português. */
     @Test fun w08_instalar_um_arquivo() {
-        sh("appops set ${app.packageName} WRITE_SETTINGS allow"); val shell = ins.uiAutomation; shell.adoptShellPermissionIdentity()
+        sh("appops set ${app.packageName} WRITE_SETTINGS allow"); val shell = auto; shell.adoptShellPermissionIdentity()
         try { Class.forName("com.android.internal.app.LocalePicker").getMethod("updateLocale", java.util.Locale::class.java).invoke(null, java.util.Locale.forLanguageTag("pt-BR")) } finally { shell.dropShellPermissionIdentity() }
         assertTrue("a TV está em português", leitor.espera(15_000) { "pt-rBR" in sh("am get-config") }); Thread.sleep(5_000)
         val fonte = "com.fglauncher.app.test"; sh("appops set $fonte REQUEST_INSTALL_PACKAGES default"); sh("settings put global package_verifier_enable 0"); sh("settings put global verifier_verify_adb_installs 0")
