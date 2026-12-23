@@ -44,7 +44,7 @@ Não precisa instalar nada. Você vai precisar do arquivo da chave, da senha del
 1. Quando o Claude avisar, abra **Actions** no repositório e entre em **Lançar versão**.
 2. Clique em **Review deployments**, marque `assinatura` e clique em **Approve and deploy**.
 
-A assinatura sai em poucos minutos, e nada é publicado ainda. A versão só vai a público com o seu comando.
+A assinatura sai em poucos minutos, e nada é publicado ainda. A versão só vai a público com o seu comando. Se algo estiver errado, a página diz o motivo em vermelho. Corrija o segredo, e o Claude pede a assinatura de novo.
 
 ### Tirar a chave do GitHub depois, se quiser
 
@@ -54,21 +54,23 @@ Em **Settings**, **Environments**, clique na lixeira ao lado de `assinatura` e c
 
 Ela não está no repositório nem no histórico dele. Procure um arquivo que termine em `.jks`, `.keystore`, `.p12` ou `.pfx`. O projeto foi preparado para guardar a chave numa pasta chamada `keystore`, e a senha num arquivo chamado `keystore.properties`.
 
-Se ela se perdeu, dá para criar outra. O preço é um só: a 1.4 não instala por cima da 1.1, e quem já tem o launcher precisa desinstalar antes. Até 23/12, a 1.1 tinha 15 downloads, contando os dos testes. No PowerShell, cole estas linhas, aperte Enter e crie a senha:
+Se ela se perdeu, dá para criar outra. O preço é um só: a 1.4 não instala por cima da 1.1, e quem já tem o launcher precisa desinstalar antes. Até 23/12, a 1.1 tinha 15 downloads, contando os dos testes. No PowerShell, cole estas linhas, aperte Enter e crie uma senha de 8 ou mais caracteres, sem acento nem espaço:
 
 ```powershell
 & {
   $a = Read-Host 'Crie uma senha' -AsSecureString
   $b = Read-Host 'Repita a senha' -AsSecureString
   $ler = { param($s) (New-Object Net.NetworkCredential('', $s)).Password }
+  $pasta = [Environment]::GetFolderPath('MyDocuments')
+  $f = Join-Path $pasta 'chave-fg.pfx'
+  if (Test-Path $f) { "Ja existe uma chave em $f"; return }
   if ((& $ler $a) -cne (& $ler $b)) { 'As senhas nao batem. Cole de novo.'; return }
+  if ((& $ler $a) -cnotmatch '^[!-~]{8,}$') { 'Use 8 ou mais, sem acento nem espaco.'; return }
   $p = @{ Subject = 'CN=FG Launcher'; KeyAlgorithm = 'RSA'; KeyLength = 4096 }
   $p += @{ HashAlgorithm = 'SHA256'; KeyExportPolicy = 'Exportable' }
   $p += @{ NotAfter = (Get-Date).AddYears(40) }
   $p += @{ CertStoreLocation = 'Cert:\CurrentUser\My' }
   $c = New-SelfSignedCertificate @p
-  $pasta = [Environment]::GetFolderPath('MyDocuments')
-  $f = Join-Path $pasta 'chave-fg.pfx'
   Export-PfxCertificate -Cert $c -FilePath $f -Password $a | Out-Null
   Remove-Item "Cert:\CurrentUser\My\$($c.Thumbprint)" -DeleteKey
   "Chave criada em $f"

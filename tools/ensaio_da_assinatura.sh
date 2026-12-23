@@ -14,8 +14,8 @@ aceita "chave antiga (JKS)" "$certa" "$senha" "$t/certa.txt"
 aceita "texto com quebras de linha e senha com uma no fim" "$(base64 -w76 "$t/certa.jks")" "$senha"$'\n' "$t/certa.txt"
 cria duas.p12 "$senha" outra -storetype PKCS12; cria duas.p12 "$senha" fglauncher; digital duas.p12 "$senha" fglauncher > "$t/duas.txt"
 aceita "arquivo com duas chaves" "$(base64 -w0 "$t/duas.p12")" "$senha" "$t/duas.txt"
-base64 -d teste/chave.txt > "$t/windows.pfx"; keytool -list -rfc -keystore "$t/windows.pfx" -storepass 'senha de teste ção' 2> /dev/null | openssl x509 -outform der | sha256sum | cut -d' ' -f1 > "$t/windows.txt"
-aceita "chave criada no Windows (PFX)" "$(cat teste/chave.txt)" 'senha de teste ção' "$t/windows.txt"
+base64 -d teste/chave.txt > "$t/windows.pfx"; keytool -list -rfc -keystore "$t/windows.pfx" -storepass 'Senha-de-teste-1' 2> /dev/null | openssl x509 -outform der | sha256sum | cut -d' ' -f1 > "$t/windows.txt"
+aceita "chave criada no Windows (PFX)" "$(cat teste/chave.txt)" 'Senha-de-teste-1' "$t/windows.txt"
 
 recusa "senha errada" "não abriu" "$certa" "outra senha" "$t/certa.txt"
 recusa "chave de outra pessoa" "não é a da versão publicada" "$certa" "$senha" impressao.txt

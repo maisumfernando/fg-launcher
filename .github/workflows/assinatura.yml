@@ -26,10 +26,17 @@ jobs:
           $copiar, $criar = $blocos
           # Criar: a senha que se digita vira uma de mentira, e a pasta Documentos existe também aqui.
           New-Item -ItemType Directory -Force ([Environment]::GetFolderPath('MyDocuments')) | Out-Null
-          $criar = [regex]::Replace($criar, "Read-Host '[^']*' -AsSecureString", "ConvertTo-SecureString ('senha de teste ' + [char]0xE7 + [char]0xE3 + 'o') -AsPlainText -Force")
-          if ($criar -match 'Read-Host') { throw 'a senha não foi trocada' }
-          Set-Content -Encoding UTF8 criar.ps1 $criar; powershell -NoProfile -ExecutionPolicy Bypass -File criar.ps1; if ($LASTEXITCODE) { throw 'criar falhou' }
-          $pfx = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'chave-fg.pfx'; if (-not (Test-Path $pfx)) { throw 'a chave não foi criada' }
+          $pfx = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'chave-fg.pfx'
+          function Criar($a, $b) {
+            $fila = "'$a'", "'$b'"; $script:n = 0
+            $c = [regex]::Replace($criar, "Read-Host '[^']*' -AsSecureString", { "(ConvertTo-SecureString ([regex]::Unescape(" + $fila[$script:n++] + ")) -AsPlainText -Force)" })
+            if ($c -match 'Read-Host' -or $script:n -ne 2) { throw 'a senha não foi trocada' }
+            Set-Content -Encoding UTF8 criar.ps1 $c; $r = (powershell -NoProfile -ExecutionPolicy Bypass -File criar.ps1) -join ' '; if ($LASTEXITCODE) { throw 'criar falhou' }; $r }
+          # O Java não abre senha com acento num arquivo do Windows, então ela é recusada antes de criar a chave.
+          foreach ($ruim in @('Senha-de-\u00E7\u00E3o', 'Senha-de-\u00E7\u00E3o', 'sem acento'), @('com espaco 1', 'com espaco 1', 'sem acento'), @('curta', 'curta', 'sem acento'), @('Senha-de-teste-1', 'senha-de-teste-1', 'nao batem')) {
+            $r = Criar $ruim[0] $ruim[1]; echo "$($ruim[0]): $r"; if ($r -notmatch $ruim[2] -or (Test-Path $pfx)) { throw 'devia ter recusado esta senha' } }
+          $r = Criar 'Senha-de-teste-1' 'Senha-de-teste-1'; echo $r; if (-not (Test-Path $pfx)) { throw 'a chave não foi criada' }
+          $antes = (Get-FileHash $pfx).Hash; $r = Criar 'Senha-de-teste-1' 'Senha-de-teste-1'; echo $r; if ($antes -ne (Get-FileHash $pfx).Hash) { throw 'apagou a chave que já existia' }
           if (Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq 'CN=FG Launcher') { throw 'a chave ficou no Windows' }
           # Copiar: a janela de escolher arquivo vira a resposta pronta.
           $t = $copiar.Replace('New-Object System.Windows.Forms.OpenFileDialog', "[pscustomobject]@{ FileName = '$pfx' }").Replace('$j.ShowDialog()', "'OK'")
