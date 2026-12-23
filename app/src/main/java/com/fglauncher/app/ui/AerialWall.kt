@@ -116,6 +116,12 @@ fun AerialWall(hub: Hub, onPlace: (Pair<String, String>?) -> Unit) {
     val still by produceState<ImageBitmap?>(null) { view?.let { value = Pictures.load(hub, "pic:" + it.id, 1920) } }
     LaunchedEffect(why, still) { onPlace(view?.takeIf { still != null }?.let { listOf(t(it.name), t(it.place)).filter(String::isNotBlank).joinToString(", ") to it.author + ", " + it.license }) }
     LaunchedEffect(why) { if (why == Trouble.OFFLINE) { delay(180_000); trouble = null } }
+    // Três vídeos seguidos não abriram. Quem aperta uma seta quer outro: tenta de novo, a partir dele.
+    if (why == Trouble.OFFLINE || why == Trouble.REFUSED) {
+        val reel = hub.aerial.reel
+        DisposableEffect(why) { reel.live = true; onDispose { reel.live = false } }
+        LaunchedEffect(why) { reel.steps.collect { trouble = null } }
+    }
     LivingWall(rememberLook(Fg.conf.living), Modifier.fillMaxSize())
     still?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     // O aviso sai depois de um tempo: nada fica marcado na tela.

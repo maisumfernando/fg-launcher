@@ -73,7 +73,9 @@ for i, (MODO, a, h) in enumerate(MODOS):
     for n, x in (("ui.tools.ToolsActivity", ()), ("ui.tools.ToolsActivity", ("--es", "tool", "2048")), ("ui.FilesActivity", ()), ("ui.CameraActivity", ()), ("ui.ChannelsActivity", ())): abre_tela(n, *x); c("back", gap=1.2); f = frente(); f[1] != "MainActivity" and c("back", gap=1); segue(n.split(".")[-1] + " " + " ".join(x[2:]), 5)
     for quem in ("a do launcher", "a de fábrica"):
         # Uma tecla só acorda a TV se ela estiver mesmo dormindo: senão, abriria o aplicativo em foco, e o teste acusaria o launcher.
-        abre(); sh(f"settings put secure screensaver_enabled 1; settings put secure screensaver_components {P + '/' + A + '.system.Screensaver' if quem == 'a do launcher' else DE_FABRICA}"); time.sleep(1); sh("am start -n com.android.systemui/.Somnambulator"); time.sleep(6)
+        abre(); sh(f"settings put secure screensaver_enabled 1; settings put secure screensaver_components {P + '/' + A + '.system.Screensaver' if quem == 'a do launcher' else DE_FABRICA}"); time.sleep(1); sh("am start -n com.android.systemui/.Somnambulator"); time.sleep(3)
+        if "mWakefulness=Dreaming" not in sh("dumpsys power"): sh("cmd dreams start-dreaming")
+        time.sleep(4)
         if "mWakefulness=Dreaming" in sh("dumpsys power"): c("ok"); segue(f"proteção de tela, {quem}")
         else: print("   a proteção não entrou:", quem)
     abre(); sh("input keyevent 223"); time.sleep(4); sh("input keyevent 224"); segue("tela apagada e acesa")

@@ -30,6 +30,8 @@ class Reel {
     private var list = emptyList<Aerial>()
     private var begun = false
     private var stepped = 0L
+    /** A pessoa já escolheu o vídeo por onde continuar: a fila, ao recomeçar, não anda mais um. */
+    private var asked = false
     private val spot = MutableStateFlow(0)
     /** O lugar, na ordem, do vídeo que deve estar na tela. */
     val aim: StateFlow<Int> get() = spot
@@ -46,8 +48,8 @@ class Reel {
 
     /** A lista de agora. Se ela é a mesma de antes, a ordem continua, a partir do seguinte. */
     fun fill(all: List<Aerial>) {
-        if (all.size == list.size && all.mapTo(HashSet()) { it.id } == list.mapTo(HashSet()) { it.id }) { if (begun) spot.value++ } else { list = all.shuffled(); spot.value = 0 }
-        begun = true; way = 1
+        if (all.size == list.size && all.mapTo(HashSet()) { it.id } == list.mapTo(HashSet()) { it.id }) { if (begun && !asked) spot.value++ } else { list = all.shuffled(); spot.value = 0 }
+        begun = true; asked = false
     }
 
     fun at(i: Int): Aerial = list[i.mod(list.size)]
@@ -55,11 +57,11 @@ class Reel {
     /** A pessoa pediu o próximo (1) ou o anterior (-1). Com a seta segurada, um a cada meio segundo. */
     fun step(by: Int, held: Boolean = false, now: Long = android.os.SystemClock.uptimeMillis()): Boolean {
         if (held && now - stepped < 480) return false
-        stepped = now; way = by; spot.value += by; steps.tryEmit(by); return true
+        stepped = now; way = by; spot.value += by; if (shown == null) asked = true; steps.tryEmit(by); return true
     }
 
     /** Um vídeo abriu: daqui em diante, a fila anda para a frente. */
-    fun onward() { way = 1 }
+    fun onward() { way = 1; asked = false }
 
     /** O vídeo [from] acabou, ou não abriu: passa adiante, a menos que a pessoa já tenha escolhido outro. */
     fun pass(from: Int, by: Int = 1) { spot.compareAndSet(from, from + by) }

@@ -119,7 +119,7 @@ class AereosTest {
     private val reel get() = hub.aerial.reel
     private fun seta(code: Int) { val t = SystemClock.uptimeMillis(); sh("input keyevent $code"); log("AEREOS seta $code em ${SystemClock.uptimeMillis() - t} ms, alvo ${reel.aim.value}") }
     /** Espera o vídeo [n] tocar e devolve quem ele é. */
-    private fun tocando(n: Int, limit: Int = 60): String { waitFor("o vídeo $n não tocou, e sim o ${reel.shown}, com alvo ${reel.aim.value}", limit) { reel.shown == n }; return reel.at(n).id }
+    private fun tocando(n: Int, limit: Int = 60): String { repeat(limit * 2) { if (reel.shown == n) return reel.at(n).id; Thread.sleep(500) }; shot("aereos-falha"); throw AssertionError("o vídeo $n não tocou, e sim o ${reel.shown}, com alvo ${reel.aim.value}, na tela: ${leitor.textos().take(12)}") }
 
     /** Pelo atalho Proteção de tela: a direita passa, a esquerda volta ao que se acabou de ver, e as outras teclas saem. */
     @Test fun b04_setas_trocam_o_video() {
@@ -146,7 +146,7 @@ class AereosTest {
     @Test fun b05_setas_na_protecao_da_tv() {
         fun sonha() = "mWakefulness=Dreaming" in sh("dumpsys power")
         ins.runOnMainSync { hub.store.edit { it.copy(aerialQuality = "1080p") } }; home()
-        sh("settings put secure screensaver_enabled 1"); sh("settings put secure screensaver_components com.fglauncher.app/com.fglauncher.app.system.Screensaver"); sh("am start -n com.android.systemui/.Somnambulator")
+        sh("settings put secure screensaver_enabled 1"); sh("settings put secure screensaver_components com.fglauncher.app/com.fglauncher.app.system.Screensaver"); sh("am start -n com.android.systemui/.Somnambulator"); Thread.sleep(3_000); if (!sonha()) log("AEREOS sonhar: " + sh("cmd dreams start-dreaming").take(160))
         waitFor("a proteção de tela não entrou", 20) { sonha() }; waitFor("o vídeo da proteção não tocou", 60) { reel.shown != null }; val n = reel.shown!!; val a = reel.at(n).id; Thread.sleep(2_000)
         seta(KeyEvent.KEYCODE_DPAD_RIGHT); shot("b05-1-passando", 250); assertTrue("a TV acordou com a seta", sonha()); val b = tocando(n + 1); assertTrue(a != b)
         seta(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals(a, tocando(n)); shot("b05-2-anterior", 2_000)

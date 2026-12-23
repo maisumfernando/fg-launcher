@@ -132,6 +132,8 @@ class AvisosTest {
     @Test fun a_fila_continua_de_onde_parou() {
         val r = com.fglauncher.app.data.Reel(); r.fill(videos(9)); repeat(3) { r.pass(it) }; val era = r.at(3).id
         r.fill(videos(9).reversed()); assertEquals("a mesma coleção, noutra ordem de chegada", 4, r.aim.value); assertEquals(era, r.at(3).id)
+        // Sem vídeo na tela, a seta escolhe por onde recomeçar, e a fila não anda mais um por conta própria.
+        r.step(1, now = 1_000L); r.fill(videos(9)); assertEquals(5, r.aim.value); r.onward(); r.fill(videos(9)); assertEquals(6, r.aim.value)
         r.fill(videos(5)); assertEquals("outra coleção começa do começo", 0, r.aim.value)
     }
 
