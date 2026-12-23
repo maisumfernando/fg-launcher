@@ -70,6 +70,7 @@ def w(*names): return ",".join(f"{W}#{x}" for x in names)
 PAPEIS = {
     "acervos": (w("w01_todos_os_acervos"), "", 31), "papeis": (w("w02_galeria_com_o_controle", "w03_quando_a_rede_falha"), "", 31), "papeis14": (w("w02_galeria_com_o_controle", "w03_quando_a_rede_falha"), ""),
     "atalhos": (w("w04_atalhos_de_fabrica", "w06_protecao_de_tela", "w07_entradas"), "", 31), "atalhos14": (w("w04_atalhos_de_fabrica", "w06_protecao_de_tela", "w07_entradas"), ""),
+    "instalar": (w("w08_instalar_um_arquivo"), "", 31), "instalar14": (w("w08_instalar_um_arquivo"), ""),
     "atalhosoutros": (w("w05_os_outros_atalhos"), "", 31), "atalhosfraca": (w("w04_atalhos_de_fabrica", "w06_protecao_de_tela"), "", 26, "tv_1080p", 2, 1024),
 }
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.

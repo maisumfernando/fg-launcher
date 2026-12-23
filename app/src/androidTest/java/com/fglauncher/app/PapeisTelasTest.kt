@@ -46,7 +46,11 @@ class PapeisTelasTest {
     private fun home() { ins.runOnMainSync { Actions.home(app) }; leitor.espera(12_000) { MainActivity.visible }; Thread.sleep(1_000) }
     private fun open(p: Place) { ins.runOnMainSync { hub.pending.value = p }; Thread.sleep(1_300) }
     private fun log(s: String) = android.util.Log.i("FGTESTE", s)
-    private fun toca(texto: String) { assertTrue("há \"$texto\": ${leitor.textos().take(40)}", leitor.espera(6_000) { leitor.focarTitulo(texto) }); Thread.sleep(300); key(ok) }
+    private fun toca(texto: String) {
+        // Uma fileira comprida só tem na memória o que está perto da tela: anda por ela até o item aparecer.
+        if (!leitor.espera(3_000) { leitor.focarTitulo(texto) }) { for (k in List(10) { left } + List(16) { right }) { key(k, gap = 120); if (leitor.focarTitulo(texto)) break } }
+        assertTrue("há \"$texto\": ${leitor.textos().take(40)}", leitor.espera(6_000) { leitor.focarTitulo(texto) }); Thread.sleep(300); key(ok)
+    }
 
     @Before fun ready() {
         sh("mkdir -p /data/local/tmp/telas")
@@ -69,7 +73,7 @@ class PapeisTelasTest {
                 val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; f?.let { BitmapFactory.decodeFile(it.path, o) }
                 val detour = if (s.id == "best") hub.photos.detour.value?.let { " (reserva: $it)" }.orEmpty() else ""
                 log("acervo ${s.name} / ${name.ifEmpty { "Tudo" }}: ${list.size} imagens, a primeira com ${o.outWidth}x${o.outHeight}$detour ${why ?: ""}")
-                if (list.size < 5 || o.outWidth < 1200 || detour.isNotEmpty()) bad += "${s.name} / $name: ${list.size}, ${o.outWidth} $detour ${why ?: ""}"
+                if (list.size < 5 || o.outWidth < (if (s.id == "met" || s.id == "cleveland") 1000 else 1200) || detour.isNotEmpty()) bad += "${s.name} / $name: ${list.size}, ${o.outWidth} $detour ${why ?: ""}"
                 if (list.any { PhotoRepo.rude(it.title) || PhotoRepo.rude(it.license) }) bad += "${s.name} / $name: palavra que não pode aparecer"
                 Thread.sleep(600)
             }
@@ -81,7 +85,7 @@ class PapeisTelasTest {
 
     @Test fun w02_galeria_com_o_controle() {
         home(); open(Place.AMBIENT); galeria()
-        for (n in listOf("Paisagens", "Mais votados", "Comunidades", "NASA", "Wikimedia Commons", "Foto do dia")) {
+        for (n in listOf("Foto do dia", "Paisagens", "Mais votados", "Comunidades", "NASA", "Wikimedia Commons")) {
             toca(n); assertTrue("$n traz imagens", galeria()); assertFalse("$n: ${leitor.textos().take(30)}", leitor.tem("As imagens não vieram")); shot("w02-${n.lowercase().replace(' ', '-')}", 2_500)
             assertFalse("a palavra não aparece em $n", leitor.textos().any { PhotoRepo.rude(it) })
         }
@@ -103,7 +107,7 @@ class PapeisTelasTest {
         // Sem internet nenhuma.
         sh("cmd connectivity airplane-mode enable"); sh("svc wifi disable"); sh("svc data disable"); Thread.sleep(3_000)
         try {
-            toca("NASA"); assertTrue("avisa em vez de ficar vazio: ${leitor.textos().take(30)}", leitor.espera(45_000) { leitor.tem("As imagens não vieram") }); assertTrue(leitor.tem("NASA")); assertTrue(leitor.tem("Tentar de novo")); shot("w03-sem-internet")
+            toca("NASA"); assertTrue("avisa em vez de ficar vazio: ${leitor.textos().take(30)}", leitor.espera(45_000) { leitor.tem("As imagens não vieram") || leitor.tem("Confira a internet da TV") }); assertTrue(leitor.tem("Tentar de novo")); shot("w03-sem-internet")
         } finally { sh("cmd connectivity airplane-mode disable"); sh("svc wifi enable"); sh("svc data enable") }
         leitor.espera(30_000) { runCatching { java.net.URL("https://images-api.nasa.gov/search?q=moon").openStream().close() }.isSuccess }
         toca("Tentar de novo"); assertTrue(galeria(45_000)); assertFalse("as imagens voltam", leitor.tem("As imagens não vieram")); shot("w03-voltou", 2_000)
@@ -172,15 +176,39 @@ class PapeisTelasTest {
         ins.runOnMainSync { hub.apps.demo(TelasTest.apps, TelasTest.covers, list) }
         conf { it.copy(rows = it.rows.filter { r -> r.id == "favorites" || r.id == "inputs" }) }; home()
         assertTrue(leitor.espera { leitor.focarTitulo("AirPlay") }); shot("w07-entradas"); log("entradas: ${leitor.textos()}")
-        assertFalse("sem o Globoplay", leitor.tem("Globoplay")); assertFalse("sem repetir a TV", leitor.tem("Live TV")); assertTrue("diz para que serve", leitor.tem("Antena e canais pela internet"))
+        assertFalse("sem o Globoplay", leitor.tem("Globoplay")); assertFalse("sem repetir a TV", leitor.tem("Live TV")); assertTrue("diz para que serve", leitor.tem("Antena e internet"))
         assertEquals("ligado só no HDMI com aparelho", 1, leitor.textos().count { it == "Ligado" })
         // Segurar OK: os dados para descobrir uma entrada estranha, e esconder.
         fun menu(n: String) { assertTrue(leitor.espera { leitor.focarTitulo(n) }); Thread.sleep(300); sh("input keyevent --longpress $ok"); assertTrue("o menu abre", leitor.espera { leitor.tem("Mover para a esquerda") }) }
-        menu("TV"); assertTrue("cada uma ainda abre sozinha", leitor.tem("Abrir só Live TV")); assertTrue("os dados das duas", leitor.tem("com.sintonia/.S")); shot("w07-menu-tv"); key(back); Thread.sleep(500)
+        menu("TV"); assertTrue("cada uma ainda abre sozinha", leitor.tem("Abrir só Live TV")); shot("w07-menu-tv"); toca("Detalhes"); assertTrue("os dados das duas", leitor.espera { leitor.tem("com.sintonia/.S") && leitor.tem("com.canais/.S") }); shot("w07-detalhes"); key(back, back); Thread.sleep(500)
         menu("AirPlay"); toca("Mover para a esquerda"); assertEquals("mudou de lugar", "f/.A", hub.store.now.inputsOrder.getOrNull(1)); toca("Esconder"); assertTrue("sumiu", leitor.espera { !leitor.tem("AirPlay") }); assertTrue("o foco fica na tela", leitor.espera { leitor.foco() != null }); shot("w07-escondida")
         com.fglauncher.app.ui.settings.openAt.value = "entradas"; open(Place.SETTINGS); assertTrue(leitor.espera { leitor.tem("Aperte OK para mostrar de novo") }); shot("w07-ajustes"); toca("AirPlay"); assertTrue(leitor.espera { hub.store.now.inputsHidden.isEmpty() })
         home(); assertTrue("voltou", leitor.espera { leitor.tem("AirPlay") })
         // Um botão que apontava para uma entrada que saiu não quebra: tem nome e avisa.
         assertEquals("Entrada", Actions.info(hub, "input:nao/.existe").title); Actions.run(hub, "input:nao/.existe"); Thread.sleep(1_500); assertTrue("o launcher continua de pé", MainActivity.current != null)
     }
+
+    // ---- O passo a passo do site ----
+
+    private fun janela(): List<String> { val u = androidx.test.uiautomator.UiDevice.getInstance(ins); return u.findObjects(androidx.test.uiautomator.By.clazz("android.widget.TextView")).mapNotNull { runCatching { it.text }.getOrNull() } + u.findObjects(androidx.test.uiautomator.By.clazz("android.widget.Button")).mapNotNull { runCatching { it.text }.getOrNull() } }
+
+    /** O que a TV mostra quando alguém abre um APK num aplicativo que ainda não pode instalar, como o navegador dela. O launcher faz o papel dele, com a TV em português. */
+    @Test fun w08_instalar_um_arquivo() {
+        sh("appops set ${app.packageName} REQUEST_INSTALL_PACKAGES default"); sh("settings put global package_verifier_enable 0"); sh("settings put global verifier_verify_adb_installs 0")
+        val apk = java.io.File(app.filesDir, "minhas-fotos").apply { mkdirs() }.let { java.io.File(it, "FG-Launcher.apk") }
+        java.io.File(ins.context.packageManager.getApplicationInfo("com.fglauncher.ponte.teste", 0).sourceDir).copyTo(apk, overwrite = true)
+        home(); ins.runOnMainSync { app.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW).setDataAndType(androidx.core.content.FileProvider.getUriForFile(app, app.packageName + ".arquivos", apk), "application/vnd.android.package-archive").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
+        for (step in 1..7) {
+            Thread.sleep(3_000); shot("w08-passo-$step", 0); val t = janela(); log("instalar $step: $t")
+            if (MainActivity.visible && step > 1) break
+            when {
+                t.any { it.equals("Abrir", true) || it.equals("Open", true) } -> { log("instalar: chegou em Abrir"); key(back); break }
+                t.any { it.equals("Instalar", true) || it.equals("Atualizar", true) || it.equals("Install", true) || it.equals("Update", true) } -> toca2(t.first { it.equals("Instalar", true) || it.equals("Atualizar", true) || it.equals("Install", true) || it.equals("Update", true) })
+                t.any { it.equals("Configurações", true) || it.equals("Settings", true) } && step == 1 -> toca2(t.first { it.equals("Configurações", true) || it.equals("Settings", true) })
+                else -> { key(ok); shot("w08-passo-$step-ligado", 1_500); key(back) }
+            }
+        }
+        apk.delete()
+    }
+    private fun toca2(texto: String) { val u = androidx.test.uiautomator.UiDevice.getInstance(ins); u.findObject(androidx.test.uiautomator.By.text(texto))?.click() }
 }

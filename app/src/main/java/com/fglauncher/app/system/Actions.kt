@@ -135,7 +135,7 @@ object Actions {
             "home" -> home(app)
             "back" -> helper?.back() ?: tv.sh("input keyevent 4") ?: needHelper(hub)
             "recents" -> helper?.recents() ?: tv.sh("input keyevent 187") ?: needHelper(hub)
-            "last" -> hub.apps.previous()?.let { hub.apps.launch(it) } ?: hub.toast(t("Nenhum aplicativo aberto antes deste"))
+            "last" -> hub.apps.previous()?.let { run(hub, "app:$it") } ?: hub.toast(t("Nenhum aplicativo aberto antes deste"))
             "closeapp" -> if (MainActivity.visible) hub.toast(t("Nenhum aplicativo aberto para fechar")) else helper?.front?.takeIf { it != tv.me }?.let { pkg -> home(app); delay(400); hub.apps.stop(pkg) } ?: home(app)
             "pointer" -> helper?.togglePointer() ?: needHelper(hub)
             "panel" -> panel(hub)

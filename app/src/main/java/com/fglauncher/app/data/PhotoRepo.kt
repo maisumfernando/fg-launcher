@@ -14,6 +14,9 @@ import com.fglauncher.app.core.str
 import com.fglauncher.app.core.t
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -124,14 +127,16 @@ class PhotoRepo(private val app: Context, private val store: Store) {
     private suspend fun met(topic: String, page: Int): List<Photo> {
         val base = "https://collectionapi.metmuseum.org/public/collection/v1"
         val ids = metIds?.takeIf { it.first == topic }?.second ?: Http.json("${base}.1/search?hasImages=true&medium=Paintings&limit=400&q=${Http.enc(topic)}")["objectIDs"].list.mapNotNull { it.str }.take(400).shuffled().also { metIds = topic to it }
-        return ids.drop(page * 12).take(12).mapNotNull { id ->
-            runCatching {
-                val o = Http.json("$base/objects/$id")
-                val full = o["primaryImage"].str?.takeIf { it.isNotBlank() } ?: return@runCatching null
-                Photo("m$id", o["title"].str.orEmpty(), listOfNotNull(o["artistDisplayName"].str, o["objectDate"].str).filter { it.isNotBlank() }.joinToString(", "), "The Met", o["primaryImageSmall"].str ?: full, full)
-            }.getOrNull()
-        }
+        // Cada obra é um pedido, e nem todas têm imagem livre. De seis em seis, a tela enche sem demorar.
+        return ids.drop(page * 24).take(24).chunked(6).flatMap { six -> coroutineScope { six.map { id -> async { work(base, id) } }.awaitAll() } }.filterNotNull()
     }
+
+    private suspend fun work(base: String, id: String): Photo? = try {
+        val o = Http.json("$base/objects/$id")
+        o["primaryImage"].str?.takeIf { it.isNotBlank() }?.let { full ->
+            Photo("m$id", o["title"].str.orEmpty(), listOfNotNull(o["artistDisplayName"].str, o["objectDate"].str).filter { it.isNotBlank() }.joinToString(", "), "The Met", o["primaryImageSmall"].str ?: full, full)
+        }
+    } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
 
     private suspend fun cleveland(topic: String, page: Int) = Http.json("https://openaccess-api.clevelandart.org/api/artworks/?q=${Http.enc(topic)}&type=Painting&has_image=1&cc0=1&limit=40&skip=${page * 40}&fields=id,title,creators,creation_date,images")["data"].list.mapNotNull { r ->
         val web = r["images"]["web"]
@@ -181,10 +186,11 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         if (p["nsfw"].str == "true" || r["community"]["nsfw"].str == "true") return@mapNotNull null
         val full = p["url"].str?.takeIf(::known) ?: return@mapNotNull null
         if (p["url_content_type"].str?.startsWith("image/")?.let { !it } ?: !Regex("""\.(jpe?g|png|webp)(\?.*)?$""", RegexOption.IGNORE_CASE).containsMatchIn(full)) return@mapNotNull null
-        val ratio = (r["image_details"]["width"].num ?: 16.0) / (r["image_details"]["height"].num ?: 9.0)
-        if (ratio !in 1.25..2.6) return@mapNotNull null
-        Photo("l" + p["id"].str, clean(p["name"].str.orEmpty()).replace(Regex("""\s*[\[(](OC|\d{3,5} ?[x×] ?\d{3,5}|\d+ ?MP)[])]""", RegexOption.IGNORE_CASE), ""), r["creator"]["name"].str.orEmpty(), "Lemmy, $id", p["thumbnail_url"].str?.takeIf(::known) ?: full, full)
-    }
+        // Nem toda publicação diz o tamanho da foto. As que dizem e não servem para uma TV saem; as outras vão para o fim da lista.
+        val wide = r["image_details"]["width"].num; val tall = r["image_details"]["height"].num
+        if (wide != null && tall != null && (wide < 1280 || wide / tall !in 1.25..2.6)) return@mapNotNull null
+        (if (wide == null || tall == null) 1 else 0) to Photo("l" + p["id"].str, clean(p["name"].str.orEmpty()).replace(Regex("""\s*[\[(](OC|\d{3,5} ?[x×] ?\d{3,5}|\d+ ?MP)[])]""", RegexOption.IGNORE_CASE), ""), r["creator"]["name"].str.orEmpty(), "Lemmy, $id", p["thumbnail_url"].str?.takeIf(::known) ?: full, full)
+    }.sortedBy { it.first }.map { it.second }
 
     /** Numa comunidade, qualquer pessoa publica qualquer endereço. Só valem imagens guardadas nos servidores conhecidos da rede, sempre por HTTPS. */
     private fun known(url: String) = url.startsWith("https://") && url.removePrefix("https://").substringBefore('/').lowercase().let { h -> h in HOSTS }
@@ -276,13 +282,13 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         /** Por que as imagens de [who] não vieram, numa frase que serve para a pessoa decidir o que fazer. */
         fun why(e: Throwable?, who: String): String = when {
             e is NoPictures -> t("{0} não tem imagens deste tema agora.", who)
-            e is Blank -> t("As imagens de {0} não chegaram a esta TV.", who)
-            e is UnknownHostException -> t("A rede da TV não achou o endereço de {0}. Um filtro de internet ou o provedor pode estar bloqueando.", who)
+            e is Blank -> t("As imagens deste acervo ({0}) não chegaram a esta TV.", who)
+            e is UnknownHostException -> t("A rede da TV não achou o endereço deste acervo ({0}). Um filtro de internet ou o provedor pode estar bloqueando.", who)
             e is SocketTimeoutException -> t("{0} demorou demais para responder.", who)
             e is Refused && e.code == 429 -> t("{0} está com pedidos demais agora. Espere um pouco e tente de novo.", who)
             e is Refused && e.code in setOf(401, 403, 451) -> t("{0} recusou o pedido desta rede (código {1}).", who, e.code)
             e is Refused -> t("{0} está com defeito agora (código {1}).", who, e.code)
-            else -> t("Não deu para falar com {0}.", who)
+            else -> t("Não deu para falar com este acervo ({0}).", who)
         }
         private val walls = listOf(k("Em alta") to "", k("Montanhas") to "mountains", k("Praias") to "beach", k("Mar") to "ocean", k("Florestas") to "forest", k("Cachoeiras") to "waterfall", k("Pôr do sol") to "sunset", k("Auroras") to "aurora", k("Espaço") to "space", k("Cidades à noite") to "city night", k("Animais") to "animals", k("Outono") to "autumn", k("Neve") to "snow", k("Minimalista") to "minimalism", k("Abstrato") to "abstract", k("Tons escuros") to "dark nature")
         private const val WIKI = "https://commons.wikimedia.org/w/api.php?action=query&format=json"
@@ -297,7 +303,7 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         private val lands = listOf(k("Tudo") to "", k("Praias") to "beach", k("Cachoeiras") to "waterfall", k("Lagos") to "lake", k("Pôr do sol") to "sunset", k("Amanhecer") to "sunrise", k("Neve") to "snow", k("Vulcões") to "volcano", k("Faróis") to "lighthouse", k("Castelos") to "castle", k("Pontes") to "bridge")
         private val nature = listOf(k("Tudo") to "", k("Montanhas") to "mountain", k("Mar") to "sea", k("Florestas") to "forest", k("Animais") to "animal", k("Cidades") to "city", k("Noite") to "night", k("Brasil") to "Brazil", k("Flores") to "flower", k("Arquitetura") to "architecture")
         private val space = listOf(k("Nebulosas") to "nebula", k("Terra") to "earth from space", k("Galáxias") to "galaxy", k("Marte") to "mars surface", k("Lua") to "moon", k("Auroras") to "aurora", k("Foguetes") to "launch")
-        private val art = listOf(k("Paisagens") to "landscape", k("Mar") to "sea", k("Flores") to "flowers", k("Impressionismo") to "impressionism", k("Japão") to "japan", k("Jardins") to "garden", k("Cenas de rua") to "street")
+        private val art = listOf(k("Paisagens") to "landscape", k("Mar") to "sea", k("Flores") to "flowers", k("Impressionismo") to "impressionism", k("Japão") to "japan", k("Jardins") to "garden", k("Cenas de rua") to "city")
         val sources = listOf(
             PhotoSource("bing", k("Foto do dia"), k("A do Bing, nova a cada dia"), emptyList(), "Bing"),
             PhotoSource("lands", k("Paisagens"), k("Fotos em destaque da Wikipédia, com o autor e a licença de cada uma"), lands, "Wikimedia Commons"),

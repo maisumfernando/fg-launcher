@@ -96,8 +96,8 @@ class PapeisTest {
         val none = Shelf { _, _, _ -> emptyList() }; none.open("nasa", ""); assertEquals(Shelf.State.FAILED, none.state); assertTrue(none.why is NoPictures)
         val broken = Shelf { _, _, _ -> throw UnknownHostException("wallhaven.cc") }; broken.open("best", ""); assertEquals(Shelf.State.FAILED, broken.state); assertTrue(broken.why is UnknownHostException)
         // Miniaturas que não carregam: contam só enquanto nenhuma carregou.
-        val blind = Shelf { _, _, _ -> (1..9).map { photo("$it") } }; blind.open("best", ""); repeat(6) { blind.failed() }; assertEquals(6, blind.blanks); blind.blank(); assertEquals(Shelf.State.FAILED, blind.state); assertTrue(blind.why is Blank)
-        val partial = Shelf { _, _, _ -> (1..9).map { photo("$it") } }; partial.open("best", ""); repeat(3) { partial.failed() }; partial.loaded(); repeat(9) { partial.failed() }; assertEquals(0, partial.blanks)
+        val blind = Shelf { _, _, _ -> (1..9).map { photo("$it") } }; blind.open("best", ""); (1..6).forEach { blind.failed("$it") }; assertEquals(6, blind.blanks); blind.blank(); assertEquals(Shelf.State.FAILED, blind.state); assertTrue(blind.why is Blank)
+        val partial = Shelf { _, _, _ -> (1..9).map { photo("$it") } }; partial.open("best", ""); partial.held = "2"; (1..3).forEach { partial.failed("$it") }; assertEquals(3, partial.blanks); partial.loaded(); assertEquals("as que não carregam saem, menos a que está em foco", listOf("2", "4", "5", "6", "7", "8", "9"), partial.photos.map { it.id }); partial.failed("9"); assertEquals(6, partial.photos.size); assertEquals(0, partial.blanks)
         val reasons = listOf(NoPictures(), Blank(), UnknownHostException(), SocketTimeoutException(), Refused(429, ""), Refused(403, ""), Refused(503, ""), IllegalStateException()).map { PhotoRepo.why(it, "Wallhaven") }
         assertEquals("cada motivo tem a própria frase", reasons.size, reasons.toSet().size); assertTrue(reasons.all { "Wallhaven" in it }); assertTrue(reasons.any { "403" in it })
     }
@@ -117,7 +117,7 @@ class PapeisTest {
         val l = pick(hdmi1, hdmi2, airplay, globo, live.copy(target = "a/.A"), tv.copy(target = "b/.B"), RawInput("com.pluto/.S", "Pluto", TUNER, false, "com.pluto", "Pluto", system = false), RawInput("com.loja/.S", "Filmes", TUNER, false, "com.loja", "Filmes", launcher = true))
         assertEquals("o Globoplay de fábrica também sai", listOf("HDMI 1", "HDMI 2", "AirPlay", "Live TV", "TV"), l.map { it.label })
         assertEquals("ligado só no cabo com aparelho", listOf("HDMI 1"), l.filter { it.connected }.map { it.label })
-        assertEquals("diz de que aplicativo vem", "Canais", l.first { it.label == "Live TV" }.from); assertEquals("não repete o nome", "", l.first { it.label == "AirPlay" }.from)
+        assertEquals("Canais", Config().detailOf(l.first { it.label == "Live TV" })); assertEquals("diz de que aplicativo vem", "Canais", l.first { it.label == "Live TV" }.from); assertEquals("não repete o nome", "", l.first { it.label == "AirPlay" }.from)
         assertEquals("a que a pessoa escondeu na TV não volta", emptyList<InputEntry>(), pick(hdmi1.copy(hidden = true)))
     }
 

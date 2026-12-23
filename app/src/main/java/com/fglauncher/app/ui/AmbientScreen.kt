@@ -19,12 +19,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -157,7 +158,7 @@ private fun PhotoTab(hub: Hub) {
     }
     if (source == "best" && shelf.state == Shelf.State.READY) detour?.let { e ->
         Row(Modifier.padding(horizontal = 52.dp, vertical = 5.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-            Txt(PhotoRepo.why(e, s.who) + " " + t("No lugar delas, as fotos em destaque da Wikipédia."), Type.label, Fg.c.muted, Modifier.weight(1f, false), lines = 2)
+            Txt(PhotoRepo.why(e, s.who) + " " + t("No lugar, as fotos em destaque da Wikipédia."), Type.label, Fg.c.muted, Modifier.weight(1f, false), lines = 2)
             Chip(t("Tentar de novo"), false, Ic.refresh) { retry() }
         }
     }
@@ -166,15 +167,17 @@ private fun PhotoTab(hub: Hub) {
         Shelf.State.FAILED -> Box(Modifier.fillMaxSize(), Alignment.Center) { when {
             source == "mine" -> Empty(Ic.phone, t("Nenhuma foto ainda"), t("Abra \"Usar o celular\", leia o código e envie quantas fotos quiser."), t("Usar o celular")) { hub.events.tryEmit(UiEvent.Open(com.fglauncher.app.Place.PHONE)) }
             source == "liked" -> Empty(Ic.image, t("Nada por aqui"), t("Segure OK sobre uma imagem para marcá-la como favorita."))
+            hub.net.now.value.link == com.fglauncher.app.system.Link.NONE -> Empty(Ic.wifiOff, t("Sem internet"), t("Confira a internet da TV ou escolha outro acervo."), t("Tentar de novo")) { retry() }
             else -> Empty(Ic.wifiOff, t("As imagens não vieram"), PhotoRepo.why(shelf.why, s.who) + " " + (if (shelf.why is NoPictures) t("Tente outro tema.") else t("Confira a internet da TV ou escolha outro acervo.")), t("Tentar de novo")) { retry() }
         } }
         else -> Pivot(0.25f) {
             LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxSize().keepFocus(), grid, PaddingValues(start = 52.dp, end = 52.dp, top = 14.dp, bottom = 60.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                itemsIndexed(photos, key = { i, p -> p.id + i }) { _, p ->
+                items(photos, key = { it.id }) { p ->
                     val touch = rememberTouch()
+                    if (touch.rested) SideEffect { shelf.held = p.id }
                     CardFrame(touch, Modifier.fillMaxWidth().aspectRatio(16f / 9), conf.corner.dp, onLong = { modals.open { close -> PhotoMenu(hub, p, close) } }, onClick = { hub.scope.launch { hub.toast(t("Aplicando…")); if (hub.photos.file(p) != null) hub.photos.pin(p) else hub.toast(t("Esta imagem não pôde ser baixada")) } }) {
                         var lost by remember(p.thumb) { mutableStateOf(false) }
-                        AsyncImage(p.thumb, p.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, onSuccess = { lost = false; shelf.loaded() }, onError = { lost = true; shelf.failed() })
+                        AsyncImage(p.thumb, p.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, onSuccess = { lost = false; shelf.loaded() }, onError = { lost = true; shelf.failed(p.id) })
                         if (lost) Icon(Ic.image, 34.dp, Fg.c.muted, modifier = Modifier.align(Alignment.Center))
                         if (touch.rested && (p.author.isNotBlank() || p.title.isNotBlank())) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f)))).padding(9.dp)) { Txt(listOf(p.title, p.author).filter { it.isNotBlank() }.joinToString(". "), Type.small, Color.White, lines = 1) }
                         if (conf.photoPinned.startsWith(p.id + "\u001f")) Icon(Ic.checkCircle, 20.dp, Fg.c.accent, true, Modifier.align(Alignment.TopEnd).padding(7.dp))

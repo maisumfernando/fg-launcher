@@ -169,7 +169,9 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
     /** O aplicativo aberto antes do atual. */
     fun previous(): String? {
         val front = com.fglauncher.app.system.HelperService.instance?.front
-        return opened.firstOrNull { it != front } ?: store.now.uses.entries.sortedByDescending { it.value.last }.map { it.key }.firstOrNull { it != front }
+        // O histórico guarda também o que já foi removido da TV: esse não conta.
+        fun ok(p: String) = p != front && all.value.any { it.pkg == p }
+        return opened.firstOrNull(::ok) ?: store.now.uses.entries.sortedByDescending { it.value.last }.map { it.key }.firstOrNull(::ok)
     }
 
     fun recents(c: Config): List<String> = c.uses.entries.sortedByDescending { it.value.last }.map { it.key }.filter { p -> all.value.any { it.pkg == p } }.take(10)

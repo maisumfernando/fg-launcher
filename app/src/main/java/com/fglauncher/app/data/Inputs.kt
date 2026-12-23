@@ -68,4 +68,4 @@ fun Config.shown(all: List<InputEntry>): List<InputEntry> = arranged(all).filter
 
 /** O nome que a pessoa deu, ou o da TV. "TV" sozinho não diz nada: o sintonizador vira antena ou cabo. */
 fun Config.nameOf(x: InputEntry): String = names["input:" + x.id] ?: if (x.antenna) t("Antena ou cabo") else x.label
-fun Config.detailOf(x: InputEntry): String? = when { x.connected -> t("Ligado"); x.joined.isNotEmpty() -> t("Antena e canais pela internet"); x.from.isNotEmpty() -> t("Do aplicativo {0}", x.from); else -> null }
+fun Config.detailOf(x: InputEntry): String? = when { x.connected -> t("Ligado"); x.joined.isNotEmpty() -> t("Antena e internet"); else -> x.from.ifEmpty { null } }

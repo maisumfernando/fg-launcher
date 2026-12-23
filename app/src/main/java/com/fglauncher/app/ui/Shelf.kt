@@ -32,7 +32,7 @@ class Shelf(private val ask: suspend (source: String, topic: String, page: Int) 
     var blanks by mutableIntStateOf(0); private set
 
     suspend fun open(source: String, topic: String, rest: suspend () -> Unit = {}) {
-        photos.clear(); page = 0; ended = false; shown = 0; lost = 0; blanks = 0; why = null; state = State.LOADING
+        photos.clear(); page = 0; ended = false; shown = 0; lost = 0; blanks = 0; broken.clear(); held = ""; why = null; state = State.LOADING
         rest()
         val got = try { ask(source, topic, 0) } catch (e: CancellationException) { throw e } catch (e: Exception) { currentCoroutineContext().ensureActive(); fail(e); return }
         currentCoroutineContext().ensureActive()
@@ -51,8 +51,14 @@ class Shelf(private val ask: suspend (source: String, topic: String, page: Int) 
         if (new.isEmpty()) ended = true else photos += new
     }
 
-    fun loaded() { shown++; blanks = 0 }
-    fun failed() { lost++; if (shown == 0) blanks = lost }
+    /** A imagem sob o foco: essa não some da tela, mesmo que não carregue. */
+    var held = ""
+    private val broken = HashSet<String>()
+
+    fun loaded() { shown++; blanks = 0; prune() }
+    fun failed(id: String) { lost++; broken += id; if (shown == 0) blanks = lost else prune() }
+    /** Uma ou outra que não carrega sai da lista. Enquanto nenhuma carregou, ficam todas: pode ser a rede. */
+    private fun prune() { if (broken.isEmpty()) return; photos.removeAll { it.id in broken && it.id != held }; broken.clear() }
 
     /** A lista veio, mas as imagens dela não: é o mesmo que não ter vindo nada, e a tela tem de dizer. */
     fun blank() = fail(Blank())

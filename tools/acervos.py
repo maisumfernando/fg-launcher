@@ -80,7 +80,17 @@ def categoria(nome, mostra=0):
     for t, _ in bons[:mostra]: print("      ", t[5:95])
 
 
+def museu(palavra):
+    """Quantas pinturas deitadas o Cleveland traz por página com esta palavra, e quantas o Met encontra."""
+    s, _, b, dt, _ = pede(f"https://openaccess-api.clevelandart.org/api/artworks/?q={enc(palavra)}&type=Painting&has_image=1&cc0=1&limit=40&fields=id,images")
+    d = json.loads(b).get("data", []) if s == 200 else []
+    bons = [x for x in d if x.get("images") and 1.1 <= float(x["images"]["web"]["width"]) / float(x["images"]["web"]["height"]) <= 2.6]
+    s2, _, b2, _, _ = pede(f"https://collectionapi.metmuseum.org/public/collection/v1.1/search?hasImages=true&medium=Paintings&limit=400&q={enc(palavra)}")
+    print(f"museus, {palavra}: Cleveland {len(d)} obras, {len(bons)} deitadas; The Met {json.loads(b2).get('total') if s2 == 200 else 'HTTP %d' % s2}")
+
+
 if __name__ == "__main__":
+    for n in ("landscape", "sea", "flowers", "impressionism", "japan", "garden", "street", "city", "town", "village", "paris", "venice"): museu(n)
     categorias()
     for n in ("landscapes", "waterfalls", "beaches", "lakes", "mountains", "sunsets", "sunrises and sunsets", "snow", "winter", "autumn", "birds", "lighthouses", "castles", "underwater", "deserts", "bridges", "volcanoes", "forests", "seas", "animals", "cityscapes", "night", "flowers", "architecture", "Brazil", "auroras", "space", "coasts", "gardens"):
         categoria("Featured pictures of " + n, 3)
