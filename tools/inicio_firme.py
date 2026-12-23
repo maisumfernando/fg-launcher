@@ -83,7 +83,13 @@ for i, (MODO, a, h) in enumerate(MODOS):
         abre(); sh(f"settings put secure screensaver_enabled 1; settings put secure screensaver_components {P + '/' + A + '.system.Screensaver' if quem == 'a do launcher' else DE_FABRICA}"); time.sleep(1); sh("am start -n com.android.systemui/.Somnambulator"); time.sleep(3)
         if "mWakefulness=Dreaming" not in sh("dumpsys power"): sh("cmd dreams start-dreaming")
         time.sleep(4)
-        if "mWakefulness=Dreaming" in sh("dumpsys power"): c("ok"); segue(f"proteção de tela, {quem}")
+        def sonha(): return "mWakefulness=Dreaming" in sh("dumpsys power")
+        if sonha() and quem == "a do launcher":
+            # As setas para os lados trocam o vídeo e não acordam a TV.
+            time.sleep(14); foto(f"protecao-{i}-1"); r = []
+            for seta in ("right", "right", "left"): c(seta, gap=.3); time.sleep(3); r.append(sonha())
+            foto(f"protecao-{i}-2"); print(("certo: " if all(r) else "ERRADO: ") + f"{MODO} | setas na proteção de tela: {r}"); all(r) or falhas.append(f"{MODO} | setas na proteção")
+        if sonha(): c("ok"); segue(f"proteção de tela, {quem}")
         else: print("   a proteção não entrou:", quem)
     abre(); sh("input keyevent 223"); time.sleep(4); sh("input keyevent 224"); segue("tela apagada e acesa")
     # O Android encerra o launcher enquanto outro aplicativo está aberto.

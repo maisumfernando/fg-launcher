@@ -1,5 +1,6 @@
 package com.fglauncher.app
 
+import android.os.Build
 import android.media.MediaFormat
 import android.os.Debug
 import android.os.ParcelFileDescriptor
@@ -135,7 +136,9 @@ class AereosTest {
         repeat(10) { ins.sendKeyDownUpSync(if (it < 6) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT); Thread.sleep(900) }; tocando(n + 10); assertTrue(descansa())
         fim = true; olho.join(5_000); log("AEREOS no meio das setas: até $most decodificador"); assertTrue("dois vídeos ao mesmo tempo: $most", most <= 1); watch("depois das setas", 5)
         // Antes do primeiro também há o que mostrar.
-        val la = reel.aim.value; repeat(la + 1) { ins.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_LEFT); Thread.sleep(60) }; tocando(-1)
+        val la = reel.aim.value; repeat(la + 1) { ins.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_LEFT); Thread.sleep(60) }
+        // Se este não abre no decodificador do emulador, quem voltava continua voltando.
+        waitFor("nada tocou antes do primeiro", 60) { (reel.shown ?: 0) < 0 }
         for (k in listOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_BACK)) { waitFor("a proteção não abriu", 20) { descansa() }; ins.sendKeyDownUpSync(k); waitFor("a tecla $k não saiu", 6) { !descansa() }; Thread.sleep(800); calm(); Thread.sleep(1_500) }
         // De volta à proteção, a fila continua de onde estava, e a esquerda leva ao último que passou.
         waitFor("o vídeo não voltou", 60) { reel.shown != null }; val m = reel.shown!!; seta(KeyEvent.KEYCODE_DPAD_LEFT); tocando(m - 1); wake()
@@ -147,6 +150,8 @@ class AereosTest {
         fun sonha() = "mWakefulness=Dreaming" in sh("dumpsys power")
         ins.runOnMainSync { hub.store.edit { it.copy(aerialQuality = "1080p") } }; home()
         sh("settings put secure screensaver_enabled 1"); sh("settings put secure screensaver_components com.fglauncher.app/com.fglauncher.app.system.Screensaver"); sh("am start -n com.android.systemui/.Somnambulator"); Thread.sleep(3_000); if (!sonha()) log("AEREOS sonhar: " + sh("cmd dreams start-dreaming").take(160))
+        // No Android 14 só o computador que testa, como dono da TV, liga a proteção: ali quem confere as setas é tools/inicio_firme.py.
+        org.junit.Assume.assumeTrue("o emulador não deixa ligar a proteção daqui", Build.VERSION.SDK_INT < 34 || sonha())
         waitFor("a proteção de tela não entrou", 20) { sonha() }; waitFor("o vídeo da proteção não tocou", 60) { reel.shown != null }; val n = reel.shown!!; val a = reel.at(n).id; Thread.sleep(2_000)
         seta(KeyEvent.KEYCODE_DPAD_RIGHT); shot("b05-1-passando", 250); assertTrue("a TV acordou com a seta", sonha()); val b = tocando(n + 1); assertTrue(a != b)
         seta(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals(a, tocando(n)); shot("b05-2-anterior", 2_000)
