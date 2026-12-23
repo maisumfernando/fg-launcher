@@ -146,7 +146,7 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
     Glass(Modifier.padding(vertical = 18.dp, horizontal = 20.dp).width(WIDTH).fillMaxHeight().graphicsLayer { translationX = ahead * x.value * (WIDTH + 30.dp).toPx() }.onPreviewKeyEvent { bench.keys(it.nativeKeyEvent, ahead) }, corner = 30.dp) {
         Column(Modifier.fillMaxSize().keepFocus()) {
             var above by remember { mutableStateOf(false) }
-            Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 12.dp, bottom = 7.dp).onFocusChanged { above = it.hasFocus }.lane(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 11.dp, bottom = 5.dp).onFocusChanged { above = it.hasFocus }.lane(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Txt(if (bench.editing) t(if (above) k("Arrumar") else k("Arrumar o painel")) else rememberClock().first, if (bench.editing) Type.title else Type.hero, lines = 1)
                     Txt(when { bench.held != null -> t("Setas para mover, OK para soltar"); bench.grip != null -> t("Setas mudam, OK termina"); bench.editing -> if (above) "" else t("OK pega. Segure OK para o tamanho"); else -> net.label.ifEmpty { t("Sem internet") } }, Type.small, if (bench.held != null || bench.grip != null) c.accent else c.muted, lines = 1)
@@ -165,7 +165,7 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
             val scroll = rememberScrollState()
             val spec = with(LocalDensity.current) { val r = 12.dp.toPx(); remember(r) { Leeway(r, r * 3) } }
             androidx.compose.runtime.CompositionLocalProvider(LocalBringIntoViewSpec provides spec) { Box(Modifier.weight(1f)) {
-                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 12.dp), Arrangement.spacedBy(GAP)) {
+                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp), Arrangement.spacedBy(GAP)) {
                     if (!bench.editing) CineCard(hub, if (camera) first else null, onClose)
                     if (!bench.editing) copied.firstOrNull()?.let { text -> Line(t("Colar"), text.replace(Regex("\\s+"), " ").take(60), Ic.clipboard, onLong = { Clip.forget() }) { onClose(); Actions.run(hub, "paste") } }
                     // Com a letra maior, o bloco cresce junto, e o nome continua cabendo em duas linhas.

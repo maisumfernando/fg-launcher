@@ -13,7 +13,9 @@
 
 **Ajustes da TV.** Rede, Bluetooth, imagem e som, energia, acessibilidade e outros num lugar só. O valor original de cada ajuste fica anotado, e "Desfazer tudo" devolve a TV ao que era.
 
-**Controle.** Qualquer botão abre o que você escolher, inclusive os de aplicativo, como o do Globoplay. Cada um aceita um toque, dois, três e segurar, em qualquer lugar ou só dentro de um aplicativo. Um painel de cinco funções aparece por cima da TV, com uma em cada seta e outra no OK. Há captura de tela, macros, um painel rápido que abre por cima de qualquer aplicativo e um ponteiro que clica nos itens da TV como um mouse. Início volta ao começo de qualquer lugar.
+**Controle.** Qualquer botão abre o que você escolher, inclusive os de aplicativo, como o do Globoplay. Cada um aceita um toque, dois, três e segurar, em qualquer lugar ou só dentro de um aplicativo. Um painel de cinco funções aparece por cima da TV, com uma em cada seta e outra no OK. Há captura de tela, macros e um ponteiro que clica nos itens da TV como um mouse. Início volta ao começo de qualquer lugar.
+
+**Painel rápido.** Abre por cima de qualquer aplicativo, com volume, luz e os blocos que você escolher: aplicativos, ferramentas, câmeras, jogos e macros. Cada bloco tem até três tamanhos, muda de lugar com as setas, sai e volta.
 
 **Celular.** O código na tela abre uma página servida pela própria TV: controle, trackpad com gestos, teclado para qualquer campo de texto da TV, envio de fotos e aplicativos, cadastro de câmeras e o som da TV no fone de cada pessoa. Com um toque, ela ocupa o celular inteiro. O [FG Ponte](https://maisumfernando.github.io/fg-launcher/ponte.html), opcional, mostra na TV as notificações do Android e, se você quiser, leva sozinho para a TV o texto que você copia no celular.
 

@@ -205,9 +205,17 @@ class MelhoriasTelasTest {
             shot("x08-$id-3", 14_000)
             // Sem ninguém no controle, a partida acaba: o tatu é alcançado, o trem bate, o bolo e a feira levam uns empurrões.
             com.fglauncher.app.ui.games.robot = null; val fim = { leitor.tem("Recorde") && leitor.textos().any { it.startsWith("OK joga") || it.startsWith("OK faz") } }
-            for (n in 1..60) { if (leitor.espera(700, fim)) break; if (id == "bolo" || id == "feira") key(ok, gap = 80) else if (id == "trem") key(up, left, gap = 60) }
+            for (n in 1..260) { if (leitor.espera(260, fim)) break; if (id == "bolo" || id == "feira") key(ok, gap = 80) else if (id == "trem") key(up, left, gap = 60) }
             assertTrue("$id acaba: ${leitor.textos().take(20)}", leitor.espera(4_000, fim)); shot("x08-$id-fim", 900); assertTrue("guardou o recorde de $id", com.fglauncher.app.games.GameBook.number(id) > 0)
             Thread.sleep(600); key(ok); assertTrue("$id recomeça", leitor.espera(5_000) { leitor.tem(dica) }); key(back); Thread.sleep(700)
+        }
+    }
+
+    /** O que é novo, nas línguas de palavras mais compridas e nas de outras letras: nada pode ficar cortado. */
+    @Test fun x09_idiomas() {
+        for (l in listOf("de-DE", "ru-RU", "fr-FR", "ar", "hi-IN", "ja-JP")) {
+            conf { it.copy(language = l) }; home(); open(Place.CENTRAL); shot("x09-$l-painel", 1_300); key(up, ok); shot("x09-$l-arrumar", 700); key(back, back)
+            for (t in listOf("", "rounds", "guests", "screen", "feira", "trem")) { ins.runOnMainSync { ToolsActivity.open(app, t) }; shot("x09-$l-${t.ifEmpty { "estante" }}", 1_900); key(back); Thread.sleep(400) }
         }
     }
 

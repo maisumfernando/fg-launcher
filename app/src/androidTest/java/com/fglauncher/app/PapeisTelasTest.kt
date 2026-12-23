@@ -231,7 +231,8 @@ class PapeisTelasTest {
         }
         assertEquals("todo bloco do painel faz algo que se vê", emptyList<String>(), mudos)
     }
-    private val barras = setOf("volume", "warm", "dim")
+    /** As barras mudam na hora, e a música e os avisos só aparecem quando existem. */
+    private val barras = setOf("volume", "warm", "dim", "playing", "notices")
 
     /** O painel como vem de fábrica, na tela inicial. Primeiro com as setas, como uma pessoa: descer até Papéis de parede e apertar OK. */
     @Test fun w09_painel_de_fabrica() {

@@ -377,7 +377,7 @@ fun CameraMenu(hub: Hub, start: Camera, close: () -> Unit, onSteer: (() -> Unit)
     val fav = Config.CAM + c.id in Fg.conf.favorites
     Tall(c.name, width = 520, foot = { Button(t("Fechar"), primary = true) { close() } }) {
         if (onMove != null) item { Line(t("Mover"), glyph = Ic.move) { close(); onMove() } }
-        item { Line(if (fav) t("Tirar dos favoritos") else t("Pôr nos favoritos"), if (fav) null else t("Na tela inicial, junto dos aplicativos"), Ic.star) { hub.store.edit { it.starred(c.id, !fav) }; hub.toast(if (fav) t("{0} saiu dos favoritos", c.name) else t("{0} está nos favoritos", c.name)); if (onMove != null) close() } }
+        item { Line(if (fav) t("Tirar dos favoritos") else t("Pôr nos favoritos"), if (fav) null else t("Na tela inicial, junto dos aplicativos"), Ic.star) { hub.store.edit { it.starred(c.id, !fav) }; hub.toast(if (fav) t("{0} saiu dos favoritos", c.name) else t("{0} está nos favoritos", c.name)); if (fav && onMove != null) close() } }
         item { Line(t("Mudar o nome"), glyph = Ic.pencil) { nameCamera(hub, modals, c) } }
         item { LiveLine(hub) }
         if (onSteer != null) item { Line(t("Girar a câmera"), t("Com as setas do controle"), Ic.move) { close(); onSteer() } }
