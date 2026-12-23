@@ -241,6 +241,8 @@ class TelasTest {
         val apps = demo.mapIndexed { i, d -> AppEntry("demo.${d.id}", d.name, d.kind, true, false, 1_000_000L * i) }
         val inputs = listOf(InputEntry("h1", "HDMI 1", true, true), InputEntry("h2", "HDMI 2", true, false), InputEntry("h3", "HDMI 3", true, false), InputEntry("t", "TV aberta", false, true))
         val covers = demo.associate { d -> "demo.${d.id}" to AppArt(cover(d, 480, 270, true), cover(d, 192, 192, false), d.a) }
+        /** Os mesmos aplicativos inventados, com os nomes de outro idioma. */
+        internal fun named(names: List<String>) = demo.mapIndexed { i, d -> d.copy(name = names[i]) }.let { l -> l.mapIndexed { i, d -> AppEntry("demo.${d.id}", d.name, d.kind, true, false, 1_000_000L * i) } to l.associate { d -> "demo.${d.id}" to AppArt(cover(d, 480, 270, true), cover(d, 192, 192, false), d.a) } }
 
         private fun cover(d: Demo, w: Int, h: Int, text: Boolean): Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { b ->
             val c = Canvas(b)

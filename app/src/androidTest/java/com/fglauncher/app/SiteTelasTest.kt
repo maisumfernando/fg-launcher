@@ -1,0 +1,115 @@
+package com.fglauncher.app
+
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.pdf.PdfDocument
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.view.KeyEvent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import com.fglauncher.app.core.AmbientKind
+import com.fglauncher.app.core.Camera
+import com.fglauncher.app.core.I18n
+import com.fglauncher.app.core.Lens
+import com.fglauncher.app.desk.Desk
+import com.fglauncher.app.desk.DeskConf
+import com.fglauncher.app.desk.DesktopActivity
+import com.fglauncher.app.desk.Shelf
+import com.fglauncher.app.desk.Win
+import com.fglauncher.app.desk.writeDoc
+import com.fglauncher.app.files.FileKind
+import com.fglauncher.app.remote.Front
+import com.fglauncher.app.ui.CameraActivity
+import com.fglauncher.app.ui.PdfActivity
+import com.fglauncher.app.ui.PlayerActivity
+import com.fglauncher.app.write.Doc
+import com.fglauncher.app.write.Kind
+import com.fglauncher.app.write.Par
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ * As telas que o site mostra, em cada idioma do launcher. O que aparece nelas (nomes de aplicativos, um texto, uma apostila) é
+ * inventado e vem de assets/site.json. As capturas vão para docs/assets/telas/<idioma>/.
+ */
+@RunWith(AndroidJUnit4::class)
+class SiteTelasTest {
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private val app = ins.targetContext.applicationContext
+    private val hub get() = Hub.get(app)
+    private val ui = UiDevice.getInstance(ins)
+    private val desk: Desk get() = hub.desk
+    private val ok = KeyEvent.KEYCODE_DPAD_CENTER; private val right = KeyEvent.KEYCODE_DPAD_RIGHT; private val left = KeyEvent.KEYCODE_DPAD_LEFT
+    private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
+    private fun shot(name: String, wait: Long) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
+    private fun key(vararg codes: Int, gap: Long = 280) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
+    private fun log(s: String) = android.util.Log.i("FGTESTE", s)
+    private fun <T> main(f: () -> T): T { var r: Result<T>? = null; ins.runOnMainSync { r = runCatching(f) }; return r!!.getOrThrow() }
+    private fun until(what: String, ms: Long = 25_000, f: () -> Boolean) { val t = SystemClock.uptimeMillis(); while (SystemClock.uptimeMillis() - t < ms) { if (main(f)) return; Thread.sleep(80) }; log("não aconteceu: $what") }
+    private fun JSONArray.all() = (0 until length()).map { getString(it) }
+
+    @Before fun ready() { Configurator.getInstance().setWaitForIdleTimeout(0); sh("mkdir -p /data/local/tmp/telas"); sh("settings put global hide_error_dialogs 1"); sh("appops set com.fglauncher.app MANAGE_EXTERNAL_STORAGE allow") }
+
+    @Test fun s01_europa() = fotografa("pt-BR", "pt-PT", "en-US", "es-419", "fr-FR")
+    @Test fun s02_europa() = fotografa("de-DE", "it-IT", "tr-TR", "ru-RU", "ar")
+    @Test fun s03_asia() = fotografa("hi-IN", "id-ID", "ja-JP", "zh-CN")
+
+    private fun fotografa(vararg tags: String) {
+        val all = JSONArray(ins.context.assets.open("site.json").bufferedReader().readText()).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+        val langs = I18n.available(app).filter { it.base == null }.map { it.tag }; if (langs.any { l -> all.none { it.getString("tag") == l } }) error("falta um idioma em site.json: $langs")
+        val failed = ArrayList<String>(); for (t in tags) for (attempt in 1..2) { val e = runCatching { uma(all.first { it.getString("tag") == t }) }.exceptionOrNull() ?: break; log("$t, tentativa $attempt: $e"); if (attempt == 2) failed += "$t: $e" }
+        org.junit.Assert.assertEquals(emptyList<String>(), failed)
+    }
+
+    private fun uma(j: JSONObject) {
+        val tag = j.getString("tag"); val cams = j.getJSONArray("cameras").all()
+        val (apps, covers) = TelasTest.named(j.getJSONArray("apps").all())
+        main { hub.apps.demo(apps, covers, TelasTest.inputs); hub.store.edit { TelasTest.start.copy(language = tag, desk = DeskConf(met = true, known = true, restore = false), cameras = listOf(Camera("a", cams[0], "yoosee", url = "rtsp://10.0.2.2:8554/onvif1", dual = true, lens = Lens.BOTH, transport = "tcp"), Camera("b", cams[1], "tapo", url = "rtsp://10.0.2.2:8554/stream1", transport = "tcp"), Camera("c", cams[2], "intelbras", url = "rtsp://10.0.2.2:8554/stream2", transport = "tcp"), Camera("d", cams[3], "tapo", url = "rtsp://10.0.2.2:8554/stream3", transport = "tcp"))) }; I18n.load(app, tag) }
+        // O modo desktop em uso: um texto, a pasta da escola e a calculadora sobre o lago.
+        val d = j.getJSONArray("doc").all(); val doc = Doc(listOf(Par(d[0], Kind.TITLE), Par(d[1], Kind.SUB), Par(d[2]), Par(d[3], Kind.HEAD), Par(d[4], Kind.BULLET), Par(d[5], Kind.BULLET), Par(d[6], Kind.BULLET)))
+        val school = File("/sdcard/Documents/${j.getString("pasta")}").apply { deleteRecursively(); mkdirs() }; val files = j.getJSONArray("arquivos").all()
+        File(school, "${d[0]}.docx").outputStream().use { writeDoc(doc, "docx", it) }; File(school, "${files[0]}.pdf").outputStream().use { writeDoc(doc, "pdf", it) }
+        for (n in j.getJSONArray("pastas").all()) File(school, n).apply { mkdirs(); File(this, "1.txt").writeText("1") }; File(school, "${files[1]}.txt").writeText("240 × 15% = ?")
+        File(app.filesDir, "desk-session.json").delete(); File(app.filesDir, "textos").deleteRecursively(); main { Desk.enter(hub) }; until("a mesa") { (Front.now as? DesktopActivity)?.cursor?.on == true }; Thread.sleep(1_200)
+        val a = Front.now as DesktopActivity; val r = main { desk.room }; fun at(w: Win?, x: Float, y: Float, width: Float, h: Float) = main { w!!.x = r.x + r.w * x; w.y = r.y + r.h * y; w.w = r.w * width; w.h = r.h * h }
+        at(main { desk.open("files", school.path) }, 0.40f, 0.05f, 0.50f, 0.56f); Thread.sleep(600); val shelf = Shelf(hub); val f = shelf.fresh(); shelf.save(f, Shelf.Text(doc)); at(main { desk.open("write", f.path) }, 0.09f, 0.16f, 0.53f, 0.74f); Thread.sleep(600)
+        val c = main { desk.open("calc") }; at(c, 0.66f, 0.36f, 0.28f, 0.56f); Thread.sleep(900)
+        for (k in listOf("2", "4", "0", "×", "1", "5", "%", "=")) { (ui.wait(Until.findObject(By.desc(k)), 3_000) ?: ui.findObject(By.text(k)))?.visibleBounds?.let { b -> main { a.cursor.to(b.exactCenterX(), b.exactCenterY()) }; Thread.sleep(120); key(ok) } ?: log("$tag: sem a tecla $k") }
+        val px = a.resources.displayMetrics.density * desk.conf.scale / 100f; val b = main { c!!.box }; main { a.cursor.to((b.x + b.w * 0.4f) * px, (b.y + b.h * 0.93f) * px) }; shot("$tag+mesa", 1_500); main { desk.closeAll(); a.finish() }; Thread.sleep(900)
+        // Uma apostila na tela da TV, com as ferramentas à mostra.
+        val book = File("/sdcard/Documents/${j.getString("livro")}.pdf"); if (!book.exists()) livro(book, j.getString("capitulo"), j.getString("texto"), tag == "ar"); File(app.filesDir, "leituras.json").delete()
+        main { hub.readings.of(book)?.let(hub.readings::forget); PdfActivity.open(app, book) }; until("o leitor") { (Front.now as? PdfActivity)?.open != null }; Thread.sleep(1_800); key(ok); shot("$tag+leitor", 1_100); main { Front.now?.finish() }; Thread.sleep(800)
+        // A tela inicial, com o foco no terceiro favorito, e com o fundo de dunas.
+        main { app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }; until("a tela inicial") { MainActivity.visible }; Thread.sleep(3_500)
+        val go = if (tag == "ar") left else right; key(go, go); shot("$tag+02-inicio-foco", 2_500)
+        main { hub.store.edit { it.copy(ambient = AmbientKind.LIVING, living = "dunas") } }; key(if (go == right) left else right, if (go == right) left else right); shot("$tag+54-dunas", 5_000)
+        // As câmeras em mosaico e o reprodutor de músicas.
+        main { CameraActivity.open(app) }; shot("$tag+62-mosaico", 10_000); main { Front.now?.finish() }; Thread.sleep(900)
+        val music = File("/sdcard/Midia").listFiles().orEmpty().filter { it.extension == "mp3" }.map { it.path }.sorted(); main { PlayerActivity.play(app, FileKind.MUSIC, music, 0) }; shot("$tag+81-musica", 5_000); main { Front.now?.finish() }; Thread.sleep(900)
+        log("$tag: pronto")
+    }
+
+    /** Uma apostila com letra de livro. O texto se acomoda na página em qualquer escrita, também da direita para a esquerda. */
+    private fun livro(f: File, chapter: String, text: String, rtl: Boolean) {
+        val d = PdfDocument(); val body = (1..5).joinToString("\n\n") { text }
+        for (i in 1..180) {
+            val p = d.startPage(PdfDocument.PageInfo.Builder(595, 842, i).create()); val c = p.canvas; val t = TextPaint().apply { isAntiAlias = true; color = Color.rgb(30, 30, 30); textSize = 22f; typeface = android.graphics.Typeface.DEFAULT_BOLD }
+            fun put(s: String, x: Float, y: Float) { c.save(); c.translate(x, y); StaticLayout.Builder.obtain(s, 0, s.length, t, 475).setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(4f, 1f).build().draw(c); c.restore() }
+            put(if (i == 1) chapter else f.nameWithoutExtension, 60f, 66f); t.color = Color.rgb(200, 120, 40); c.drawRect(60f, 100f, 535f, 102f, t); t.color = Color.rgb(30, 30, 30); t.typeface = android.graphics.Typeface.SERIF; t.textSize = 12.5f
+            c.save(); c.clipRect(0f, 0f, 595f, 780f); put(body, 60f, 116f); c.restore(); c.drawText("$i", if (rtl) 290f else 295f, 805f, t); d.finishPage(p)
+        }
+        f.parentFile!!.mkdirs(); f.outputStream().use(d::writeTo); d.close()
+    }
+}
