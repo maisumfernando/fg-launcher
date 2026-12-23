@@ -60,6 +60,47 @@ class Leitor(private val ins: Instrumentation) {
     fun tem(texto: String) = pecas().any { texto in it.texto }
     /** O item em foco, ou nulo se o foco se perdeu. O grupo que envolve a tela também recebe foco, mas não é um item. */
     fun foco(): Peca? = pecas().filter { it.foco && it.botao }.minByOrNull { it.caixa.width * it.caixa.height }
+
+    /** Dá o foco a um item à mostra, sem passar pelas setas. */
+    fun focar(texto: String): Boolean {
+        var ok = false
+        ins.runOnMainSync {
+            for (w in WindowInspector.getGlobalWindowViews()) if (!ok && w.isShown && w.hasWindowFocus()) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
+                if (ok || !n.layoutInfo.isPlaced || n.boundsInRoot.isEmpty || n.config.getOrNull(SemanticsActions.OnClick) == null || words(n).joinToString(" | ") != texto) continue
+                ok = n.config.getOrNull(SemanticsActions.RequestFocus)?.action?.invoke() == true
+            }
+        }
+        return ok
+    }
+
+    /** A tela agora: os pontos e a largura. */
+    fun imagem(): Pair<IntArray, Int>? {
+        val b = ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot()?.copy(android.graphics.Bitmap.Config.ARGB_8888, false) ?: return null
+        return IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) } to b.width.also { b.recycle() }
+    }
+
+    /** O item em foco, visto na tela: as letras dele e o recorte da imagem. */
+    class Realce(val item: String, val letras: List<Tinta.Letra>, val recorte: android.graphics.Bitmap)
+
+    /** As letras do item em foco, se ele está pintado da cor de destaque. Nulo se o realce dele é só um contorno por fora. */
+    fun realce(): Realce? {
+        val all = pecas(); val f = all.filter { it.foco && it.botao }.minByOrNull { it.caixa.width * it.caixa.height } ?: return null
+        val (px, w) = imagem() ?: return null; val h = px.size / w; val d = ins.targetContext.resources.displayMetrics.density
+        val conf = Hub.get(ins.targetContext.applicationContext).store.now; val cores = listOf(true, false).map { com.fglauncher.app.theme.Palette.of(com.fglauncher.app.theme.Themes.of(conf.theme, conf.photoHue), it).accent }
+        fun cut(r: Rect) = intArrayOf(r.left.toInt().coerceIn(0, w - 1), r.top.toInt().coerceIn(0, h - 1), r.right.toInt().coerceIn(1, w), r.bottom.toInt().coerceIn(1, h))
+        val i = cut(f.caixa); if (i[2] - i[0] < 20 * d || i[3] - i[1] < 16 * d || !Tinta.cheio(px, w, i[0], i[1], i[2], i[3], d, cores)) return null
+        val inside = all.filter { a -> !a.botao && !a.foco && a.texto.isNotBlank() && a.caixa.left >= f.caixa.left - 1 && a.caixa.right <= f.caixa.right + 1 && a.caixa.top >= f.caixa.top - 1 && a.caixa.bottom <= f.caixa.bottom + 1 }
+        return Realce(f.texto, inside.mapNotNull { Tinta.letra(it.texto, px, w, i, cut(it.letras), d) }, android.graphics.Bitmap.createBitmap(px, i[1] * w + i[0], w, i[2] - i[0], i[3] - i[1], android.graphics.Bitmap.Config.ARGB_8888))
+    }
+
+    /** Em toda captura, a letra do item em foco também é medida. O que não se lê bem fica em [sujas], e o teste reprova no fim. */
+    fun confere(onde: String) = runCatching {
+        if (realce()?.letras.orEmpty().all { it.limpa }) return@runCatching
+        // Pode ter sido o meio de uma animação: só vale o que continua assim.
+        Thread.sleep(600); realce()?.let { r -> r.letras.filter { !it.limpa }.forEach { sujas += "$onde: $it"; android.util.Log.i("FGTESTE", "LETRA SUJA em $onde: $it") } }
+    }
+    companion object { val sujas = ArrayList<String>(); fun acerto(): List<String> = sujas.toList().also { sujas.clear() } }
+
     fun espera(ms: Long = 4_000, ok: () -> Boolean): Boolean { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { if (ok()) return true; Thread.sleep(60) }; return ok() }
 }
 

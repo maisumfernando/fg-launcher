@@ -10,6 +10,7 @@ NOVO = {
     "cameras": (n("n06_cameras"), "1"),
     "ferramentas": (n("n07_ferramentas", "n10_enderecos_escondidos"), ""),
     "vidro": (n("n08_vidro_liso_e_foto"), ""), "vidroxadrez": (n("n08_vidro_xadrez"), ""), "vidrocores": (n("n08_vidro_cores_e_listras"), ""),
+    "realceescuro": (n("n22_realce_no_escuro"), ""), "realceclaro": (n("n22_realce_no_claro"), ""), "realcetelas": (n("n22_realce_nas_telas"), ""), "realcetroca": (n("n22_realce_sem_piscar"), ""),
     "fundos": (n("n09_fundos_e_temas"), "1"), "musica": (n("n11_musica"), "1"),
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""), "quatrok": (n("n15_quatro_k"), ""),
@@ -34,7 +35,7 @@ elif "[telas]" in message or not message: chosen = ALL
 elif "[cine]" in message: chosen = {"cine": ALL["cine"]}
 else:
     some = re.search(r"\[novo:([\w,]+)\]", message)
-    chosen = {k: v for k, v in ALL.items() if any(k == x or x in ("vidro", "becos") and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
+    chosen = {k: v for k, v in ALL.items() if any(k == x or x in ("vidro", "becos", "realce") and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 AQUI = {"alvo": "android-tv", "arq": "x86", "perfil": "tv_1080p"}; LA = {"alvo": "google_apis", "arq": "x86_64", "perfil": "pixel_6"}

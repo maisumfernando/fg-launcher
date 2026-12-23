@@ -53,7 +53,8 @@ class CineTest {
     private val app = ins.targetContext.applicationContext
     private val hub get() = Hub.get(app)
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
-    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); runCatching { Leitor(ins).cortados() }.getOrDefault(emptyList()).ifEmpty { null }?.let { android.util.Log.i("FGTESTE", "LETRA CORTADA em $name: $it") } }
+    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); runCatching { Leitor(ins).cortados() }.getOrDefault(emptyList()).ifEmpty { null }?.let { android.util.Log.i("FGTESTE", "LETRA CORTADA em $name: $it") }; Leitor(ins).confere(name) }
+    @org.junit.After fun letras() = org.junit.Assert.assertEquals("a letra do item em foco se lê em toda captura", emptyList<String>(), Leitor.acerto().take(12))
     private fun key(vararg codes: Int, gap: Long = 320) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
     private fun home() { ins.runOnMainSync { app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }; repeat(40) { if (!MainActivity.visible) Thread.sleep(250) }; Thread.sleep(if (warm) 1_600 else 9_000); warm = true }
     /** No emulador, a primeira tela demora: o desenho do fundo é feito pelo processador. */
