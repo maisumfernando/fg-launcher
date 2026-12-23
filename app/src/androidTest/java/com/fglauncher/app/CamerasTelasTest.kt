@@ -159,14 +159,18 @@ class CamerasTelasTest {
         // Com um vídeo tocando por cima, no circuito de vídeo da TV, nada muda para ele.
         sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS allow"); sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService"); sh("settings put secure accessibility_enabled 1"); assertTrue(ate(8_000) { HelperService.instance != null })
         ins.runOnMainSync { HelperService.instance?.floatCamera(rua) }; Thread.sleep(6_000); assertTrue("as miniaturas seguem com o vídeo", anda(quintal)); shot("c03-com-video", 200); ins.runOnMainSync { HelperService.instance?.floatCamera(rua) }
-        // Ninguém vendo, nada aberto.
-        fun fechou(quando: String) { val t = System.currentTimeMillis(); assertTrue("$quando encerra as conversas", ate(2_500) { hub.previews.open == 0 }); log("$quando: encerrou em ${System.currentTimeMillis() - t} ms") }
+        // Ninguém vendo, nada aberto, e nenhum decodificador preso.
+        fun presos() = decodificadores(sh("dumpsys media.resource_manager")); log("decodificadores com quatro ao vivo: ${presos()}")
+        fun fechou(quando: String, solta: Boolean = false) {
+            val t = System.currentTimeMillis(); assertTrue("$quando encerra as conversas", ate(2_500) { hub.previews.open == 0 }); log("$quando: encerrou em ${System.currentTimeMillis() - t} ms")
+            if (solta) { assertTrue("$quando solta os decodificadores, e ainda há ${presos()}", ate(5_000) { presos() == 0 }); log("$quando: decodificadores soltos em ${System.currentTimeMillis() - t} ms") }
+        }
         fun voltou(quando: String) { val t = System.currentTimeMillis(); assertTrue("$quando volta ao vivo", ate(14_000) { mood(quintal) == Mood.LIVE } && anda(quintal)); log("$quando: ao vivo em ${System.currentTimeMillis() - t} ms") }
-        sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroApp"); fechou("outro aplicativo"); home(); voltou("de volta do aplicativo")
-        ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; fechou("ajustes"); home(); voltou("de volta dos ajustes")
+        sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroApp"); fechou("outro aplicativo", true); home(); voltou("de volta do aplicativo")
+        ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; fechou("ajustes", true); home(); voltou("de volta dos ajustes")
         ins.runOnMainSync { hub.events.tryEmit(UiEvent.Calm) }; fechou("modo calmo"); key(back); voltou("de volta do modo calmo")
         sh("am start -n com.android.systemui/.Somnambulator"); fechou("proteção de tela"); Thread.sleep(2_500); shot("c03-protecao", 0); for (i in 1..3) { if (MainActivity.visible) break; key(back); ate(2_500) { MainActivity.visible } }; if (!MainActivity.visible) home(); voltou("de volta da proteção de tela")
-        sh("input keyevent 223"); fechou("tela apagada"); sh("input keyevent 224"); Thread.sleep(1_200); sh("wm dismiss-keyguard"); if (!MainActivity.visible) home(); voltou("tela acesa")
+        sh("input keyevent 223"); fechou("tela apagada", true); sh("input keyevent 224"); Thread.sleep(1_200); sh("wm dismiss-keyguard"); if (!MainActivity.visible) home(); voltou("tela acesa")
         // Rolar até as fileiras de baixo: a que saiu da vista descansa, e a volta não custa uma conversa nova.
         val tries = hub.previews.of("c1").tries; key(down, down, down); Thread.sleep(2_000); key(up, up, up); voltou("de volta da rolagem"); assertEquals("a mesma conversa", tries, hub.previews.of("c1").tries)
         key(down, down, down); Thread.sleep(1_000); log("fileiras de baixo, ${hub.previews.open} abertas"); assertTrue("fora da vista, encerra", ate(9_000) { hub.previews.look("c3") == null || hub.store.now.rows.isEmpty() || leitor.tem("Sala") }); key(up, up, up)
@@ -176,6 +180,9 @@ class CamerasTelasTest {
         assertTrue("guardada", ate { Stills.read(app, "c1") != null }); app.cacheDir.listFiles()?.forEach { it.deleteRecursively() }; assertNotNull(Stills.read(app, "c1"))
         // Aberta em tela cheia, ela renova a imagem na saída.
         val seen = hub.previews.of("c1").seen; home(); Thread.sleep(800); vai("Quintal", left, 8); key(ok); assertTrue(ate { Front.now is CameraActivity }); Thread.sleep(7_000); key(back); assertTrue(ate { MainActivity.visible }); assertTrue("a miniatura é a da última vez que abriu", ate { hub.previews.of("c1").seen > seen + 3_000 }); shot("c03-ultima-vez")
+        // Deixada para trás pelo botão de início, ela para, e o quadro parado não vira imagem de agora.
+        vai("Quintal", left, 8); key(ok); assertTrue(ate { Front.now is CameraActivity }); Thread.sleep(5_000); home(); assertTrue(ate { MainActivity.visible }); Thread.sleep(1_500); assertTrue("a tela cheia solta o decodificador", ate(5_000) { presos() == 0 })
+        val left0 = hub.previews.of("c1").seen; Thread.sleep(23_000); assertEquals("a hora da imagem fica a da saída", left0, hub.previews.of("c1").seen)
         // Sem nome embaixo, e nos outros formatos.
         conf { it.copy(cameraLive = true, showLabels = false) }; voltou("ligada de novo"); shot("c03-sem-nome"); conf { it.copy(showLabels = true, cardShape = CardShape.SQUARE) }; shot("c03-quadrado", 1_500); conf { it.copy(cardShape = CardShape.CIRCLE, cardSize = 120) }; shot("c03-circulo", 1_500); conf { it.copy(cardShape = CardShape.BANNER, cardSize = 70) }; shot("c03-pequeno", 1_500)
     }
