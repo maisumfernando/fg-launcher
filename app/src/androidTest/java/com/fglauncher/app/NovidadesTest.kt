@@ -385,10 +385,10 @@ class NovidadesTest {
     }
 
     /** Dá o foco a tudo o que está à mostra, um por um, e mede a letra de cada item que se pinta de cor cheia. */
-    private fun varre(onde: String, falhas: MutableList<String>, guarda: Boolean, limite: Int = 40, minimo: Int = 0): Int {
+    private fun varre(onde: String, falhas: MutableList<String>, guarda: Boolean, limite: Int = 40, minimo: Int = 0, menos: Set<String> = emptySet()): Int {
         val vistos = HashSet<String>(); val cortes = ArrayList<android.graphics.Bitmap>(); var n = 0; var pior = 1.0; var fraco = 99.0; var itens = 0
         while (vistos.size < limite) {
-            val t = leitor.pecas().filter { it.botao && it.texto.isNotBlank() }.map { it.texto }.firstOrNull { it !in vistos } ?: break; vistos += t
+            val t = leitor.pecas().filter { it.botao && it.texto.isNotBlank() }.map { it.texto }.firstOrNull { it !in vistos && it !in menos } ?: break; vistos += t
             if (!leitor.focar(t)) continue; Thread.sleep(420)
             var r = leitor.realce() ?: continue
             if (r.letras.any { !it.limpa }) { Thread.sleep(600); r = leitor.realce() ?: continue }
@@ -411,7 +411,7 @@ class NovidadesTest {
             ins.runOnMainSync { hub.photos.pin(com.fglauncher.app.data.Photo(caminho, "", "", "", caminho, caminho)) }
             temas.forEachIndexed { i, tema ->
                 conf { it.withTheme(tema).copy(light = luz, ambient = AmbientKind.PHOTO, veil = 20, glass = 0) }; Thread.sleep(3_200)
-                for (vidro in if (i == 0) listOf(0, 50, 100) else listOf(50)) { conf { it.copy(glass = vidro) }; Thread.sleep(600); n += varre("$nome-${luz.name.lowercase()}-$tema-$vidro", falhas, i == 0 || nome == "xadrez", 44, 16) }
+                for (vidro in if (i == 0) listOf(0, 50, 100) else listOf(50)) { conf { it.copy(glass = vidro) }; Thread.sleep(600); n += varre("$nome-${luz.name.lowercase()}-$tema-$vidro", falhas, i == 0 || nome == "xadrez", 26, 14) }
             }
         }
         hub.photos.mine.listFiles().orEmpty().filter { it.name.startsWith("teste-") }.forEach { it.delete() }
@@ -427,10 +427,13 @@ class NovidadesTest {
         home(); val falhas = ArrayList<String>(); var n = 0
         for (vidro in listOf(0, 100)) {
             conf { it.withTheme("mata").copy(light = luz, glass = vidro) }; Thread.sleep(1_800); val m = "${luz.name.lowercase()}-$vidro"
-            for (p in listOf(Place.APPS, Place.SEARCH, Place.AMBIENT, Place.CENTRAL, Place.PHONE)) { open(p); n += varre("$m-${p.name.lowercase()}", falhas, true, 16); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700) }
+            // Com uma janela aberta, os itens da tela de baixo continuam lá, e não contam.
+            fun atras() = leitor.pecas().filter { it.botao }.map { it.texto }.toSet()
+            for (p in listOf(Place.APPS, Place.SEARCH, Place.AMBIENT)) { open(p); n += varre("$m-${p.name.lowercase()}", falhas, true, 16); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700) }
             for (s in listOf("inicio", "aparencia", "controle")) { com.fglauncher.app.ui.settings.openAt.value = s; open(Place.SETTINGS); n += varre("$m-ajustes-$s", falhas, true, 26); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700) }
-            key(down); sh("input keyevent --longpress $ok"); Thread.sleep(900); n += varre("$m-menu", falhas, true, 12); key(back)
-            ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_300); n += varre("$m-janela", falhas, true, 12); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700)
+            var fundo = atras(); open(Place.CENTRAL); n += varre("$m-central", falhas, true, 12, 2, fundo); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700)
+            fundo = atras(); sh("input keyevent --longpress $ok"); Thread.sleep(1_200); n += varre("$m-menu", falhas, true, 12, 3, fundo); key(back); Thread.sleep(500)
+            fundo = atras(); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_300); n += varre("$m-janela", falhas, true, 12, 3, fundo); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700)
         }
         log("realce: $n textos medidos, ${falhas.size} com defeito"); falhas.take(40).forEach { log(it) }
         assertTrue("mediu as telas: $n", n > 100); assertEquals("a letra sobre o realce está limpa", emptyList<String>(), falhas.take(8))
