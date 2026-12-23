@@ -1,5 +1,6 @@
 package com.fglauncher.app.ui.settings
 
+import androidx.compose.foundation.layout.fillMaxSize
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
@@ -108,6 +109,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
         Section("inicio", t("Tela inicial"), Ic.house, t("O que aparece ao ligar a TV e em que ordem."), items = listOf(
             Item(t("Fileiras"), t("Ordem, nomes e o que fica à mostra"), Ic.layout, t("{0} à mostra", c.rows.count { it.visible })) { m.open { close -> RowsEditor(hub, close) } },
             Item(t("Câmeras na tela inicial"), t("Nos favoritos, com a prévia ao vivo ou a última imagem"), Ic.camera, c.favorites.count { c.cameraOf(it) != null }.let { if (it == 0) null else "$it" }) { m.open { close -> com.fglauncher.app.ui.HomeCameras(hub, close) } },
+            Item(t("Ferramentas na tela inicial"), t("Ferramentas e jogos junto dos aplicativos favoritos"), Ic.wrench, c.favorites.count { it.startsWith(Config.TOOL) }.let { if (it == 0) null else "$it" }) { m.open { close -> com.fglauncher.app.ui.tools.HomeTools(hub, close) } },
             Item(t("Relógio"), glyph = Ic.clock, value = t(c.clock.label)) { m.open { close -> ClockSheet(hub, close) } },
             Item(t("Tamanho do relógio"), glyph = Ic.textSize, slide = Range(c.clockSize, 60..140, 10) { v -> set { it.copy(clockSize = v) } }),
             Item(t("Altura do topo"), t("Baixo deixa mais fileiras à vista"), Ic.up, t(c.hero.label)) { m.pick(t("Altura do topo"), HeroSize.entries.map { it to t(it.label) }, c.hero) { v -> set { it.copy(hero = v) } } },
@@ -117,7 +119,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Cidade do clima"), glyph = Ic.cloudSun, value = c.city.ifBlank { t("Escolher") }) { askCity(hub, m) },
             Item(t("Modo calmo"), t("Depois de um tempo parada, a tela vira um vídeo aéreo ou um quadro"), Ic.moonStars, if (c.calmAfter == 0) t("Desligado") else t("{0} min", c.calmAfter)) { m.pick(t("Entrar no modo calmo depois de"), listOf(1, 2, 3, 5, 10, 20).map { it to t("{0} min", it) } + (0 to t("Nunca")), c.calmAfter) { v -> set { it.copy(calmAfter = v) } } },
             Item(t("Ao ligar a TV, abrir"), glyph = Ic.power, value = if (c.startApp.isEmpty()) t("Tela inicial") else Actions.info(hub, c.startApp).title) { m.open { close -> com.fglauncher.app.ui.ActionPicker(hub, close) { v -> set { it.copy(startApp = if (v == "home" || v == "none") "" else v) } } } },
-            Item(t("Sugerir os favoritos de novo"), glyph = Ic.magic) { set { it.copy(favorites = hub.apps.suggested() + it.favorites.filter { f -> f.startsWith(Config.CAM) }) }; hub.toast(t("Favoritos refeitos")) },
+            Item(t("Sugerir os favoritos de novo"), glyph = Ic.magic) { set { it.copy(favorites = hub.apps.suggested() + it.favorites.filter { f -> f.startsWith(Config.CAM) || f.startsWith(Config.TOOL) }) }; hub.toast(t("Favoritos refeitos")) },
         )),
 
         Section("papel", t("Papel de parede"), Ic.image, t("Fotografias, fundos do tema e vídeos aéreos."), items = listOf(
@@ -142,7 +144,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Remapear botões"), t("Escolha o que cada botão abre com um toque, dois, três ou segurando"), Ic.swap, (com.fglauncher.app.core.Keymap.all(c).size + c.swaps.size).let { if (it == 0) null else "$it" }) { m.open { close -> ButtonsWindow(hub, close) } },
             Item(t("Painéis de cinco funções"), t("Uma em cada seta e uma no OK, por cima de qualquer aplicativo"), Ic.move, if (c.fives.isEmpty()) null else "${c.fives.size}") { m.open { close -> ButtonsWindow(hub, close, c.fives.firstOrNull()?.let { "f:" + it.id } ?: "five") } },
             Item(t("Macros"), t("Várias ações num toque só"), Ic.lightning, if (c.macros.isEmpty()) null else "${c.macros.size}") { m.open { close -> MacrosEditor(hub, close) } },
-            Item(t("Blocos do painel rápido"), t("O painel abre com o botão Menu, ou com o que você escolher"), Ic.sliders, "${c.panel.size}") { m.open { close -> ListEditor(hub, close, t("Blocos do painel rápido"), { it.panel }) { conf, l -> conf.copy(panel = l) } } },
+            Item(t("Blocos do painel rápido"), t("Mude de lugar, de tamanho, tire e ponha. Ele abre com o botão Menu"), Ic.sliders, "${c.panel.size}") { m.open { close -> Box(Modifier.fillMaxSize(), androidx.compose.ui.Alignment.CenterEnd) { com.fglauncher.app.ui.CentralPanel(hub, floating = false, onClose = close, arrange = true) } } },
             Item(t("Atalhos da tela inicial"), glyph = Ic.lightning, value = "${c.shortcuts.size}") { m.open { close -> ListEditor(hub, close, t("Atalhos da tela inicial"), { it.shortcuts }) { conf, l -> conf.copy(shortcuts = l) } } },
             Item(t("Botão Início abre o launcher"), t("Desligue para voltar à tela original sem desinstalar nada"), Ic.house, on = c.homeGuard) { set { it.copy(homeGuard = !it.homeGuard) } },
             Item(t("Velocidade do ponteiro"), glyph = Ic.pointer, slide = Range(c.pointerSpeed, 40..240, 20) { v -> set { it.copy(pointerSpeed = v) } }),
@@ -169,8 +171,8 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
         )),
 
         Section("extras", t("Mais recursos"), Ic.sparkle, t("Ferramentas que costumam exigir um aplicativo para cada."), items = listOf(
-            Item(t("Ferramentas"), t("Calculadora, timer, conversor, placar, sorteio e outras"), Ic.wrench) { Actions.run(hub, "tools") },
-            Item(t("Jogos"), t("2048, Voo do tucano e Ladrilhos, sem internet"), Ic.game) { Actions.run(hub, "games") },
+            Item(t("Ferramentas"), t("Previsão do tempo, recados, timer, treino, conversor e outras"), Ic.wrench) { Actions.run(hub, "tools") },
+            Item(t("Jogos"), t("Voo do tucano, 2048, Feira de frutas e outros, sem internet"), Ic.game) { Actions.run(hub, "games") },
             Item(t("Câmeras de segurança"), t("Veja as câmeras da casa na TV"), Ic.camera, if (c.cameras.isEmpty()) null else "${c.cameras.size}") { Actions.run(hub, "cameras") },
             Item(t("Arquivos e pendrive"), t("Fotos, vídeos, músicas e pastas"), Ic.folder) { Actions.run(hub, "files") },
             Item(t("O que está tocando"), t("Spotify, Deezer e outros, em tela cheia"), Ic.music) { Actions.run(hub, "player") },

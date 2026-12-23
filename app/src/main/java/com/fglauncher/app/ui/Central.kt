@@ -3,10 +3,24 @@ package com.fglauncher.app.ui
 import android.media.AudioManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import com.fglauncher.app.core.Panel
+import com.fglauncher.app.ui.kit.LocalEntry
+import com.fglauncher.app.ui.kit.LocalModals
+import com.fglauncher.app.ui.kit.Stage
+import com.fglauncher.app.ui.kit.confirm
+import com.fglauncher.app.ui.kit.edge
+import com.fglauncher.app.ui.kit.lane
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,9 +28,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -43,7 +54,6 @@ import com.fglauncher.app.Hub
 import com.fglauncher.app.Place
 import com.fglauncher.app.core.I18n
 import com.fglauncher.app.core.t
-import com.fglauncher.app.remote.SoundShare
 import com.fglauncher.app.system.Actions
 import com.fglauncher.app.system.Clip
 import com.fglauncher.app.system.Notice
@@ -53,7 +63,6 @@ import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.FgTheme
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Bud
-import com.fglauncher.app.ui.kit.Button
 import com.fglauncher.app.ui.kit.Glass
 import com.fglauncher.app.ui.kit.HaloHost
 import com.fglauncher.app.ui.kit.Ic
@@ -61,7 +70,6 @@ import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Line
 import com.fglauncher.app.ui.kit.Meter
 import com.fglauncher.app.ui.kit.Mola
-import com.fglauncher.app.ui.kit.SliderLine
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.keepFocus
 import kotlinx.coroutines.delay
@@ -70,76 +78,130 @@ import java.util.Date
 
 /**
  * O painel rápido. Abre com um botão, dentro do launcher ou flutuando sobre qualquer aplicativo, e traz só o que se usa no
- * meio de um filme: som, luz, o que está tocando, avisos e os blocos que a pessoa escolher.
+ * meio de um filme: som, luz, o que está tocando, avisos e os blocos que a pessoa escolher, do tamanho que ela quiser.
+ * @param arrange já abre com os blocos soltos, para arrumar.
  */
 @Composable
-fun CentralPanel(hub: Hub, floating: Boolean, onClose: () -> Unit, onPlace: (Place) -> Unit = { Actions.show(hub, it) }) {
+fun CentralPanel(hub: Hub, floating: Boolean, onClose: () -> Unit, arrange: Boolean = false, onPlace: (Place) -> Unit = { Actions.show(hub, it) }) {
     val conf by hub.store.config.collectAsState()
-    if (!floating) return Panel(hub, onClose, onPlace)
+    if (!floating) return Board(hub, onClose, onPlace, arrange)
     FgTheme(conf) {
         androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides if (I18n.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-            HaloHost(Modifier.fillMaxSize().background(Fg.c.deep.copy(alpha = 0.35f))) { Box(Modifier.fillMaxSize(), Alignment.CenterEnd) { Panel(hub, onClose, onPlace) } }
+            // Por cima de outro aplicativo não há tela nossa embaixo: as janelas do painel, como o menu de um bloco, moram nele.
+            Stage(Modifier.background(Fg.c.deep.copy(alpha = 0.35f))) { Box(Modifier.fillMaxSize(), Alignment.CenterEnd) { Board(hub, onClose, onPlace, arrange) } }
         }
     }
 }
 
+/** Traz o item em foco para dentro com uma folga, para ele nunca ficar colado na beirada nem cortado por ela. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private class Leeway(private val room: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = when {
+        offset < room -> offset - room
+        offset + size > containerSize - room -> minOf(offset + size - containerSize + room, offset - room)
+        else -> 0f
+    }
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun Panel(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit) {
-    val conf = Fg.conf
+private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arrange: Boolean) {
+    val conf = Fg.conf; val c = Fg.c
+    val modals = LocalModals.current
     val audio = remember { hub.app.getSystemService(AudioManager::class.java) }
     val top = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
     var volume by remember { mutableIntStateOf(audio.getStreamVolume(AudioManager.STREAM_MUSIC)) }
     val playing by Notices.playing.collectAsState()
     val notices by Notices.all.collectAsState()
     val net by hub.net.now.collectAsState()
-    val ends by hub.sleep.endsAt.collectAsState()
-    val listening by SoundShare.active.collectAsState()
     val copied by Clip.all.collectAsState()
+    val bench = remember { Bench().also { it.editing = arrange } }
     val first = remember { FocusRequester() }
     val x = remember { Mola(1f, 520f, 0.92f) }
     // Com a câmera do celular numa janela, é nela que se veio mexer.
     val camera = remember { hub.cine.state.value.where == CineWhere.FLOAT && hub.cine.state.value.phone != null }
-    val room = with(LocalDensity.current) { 394.dp.roundToPx() }
+    val room = with(LocalDensity.current) { (WIDTH + 22.dp).roundToPx() }
     DisposableEffect(Unit) { CineWindows.beside.value = room; onDispose { CineWindows.beside.value = 0 } }
     LaunchedEffect(Unit) { x.to(0f); repeat(12) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) } }
-    Glass(Modifier.padding(22.dp).width(372.dp).fillMaxHeight().graphicsLayer { translationX = x.value * 400.dp.toPx() }, corner = 30.dp) {
-        LazyColumn(Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            item {
-                Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, bottom = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Column { Txt(rememberClock().first, Type.hero); Txt(net.label.ifEmpty { t("Sem internet") }, Type.small, Fg.c.muted, lines = 1) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { Bud(Ic.gear, t("Ajustes")) { onClose(); onPlace(Place.SETTINGS) }; Bud(Ic.power, t("Desligar")) { onClose(); Actions.run(hub, "off") } }
+    // O que muda sem avisar, como o volume no botão do controle ou o Wi-Fi, é conferido a cada segundo.
+    var beat by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) { while (true) { delay(1_000); volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC); beat++ } }
+    LocalEntry.current?.let { e -> DisposableEffect(e) { e.back = bench::back; onDispose { e.back = null } } }
+
+    fun shown(id: String) = when (id) { "playing" -> bench.editing || playing != null; "notices" -> bench.editing || notices.isNotEmpty(); else -> true }
+    val items = conf.panel.filter(::shown)
+    val spots = remember(items, conf.panelSizes) { Panel.place(items.map { it to Panel.sizeOf(it, conf.panelSizes) }) }
+    bench.move = { dx, dy -> bench.held?.let { id -> hub.store.edit { k -> val all = k.panel.filter(::shown); k.copy(panel = Panel.step(all, Panel.place(all.map { it to Panel.sizeOf(it, k.panelSizes) }), id, dx, dy) + (k.panel - all.toSet())) } } }
+    val start = spots.firstOrNull { it.id !in Panel.live || bench.editing }?.id
+    val ahead = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    fun loud(v: Int) {
+        val want = Math.round(v * top / 100f).let { if (it == volume) volume + (if (v * top > volume * 100) 1 else -1) else it }.coerceIn(0, top)
+        runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, want, 0) }
+        volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+    }
+    fun light(change: (com.fglauncher.app.core.Config) -> com.fglauncher.app.core.Config) { hub.store.edit(change); if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) }
+
+    Glass(Modifier.padding(vertical = 18.dp, horizontal = 20.dp).width(WIDTH).fillMaxHeight().graphicsLayer { translationX = ahead * x.value * (WIDTH + 30.dp).toPx() }.onPreviewKeyEvent { bench.keys(it.nativeKeyEvent, ahead) }, corner = 30.dp) {
+        Column(Modifier.fillMaxSize().keepFocus()) {
+            Row(Modifier.padding(start = 24.dp, end = 16.dp, top = 14.dp, bottom = 8.dp).lane(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Txt(if (bench.editing) t("Arrumar o painel") else rememberClock().first, if (bench.editing) Type.title else Type.hero, lines = 1)
+                    Txt(when { bench.held != null -> t("Setas para mover, OK para soltar"); bench.grip != null -> t("Setas mudam, OK termina"); bench.editing -> t("OK pega. Segure OK para o tamanho"); else -> net.label.ifEmpty { t("Sem internet") } }, Type.small, if (bench.held != null || bench.grip != null) c.accent else c.muted, lines = 1)
                 }
-            }
-            item(key = "cine") { CineCard(hub, if (camera) first else null, onClose) }
-            playing?.let { p -> item { PlayingCard(p) { onClose(); PlayerActivity.nowPlaying(hub.app) } } }
-            item {
-                SliderLine(t("Volume"), volume * 100 / top, 0..100, (100 / top).coerceAtLeast(1), glyph = if (volume == 0) Ic.mute else Ic.volume, requester = if (camera) null else first, bar = 80.dp) { v ->
-                    val want = Math.round(v * top / 100f).let { if (it == volume) volume + (if (v * top > volume * 100) 1 else -1) else it }.coerceIn(0, top)
-                    runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, want, 0) }
-                    volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-                }
-            }
-            copied.firstOrNull()?.let { text -> item(key = "colar") { Line(t("Colar"), text.replace(Regex("\\s+"), " ").take(60), Ic.clipboard, onLong = { Clip.forget() }) { onClose(); Actions.run(hub, "paste") } } }
-            item { SliderLine(t("Luz quente"), conf.warmth, 0..100, 10, glyph = Ic.sunrise, bar = 80.dp) { v -> hub.store.edit { it.copy(warmth = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
-            item { SliderLine(t("Escurecer"), conf.dim, 0..90, 10, glyph = Ic.moon, bar = 80.dp) { v -> hub.store.edit { it.copy(dim = v) }; if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) } }
-            val tiles = conf.panel.filter { it != "volume" && it != "warm" && it != "dim" }
-            itemsIndexed(tiles.chunked(3)) { line, trio ->
-                Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp)) {
-                    trio.forEachIndexed { n, id ->
-                        val a = Actions.info(hub, id)
-                        val state = when (id) { "sleep" -> ends?.let { t("{0} min", hub.sleep.minutesLeft) }; "listen" -> if (listening) t("Ligado") else null; else -> null }
-                        GlyphCard(a.glyph, a.title, state, on = state != null, width = 108.dp, height = 78.dp) { if (id !in STAY) onClose(); Actions.run(hub, id) }
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    if (bench.editing) {
+                        Bud(Ic.plus, t("Pôr outro bloco")) { modals.addTile(hub) }
+                        Bud(Ic.undo, t("Como veio de fábrica")) { modals.confirm(t("Voltar ao painel de fábrica?"), t("Os blocos que você pôs, tirou ou mudou de tamanho voltam ao começo."), t("Voltar ao de fábrica")) { hub.store.edit { it.copy(panel = com.fglauncher.app.core.Config.defaultPanel, panelSizes = emptyMap()) } } }
+                        Bud(Ic.check, t("Pronto"), on = true) { bench.editing = false }
+                    } else {
+                        Bud(Ic.pencil, t("Arrumar")) { bench.editing = true }
+                        Bud(Ic.gear, t("Ajustes")) { onClose(); onPlace(Place.SETTINGS) }
                     }
                 }
             }
-            if (notices.isNotEmpty()) {
-                item { Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 14.dp, bottom = 2.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("Notificações"), Type.heading); Bud(Ic.broom, t("Limpar")) { Notices.clear() } } }
-                items(notices.take(12), key = { it.key }) { n ->
-                    Line(n.title.ifBlank { n.app }, if (conf.noticePrivate && n.fromPhone) n.app else n.text, if (n.fromPhone) Ic.phone else Ic.bell, DateFormat.getTimeInstance(DateFormat.SHORT, I18n.locale).format(Date(n.at)), onLong = { Notices.remove(n.key) }) { if (n.source.isNotEmpty()) { onClose(); hub.apps.launch(n.source) } else Notices.remove(n.key) }
+            val scroll = rememberScrollState()
+            val spec = with(LocalDensity.current) { val r = 12.dp.toPx(); remember(r) { Leeway(r) } }
+            androidx.compose.runtime.CompositionLocalProvider(LocalBringIntoViewSpec provides spec) { Box(Modifier.weight(1f)) {
+                Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 16.dp), Arrangement.spacedBy(GAP)) {
+                    if (!bench.editing) CineCard(hub, if (camera) first else null, onClose)
+                    if (!bench.editing) copied.firstOrNull()?.let { text -> Line(t("Colar"), text.replace(Regex("\\s+"), " ").take(60), Ic.clipboard, onLong = { Clip.forget() }) { onClose(); Actions.run(hub, "paste") } }
+                    // Com a letra maior, o bloco cresce junto, e o nome continua cabendo em duas linhas.
+                    Mosaic(spots, (45f + 27f * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp, GAP) { s ->
+                        val id = s.id; val at = if (id == start && !camera) first else null
+                        val menu = { modals.tileMenu(hub, id, bench) }
+                        Box(Modifier.followed(bench.held == id, s), propagateMinConstraints = true) { when (id) {
+                            "volume" -> Bar(id, t("Volume"), if (volume == 0) Ic.mute else Ic.volume, volume * 100 / top, 100, (100 / top).coerceAtLeast(1), s.span, bench, at, menu, { runCatching { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0) }; volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC) }, ::loud)
+                            "warm" -> Bar(id, t("Luz quente"), Ic.sunrise, conf.warmth, 100, 10, s.span, bench, at, menu, { light { it.copy(warmth = if (it.warmth > 0) 0 else 45) } }) { v -> light { it.copy(warmth = v) } }
+                            "dim" -> Bar(id, t("Escurecer"), Ic.moon, conf.dim, 90, 10, s.span, bench, at, menu, { light { it.copy(dim = if (it.dim > 0) 0 else 35) } }) { v -> light { it.copy(dim = v) } }
+                            "weather" -> WeatherTile(hub, s.span, bench, at, menu) { if (bench.editing) bench.held = id else { onClose(); Actions.run(hub, "weather") } }
+                            "playing" -> { val p = playing; if (bench.editing || p == null) Placeholder(id, bench, at, menu) else PlayingCard(p) { onClose(); PlayerActivity.nowPlaying(hub.app) } }
+                            "notices" -> if (bench.editing) Placeholder(id, bench, at, menu) else NoticeList(hub, notices, onClose)
+                            else -> Tile(hub, id, s.span, bench, noteOf(hub, id, beat), at, menu) { if (bench.editing) bench.held = id else { if (id !in STAY) onClose(); Actions.run(hub, id) } }
+                        } }
+                    }
+                    if (!bench.editing) Txt(t("Segure OK num bloco para mudar o tamanho ou o lugar"), Type.small.copy(fontSize = Type.small.fontSize * 0.92f), c.muted, Modifier.fillMaxWidth().padding(top = 2.dp), align = androidx.compose.ui.text.style.TextAlign.Center)
                 }
-                item { Txt(t("Segure OK para dispensar um aviso"), Type.small, Fg.c.muted, Modifier.padding(start = 8.dp, top = 4.dp)) }
-            }
+                // O que continua embaixo some aos poucos: um bloco cortado ao meio parecia defeito.
+                val more by remember { derivedStateOf { scroll.canScrollForward } }
+                if (more && conf.glass == 0) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(34.dp).background(Brush.verticalGradient(listOf(c.surface.copy(alpha = 0f), c.surface))), Alignment.BottomCenter) { Icon(Ic.down, 14.dp, c.muted) }
+            } }
         }
+    }
+}
+
+private val WIDTH = 408.dp
+private val GAP = 8.dp
+
+/** Os avisos, num quadro só deles. */
+@Composable
+private fun NoticeList(hub: Hub, notices: List<Notice>, onClose: () -> Unit) {
+    val conf = Fg.conf
+    Column(Modifier.fillMaxWidth().edge(20.dp).padding(horizontal = 6.dp, vertical = 8.dp), Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 2.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(t("Notificações"), Type.label); Bud(Ic.broom, t("Limpar")) { Notices.clear() } }
+        notices.take(12).forEach { n -> androidx.compose.runtime.key(n.key) {
+            Line(n.title.ifBlank { n.app }, if (conf.noticePrivate && n.fromPhone) n.app else n.text, if (n.fromPhone) Ic.phone else Ic.bell, DateFormat.getTimeInstance(DateFormat.SHORT, I18n.locale).format(Date(n.at)), onLong = { Notices.remove(n.key) }) { if (n.source.isNotEmpty()) { onClose(); hub.apps.launch(n.source) } else Notices.remove(n.key) }
+        } }
+        Txt(t("Segure OK para dispensar um aviso"), Type.small, Fg.c.muted, Modifier.padding(start = 12.dp, top = 2.dp))
     }
 }
 
@@ -149,7 +211,7 @@ private val STAY = setOf("sleep", "mute", "volup", "voldown", "theme", "light", 
 @Composable
 fun PlayingCard(p: NowPlaying, onOpen: () -> Unit) {
     val position = rememberPosition(p)
-    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(20.dp)).background(Fg.c.raised.copy(alpha = 0.6f)), Arrangement.Top) { HaloHost(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().edge(20.dp).clip(RoundedCornerShape(20.dp)).background(Fg.c.raised.copy(alpha = 0.6f)), Arrangement.Top) { HaloHost(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(12.dp), Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(54.dp).clip(RoundedCornerShape(12.dp)).background(Fg.c.line), Alignment.Center) { if (p.art != null) Image(p.art.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Icon(Ic.music, 24.dp, Fg.c.accent, true) }
             Column(Modifier.weight(1f)) { Txt(p.title, Type.label, lines = 1, slide = true); if (p.artist.isNotBlank()) Txt(p.artist, Type.small, Fg.c.muted, lines = 1) }

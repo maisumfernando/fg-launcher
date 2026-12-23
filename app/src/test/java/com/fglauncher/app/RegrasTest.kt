@@ -4,6 +4,8 @@ import com.fglauncher.app.camera.Brands
 import com.fglauncher.app.camera.Onvif
 import com.fglauncher.app.camera.Rtsp
 import com.fglauncher.app.core.Config
+import com.fglauncher.app.core.Panel
+import com.fglauncher.app.core.Span
 import com.fglauncher.app.core.Pix
 import com.fglauncher.app.core.Store
 import com.fglauncher.app.iptv.ChannelKind
@@ -73,11 +75,41 @@ class RegrasTest {
         }
         assertFalse("shortcuts" in Store.json.encodeToString(Config.serializer(), Config(theme = "acai"))); assertFalse("\"panel\"" in Store.json.encodeToString(Config.serializer(), Config(theme = "acai")))
         // Quem mudou as listas à mão fica com as suas, e quem tirar o botão novo não o vê voltar.
-        val own = le("""{"onboarded":true,"desk":{"known":true},"shortcuts":["search","warm"],"panel":["mute","off"]}"""); assertEquals(listOf("search", "warm"), own.shortcuts); assertEquals(listOf("mute", "off"), own.panel)
+        val own = le("""{"onboarded":true,"desk":{"known":true},"shortcuts":["search","warm"],"panel":["mute","off"]}"""); assertEquals(listOf("search", "warm"), own.shortcuts); assertEquals("o que o painel já mostrava por fora da lista entra nela, uma vez só", listOf("volume", "warm", "dim", "playing", "mute", "off", "notices"), own.panel)
+        val slim = own.copy(panel = listOf("mute")); assertEquals("tirado depois, não volta", listOf("mute"), le(Store.json.encodeToString(Config.serializer(), slim)).panel)
         val without = Config(shortcuts = Config.defaultShortcuts - "ambient", panel = Config.defaultPanel - "ambient").let { it.copy(desk = it.desk.copy(known = true)) }
         le(Store.json.encodeToString(Config.serializer(), without)).let { assertFalse("ambient" in it.shortcuts); assertFalse("ambient" in it.panel) }
-        // No painel, volume e luz quente são barras; os blocos fecham três fileiras de três.
-        assertEquals(0, Config.defaultPanel.count { it !in setOf("volume", "warm", "dim") } % 3)
+    }
+
+    @Test fun `o painel rapido de fabrica nao deixa buraco`() {
+        val spots = Panel.place(Config.defaultPanel.map { it to Panel.sizeOf(it, emptyMap()) })
+        val rows = spots.maxOf { it.row + it.span.h }; assertEquals("cada casa tem um bloco", rows * Panel.COLS, spots.sumOf { it.span.w * it.span.h })
+        assertEquals(Config.defaultPanel, spots.map { it.id })
+        // Sem música e sem avisos, esses dois somem, e o resto continua fechado.
+        val calm = Panel.place((Config.defaultPanel - Panel.live).map { it to Panel.sizeOf(it, emptyMap()) }); assertEquals(0, calm.sumOf { it.span.w * it.span.h } % Panel.COLS)
+    }
+
+    @Test fun `os blocos do painel nunca se sobrepoem, seja qual for o tamanho`() {
+        val r = java.util.Random(7); val ids = Config.defaultPanel + listOf("weather", "tool:calc", "app:a", "app:b", "cine", "speed")
+        repeat(400) {
+            val list = ids.shuffled(r).take(1 + r.nextInt(ids.size)); val sizes = list.associateWith { id -> Panel.sizes(id).let { it[r.nextInt(it.size)] }.name }
+            val spots = Panel.place(list.map { it to Panel.sizeOf(it, sizes) }); val seen = HashSet<Int>()
+            assertEquals(list.toSet(), spots.map { it.id }.toSet())
+            for (s in spots) { assertTrue(s.col + s.span.w <= Panel.COLS); for (x in 0 until s.span.w) for (y in 0 until s.span.h) assertTrue("$list $sizes", seen.add((s.row + y) * Panel.COLS + s.col + x)) }
+            // Um bloco de ponta a ponta é uma divisa: quem vem depois fica abaixo.
+            for ((i, a) in list.withIndex()) if (Panel.sizeOf(a, sizes) == Span.FULL) for (b in list.drop(i + 1)) assertTrue(spots.first { it.id == b }.row > spots.first { it.id == a }.row)
+        }
+    }
+
+    @Test fun `mover um bloco com as setas leva a qualquer lugar e nao perde nenhum`() {
+        fun spots(l: List<String>) = Panel.place(l.map { it to Panel.sizeOf(it, emptyMap()) })
+        val r = java.util.Random(3); var list = Config.defaultPanel
+        repeat(600) { val id = list[r.nextInt(list.size)]; val (dx, dy) = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)[r.nextInt(4)]; list = Panel.step(list, spots(list), id, dx, dy); assertEquals(Config.defaultPanel.sorted(), list.sorted()) }
+        // Subindo sempre, chega ao topo; descendo sempre, chega ao fim.
+        list = Config.defaultPanel; repeat(20) { list = Panel.step(list, spots(list), "games", 0, -1) }; assertEquals(0, spots(list).first { it.id == "games" }.row)
+        repeat(20) { list = Panel.step(list, spots(list), "games", 0, 1) }; assertEquals("games", list.last())
+        // Para os lados, troca de lugar com o vizinho.
+        assertEquals(listOf("b", "a", "c"), Panel.step(listOf("a", "b", "c"), spots(listOf("a", "b", "c")), "a", 1, 0))
     }
 
     @Test fun `a mola chega ao destino em qualquer taxa de quadros`() {

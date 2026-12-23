@@ -21,7 +21,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 data class Hour(val hour: Int, val temp: Int, val code: Int, val rain: Int)
-data class Weather(val temp: Int, val feels: Int, val code: Int, val day: Boolean, val max: Int, val min: Int, val rain: Int, val humidity: Int, val hours: List<Hour>, val sunrise: String, val sunset: String)
+/** Um dia da semana que vem. [date] é ano-mês-dia. */
+data class Day(val date: String, val code: Int, val max: Int, val min: Int, val rain: Int)
+data class Weather(val temp: Int, val feels: Int, val code: Int, val day: Boolean, val max: Int, val min: Int, val rain: Int, val humidity: Int, val hours: List<Hour>, val sunrise: String, val sunset: String, val wind: Int = 0, val days: List<Day> = emptyList())
 data class Place(val name: String, val region: String, val lat: Double, val lon: Double)
 
 /** Previsão do Open-Meteo: gratuita, sem cadastro e sem chave. Só a coordenada da cidade escolhida é enviada. */
@@ -46,7 +48,7 @@ class WeatherRepo(private val store: Store, scope: CoroutineScope) {
 
     private suspend fun fetch(lat: Double, lon: Double): Weather {
         val unit = if (fahrenheit()) "&temperature_unit=fahrenheit" else ""
-        val j = Http.json("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m&hourly=temperature_2m,weather_code,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=2$unit")
+        val j = Http.json("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=7$unit")
         val c = j["current"]
         val now = c["time"].str?.take(13).orEmpty()
         val times = j["hourly"]["time"].list.map { it.str.orEmpty() }
@@ -57,7 +59,11 @@ class WeatherRepo(private val store: Store, scope: CoroutineScope) {
             max = j["daily"]["temperature_2m_max"][0].num?.let(Math::round)?.toInt() ?: 0, min = j["daily"]["temperature_2m_min"][0].num?.let(Math::round)?.toInt() ?: 0,
             rain = j["daily"]["precipitation_probability_max"][0].num?.toInt() ?: 0, humidity = c["relative_humidity_2m"].num?.toInt() ?: 0,
             hours = (1..8).filter { start + it < times.size }.map { Hour(times[start + it].substring(11, 13).toInt(), h("temperature_2m", start + it), h("weather_code", start + it), h("precipitation_probability", start + it)) },
-            sunrise = j["daily"]["sunrise"][0].str?.takeLast(5).orEmpty(), sunset = j["daily"]["sunset"][0].str?.takeLast(5).orEmpty(),
+            sunrise = j["daily"]["sunrise"][0].str?.takeLast(5).orEmpty(), sunset = j["daily"]["sunset"][0].str?.takeLast(5).orEmpty(), wind = c["wind_speed_10m"].num?.let(Math::round)?.toInt() ?: 0,
+            days = j["daily"]["time"].list.mapIndexedNotNull { i, d ->
+                val daily = j["daily"]; fun whole(name: String) = daily[name][i].num?.let(Math::round)?.toInt()
+                Day(d.str ?: return@mapIndexedNotNull null, whole("weather_code") ?: 0, whole("temperature_2m_max") ?: return@mapIndexedNotNull null, whole("temperature_2m_min") ?: return@mapIndexedNotNull null, whole("precipitation_probability_max") ?: 0)
+            },
         )
     }
 

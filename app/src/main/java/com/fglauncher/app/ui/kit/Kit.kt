@@ -340,6 +340,8 @@ class Modals {
         internal val focus = FocusRequester()
         /** A janela tem mesmo o foco: pedir não basta, porque numa TV lenta o pedido pode chegar antes de ela existir. */
         internal var held = false
+        /** Quem está nesta janela pode atender o Voltar antes de ela fechar: verdadeiro quando atendeu. */
+        var back: (() -> Boolean)? = null
     }
     val stack = mutableStateListOf<Entry>()
     fun open(content: @Composable BoxScope.(close: () -> Unit) -> Unit) { stack += Entry(content) }
@@ -354,6 +356,8 @@ class Modals {
 }
 
 val LocalModals = compositionLocalOf { Modals() }
+/** A janela em que se está, ou nulo fora de uma. */
+val LocalEntry = compositionLocalOf<Modals.Entry?> { null }
 
 /** Moldura de toda tela: realce, janelas e avisos por cima. */
 @Composable
@@ -426,7 +430,7 @@ fun SideList(to: FocusRequester, modifier: Modifier = Modifier, content: LazyLis
 
 @Composable
 private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, content: @Composable BoxScope.() -> Unit) {
-    val onClose: () -> Unit = { modals.stack.remove(entry) }
+    val onClose: () -> Unit = { if (entry.back?.invoke() != true) modals.stack.remove(entry) }
     val glass = Fg.conf.glass > 0
     val blur = Fg.conf.glassBlur
     val k = remember { Mola(0f, 900f, 0.92f) }
@@ -452,7 +456,7 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
     val activity = LocalContext.current as? android.app.Activity
     if (glass) LaunchedEffect(Unit) { if (activity != null && base.value != null) Palco.shot(activity)?.let { b -> behind.value = withContext(Dispatchers.Default) { frost(b, blur) } } }
     val shade = if (Fg.c.dark || glass) Color.Black.copy(alpha = if (glass) 0.22f else 0.60f) else lerp(Fg.c.text, Fg.c.accent, 0.2f).copy(alpha = 0.34f)
-    CompositionLocalProvider(LocalSolid provides true, LocalBacking provides seen) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+    CompositionLocalProvider(LocalSolid provides true, LocalBacking provides seen, LocalEntry provides entry) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
         // O Compose usa Voltar para sair de grupos de foco; aqui Voltar fecha a janela, sempre.
         val n = e.nativeKeyEvent
         // Pergunta à pilha, e não ao último desenho: numa TV engasgada, a tecla chega antes de a janela nova aparecer.

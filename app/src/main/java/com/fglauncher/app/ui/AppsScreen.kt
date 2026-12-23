@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
 import com.fglauncher.app.Place
+import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.RowKind
 import com.fglauncher.app.core.RowSpec
 import com.fglauncher.app.core.t
@@ -213,16 +214,17 @@ fun InputMenu(hub: Hub, x: InputEntry, close: () -> Unit, onMove: () -> Unit) {
  * Escolha de uma ação: serve aos atalhos, aos botões do controle, aos painéis e às macros.
  * @param title a pergunta, quando a comum não basta.
  * @param start a aba aberta primeiro: "fixed" são as ações, "apps" os aplicativos.
+ * @param blocks o que só existe no painel rápido, numa aba própria.
  * @param none o texto da linha que tira a função, e [onNone] o que ela faz.
  */
 @Composable
-fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: String = t("O que deve acontecer?"), start: String = "fixed", none: String? = null, onNone: () -> Unit = {}, onPick: (String) -> Unit) {
+fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: String = t("O que deve acontecer?"), start: String = "fixed", none: String? = null, onNone: () -> Unit = {}, blocks: List<String> = emptyList(), onPick: (String) -> Unit) {
     val modals = LocalModals.current
     val conf = Fg.conf
     val all by hub.apps.all.collectAsState()
     val everyInput by hub.apps.inputs.collectAsState()
     val inputs = conf.shown(everyInput)
-    var tab by remember { mutableStateOf(start) }
+    var tab by remember { mutableStateOf(if (blocks.isEmpty()) start else "blocks") }
     // Os favoritos primeiro: é quase sempre um deles que se quer num botão.
     val apps = remember(all) { all.sortedBy { a -> conf.favorites.indexOf(a.pkg).let { if (it < 0) Int.MAX_VALUE else it } } }
     fun done(id: String) { close(); onPick(id) }
@@ -232,7 +234,9 @@ fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: 
         Column(Modifier.padding(24.dp), Arrangement.spacedBy(12.dp)) {
             Txt(title, Type.title, lines = 1)
             LazyRow(Modifier.enterOn { spots[tab] }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (blocks.isNotEmpty()) item(key = "blocks") { Tab("blocks", t("Do painel")) }
                 for ((id, label) in listOf("fixed" to t("Ações"), "apps" to t("Aplicativos")).let { if (start == "apps") it.reversed() else it }) item(key = id) { Tab(id, label) }
+                item(key = "tools") { Tab("tools", t("Ferramentas e jogos")) }
                 item(key = "five") { Tab("five", t("Painéis")) }
                 if (inputs.isNotEmpty() || conf.cameras.isNotEmpty() || conf.macros.isNotEmpty() || conf.learned.isNotEmpty()) item(key = "mine") { Tab("mine", t("Meus itens")) }
                 item(key = "more") { Tab("more", t("Mais opções")) }
@@ -246,6 +250,8 @@ fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: 
                         item(key = "rapido") { Line(t("Painel rápido"), t("Volume, luz, avisos e os seus blocos"), Ic.sliders) { done("panel") } }
                         item(key = "barra") { Line(t("Barra de aplicativos"), t("Os últimos abertos e os favoritos, por cima do que estiver na tela"), Ic.dotsV) { done("strip") } }
                     }
+                    "blocks" -> items(blocks, key = { it }) { b -> val a = Actions.info(hub, b); Line(a.title, t(a.hint), a.glyph) { done(b) } }
+                    "tools" -> items(com.fglauncher.app.ui.tools.THINGS, key = { it.id }) { x -> Line(t(x.title), t(x.note), x.glyph) { done(Config.TOOL + x.id) } }
                     "fixed" -> items(Actions.fixed, key = { it.id }) { a -> Line(t(a.title), t(a.hint), a.glyph) { done(a.id) } }
                     "apps" -> items(apps, key = { it.pkg }) { a -> Line(hub.apps.labelOf(a.pkg), lead = { ActionIcon(hub, "app:" + a.pkg, 26.dp) }) { done("app:" + a.pkg) } }
                     "mine" -> {

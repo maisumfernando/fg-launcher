@@ -1,5 +1,11 @@
 package com.fglauncher.app.ui.games
 
+import com.fglauncher.app.ui.kit.Icon
+import com.fglauncher.app.ui.kit.Ic
+import com.fglauncher.app.ui.kit.Glyph
+import com.fglauncher.app.core.Config
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -58,38 +64,46 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Os jogos da casa: funcionam sem internet, sem anúncio e só com as setas e o OK. */
-internal class Game(val id: String, val title: String, val note: String)
+internal class Game(val id: String, val title: String, val note: String, val glyph: Glyph, val tone: Long)
 
 internal val GAMES = listOf(
-    Game(GameBook.TWENTY, "2048", k("Junte os iguais e dobre os números")),
-    Game(GameBook.FLIGHT, k("Voo do tucano"), k("Desvie dos buritis, junte pequis e ganhe chapéus")),
-    Game(GameBook.FLOOR, k("Ladrilhos"), k("Encaixe as peças e complete fileiras, sem pressa")),
+    Game(GameBook.FLIGHT, k("Voo do tucano"), k("Desvie dos buritis, junte pequis e ganhe chapéus"), Ic.leaf, 0xFF3F8A5F),
+    Game(GameBook.TWENTY, "2048", k("Junte os iguais e dobre os números"), Ic.grid, 0xFFB5733A),
+    Game(GameBook.FAIR, k("Feira de frutas"), k("Duas iguais viram uma maior. Não deixe transbordar"), Ic.orange, 0xFFD0682A),
+    Game(GameBook.CROSS, k("Travessia do tatu"), k("Estrada, rio e trilho, um pulo de cada vez"), Ic.paw, 0xFF6E8F3A),
+    Game(GameBook.CAKE, k("Bolo nas alturas"), k("Solte cada camada na hora certa e suba até o espaço"), Ic.cake, 0xFFC25580),
+    Game(GameBook.TRAIN, k("Trem comprido"), k("Busque os passageiros e cuidado com o último vagão"), Ic.train, 0xFF4B6FB0),
+    Game(GameBook.FLOOR, k("Ladrilhos"), k("Encaixe as peças e complete fileiras, sem pressa"), Ic.apps, 0xFF8A5AA8),
 )
 
-/** A vitrine dos jogos. [last] é o último que se abriu: a volta cai nele. */
 @Composable
-internal fun GameShelf(last: String, onOpen: (String) -> Unit) {
+internal fun GameCard(g: Game, requester: FocusRequester?, onLong: () -> Unit, onClick: () -> Unit) {
     val context = LocalContext.current
     remember { GameBook.open(context) }
-    val first = rememberStart()
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp, end = 4.dp).keepFocus(), Arrangement.spacedBy(20.dp)) {
-        GAMES.forEachIndexed { i, g -> GameCard(g, Modifier.weight(1f), if (g.id == last || i == 0 && GAMES.none { it.id == last }) first else null) { onOpen(g.id) } }
+    val touch = rememberTouch(); val c = Fg.c
+    Column(Modifier.fillMaxWidth().graphicsLayer { val s = 1f - 0.03f * touch.push.value; scaleX = s; scaleY = s }.tv(touch, 22.dp, requester = requester, onLong = onLong, onClick = onClick).clip(RoundedCornerShape(22.dp)).background(c.surface)) {
+        Box(Modifier.fillMaxWidth().height(122.dp)) {
+            GameCover(g.id)
+            if (Config.TOOL + g.id in Fg.conf.favorites) Box(Modifier.align(Alignment.TopEnd).padding(8.dp).size(24.dp).background(Color.Black.copy(alpha = 0.45f), CircleShape), Alignment.Center) { Icon(Ic.star, 13.dp, Color.White, true) }
+        }
+        Column(Modifier.padding(horizontal = 15.dp, vertical = 10.dp).height(58.dp), Arrangement.spacedBy(2.dp)) {
+            Txt(t(g.title), Type.label, lines = 1, slide = touch.rested)
+            val best = GameBook.number(g.id)
+            Txt(if (best > 0) t("Seu recorde: {0}", best) else t(g.note), Type.small, if (best > 0) c.accent else c.muted, lines = 2)
+        }
     }
 }
 
+/** A capa de um jogo, no tamanho que houver: na vitrine ou entre os aplicativos da tela inicial. */
 @Composable
-private fun GameCard(g: Game, modifier: Modifier, requester: FocusRequester?, onClick: () -> Unit) {
-    val touch = rememberTouch(); val c = Fg.c
-    Column(modifier.graphicsLayer { val s = 1f - 0.03f * touch.push.value; scaleX = s; scaleY = s }.tv(touch, 26.dp, requester = requester, onClick = onClick).clip(RoundedCornerShape(26.dp)).background(c.surface)) {
-        Box(Modifier.fillMaxWidth().height(188.dp)) {
-            when (g.id) { GameBook.TWENTY -> Digits(); GameBook.FLIGHT -> Poster { glimpse() }; else -> Poster { corner() } }
-        }
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp).height(94.dp), Arrangement.spacedBy(4.dp)) {
-            Txt(t(g.title), Type.title, lines = 1)
-            Txt(t(g.note), Type.small, c.muted, lines = 2)
-            GameBook.number(g.id).let { if (it > 0) Txt(t("Seu recorde: {0}", it), Type.small, c.accent, Modifier.padding(top = 3.dp), lines = 1) }
-        }
-    }
+internal fun GameCover(id: String) = when (id) {
+    GameBook.TWENTY -> Digits()
+    GameBook.FLIGHT -> Poster { glimpse() }
+    GameBook.FLOOR -> Poster { corner() }
+    GameBook.CAKE -> Poster { slice() }
+    GameBook.CROSS -> Poster { crossing() }
+    GameBook.FAIR -> Poster { stall() }
+    else -> Poster { bend() }
 }
 
 /** Um desenho cheio de detalhes, feito uma vez só e fora da linha principal: a vitrine abre na hora, e ele aparece em seguida. */
@@ -110,10 +124,11 @@ private fun Poster(draw: DrawScope.() -> Unit) {
 private fun Digits() {
     val c = Fg.c
     Ltr {
-        Box(Modifier.fillMaxSize().clearAndSetSemantics { }.background(Brush.linearGradient(listOf(mix(c.surface, c.accent, 0.20f), mix(c.surface, c.second, 0.16f)))), Alignment.Center) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BoxWithConstraints(Modifier.fillMaxSize().clearAndSetSemantics { }.background(Brush.linearGradient(listOf(mix(c.surface, c.accent, 0.20f), mix(c.surface, c.second, 0.16f)))), Alignment.Center) {
+            val u = minOf(maxWidth / 280f, maxHeight / 100f)
+            Row(horizontalArrangement = Arrangement.spacedBy(u * 8f)) {
                 listOf(Triple("2", Color(0xFFE8B36B), -7f), Triple("0", Color(0xFFE58A5B), 5f), Triple("4", Color(0xFF7CB98A), -4f), Triple("8", Color(0xFF7FA6DA), 8f)).forEachIndexed { i, (d, tone, tilt) ->
-                    Box(Modifier.graphicsLayer { rotationZ = tilt; translationY = (if (i % 2 == 0) -9f else 9f).dp.toPx() }.size(57.dp).background(Brush.verticalGradient(listOf(mix(tone, Color.White, 0.18f), tone)), RoundedCornerShape(13.dp)), Alignment.Center) { Txt(d, Type.hero, Color(0xFF1C130C), lines = 1) }
+                    Box(Modifier.graphicsLayer { rotationZ = tilt; translationY = (u * (if (i % 2 == 0) -9f else 9f)).toPx() }.size(u * 57f).background(Brush.verticalGradient(listOf(mix(tone, Color.White, 0.18f), tone)), RoundedCornerShape(u * 13f)), Alignment.Center) { Txt(d, Type.hero.copy(fontSize = Type.hero.fontSize * u.value, lineHeight = Type.hero.lineHeight * u.value), Color(0xFF1C130C), lines = 1) }
                 }
             }
         }

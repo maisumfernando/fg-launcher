@@ -62,12 +62,13 @@ object Actions {
         ActionInfo("phone", k("Usar o celular"), Ic.phone, gFg, k("Digitar, enviar fotos e aplicativos")),
         ActionInfo("desktop", k("Modo desktop"), Ic.layout, gFg, k("Janelas, navegador, textos e arquivos, com mouse, teclado ou o próprio controle")),
         ActionInfo("trackpad", k("Celular como trackpad"), Ic.pointer, gFg, k("A tela do celular ou do tablet move o ponteiro da TV")),
-        ActionInfo("tools", k("Ferramentas"), Ic.wrench, gFg, k("Calculadora, timer, conversor, placar, sorteio e outras")),
-        ActionInfo("games", k("Jogos"), Ic.game, gFg, k("2048, Voo do tucano e Ladrilhos, sem internet")),
+        ActionInfo("tools", k("Ferramentas"), Ic.wrench, gFg, k("Previsão do tempo, recados, timer, treino, conversor e outras")),
+        ActionInfo("games", k("Jogos"), Ic.game, gFg, k("Voo do tucano, 2048, Feira de frutas e outros, sem internet")),
+        ActionInfo("weather", k("Previsão do tempo"), Ic.cloudSun, gFg, k("As próximas horas e a semana")),
         ActionInfo("calc", k("Calculadora"), Ic.calculator, gFg),
         ActionInfo("timer", k("Timer e cronômetro"), Ic.timer, gFg),
         ActionInfo("sounds", k("Sons para dormir"), Ic.waves, gFg, k("Chuva, mar, vento e ventilador")),
-        ActionInfo("lamp", k("Luminária"), Ic.sun, gFg, k("A TV vira uma luz suave")),
+        ActionInfo("lamp", k("Luminária"), Ic.lamp, gFg, k("A TV vira uma luz suave")),
         ActionInfo("paste", k("Colar"), Ic.clipboard, gFg, k("Põe no campo aberto o texto copiado no celular")),
         ActionInfo("notices", k("Notificações"), Ic.bell, gFg),
         ActionInfo("screensaver", k("Proteção de tela"), Ic.film, gFg),
@@ -106,6 +107,8 @@ object Actions {
         return when (kind) {
             "app" -> ActionInfo(id, hub.apps.labelOf(arg), Ic.apps, "app")
             "input" -> ActionInfo(id, hub.apps.inputs.value.firstOrNull { it.id == arg }?.let { conf.nameOf(it) } ?: conf.names[id] ?: hub.apps.inputLabel(arg) ?: t("Entrada"), Ic.input, "input")
+            "tool" -> com.fglauncher.app.ui.tools.thing(arg)?.let { ActionInfo(id, t(it.title), it.glyph, "tool", it.note) } ?: ActionInfo(id, t("Ferramentas"), Ic.wrench, "tool")
+            "playing" -> ActionInfo(id, t("Tocando agora"), Ic.music, "", k("Aparece quando há música ou vídeo"))
             "macro" -> ActionInfo(id, conf.macros.firstOrNull { it.id == arg }?.name ?: t("Macro"), Ic.lightning, "macro")
             "cam" -> ActionInfo(id, conf.cameras.firstOrNull { it.id == arg }?.name ?: t("Câmera"), Ic.camera, "cam")
             "camfloat" -> ActionInfo(id, t("{0} flutuante", conf.cameras.firstOrNull { it.id == arg }?.name ?: t("Câmera")), Ic.camera, "cam")
@@ -161,7 +164,8 @@ object Actions {
             "desktop" -> com.fglauncher.app.desk.Desk.enter(hub, arg)
             "trackpad" -> { if (com.fglauncher.app.remote.Front.now !is com.fglauncher.app.desk.DesktopActivity && !MainActivity.visible) { home(app); delay(700) }; hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.PadSheet(hub, close) }) }
             "tools" -> com.fglauncher.app.ui.tools.ToolsActivity.open(app)
-            "games", "calc", "timer", "sounds", "lamp" -> com.fglauncher.app.ui.tools.ToolsActivity.open(app, id)
+            "games", "calc", "timer", "sounds", "lamp", "weather" -> com.fglauncher.app.ui.tools.ToolsActivity.open(app, id)
+            "tool" -> com.fglauncher.app.ui.tools.ToolsActivity.open(app, arg)
             "files" -> com.fglauncher.app.ui.FilesActivity.open(app)
             "player" -> com.fglauncher.app.ui.PlayerActivity.nowPlaying(app)
             "listen" -> com.fglauncher.app.remote.ListenActivity.toggle(app)

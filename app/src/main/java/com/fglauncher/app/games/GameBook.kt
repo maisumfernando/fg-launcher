@@ -29,4 +29,8 @@ object GameBook {
     const val TWENTY = "2048"
     const val FLIGHT = "tucano"
     const val FLOOR = "ladrilhos"
+    const val CAKE = "bolo"
+    const val CROSS = "tatu"
+    const val FAIR = "feira"
+    const val TRAIN = "trem"
 }

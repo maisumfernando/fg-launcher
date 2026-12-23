@@ -32,25 +32,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.t
-import com.fglauncher.app.games.GameBook
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
-import com.fglauncher.app.ui.games.FlightGame
-import com.fglauncher.app.ui.games.FloorGame
-import com.fglauncher.app.ui.games.TwentyGame
 import com.fglauncher.app.ui.kit.HaloHost
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.LocalHover
 import com.fglauncher.app.ui.kit.Txt
-import com.fglauncher.app.ui.tools.CalendarTool
-import com.fglauncher.app.ui.tools.Calculator
-import com.fglauncher.app.ui.tools.Converter
-import com.fglauncher.app.ui.tools.DrawTool
 import com.fglauncher.app.ui.tools.LocalEmbedded
 import com.fglauncher.app.ui.tools.LocalShrink
-import com.fglauncher.app.ui.tools.Scoreboard
-import com.fglauncher.app.ui.tools.SoundsTool
-import com.fglauncher.app.ui.tools.TimerTool
 import kotlin.math.min
 
 /** O que vai dentro de cada janela. */
@@ -77,7 +66,7 @@ fun WindowContent(w: Win) {
 fun headOf(w: Win): (@Composable () -> Unit)? { val hub = Hub.get(LocalContext.current); return if (w.app == "browser") ({ BrowserHead(hub, w) }) else null }
 
 /** As janelas em que as setas são do jogo, e não do ponteiro. */
-val PLAYED = setOf("2048", "tucano", "ladrilhos")
+val PLAYED = com.fglauncher.app.ui.games.GAMES.map { it.id }.toSet()
 
 /**
  * As ferramentas e os jogos que o launcher já tem, sem segunda versão: a janela os encolhe por igual até caberem. Os que
@@ -85,27 +74,15 @@ val PLAYED = setOf("2048", "tucano", "ladrilhos")
  */
 @Composable
 private fun ToolHost(hub: Hub, w: Win) = BoxWithConstraints(Modifier.fillMaxSize().background(Fg.c.base)) {
-    val (dw, dh) = when (w.app) { "tucano" -> 960f to 540f; "ladrilhos" -> 904f to 470f; "calendar" -> 904f to 470f; "calc" -> 860f to 440f; else -> 904f to 458f }
+    val (dw, dh) = when (w.app) { "tucano", "bolo", "tatu", "feira", "trem", "breath", "screen", "rounds" -> 960f to 540f; "ladrilhos" -> 904f to 470f; "calendar" -> 904f to 470f; "calc" -> 860f to 440f; else -> 904f to 458f }
     val d = LocalDensity.current
     val k = min(maxWidth.value / dw, maxHeight.value / dh).coerceIn(0.35f, 1.7f)
     CompositionLocalProvider(LocalDensity provides Density(d.density * k, d.fontScale), LocalEmbedded provides true, LocalShrink provides k, LocalHover provides true) {
         // Cada janela tem o seu realce: ele não pode passar por cima das outras.
         HaloHost(Modifier.fillMaxSize()) {
-            when (w.app) {
-                "calc" -> Calculator()
-                "timer" -> TimerTool(hub)
-                "convert" -> Converter(hub)
-                "calendar" -> CalendarTool()
-                "score" -> Scoreboard(hub)
-                "draw" -> DrawTool(hub)
-                "sounds" -> SoundsTool(hub)
-                "2048" -> TwentyGame()
-                "tucano" -> FlightGame()
-                "ladrilhos" -> FloorGame()
-            }
+            com.fglauncher.app.ui.tools.ToolScreen(hub, w.app) { }
         }
     }
-    @Suppress("UNUSED_EXPRESSION") GameBook
 }
 
 /** Os serviços da internet para escrever, calcular e estudar, e os endereços que a pessoa guardou. */

@@ -1,5 +1,9 @@
 package com.fglauncher.app.ui
 
+import com.fglauncher.app.ui.tools.thing
+import com.fglauncher.app.ui.tools.ToolsActivity
+import com.fglauncher.app.ui.tools.ToolTile
+import com.fglauncher.app.ui.tools.ToolMenu
 import android.view.KeyEvent
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -98,7 +102,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     val installed = remember(apps) { apps.map { it.pkg }.toSet() }
     val lists = remember(conf.rows, conf.uses, conf.favorites, conf.hidden, conf.cameras, installed) {
         conf.rows.associate { r ->
-            r.id to when (r.kind) { RowKind.FAVORITES -> conf.favorites; RowKind.NOW -> hub.apps.forNow(conf); RowKind.RECENTS -> hub.apps.recents(conf); RowKind.GROUP -> r.apps; else -> emptyList() }.filter { it in installed && it !in conf.hidden || conf.cameraOf(it) != null }
+            r.id to when (r.kind) { RowKind.FAVORITES -> conf.favorites; RowKind.NOW -> hub.apps.forNow(conf); RowKind.RECENTS -> hub.apps.recents(conf); RowKind.GROUP -> r.apps; else -> emptyList() }.filter { it in installed && it !in conf.hidden || conf.cameraOf(it) != null || it.startsWith(Config.TOOL) && thing(it.removePrefix(Config.TOOL)) != null }
         }
     }
     val rows = conf.rows.filter { r ->
@@ -148,7 +152,11 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                                 val lifted = moving == row.id to pkg
                                 val place = if (!canMove) Modifier.glide() else hand(row, pkg, list) { c, order -> if (row.kind == RowKind.FAVORITES) c.copy(favorites = order(c.favorites)) else c.copy(rows = c.rows.map { if (it.id == row.id) it.copy(apps = order(it.apps)) else it }) }
                                 val cam = conf.cameraOf(pkg)
-                                if (cam != null) CameraCard(
+                                if (pkg.startsWith(Config.TOOL)) pkg.removePrefix(Config.TOOL).let { id -> ToolTile(
+                                    hub, id, place, requester = if (i == 0 && n == 0) first else null, moving = lifted, onFocus = onGlow,
+                                    onLong = { modals.open { close -> ToolMenu(hub, id, close, onMove = { if (canMove) moving = row.id to pkg }) } },
+                                ) { ToolsActivity.open(hub.app, id) } }
+                                else if (cam != null) CameraCard(
                                     hub, cam, place, requester = if (i == 0 && n == 0) first else null, moving = lifted, onFocus = { onGlow(null) },
                                     onLong = { modals.open { close -> CameraMenu(hub, cam, close, onMove = if (canMove) ({ moving = row.id to pkg }) else null) } },
                                 ) { CameraActivity.open(hub.app, cam.id) }

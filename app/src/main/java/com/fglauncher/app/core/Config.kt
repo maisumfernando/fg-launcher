@@ -137,7 +137,7 @@ data class Config(
     val owner: String = "",
     val hero: HeroSize = HeroSize.TALL,
     val rows: List<RowSpec> = defaultRows,
-    /** Aplicativos, pelo nome do pacote, e câmeras, como "cam:id", na ordem em que aparecem. */
+    /** Aplicativos, pelo nome do pacote, câmeras, como "cam:id", e ferramentas e jogos, como "tool:id", na ordem em que aparecem. */
     val favorites: List<String> = emptyList(),
     val hidden: Set<String> = emptySet(),
     val shortcuts: List<String> = defaultShortcuts,
@@ -178,7 +178,11 @@ data class Config(
     /** Aplicativos em que o controle é só da TV: nenhum botão personalizado vale neles. */
     val plainApps: Set<String> = emptySet(),
     val macros: List<Macro> = emptyList(),
+    /** Os blocos do painel rápido, na ordem, e o tamanho dos que não estão no de fábrica: ver [Panel]. */
     val panel: List<String> = defaultPanel,
+    val panelSizes: Map<String, String> = emptyMap(),
+    /** A lista já traz as barras, a música e os avisos, que até a 1.4 o painel mostrava por conta própria. */
+    val panelGrid: Boolean = false,
     val doubleTapMs: Int = 280,
     val longPressMs: Int = 480,
     val pointerSpeed: Int = 100,
@@ -243,7 +247,7 @@ data class Config(
     val desk: com.fglauncher.app.desk.DeskConf = com.fglauncher.app.desk.DeskConf(),
 ) {
     /** Só os aplicativos entre os favoritos. */
-    val favoriteApps: List<String> get() = favorites.filterNot { it.startsWith(CAM) }
+    val favoriteApps: List<String> get() = favorites.filterNot { it.startsWith(CAM) || it.startsWith(TOOL) }
 
     /** A câmera deste favorito, ou nulo se ele é um aplicativo ou se a câmera já foi removida. */
     fun cameraOf(favorite: String): Camera? = if (favorite.startsWith(CAM)) cameras.firstOrNull { it.id == favorite.substring(CAM.length) } else null
@@ -267,6 +271,8 @@ data class Config(
         rows = renamed(),
         shortcuts = shortcuts.let { if ("tools" !in it && rows.any { r -> r.title == "Para agora" }) it + "tools" + "games" else it }.let { if (!desk.known && "desktop" !in it) it + "desktop" else it },
         desk = if (desk.known) desk else desk.copy(known = true),
+        panel = if (panelGrid || panel == defaultPanel) panel else (listOf("volume", "warm", "dim", "playing") + panel + "notices").distinct(),
+        panelGrid = true,
         aerialSources = (aerialSources - "pexels").let { if (it == setOf("commons") || it.isEmpty()) setOf("jetson", "fourcade") else it },
     )
 
@@ -291,6 +297,8 @@ data class Config(
     companion object {
         /** Começo do nome de uma câmera entre os favoritos: o mesmo da ação que a abre em tela cheia. */
         const val CAM = "cam:"
+        /** Começo do nome de uma ferramenta ou de um jogo, nos favoritos, nos atalhos, no painel e nos botões. */
+        const val TOOL = "tool:"
 
         val defaultRows = listOf(
             RowSpec("favorites", RowKind.FAVORITES, k("Favoritos")),
@@ -302,7 +310,7 @@ data class Config(
             RowSpec("continue", RowKind.CONTINUE, k("Continuar assistindo"), visible = false),
         )
         // As listas de fábrica nunca vão para o arquivo (ver encodeDefaults, em Store): quem não mexeu nelas recebe o botão novo ao atualizar, e quem mexeu fica com a sua.
-        val defaultPanel = listOf("volume", "warm", "sleep", "mute", "pointer", "screensaver", "ambient", "last", "phone", "cameras", "off")
+        val defaultPanel = listOf("volume", "warm", "dim", "playing", "sleep", "mute", "pointer", "last", "screensaver", "ambient", "phone", "cameras", "tools", "games", "off", "notices")
         val defaultShortcuts = listOf("search", "tools", "games", "sleep", "warm", "screensaver", "ambient", "phone", "speed", "clean", "desktop")
     }
 }
