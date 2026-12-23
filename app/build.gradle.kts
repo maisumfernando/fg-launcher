@@ -81,6 +81,15 @@ android {
             matchingFallbacks += "release"
             ndk { abiFilters += listOf("x86", "x86_64") }
         }
+        // A mesma versão final, para o teste das saídas: só abre as telas de dentro a quem as pede de fora, porque a TV emulada não deixa
+        // o teste entrar no aplicativo. Nunca sai do GitHub.
+        create("saidas") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".v14"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            ndk { abiFilters += listOf("x86", "x86_64") }
+        }
     }
 
     buildFeatures {
@@ -95,6 +104,8 @@ android {
 
     // Os jogadores automáticos servem aos testes das regras e aos do emulador.
     sourceSets { for (n in listOf("test", "androidTest")) getByName(n).kotlin.directories += "src/jogadores/java" }
+
+    sourceSets { getByName("saidas").res.directories += "src/previa/res" }
 
     packaging { resources { excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES") } }
 

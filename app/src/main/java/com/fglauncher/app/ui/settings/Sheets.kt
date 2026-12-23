@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -313,7 +314,7 @@ fun PaceSheet(hub: Hub, close: () -> Unit) {
     val c = Fg.c
     val r = remember { com.fglauncher.app.system.Rhythm.last }
     fun go() { val a = com.fglauncher.app.MainActivity.current ?: return; close(); com.fglauncher.app.system.Rhythm.walk(a, hub) { hub.events.tryEmit(com.fglauncher.app.UiEvent.Show { shut -> PaceSheet(hub, shut) }) } }
-    Glass(Modifier.width(620.dp)) {
+    Glass(Modifier.width(720.dp)) {
         Column(Modifier.padding(30.dp), Arrangement.spacedBy(9.dp)) {
             Txt(t("Fluidez nesta TV"), Type.title)
             if (r == null) Txt(t("O launcher passeia sozinho pelas telas por uns quarenta segundos, como se alguém usasse o controle, e conta os quadros que se perdem. Não aperte nada enquanto isso: qualquer tecla encerra."), Type.text, c.muted)
@@ -325,12 +326,12 @@ fun PaceSheet(hub: Hub, close: () -> Unit) {
                     r.missing < 12f -> t("Com pequenos engasgos.")
                     else -> t("Engasgando: a TV não está dando conta.")
                 }, Type.label)
-                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(c.raised.copy(alpha = 0.45f), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(5.dp)) {
-                    r.parts.forEach { p -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
-                        Txt(t(p.name), Type.text, c.muted, Modifier.weight(1f), lines = 1)
-                        Txt(t("{0} de {1} quadros por segundo", p.rate, r.hz), Type.label, lines = 1)
-                        Txt(t("maior espera: {0} ms", p.worst), Type.small, c.muted, lines = 1)
-                    } }
+                // Três colunas, e não várias linhas: assim os números ficam um embaixo do outro em qualquer idioma.
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(c.raised.copy(alpha = 0.45f), RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(18.dp)) {
+                    val line = Modifier.height(25.dp)
+                    Column(Modifier.weight(1f)) { r.parts.forEach { p -> Box(line, Alignment.CenterStart) { Txt(t(p.name), Type.text, c.muted, lines = 1) } } }
+                    Column { r.parts.forEach { p -> Box(line, Alignment.CenterStart) { Txt(t("{0} de {1} quadros por segundo", p.rate, r.hz), Type.label, lines = 1) } } }
+                    Column(horizontalAlignment = Alignment.End) { r.parts.forEach { p -> Box(line, Alignment.CenterEnd) { Txt(t("maior espera: {0} ms", p.worst), Type.small, c.muted, lines = 1) } } }
                 }
                 Txt(t("Quadros perdidos: {0}%. Interface desenhada em {1} pontos de largura, numa tela de {2}.", com.fglauncher.app.core.tenth(r.missing), r.width, r.screen), Type.small, c.muted)
                 if (r.eased) Txt(t("Por causa disso, a nitidez da interface passou para 1920 x 1080. Meça de novo para comparar."), Type.small)

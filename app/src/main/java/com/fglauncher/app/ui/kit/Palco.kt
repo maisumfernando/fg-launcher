@@ -55,6 +55,7 @@ class Palco(context: Context) : FrameLayout(context), SurfaceHolder.Callback2, V
     private var fine: SurfaceView? = null
     private var finePen: Pen? = null
     private var fineOn = false
+    private var stale = false
     private var changed = 0L
 
     private val fineLife = object : SurfaceHolder.Callback {
@@ -92,8 +93,9 @@ class Palco(context: Context) : FrameLayout(context), SurfaceHolder.Callback2, V
         val p = finePen ?: return
         if (Build.VERSION.SDK_INT < 29 || width == 0) return
         if (!whole.value) { whole.value = true; Snapshot.sendApplyNotifications() }
-        dirty = false; fineOn = true
-        runCatching { p.paint(p.w / width.toFloat(), System.nanoTime(), { main.post { if (fineOn) lift(true) } }) { c -> drawChild(c, content, drawingTime) } }.onFailure { Log.w("FG", "sem imagem em repouso", it); fineOn = false; crisp = false }
+        // As folhas que mudaram agora são contadas nesta pintura: a do palco menor, quando voltar, tem de ser inteira.
+        dirty = false; fineOn = true; stale = true
+        runCatching { p.paint(p.w / width.toFloat(), System.nanoTime(), true, { main.post { if (fineOn) lift(true) } }) { c -> drawChild(c, content, drawingTime) } }.onFailure { Log.w("FG", "sem imagem em repouso", it); fineOn = false; crisp = false }
     }
 
     /** Quem quiser ver uma tecla antes do teclado da tela. Verdadeiro fica com ela. */
@@ -183,7 +185,8 @@ class Palco(context: Context) : FrameLayout(context), SurfaceHolder.Callback2, V
         val was = fineOn; fineOn = false
         if (whole.value) { whole.value = false; Snapshot.sendApplyNotifications(); dirty = false }
         // A outra só sai depois que este quadro chegou à tela: ninguém vê um quadro antigo no meio.
-        runCatching { p.paint(p.w / width.toFloat(), vsync, if (was) ({ main.post { if (!fineOn) lift(false) } }) else null) { c -> drawChild(c, content, drawingTime) } }.onFailure(::fail)
+        val all = was || stale; stale = false
+        runCatching { p.paint(p.w / width.toFloat(), vsync, all, if (was) ({ main.post { if (!fineOn) lift(false) } }) else null) { c -> drawChild(c, content, drawingTime) } }.onFailure(::fail)
         soon()
     }
 
@@ -202,8 +205,8 @@ class Palco(context: Context) : FrameLayout(context), SurfaceHolder.Callback2, V
             setLightSourceGeometry(w / 2f, 0f, 600f, 800f); setLightSourceAlpha(0.04f, 0.16f); start()
         }
 
-        fun paint(scale: Float, vsync: Long, onScreen: (() -> Unit)? = null, draw: (Canvas) -> Unit) {
-            if (kept && onScreen == null) {
+        fun paint(scale: Float, vsync: Long, all: Boolean, onScreen: (() -> Unit)? = null, draw: (Canvas) -> Unit) {
+            if (kept && !all) {
                 // A folha de cima já aponta para a interface: basta atualizar as que mudaram por dentro. Regravada a cada quadro, ela
                 // valeria como mudada inteira, e a placa repintaria a tela toda, com a foto e todas as letras, por um cartão que cresceu.
                 val c = spare.beginRecording(w, h)

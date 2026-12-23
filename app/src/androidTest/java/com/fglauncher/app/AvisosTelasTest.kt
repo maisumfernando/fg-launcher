@@ -128,7 +128,7 @@ class AvisosTelasTest {
         // Um tema também.
         toca("Montanhas"); espera(12_000); assertFalse(acabou()); shot("a03-2-tema", 2_500)
         // Nem um nem outro: a tela explica e oferece tentar de novo.
-        Http.lost = { h -> if ("wallhaven" in h || "wiki" in h) nada else null }; hub.photos.comeBack(); toca("Em alta")
+        Http.lost = { h -> if ("wallhaven" in h || "wiki" in h) nada else null }; hub.photos.comeBack(); toca("Praias")
         val t3 = espera(16_000); log("sem nenhum dos dois: $t3 ms"); assertTrue("explica: ${leitor.textos().take(30)}", leitor.espera(16_000) { acabou() }); assertTrue(leitor.tem("Tentar de novo")); shot("a03-3-sem-nenhum", 900)
         // A rede volta, e o botão também funciona.
         Http.lost = { null }; toca("Tentar de novo"); assertTrue(leitor.espera(25_000) { miniaturas() >= 8 }); assertFalse(acabou()); shot("a03-4-voltou", 2_500)
@@ -142,7 +142,7 @@ class AvisosTelasTest {
         shot("a04-explica", 500)
         // A lista chega, mas as fotos não: quadros vazios para sempre também não valem.
         Http.lost = { h -> if ("upload.wikimedia" in h || "assets.nasa" in h) nada else null }
-        val t0 = System.currentTimeMillis(); toca("Wikimedia Commons"); assertTrue("sem miniaturas, explica: ${leitor.textos().take(20)}", leitor.espera(40_000) { acabou() }); log("lista sem fotos: ${System.currentTimeMillis() - t0} ms"); shot("a04-sem-miniaturas", 500)
+        val t0 = System.currentTimeMillis(); toca("Wikimedia Commons"); Thread.sleep(5_000); log("lista: ${miniaturas()} quadros, ${leitor.textos().takeLast(12)}"); shot("a04-esperando", 0); if (!leitor.espera(30_000) { acabou() }) { shot("a04-falha", 0); log("não acabou: ${leitor.textos().takeLast(12)}") }; assertTrue("sem miniaturas, explica: ${leitor.textos().take(20)}", leitor.espera(40_000) { acabou() }); log("lista sem fotos: ${System.currentTimeMillis() - t0} ms"); shot("a04-sem-miniaturas", 500)
     }
 
     // ---- A medida da fluidez ----

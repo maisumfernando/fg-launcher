@@ -2,7 +2,7 @@
 proteção de tela, aplicativos, queda, memória) do jeito de cada TV, e anota quem ficou na frente e o que apareceu no caminho."""
 import io, json, os, pathlib, re, subprocess, threading, time, xml.etree.ElementTree as ET
 A, P = "com.fglauncher.app", "com.fglauncher.app.v14"; OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True)
-EN = json.load(open("app/src/main/assets/i18n/en-US.json", encoding="utf-8")); falhas = []; APK = "app/build/outputs/apk/completa/previa/app-completa-previa.apk"
+EN = json.load(open("app/src/main/assets/i18n/en-US.json", encoding="utf-8")); falhas = []; APK = f"app/build/outputs/apk/{'anterior' if os.environ.get('ANTES') else 'completa/saidas'}/app-completa-saidas.apk"
 def adb(*a, limite=60): return subprocess.run(["adb", *a], capture_output=True, timeout=limite).stdout.decode("utf-8", "replace")
 def sh(c, limite=60): return adb("shell", c, limite=limite)
 def foto(n): (OUT / f"{n}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)

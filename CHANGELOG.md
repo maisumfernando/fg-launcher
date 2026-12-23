@@ -1,8 +1,31 @@
 # Novidades
 
-## 1.5
+## 1.5.1
 
-Reúne tudo o que mudou desde a 1.1. A 1.2, a 1.3 e a 1.4 foram só de teste e não chegaram a ser publicadas.
+Reúne tudo o que mudou desde a 1.1. A 1.2, a 1.3, a 1.4 e a 1.5 foram só de teste e não chegaram a ser publicadas.
+
+A tela inicial é sempre a do launcher
+- Sair do modo desktop, de uma ferramenta, de um jogo, dos arquivos ou das câmeras leva sempre ao launcher, e não mais à tela original da TV, mesmo quando ele não é a tela inicial escolhida no Android
+- O assistente do controle confere quem ficou na frente e traz o launcher de volta também quando a tela original aparece sem avisar, ou quando ele mesmo acabou de ser reiniciado pela TV
+
+Fluidez
+- Com o assistente do controle ligado, a interface não descreve mais a tela inteira ao Android a cada passo. Ela só faz isso quando há um leitor de tela, como o TalkBack
+- Nas TVs que entregam a tela em 4K, a placa de vídeo repinta só o pedaço que mudou
+- A nitidez automática se ajusta ao que a TV aguenta: se faltarem quadros no uso de verdade, a interface passa a ser desenhada em menos pontos
+- "Medir a fluidez", em Ajustes, Mais recursos: o launcher passeia pelas telas sozinho e mostra quantos quadros se perderam nesta TV
+
+Avisos
+- Os aplicativos internos da TV, que rodam no fundo, como o Ginga e os do fabricante, não avisam mais, nem na tela nem no painel rápido. Em Ajustes, Avisos, "Quem pode avisar" muda isso para cada um
+- Dentro do launcher, o aviso é uma faixa baixa que procura um lugar vago, sem cobrir os botões do alto, a hora nem o painel rápido. O canto também pode ser escolhido
+- Segurar OK num aviso da lista dispensa só ele ou silencia o aplicativo
+
+Modo desktop
+- A área de trabalho começa sem a hora grande. Ela é um widget: entra e sai em "Hora na área de trabalho"
+- Os ícones diminuem e aumentam em dez tamanhos, de 45% a 170%, no menu da própria área de trabalho, no menu de cada ícone e no botão "Personalizar", novo, na barra
+
+Papéis de parede
+- "Mais votados" não fica mais carregando sem fim. Se o Wallhaven não responder em poucos segundos, entram as finalistas da Foto do Ano da Wikipédia, também escolhidas por voto. A tela diz de onde são as fotos
+- Em todos os acervos, a espera tem limite: ou as imagens aparecem, ou a tela explica o que houve e oferece tentar de novo
 
 Painel rápido
 - Os itens viraram blocos com contorno próprio, em quatro tamanhos: pequeno, largo, grande e de ponta a ponta. Os maiores mostram mais: a previsão, a capa da música, os últimos avisos

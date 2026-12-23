@@ -49,10 +49,11 @@ jobs:
         env:
           PUBLICA: ${{ (contains(steps.partes.outputs.partes, 'atualizar') || contains(steps.partes.outputs.partes, 'ladoalado')) && '-Pemulador :app:assembleCompletaRelease' || '' }}
           REDUZIDA: ${{ contains(steps.partes.outputs.partes, 'publicacao') && ':app:assembleCompletaEnsaio' || '' }}
-          PREVIA: ${{ (contains(github.event.head_commit.message, '[apk]') || contains(steps.partes.outputs.partes, 'ladoalado') || contains(steps.partes.outputs.partes, 'sobreprevia') || contains(steps.partes.outputs.partes, 'firme')) && ':app:assembleCompletaPrevia' || '' }}
+          PREVIA: ${{ (contains(github.event.head_commit.message, '[apk]') || contains(steps.partes.outputs.partes, 'ladoalado') || contains(steps.partes.outputs.partes, 'sobreprevia')) && ':app:assembleCompletaPrevia' || '' }}
+          SAIDAS: ${{ contains(steps.partes.outputs.partes, 'firme') && ':app:assembleCompletaSaidas' || '' }}
           LEVE: ${{ contains(steps.partes.outputs.partes, 'edicaoleve') && ':app:assembleCompletaEnsaio :app:assembleLeveEnsaio' || '' }}
         run: |
-          faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $PREVIA $LEVE :ponte:assembleEnsaio $PUBLICA; }
+          faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $PREVIA $SAIDAS $LEVE :ponte:assembleEnsaio $PUBLICA; }
           faz || { sleep 45; faz; } || { sleep 100; faz; }
       - name: A prévia da 1.5, para receber esta por cima
         if: contains(steps.partes.outputs.partes, 'sobreprevia')
@@ -62,6 +63,23 @@ jobs:
           git fetch --quiet --depth 1 origin "$ENTREGUE" && git worktree add /tmp/anterior "$ENTREGUE"
           cd /tmp/anterior && { ./gradlew --no-daemon :app:assembleCompletaPrevia || { sleep 45; ./gradlew --no-daemon :app:assembleCompletaPrevia; }; }
           mkdir -p "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior" && cp app/build/outputs/apk/completa/previa/app-completa-previa.apk "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior/"
+      - name: As mesmas saídas na 1.5, para comparar
+        if: contains(steps.partes.outputs.partes, 'firmeantes')
+        env:
+          ENTREGUE: c58c227cd2569e8264516f697912c53392e7c5e7
+        run: |
+          [ -d /tmp/anterior ] || { git fetch --quiet --depth 1 origin "$ENTREGUE"; git worktree add /tmp/anterior "$ENTREGUE"; }
+          cp -r app/src/saidas /tmp/anterior/app/src/
+          python3 - << 'FIM'
+          import re
+          novo = open("app/build.gradle.kts").read(); p = "/tmp/anterior/app/build.gradle.kts"; s = open(p).read()
+          bloco = re.search(r'        create\("saidas"\) \{.*?\n        \}\n', novo, re.S)[0]
+          s = s.replace("    }\n\n    buildFeatures {", bloco + "    }\n\n    buildFeatures {", 1)
+          s = s.replace("    packaging { resources {", '    sourceSets { getByName("saidas").res.directories += "src/previa/res" }\n\n    packaging { resources {', 1)
+          open(p, "w").write(s)
+          FIM
+          cd /tmp/anterior && { ./gradlew --no-daemon :app:assembleCompletaSaidas || { sleep 45; ./gradlew --no-daemon :app:assembleCompletaSaidas; }; }
+          mkdir -p "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior" && cp app/build/outputs/apk/completa/saidas/app-completa-saidas.apk "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior/"
       - uses: actions/upload-artifact@v4
         with:
           name: aplicativos

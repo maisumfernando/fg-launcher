@@ -111,24 +111,25 @@ TUDO = {
     "cine": ("com.fglauncher.app.CineTest", ""), "publicacao": ("publicacao", "", 31), "edicaoleve": ("edicaoleve", "", 31), "atualizar": ("atualizar", "", 31), "atualizar14": ("atualizar", ""), "ladoalado": ("ladoalado", ""), "sobreprevia": ("sobreprevia", "", 31)}  # No 14, o emulador cai com as janelas da mesa.
 # Quem fica na frente depois de cada saída, com o launcher do Google na mesma TV.
 TUDO.update({"firme": ("firme", "", 31), "firme14": ("firme", ""), "firmegoogle": ("firme", "", 34)})
+ANTES = {"antesfirme": ("firmeantes", "", 31), "antesfirme14": ("firmeantes", ""), "antesfirmegoogle": ("firmeantes", "", 34)}  # A 1.5, para comparar. Só quando pedido.
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
 DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "sobre", "original", "cameras")}
-ALL = {**NOVO, **MESA, **BOTOES, **CAMERAS, **PAPEIS, **MELHORIAS, **TUDO, **DOZE, **FONE}
+ALL = {**NOVO, **MESA, **BOTOES, **CAMERAS, **PAPEIS, **MELHORIAS, **TUDO, **DOZE, **FONE}; PEDE = {**ALL, **ANTES}
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
 if "#" in asked or "Test" in asked: chosen = {"celular" if "Celular" in asked else "pedido": (asked, "1")}
-elif asked: chosen = {k: ALL[k] for k in asked.split(",") if k in ALL}
+elif asked: chosen = {k: PEDE[k] for k in asked.split(",") if k in PEDE}
 elif "[telas]" in message or not message: chosen = ALL
 elif "[cine]" in message: chosen = {"cine": ALL["cine"]}
 else:
     some = re.search(r"\[novo:([\w,]+)\]", message)
-    chosen = {k: v for k, v in ALL.items() if any(k == x or x in ("vidro", "becos", "realce", "firme") and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
+    chosen = {k: v for k, v in PEDE.items() if any(k == x or x in ("vidro", "becos", "realce", "firme") and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 # Na tela do reprodutor de músicas, e passando depressa por muitas telas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
 OUTRO = dict.fromkeys(("musica", "realcetelasescuro", "realcetelasclaro", "atalhos14", "atalhosoutros", "painelcasa", "painelcasa14", "painelfora", "painelfora14"), "swangle_indirect")
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
     phone = name in FONE or name in ("quatrok", "sondamouse", "mesaweb14", "mesalinks14", "atualizar", "atualizar14", "ladoalado", "sobreprevia")
-    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "google-tv" if name == "firmegoogle" else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14", "ladoalado", "sobreprevia") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
+    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "google-tv" if name.endswith("firmegoogle") else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14", "ladoalado", "sobreprevia") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))
