@@ -3,7 +3,7 @@ aparece, fotografa e confere que a tela mudou. É o mesmo arquivo que se instala
 import io, json, os, pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
 from PIL import Image, ImageChops
 R = os.environ.get("PACOTE", "com.fglauncher.app.teste"); OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True)
-EN = json.load(open("app/src/main/assets/i18n/en-US.json", encoding="utf-8")); falhas = []
+EN = json.load(open("app/src/main/assets/i18n/en-US.json", encoding="utf-8")); falhas = []; LEVE = bool(os.environ.get("LEVE"))
 
 def adb(*a, limite=60): return subprocess.run(["adb", *a], capture_output=True, timeout=limite).stdout
 def sh(c): return adb("shell", c).decode("utf-8", "replace")
@@ -47,10 +47,23 @@ if abre("Jogos", "r-jogos"):
         if abre(n, f"r-{f}", 3): volta()
     volta()
 if abre("Ajustes", "r-ajustes"):
-    if abre("Controle e botões", "r-controle") and abre("Remapear botões", "r-remapear") and abre("Novo botão", "r-novo-botao"): volta(2)
+    if abre("Controle e botões", "r-controle") and abre("Remapear botões", "r-remapear") and abre("Novo botão", "r-novo-botao"):
+        # Na leve, os botões existem só como convite para a completa.
+        if LEVE and not acha("Edição leve"): falhas.append("a leve não explicou que o remapeamento está na completa")
+        volta(2)
     if abre("Mais recursos", "r-recursos"):
         for n, f in [("Câmeras de segurança", "cameras"), ("Arquivos e pendrive", "arquivos"), ("O que está tocando", "tocando"), ("Canais", "canais")]:
             if abre(n, f"r-{f}", 3): volta()
+if LEVE:
+    volta(3); sh("input keyevent 3"); d = sh(f"dumpsys package {R}")
+    for servico in ("HelperService", "NoticeService", "BIND_ACCESSIBILITY_SERVICE", "BIND_NOTIFICATION_LISTENER_SERVICE"):
+        if servico in d: falhas.append(f"a leve declara {servico}, e a TV pode recusar a instalação")
+    sh(f"am start -W -n {R}/com.fglauncher.app.desk.DesktopActivity"); time.sleep(5); foto().save(OUT / "r-mesa.png")
+    # A completa entra por cima e continua de onde a leve parou: abre na tela inicial, e não no primeiro uso.
+    if b"Success" not in adb("install", "-r", "app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk", limite=120): falhas.append("a completa não instala por cima da leve")
+    sh(f"am start -W -n {R}/com.fglauncher.app.MainActivity"); time.sleep(6); foto().save(OUT / "r-completa-por-cima.png")
+    if not acha("Ajustes"): falhas.append("a completa não abriu na tela inicial")
+    if "HelperService" not in sh(f"dumpsys package {R}"): falhas.append("a completa ficou sem o assistente do controle")
 quedas = adb("logcat", "-d").decode("utf-8", "replace"); caiu = [l for l in quedas.splitlines() if "FATAL EXCEPTION" in l or "Process: " + R in l]
 if caiu: falhas.append("caiu: " + "; ".join(caiu[:4]))
 if not sh(f"pidof {R}").strip(): falhas.append("o launcher não está mais aberto")

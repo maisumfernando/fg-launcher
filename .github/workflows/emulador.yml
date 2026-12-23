@@ -49,8 +49,9 @@ jobs:
         env:
           PUBLICA: ${{ contains(steps.partes.outputs.partes, 'atualizar') && '-Pemulador :app:assembleCompletaRelease' || '' }}
           REDUZIDA: ${{ (contains(github.event.head_commit.message, '[apk]') || contains(steps.partes.outputs.partes, 'publicacao')) && ':app:assembleCompletaEnsaio' || '' }}
+          LEVE: ${{ contains(steps.partes.outputs.partes, 'edicaoleve') && ':app:assembleCompletaEnsaio :app:assembleLeveEnsaio' || '' }}
         run: |
-          faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest :ponte:assembleEnsaio $REDUZIDA $PUBLICA; }
+          faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $LEVE :ponte:assembleEnsaio $PUBLICA; }
           faz || { sleep 45; faz; } || { sleep 100; faz; }
       - uses: actions/upload-artifact@v4
         with:
