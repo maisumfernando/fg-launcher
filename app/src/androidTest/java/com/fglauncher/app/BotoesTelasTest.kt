@@ -49,7 +49,7 @@ class BotoesTelasTest {
     private val leitor by lazy { Leitor(ins) }
 
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
-    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
+    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); leitor.confere(name) }
     private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(250) }
     private fun home() { ins.runOnMainSync { Actions.home(app) }; leitor.espera(10_000) { MainActivity.visible }; Thread.sleep(1_200) }
     private fun log(s: String) = android.util.Log.i("FGTESTE", s)
@@ -76,6 +76,7 @@ class BotoesTelasTest {
         conf { TelasTest.start }
         ins.runOnMainSync { I18n.load(app, "pt-BR"); Overs.closeAll() }
     }
+    @After fun letras() = org.junit.Assert.assertEquals("a letra do item em foco se lê em toda captura", emptyList<String>(), Leitor.acerto().take(12))
     @After fun end() { ins.runOnMainSync { Overs.closeAll() }; remote?.close(); remote = null }
 
     private fun helper(on: Boolean = true) {

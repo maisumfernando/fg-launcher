@@ -40,7 +40,8 @@ class PapeisTelasTest {
     private val ok = KeyEvent.KEYCODE_DPAD_CENTER; private val back = KeyEvent.KEYCODE_BACK
 
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.uiAutomation.executeShellCommand(c)).bufferedReader().readText()
-    private fun shot(name: String, wait: Long = 700) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
+    private fun shot(name: String, wait: Long = 700) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); leitor.confere(name) }
+    @org.junit.After fun letras() = org.junit.Assert.assertEquals("a letra do item em foco se lê em toda captura", emptyList<String>(), Leitor.acerto().take(12))
     private fun key(vararg k: Int, gap: Long = 260) = k.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
     private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(250) }
     private fun home() { ins.runOnMainSync { Actions.home(app) }; leitor.espera(12_000) { MainActivity.visible }; Thread.sleep(1_000) }
@@ -194,6 +195,9 @@ class PapeisTelasTest {
 
     /** O que a TV mostra quando alguém abre um APK num aplicativo que ainda não pode instalar, como o navegador dela. O launcher faz o papel dele, com a TV em português. */
     @Test fun w08_instalar_um_arquivo() {
+        sh("appops set ${app.packageName} WRITE_SETTINGS allow"); val shell = ins.uiAutomation; shell.adoptShellPermissionIdentity()
+        try { Class.forName("com.android.internal.app.LocalePicker").getMethod("updateLocale", java.util.Locale::class.java).invoke(null, java.util.Locale.forLanguageTag("pt-BR")) } finally { shell.dropShellPermissionIdentity() }
+        assertTrue("a TV está em português", leitor.espera(15_000) { "pt-rBR" in sh("am get-config") }); Thread.sleep(5_000)
         sh("appops set ${app.packageName} REQUEST_INSTALL_PACKAGES default"); sh("settings put global package_verifier_enable 0"); sh("settings put global verifier_verify_adb_installs 0")
         val apk = java.io.File(app.filesDir, "minhas-fotos").apply { mkdirs() }.let { java.io.File(it, "FG-Launcher.apk") }
         java.io.File(ins.context.packageManager.getApplicationInfo("com.fglauncher.ponte.teste", 0).sourceDir).copyTo(apk, overwrite = true)

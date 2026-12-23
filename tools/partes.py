@@ -10,7 +10,7 @@ NOVO = {
     "cameras": (n("n06_cameras"), "1"),
     "ferramentas": (n("n07_ferramentas", "n10_enderecos_escondidos"), ""),
     "vidro": (n("n08_vidro_liso_e_foto"), ""), "vidroxadrez": (n("n08_vidro_xadrez"), ""), "vidrocores": (n("n08_vidro_cores_e_listras"), ""),
-    "realceescuro": (n("n22_realce_no_escuro"), ""), "realceclaro": (n("n22_realce_no_claro"), ""), "realcetelasescuro": (n("n22_realce_telas_no_escuro"), ""), "realcetelasclaro": (n("n22_realce_telas_no_claro"), ""), "realcetroca": (n("n22_realce_sem_piscar"), ""),
+    "realceescuro": (n("n22_realce_no_escuro"), ""), "realceclaro": (n("n22_realce_no_claro"), ""), "realcetelasescuro": (n("n22_realce_telas_no_escuro", "n22_realce_telas_no_escuro_com_vidro"), ""), "realcetelasclaro": (n("n22_realce_telas_no_claro", "n22_realce_telas_no_claro_com_vidro"), ""), "realcetroca": (n("n22_realce_sem_piscar"), ""),
     "fundos": (n("n09_fundos_e_temas"), "1"), "musica": (n("n11_musica"), "1"),
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""), "quatrok": (n("n15_quatro_k"), ""),
@@ -106,7 +106,7 @@ else:
 # Na tela do reprodutor de músicas, e passando depressa por muitas telas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
 OUTRO = dict.fromkeys(("musica", "realcetelasescuro", "realcetelasclaro"), "swangle_indirect")
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
-    phone = name in FONE or name in ("quatrok", "mesaweb14", "mesalinks14")
-    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
+    phone = name in FONE or name in ("quatrok", "mesaweb14", "mesalinks14", "atualizar", "atualizar14")
+    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))

@@ -22,7 +22,7 @@ import androidx.compose.ui.semantics.getOrNull
  */
 class Leitor(private val ins: Instrumentation) {
     /** Um texto ou um botão à mostra. */
-    class Peca(val texto: String, val caixa: Rect, val botao: Boolean, val foco: Boolean, val clara: Boolean = false, val letras: Rect = caixa) { override fun toString() = "\"$texto\" em ${caixa.left.toInt()},${caixa.top.toInt()} a ${caixa.right.toInt()},${caixa.bottom.toInt()}" }
+    class Peca(val texto: String, val caixa: Rect, val botao: Boolean, val foco: Boolean, val clara: Boolean = false, val letras: Rect = caixa, val id: Int = 0, val dentroDe: Set<Int> = emptySet()) { override fun toString() = "\"$texto\" em ${caixa.left.toInt()},${caixa.top.toInt()} a ${caixa.right.toInt()},${caixa.bottom.toInt()}" }
 
     /** As janelas abertas. Antes do Android 10 não havia pergunta pronta para isso, mas o campo ainda podia ser lido. */
     @Suppress("PrivateApi", "DiscouragedPrivateApi", "UNCHECKED_CAST")
@@ -47,7 +47,7 @@ class Leitor(private val ins: Instrumentation) {
                 val at = n.positionInRoot
                 // Um texto centralizado ocupa só o meio da própria caixa: aqui, onde estão as letras.
                 val ink = laid?.takeIf { it.lineCount > 0 }?.let { l -> val x0 = (0 until l.lineCount).minOf { l.getLineLeft(it) }; val x1 = (0 until l.lineCount).maxOf { l.getLineRight(it) }; if (x0 < 0 || x1 > n.size.width + 1) null else Rect(at.x + x0, at.y, at.x + x1, at.y + n.size.height) }
-                out += Peca(if (button || focus) words(n).joinToString(" | ") else own, Rect(at.x, at.y, at.x + n.size.width, at.y + n.size.height), button, focus, light, ink ?: Rect(at.x, at.y, at.x + n.size.width, at.y + n.size.height))
+                out += Peca(if (button || focus) words(n).joinToString(" | ") else own, Rect(at.x, at.y, at.x + n.size.width, at.y + n.size.height), button, focus, light, ink ?: Rect(at.x, at.y, at.x + n.size.width, at.y + n.size.height), n.id, if (own.isEmpty()) emptySet() else generateSequence(n.parent) { it.parent }.mapTo(HashSet()) { it.id })
             }
         }
         return out
@@ -109,7 +109,8 @@ class Leitor(private val ins: Instrumentation) {
         val conf = Hub.get(ins.targetContext.applicationContext).store.now; val cores = listOf(true, false).map { com.fglauncher.app.theme.Palette.of(com.fglauncher.app.theme.Themes.of(conf.theme, conf.photoHue), it).accent }
         fun cut(r: Rect) = intArrayOf(r.left.toInt().coerceIn(0, w - 1), r.top.toInt().coerceIn(0, h - 1), r.right.toInt().coerceIn(1, w), r.bottom.toInt().coerceIn(1, h))
         val i = cut(f.caixa); if (i[2] - i[0] < 20 * d || i[3] - i[1] < 16 * d || !Tinta.cheio(px, w, i[0], i[1], i[2], i[3], d, cores)) return null
-        val inside = all.filter { a -> !a.botao && !a.foco && a.texto.isNotBlank() && a.caixa.left >= f.caixa.left - 1 && a.caixa.right <= f.caixa.right + 1 && a.caixa.top >= f.caixa.top - 1 && a.caixa.bottom <= f.caixa.bottom + 1 }
+        // Só as letras que são do item. Com uma janela aberta, as da tela de baixo continuam na lista e podem cair atrás dele.
+        val inside = all.filter { a -> !a.botao && !a.foco && a.texto.isNotBlank() && f.id in a.dentroDe && a.caixa.left >= f.caixa.left - 1 && a.caixa.right <= f.caixa.right + 1 && a.caixa.top >= f.caixa.top - 1 && a.caixa.bottom <= f.caixa.bottom + 1 }
         return Realce(f.texto, inside.mapNotNull { Tinta.letra(it.texto, px, w, i, cut(it.letras), d) }, android.graphics.Bitmap.createBitmap(px, i[1] * w + i[0], w, i[2] - i[0], i[3] - i[1], android.graphics.Bitmap.Config.ARGB_8888))
     }
 

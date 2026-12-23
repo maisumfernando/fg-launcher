@@ -51,7 +51,7 @@ class PdfTelasTest {
     private val desk: Desk get() = hub.desk
     private val ok = KeyEvent.KEYCODE_DPAD_CENTER; private val back = KeyEvent.KEYCODE_BACK; private val down = KeyEvent.KEYCODE_DPAD_DOWN; private val up = KeyEvent.KEYCODE_DPAD_UP; private val right = KeyEvent.KEYCODE_DPAD_RIGHT; private val left = KeyEvent.KEYCODE_DPAD_LEFT
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
-    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
+    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); Leitor(ins).confere(name) }
     private fun key(vararg codes: Int, gap: Long = 260) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
     private fun log(s: String) = android.util.Log.i("FGTESTE", s)
     private fun <T> main(f: () -> T): T { var r: Result<T>? = null; ins.runOnMainSync { r = runCatching(f) }; return r!!.getOrThrow() }
@@ -64,6 +64,7 @@ class PdfTelasTest {
         File(app.filesDir, "leituras.json").delete(); book.parentFile!!.mkdirs(); if (!book.exists()) write(book, 180); if (!scanned.exists()) scan(scanned, 12)
         main { hub.store.edit { Config(language = "pt-BR", onboarded = true, clickSound = false, desk = DeskConf(met = true, known = true, restore = false)) }; I18n.load(app, "pt-BR") }
     }
+    @After fun letras() = org.junit.Assert.assertEquals("a letra do item em foco se lê em toda captura", emptyList<String>(), Leitor.acerto().take(12))
     @After fun out() { main { Front.now?.takeIf { it is DesktopActivity || it is PdfActivity || it is FilesActivity }?.finish() }; Thread.sleep(500) }
 
     /** Um livro comprido, com letra de livro. As páginas 20 e 21 são deitadas. */

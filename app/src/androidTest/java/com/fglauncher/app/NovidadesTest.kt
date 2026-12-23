@@ -425,23 +425,23 @@ class NovidadesTest {
     }
 
     /** As outras telas e as janelas: abas, botões, menus, listas e teclado, no escuro e no claro. */
-    @Test fun n22_realce_telas_no_escuro() = telas(LightMode.DARK)
-    @Test fun n22_realce_telas_no_claro() = telas(LightMode.LIGHT)
+    @Test fun n22_realce_telas_no_escuro() = telas(LightMode.DARK, 0)
+    @Test fun n22_realce_telas_no_escuro_com_vidro() = telas(LightMode.DARK, 100)
+    @Test fun n22_realce_telas_no_claro() = telas(LightMode.LIGHT, 0)
+    @Test fun n22_realce_telas_no_claro_com_vidro() = telas(LightMode.LIGHT, 100)
 
-    private fun telas(luz: LightMode) {
+    private fun telas(luz: LightMode, vidro: Int) {
         home(); val falhas = ArrayList<String>(); var n = 0
-        for (vidro in listOf(0, 100)) {
-            conf { it.withTheme("mata").copy(light = luz, glass = vidro) }; Thread.sleep(1_800); val m = "${luz.name.lowercase()}-$vidro"
-            // Com uma janela aberta, os itens da tela de baixo continuam lá, e não contam.
-            fun atras() = leitor.pecas().filter { it.botao }.map { it.texto }.toSet()
-            for (p in listOf(Place.APPS, Place.SEARCH, Place.AMBIENT)) { open(p); n += varre("$m-${p.name.lowercase()}", falhas, true, 16); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700) }
-            for (s in listOf("inicio", "aparencia", "controle")) { com.fglauncher.app.ui.settings.openAt.value = s; open(Place.SETTINGS); n += varre("$m-ajustes-$s", falhas, true, 26); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700) }
-            var fundo = atras(); open(Place.CENTRAL); n += varre("$m-central", falhas, true, 12, 2, fundo); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700)
-            fundo = atras(); sh("input keyevent --longpress $ok"); Thread.sleep(1_200); n += varre("$m-menu", falhas, true, 12, 3, fundo); key(back); Thread.sleep(500)
-            fundo = atras(); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_300); n += varre("$m-janela", falhas, true, 12, 3, fundo); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700)
-        }
+        conf { it.withTheme("mata").copy(light = luz, glass = vidro) }; Thread.sleep(1_800); val m = "${luz.name.lowercase()}-$vidro"
+        // Com uma janela aberta, os itens da tela de baixo continuam lá, e não contam.
+        fun atras() = leitor.pecas().filter { it.botao }.map { it.texto }.toSet()
+        for (p in listOf(Place.APPS, Place.SEARCH, Place.AMBIENT)) { open(p); n += varre("$m-${p.name.lowercase()}", falhas, true, 16); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700) }
+        for (s in listOf("inicio", "aparencia", "controle")) { com.fglauncher.app.ui.settings.openAt.value = s; open(Place.SETTINGS); n += varre("$m-ajustes-$s", falhas, true, 26); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700) }
+        var fundo = atras(); open(Place.CENTRAL); n += varre("$m-central", falhas, true, 12, 2, fundo); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700)
+        fundo = atras(); sh("input keyevent --longpress $ok"); Thread.sleep(1_200); n += varre("$m-menu", falhas, true, 12, 3, fundo); key(back); Thread.sleep(500)
+        fundo = atras(); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_300); n += varre("$m-janela", falhas, true, 12, 3, fundo); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700)
         log("realce: $n textos medidos, ${falhas.size} com defeito"); falhas.take(40).forEach { log(it) }
-        assertTrue("mediu as telas: $n", n > 100); assertEquals("a letra sobre o realce está limpa", emptyList<String>(), falhas.take(8))
+        assertTrue("mediu as telas: $n", n > 70); assertEquals("a letra sobre o realce está limpa", emptyList<String>(), falhas.take(8))
     }
 
     /** O foco vai de um atalho ao outro bem devagar. Em volta da letra, a cor tem de ir de uma à outra sem voltar atrás: voltar seria piscar. */

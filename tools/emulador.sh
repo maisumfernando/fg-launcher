@@ -2,8 +2,8 @@
 # Roda dentro do emulador já ligado: serviços de mentira na máquina, mídias de exemplo, testes e capturas.
 # TESTE diz o que rodar; MIDIA, se os testes precisam das câmeras, dos canais e das músicas de mentira.
 set -x
-# O passo a passo do site fala as palavras da TV em português: aqui o Android inteiro muda de idioma.
-case "$TESTE" in *w08_*) adb root; sleep 4; adb wait-for-device; adb shell setprop persist.sys.locale pt-BR; adb shell stop; sleep 2; adb shell start; for t in $(seq 40); do sleep 3; [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell pm path android > /dev/null 2>&1 && break; done; sleep 8;; esac
+# O passo a passo do site fala as palavras da TV em português: o teste muda o idioma do Android, e isto o deixa mudar.
+case "$TESTE" in *w08_*) adb shell settings put global hidden_api_policy 1;; esac
 adb shell settings put global window_animation_scale 1; adb shell settings put global package_verifier_enable 0
 adb shell input keyevent 82; adb shell svc power stayon true
 if [ -n "$MIDIA" ]; then
@@ -53,7 +53,7 @@ fim() {
   # Nada pode continuar rodando, ou a etapa não termina.
   pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; pkill -f camera_teimosa; exit 0
 }
-if [ "$TESTE" = atualizar ]; then timeout 600 python3 tools/atualizar.py; fim; fi
+if [ "$TESTE" = atualizar ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 600 python3 tools/atualizar.py; fim; fi
 if [ "$TESTE" = publicacao ]; then
   # A versão de publicação, reduzida pelo R8, precisa abrir e andar sozinha.
   R=com.fglauncher.app.teste14; adb install -r app/build/outputs/apk/completa/ensaio/app-completa-ensaio.apk
