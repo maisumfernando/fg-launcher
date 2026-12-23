@@ -162,4 +162,23 @@ class AvisosTelasTest {
         ins.runOnMainSync { a.dispatchKeyEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, right, 0, 0, 5, 106)) }; assertTrue("encerra", leitor.espera(3_000) { !Rhythm.walking }); assertTrue(Rhythm.last!!.stopped)
         assertTrue(Front.now is MainActivity)
     }
+
+    // ---- A TV desliga o assistente ----
+
+    @Test fun a06_a_tv_desliga_o_assistente() {
+        val aviso = "Falta ligar o assistente do controle"
+        assistente(); home(); assertTrue(hub.store.now.helperOn)
+        sh("pm revoke ${app.packageName} android.permission.WRITE_SECURE_SETTINGS"); hub.tv.refresh(); assertFalse("sem a licença, só a pessoa religa", hub.tv.access.value.secure)
+        ins.runOnMainSync { MainActivity.current!!.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) }; leitor.espera(5_000) { !MainActivity.visible }
+        // Foi a TV que desligou, com outra tela na frente. De volta ao launcher, ele conta o que houve.
+        sh("settings delete secure enabled_accessibility_services"); sh("settings put secure accessibility_enabled 0"); assertTrue("parou", leitor.espera(9_000) { HelperService.instance == null })
+        home(); assertTrue("avisa: ${leitor.textos().take(30)}", leitor.espera(15_000) { leitor.tem(aviso) }); shot("a06-1-parou", 900)
+        toca("Agora não"); assertTrue("fecha", leitor.espera(4_000) { !leitor.tem(aviso) }); assertFalse("quem não quer não é perguntado de novo", hub.store.now.helperOn)
+        ins.runOnMainSync { MainActivity.current!!.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) }; leitor.espera(5_000) { !MainActivity.visible }; home(); Thread.sleep(8_000); assertFalse("não insiste", leitor.tem(aviso))
+        // Ligado de novo, volta a cuidar da tela inicial; e uma parada nova é contada de novo.
+        assistente(); assertTrue(hub.store.now.helperOn); home(); Thread.sleep(1_500)
+        sh("settings delete secure enabled_accessibility_services"); sh("settings put secure accessibility_enabled 0"); leitor.espera(9_000) { HelperService.instance == null }
+        ins.runOnMainSync { MainActivity.current!!.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) }; leitor.espera(5_000) { !MainActivity.visible }; home()
+        assertTrue("conta de novo", leitor.espera(15_000) { leitor.tem(aviso) }); key(back); assertTrue("Voltar fecha", leitor.espera(4_000) { !leitor.tem(aviso) }); assertTrue("Voltar não é um não", hub.store.now.helperOn)
+    }
 }

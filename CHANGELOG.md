@@ -7,6 +7,7 @@ Reúne tudo o que mudou desde a 1.1. A 1.2, a 1.3, a 1.4 e a 1.5 foram só de te
 A tela inicial é sempre a do launcher
 - Sair do modo desktop, de uma ferramenta, de um jogo, dos arquivos ou das câmeras leva sempre ao launcher, e não mais à tela original da TV, mesmo quando ele não é a tela inicial escolhida no Android
 - O assistente do controle confere quem ficou na frente e traz o launcher de volta também quando a tela original aparece sem avisar, ou quando ele mesmo acabou de ser reiniciado pela TV
+- Se a TV desligar o assistente do controle, o launcher avisa e ajuda a religar. Sem ele, o botão Início abre a tela original da TV
 
 Fluidez
 - Com o assistente do controle ligado, a interface não descreve mais a tela inteira ao Android a cada passo. Ela só faz isso quando há um leitor de tela, como o TalkBack

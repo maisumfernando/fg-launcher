@@ -39,6 +39,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
 import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.core.I18n
 import com.fglauncher.app.core.t
@@ -83,6 +84,7 @@ import com.fglauncher.app.ui.kit.pin
 import com.fglauncher.app.ui.settings.SettingsScreen
 import com.fglauncher.app.ui.settings.SupportSheet
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val hub by lazy { Hub.get(this) }
@@ -290,7 +292,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        hub.tv.keepHelper(); hub.tv.wakeHelper()
+        hub.tv.keepHelper()
+        if (HelperService.instance != null) told = false
+        minding = lifecycleScope.launch {
+            if (!hub.tv.wakeHelper() || told || calm || com.fglauncher.app.BuildConfig.LEVE) return@launch
+            told = true; hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.settings.HelperStopped(hub, close) })
+        }
         com.fglauncher.app.system.Reader.check(this)
         visible = true
         hub.previews.stage(true)
@@ -303,6 +310,8 @@ class MainActivity : ComponentActivity() {
         listen()
         if (hub.calmAt > 0) { if (SystemClock.elapsedRealtime() - hub.calmAt < 6_000 && hub.store.now.onboarded) calm = true; hub.calmAt = 0 }
     }
+
+    private var minding: kotlinx.coroutines.Job? = null
 
     // ---- Mouse ou teclado que chega ----
 
@@ -318,7 +327,7 @@ class MainActivity : ComponentActivity() {
         } }
     }
 
-    override fun onPause() { visible = false; com.fglauncher.app.system.Rhythm.interrupt(); hub.previews.stage(false); plugs?.close(); plugs = null; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
+    override fun onPause() { visible = false; minding?.cancel(); minding = null; com.fglauncher.app.system.Rhythm.interrupt(); hub.previews.stage(false); plugs?.close(); plugs = null; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
     override fun onDestroy() { if (current === this) current = null; super.onDestroy() }
     override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) immersive() }
 
@@ -337,5 +346,7 @@ class MainActivity : ComponentActivity() {
             private set
         @Volatile var current: MainActivity? = null
             private set
+        /** Já se disse que o assistente parou. Uma vez por parada, e não a cada volta à tela inicial. */
+        private var told = false
     }
 }

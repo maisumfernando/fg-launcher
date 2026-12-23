@@ -16,11 +16,13 @@ import com.fglauncher.app.MainActivity
 import com.fglauncher.app.core.Store
 import com.fglauncher.app.core.k
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** O que o launcher já tem licença para fazer nesta TV. */
@@ -98,13 +100,18 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
 
     /**
      * O assistente está marcado como ligado, mas não está rodando: acontece quando o Android o encerra e desiste de religar. Desligar e
-     * ligar de novo o acorda. Sem a licença de ajustes protegidos, só a pessoa pode fazer isso.
+     * ligar de novo o acorda. Sem a licença de ajustes protegidos, só a pessoa pode fazer isso, e a resposta é verdadeiro: ela precisa
+     * saber, porque sem ele o botão Início abre a tela original da TV, e parece que o launcher se perdeu.
      */
-    fun wakeHelper() = scope.launch {
+    suspend fun wakeHelper(): Boolean {
         delay(5_000); refresh()
-        if (!state.value.helper || HelperService.instance != null || !store.now.helperOn) return@launch
+        if (HelperService.instance != null || !store.now.helperOn) return false
         android.util.Log.i("FG", "o assistente estava parado")
-        if (state.value.secure) { setHelper(false); delay(700); setHelper(true) }
+        if (state.value.secure) { if (state.value.helper) withContext(NonCancellable) { setHelper(false); delay(700); setHelper(true) }; return false }
+        // Logo depois de ligada, a TV demora a iniciar o que está marcado.
+        if (state.value.helper) repeat(45) { delay(1_000); if (HelperService.instance != null) return false }
+        refresh()
+        return HelperService.instance == null && store.now.let { it.helperOn && it.homeGuard && it.onboarded }
     }
 
     private fun hasUsage(): Boolean = runCatching {

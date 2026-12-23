@@ -115,9 +115,13 @@ private fun withHelper(hub: Hub, m: Modals, next: () -> Unit) {
     else m.open { close -> TurnOnHelper(hub, close, next) }
 }
 
+/** A TV encerrou ou desligou o assistente que a pessoa tinha ligado. Quem responde que não quer não é perguntado de novo. */
+@Composable
+fun HelperStopped(hub: Hub, close: () -> Unit) = TurnOnHelper(hub, close, {}, t("Ele estava ligado e parou. Sem ele, o botão Início abre a tela original da TV, e não o launcher.")) { hub.store.edit { it.copy(helperOn = false) } }
+
 /** Falta o assistente: diz por quê, liga, espera ele acordar e só então segue com [next]. */
 @Composable
-private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit) {
+private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit, why: String = t("É ele que percebe qual botão você aperta. Assim que ligar, você continua daqui."), no: () -> Unit = {}) {
     val modals = LocalModals.current
     val access by hub.tv.access.collectAsState()
     // O passo a passo das permissões pode abrir por cima desta janela. Enquanto ele estiver lá, ela espera.
@@ -142,10 +146,10 @@ private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit) {
         repeat(40) { if (HelperService.instance != null) { close(); next(); return@LaunchedEffect }; delay(150) }
         asleep = true
     }
-    Sheet(t("Falta ligar o assistente do controle"), if (asleep) t("A chave está ligada, mas a TV ainda não iniciou o assistente. Desligue e ligue a chave de novo ou reinicie a TV.") else t("É ele que percebe qual botão você aperta. Assim que ligar, você continua daqui."), glyph = Ic.house) {
+    Sheet(t("Falta ligar o assistente do controle"), if (asleep) t("A chave está ligada, mas a TV ainda não iniciou o assistente. Desligue e ligue a chave de novo ou reinicie a TV.") else why, glyph = Ic.house) {
         Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp)) {
             Button(if (asleep) t("Tentar de novo") else t("Ligar agora"), Ic.check, primary = true) { if (asleep && access.secure) { hub.tv.setHelper(false); hub.scope.launch { delay(500); hub.tv.setHelper(true) } } else if (asleep) { if (!hub.tv.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) hub.tv.openSettings() } else if (!access.helper) switchHelper(hub, modals) }
-            Button(t("Agora não")) { close() }
+            Button(t("Agora não")) { no(); close() }
         }
     }
 }

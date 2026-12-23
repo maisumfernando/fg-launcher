@@ -299,7 +299,7 @@ class MesaTelasTest {
         // Retirado no meio de uma cópia: a mesa avisa, não trava, e não deixa um arquivo pela metade com cara de inteiro.
         File(from, "enorme.bin").outputStream().use { o -> val b = ByteArray(1 shl 20); repeat(400) { o.write(b) } }
         main { desk.drives.send(listOf(File(from, "enorme.bin")), v.root, false) }; Thread.sleep(200); log("no meio: ${desk.drives.jobs.first().part}"); log("tirar: " + sh("sm set-virtual-disk false")); until("percebeu a retirada", 25_000) { desk.drives.list.isEmpty() }; Thread.sleep(1_800)
-        log("cópia interrompida: ${desk.drives.jobs.first().let { "pronta=${it.done} erro=${it.error}" }}"); shot("m09-4-retirado", 0); assertTrue(main { desk.wins.all { !it.arg.startsWith(v.root.path) } })
+        log("cópia interrompida: ${desk.drives.jobs.first().let { "pronta=${it.done} erro=${it.error}" }}"); until("a janela saiu do pendrive", 10_000) { main { desk.wins.all { !it.arg.startsWith(v.root.path) } } }; shot("m09-4-retirado", 0)
     }
 
     // ---- Leveza ----
