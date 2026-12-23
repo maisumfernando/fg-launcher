@@ -49,7 +49,7 @@ jobs:
         env:
           PUBLICA: ${{ (contains(steps.partes.outputs.partes, 'atualizar') || contains(steps.partes.outputs.partes, 'ladoalado')) && '-Pemulador :app:assembleCompletaRelease' || '' }}
           REDUZIDA: ${{ contains(steps.partes.outputs.partes, 'publicacao') && ':app:assembleCompletaEnsaio' || '' }}
-          PREVIA: ${{ (contains(github.event.head_commit.message, '[apk]') || contains(steps.partes.outputs.partes, 'ladoalado') || contains(steps.partes.outputs.partes, 'sobreprevia')) && ':app:assembleCompletaPrevia' || '' }}
+          PREVIA: ${{ (contains(github.event.head_commit.message, '[apk]') || contains(steps.partes.outputs.partes, 'ladoalado') || contains(steps.partes.outputs.partes, 'sobreprevia') || contains(steps.partes.outputs.partes, 'firme')) && ':app:assembleCompletaPrevia' || '' }}
           LEVE: ${{ contains(steps.partes.outputs.partes, 'edicaoleve') && ':app:assembleCompletaEnsaio :app:assembleLeveEnsaio' || '' }}
         run: |
           faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $PREVIA $LEVE :ponte:assembleEnsaio $PUBLICA; }

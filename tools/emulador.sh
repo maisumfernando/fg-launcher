@@ -58,6 +58,8 @@ if [ "$TESTE" = atualizar ]; then set -- $TELA; adb shell wm size $1; adb shell 
 if [ "$TESTE" = ladoalado ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 1500 python3 tools/ladoalado.py; fim; fi
 # A prévia da 1.4, que o dono usa, recebendo a desta versão.
 if [ "$TESTE" = sobreprevia ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 900 python3 tools/sobreprevia.py; fim; fi
+# O launcher continua na frente depois de cada saída.
+if [ "$TESTE" = firme ]; then timeout 2400 python3 tools/inicio_firme.py; fim; fi
 # A edição leve, reduzida como a que se publica: abre tudo sozinha e aceita a completa por cima.
 if [ "$TESTE" = edicaoleve ]; then adb install -r app/build/outputs/apk/leve/ensaio/app-leve-ensaio.apk; LEVE=1 PACOTE=com.fglauncher.app.teste15 timeout 1000 python3 tools/publicacao.py; fim; fi
 if [ "$TESTE" = publicacao ]; then
