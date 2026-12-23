@@ -52,6 +52,14 @@ Ainda não há: PDF com senha de abertura, links clicáveis dentro da página, g
 - Fora da tela, as páginas param na hora e dormem em dois minutos. Ao sair, tudo é desmontado, e as janelas ficam escritas em `desk-session.json`.
 - `Pace` mede quadros, atrasos, abertura e memória do mesmo jeito na TV da pessoa (Personalizar, Desempenho) e nos testes (`m10_leveza`).
 
+## Vídeo de fundo e decodificador
+Vale para o launcher inteiro. Muitas TVs têm um só decodificador de 4K, então:
+- Um vídeo de fundo por vez (`Turn`, em ui/AerialWall.kt), e quem sai da tela para de verdade (`stop`), não só pausa. Vale também para câmeras, canais e reprodutor.
+- Antes de cada vídeo aéreo abrir, `VideoGuard` grava uma anotação em disco; ela só sai depois de 20 s tocando bem. Se a TV travar no meio, o launcher volta com uma paisagem parada, e só o "Ver agora" tenta de novo, com um arquivo mais leve.
+- Erro de rede e erro da TV têm avisos diferentes. Três falhas seguidas dão lugar à imagem parada.
+- A compilação pedida ao Android (`Tv.compile`) espera o vídeo acabar.
+- Em 22/12/2026, na TCL C6K, os vídeos da Apple travaram a TV inteira na primeira vez e funcionaram depois de reiniciar. Não se repetiu no emulador, e a causa não foi provada.
+
 ## Testes
 
 `[novo:mesa,mesaapps,mesatexto,mesaweb,mesausb,mesa4k,mesafraca]` na mensagem do commit. `mesafraca` é a TV modesta; `mesa4k`, a TCL C6K (Android 12, tela de 4K). As partes da mesa rodam no Android 12: a TV emulada com Android 14 cai sozinha quando há uma superfície de vídeo por cima da janela, com ou sem o launcher ter falhado. `mesaweb14` e `mesalinks14` conferem o navegador mais novo num aparelho comum, com a pintura feita por dentro do Android.
