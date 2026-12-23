@@ -16,6 +16,7 @@ import com.fglauncher.app.data.PhotoRepo
 import com.fglauncher.app.data.RawInput
 import com.fglauncher.app.remote.Front
 import com.fglauncher.app.system.Actions
+import com.fglauncher.app.system.HelperService
 import com.fglauncher.app.system.Overs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -138,8 +139,10 @@ class PapeisTelasTest {
             val title = Actions.info(hub, id).title
             if (!leitor.espera(6_000) { leitor.focarTitulo(title) }) { mudos += "$id: \"$title\" não apareceu na fileira"; continue }
             // A barra do volume e os avisos curtos somem sozinhos: antes de apertar, a tela tem de estar parada.
-            quieto(); val before = cena(); key(ok)
-            val did = leitor.espera(7_000) { cena() != before }
+            quieto(); val before = cena(); val casa = letreiros(); key(ok)
+            var did = leitor.espera(7_000) { cena() != before }
+            if (did && !fica(id, casa)) { did = false; log("atalho $id: não ficou aberto (${Front.now?.javaClass?.simpleName}, ${MainActivity.current?.where})") }
+            if (id == "ambient") shot("w04-papeis", 1_500)
             log("atalho $id: " + if (did) "faz (${Front.now?.javaClass?.simpleName}, ${MainActivity.current?.resting})" else "NADA"); if (!did) { mudos += id; shot("w04-$id-nada", 0) }
             if (id == "screensaver") { Thread.sleep(2_500); assertTrue("a proteção de tela fica aberta", MainActivity.current?.resting == true); shot("w04-protecao"); key(back); assertTrue("a tecla seguinte acorda", leitor.espera { MainActivity.current?.resting == false }) }
             ins.runOnMainSync { Overs.closeAll() }; if (Front.now !is MainActivity) key(back)
@@ -170,6 +173,79 @@ class PapeisTelasTest {
         // O painel rápido: o bloco fecha o painel e abre a proteção.
         conf { it.copy(calmStyle = AmbientKind.LIVING, panel = listOf("screensaver")) }; home(); open(Place.CENTRAL); shot("w06-painel"); toca("Proteção de tela"); passa("pelo painel rápido")
     }
+
+    // ---- O painel rápido, bloco por bloco ----
+
+    private val lugares = mapOf("ambient" to Place.AMBIENT, "settings" to Place.SETTINGS, "apps" to Place.APPS, "search" to Place.SEARCH)
+    private val telas = listOf("tools", "games", "calc", "timer", "sounds", "lamp").associateWith { "ToolsActivity" } + mapOf("files" to "FilesActivity", "player" to "PlayerActivity", "channels" to "ChannelsActivity", "cameras" to "CameraActivity", "desktop" to "DesktopActivity")
+    private val folhas = setOf("phone", "speed", "cine", "trackpad")
+    private fun letreiros() = leitor.textos().filterNot { Regex("\\d{1,2}:\\d{2}").containsMatchIn(it) }.toSet()
+
+    /** O que abre um lugar está mesmo aberto? Nulo para o que só muda um valor ou dá um aviso. */
+    private fun chegou(id: String, casa: Set<String>): Boolean? = when (id) {
+        in lugares -> MainActivity.visible && MainActivity.current?.where == lugares[id]
+        in telas -> Front.now?.javaClass?.simpleName == telas[id]
+        "screensaver" -> MainActivity.visible && MainActivity.current?.resting == true
+        in folhas -> MainActivity.visible && (letreiros() - casa).size >= 2
+        else -> null
+    }
+    /** Abrir não basta: o defeito de 22/12 era voltar ao começo da tela inicial logo em seguida. */
+    private fun fica(id: String, casa: Set<String>): Boolean {
+        if (chegou(id, casa) == null) return true
+        if (!leitor.espera(9_000) { chegou(id, casa) == true }) return false
+        Thread.sleep(2_500); return chegou(id, casa) == true
+    }
+    private fun assistente() {
+        sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS allow"); sh("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow")
+        sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService"); sh("settings put secure accessibility_enabled 1")
+        assertTrue("assistente ligado", leitor.espera(12_000) { HelperService.instance != null }); ins.runOnMainSync { hub.tv.refresh() }; Thread.sleep(8_000)
+    }
+    private fun ponteiro() = HelperService.instance?.let { h -> runCatching { HelperService::class.java.getDeclaredField("pointer").apply { isAccessible = true }.get(h) != null }.getOrNull() }
+    /** A cena, mais a janela em foco: por cima de outro aplicativo, o launcher não lê o que está na tela. */
+    private fun vista() = cena() + "|" + Overs.isDark + "|" + ponteiro() + "|" + Regex("mCurrentFocus=(.*)").findAll(sh("dumpsys window")).lastOrNull()?.groupValues?.get(1)
+    private fun parada() { quieto(); var a = vista(); for (n in 1..6) { Thread.sleep(400); val b = vista(); if (a == b) return; a = b } }
+
+    private fun blocos(ids: List<String>, fora: Boolean, fabrica: Boolean = false) {
+        val mudos = ArrayList<String>(); val nome = if (fora) "w10" else "w09"
+        for (id in ids) {
+            conf { it.copy(panel = if (fabrica) Config().panel else listOf(id), rows = it.rows.filter { r -> r.id == "favorites" }, dim = 0, warmth = 0) }; home(); quieto(); val casa = letreiros()
+            if (fora) { sh(if (id == "tvsettings") "am start -W -f 0x10008000 -n com.fglauncher.app.test/com.fglauncher.app.OutroApp" else "am start -W -f 0x10008000 -a android.settings.SETTINGS"); assertTrue("outro aplicativo na frente", leitor.espera(9_000) { !MainActivity.visible }); Thread.sleep(1_200) }
+            parada(); val antes = vista(); val title = Actions.info(hub, id).title
+            if (fora) ins.runOnMainSync { HelperService.instance!!.togglePanel() } else open(Place.CENTRAL)
+            assertTrue("o painel abre para $id", leitor.espera(9_000) { leitor.foco() != null }); if (id == ids.first()) shot("$nome-painel-$id", 1_200)
+            if (!leitor.espera(2_000) { leitor.focarTitulo(title) }) for (n in 1..10) { key(down, gap = 160); if (leitor.focarTitulo(title)) break }
+            if (leitor.foco()?.texto?.startsWith(title) != true) { mudos += "$id: \"$title\" não apareceu no painel"; shot("$nome-$id-sumiu", 0); ins.runOnMainSync { HelperService.instance?.closePanel() }; continue }
+            parada(); val aberto = vista(); key(ok)
+            // Se o painel só fechou, a tela volta a ser a de antes: isso é não fazer nada.
+            var fez = leitor.espera(8_000) { vista().let { it != aberto && it != antes } }; val ficou = fica(id, casa)
+            log("bloco $id ${if (fora) "por cima de outro" else "na tela inicial"}: faz=$fez fica=$ficou (${Front.now?.javaClass?.simpleName}, ${MainActivity.current?.where}, visível ${MainActivity.visible})")
+            if (!fez || !ficou) { mudos += id; shot("$nome-$id-nada", 0) } else if (id in setOf("ambient", "phone", "settings", "screensaver")) shot("$nome-$id")
+            if (id == "screensaver" && ficou) { key(back); assertTrue("a tecla seguinte só acorda", leitor.espera { MainActivity.current?.resting == false } && MainActivity.visible) }
+            ins.runOnMainSync { Overs.closeAll(); HelperService.instance?.closePanel() }; if (id == "pointer" && ponteiro() == true) ins.runOnMainSync { HelperService.instance?.togglePointer(true) }
+            if (Front.now !is MainActivity) { key(back); Thread.sleep(300) }
+        }
+        assertEquals("todo bloco do painel faz algo que se vê", emptyList<String>(), mudos)
+    }
+    private val barras = setOf("volume", "warm", "dim")
+
+    /** O painel como vem de fábrica, na tela inicial. Primeiro com as setas, como uma pessoa: descer até Papéis de parede e apertar OK. */
+    @Test fun w09_painel_de_fabrica() {
+        // Com os ajustes trancados, a engrenagem do painel também pede o código.
+        conf { it.copy(panel = Config().panel, lockSettings = true, pinHash = com.fglauncher.app.core.Store.hash("1234")) }; home(); open(Place.CENTRAL); toca("Ajustes"); assertTrue("pede o código", leitor.espera(6_000) { leitor.tem("Código dos ajustes") }); assertEquals(Place.HOME, MainActivity.current?.where); shot("w09-codigo"); key(back)
+        conf { it.copy(lockSettings = false, pinHash = "") }; home(); open(Place.CENTRAL); assertTrue(leitor.espera(9_000) { leitor.foco() != null })
+        val alvo = Actions.info(hub, "ambient").title; val fileira = listOf("screensaver", "ambient", "last").map { Actions.info(hub, it).title }
+        for (n in 1..12) { if (leitor.foco()?.texto in fileira) break; key(down) }
+        for (k in listOf(left, left, right, right)) { if (leitor.foco()?.texto == alvo) break; key(k) }
+        assertEquals("as setas chegam ao bloco", alvo, leitor.foco()?.texto); shot("w09-foco-papeis"); leitor.encurtados().let { log("encurtados no painel: $it") }; assertEquals("nenhuma letra cortada", emptyList<String>(), leitor.cortados())
+        key(ok); assertTrue("abre a galeria e fica nela", fica("ambient", emptySet())); assertTrue("com imagens", galeria()); shot("w09-galeria", 2_500)
+        key(back); assertTrue("Voltar traz a tela inicial", leitor.espera { MainActivity.current?.where == Place.HOME })
+        blocos(Config().panel - barras - "off", fora = false, fabrica = true)
+    }
+    @Test fun w09_painel_os_outros() = blocos(Actions.fixed.map { it.id }.filter { it !in Config().panel && it !in barras && it !in setOf("home", "back", "none", "reboot", "wifi", "panel", "notices", "desktop") } + "desktop", fora = false)
+    /** O mesmo painel por cima de outro aplicativo. "Último aplicativo" e os que só avisam ficam de fora: o aviso ali é da TV, e o teste não o lê. */
+    @Test fun w10_por_cima_de_fabrica() { assistente(); blocos(Config().panel - barras - setOf("off", "last"), fora = true, fabrica = true) }
+    @Test fun w10_por_cima_lugares() { assistente(); blocos((lugares.keys + telas.keys + folhas - Config().panel.toSet() - "desktop").toList(), fora = true) }
+    @Test fun w10_por_cima_resto() { assistente(); blocos(listOf("home", "closeapp", "strip", "black", "theme", "light", "nextphoto", "volup", "voldown", "listen", "tvsettings", "desktop"), fora = true) }
 
     // ---- Entradas ----
 

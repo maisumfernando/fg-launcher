@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
                 val modals = LocalModals.current
                 fun go(to: Place) {
                     when (to) {
-                        Place.CENTRAL -> modals.open { close -> Box(Modifier.fillMaxSize(), Alignment.CenterEnd) { CentralPanel(hub, floating = false, onClose = close, onPlace = { close(); place = it }) } }
+                        Place.CENTRAL -> modals.open { close -> Box(Modifier.fillMaxSize(), Alignment.CenterEnd) { CentralPanel(hub, floating = false, onClose = close, onPlace = { close(); go(it) }) } }
                         Place.PHONE -> modals.open { close -> PhoneSheet(hub, close) }
                         Place.SPEED -> modals.open { close -> SpeedSheet(hub, close) }
                         Place.SUPPORT -> modals.open { close -> SupportSheet(hub, close) }

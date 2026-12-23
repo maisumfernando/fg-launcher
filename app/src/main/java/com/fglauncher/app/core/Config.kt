@@ -301,7 +301,8 @@ data class Config(
             RowSpec("now", RowKind.NOW, k("Mais usados neste horário"), visible = false),
             RowSpec("continue", RowKind.CONTINUE, k("Continuar assistindo"), visible = false),
         )
-        val defaultPanel = listOf("volume", "warm", "sleep", "mute", "pointer", "screensaver", "last", "phone", "cameras", "off")
-        val defaultShortcuts = listOf("search", "tools", "games", "sleep", "warm", "screensaver", "phone", "speed", "clean", "desktop")
+        // As listas de fábrica nunca vão para o arquivo (ver encodeDefaults, em Store): quem não mexeu nelas recebe o botão novo ao atualizar, e quem mexeu fica com a sua.
+        val defaultPanel = listOf("volume", "warm", "sleep", "mute", "pointer", "screensaver", "ambient", "last", "phone", "cameras", "off")
+        val defaultShortcuts = listOf("search", "tools", "games", "sleep", "warm", "screensaver", "ambient", "phone", "speed", "clean", "desktop")
     }
 }

@@ -64,6 +64,22 @@ class RegrasTest {
         assertEquals(c, c.current())
     }
 
+    @Test fun `quem nao mexeu nos atalhos recebe o botao de papeis de parede ao atualizar`() {
+        fun le(text: String) = Store.json.decodeFromString(Config.serializer(), text).current()
+        // O arquivo de quem deixou as listas de fábrica, da 1.1 e da 1.3: elas não estão escritas nele.
+        for (old in listOf("""{"onboarded":true,"favorites":["a"]}""", """{"onboarded":true,"desk":{"known":true}}""")) {
+            val c = le(old); assertEquals(Config.defaultShortcuts, c.shortcuts); assertEquals(Config.defaultPanel, c.panel); assertTrue("ambient" in c.shortcuts && "ambient" in c.panel)
+            assertTrue("a proteção de tela continua", "screensaver" in c.shortcuts && "screensaver" in c.panel)
+        }
+        assertFalse("shortcuts" in Store.json.encodeToString(Config.serializer(), Config(theme = "acai"))); assertFalse("\"panel\"" in Store.json.encodeToString(Config.serializer(), Config(theme = "acai")))
+        // Quem mudou as listas à mão fica com as suas, e quem tirar o botão novo não o vê voltar.
+        val own = le("""{"onboarded":true,"desk":{"known":true},"shortcuts":["search","warm"],"panel":["mute","off"]}"""); assertEquals(listOf("search", "warm"), own.shortcuts); assertEquals(listOf("mute", "off"), own.panel)
+        val without = Config(shortcuts = Config.defaultShortcuts - "ambient", panel = Config.defaultPanel - "ambient").let { it.copy(desk = it.desk.copy(known = true)) }
+        le(Store.json.encodeToString(Config.serializer(), without)).let { assertFalse("ambient" in it.shortcuts); assertFalse("ambient" in it.panel) }
+        // No painel, volume e luz quente são barras; os blocos fecham três fileiras de três.
+        assertEquals(0, Config.defaultPanel.count { it !in setOf("volume", "warm", "dim") } % 3)
+    }
+
     @Test fun `a mola chega ao destino em qualquer taxa de quadros`() {
         for (hz in listOf(24, 60, 144)) for (damp in listOf(0.8f, 1f)) {
             val m = Mola(0f, 900f, damp)

@@ -71,6 +71,9 @@ def w(*names): return ",".join(f"{W}#{x}" for x in names)
 PAPEIS = {
     "acervos": (w("w01_todos_os_acervos"), "", 31), "papeis": (w("w02_galeria_com_o_controle", "w03_quando_a_rede_falha"), "", 31), "papeis14": (w("w02_galeria_com_o_controle", "w03_quando_a_rede_falha"), ""),
     "atalhos": (w("w04_atalhos_de_fabrica", "w06_protecao_de_tela", "w07_entradas"), "", 31), "atalhos14": (w("w04_atalhos_de_fabrica", "w06_protecao_de_tela", "w07_entradas"), ""),
+    "painelcasa": (w("w09_painel_de_fabrica", "w09_painel_os_outros"), "", 31), "painelcasa14": (w("w09_painel_de_fabrica", "w09_painel_os_outros"), ""),
+    "painelfora": (w("w10_por_cima_de_fabrica", "w10_por_cima_lugares", "w10_por_cima_resto"), "", 31), "painelfora14": (w("w10_por_cima_de_fabrica", "w10_por_cima_lugares", "w10_por_cima_resto"), ""),
+    "painelfraca": (w("w09_painel_de_fabrica", "w10_por_cima_de_fabrica"), "", 26, "tv_1080p", 2, 1024),
     "instalar": (w("w08_instalar_um_arquivo"), "", 31), "instalar14": (w("w08_instalar_um_arquivo"), ""),
     "atalhosoutros": (w("w05_os_outros_atalhos"), "", 31), "atalhosfraca": (w("w04_atalhos_de_fabrica", "w06_protecao_de_tela"), "", 26, "tv_1080p", 2, 1024),
 }
@@ -105,7 +108,7 @@ else:
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 # Na tela do reprodutor de músicas, e passando depressa por muitas telas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
-OUTRO = dict.fromkeys(("musica", "realcetelasescuro", "realcetelasclaro", "sonda", "atalhos14", "atalhosoutros"), "swangle_indirect")
+OUTRO = dict.fromkeys(("musica", "realcetelasescuro", "realcetelasclaro", "sonda", "atalhos14", "atalhosoutros", "painelcasa", "painelcasa14", "painelfora", "painelfora14"), "swangle_indirect")
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
     phone = name in FONE or name in ("quatrok", "mesaweb14", "mesalinks14", "atualizar", "atualizar14")
     return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}

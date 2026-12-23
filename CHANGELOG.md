@@ -47,7 +47,9 @@ Tela inicial
 - Relógio, data e nomes dos aplicativos continuam legíveis sobre fotos claras ou cheias de detalhes. O texto do item selecionado fica limpo, sem sombra atrás dele
 - "Entradas" mostra só o que é da TV: HDMI, AV, antena e o que o fabricante integra. Aplicativos que se registram como entrada ficam entre os aplicativos. Segurar OK numa entrada muda o nome e o lugar ou a esconde
 - "Ligado" só aparece na entrada HDMI que tem mesmo um aparelho ligado
+- "Papéis de parede" já vem nos atalhos da tela inicial e no painel rápido, ao lado de "Proteção de tela", e abre a galeria de imagens
 - O atalho "Proteção de tela" abre a proteção de tela, "Volume" abre o painel rápido já na barra de volume, e os atalhos que não tinham o que mostrar agora dizem por quê
+- Com os ajustes trancados por código, a engrenagem do painel rápido também pede o código
 - Dois temas novos, Pequi e Jatobá, fundos parados e mais leves, e "Abertos recentemente" com "Mais usados neste horário"
 
 Papéis de parede e vídeos aéreos
