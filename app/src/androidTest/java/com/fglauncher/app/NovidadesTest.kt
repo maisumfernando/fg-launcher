@@ -404,7 +404,7 @@ class NovidadesTest {
         c.aperta(up); Thread.sleep(300); log("em cima: ${leitor.foco()}"); assertTrue("as abas alcançam", leitor.foco()?.texto in setOf("Jogos", "Ferramentas"))
 
         // 2048
-        c.aperta(down); Thread.sleep(300); c.aperta(left, left); c.aperta(ok); Thread.sleep(1_200); assertTrue(leitor.tem("Junte os números iguais")); shot("n12-2048-comeco", 200)
+        c.aperta(down); Thread.sleep(300); c.aperta(left, left); c.aperta(ok); assertTrue("abre o 2048: ${leitor.textos().take(8)}", leitor.espera(8_000) { leitor.tem("Junte os números iguais") }); Thread.sleep(600); shot("n12-2048-comeco", 200)
         for (i in 0 until 60) { c.aperta(listOf(left, down, right, down)[i % 4], gap = 95); if (i == 37) shot("n12-2048-meio", 60) }
         val antes = book.text("2048-partida"); shot("n12-2048-depois", 300); c.aperta(ok, hold = 900, gap = 500); assertTrue("segurar OK desfaz", book.text("2048-partida") != antes)
         c.aperta(ok); Thread.sleep(700); assertTrue(leitor.tem("Desfazer o último lance")); shot("n12-2048-menu", 200); c.aperta(back); Thread.sleep(500); assertTrue("volta ao tabuleiro", !leitor.tem("Desfazer o último lance"))
