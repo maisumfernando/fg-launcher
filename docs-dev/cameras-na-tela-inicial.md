@@ -40,7 +40,7 @@ Câmera sem transmissão leve, acima de 1280 por 720 (720 por 480 nas TVs modest
 
 ## O foco ao fechar o menu
 
-Fechar o menu de uma câmera, numa fileira de baixo, às vezes deixava a tela sem item em foco. Quando a janela sumia, o sistema dava o foco ao primeiro item, a lista rolava até ele, e o item de antes saía da tela antes de receber o foco de volta. `Nest.shielded`, em `ui/kit/Focus.kt`, agora recusa esse foco do sistema até o item de antes pedir o dele. Vale para toda janela do launcher. `c10_foco_volta` abre e fecha o menu 24 vezes.
+Fechar o menu de uma câmera, numa fileira de baixo, às vezes deixava a tela sem item em foco. Quando a janela sumia, o sistema dava o foco ao primeiro item, a lista rolava até ele, e o item de antes saía da tela antes de receber o foco de volta. `Nest.shielded`, em `ui/kit/Focus.kt`, agora recusa esse foco do sistema até o item de antes pedir o dele. Vale para toda janela do launcher, e só enquanto ela está aberta ou fechando: posta o tempo todo, a regra tomava o lugar da que faz cada fileira voltar ao item de antes, e o teste dos jogos acusou. `c10_foco_volta` abre e fecha o menu 24 vezes.
 
 ## Medidas
 

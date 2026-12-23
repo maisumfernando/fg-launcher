@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -329,11 +330,21 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
     val root = remember { FocusRequester() }
     val count = modals.stack.size
     val nest = remember { Nest() }
-    SideEffect { nest.over = count > 0 }
-    LaunchedEffect(count) { if (count == 0 && !nest.restore()) runCatching { root.requestFocus() } }
+    // Com uma janela por cima, e até o foco voltar ao item de antes, o sistema não escolhe outro. A regra só existe nessa hora:
+    // ela toma o lugar da que cada fileira tem para voltar ao item dela, e as setas entrariam sempre pelo mais próximo.
+    var shield by remember { mutableStateOf(false) }
+    SideEffect { nest.over = count > 0; if (count > 0) shield = true }
+    LaunchedEffect(count) {
+        if (count > 0) return@LaunchedEffect
+        val back = nest.restore()
+        val had = shield; shield = false
+        if (back) return@LaunchedEffect
+        if (had) withFrameNanos { } // Até a regra sair da tela.
+        runCatching { root.requestFocus() }
+    }
     androidx.compose.runtime.CompositionLocalProvider(LocalModals provides modals) {
         Box(modifier.fillMaxSize()) {
-            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().focusProperties { onEnter = { if (nest.shielded) cancelFocusChange() } }) { CompositionLocalProvider(LocalNest provides nest) { content() } } }
+            HaloHost(Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { modals.guard(it.nativeKeyEvent.keyCode) }.focusRequester(root).keepFocus().then(if (count > 0 || shield) Modifier.focusProperties { onEnter = { if (nest.shielded) cancelFocusChange() } } else Modifier)) { CompositionLocalProvider(LocalNest provides nest) { content() } } }
             modals.stack.toList().forEachIndexed { i, m -> key(m) { ModalFrame(modals, m, i == count - 1) { m.content(this) { modals.stack.remove(m) } } } }
         }
     }
