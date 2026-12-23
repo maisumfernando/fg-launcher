@@ -66,6 +66,14 @@ def mortes(a, h):
     for nome, faz in (("encerrado ao sair da mesa", lambda: (mesa(), c("back", "back", gap=.4), time.sleep(1.2), mata())), ("encerrado no meio da saída", lambda: (mesa(), c("back", "back", gap=.3), time.sleep(.15), mata())),
                       ("queda na tela inicial", lambda: (abre(), sh(f"am crash {P}"))), ("encerrado na tela inicial", lambda: (abre(), mata())), ("encerrado de novo", lambda: (abre(), mata()))):
         time.sleep(3); faz(); segue(nome, 16, firme=a or h); print("   assistente:", vivo(), flush=True)
+    if a and FABRICA:
+        # A TV põe a tela dela na frente por conta própria, sem ninguém apertar nada: logo depois da mesa, e mais duas vezes.
+        def insiste():
+            mesa(); c("back", "back", gap=.4); time.sleep(.3)
+            for espera in (1.2, 2.5, .1): sh(f"am start -n {FABRICA}"); time.sleep(espera)
+        time.sleep(3); insiste(); segue("a tela de fábrica se põe na frente três vezes", 12)
+CASAS = re.findall(r"^\s*([\w.]+/[\w.$]+)\s*$", sh("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.HOME"), re.M)
+FABRICA = next((x for x in CASAS if not x.startswith("com.fglauncher") and "tvsettings" not in x and "com.android.settings" not in x and "Fallback" not in x), ""); print("telas iniciais:", CASAS, "| de fábrica:", FABRICA)
 MODOS = [("assistente, sem ser a inicial", True, False), ("assistente e inicial", True, True), ("inicial, sem assistente", False, True), ("nem um nem outro", False, False)]
 pedido = os.environ.get("MODOS", "")
 for i, (MODO, a, h) in enumerate(MODOS):
