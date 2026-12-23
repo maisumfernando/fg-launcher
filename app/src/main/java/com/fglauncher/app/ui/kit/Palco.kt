@@ -195,18 +195,28 @@ class Palco(context: Context) : FrameLayout(context), SurfaceHolder.Callback2, V
     @RequiresApi(29)
     private class Pen(surface: android.view.Surface, val w: Int, val h: Int) {
         private val root = RenderNode("palco").apply { setPosition(0, 0, w, h) }
+        private val spare = RenderNode("palco, só para atualizar").apply { setPosition(0, 0, w, h) }
+        private var kept = false
         private val renderer = HardwareRenderer().apply {
             setName("FG palco"); setContentRoot(root); setSurface(surface); isOpaque = true
             setLightSourceGeometry(w / 2f, 0f, 600f, 800f); setLightSourceAlpha(0.04f, 0.16f); start()
         }
 
         fun paint(scale: Float, vsync: Long, onScreen: (() -> Unit)? = null, draw: (Canvas) -> Unit) {
-            val c = root.beginRecording(w, h)
-            try { c.scale(scale, scale); draw(c) } finally { root.endRecording() }
+            if (kept && onScreen == null) {
+                // A folha de cima já aponta para a interface: basta atualizar as que mudaram por dentro. Regravada a cada quadro, ela
+                // valeria como mudada inteira, e a placa repintaria a tela toda, com a foto e todas as letras, por um cartão que cresceu.
+                val c = spare.beginRecording(w, h)
+                try { draw(c) } finally { spare.endRecording() }
+            } else {
+                val c = root.beginRecording(w, h)
+                try { c.scale(scale, scale); draw(c) } finally { root.endRecording() }
+                kept = true
+            }
             renderer.createRenderRequest().setVsyncTime(if (System.nanoTime() - vsync in 0..40_000_000L) vsync else System.nanoTime()).apply { if (onScreen != null) setFrameCommitCallback({ it.run() }, onScreen) }.syncAndDraw()
         }
 
-        fun close() { renderer.stop(); renderer.setSurface(null); renderer.destroy(); root.discardDisplayList() }
+        fun close() { renderer.stop(); renderer.setSurface(null); renderer.destroy(); root.discardDisplayList(); spare.discardDisplayList() }
     }
 
     companion object {

@@ -1,5 +1,5 @@
 # Compara a fluidez desta versão com a das anteriores, na mesma TV emulada. Roda quando a mensagem do commit traz [medir].
-# [medir:1.4,1.5] escolhe as versões; sem dizer, vão a 1.1, a 1.4 e a 1.5.
+# O assistente do controle fica ligado, como na TV de quem usa; uma das rodadas é sem ele.
 name: Medir fluidez
 on:
   push:
@@ -18,7 +18,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nome: '1.1', ref: 'v1.1' }
           - { nome: '1.4', ref: 'bf07f69fae951f12e1376d4c3aa7906d1e3c373a' }
           - { nome: '1.5', ref: 'c58c227' }
           - { nome: 'agora', ref: '' }
@@ -51,8 +50,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nome: 'hd', perfil: tv_1080p, tela: '' }
-          - { nome: '4k', perfil: tv_4k, tela: '3840x2160 640' }
+          - { nome: 'hd', perfil: tv_1080p, tela: '', com: '1' }
+          - { nome: 'hd-sem', perfil: tv_1080p, tela: '', com: '0' }
+          - { nome: '4k', perfil: tv_4k, tela: '3840x2160 640', com: '1' }
     name: medir-${{ matrix.nome }}
     steps:
       - uses: actions/checkout@v4
@@ -64,6 +64,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Medir
         uses: reactivecircus/android-emulator-runner@v2
+        env: { ASSISTENTE: '${{ matrix.com }}' }
         with:
           api-level: 31
           target: android-tv

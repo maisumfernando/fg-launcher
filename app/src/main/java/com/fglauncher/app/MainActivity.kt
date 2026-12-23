@@ -97,6 +97,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        com.fglauncher.app.system.Reader.check(this)
         touched = System.currentTimeMillis()
         val palco = Palco(this).also { it.tag = Palco.TAG }
         val look = hub.store.now.let { Palette.of(Themes.of(it.theme, it.photoHue), it.isDark()) }
@@ -286,6 +287,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         hub.tv.keepHelper(); hub.tv.wakeHelper()
+        com.fglauncher.app.system.Reader.check(this)
         visible = true
         hub.previews.stage(true)
         current = this

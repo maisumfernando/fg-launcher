@@ -92,7 +92,7 @@ abstract class ScreenActivity : ComponentActivity() {
         palco.draw(Sharpness.saved(this))
     }
 
-    override fun onResume() { super.onResume(); com.fglauncher.app.remote.Front.enter(this) }
+    override fun onResume() { super.onResume(); com.fglauncher.app.system.Reader.check(this); com.fglauncher.app.remote.Front.enter(this) }
     override fun onPause() { com.fglauncher.app.remote.Front.leave(this); super.onPause() }
 
     override fun onWindowFocusChanged(has: Boolean) {

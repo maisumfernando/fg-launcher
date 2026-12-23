@@ -1,13 +1,16 @@
 package com.fglauncher.app.theme
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -20,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import com.fglauncher.app.R
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.LightMode
+import com.fglauncher.app.system.Reader
 import com.fglauncher.app.ui.kit.Pulse
 import java.util.Calendar
 
@@ -91,5 +95,8 @@ fun FgTheme(config: Config, dark: Boolean = config.isDark(), content: @Composabl
     SideEffect { Pulse.pace = config.motion.factor }
     val d = LocalDensity.current
     val density = remember(d, config.textScale) { Density(d.density, d.fontScale * config.textScale / 100f) }
-    CompositionLocalProvider(LocalPalette provides p, LocalColors provides colors, LocalConfig provides config, LocalDensity provides density, content = content)
+    CompositionLocalProvider(LocalPalette provides p, LocalColors provides colors, LocalConfig provides config, LocalDensity provides density) {
+        // Sem ninguém lendo a tela, ela não é descrita a cada passo do controle; ver [Reader].
+        Box(if (Reader.needed) Modifier else Modifier.clearAndSetSemantics { }, propagateMinConstraints = true) { content() }
+    }
 }

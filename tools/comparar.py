@@ -44,30 +44,51 @@ def cena(p, passos, vezes=1, antes=.4):
     for _ in range(vezes): passos(); n = quadros(p, v)
     dt = time.time() - t; b = cpu(p); ui = [x[0] for x in v.values()]; gp = [x[1] for x in v.values()]
     return {"quadros": n, "amostra": len(v), "ui50": q(ui, .5), "ui90": q(ui, .9), "ui99": q(ui, .99), "ui_mais_de_8": round(100 * sum(x > 8 for x in ui) / max(1, len(ui))), "placa50": q(gp, .5), "placa90": q(gp, .9), "cpu_tela": b["tela"] - a["tela"], "cpu_placa": b["placa"] - a["placa"], "cpu_todo": b["todo"] - a["todo"], "s": round(dt, 1)}
+FILEIRAS = [("favorites", "Favoritos", "FAVORITES"), ("recents", "Abertos recentemente", "RECENTS"), ("shortcuts", "Atalhos", "SHORTCUTS"), ("inputs", "Entradas", "INPUTS")]
+def veste(p):
+    """Uma casa cheia, como a de quem usa: foto de fundo, muitos aplicativos e três grupos."""
+    alvo = f"/data/data/{p}/files/config.json"; apps = []
+    for l in sh("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER; cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER").splitlines():
+        m = re.match(r"\s+([\w.]+)/", l); m and m[1] not in apps and m[1] != p and apps.append(m[1])
+    k = json.loads(sh(f"cat {alvo}") or "{}"); k["ambient"] = "PHOTO"; k["calmAfter"] = 0; k["favorites"] = apps[:10]; k["onboarded"] = True
+    k["rows"] = [{"id": i, "title": t, "kind": x} for i, t, x in FILEIRAS] + [{"id": f"g{n}", "title": f"Grupo {n}", "kind": "GROUP", "apps": apps[n:] + apps[:n]} for n in (1, 2, 3)]
+    pathlib.Path("/tmp/config.json").write_text(json.dumps(k)); adb("push", "/tmp/config.json", "/data/local/tmp/c.json"); sh(f"cat /data/local/tmp/c.json > {alvo}; rm -f /data/data/{p}/files/config.anterior.json"); print("   aplicativos:", len(apps), flush=True)
 def mede(nome, apk, volta):
     p = re.search(r"package: name='([\w.]+)'", subprocess.run([AAPT, "dump", "badging", apk], capture_output=True, text=True).stdout)[1]
     print("==", nome, p, adb("install", "-r", "-g", apk, limite=240).strip()[-20:], flush=True); sh(f"cmd package compile -m speed -f {p}", 240); r = {}
-    s = sh(f"am start -W -n {p}/{A}.MainActivity"); time.sleep(9)
-    for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(3)
-    sh(f"am force-stop {p}"); time.sleep(1); s = sh(f"am start -W -n {p}/{A}.MainActivity"); r["abertura"] = int((re.search(r"TotalTime: (\d+)", s) or [0, 0])[1]); time.sleep(16); foto(f"{nome}-{volta}-casa")
-    r["parado"] = cena(p, lambda: time.sleep(10)); c("right", "left"); time.sleep(1)
-    r["para os lados"] = cena(p, lambda: c(*["right"] * 4, *["left"] * 4), 6)
-    r["cima e baixo"] = cena(p, lambda: c("down", "down", "down", "up", "up", "up", gap=.2), 6)
-    r["segurando a seta"] = cena(p, lambda: (c("right", hold=1.2, gap=.3), c("left", hold=1.2, gap=.3)), 4)
-    c(*["up"] * 4, gap=.2); c("down"); time.sleep(1); foto(f"{nome}-{volta}-foco")
-    r["painel"] = cena(p, lambda: (c("menu", gap=.7), c("down", "right", "down", "left"), c("back", gap=.5)), 5)
-    c("menu", gap=1.5); foto(f"{nome}-{volta}-painel"); c("back", gap=1)
+    casa = f"am start -W -n {p}/{A}.MainActivity"; sh(casa); time.sleep(9)
+    for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(2)
+    if COM: sh(f"settings put secure enabled_accessibility_services {p}/{A}.system.HelperService; settings put secure accessibility_enabled 1"); time.sleep(2)
+    sh(casa); time.sleep(2); sh(f"am force-stop {p}"); veste(p); time.sleep(1); s = sh(casa); r["abertura"] = int((re.search(r"TotalTime: (\d+)", s) or [0, 0])[1])
+    # Parar o aplicativo à força desliga o assistente: ele volta agora.
+    if COM: sh(f"settings put secure enabled_accessibility_services {p}/{A}.system.HelperService; settings put secure accessibility_enabled 1")
+    time.sleep(14); foto(f"{nome}-{volta}-casa"); print("   assistente:", "HelperService" in sh("dumpsys accessibility | grep -A3 'Bound services'"), flush=True)
+    r["parado"] = cena(p, lambda: time.sleep(6)); c("right", "left"); time.sleep(1)
+    r["para os lados"] = cena(p, lambda: c(*["right"] * 5, *["left"] * 5), 5)
+    r["cima e baixo"] = cena(p, lambda: c(*["down"] * 5, *["up"] * 5, gap=.2), 4)
+    r["segurando a seta"] = cena(p, lambda: (c("right", hold=1.2, gap=.3), c("left", hold=1.2, gap=.3)), 4); foto(f"{nome}-{volta}-foco")
+    r["painel"] = cena(p, lambda: (c("menu", gap=.7), c("down", "right", "down", "left"), c("back", gap=.5)), 4)
     r["memoria_mb"] = int((re.search(r"TOTAL(?: PSS)?:?\s+(\d+)", sh(f"dumpsys meminfo {p}")) or [0, 0])[1]) // 1024
+    # Os botões do alto: papel de parede é o segundo, e ajustes, o quinto.
+    def alto(n): sh(casa); time.sleep(1.5); c(*["up"] * 7, gap=.15); c(*["left"] * 7, *["right"] * n, gap=.15); c("ok", gap=2.5)
+    if nome != "1.1":
+        alto(4); foto(f"{nome}-{volta}-ajustes"); r["ajustes"] = cena(p, lambda: (c(*["down"] * 6), c("right", gap=.4), c(*["down"] * 5, *["up"] * 5), c("back", gap=.4), c(*["up"] * 6)), 2); c("back", "back", gap=.6)
+        alto(1); time.sleep(3); foto(f"{nome}-{volta}-galeria"); r["galeria"] = cena(p, lambda: c(*["down"] * 4, *["right"] * 4, *["down"] * 4, *["up"] * 8, gap=.2), 2); c("back", "back", gap=.6)
+        sh(casa); time.sleep(1); c(*["up"] * 7, gap=.12); c("down", gap=.3); c(*["right"] * 16, gap=.08); c("ok", gap=2); foto(f"{nome}-{volta}-aplicativos"); r["aplicativos"] = cena(p, lambda: c(*["right"] * 4, *["down"] * 3, *["up"] * 3, *["left"] * 4), 3); c("back", gap=.6)
+        for n, x, teclas in (("ferramentas", "ui.tools.ToolsActivity", ["down"] * 4 + ["right"] * 3 + ["left"] * 3 + ["up"] * 4), ("jogo 2048", "ui.tools.ToolsActivity --es tool 2048", ["down", "right", "down", "left"] * 5), ("mesa", "desk.DesktopActivity", ["down", "right", "down", "left"] * 5)):
+            sh(casa); time.sleep(1); sh(f"am start -W -n {p}/{A}.{x}"); time.sleep(4); n == "mesa" and c("ok", gap=2); foto(f"{nome}-{volta}-{n.replace(' ', '-')}"); r[n] = cena(p, lambda: c(*teclas), 3); c("back", "back", gap=.6)
     sh(f"am force-stop {p}"); adb("uninstall", p); return r
+COM = __import__("os").environ.get("ASSISTENTE", "1") == "1"
 AAPT = sorted(pathlib.Path(__import__("os").environ["ANDROID_HOME"], "build-tools").iterdir())[-1] / "aapt2"
 for x in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "settings put global package_verifier_enable 0", "svc power stayon true"): sh(x)
 if len(sys.argv) > 2: sh(f"wm size {sys.argv[2].split()[0]}; wm density {sys.argv[2].split()[1]}")
-print(sh("wm size; wm density").strip().replace("\n", " ")); c = Controle(); lista = sorted(pathlib.Path(sys.argv[1]).glob("*.apk")); tudo = {}
+adb("root"); time.sleep(4); adb("wait-for-device")
+print("com o assistente do controle" if COM else "sem o assistente", "|", sh("dumpsys SurfaceFlinger | grep -o -m1 EGL_EXT_buffer_age").strip() or "sem idade de quadro", "|", sh("wm size; wm density").strip().replace("\n", " ")); c = Controle(); lista = sorted(pathlib.Path(sys.argv[1]).glob("*.apk")); tudo = {}
 for volta in (1, 2):
     for a in (lista if volta == 1 else lista[::-1]):
         try: tudo.setdefault(a.stem, []).append(mede(a.stem, str(a), volta))
         except Exception as e: print("falhou", a.stem, repr(e), flush=True)
-for cena_ in ("parado", "para os lados", "cima e baixo", "segurando a seta", "painel"):
+for cena_ in ("parado", "para os lados", "cima e baixo", "segurando a seta", "painel", "ajustes", "galeria", "aplicativos", "ferramentas", "jogo 2048", "mesa"):
     print("\nCENA", cena_)
     for n, rs in tudo.items():
         rs = [r[cena_] for r in rs if cena_ in r]

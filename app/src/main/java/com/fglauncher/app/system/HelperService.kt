@@ -70,7 +70,7 @@ class HelperService : AccessibilityService() {
         instance = this
         if (!hub.store.now.helperOn) hub.store.edit { it.copy(helperOn = true) }
         serviceInfo = serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or (if (Build.VERSION.SDK_INT >= 33) AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR else 0) }
-        hub.tv.refresh()
+        hub.tv.refresh(); Reader.check(this)
         // Quem está configurando a TV volta sozinho para o launcher assim que liga o assistente.
         if (!hub.store.now.onboarded) Actions.home(this)
         filterJob = hub.scope.launch {
