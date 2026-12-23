@@ -129,6 +129,10 @@ Ponteiro, janelas e primeiro uso
 - As permissões têm dois caminhos claros: liberar tudo de uma vez, com um passo de cada vez, ou escolher uma por uma
 - Aviso e solução para as TVs que desligam sozinhas a chave de acessibilidade
 
+A página do launcher na internet
+- Está nos dezenove idiomas do launcher, inclusive da direita para a esquerda em árabe. Ela abre no idioma da TV, do celular ou do computador, e o botão com o globo troca
+- Aberta na TV, ela mostra só como instalar ali mesmo, com as setas e o OK
+
 Jogos, ferramentas e mídia
 - Calculadora, timer e cronômetro, conversor, calendário, placar, sorteio, sons para dormir e luminária
 - No reprodutor de músicas, os botões de tocar, próxima e anterior do controle funcionam

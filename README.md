@@ -27,7 +27,7 @@
 
 **FG Cine na TV.** Quando o [FG Cine](https://github.com/maisumfernando/fg-cine) abre no celular, a TV reconhece e oferece a imagem limpa da câmera, com o perfil de cor, em tela cheia ou numa janela por cima dos outros aplicativos. Os botões aparecem com qualquer tecla do controle e somem sozinhos: gravar, parar, trocar a cor, espelhar e ouvir o som num fone. Precisa do FG Cine 0.7, que ainda não foi publicado.
 
-**Idiomas.** Dezenove, com variações por país: português do Brasil e de Portugal, inglês, espanhol, francês, alemão, italiano, turco, russo, árabe, híndi, indonésio, chinês e japonês.
+**Idiomas.** Dezenove, com variações por país: português do Brasil e de Portugal, inglês, espanhol, francês, alemão, italiano, turco, russo, árabe, híndi, indonésio, chinês e japonês. A página do projeto está nos mesmos dezenove.
 
 **Ferramentas e jogos.** Previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de tela, respiração, calculadora, timer, conversor de moedas e medidas, calendário, placar, sorteio, sons para dormir e luminária. Qualquer uma pode ficar na tela inicial, junto dos aplicativos. E sete jogos feitos para o controle, sem internet e sem anúncio: Voo do tucano, 2048, Feira de frutas, Travessia do tatu, Bolo nas alturas, Trem comprido e Gelatinas.
 

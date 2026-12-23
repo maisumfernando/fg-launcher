@@ -51,7 +51,7 @@ class SiteTelasTest {
     private val hub get() = Hub.get(app)
     private val ui = UiDevice.getInstance(ins)
     private val desk: Desk get() = hub.desk
-    private val ok = KeyEvent.KEYCODE_DPAD_CENTER; private val right = KeyEvent.KEYCODE_DPAD_RIGHT; private val left = KeyEvent.KEYCODE_DPAD_LEFT
+    private val ok = KeyEvent.KEYCODE_DPAD_CENTER;
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
     private fun shot(name: String, wait: Long) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
     private fun key(vararg codes: Int, gap: Long = 280) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
@@ -76,6 +76,7 @@ class SiteTelasTest {
     private fun uma(j: JSONObject) {
         val tag = j.getString("tag"); val cams = j.getJSONArray("cameras").all()
         val (apps, covers) = TelasTest.named(j.getJSONArray("apps").all())
+        main { app.getSystemService(android.app.ActivityManager::class.java).appTasks.forEach { it.finishAndRemoveTask() } }; Thread.sleep(1_500)
         main { hub.apps.demo(apps, covers, TelasTest.inputs); hub.store.edit { TelasTest.start.copy(language = tag, desk = DeskConf(met = true, known = true, restore = false), cameras = listOf(Camera("a", cams[0], "yoosee", url = "rtsp://10.0.2.2:8554/onvif1", dual = true, lens = Lens.BOTH, transport = "tcp"), Camera("b", cams[1], "tapo", url = "rtsp://10.0.2.2:8554/stream1", transport = "tcp"), Camera("c", cams[2], "intelbras", url = "rtsp://10.0.2.2:8554/stream2", transport = "tcp"), Camera("d", cams[3], "tapo", url = "rtsp://10.0.2.2:8554/stream3", transport = "tcp"))) }; I18n.load(app, tag) }
         // O modo desktop em uso: um texto, a pasta da escola e a calculadora sobre o lago.
         val d = j.getJSONArray("doc").all(); val doc = Doc(listOf(Par(d[0], Kind.TITLE), Par(d[1], Kind.SUB), Par(d[2]), Par(d[3], Kind.HEAD), Par(d[4], Kind.BULLET), Par(d[5], Kind.BULLET), Par(d[6], Kind.BULLET)))
@@ -91,10 +92,10 @@ class SiteTelasTest {
         // Uma apostila na tela da TV, com as ferramentas à mostra.
         val book = File("/sdcard/Documents/${j.getString("livro")}.pdf"); if (!book.exists()) livro(book, j.getString("capitulo"), j.getString("texto"), tag == "ar"); File(app.filesDir, "leituras.json").delete()
         main { hub.readings.of(book)?.let(hub.readings::forget); PdfActivity.open(app, book) }; until("o leitor") { (Front.now as? PdfActivity)?.open != null }; Thread.sleep(1_800); key(ok); shot("$tag+leitor", 1_100); main { Front.now?.finish() }; Thread.sleep(800)
-        // A tela inicial, com o foco no terceiro favorito, e com o fundo de dunas.
+        // A tela inicial, com o foco no primeiro favorito, e com o fundo de dunas.
         main { app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }; until("a tela inicial") { MainActivity.visible }; Thread.sleep(3_500)
-        val go = if (tag == "ar") left else right; key(go, go); shot("$tag+02-inicio-foco", 2_500)
-        main { hub.store.edit { it.copy(ambient = AmbientKind.LIVING, living = "dunas") } }; key(if (go == right) left else right, if (go == right) left else right); shot("$tag+54-dunas", 5_000)
+        shot("$tag+02-inicio-foco", 2_500)
+        main { hub.store.edit { it.copy(ambient = AmbientKind.LIVING, living = "dunas") } }; shot("$tag+54-dunas", 5_000)
         // As câmeras em mosaico e o reprodutor de músicas.
         main { CameraActivity.open(app) }; shot("$tag+62-mosaico", 10_000); main { Front.now?.finish() }; Thread.sleep(900)
         val music = File("/sdcard/Midia").listFiles().orEmpty().filter { it.extension == "mp3" }.map { it.path }.sorted(); main { PlayerActivity.play(app, FileKind.MUSIC, music, 0) }; shot("$tag+81-musica", 5_000); main { Front.now?.finish() }; Thread.sleep(900)

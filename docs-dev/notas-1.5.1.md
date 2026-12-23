@@ -1,6 +1,6 @@
 O FG Launcher 1.5.1 reúne tudo o que mudou desde a 1.1. Instala por cima da versão anterior e mantém as suas escolhas.
 
-**Instalar:** na TV, abra [maisumfernando.github.io/fg-launcher](https://maisumfernando.github.io/fg-launcher/) no navegador e aperte OK em "Baixar o FG Launcher". A página também explica como instalar pelo celular e por pendrive.
+**Instalar:** na TV, abra [maisumfernando.github.io/fg-launcher](https://maisumfernando.github.io/fg-launcher/) no navegador e aperte OK em "Baixar o FG Launcher". A página abre no idioma da sua TV, em qualquer um dos 19 do launcher, e também explica como instalar pelo celular e por pendrive.
 
 ## O que há de novo
 
@@ -31,5 +31,6 @@ A lista completa está em [Novidades](https://github.com/maisumfernando/fg-launc
 ## Bom saber
 
 - No Android 13 ou mais novo, o sistema pede uma autorização a mais para o assistente do controle. O launcher mostra o caminho.
+- Se a TV desligar o assistente do controle depois de atualizar, o launcher avisa e ajuda a religar.
 - Alguns botões do controle são reservados pela TV e aceitam uma função só. "Testar o controle" mostra o caso de cada um.
 - Os vídeos aéreos dependem da internet e do decodificador da TV. Se um não abrir, fica uma imagem parada e o motivo.
