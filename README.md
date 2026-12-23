@@ -7,9 +7,9 @@
 
 ## O que ele tem
 
-**Tela inicial.** Favoritos em foco assim que a TV liga, "Mais usados neste horário" e "Abertos recentemente", atalhos, entradas HDMI, câmeras e grupos. Uma câmera também pode ficar entre os favoritos. Tudo muda de lugar, some ou volta.
+**Tela inicial.** Favoritos em foco assim que a TV liga, "Mais usados neste horário" e "Abertos recentemente", atalhos, entradas da TV, câmeras e grupos. Uma câmera também pode ficar entre os favoritos. Tudo muda de lugar, some ou volta.
 
-**Aparência.** Dezenove temas, cada um claro e escuro, um acabamento de vidro líquido com intensidade e desfoque ajustáveis, fundos nas cores do tema, foto do dia do Bing, fotografias de acervos abertos, vídeos aéreos (inclusive os da Apple TV) e modo galeria com moldura. O relógio tem prévia de cada formato antes de aplicar.
+**Aparência.** Dezenove temas, cada um claro e escuro, um acabamento de vidro líquido com intensidade e desfoque ajustáveis, fundos nas cores do tema, foto do dia do Bing, paisagens em 4K por tema, fotografias e pinturas de acervos abertos, vídeos aéreos (inclusive os da Apple TV) e modo galeria com moldura. O relógio tem prévia de cada formato antes de aplicar.
 
 **Ajustes da TV.** Rede, Bluetooth, imagem e som, energia, acessibilidade e outros num lugar só. O valor original de cada ajuste fica anotado, e "Desfazer tudo" devolve a TV ao que era.
 
