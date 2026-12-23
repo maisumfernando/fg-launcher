@@ -2,11 +2,16 @@
 
 Nada vai a público sem o comando do Fernando. A chave e a senha ficam com ele: ele mesmo as põe no GitHub, e ninguém as pede nem as recebe.
 
+A assinatura vem antes e a publicação depois, no dia que ele escolher. Assinada, a 1.4 já é a oficial: ele instala na TV e experimenta, e ninguém mais a recebe pelo site nem pela página de versões.
+
 1. **Preparar, uma vez só.** O Fernando cria o ambiente e guarda a chave. Passos abaixo. O repositório tem de estar público: no plano gratuito, o revisor e os segredos de ambiente não existem num repositório privado.
-2. **Compilar.** Enviar o código fechado a `lancar/1.4`, só depois do passo 1. O GitHub compila os três APKs e para, à espera da aprovação.
-3. **Assinar.** O Fernando aprova. O trabalho `assinar` confere o ambiente, a chave e os arquivos, assina e guarda o resultado. Com a chave errada, a senha errada ou o ambiente sem revisor, ele para e diz por quê.
-4. **Publicar, só com o comando dele.** Enviar o mesmo commit a `publicar/1.4`. O GitHub confere a impressão digital, a versão e a edição leve, cria a versão com `docs-dev/notas-1.4.md` e baixa tudo de volta. Depois, `main` recebe o código e o site vai ao ar.
-5. **Olhar de fora.** Abrir a página, baixar por ela e instalar por cima da 1.1.
+2. **Compilar.** Enviar o código fechado a `lancar/1.4`, só depois do passo 1: um ambiente que não existe seria criado sem proteção. O GitHub compila os três APKs e para, à espera da aprovação, por até 30 dias.
+3. **Assinar.** O Fernando aprova. O trabalho `assinar` confere o ambiente, a chave e os arquivos, assina e guarda o resultado. Com a chave errada, a senha errada ou o ambiente sem revisor, ele para e diz por quê. O trabalho `entregar` confere tudo de novo e deixa o launcher no registro, de onde o Claude o tira para entregar a ele.
+4. **Esperar o dia.** Os assinados ficam 90 dias no GitHub, o máximo de um repositório público, e uma cópia fica com o Claude. O texto da versão e o site podem mudar nesse tempo. Se o aplicativo mudar, assina-se de novo, e a nova 1.4 entra por cima da que ele experimentou.
+5. **Publicar, só com o comando dele.** Com o repositório público, enviar o código a `publicar/1.4`. O GitHub acha a assinatura aprovada, confere que o aplicativo é o mesmo, a impressão digital, a versão e a edição leve, cria a versão com `docs-dev/notas-1.4.md` e baixa tudo de volta. Depois, `main` recebe o código e o site vai ao ar.
+6. **Olhar de fora.** Abrir a página, baixar por ela e instalar por cima da 1.1.
+
+**Repositório privado na espera.** Pode ficar, depois do passo 3. Enquanto estiver privado, o GitHub ignora o ambiente e os segredos, e tira o site do ar. De volta a público, os dois valem de novo, e o site precisa ser ligado outra vez em Settings, Pages. As estrelas do repositório se perdem na troca. Enquanto estiver público, quem tem conta no GitHub consegue achar os assinados na página da execução.
 
 Se a chave for nova, antes do passo 2: pôr a impressão digital dela em `tools/impressao.txt` e no leia-me, e trocar no leia-me, na página e nas notas tudo o que diz que a 1.4 instala por cima da 1.1.
 
@@ -44,7 +49,7 @@ Não precisa instalar nada. Você vai precisar do arquivo da chave, da senha del
 1. Quando o Claude avisar, abra **Actions** no repositório e entre em **Lançar versão**.
 2. Clique em **Review deployments**, marque `assinatura` e clique em **Approve and deploy**.
 
-A assinatura sai em poucos minutos, e nada é publicado ainda. A versão só vai a público com o seu comando. Se algo estiver errado, a página diz o motivo em vermelho. Corrija o segredo, e o Claude pede a assinatura de novo.
+A assinatura sai em poucos minutos, e você recebe a 1.4 oficial para instalar na TV. Nada é publicado: a versão só vai a público com o seu comando, no dia que você escolher. Se algo estiver errado, a página diz o motivo em vermelho. Corrija o segredo, e o Claude pede a assinatura de novo.
 
 ### Tirar a chave do GitHub depois, se quiser
 

@@ -1,6 +1,7 @@
 # Lançamento em dois tempos, cada um com o seu comando:
-# 1. "lancar/X.Y" compila os APKs e pede a assinatura. Ela espera a aprovação do dono, no ambiente "assinatura".
-# 2. "publicar/X.Y", no mesmo commit, confere o que foi assinado e cria a versão.
+# 1. "lancar/X.Y" compila os APKs e pede a assinatura. Ela espera a aprovação do dono, no ambiente "assinatura". O resultado é a versão
+#    oficial, para instalar e experimentar, e nada vai a público.
+# 2. "publicar/X.Y", dali a uma hora ou a dois meses, confere o que foi assinado e cria a versão. O aplicativo tem de ser o mesmo.
 # A chave fica cifrada nos segredos daquele ambiente. Só o trabalho "assinar" a recebe, e só depois da aprovação. Ele não usa ações de
 # terceiros, não baixa o código inteiro e não pode escrever no repositório. Os passos estão em docs-dev/publicar-1.4.md.
 name: Lançar versão
@@ -64,7 +65,26 @@ jobs:
           name: assinados
           path: assinados/
           if-no-files-found: error
-          retention-days: 30
+          # O prazo mais longo que um repositório público aceita.
+          retention-days: 90
+  # Confere o que foi assinado, do lado de fora, e deixa o launcher no registro para chegar ao dono sem passar pela página de versões.
+  entregar:
+    needs: assinar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n assinados -D assinados
+          bash tools/conferir_assinados.sh assinados "${GITHUB_REF_NAME#lancar/}" tools/impressao.txt
+          python3 tools/aplicativos_no_registro.py assinados/FG-Launcher.apk assinados/FG-Ponte.apk
   publicar:
     if: startsWith(github.ref_name, 'publicar/')
     runs-on: ubuntu-latest
@@ -74,13 +94,14 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Buscar e conferir os assinados
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="${GITHUB_REF_NAME#publicar/}"
-          R=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=lancar/$V&head_sha=$GITHUB_SHA&status=success" --jq '[.workflow_runs[] | select(.path == ".github/workflows/lancar.yml")][0].id // empty')
-          [ -n "$R" ] || { echo "::error::Não há assinatura aprovada da $V neste commit."; exit 1; }
+          R=$(bash tools/assinatura_de.sh "$GITHUB_REPOSITORY" "$V")
           gh run download "$R" -R "$GITHUB_REPOSITORY" -n assinados -D assinados
           bash tools/conferir_assinados.sh assinados "$V" tools/impressao.txt
           test -s "docs-dev/notas-$V.md"
