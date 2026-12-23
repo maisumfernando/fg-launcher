@@ -60,6 +60,7 @@ import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.ease
 import com.fglauncher.app.ui.kit.enterAt
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lane
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.settings.RestrictedSheet
 import com.fglauncher.app.ui.settings.ThemeGrid
@@ -86,7 +87,7 @@ fun Onboarding(hub: Hub) {
                 0 -> Column(Modifier.padding(top = 22.dp), Arrangement.spacedBy(10.dp)) {
                     Txt(t("Escolha a cara da sua TV"), Type.hero)
                     Txt(t("Mude quando quiser. Todos têm versão clara e escura."), Type.text, Fg.c.muted)
-                    Row(Modifier.padding(top = 4.dp, bottom = 8.dp).keepFocus(), Arrangement.spacedBy(9.dp)) { LightMode.entries.forEach { m -> Chip(t(m.label), conf.light == m, when (m) { LightMode.LIGHT -> Ic.sun; LightMode.DARK -> Ic.moon; else -> Ic.clock }) { hub.store.edit { it.copy(light = m) } } } }
+                    Row(Modifier.padding(top = 4.dp, bottom = 8.dp).lane(), Arrangement.spacedBy(9.dp)) { LightMode.entries.forEach { m -> Chip(t(m.label), conf.light == m, when (m) { LightMode.LIGHT -> Ic.sun; LightMode.DARK -> Ic.moon; else -> Ic.clock }) { hub.store.edit { it.copy(light = m) } } } }
                     ThemeGrid(hub, columns = 9, cell = 77.dp)
                 }
                 1 -> Column(Modifier.padding(top = 22.dp), Arrangement.spacedBy(10.dp)) {

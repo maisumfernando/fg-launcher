@@ -69,6 +69,7 @@ import com.fglauncher.app.ui.kit.SliderLine
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.Typing
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lane
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.rememberTouch
 import com.fglauncher.app.ui.kit.type
@@ -85,7 +86,7 @@ fun AmbientScreen(hub: Hub) {
     LaunchedEffect(Unit) { repeat(20) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(40) } }
     Column(Modifier.fillMaxSize()) {
         ScreenTitle(t("Papel de parede"))
-        Row(Modifier.padding(horizontal = 52.dp, vertical = 6.dp).keepFocus(), Arrangement.spacedBy(9.dp)) {
+        Row(Modifier.padding(horizontal = 52.dp, vertical = 6.dp).lane(), Arrangement.spacedBy(9.dp)) {
             tabs.forEach { k -> Chip(t(k.label), tab == k, when (k) { AmbientKind.LIVING -> Ic.waves; AmbientKind.PHOTO -> Ic.image; else -> Ic.film }, if (k == tab) first else null, onFocus = { tab = k }) { tab = k } }
         }
         when (tab) { AmbientKind.LIVING -> LivingTab(hub); AmbientKind.PHOTO -> PhotoTab(hub); else -> AerialTab(hub) }
@@ -141,10 +142,10 @@ private fun PhotoTab(hub: Hub) {
     val nearEnd by remember { derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) > photos.size - 9 && photos.isNotEmpty() } }
     LaunchedEffect(nearEnd, source, topic, again) { while (nearEnd && source !in setOf("mine", "liked")) { val n = photos.size; shelf.more(source, topic); if (photos.size == n) break; delay(300) } }
 
-    LazyRow(Modifier.keepFocus(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(Modifier.lane(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(PhotoRepo.sources, key = { it.id }) { x -> Chip(t(x.name), x.id == source, requester = if (x.id == source) here else null) { source = x.id; topic = if (x.id == "community") conf.photoTopic.takeIf { '@' in it } ?: (conf.communities + PhotoRepo.suggested).first() else "" } }
     }
-    LazyRow(Modifier.keepFocus(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(Modifier.lane(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (source == "community") {
             item { Chip(t("Procurar comunidade"), false, Ic.search) { modals.open { close -> FindCommunity(hub, close) { topic = it } } } }
             items((conf.communities + PhotoRepo.suggested).distinct(), key = { it }) { id -> Chip(PhotoRepo.label(id), id == topic, onLong = if (id in conf.communities) ({ hub.store.edit { it.copy(communities = it.communities - id) } }) else null) { topic = id } }

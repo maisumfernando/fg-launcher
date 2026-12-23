@@ -206,7 +206,8 @@ private fun Keys(hub: Hub, ask: Ask, action: String?, onSystem: () -> Unit) {
     LaunchedEffect(pad) { repeat(60) { runCatching { first.requestFocus() }; delay(24); if (inside) return@LaunchedEffect } }
     Column(Modifier.fillMaxWidth().onFocusChanged { inside = it.hasFocus }, Arrangement.spacedBy(6.dp)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            if (pad) Row(Modifier.keepFocus(), Arrangement.spacedBy(22.dp)) {
+            // As fileiras de teclas não lembram a última usada: a seta tem de ir à tecla vizinha, e não voltar a uma lá longe.
+            if (pad) Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                 Column(Modifier.width(380.dp), Arrangement.spacedBy(6.dp)) {
                     listOf("123", "456", "789", ".0<").forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { row.forEach { d ->
                         when (d) {
@@ -224,14 +225,14 @@ private fun Keys(hub: Hub, ask: Ask, action: String?, onSystem: () -> Unit) {
                     Row { Key(action ?: t("Pronto"), glyph = Ic.check, strong = true) { ask.finish() } }
                 }
             } else {
-                if (ask.kind == Typing.URL) Row(Modifier.keepFocus(), Arrangement.spacedBy(6.dp)) { listOf("https://", "http://", "rtsp://", "www.", ".com", ".com.br", ".m3u").forEach { s -> Key(s, small = true) { if (s.endsWith("//")) ask.set(s + ask.text.substringAfter("//", "")) else ask.put(s) } } }
-                listOf(LETTERS, SIGNS, ACCENTS)[page].split('|').forEachIndexed { r, row -> Row(Modifier.keepFocus(), Arrangement.spacedBy(6.dp)) {
+                if (ask.kind == Typing.URL) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("https://", "http://", "rtsp://", "www.", ".com", ".com.br", ".m3u").forEach { s -> Key(s, small = true) { if (s.endsWith("//")) ask.set(s + ask.text.substringAfter("//", "")) else ask.put(s) } } }
+                listOf(LETTERS, SIGNS, ACCENTS)[page].split('|').forEachIndexed { r, row -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     row.forEachIndexed { i, ch ->
                         val s = if (shift > 0) ch.toString().uppercase() else ch.toString()
                         Key(s, requester = if (r == 1 && i == 0) first else null, onLong = { ask.put(ch.toString().uppercase()) }) { ask.put(s); if (shift == 1) shift = 0 }
                     }
                 } }
-                Row(Modifier.keepFocus(), Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Key(glyph = Ic.up, name = t("Maiúsculas"), on = shift > 0) { shift = (shift + 1) % 3 }
                     Key(if (page == 1) "abc" else "#+=", on = page == 1) { page = if (page == 1) 0 else 1 }
                     Key(if (page == 2) "abc" else "áç", on = page == 2) { page = if (page == 2) 0 else 2 }

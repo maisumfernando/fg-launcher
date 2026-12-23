@@ -61,6 +61,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -190,6 +191,20 @@ fun tint(target: Color): Color { val v by animateColorAsState(target, tween(if (
 fun Modifier.body(touch: Touch, corner: Dp, back: Color, enabled: Boolean = true, sink: Float = 0.05f): Modifier = graphicsLayer {
     val s = 1f - sink * touch.push.value; scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f; clip = true; shape = RoundedCornerShape(corner)
 }.drawBehind { val a = back.alpha * (1f - touch.heat.value.coerceIn(0f, 1f)); if (a > 0.004f) drawRect(back.copy(alpha = a)) }
+
+/** O contorno de um item em repouso: um fio da cor da letra, ou do destaque quando ele está ligado. Some quando o realce chega. */
+@Composable
+fun Modifier.edge(corner: Dp, heat: Mola? = null, on: Boolean = false): Modifier {
+    val c = Fg.c
+    val high = if (on) c.accent.copy(alpha = 0.62f) else if (c.dark) c.text.copy(alpha = 0.20f) else c.line
+    val low = if (on) c.accent.copy(alpha = 0.34f) else if (c.dark) c.text.copy(alpha = 0.09f) else c.line.copy(alpha = 0.8f)
+    return drawWithContent {
+        drawContent()
+        val a = 1f - (heat?.value?.coerceIn(0f, 1f) ?: 0f); if (a < 0.01f) return@drawWithContent
+        val w = 1.dp.toPx(); val r = (corner.toPx() - w / 2).coerceAtLeast(0f)
+        drawRoundRect(Brush.verticalGradient(listOf(high.copy(alpha = high.alpha * a), low.copy(alpha = low.alpha * a))), androidx.compose.ui.geometry.Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, size.height - w), androidx.compose.ui.geometry.CornerRadius(r), style = Stroke(w))
+    }
+}
 
 // ---- Botões ----
 
@@ -370,6 +385,14 @@ fun Stage(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Uni
 /** Grupo que lembra qual filho estava em foco. */
 @Composable
 fun Modifier.keepFocus(): Modifier = this.then(Modifier.focusRestorerCompat()).focusGroup()
+
+/**
+ * Uma fileira com outras em cima ou embaixo: ela ocupa a largura toda, mesmo com poucos itens. Entre fileiras, a seta compara
+ * o meio de cada uma com o item em foco; com larguras diferentes, uma fileira curta e mais longe ganhava da comprida logo ao
+ * lado, que ficava inalcançável.
+ */
+@Composable
+fun Modifier.lane(): Modifier = fillMaxWidth().keepFocus()
 
 /** Uma fileira de abas: venha a seta de onde vier, entra-se pela que está aberta, e não pela mais próxima, que trocaria a aba. */
 @OptIn(ExperimentalComposeUiApi::class)

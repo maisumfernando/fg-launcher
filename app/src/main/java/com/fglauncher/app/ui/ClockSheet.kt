@@ -53,6 +53,7 @@ import com.fglauncher.app.ui.kit.Line
 import com.fglauncher.app.ui.kit.SliderLine
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lane
 import kotlinx.coroutines.delay
 
 /** A altura mínima do topo. Se o relógio escolhido pedir mais, o topo cresce, e as fileiras descem: nada fica cortado. */
@@ -125,7 +126,7 @@ fun ClockSheet(hub: Hub, close: () -> Unit) {
                 }
                 SliderLine(t("Tamanho"), conf.clockSize, 60..140, 10, bar = 90.dp) { v -> hub.store.edit { it.copy(clockSize = v) } }
                 Txt(t("Altura do topo"), Type.small, Fg.c.muted, Modifier.padding(start = 16.dp, top = 6.dp))
-                Row(Modifier.padding(start = 10.dp, top = 4.dp).keepFocus(), Arrangement.spacedBy(8.dp)) { HeroSize.entries.forEach { h -> Chip(t(h.label), conf.hero == h) { hub.store.edit { it.copy(hero = h) } } } }
+                Row(Modifier.padding(start = 10.dp, top = 4.dp).lane(), Arrangement.spacedBy(8.dp)) { HeroSize.entries.forEach { h -> Chip(t(h.label), conf.hero == h) { hub.store.edit { it.copy(hero = h) } } } }
             }
         }
     }

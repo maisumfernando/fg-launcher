@@ -65,6 +65,7 @@ import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.confirm
 import com.fglauncher.app.ui.kit.info
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lane
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.type
 import com.fglauncher.app.ui.settings.Tall
@@ -131,7 +132,7 @@ class FilesActivity : ScreenActivity() {
                     // O nome do botão em foco sai embaixo da fileira: ao lado, com quatro botões, ele não caberia.
                     if (allowed) item(v.root.path + "m") { var told by remember { mutableStateOf<String?>(null) }; val say: (String?) -> Unit = { told = it }
                         Column(Modifier.padding(start = 14.dp, top = 4.dp, bottom = 6.dp), Arrangement.spacedBy(3.dp)) {
-                            Row(Modifier.keepFocus(), Arrangement.spacedBy(9.dp)) { Bud(Ic.image, t("Ver fotos"), say = say) { media(v, FileKind.PHOTO) }; Bud(Ic.film, t("Ver vídeos"), say = say) { media(v, FileKind.VIDEO) }; Bud(Ic.music, t("Ouvir músicas"), say = say) { media(v, FileKind.MUSIC) }; Bud(Ic.pdf, t("Ler documentos"), say = say) { papers(v) } }
+                            Row(Modifier.lane(), Arrangement.spacedBy(9.dp)) { Bud(Ic.image, t("Ver fotos"), say = say) { media(v, FileKind.PHOTO) }; Bud(Ic.film, t("Ver vídeos"), say = say) { media(v, FileKind.VIDEO) }; Bud(Ic.music, t("Ouvir músicas"), say = say) { media(v, FileKind.MUSIC) }; Bud(Ic.pdf, t("Ler documentos"), say = say) { papers(v) } }
                             Txt(told ?: " ", Type.small, Fg.c.muted, Modifier.padding(start = 4.dp), lines = 1)
                         } }
                 }

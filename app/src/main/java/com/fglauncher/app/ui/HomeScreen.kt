@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,10 +39,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
 import com.fglauncher.app.Place
 import com.fglauncher.app.core.CardShape
+import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.RowKind
 import com.fglauncher.app.core.RowSpec
 import com.fglauncher.app.core.t
@@ -85,7 +91,8 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     val first = remember { FocusRequester() }
     val home = remember { FocusRequester() }
     val scroll = rememberScrollState()
-    var moving by remember { mutableStateOf<String?>(null) }
+    /** O item na mão: a fileira dele e o próprio, para o mesmo aplicativo em duas fileiras não se mexer nas duas. */
+    var moving by remember { mutableStateOf<Pair<String, String>?>(null) }
     val continueList by produceState(emptyList<ProgramCard>(), conf.rows) { if (conf.rows.any { it.kind == RowKind.CONTINUE && it.visible }) value = hub.apps.continueWatching() }
 
     val installed = remember(apps) { apps.map { it.pkg }.toSet() }
@@ -121,40 +128,53 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     var ready by remember { mutableIntStateOf(1) }
     LaunchedEffect(rows.size) { while (ready < rows.size) { withFrameNanos { }; ready++ } }
 
+    /** O que torna um item da fileira móvel. [list] é a ordem à vista, e [keep] guarda a ordem nova. */
+    @Composable
+    fun hand(row: RowSpec, id: String, list: List<String>, keep: (Config, (List<String>) -> List<String>) -> Config): Modifier = Modifier.carried(moving == row.id to id, list.indexOf(id), { by ->
+        list.getOrNull(list.indexOf(id) + by)?.let { other -> hub.store.edit { c -> keep(c) { l -> swapped(l, id, other) } } }
+    }) { moving = null }
+
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { early[0] = false; false }.focusRequester(home).keepFocus()) {
         Pivot(0.60f) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 70.dp), Arrangement.spacedBy(18.dp)) {
                 Hero(hub, onOpen, Modifier.graphicsLayer { val gone = (scroll.value / (size.height * 0.7f)).coerceIn(0f, 1f); alpha = 1 - gone; translationY = gone * 40f; compositingStrategy = CompositingStrategy.ModulateAlpha })
                 rows.take(ready).forEachIndexed { i, row -> key(row.id) {
-                    HomeRow(row, showTitle = i > 0 && row.kind != RowKind.FAVORITES, pieces = when (row.kind) {
+                    HomeRow(row, showTitle = i > 0 && row.kind != RowKind.FAVORITES, busy = moving?.first == row.id, pieces = when (row.kind) {
                         RowKind.FAVORITES, RowKind.NOW, RowKind.RECENTS, RowKind.GROUP -> {
                             val list = lists[row.id].orEmpty()
                             val canMove = row.kind == RowKind.FAVORITES || row.kind == RowKind.GROUP
                             val banner = conf.cardShape == CardShape.BANNER
                             list.mapIndexed { n, pkg -> Piece(pkg) {
-                                val lifted = moving == row.id + pkg
-                                val place = Modifier.glide().then(if (lifted) Modifier.onPreviewKeyEvent { e -> steer(e.nativeKeyEvent, { by -> shift(hub, row, pkg, by, list) }) { moving = null } } else Modifier)
+                                val lifted = moving == row.id to pkg
+                                val place = if (!canMove) Modifier.glide() else hand(row, pkg, list) { c, order -> if (row.kind == RowKind.FAVORITES) c.copy(favorites = order(c.favorites)) else c.copy(rows = c.rows.map { if (it.id == row.id) it.copy(apps = order(it.apps)) else it }) }
                                 val cam = conf.cameraOf(pkg)
                                 if (cam != null) CameraCard(
                                     hub, cam, place, requester = if (i == 0 && n == 0) first else null, moving = lifted, onFocus = { onGlow(null) },
-                                    onLong = { modals.open { close -> CameraMenu(hub, cam, close, onMove = if (canMove) ({ moving = row.id + pkg }) else null) } },
+                                    onLong = { modals.open { close -> CameraMenu(hub, cam, close, onMove = if (canMove) ({ moving = row.id to pkg }) else null) } },
                                 ) { CameraActivity.open(hub.app, cam.id) }
                                 else AppCard(
                                     hub, pkg, place,
                                     requester = if (i == 0 && n == 0) first else null, moving = lifted, onFocus = onGlow,
-                                    onLong = { modals.open { close -> AppMenu(hub, pkg, row, close, onMove = if (canMove) ({ moving = row.id + pkg }) else null) } },
+                                    onLong = { modals.open { close -> AppMenu(hub, pkg, row, close, onMove = if (canMove) ({ moving = row.id to pkg }) else null) } },
                                 ) { openApp(hub, modals, pkg) }
                             } } + if (row.kind != RowKind.FAVORITES) emptyList() else listOf(Piece("mais") {
                                 GlyphCard(Ic.grid, t("Todos"), width = cardWidth() * (if (banner) 0.72f else 1f), height = cardWidth() * (if (banner) 0.5625f else 1f), requester = if (i == 0 && list.isEmpty()) first else null, onFocus = { onGlow(null) }) { onOpen(Place.APPS) }
                             })
                         }
-                        RowKind.INPUTS -> inputs.mapIndexed { n, x -> Piece(x.id) { GlyphCard(if (x.hdmi) Ic.input else Ic.tv, conf.nameOf(x), conf.detailOf(x), on = x.connected, onFocus = { onGlow(null) }, onLong = { modals.open { close -> InputMenu(hub, x, close) } }) { Actions.run(hub, "input:" + x.id) } } }
-                        RowKind.SHORTCUTS -> conf.shortcuts.mapIndexed { n, id -> Piece(id) {
+                        RowKind.INPUTS -> inputs.map { it.id }.let { list -> inputs.map { x -> Piece(x.id) {
+                            val place = hand(row, x.id, list) { c, order -> val ids = c.shown(everyInput).map { it.id }; c.copy(inputsOrder = order(ids) + c.inputsOrder.filter { it !in ids }) }
+                            GlyphCard(if (x.hdmi) Ic.input else Ic.tv, conf.nameOf(x), conf.detailOf(x), place, on = x.connected, moving = moving == row.id to x.id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> InputMenu(hub, x, close) { moving = row.id to x.id } } }) { Actions.run(hub, "input:" + x.id) }
+                        } } }
+                        RowKind.SHORTCUTS -> conf.shortcuts.map { id -> Piece(id) {
                             val a = remember(id, conf.names, conf.cameras, conf.macros) { Actions.info(hub, id) }
                             val state = shortcutState(hub, id)
-                            GlyphCard(a.glyph, a.title, state, on = state != null, onFocus = { onGlow(null) }, onLong = { modals.open { close -> ShortcutMenu(hub, id, close) } }) { Actions.run(hub, id) }
+                            val place = hand(row, id, conf.shortcuts) { c, order -> c.copy(shortcuts = order(c.shortcuts)) }
+                            GlyphCard(a.glyph, a.title, state, place, on = state != null, moving = moving == row.id to id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> ShortcutMenu(hub, id, close) { moving = row.id to id } } }) { Actions.run(hub, id) }
                         } }
-                        RowKind.CAMERAS -> listOfNotNull(cine?.let { name -> Piece("cine") { GlyphCard(Ic.record, name, t("Ao vivo"), on = true, onFocus = { onGlow(null) }) { hub.cine.open(com.fglauncher.app.cine.CineWhere.FULL) } } }) + conf.cameras.map { cam -> Piece(cam.id) { CameraCard(hub, cam, height = 94.dp, onFocus = { onGlow(null) }, onLong = { modals.open { close -> CameraMenu(hub, cam, close) } }) { CameraActivity.open(hub.app, cam.id) } } }
+                        RowKind.CAMERAS -> listOfNotNull(cine?.let { name -> Piece("cine") { GlyphCard(Ic.record, name, t("Ao vivo"), on = true, onFocus = { onGlow(null) }) { hub.cine.open(com.fglauncher.app.cine.CineWhere.FULL) } } }) + conf.cameras.map { cam -> Piece(cam.id) {
+                            val place = hand(row, cam.id, conf.cameras.map { it.id }) { c, order -> c.copy(cameras = order(c.cameras.map { it.id }).mapNotNull { id -> c.cameras.firstOrNull { it.id == id } }) }
+                            CameraCard(hub, cam, place, height = 94.dp, moving = moving == row.id to cam.id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> CameraMenu(hub, cam, close, onMove = if (conf.cameras.size > 1) ({ moving = row.id to cam.id }) else null) } }) { CameraActivity.open(hub.app, cam.id) }
+                        } }
                         RowKind.CONTINUE -> continueList.map { p -> Piece(p.id) { ProgramTile(p, onFocus = { onGlow(null) }) { hub.apps.openProgram(p) } } }
                     })
                 } }
@@ -164,33 +184,48 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     }
 }
 
-/** As teclas enquanto um aplicativo está sendo mudado de lugar. */
-private fun steer(k: KeyEvent, move: (Int) -> Unit, drop: () -> Unit): Boolean {
-    if (k.keyCode !in MOVE_KEYS) return false
-    if (k.action == KeyEvent.ACTION_DOWN) when (k.keyCode) {
-        KeyEvent.KEYCODE_DPAD_LEFT -> move(-1)
-        KeyEvent.KEYCODE_DPAD_RIGHT -> move(1)
-        KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BACK -> drop()
-    }
-    return true
-}
-
-private val MOVE_KEYS = setOf(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BACK)
-
-private fun shift(hub: Hub, row: RowSpec, pkg: String, by: Int, shown: List<String>) {
-    val at = shown.indexOf(pkg)
-    val other = shown.getOrNull(at + by) ?: return
-    fun swap(l: List<String>): List<String> = l.toMutableList().apply { val a = indexOf(pkg); val b = indexOf(other); if (a >= 0 && b >= 0) { this[a] = other; this[b] = pkg } }
-    hub.store.edit { c -> if (row.kind == RowKind.FAVORITES) c.copy(favorites = swap(c.favorites)) else c.copy(rows = c.rows.map { if (it.id == row.id) it.copy(apps = swap(it.apps)) else it }) }
-}
-
+/**
+ * O item na mão. As setas o levam pela fileira, OK o solta e, a cada passo, a fileira rola para ele ficar à vista: sem isso,
+ * ele saía pela beirada e ninguém sabia onde tinha parado. [at] é o lugar dele agora.
+ */
 @Composable
-private fun HomeRow(row: RowSpec, showTitle: Boolean, pieces: List<Piece>) = Column {
+internal fun Modifier.carried(lifted: Boolean, at: Int, move: (Int) -> Unit, drop: () -> Unit): Modifier {
+    val view = remember { BringIntoViewRequester() }
+    // Num idioma que se lê da direita para a esquerda, a seta da esquerda leva para o fim da fileira.
+    val ahead = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    LaunchedEffect(lifted, at) {
+        if (!lifted) return@LaunchedEffect
+        // A ordem acabou de mudar: o lugar novo só existe depois que a tela se arruma.
+        repeat(2) { withFrameNanos { } }
+        view.bringIntoView()
+    }
+    return bringIntoViewRequester(view).glide().then(if (!lifted) Modifier else Modifier.onPreviewKeyEvent { e ->
+        val k = e.nativeKeyEvent
+        if (k.keyCode !in MOVE_KEYS) return@onPreviewKeyEvent false
+        if (k.action == KeyEvent.ACTION_DOWN) when (k.keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> move(-ahead)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> move(ahead)
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> Unit
+            else -> if (k.repeatCount == 0) drop()
+        }
+        true
+    })
+}
+
+private val MOVE_KEYS = setOf(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BACK)
+
+/** Os dois trocam de lugar. O que não está à vista, como um aplicativo escondido, fica onde estava. */
+internal fun swapped(l: List<String>, one: String, other: String): List<String> { val a = l.indexOf(one); val b = l.indexOf(other); return if (a < 0 || b < 0) l else l.toMutableList().apply { this[a] = other; this[b] = one } }
+
+/** Uma fileira. Com um item na mão ([busy]), ele anda pelo meio da tela, para se ver o que há dos dois lados. */
+@Composable
+private fun HomeRow(row: RowSpec, showTitle: Boolean, busy: Boolean, pieces: List<Piece>) = Column {
     if (showTitle) Txt(t(row.title), Type.heading.copy(fontSize = Type.label.fontSize), Fg.c.muted, Modifier.padding(start = 52.dp, bottom = 10.dp))
-    Pivot(0.06f) {
+    Pivot(if (busy) 0.42f else 0.06f) {
         // Uma fileira de até vinte e quatro itens cabe inteira na memória e desliza sem montar nada no caminho.
         if (pieces.size <= 24) Row(Modifier.fillMaxWidth().keepFocus().horizontalScroll(rememberScrollState()).padding(horizontal = 52.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp)) { pieces.forEach { p -> key(p.key) { p.show() } } }
-        else LazyRow(Modifier.fillMaxWidth().keepFocus(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) { items(pieces, key = { it.key }) { it.show() } }
+        // Na fileira comprida, a rolagem muda o lugar de cada item: ali ninguém desliza por conta própria.
+        else CompositionLocalProvider(LocalGlide provides false) { LazyRow(Modifier.fillMaxWidth().keepFocus(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) { items(pieces, key = { it.key }) { it.show() } } }
     }
 }
 

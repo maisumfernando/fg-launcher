@@ -46,6 +46,7 @@ import com.fglauncher.app.ui.kit.OnBack
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.body
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lane
 import com.fglauncher.app.ui.kit.rememberTouch
 import com.fglauncher.app.ui.kit.tv
 import com.fglauncher.app.ui.rememberClock
@@ -111,7 +112,7 @@ class ToolsActivity : ScreenActivity() {
 @Composable
 private fun Shelf(games: Boolean, onGames: (Boolean) -> Unit, last: String, onOpen: (String) -> Unit) {
     ToolFrame(if (games) t("Jogos") else t("Ferramentas")) {
-        Row(Modifier.keepFocus(), Arrangement.spacedBy(8.dp)) { Chip(t("Ferramentas"), !games, Ic.wrench) { onGames(false) }; Chip(t("Jogos"), games, Ic.game) { onGames(true) } }
+        Row(Modifier.lane(), Arrangement.spacedBy(8.dp)) { Chip(t("Ferramentas"), !games, Ic.wrench) { onGames(false) }; Chip(t("Jogos"), games, Ic.game) { onGames(true) } }
         if (games) GameShelf(last, onOpen) else {
             val first = rememberStart()
             Column(Modifier.fillMaxWidth().keepFocus(), Arrangement.spacedBy(16.dp)) {

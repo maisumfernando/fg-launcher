@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +58,7 @@ import com.fglauncher.app.ui.kit.Solid
 import com.fglauncher.app.ui.kit.Touch
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.body
+import com.fglauncher.app.ui.kit.edge
 import com.fglauncher.app.ui.kit.pane
 import com.fglauncher.app.ui.kit.rememberMola
 import com.fglauncher.app.ui.kit.rememberTouch
@@ -153,17 +155,19 @@ private val Shine = Brush.linearGradient(0.30f to Color.Transparent, 0.5f to Col
 
 /** Cartão de ação, entrada ou câmera: ícone em cima, nome embaixo. */
 @Composable
-fun GlyphCard(glyph: Glyph, label: String, detail: String? = null, on: Boolean = false, width: Dp = 110.dp, height: Dp = 74.dp, requester: FocusRequester? = null, moving: Boolean = false, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
+fun GlyphCard(glyph: Glyph, label: String, detail: String? = null, modifier: Modifier = Modifier, on: Boolean = false, width: Dp = 110.dp, height: Dp = 74.dp, requester: FocusRequester? = null, moving: Boolean = false, onLong: (() -> Unit)? = null, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
     val touch = rememberTouch()
     val c = Fg.c
     val glass = Fg.conf.glass > 0
     val hot = c.onAccent
     val back = if (glass) Color.Transparent else if (on) lerp(c.surface, c.accent, 0.20f).copy(alpha = 0.86f) else c.glassLow
     Column(
-        Modifier.size(width, height).then(if (glass) Modifier.pane(18.dp, strong = false, heat = touch.heat) else Modifier).body(touch, 18.dp, back).tv(touch, 18.dp, fill = true, requester = requester, onLong = onLong, onFocus = onFocus, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier.size(width, height).then(if (glass) Modifier.pane(18.dp, strong = false, heat = touch.heat) else Modifier.edge(18.dp, touch.heat, on)).body(touch, 18.dp, back).tv(touch, 18.dp, fill = true, requester = requester, onLong = onLong, onFocus = onFocus, onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
         Arrangement.SpaceBetween,
     ) {
-        Icon(glyph, 21.dp, if (on) c.accent else c.text, on, heat = touch.heat, hot = hot)
+        // Na mão, o ícone fica entre duas setas: é para os lados que ele anda.
+        if (moving) Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Icon(Ic.left, 17.dp, hot, true); Icon(glyph, 21.dp, hot, true); Icon(Ic.right, 17.dp, hot, true) }
+        else Icon(glyph, 21.dp, if (on) c.accent else c.text, on, heat = touch.heat, hot = hot)
         // Ligado e sem vidro, o cartão é de cor quase cheia, e a letra não está mais sobre a foto.
         CompositionLocalProvider(LocalShade provides LocalShade.current?.takeIf { glass || !on }) { Column {
             Txt(label, Type.small, c.text, lines = if (detail == null) 2 else 1, heat = touch.heat, hot = hot)
@@ -172,9 +176,13 @@ fun GlyphCard(glyph: Glyph, label: String, detail: String? = null, on: Boolean =
     }
 }
 
+/** Falso onde a própria rolagem muda o lugar dos itens dentro do grupo, como numa fileira que só monta o que está à vista. */
+val LocalGlide = staticCompositionLocalOf { true }
+
 /** Um item que trocou de lugar desliza até o novo, em vez de saltar. */
 @Composable
 fun Modifier.glide(): Modifier {
+    if (!LocalGlide.current) return this
     val x = remember { Mola(0f, 500f, 0.85f, 0.5f) }
     val last = remember { floatArrayOf(Float.NaN) }
     return onPlaced { val at = it.positionInParent().x; if (!last[0].isNaN() && last[0] != at) x.push(last[0] - at); last[0] = at }.graphicsLayer { translationX = x.value }

@@ -95,6 +95,7 @@ import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.ease
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lane
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.rememberTouch
 import com.fglauncher.app.ui.kit.tv
@@ -175,7 +176,7 @@ class PlayerActivity : ScreenActivity() {
                         Column(Modifier.padding(top = 20.dp).onPreviewKeyEvent { e -> val k = e.nativeKeyEvent; if (k.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || k.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) { if (k.action == KeyEvent.ACTION_DOWN) onSeek(if (k.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -10_000 else 10_000); true } else false }.tv(touch, 14.dp, gap = 9.dp) { }) { Meter(position.toFloat() / length, Modifier.fillMaxWidth()) }
                         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt(FilesRepo.clock(position), Type.small, Fg.c.muted); Txt(FilesRepo.clock(length), Type.small, Fg.c.muted) }
                     }
-                    Row(Modifier.padding(top = 14.dp).keepFocus(), Arrangement.spacedBy(10.dp)) { buttons(first) }
+                    Row(Modifier.padding(top = 14.dp).lane(), Arrangement.spacedBy(10.dp)) { buttons(first) }
                 }
             } }
         }

@@ -68,6 +68,7 @@ import com.fglauncher.app.ui.kit.body
 import com.fglauncher.app.ui.kit.confirm
 import com.fglauncher.app.ui.kit.enterOn
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lane
 import com.fglauncher.app.ui.kit.info
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.pin
@@ -108,7 +109,7 @@ fun AppsScreen(hub: Hub) {
     LaunchedEffect(active) { if (active) { filter = ""; grid.scrollToItem(0); repeat(20) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) } } }
     Column(Modifier.fillMaxSize()) {
         ScreenTitle(t("Aplicativos"))
-        LazyRow(Modifier.keepFocus(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        LazyRow(Modifier.lane(), contentPadding = PaddingValues(horizontal = 52.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             item { Chip(t("Todos"), filter == "", onFocus = { filter = "" }) { filter = "" } }
             items(AppKind.entries.filter { k -> all.any { it.kind == k && it.pkg !in conf.hidden } }) { k -> Chip(t(k.label), filter == k.name, onFocus = { filter = k.name }) { filter = k.name } }
             item { Chip(t("Instalados há pouco"), filter == "new", onFocus = { filter = "new" }) { filter = "new" } }
@@ -181,13 +182,11 @@ fun AppMenu(hub: Hub, pkg: String, row: RowSpec?, close: () -> Unit, onMove: (()
 }
 
 @Composable
-fun ShortcutMenu(hub: Hub, id: String, close: () -> Unit) {
+fun ShortcutMenu(hub: Hub, id: String, close: () -> Unit, onMove: () -> Unit) {
     val modals = LocalModals.current
     val list = Fg.conf.shortcuts
     Sheet(Actions.info(hub, id).title, glyph = Actions.info(hub, id).glyph) {
-        fun move(by: Int) = hub.store.edit { c -> c.copy(shortcuts = c.shortcuts.toMutableList().apply { val a = indexOf(id); val b = (a + by).coerceIn(indices); if (a >= 0) { removeAt(a); add(b, id) } }) }
-        Line(t("Mover para a esquerda"), glyph = Ic.left) { move(-1) }
-        Line(t("Mover para a direita"), glyph = Ic.right) { move(1) }
+        if (list.size > 1) Line(t("Mover"), glyph = Ic.move) { close(); onMove() }
         Line(t("Adicionar outro atalho"), glyph = Ic.plus) { close(); modals.open { c2 -> ActionPicker(hub, c2) { new -> hub.store.edit { if (new in it.shortcuts) it else it.copy(shortcuts = it.shortcuts + new) } } } }
         if (list.size > 1) Line(t("Tirar este atalho"), glyph = Ic.trash) { hub.store.edit { it.copy(shortcuts = it.shortcuts - id) }; close() }
     }
@@ -195,21 +194,15 @@ fun ShortcutMenu(hub: Hub, id: String, close: () -> Unit) {
 
 /** O que dá para fazer com uma entrada da TV. "Detalhes" mostra os dados crus: às vezes, só o nome do pacote explica de onde ela vem. */
 @Composable
-fun InputMenu(hub: Hub, x: InputEntry, close: () -> Unit) {
+fun InputMenu(hub: Hub, x: InputEntry, close: () -> Unit, onMove: () -> Unit) {
     val modals = LocalModals.current
     val conf = Fg.conf
     val key = "input:" + x.id
     val about = listOf(if (key in conf.names || x.antenna) x.label else "", if (x.from.isEmpty()) "" else t("Do aplicativo {0}", x.from), if (x.joined.isEmpty()) "" else x.joined.joinToString(", ") { it.label })
     com.fglauncher.app.ui.settings.Tall(conf.nameOf(x), about.filter { it.isNotEmpty() }.joinToString(", ").ifEmpty { null }, width = 480, foot = { Button(t("Fechar")) { close() } }) {
-        fun move(by: Int) = hub.store.edit { c ->
-            val list = c.shown(hub.apps.inputs.value).map { it.id }.toMutableList(); val a = list.indexOf(x.id); val b = (a + by).coerceIn(0, (list.size - 1).coerceAtLeast(0))
-            if (a >= 0) { list.removeAt(a); list.add(b, x.id) }
-            c.copy(inputsOrder = list + c.inputsOrder.filter { it !in list })
-        }
         item { Line(t("Abrir"), glyph = Ic.play) { close(); Actions.run(hub, key) } }
         items(x.joined, key = { it.id }) { j -> Line(t("Abrir só {0}", j.label), glyph = Ic.tv) { close(); Actions.run(hub, "input:" + j.id) } }
-        item { Line(t("Mover para a esquerda"), glyph = Ic.left) { move(-1) } }
-        item { Line(t("Mover para a direita"), glyph = Ic.right) { move(1) } }
+        item { Line(t("Mover"), glyph = Ic.move) { close(); onMove() } }
         item { Line(t("Mudar o nome"), glyph = Ic.pencil) { close(); modals.type(t("Mudar o nome"), conf.nameOf(x)) { v -> hub.store.edit { it.copy(names = if (v.isBlank()) it.names - key else it.names + (key to v.trim())) } } } }
         item { Line(t("Esconder"), t("Volta em Ajustes, Entradas e HDMI"), Ic.eyeOff) { hub.store.edit { it.copy(inputsHidden = it.inputsHidden - x.id + x.id) }; close() } }
         if (x.facts.isNotEmpty()) item { Line(t("Detalhes"), glyph = Ic.info) { modals.info(t("Detalhes"), x.facts.joinToString("\n")) } }
@@ -310,7 +303,7 @@ fun SearchScreen(hub: Hub, onOpen: (Place) -> Unit) {
     Row(Modifier.fillMaxSize().padding(horizontal = 52.dp, vertical = 34.dp), Arrangement.spacedBy(40.dp)) {
         Column(Modifier.width(316.dp), Arrangement.spacedBy(14.dp)) {
             Txt(q.ifEmpty { t("Buscar") }, Type.hero, if (q.isEmpty()) Fg.c.muted else Fg.c.text, lines = 1)
-            LazyVerticalGrid(GridCells.Fixed(6), Modifier.keepFocus(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyVerticalGrid(GridCells.Fixed(6), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 itemsIndexed(("abcdefghijklmnopqrstuvwxyz0123456789").toList()) { i, ch -> KeyCap("$ch", if (i == 0) first else null) { q += ch } }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

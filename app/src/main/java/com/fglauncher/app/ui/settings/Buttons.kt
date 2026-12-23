@@ -90,6 +90,7 @@ import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.confirm
 import com.fglauncher.app.ui.kit.info
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lane
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.type
 import kotlinx.coroutines.delay
@@ -431,7 +432,7 @@ private fun CaptureSheet(hub: Hub, close: () -> Unit, onApp: (String) -> Unit, o
     }
     Sheet(t("Aperte o botão do controle"), t("O do Globoplay, o da Netflix, um colorido, um que você nunca usa. Se a TV abrir um aplicativo, espere: o launcher volta sozinho."), width = 560.dp, glyph = Ic.keyboard) {
         Txt(t("Estes andam pela tela. Para mudar um deles, escolha aqui:"), Type.small, Fg.c.muted, Modifier.padding(top = 4.dp))
-        LazyRow(Modifier.padding(vertical = 8.dp).keepFocus(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyRow(Modifier.padding(vertical = 8.dp).lane(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(listOf(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)) { code -> Chip(Keys.nameOf(code), false) { onKey(RemoteButton(code)) } }
         }
         Button(t("Cancelar")) { close() }

@@ -66,6 +66,7 @@ import com.fglauncher.app.ui.kit.Qr
 import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lane
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.Typing
 import com.fglauncher.app.ui.kit.type
@@ -90,7 +91,7 @@ private fun SupportContent(big: Boolean) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(9.dp)) {
             Txt(t("Este launcher é de graça"), if (big) Type.hero else Type.title)
             Txt(t("Se ele deixou a sua TV melhor, você pode apoiar o canal Fernando Godinho com um Pix. Qualquer valor ajuda a manter o projeto e os tutoriais, e nada muda se você preferir não doar."), Type.text, Fg.c.muted)
-            Row(Modifier.padding(vertical = 3.dp).keepFocus(), Arrangement.spacedBy(8.dp)) { listOf(null to t("Você escolhe"), 500 to "R$ 5", 1000 to "R$ 10", 2500 to "R$ 25").forEach { (v, l) -> Chip(l, cents == v) { cents = v } } }
+            Row(Modifier.padding(vertical = 3.dp).lane(), Arrangement.spacedBy(8.dp)) { listOf(null to t("Você escolhe"), 500 to "R$ 5", 1000 to "R$ 10", 2500 to "R$ 25").forEach { (v, l) -> Chip(l, cents == v) { cents = v } } }
             Txt(t("Chave Pix"), Type.small, Fg.c.muted)
             Txt(Pix.KEY, Type.heading, Fg.c.accent)
         }

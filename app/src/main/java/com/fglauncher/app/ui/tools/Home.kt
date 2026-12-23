@@ -72,6 +72,7 @@ import com.fglauncher.app.ui.kit.SliderLine
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.Typing
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lane
 import com.fglauncher.app.ui.kit.rememberTouch
 import com.fglauncher.app.ui.kit.body
 import com.fglauncher.app.ui.kit.tv
@@ -98,7 +99,7 @@ private val Huge @Composable get() = Type.clock.copy(fontSize = Type.clock.fontS
 internal fun TimerTool(hub: Hub) {
     var watch by rememberSaveable { mutableStateOf(Stopwatch.state.value.from != null && !Countdown.state.value.running) }
     ToolFrame(t("Timer e cronômetro")) {
-        Row(Modifier.keepFocus(), Arrangement.spacedBy(8.dp)) { Chip(t("Timer"), !watch, Ic.hourglass) { watch = false }; Chip(t("Cronômetro"), watch, Ic.timer) { watch = true } }
+        Row(Modifier.lane(), Arrangement.spacedBy(8.dp)) { Chip(t("Timer"), !watch, Ic.hourglass) { watch = false }; Chip(t("Cronômetro"), watch, Ic.timer) { watch = true } }
         if (watch) Watch() else Down(hub)
     }
 }
@@ -121,7 +122,7 @@ private fun Down(hub: Hub) {
             }
             Txt(digits(if (busy) now else wish), Type.clock.copy(fontSize = Type.clock.fontSize * if ((if (busy) now else wish) >= 3_600_000) 0.42f else 0.62f, lineHeight = Type.clock.lineHeight * 0.76f), lines = 1)
         }
-        Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Row(Modifier.lane(), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
             if (!busy) {
                 Bud(Ic.minus, t("Menos um minuto")) { wish = (wish - 60_000).coerceAtLeast(60_000) }
                 Button(t("Começar"), Ic.play, primary = true, requester = start) { Countdown.start(hub, wish) }
@@ -132,7 +133,7 @@ private fun Down(hub: Hub) {
                 Button(t("Parar"), Ic.stop) { Countdown.stop() }
             }
         }
-        if (!busy) Row(Modifier.keepFocus(), Arrangement.spacedBy(8.dp)) { listOf(1, 3, 5, 10, 15, 20, 30, 45, 60).forEach { m -> Chip(t("{0} min", m), wish == m * 60_000L) { wish = m * 60_000L } } }
+        if (!busy) Row(Modifier.lane(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) { listOf(1, 3, 5, 10, 15, 20, 30, 45, 60).forEach { m -> Chip(t("{0} min", m), wish == m * 60_000L) { wish = m * 60_000L } } }
         else Txt(t("Pode sair daqui: o aviso aparece por cima do que estiver aberto."), Type.small, c.muted)
     }
 }
@@ -146,7 +147,7 @@ private fun Watch() {
     Row(Modifier.fillMaxSize(), Arrangement.spacedBy(30.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(24.dp), Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.Bottom) { Txt(digits(now, up = false), Huge, lines = 1); Txt(".%02d".format(now / 10 % 100), Type.hero, Fg.c.muted, Modifier.padding(bottom = 18.dp), lines = 1) }
-            Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.lane(), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
                 Button(if (s.from != null) t("Pausar") else if (s.before > 0) t("Continuar") else t("Começar"), if (s.from != null) Ic.pause else Ic.play, primary = true, requester = start) { Stopwatch.toggle() }
                 Button(t("Marcar volta"), Ic.flag) { Stopwatch.lap() }
                 Button(t("Zerar"), Ic.undo) { Stopwatch.reset() }
@@ -285,9 +286,9 @@ internal fun DrawTool(hub: Hub) {
         }
     }
     ToolFrame(t("Sorteio")) {
-        Row(Modifier.keepFocus(), Arrangement.spacedBy(8.dp)) { listOf(Triple("number", k("Número"), Ic.sort), Triple("names", k("Nomes"), Ic.users), Triple("coin", k("Cara ou coroa"), Ic.coin), Triple("dice", k("Dado"), Ic.dice)).forEach { (id, n, g) -> Chip(t(n), mode == id, g) { if (!rolling) { mode = id; Urn.out = emptyList() } } } }
+        Row(Modifier.lane(), Arrangement.spacedBy(8.dp)) { listOf(Triple("number", k("Número"), Ic.sort), Triple("names", k("Nomes"), Ic.users), Triple("coin", k("Cara ou coroa"), Ic.coin), Triple("dice", k("Dado"), Ic.dice)).forEach { (id, n, g) -> Chip(t(n), mode == id, g) { if (!rolling) { mode = id; Urn.out = emptyList() } } } }
         Row(Modifier.fillMaxSize(), Arrangement.spacedBy(28.dp)) {
-            Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).fillMaxHeight().keepFocus(), Arrangement.spacedBy(18.dp), Alignment.CenterHorizontally) {
                 Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(30.dp)).background(Fg.c.surface), Alignment.Center) {
                     val c = Fg.c
                     if (mode == "dice" && shown.isNotEmpty()) Canvas(Modifier.size(190.dp)) {

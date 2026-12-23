@@ -92,6 +92,7 @@ import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.confirm
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lane
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.pin
 import com.fglauncher.app.ui.kit.rememberTouch
@@ -148,7 +149,7 @@ class ChannelsActivity : ScreenActivity() {
         Row(Modifier.fillMaxSize().padding(start = 30.dp)) {
             Column(Modifier.width(250.dp).fillMaxHeight()) {
                 Txt(t("Canais"), Type.hero, modifier = Modifier.padding(start = 16.dp, top = 28.dp, bottom = 8.dp))
-                Row(Modifier.padding(start = 10.dp, bottom = 8.dp).keepFocus(), Arrangement.spacedBy(6.dp)) { ChannelKind.entries.filter { k -> k == ChannelKind.LIVE || channels.any { it.kind == k } }.forEach { k -> Chip(t(k.label), kind == k) { kind = k; group = if (k == ChannelKind.LIVE) "*" else "" } } }
+                Row(Modifier.padding(start = 10.dp, bottom = 8.dp).lane(), Arrangement.spacedBy(6.dp)) { ChannelKind.entries.filter { k -> k == ChannelKind.LIVE || channels.any { it.kind == k } }.forEach { k -> Chip(t(k.label), kind == k) { kind = k; group = if (k == ChannelKind.LIVE) "*" else "" } } }
                 Pivot(0.4f) {
                     LazyColumn(Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                         item { Line(t("Buscar"), query.ifBlank { null }, Ic.search) { modals.type(t("Nome do canal"), query) { query = it } } }
