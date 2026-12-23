@@ -95,3 +95,14 @@ if __name__ == "__main__":
     for n in ("landscapes", "waterfalls", "beaches", "lakes", "mountains", "sunsets", "sunrises and sunsets", "snow", "winter", "autumn", "birds", "lighthouses", "castles", "underwater", "deserts", "bridges", "volcanoes", "forests", "seas", "animals", "cityscapes", "night", "flowers", "architecture", "Brazil", "auroras", "space", "coasts", "gardens"):
         categoria("Featured pictures of " + n, 3)
     categoria("Featured pictures on Wikimedia Commons", 3)
+
+# As fotos do ano da Wikipédia: escolhidas por milhares de votos. Que categorias existem, e o que há nelas?
+W = "https://commons.wikimedia.org/w/api.php?action=query&format=json"
+for p in ("Picture of the Year", "Pictures of the Year", "Pictures of the year", "POTY", "Picture of the year", "Commons Picture of the Year"):
+    s, _, b, dt, _ = pede(f"{W}&list=allcategories&acprefix={enc(p)}&aclimit=60&acprop=size")
+    try: print("categorias", p, [(c["*"], c.get("files", 0)) for c in json.loads(b)["query"]["allcategories"]])
+    except Exception as e: print("categorias", p, s, e, b[:120])
+for c in ("Featured pictures on Wikimedia Commons", "Pictures of the Year (2012)", "Pictures of the Year (2022)", "Picture of the Year 2023 finalists"):
+    s, _, b, dt, _ = pede(f"{W}&list=categorymembers&cmtitle={enc('Category:' + c)}&cmtype=file&cmlimit=5"); print("dentro de", c, b[:300])
+for t in ("Commons:Picture of the Year/2023/Results", "Commons:Picture of the Year/2022/Results", "Commons:Picture of the Year/2024/Results"):
+    s, _, b, dt, _ = pede(f"{W}&titles={enc(t)}&prop=images&imlimit=60"); print("resultado", t, b[:900])
