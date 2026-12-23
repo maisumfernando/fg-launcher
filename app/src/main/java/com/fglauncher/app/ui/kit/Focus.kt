@@ -161,7 +161,8 @@ class Halo : Moving {
         if (under) {
             drawRoundRect(c.accent.copy(alpha = a), at, s, CornerRadius(radius))
             if (glass > 0f) {
-                drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = a * 0.42f * glass), Color.Transparent), at.y, at.y + s.height * 0.62f), at, s, CornerRadius(radius))
+                // Sobre um destaque escuro a letra é clara, e o brilho não pode chegar perto dela.
+                drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = a * (if (c.dark) 0.42f else 0.24f) * glass), Color.Transparent), at.y, at.y + s.height * 0.62f), at, s, CornerRadius(radius))
                 val e = 1.dp.toPx()
                 drawRoundRect(Color.White.copy(alpha = a * 0.55f * glass), at + Offset(e / 2, e / 2), Size(s.width - e, s.height - e), CornerRadius(radius), style = Stroke(e))
             }

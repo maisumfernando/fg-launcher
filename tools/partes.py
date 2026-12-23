@@ -10,7 +10,7 @@ NOVO = {
     "cameras": (n("n06_cameras"), "1"),
     "ferramentas": (n("n07_ferramentas", "n10_enderecos_escondidos"), ""),
     "vidro": (n("n08_vidro_liso_e_foto"), ""), "vidroxadrez": (n("n08_vidro_xadrez"), ""), "vidrocores": (n("n08_vidro_cores_e_listras"), ""),
-    "realceescuro": (n("n22_realce_no_escuro"), ""), "realceclaro": (n("n22_realce_no_claro"), ""), "realcetelas": (n("n22_realce_nas_telas"), ""), "realcetroca": (n("n22_realce_sem_piscar"), ""),
+    "realceescuro": (n("n22_realce_no_escuro"), ""), "realceclaro": (n("n22_realce_no_claro"), ""), "realcetelasescuro": (n("n22_realce_telas_no_escuro"), ""), "realcetelasclaro": (n("n22_realce_telas_no_claro"), ""), "realcetroca": (n("n22_realce_sem_piscar"), ""),
     "fundos": (n("n09_fundos_e_temas"), "1"), "musica": (n("n11_musica"), "1"),
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""), "quatrok": (n("n15_quatro_k"), ""),
@@ -94,8 +94,8 @@ else:
     chosen = {k: v for k, v in ALL.items() if any(k == x or x in ("vidro", "becos", "realce") and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
-# Na tela do reprodutor de músicas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
-OUTRO = {"musica": "swangle_indirect"}
+# Na tela do reprodutor de músicas, e passando depressa por muitas telas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
+OUTRO = dict.fromkeys(("musica", "realcetelasescuro", "realcetelasclaro"), "swangle_indirect")
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
     phone = name in FONE or name in ("quatrok", "mesaweb14", "mesalinks14")
     return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
