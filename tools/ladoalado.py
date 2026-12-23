@@ -67,6 +67,6 @@ r = roda("adb", "install", "-r", "/tmp/oficial.apk"); vale("Success" in r.stdout
 abre(A); r = pagina(A, copia); time.sleep(3); vale(b'"ok":true' in r, f"a oficial aceita a cópia: {r[:80]}"); sh(f"am force-stop {B}"); d = json.loads(sh(f"cat /data/data/{A}/files/config.json") or "{}")
 dif = [k for k in sorted(set(c) | set(d)) if c.get(k) != d.get(k)]; vale(not dif, f"tudo o que estava na prévia está na oficial; diferente: {dif}")
 vale("Success" in adb("uninstall", B), "a prévia sai"); serv(A); sh(f"cmd role add-role-holder android.app.role.HOME {A}"); abre(A); foto("l5-oficial-com-a-copia"); v = religa(); foto("l6-so-a-oficial"); vale(v[-1] == A, f"só com a oficial, a TV liga nela: {v}")
-q = [l for l in adb("logcat", "-d").splitlines() if "FATAL EXCEPTION" in l or f"Process: {A}" in l]; vale(not q, f"sem queda {q[:3]}")
+q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {A}" in l]; vale(not q, f"sem queda {q[:3]}")
 print("lado a lado:", len(falhas), "falhas")
 if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")

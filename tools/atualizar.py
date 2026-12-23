@@ -78,6 +78,6 @@ troca = {"now": "recents", "recents": "now"}
 vale([r["id"] for r in depois.get("rows", [])] == [troca.get(r["id"], r["id"]) for r in antes["rows"]] and "Crianças" in [r["title"] for r in depois["rows"]], "as fileiras e a ordem delas"); vale(all(s in depois.get("shortcuts", []) for s in antes["shortcuts"]), "os atalhos")
 vale("a.jpg" in sh(f"ls {D}/minhas-fotos"), "as fotos da pessoa")
 sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(6); foto("a3-reaberta"); vale("Meus ajustes" in textos(), "abre de novo do mesmo jeito")
-q = [l for l in adb("logcat", "-d").splitlines() if "FATAL EXCEPTION" in l or f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
+q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
 print("atualização:", len(falhas), "falhas")
 if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")

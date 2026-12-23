@@ -8,6 +8,11 @@ def sh(c): return adb("shell", c)
 def foto(n): (OUT / f"{n}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
 def vale(ok, o): print(("certo: " if ok else "ERRADO: ") + o, flush=True); ok or falhas.append(o)
 def textos():
+    # Com o assistente do launcher ligado e nenhum leitor de tela, a interface não se descreve: para ler o que está escrito, ele sai e volta.
+    antes = sh("settings get secure enabled_accessibility_services").strip(); sh("settings put secure enabled_accessibility_services ''"); time.sleep(1.5)
+    try: return le()
+    finally: antes and antes != "null" and sh(f"settings put secure enabled_accessibility_services '{antes}'; settings put secure accessibility_enabled 1"); time.sleep(3)
+def le():
     for _ in range(14):
         sh("rm -f /sdcard/t.xml; uiautomator dump /sdcard/t.xml"); x = sh("cat /sdcard/t.xml")
         if "<hierarchy" in x: return [(n.get("text") or n.get("content-desc") or "").strip() for n in ET.fromstring(x[x.index("<hierarchy"):x.index("</hierarchy>") + 12]).iter("node")]

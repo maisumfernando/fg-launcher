@@ -12,7 +12,7 @@ A tela inicial é sempre a do launcher
 
 Fluidez
 - Com o assistente do controle ligado, a interface não descreve mais a tela inteira ao Android a cada passo. Ela só faz isso quando há um leitor de tela, como o TalkBack
-- Nas TVs que entregam a tela em 4K, a placa de vídeo repinta só o pedaço que mudou
+- O brilho do aplicativo em foco no papel de parede sai de uma imagem pronta, em vez de ser calculado ponto a ponto em cada quadro
 - A nitidez automática se ajusta ao que a TV aguenta: se faltarem quadros no uso de verdade, a interface passa a ser desenhada em menos pontos
 - "Medir a fluidez", em Ajustes, Mais recursos: o launcher passeia pelas telas sozinho e mostra quantos quadros se perderam nesta TV
 

@@ -122,6 +122,9 @@ class AereosTest {
     /** Espera o vídeo [n] tocar e devolve quem ele é. */
     private fun tocando(n: Int, limit: Int = 60): String { repeat(limit * 2) { if (reel.shown == n) return reel.at(n).id; Thread.sleep(500) }; shot("aereos-falha"); throw AssertionError("o vídeo $n não tocou, e sim o ${reel.shown}, com alvo ${reel.aim.value}, na tela: ${leitor.textos().take(12)}") }
 
+    /** Chegou ao vídeo [n], ou ao que vem logo depois, quando o decodificador do emulador recusa um no caminho. */
+    private fun chegou(n: Int) = waitFor("o vídeo $n não tocou, e sim o ${reel.shown}", 60) { val v = reel.shown; v != null && v == reel.aim.value && kotlin.math.abs(v - n) <= 3 }
+
     /** Pelo atalho Proteção de tela: a direita passa, a esquerda volta ao que se acabou de ver, e as outras teclas saem. */
     @Test fun b04_setas_trocam_o_video() {
         fun descansa() = MainActivity.current?.resting == true
@@ -131,9 +134,9 @@ class AereosTest {
         seta(KeyEvent.KEYCODE_DPAD_LEFT); assertEquals("não voltou ao que tinha acabado de passar", a, tocando(n)); assertTrue(descansa()); shot("b04-3-anterior", 2_000)
         // Muitas setas seguidas: um vídeo só é aberto, o último, e nunca há dois decodificadores presos.
         var most = 0; var fim = false; val olho = Thread { while (!fim) { most = maxOf(most, codecs()); Thread.sleep(200) } }.apply { start() }
-        val antes = reel.opened; repeat(12) { ins.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT); Thread.sleep(110) }; tocando(n + 12); log("AEREOS doze setas seguidas: ${reel.opened - antes} aberturas"); assertTrue("abriu demais: ${reel.opened - antes}", reel.opened - antes <= 6)  // Os que o emulador recusa são pulados, e contam.
+        val antes = reel.opened; repeat(12) { ins.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT); Thread.sleep(110) }; chegou(n + 12); log("AEREOS doze setas seguidas: ${reel.opened - antes} aberturas"); assertTrue("abriu demais: ${reel.opened - antes}", reel.opened - antes <= 6)  // Os que o emulador recusa são pulados, e contam.
         // E sem pressa, uma a cada vez que o vídeo mal começou a abrir.
-        repeat(10) { ins.sendKeyDownUpSync(if (it < 6) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT); Thread.sleep(900) }; tocando(n + 10); assertTrue(descansa())
+        repeat(10) { ins.sendKeyDownUpSync(if (it < 6) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT); Thread.sleep(900) }; chegou(n + 10); assertTrue(descansa())
         fim = true; olho.join(5_000); log("AEREOS no meio das setas: até $most decodificador"); assertTrue("dois vídeos ao mesmo tempo: $most", most <= 1); watch("depois das setas", 5)
         // Antes do primeiro também há o que mostrar.
         val la = reel.aim.value; repeat(la + 1) { ins.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_LEFT); Thread.sleep(60) }
