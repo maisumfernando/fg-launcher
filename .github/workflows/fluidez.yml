@@ -59,7 +59,7 @@ jobs:
       - run: pip install --quiet pillow
       - name: Medir
         uses: reactivecircus/android-emulator-runner@v2
-        env: { ASSISTENTE: '0', DESENHO: skiavk, SO_INICIO: '1' }
+        env: { ASSISTENTE: '0', DESENHO: skiavk, SO_INICIO: '1', SO_PEDACO: "${{ contains(github.event.head_commit.message, '[medir:pedaco]') && '1' || '' }}" }
         with:
           api-level: 34
           target: google_apis
@@ -70,8 +70,8 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            timeout 1300 python3 tools/repintura.py /tmp/comparar/agora.apk "3840x2160 640"; echo "repintura: $?"
-            timeout 1500 python3 tools/comparar.py /tmp/comparar "3840x2160 640"
+            timeout 1300 python3 tools/repintura.py /tmp/comparar "3840x2160 640"; echo "repintura: $?"
+            [ -n "$SO_PEDACO" ] || timeout 1500 python3 tools/comparar.py /tmp/comparar "3840x2160 640"
       - if: always()
         run: pip install --quiet pillow && python3 tools/capturas_no_registro.py telas 70 960
   medir:

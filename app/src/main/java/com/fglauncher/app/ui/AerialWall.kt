@@ -214,8 +214,9 @@ private fun Aerials(hub: Hub, onPlace: (Pair<String, String>?) -> Unit, onTroubl
         while (true) {
             if (asked) {
                 // A pessoa trocou: escurece depressa e espera ela parar de apertar. Só o último vídeo escolhido é aberto.
-                cover.animateTo(1f, tween(240)); player.pause()
-                while (true) { val now = reel.aim.value; if (withTimeoutOrNull(maxOf(REST, opened + APART - SystemClock.elapsedRealtime())) { reel.aim.first { it != now } } == null) break }
+                fun name() = reel.at(reel.aim.value).let { onPlace(AerialRepo.place(it, 0) to it.credit) }
+                name(); cover.animateTo(1f, tween(240)); player.pause()
+                while (true) { val now = reel.aim.value; name(); if (withTimeoutOrNull(maxOf(REST, opened + APART - SystemClock.elapsedRealtime())) { reel.aim.first { it != now } } == null) break }
                 asked = false
             }
             val at = reel.aim.value; val a = reel.at(at)
@@ -294,7 +295,7 @@ private fun Aerials(hub: Hub, onPlace: (Pair<String, String>?) -> Unit, onTroubl
             AnimatedVisibility(moved != null, enter = fadeIn(tween(120)), exit = fadeOut(tween(500))) { told[0]?.let { (by, name) ->
                 Row(Modifier.widthIn(max = 640.dp).background(Color.Black.copy(alpha = 0.62f), RoundedCornerShape(26.dp)).padding(horizontal = 22.dp, vertical = 13.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                     if (by < 0) Icon(Ic.left, 22.dp, Color.White)
-                    Txt(name, Type.label, Color.White, Modifier.weight(1f, fill = false), lines = 1)
+                    Txt(name, Type.heading, Color.White, Modifier.weight(1f, fill = false), lines = 1)
                     if (by > 0) Icon(Ic.right, 22.dp, Color.White)
                 }
             } }

@@ -45,12 +45,12 @@ def cena(p, passos, vezes=1, antes=.4):
     dt = time.time() - t; b = cpu(p); ui = [x[0] for x in v.values()]; gp = [x[1] for x in v.values()]
     return {"quadros": n, "amostra": len(v), "ui50": q(ui, .5), "ui90": q(ui, .9), "ui99": q(ui, .99), "ui_mais_de_8": round(100 * sum(x > 8 for x in ui) / max(1, len(ui))), "placa50": q(gp, .5), "placa90": q(gp, .9), "cpu_tela": b["tela"] - a["tela"], "cpu_placa": b["placa"] - a["placa"], "cpu_todo": b["todo"] - a["todo"], "s": round(dt, 1)}
 FILEIRAS = [("favorites", "Favoritos", "FAVORITES"), ("recents", "Abertos recentemente", "RECENTS"), ("shortcuts", "Atalhos", "SHORTCUTS"), ("inputs", "Entradas", "INPUTS")]
-def veste(p):
+def veste(p, fundo="PHOTO"):
     """Uma casa cheia, como a de quem usa: foto de fundo, muitos aplicativos e três grupos."""
     alvo = f"/data/data/{p}/files/config.json"; apps = []
     for l in sh("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER; cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER").splitlines():
         m = re.match(r"\s+([\w.]+)/", l); m and m[1] not in apps and m[1] != p and apps.append(m[1])
-    k = json.loads(sh(f"cat {alvo}") or "{}"); k["ambient"] = "PHOTO"; k["calmAfter"] = 0; k["favorites"] = apps[:10]; k["onboarded"] = True
+    k = json.loads(sh(f"cat {alvo}") or "{}"); k["ambient"] = fundo; k["calmAfter"] = 0; k["favorites"] = apps[:10]; k["onboarded"] = True
     k["rows"] = [{"id": i, "title": t, "kind": x} for i, t, x in FILEIRAS] + [{"id": f"g{n}", "title": f"Grupo {n}", "kind": "GROUP", "apps": apps[n:] + apps[:n]} for n in (1, 2, 3)]
     pathlib.Path("/tmp/config.json").write_text(json.dumps(k)); adb("push", "/tmp/config.json", "/data/local/tmp/c.json"); sh(f"cat /data/local/tmp/c.json > {alvo}; rm -f /data/data/{p}/files/config.anterior.json"); print("   aplicativos:", len(apps), flush=True)
 def mede(nome, apk, volta):
