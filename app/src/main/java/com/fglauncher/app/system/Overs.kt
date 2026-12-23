@@ -81,12 +81,14 @@ object Overs {
      * invisível, sem foco nem toque, logo que o assistente acorda, deixa a primeira vez de verdade tão rápida quanto as outras.
      */
     fun warm(h: Hub) {
-        val five = h.store.now.fives.firstOrNull() ?: return
         if (warmed || live != null || HelperService.instance == null) return
         warmed = true
-        val density = h.app.resources.displayMetrics.density
-        val w = Floats.open(h, place = { width = (FIVE_WIDTH.value * density).toInt(); height = (FIVE_HEIGHT.value * density).toInt(); alpha = 0f }) { FivePanel(h, LiveFive(five)) } ?: return
-        main.postDelayed({ w.close() }, 1_200)
+        val five = h.store.now.fives.firstOrNull()
+        if (five != null) {
+            val density = h.app.resources.displayMetrics.density
+            Floats.open(h, place = { width = (FIVE_WIDTH.value * density).toInt(); height = (FIVE_HEIGHT.value * density).toInt(); alpha = 0f }) { FivePanel(h, LiveFive(five)) }?.let { w -> main.postDelayed({ w.close() }, 1_200) }
+        }
+        main.postDelayed({ HelperService.instance?.warmPanel() }, if (five == null) 0 else 1_500)
     }
 
     private fun rewind() { main.removeCallbacks(rest); main.postDelayed(rest, 12_000) }

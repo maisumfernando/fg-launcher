@@ -246,7 +246,7 @@ fun ButtonsWindow(hub: Hub, close: () -> Unit, start: String = "") {
                     state, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     item(key = "titulo") { Txt(t("Botões do controle"), Type.title, modifier = Modifier.padding(start = 16.dp, end = 8.dp, bottom = 8.dp), lines = 2) }
-                    if (!on) item(key = "ligar") { Line(t("Ligar o assistente do controle"), t("Sem ele, a TV não deixa ouvir os botões"), Ic.warning, tone = Fg.c.second, requester = spot("ligar"), onFocus = { at = "ligar" }) { withHelper(hub, modals) { go = "new" } } }
+                    if (!on) item(key = "ligar") { Line(t("Assistente do controle"), t("Sem ele, a TV não deixa ouvir os botões"), Ic.warning, tone = Fg.c.second, requester = spot("ligar"), onFocus = { at = "ligar" }) { withHelper(hub, modals) { go = "new" } } }
                     item(key = "new") { Line(t("Novo botão"), glyph = Ic.plus, requester = spot("new"), onFocus = { at = "new" }) { add() } }
                     items(buttons, key = { idOf(it) }) { b ->
                         val id = idOf(b)

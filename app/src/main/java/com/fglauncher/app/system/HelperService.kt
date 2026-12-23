@@ -485,6 +485,13 @@ class HelperService : AccessibilityService() {
         panel = OverlayWindow(this, windows, lp, onBack = ::closePanel) { CentralPanel(hub, floating = true, onClose = ::closePanel) }
     }
 
+    /** O ensaio invisível do painel rápido, para a primeira vez dele não demorar: ver [Overs.warm]. */
+    fun warmPanel() {
+        if (panel != null || hub.cine.state.value.phone != null) return
+        val w = OverlayWindow(this, windows, params().apply { alpha = 0f }) { CentralPanel(hub, floating = true, onClose = {}) }
+        main.postDelayed({ w.close() }, 1_400)
+    }
+
     internal val panelOpen: Boolean get() = panel != null
 
     fun closePanel() { panel?.close(); panel = null }

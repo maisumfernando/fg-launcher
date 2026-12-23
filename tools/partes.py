@@ -53,7 +53,7 @@ BOTOES = {
     "botoes14": (b("b01_quatro_toques", "b02_painel_de_cinco", "b03_tela_preta_e_de_fabrica", "b04_botao_que_a_tv_reserva", "b05_botao_que_chega_e_abre"), ""),
     "botoesajuste14": (b("b06_ligar_o_assistente", "b07_criar_um_botao", "b08_criar_um_painel", "b09_paginas", "b10_tv_engasgada"), ""),
     "botoesidiomas": (b("b11_idiomas"), "", 31), "botoes4k": (b("b02_painel_de_cinco", "b07_criar_um_botao", "b09_paginas"), "", 31, "tv_4k"),
-    "botoesfrio": (b("b12_painel_frio"), "", 31), "botoesensaiado": (b("b12_painel_ensaiado"), "", 31),
+    "botoesfrio": (b("b12_painel_frio"), "", 31), "botoesensaiado": (b("b12_painel_ensaiado"), "", 31), "rapidofrio": (b("b12_rapido_frio"), "", 31), "rapidoensaiado": (b("b12_rapido_ensaiado"), "", 31),
     "botoesfraca": (b("b06_ligar_o_assistente", "b09_paginas"), "", 26, "tv_1080p", 2, 1024),
 }
 # As câmeras na tela inicial, da 1.4: em fileiras, ao vivo, com defeito e o peso delas em cada tipo de TV.
