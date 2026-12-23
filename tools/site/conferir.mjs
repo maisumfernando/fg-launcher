@@ -80,7 +80,7 @@ for (const [locale, vai] of [['pt-BR', ''], ['pt-PT', 'pt-pt/'], ['en-AU', 'en/'
 
 // 4. Cada idioma, em cada tela.
 const sinais = /(^|[\s"“(])(você|não|aplicativo|aplicativos|baixe|celular vira|tela inicial)(?=[\s,.:;?!])/i
-for (const t of tags) {
+const fila = [...tags]; await Promise.all([1, 2, 3, 4].map(async () => { for (let t; t = fila.shift();) {
   const dele = IDIOMAS[t] ? IDIOMAS[t] + '/' : '', endereco = arq => dele + arq + (dele ? '' : '?l=pt-BR'), quadro = DISTINTOS.includes(t)
   for (const [nome, w, h, dpr] of TV) {
     const { p, c } = await pagina(BH, { width: w, height: h }, { deviceScaleFactor: dpr }, endereco('')); const f = await foco(p)
@@ -96,7 +96,7 @@ for (const t of tags) {
       vale(await p.evaluate(() => getComputedStyle(document.querySelector('.aqui')).display === 'none' && document.querySelector('.abre').offsetHeight > 200), `${onde}: a página de sempre`)
       if (quadro) await p.screenshot({ path: `telas/${t}-${nome}.png` })
       if (nome === 'pc' && INTEIRAS.has(t)) {
-        await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 700) { scrollTo(0, y); await new Promise(r => setTimeout(r, 120)) } scrollTo(0, 0) }); await p.waitForTimeout(500)
+        await p.evaluate(async () => { const vai = y => scrollTo({ top: y, behavior: 'instant' }); for (let y = 0; y < document.body.scrollHeight; y += 600) { vai(y); await new Promise(r => setTimeout(r, 90)) } await Promise.all([...document.images].map(i => i.decode().catch(() => { }))); vai(0) }); await p.waitForTimeout(500)
         const total = await p.evaluate(() => document.body.scrollHeight); for (let y = 0, i = 1; y < total; y += 1440, i++) await p.screenshot({ path: `telas/${t}-inteira-${i}.png`, fullPage: true, clip: { x: 0, y, width: 1440, height: Math.min(1440, total - y) } })
       }
       if (nome === 'celular' && t === 'ar') { await p.click('#lingua'); await p.waitForTimeout(400); await p.screenshot({ path: 'telas/idiomas-celular.png' }) }
@@ -104,7 +104,7 @@ for (const t of tags) {
     if (p.erros.length) vale(false, `${onde}: erro ${p.erros.join('; ')}`); await c.close()
   }
   const u = fs.readFileSync(`saida/${dele}index.html`, 'utf8'); vale(/class="sub">([^<]*)/.exec(u)[1].includes(String(linguas)), `${t}: o número de idiomas é ${linguas}`)
-}
+} }))
 // O que a página diz tem de ser verdade.
 const pt = fs.readFileSync('saida/index.html', 'utf8'); vale(!/earthporn/i.test(pt), 'sem a palavra que saiu'); vale(!/colaborador|contribu/i.test(pt), 'sem convite a colaboradores')
 console.log(ruins ? `${ruins} ERROS` : 'TUDO CERTO'); await b.close(); casa.close(); process.exit(ruins ? 1 : 0)
