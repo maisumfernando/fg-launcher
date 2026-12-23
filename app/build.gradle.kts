@@ -92,6 +92,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Os jogadores automáticos servem aos testes das regras e aos do emulador.
+    sourceSets { for (n in listOf("test", "androidTest")) getByName(n).kotlin.directories += "src/jogadores/java" }
+
     packaging { resources { excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES") } }
 
     lint {

@@ -67,9 +67,9 @@ private const val CELL = 52f
 private const val SWAP = 3
 private const val MENU = 4
 
-private val SORRY = listOf(k("O pedreiro pediu a conta."), k("Sobrou peça e faltou piso. Toda obra é assim."), k("Ficou lindo até onde deu."), k("A visita nem vai reparar."))
+private val SORRY = listOf(k("A bandeja lotou. Ninguém se mexe."), k("Sobrou gelatina e faltou geladeira."), k("Ficou lindo até onde deu."), k("Elas prometeram encolher da próxima vez."))
 
-/** As fileiras que ficaram prontas neste lance: cada ladrilho brilha e some, um logo depois do outro. */
+/** As fileiras que ficaram prontas neste lance: cada gelatina brilha e some, um logo depois do outro. */
 private class Shine : Moving {
     class Spot(val cell: Int, val color: Int, var wait: Float)
     val spots = ArrayList<Spot>()
@@ -103,7 +103,7 @@ internal fun FloorGame() {
         val n = floor.swap() ?: run { speaker.play(Blip.NOPE); said = t("Complete mais fileiras para ganhar uma troca."); return }
         remembering(n); said = t("Peças novas na mão."); speaker.play(Blip.COFFEE, volume = 0.5f); slot = 0
     }
-    fun menu() = modals.menu(t("Ladrilhos"), null, Triple(t("Continuar"), Ic.play) {}, Triple(t("Desfazer o último lance"), Ic.undo, ::undo), Triple(t("Começar outra partida"), Ic.refresh, ::fresh))
+    fun menu() = modals.menu(t("Gelatinas"), null, Triple(t("Continuar"), Ic.play) {}, Triple(t("Desfazer o último lance"), Ic.undo, ::undo), Triple(t("Começar outra partida"), Ic.refresh, ::fresh))
     fun lay() {
         val p = floor.hand[slot] ?: return
         val d = floor.place(slot, x, y) ?: run { speaker.play(Blip.NOPE); shake.push(0.35f); return }
@@ -129,8 +129,8 @@ internal fun FloorGame() {
         else if (floor.blocked) { delay(500); said = t("Nenhuma destas cabe. Use uma troca."); slot = SWAP; speaker.play(Blip.NOPE) }
     }
 
-    ToolFrame(t("Ladrilhos")) {
-        Table(t("Piso de ladrilhos"), Modifier.fillMaxSize(), repeats = true, onPress = { p ->
+    ToolFrame(t("Gelatinas")) {
+        Table(t("Bandeja de gelatinas"), Modifier.fillMaxSize(), repeats = true, onPress = { p ->
             val piece = floor.hand.getOrNull(slot)
             if (held && piece != null) when (p) {
                 Press.LEFT -> { x--; aim(piece) }; Press.RIGHT -> { x++; aim(piece) }; Press.UP -> { y--; aim(piece) }; Press.DOWN -> { y++; aim(piece) }
@@ -146,6 +146,10 @@ internal fun FloorGame() {
             Row(Modifier.fillMaxSize().padding(start = 24.dp), Arrangement.spacedBy(44.dp), Alignment.CenterVertically) {
                 val density = LocalDensity.current.density
                 val art = remember(density) { FloorArt(CELL, min(density, 2f)) }
+                val faces = remember(floor) { FloorArt.faces(floor.cells) }
+                // Uma piscada de vez em quando: a tela só se refaz nesses dois instantes.
+                var blink by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { while (Pulse.pace > 0f) { delay(2_200L + Random.nextInt(3_400)); blink = true; delay(130); blink = false } }
                 Ltr {
                     Canvas(Modifier.size((CELL * Floor.SIZE).dp).clip(RoundedCornerShape(12.dp)).border(3.dp, if (held) c.accent.copy(alpha = 0.55f) else c.line, RoundedCornerShape(12.dp))) {
                         shine.now; bits.now
@@ -153,19 +157,20 @@ internal fun FloorGame() {
                             with(art) {
                                 floor()
                                 val f = floor; val p = if (held) f.hand.getOrNull(slot) else null; val ok = p != null && f.fits(p, x, y)
-                                for (i in 0 until 64) if (f.cells[i] != 0) one(f.cells[i], i % 8 * CELL, i / 8 * CELL)
+                                // Os olhos seguem a peça que está passando por cima.
+                                board(f.cells, faces, p?.let { Offset((mx.value + it.width / 2f) * CELL, (my.value + it.height / 2f) * CELL) }, blink)
                                 if (p != null) {
                                     // Onde ela vai cair e o que ela vai completar.
                                     if (ok) { val (rows, cols) = f.closing(p, x, y); val glow = Color.White.copy(alpha = 0.26f); rows.forEach { r -> drawRect(glow, Offset(0f, r * CELL), Size(8 * CELL, CELL)) }; cols.forEach { q -> drawRect(glow, Offset(q * CELL, 0f), Size(CELL, 8 * CELL)) } }
-                                    p.cells.forEach { (a, b) -> drawRoundRect(if (ok) c.accent.copy(alpha = 0.50f) else c.danger.copy(alpha = 0.34f), Offset((x + a) * CELL + 2f, (y + b) * CELL + 2f), Size(CELL - 4f, CELL - 4f), CornerRadius(6f)) }
+                                    p.cells.forEach { (a, b) -> drawRoundRect(if (ok) c.accent.copy(alpha = 0.50f) else c.danger.copy(alpha = 0.34f), Offset((x + a) * CELL + 2f, (y + b) * CELL + 2f), Size(CELL - 4f, CELL - 4f), CornerRadius(14f)) }
                                     val up = lift.value; val at = Offset((mx.value + shake.value * 0.25f) * CELL + 5f * up, my.value * CELL - 9f * up); val middle = at + Offset(p.width * CELL / 2, p.height * CELL / 2)
                                     rotate(spin.value, middle) {
-                                        p.cells.forEach { (a, b) -> drawRoundRect(Color.Black.copy(alpha = 0.34f), at + Offset(a * CELL - 3f, b * CELL + 11f), Size(CELL, CELL), CornerRadius(8f)) }
-                                        piece(p, at.x, at.y, filter = if (ok) null else ColorFilter.tint(Color(0xFFB59A95), BlendMode.Modulate))
-                                        p.cells.forEach { (a, b) -> drawRoundRect(if (ok) Color.White else c.danger, at + Offset(a * CELL + 1.5f, b * CELL + 1.5f), Size(CELL - 3f, CELL - 3f), CornerRadius(6f), style = Stroke(if (ok) 1.6f else 2.4f)) }
+                                        p.cells.forEach { (a, b) -> drawRoundRect(Color.Black.copy(alpha = 0.34f), at + Offset(a * CELL - 3f, b * CELL + 11f), Size(CELL, CELL), CornerRadius(14f)) }
+                                        piece(p, at.x, at.y, filter = if (ok) null else ColorFilter.tint(Color(0xFFB59A95), BlendMode.Modulate), glad = ok)
+                                        if (!ok) p.cells.forEach { (a, b) -> drawRoundRect(c.danger, at + Offset(a * CELL + 1.5f, b * CELL + 1.5f), Size(CELL - 3f, CELL - 3f), CornerRadius(14f), style = Stroke(2.4f)) }
                                     }
                                 }
-                                shine.spots.forEach { s -> val u = (-s.wait / 0.42f).coerceIn(0f, 1f); one(s.color, s.cell % 8 * CELL, s.cell / 8 * CELL, 1f - u * u); drawRoundRect(Color.White.copy(alpha = (1 - u) * (if (s.wait > 0) 0f else 0.85f)), Offset(s.cell % 8 * CELL + 2f, s.cell / 8 * CELL + 2f), Size(CELL - 4f, CELL - 4f), CornerRadius(6f)) }
+                                shine.spots.forEach { s -> val u = (-s.wait / 0.42f).coerceIn(0f, 1f); one(s.color, s.cell % 8 * CELL, s.cell / 8 * CELL, 1f - u * u); drawRoundRect(Color.White.copy(alpha = (1 - u) * (if (s.wait > 0) 0f else 0.85f)), Offset(s.cell % 8 * CELL + 2f, s.cell / 8 * CELL + 2f), Size(CELL - 4f, CELL - 4f), CornerRadius(14f)) }
                                 bits.all.forEach { b -> drawCircle(b.color.copy(alpha = (1 - b.age / b.life).coerceIn(0f, 1f)), b.size, Offset(b.x, b.y)) }
                             }
                         }
@@ -180,7 +185,7 @@ internal fun FloorGame() {
                                 Box(Modifier.weight(1f).height(112.dp).background(if (here) c.raised else c.surface, RoundedCornerShape(20.dp)).border(if (here) 3.dp else 1.dp, if (here) c.accent else c.line, RoundedCornerShape(20.dp)), Alignment.Center) {
                                     if (p != null && !(held && here)) Canvas(Modifier.fillMaxSize()) {
                                         val s = min(0.54f, min(100f / (p.width * CELL), 92f / (p.height * CELL))); val w = p.width * CELL * s; val h = p.height * CELL * s; val dw = size.width / density; val dh = size.height / density
-                                        scale(density, density, Offset.Zero) { rotate(if (here) spin.value else 0f, Offset(dw / 2, dh / 2)) { with(art) { piece(p, (dw - w) / 2, (dh - h) / 2, s) } } }
+                                        scale(density, density, Offset.Zero) { rotate(if (here) spin.value else 0f, Offset(dw / 2, dh / 2)) { with(art) { piece(p, (dw - w) / 2, (dh - h) / 2, s, blink = blink) } } }
                                     }
                                 }
                             }

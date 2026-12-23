@@ -151,7 +151,8 @@ class Cross(private val luck: Random = Random.Default) {
         }
     }
 
-    private fun build() { while (lanes.last().row < view + 13) { grass(); val n = lanes.last().row; when (luck.nextInt(10)) { in 0..4 -> road(1 + luck.nextInt(min(4, 2 + n / 25))); in 5..7 -> river(1 + luck.nextInt(min(3, 1 + n / 20 + 1))); else -> { rail(); if (n > 40 && luck.nextInt(3) == 0) rail() } } } }
+    /** Põe fileiras à frente, até a de número [to]. */
+    internal fun build(to: Float = view + 13) { while (lanes.last().row < to) { grass(); val n = lanes.last().row; when (luck.nextInt(10)) { in 0..4 -> road(1 + luck.nextInt(min(4, 2 + n / 25))); in 5..7 -> river(1 + luck.nextInt(min(3, 1 + n / 20 + 1))); else -> { rail(); if (n > 40 && luck.nextInt(3) == 0) rail() } } } }
     private fun next() = (lanes.lastOrNull()?.row ?: -5) + 1
     /** Há sempre um caminho: ele anda de lado em lado, e nele nunca nasce um obstáculo. */
     private fun wander(): IntRange { val to = (trail + luck.nextInt(-3, 4)).coerceIn(2, COLS - 3); val r = min(trail, to)..max(trail, to); trail = to; return r }
@@ -159,7 +160,7 @@ class Cross(private val luck: Random = Random.Default) {
 
     private fun grass(open: Boolean = false) {
         repeat(if (open) 1 else 1 + luck.nextInt(3)) {
-            val l = Lane(next(), Land.GRASS, luck.nextInt(1_000)); val free = wander()
+            val l = Lane(next(), Land.GRASS, luck.nextInt(1_000)); val free = if (open) trail..trail else wander()
             for (c in 0 until COLS) if (c !in free && !(open && abs(c - COLS / 2) < 3) && luck.nextInt(100) < (if (c < 2 || c > COLS - 3) 52 else 17)) l.things[c] = luck.nextInt(5)
             if (!open && luck.nextInt(5) == 0) l.ants += trail
             lanes += l

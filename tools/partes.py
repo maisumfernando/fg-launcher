@@ -84,7 +84,7 @@ X = "com.fglauncher.app.MelhoriasTelasTest"
 def x(*names): return ",".join(f"{X}#{y}" for y in names)
 MELHORIAS = {
     "setas": (x("x01_papeis_com_as_setas", "x02_teclado"), "", 31), "mover": (x("x03_mover"), "", 31), "arrumar": (x("x04_painel_arrumar"), "", 31), "painelcheio": (x("x05_painel_cheio"), "", 31),
-    "caixa": (x("x06_ferramentas"), "", 31), "emcasa": (x("x07_ferramentas_em_casa"), "", 31),
+    "caixa": (x("x06_ferramentas"), "", 31), "emcasa": (x("x07_ferramentas_em_casa"), "", 31), "jogosnovos": (x("x08_jogos"), "", 31),
 }
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.
 P = "com.fglauncher.app.PdfTelasTest"

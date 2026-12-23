@@ -500,12 +500,12 @@ class NovidadesTest {
         fun jogo(id: String, wait: Long = 1_800) { val t0 = System.currentTimeMillis(); ins.runOnMainSync { ToolsActivity.open(app, id) }; leitor.espera(9_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && leitor.foco() != null || id == "tucano" }; log("$id abriu em ${System.currentTimeMillis() - t0} ms"); Thread.sleep(wait) }
         fun nota(chave: String, v: String) { ins.runOnMainSync { book.put(chave, v) } }
         // A prateleira: chega-se por um atalho, e as setas passam por tudo.
-        home(); jogo("games", 600); assertTrue("foco num jogo: ${leitor.foco()}", "| 2048 |" in leitor.foco()?.texto.orEmpty()); shot("n12-prateleira", 300)
-        c.aperta(right); Thread.sleep(300); assertTrue(leitor.foco()?.texto.orEmpty().startsWith("Voo do tucano")); c.aperta(right); Thread.sleep(300); assertTrue(leitor.foco()?.texto.orEmpty().startsWith("Ladrilhos")); shot("n12-prateleira-ladrilhos", 500)
+        home(); jogo("games", 600); assertTrue("foco num jogo: ${leitor.foco()}", "Voo do tucano" in leitor.foco()?.texto.orEmpty()); shot("n12-prateleira", 300)
+        c.aperta(right); Thread.sleep(300); assertTrue("| 2048 |" in leitor.foco()?.texto.orEmpty()); c.aperta(right); Thread.sleep(300); assertTrue(leitor.foco()?.texto.orEmpty().startsWith("Feira de frutas")); shot("n12-prateleira-ladrilhos", 500)
         c.aperta(up); Thread.sleep(300); log("em cima: ${leitor.foco()}"); assertTrue("as abas alcançam", leitor.foco()?.texto in setOf("Jogos", "Ferramentas"))
 
         // 2048
-        c.aperta(down); Thread.sleep(300); c.aperta(left, left); c.aperta(ok); assertTrue("abre o 2048: ${leitor.textos().take(8)}", leitor.espera(8_000) { leitor.tem("Junte os números iguais") }); Thread.sleep(600); shot("n12-2048-comeco", 200)
+        c.aperta(down); Thread.sleep(300); c.aperta(left, left, left, right); c.aperta(ok); assertTrue("abre o 2048: ${leitor.textos().take(8)}", leitor.espera(8_000) { leitor.tem("Junte os números iguais") }); Thread.sleep(600); shot("n12-2048-comeco", 200)
         for (i in 0 until 60) { c.aperta(listOf(left, down, right, down)[i % 4], gap = 95); if (i == 37) shot("n12-2048-meio", 60) }
         val antes = book.text("2048-partida"); shot("n12-2048-depois", 300); c.aperta(ok, hold = 900, gap = 500); assertTrue("segurar OK desfaz", book.text("2048-partida") != antes)
         c.aperta(ok); Thread.sleep(700); assertTrue(leitor.tem("Desfazer o último lance")); shot("n12-2048-menu", 200); c.aperta(back); Thread.sleep(500); assertTrue("volta ao tabuleiro", !leitor.tem("Desfazer o último lance"))
@@ -519,9 +519,9 @@ class NovidadesTest {
         shot("n12-tucano-1", 6_000); shot("n12-tucano-2", 6_000); c.aperta(back, gap = 500); assertTrue("Voltar pausa", leitor.tem("Pausado")); shot("n12-tucano-pausa", 100); c.aperta(ok); shot("n12-tucano-3", 11_000); shot("n12-tucano-4", 12_000)
         com.fglauncher.app.ui.games.pilot = null; assertTrue("caiu", leitor.espera(8_000) { leitor.tem("OK voa de novo") }); shot("n12-tucano-queda", 300); log("recorde ${book.number("tucano")}, pequis ${book.number("pequis")}, ${leitor.textos().filter { it.isNotBlank() }}"); assertTrue(book.number("tucano") > 5 && book.number("pequis") > 0)
         c.aperta(right, gap = 400); shot("n12-tucano-chapeu", 200); Thread.sleep(600); c.aperta(ok, gap = 500); assertTrue("começa de novo", leitor.tem("OK bate as asas")); c.aperta(back); assertTrue("quem veio por um atalho volta para onde estava", leitor.espera(4_000) { com.fglauncher.app.remote.Front.now !is ToolsActivity && leitor.foco() != null })
-        jogo("games", 300); assertTrue(leitor.foco()?.texto.orEmpty().contains("2048"))
+        jogo("games", 300); assertTrue(leitor.foco()?.texto.orEmpty().contains("Voo do tucano"))
 
-        // Ladrilhos
+        // Gelatinas, que já se chamaram ladrilhos
         nota("ladrilhos-partida", ""); jogo("ladrilhos"); shot("n12-ladrilhos-comeco", 200)
         c.aperta(down, gap = 300); c.aperta(ok, gap = 500); assertTrue("pegou a peça", leitor.tem("OK assenta")); c.aperta(left, left, down, down, down, down, down, gap = 90); shot("n12-ladrilhos-na-mao", 200); c.aperta(ok, gap = 500); assertTrue("assentou", !leitor.tem("OK assenta"))
         c.aperta(ok, gap = 400); c.aperta(ok, hold = 900, gap = 400); shot("n12-ladrilhos-girada", 200); c.aperta(back, gap = 500); assertTrue("Voltar devolve", leitor.tem("OK pega a peça"))

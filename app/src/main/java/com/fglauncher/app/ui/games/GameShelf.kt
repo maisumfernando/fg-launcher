@@ -73,7 +73,7 @@ internal val GAMES = listOf(
     Game(GameBook.CROSS, k("Travessia do tatu"), k("Estrada, rio e trilho, um pulo de cada vez"), Ic.paw, 0xFF6E8F3A),
     Game(GameBook.CAKE, k("Bolo nas alturas"), k("Solte cada camada na hora certa e suba até o espaço"), Ic.cake, 0xFFC25580),
     Game(GameBook.TRAIN, k("Trem comprido"), k("Busque os passageiros e cuidado com o último vagão"), Ic.train, 0xFF4B6FB0),
-    Game(GameBook.FLOOR, k("Ladrilhos"), k("Encaixe as peças e complete fileiras, sem pressa"), Ic.apps, 0xFF8A5AA8),
+    Game(GameBook.FLOOR, k("Gelatinas"), k("Encaixe as peças e complete fileiras, sem pressa"), Ic.apps, 0xFF8A5AA8),
 )
 
 @Composable
@@ -148,15 +148,13 @@ internal fun DrawScope.glimpse() {
     }
 }
 
-/** Um canto do piso, com uma peça a caminho. */
+/** Um canto da bandeja, com uma gelatina a caminho. */
 internal fun DrawScope.corner() {
-    val u = size.width / 280f; val s = 47f
-    drawRect(Color(0xFF57504A))
-    scale(u, u, Offset.Zero) {
-        with(FloorArt.Companion) {
-            for ((x, y, c) in listOf(Triple(0, 3, 1), Triple(1, 3, 1), Triple(2, 3, 3), Triple(3, 3, 4), Triple(4, 3, 4), Triple(5, 3, 2), Triple(0, 2, 5), Triple(1, 2, 1), Triple(2, 2, 3), Triple(5, 2, 2), Triple(0, 1, 5))) translate(x * s, y * s - 4f) { tile(c, s) }
-            for (y in 0..3) for (x in 0..5) drawRoundRect(Color.Black.copy(alpha = 0.10f), Offset(x * s + 2, y * s - 2f), Size(s - 4, s - 4), CornerRadius(4f))
-            rotate(-8f, Offset(190f, 66f)) { for ((x, y) in Piece(7, 0, 4).cells) { drawRoundRect(Color.Black.copy(alpha = 0.30f), Offset(126f + x * s, 34f + y * s), Size(s, s), CornerRadius(5f)); translate(130f + x * s, 22f + y * s) { tile(4, s) } } }
-        }
-    }
+    val u = size.width / 280f; val s = 47f; val art = FloorArt(s, u)
+    drawRect(Brush.verticalGradient(listOf(Color(0xFF3F3950), Color(0xFF262233))))
+    scale(u, u, Offset.Zero) { with(art) {
+        for (y in 0..2) for (x in 0..5) drawRoundRect(Color(0xFF453E5A), Offset(x * s + 2f, y * s - 14f), Size(s - 4, s - 4), CornerRadius(12f))
+        piece(Piece(6, 0, 1), -4f, 32f); piece(Piece(7, 3, 5), 184f, -16f); piece(Piece(2, 0, 3), 43f, 80f + 0f); piece(Piece(1, 0, 2), 184f, 80f)
+        rotate(-9f, Offset(140f, 44f)) { val p = Piece(3, 1, 4); for ((x, y) in p.cells) drawRoundRect(Color.Black.copy(alpha = 0.32f), Offset(88f + x * s, 8f + y * s), Size(s, s), CornerRadius(13f)); piece(p, 92f, -2f) }
+    } }
 }

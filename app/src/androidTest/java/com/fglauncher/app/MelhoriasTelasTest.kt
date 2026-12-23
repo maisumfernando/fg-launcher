@@ -191,12 +191,30 @@ class MelhoriasTelasTest {
         key(back)
     }
 
+    /** Os quatro jogos novos: o começo, uma partida jogada por conta, a pausa e o fim. */
+    @Test fun x08_jogos() {
+        val todos = Jogadores.todos(); val prontos = mapOf("feira" to "OK solta", "tatu" to "Cima começa", "bolo" to "OK solta a camada", "trem" to "Setas viram o trem")
+        ins.runOnMainSync { ToolsActivity.open(app, "games") }; leitor.espera(9_000) { leitor.foco() != null }; shot("x08-prateleira", 2_500); key(down, down); shot("x08-prateleira-fim", 1_200)
+        for ((id, dica) in prontos) {
+            ins.runOnMainSync { ToolsActivity.open(app, id) }; assertTrue("$id abre: ${leitor.textos().take(20)}", leitor.espera(12_000) { leitor.tem(dica) }); shot("x08-$id-comeco", 2_500)
+            com.fglauncher.app.ui.games.robot = todos; key(if (id == "tatu") up else ok); shot("x08-$id-1", 7_000); shot("x08-$id-2", 9_000)
+            if (leitor.textos().none { it.startsWith("OK ") }) { key(back); assertTrue("$id: Voltar pausa", leitor.espera { leitor.tem("Pausado") }); shot("x08-$id-pausa", 200); key(ok); assertTrue(leitor.espera { !leitor.tem("Pausado") }) }
+            shot("x08-$id-3", 14_000)
+            // Sem ninguém no controle, a partida acaba: o tatu é alcançado, o trem bate, o bolo e a feira levam uns empurrões.
+            com.fglauncher.app.ui.games.robot = null; val fim = { leitor.tem("Recorde") && leitor.textos().any { it.startsWith("OK joga") || it.startsWith("OK faz") } }
+            for (n in 1..60) { if (leitor.espera(700, fim)) break; if (id == "bolo" || id == "feira") key(ok, gap = 80) else if (id == "trem") key(up, left, gap = 60) }
+            assertTrue("$id acaba: ${leitor.textos().take(20)}", leitor.espera(4_000, fim)); shot("x08-$id-fim", 900); assertTrue("guardou o recorde de $id", com.fglauncher.app.games.GameBook.number(id) > 0)
+            Thread.sleep(600); key(ok); assertTrue("$id recomeça", leitor.espera(5_000) { leitor.tem(dica) }); key(back); Thread.sleep(700)
+        }
+    }
+
     /** Pôr uma ferramenta na tela inicial, pela própria tela das ferramentas, e abrir por lá. */
     @Test fun x07_ferramentas_em_casa() {
         ins.runOnMainSync { ToolsActivity.open(app) }; assertTrue(leitor.espera(9_000) { leitor.foco() != null }); Thread.sleep(1_500); assertTrue(leitor.espera(9_000) { leitor.focarTitulo("Calculadora") }); Thread.sleep(300); hold(); assertTrue(leitor.espera { leitor.tem("Junto dos aplicativos favoritos") }); shot("x07-menu"); toca("Na tela inicial"); assertTrue("tool:calc" in hub.store.now.favorites)
         conf { it.copy(favorites = it.favorites.take(3) + listOf("tool:weather", "tool:timer", "tool:bolo") + it.favorites.drop(3)) }
         home(); shot("x07-inicio", 3_000); assertTrue(leitor.espera(6_000) { leitor.focarTitulo(TelasTest.apps.first().label) }); assertTrue("na fileira: ${leitor.textos().take(30)}", anda("Calculadora", right, 20)); shot("x07-foco"); hold(); assertTrue("o mesmo menu dos aplicativos: ${leitor.textos().take(20)}", leitor.tem("Mover")); shot("x07-menu-inicio"); key(back); Thread.sleep(400)
         key(ok); assertTrue("abre a ferramenta", leitor.espera(9_000) { !MainActivity.visible }); Thread.sleep(900); shot("x07-aberta"); key(back); assertTrue("Voltar traz a tela inicial", leitor.espera(9_000) { MainActivity.visible }); assertTrue("no mesmo lugar: ${foco()}", leitor.espera { foco().startsWith("Calculadora") })
+        conf { it.copy(favorites = listOf("tool:feira", "tool:tatu", "tool:bolo", "tool:trem", "tool:ladrilhos", "tool:tucano", "tool:notes") + it.favorites) }; home(); shot("x07-inicio-jogos", 2_500)
         assertEquals("a grade de fábrica do painel não muda", Config.defaultPanel, hub.store.now.panel); assertTrue(Panel.own.isNotEmpty())
     }
 }

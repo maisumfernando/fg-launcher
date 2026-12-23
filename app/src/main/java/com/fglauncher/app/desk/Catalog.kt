@@ -44,7 +44,7 @@ object Catalog {
         AppInfo("tatu", k("Travessia do tatu"), k("Estrada, rio e trilho, um pulo de cada vez"), Ic.paw, Color(0xFF6E8F3A), 900f, 545f, group = 2),
         AppInfo("bolo", k("Bolo nas alturas"), k("Solte cada camada na hora certa e suba até o espaço"), Ic.cake, Color(0xFFC25580), 900f, 545f, group = 2),
         AppInfo("trem", k("Trem comprido"), k("Busque os passageiros e cuidado com o último vagão"), Ic.train, Color(0xFF4B6FB0), 900f, 545f, group = 2),
-        AppInfo("ladrilhos", k("Ladrilhos"), k("Encaixe as peças e complete fileiras, sem pressa"), Ic.square, Color(0xFFA85A78), 880f, 510f, group = 2),
+        AppInfo("ladrilhos", k("Gelatinas"), k("Encaixe as peças e complete fileiras, sem pressa"), Ic.square, Color(0xFFA85A78), 880f, 510f, group = 2),
         // Abertos por outros: não aparecem na lista.
         AppInfo("photo", k("Fotos"), "", Ic.image, Color(0xFF5B7FB5), 820f, 560f, many = true, hidden = true),
         AppInfo("music", k("Música"), "", Ic.music, Color(0xFF9A4F86), 420f, 250f, hidden = true),
