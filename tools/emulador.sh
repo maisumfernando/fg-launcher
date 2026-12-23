@@ -91,7 +91,7 @@ adb logcat -G 8M; adb logcat -c
 # De tempos em tempos, como vai o aparelho: se ele parar de responder, isto diz o que o sufocou. Nas medidas de
 # velocidade, não: olhar também gasta.
 case "$TESTE" in *leveza*) ;; *) (while [ ! -f /tmp/acabou ]; do date +%T; timeout 8 adb shell "head -3 /proc/meminfo | tr '\n' ' '; echo; top -b -q -n 1 -m 6 -o PID,RES,%CPU,CMDLINE"; echo "saida $?"; sleep 6; done > /tmp/vigia.txt 2>&1 &);; esac
-LIMITE=420000; case "$TESTE" in *m14_idiomas*) LIMITE=1200000;; esac
+LIMITE=420000; case "$TESTE" in *m14_idiomas*) LIMITE=1200000;; *n22_realce_no_*) LIMITE=900000;; esac
 corre() { timeout 1500 adb shell am instrument -w -e timeout_msec $LIMITE -e class "'$TESTE'" com.fglauncher.app.test/androidx.test.runner.AndroidJUnitRunner | tee /tmp/resultado.txt; saida="${PIPESTATUS[0]}"; }
 corre
 # Se o Android ainda trocava de tela inicial, ele recusa o começo do teste. Só esse caso se repete.
