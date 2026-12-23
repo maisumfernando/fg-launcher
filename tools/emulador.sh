@@ -65,6 +65,7 @@ if [ "$TESTE" = mortesantes ]; then ANTES=1 SO_MORTES=1 MODOS=012 timeout 1500 p
 # Sem o assistente e sem ser a tela inicial do Android: aqui só as saídas do próprio launcher podem levar de volta a ele.
 if [ "$TESTE" = sozinho ]; then MODOS=3 timeout 1500 python3 tools/inicio_firme.py; fim; fi
 if [ "$TESTE" = sozinhoantes ]; then ANTES=1 MODOS=3 timeout 1500 python3 tools/inicio_firme.py; fim; fi
+if [ "$TESTE" = sonho ]; then SO_SONHO=1 MODOS=0 timeout 900 python3 tools/inicio_firme.py; fim; fi
 if [ "$TESTE" = perfil ]; then timeout 1500 python3 tools/perfil.py; fim; fi
 if [ "$TESTE" = firmeantes ]; then ANTES=1 MODOS=012 timeout 2400 python3 tools/inicio_firme.py; fim; fi
 # A edição leve, reduzida como a que se publica: abre tudo sozinha e aceita a completa por cima.

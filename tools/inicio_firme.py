@@ -79,23 +79,16 @@ def mortes(a, h):
             for espera in (1.2, 2.5, .1): sh(f"am start -n {FABRICA}"); time.sleep(espera)
         time.sleep(3); insiste(); segue("a tela de fábrica se põe na frente três vezes", 12)
 print("telas iniciais:", CASAS, "| de fábrica:", FABRICA)
-MODOS = [("assistente, sem ser a inicial", True, False), ("assistente e inicial", True, True), ("inicial, sem assistente", False, True), ("nem um nem outro", False, False)]
-pedido = os.environ.get("MODOS", "")
-for i, (MODO, a, h) in enumerate(MODOS):
-    if pedido and str(i) not in pedido: continue
-    casa(h); assistente(a); abre(); print("==", MODO, "| assistente:", vivo(), "| tela inicial do Android:", inicial(), flush=True)
-    if os.environ.get("SO_MORTES"): mortes(a, h); continue
-    mesa(); c("back", "back", gap=.4); segue("mesa, Voltar duas vezes")
-    mesa(); c("home"); segue("mesa, Início", certo=(P,) if a or h else (P, "com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx")); 
-    mesa(); sh("am start -a android.settings.SETTINGS"); time.sleep(3); sh("input keyevent 4"); time.sleep(2.5); c("back", "back", gap=.4); segue("mesa, aplicativo por cima, Voltar, e sair")
-    for _ in range(3): mesa(); c("back", "back", gap=.12); time.sleep(.6)
-    segue("mesa três vezes depressa")
-    for n, x in (("ui.tools.ToolsActivity", ()), ("ui.tools.ToolsActivity", ("--es", "tool", "2048")), ("ui.FilesActivity", ()), ("ui.CameraActivity", ()), ("ui.ChannelsActivity", ())): abre_tela(n, *x); c("back", gap=1.2); f = frente(); f[1] != "MainActivity" and c("back", gap=1); segue(n.split(".")[-1] + " " + " ".join(x[2:]), 5)
+def protecao(i, a, h):
     for quem in ("a do launcher", "a de fábrica"):
         # Uma tecla só acorda a TV se ela estiver mesmo dormindo: senão, abriria o aplicativo em foco, e o teste acusaria o launcher.
         abre(); sh(f"settings put secure screensaver_enabled 1; settings put secure screensaver_components {P + '/' + A + '.system.Screensaver' if quem == 'a do launcher' else DE_FABRICA}"); time.sleep(1); sh("am start -n com.android.systemui/.Somnambulator"); time.sleep(3)
-        if "mWakefulness=Dreaming" not in sh("dumpsys power"): sh("cmd dreams start-dreaming")
-        time.sleep(4)
+        def dorme(): return "mWakefulness=Dreaming" in sh("dumpsys power")
+        # Cada Android começa a proteção de um jeito, e alguns só com a TV na tomada.
+        for pede in ("dumpsys battery set ac 1; dumpsys battery set status 2; am start -n com.android.systemui/.Somnambulator", "cmd dreams start-dreaming", "settings put secure screensaver_activate_on_sleep 1; settings put secure sleep_timeout -1; input keyevent 223", "settings put system screen_off_timeout 5000"):
+            if not dorme(): print("   pede a proteção:", pede[-40:], "|", sh(pede).strip()[-120:].replace("\n", " "), flush=True); time.sleep(8 if "timeout 5000" in pede else 3)
+        dorme() or print("   sem proteção:", re.findall(r"m(?:Wakefulness|DreamsSupported|DreamsEnabled\w*|IsPowered|PlugType|DreamsActivate\w*|BatteryLevel\w*)=\S+", sh("dumpsys power")), sh("dumpsys dreams | head -30").replace("\n", " ")[:700], flush=True)
+        sh("settings put system screen_off_timeout 2147483647"); time.sleep(3)
         def sonha(): return "mWakefulness=Dreaming" in sh("dumpsys power")
         if sonha() and quem == "a do launcher":
             # As setas para os lados trocam o vídeo e não acordam a TV.
@@ -104,6 +97,20 @@ for i, (MODO, a, h) in enumerate(MODOS):
             foto(f"protecao-{i}-2"); print(("certo: " if all(r) else "ERRADO: ") + f"{MODO} | setas na proteção de tela: {r}"); all(r) or falhas.append(f"{MODO} | setas na proteção")
         if sonha(): c("ok"); segue(f"proteção de tela, {quem}")
         else: print("   a proteção não entrou:", quem)
+MODOS = [("assistente, sem ser a inicial", True, False), ("assistente e inicial", True, True), ("inicial, sem assistente", False, True), ("nem um nem outro", False, False)]
+pedido = os.environ.get("MODOS", "")
+for i, (MODO, a, h) in enumerate(MODOS):
+    if pedido and str(i) not in pedido: continue
+    casa(h); assistente(a); abre(); print("==", MODO, "| assistente:", vivo(), "| tela inicial do Android:", inicial(), flush=True)
+    if os.environ.get("SO_MORTES"): mortes(a, h); continue
+    if os.environ.get("SO_SONHO"): protecao(i, a, h); continue
+    mesa(); c("back", "back", gap=.4); segue("mesa, Voltar duas vezes")
+    mesa(); c("home"); segue("mesa, Início", certo=(P,) if a or h else (P, "com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx")); 
+    mesa(); sh("am start -a android.settings.SETTINGS"); time.sleep(3); sh("input keyevent 4"); time.sleep(2.5); c("back", "back", gap=.4); segue("mesa, aplicativo por cima, Voltar, e sair")
+    for _ in range(3): mesa(); c("back", "back", gap=.12); time.sleep(.6)
+    segue("mesa três vezes depressa")
+    for n, x in (("ui.tools.ToolsActivity", ()), ("ui.tools.ToolsActivity", ("--es", "tool", "2048")), ("ui.FilesActivity", ()), ("ui.CameraActivity", ()), ("ui.ChannelsActivity", ())): abre_tela(n, *x); c("back", gap=1.2); f = frente(); f[1] != "MainActivity" and c("back", gap=1); segue(n.split(".")[-1] + " " + " ".join(x[2:]), 5)
+    protecao(i, a, h)
     abre(); sh("input keyevent 223"); time.sleep(4); sh("input keyevent 224"); segue("tela apagada e acesa")
     # O Android encerra o launcher enquanto outro aplicativo está aberto.
     abre(); sh("am start -a android.settings.SETTINGS"); time.sleep(4); sh(f"am kill {P}"); time.sleep(3); print("   processo depois de encerrado:", sh(f"pidof {P}").strip() or "nenhum"); c("back", gap=1); c("back"); segue("encerrado por memória, Voltar", 10, firme=a or h)
