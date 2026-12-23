@@ -2,7 +2,7 @@
 perdeu. As duas são assinadas aqui com a mesma chave de teste, porque a de verdade só existe com o dono do projeto."""
 import json, os, pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
 P = "com.fglauncher.app"; OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True); falhas = []
-def roda(*a, **k): return subprocess.run(a, capture_output=True, text=True, **k)
+def roda(*a, **k): return subprocess.run(a, capture_output=True, text=True, errors="replace", **k)
 def adb(*a, limite=120): return roda("adb", *a, timeout=limite).stdout
 def sh(c): return adb("shell", c)
 def foto(n): (OUT / f"{n}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
