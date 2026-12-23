@@ -157,7 +157,8 @@ data class Config(
     /** Comunidades do Lemmy escolhidas pela pessoa, no formato nome@servidor. */
     val communities: List<String> = emptyList(),
     val aerialSources: Set<String> = setOf("jetson", "fourcade"),
-    val aerialQuality: String = "4K",
+    /** "auto", "4K" ou "1080p". */
+    val aerialQuality: String = "auto",
     val aerialCustom: String = "",
     val aerialClock: Boolean = true,
     val aerialPlace: Boolean = true,

@@ -128,6 +128,8 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         val mark = runCatching { app.packageManager.getPackageInfo(me, 0).lastUpdateTime }.getOrDefault(0)
         if (!state.value.hasShell || notes.getLong("compilado", 0) == mark) return@launch
         if (!now) delay(20_000)
+        // Ocupa todos os núcleos por um bom tempo. Com um vídeo de fundo abrindo ou tocando, espera ele sair.
+        while (com.fglauncher.app.ui.Turn.busy) delay(5_000)
         if (sh("cmd package compile -m speed -f $me")?.contains("Success") == true) notes.edit().putLong("compilado", mark).apply()
     }
 

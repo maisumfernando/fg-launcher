@@ -1,15 +1,11 @@
 package com.fglauncher.app.ui
 
 import android.graphics.Bitmap
-import android.view.Surface
-import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.AndroidExternalSurface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -23,9 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
@@ -41,7 +35,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
@@ -60,21 +53,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
-import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.exoplayer.DefaultLoadControl
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.AmbientKind
-import com.fglauncher.app.core.Http
-import com.fglauncher.app.data.Aerial
-import com.fglauncher.app.data.AerialRepo
 import com.fglauncher.app.data.AppsRepo
 import com.fglauncher.app.data.Photo
 import com.fglauncher.app.system.Fluid
@@ -258,81 +238,6 @@ private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? 
             val k = remember { Mola(0f, 40f) }
             LaunchedEffect(Unit) { k.to(1f) }
             Image(remember(b) { b.asImageBitmap() }, null, Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }, contentScale = ContentScale.FillBounds)
-        }
-    }
-}
-
-/** Vídeos em sequência, com escurecimento suave na troca. Sem internet, cai no fundo do tema. */
-@OptIn(UnstableApi::class)
-@Composable
-fun AerialWall(hub: Hub, onPlace: (Pair<String, String>?) -> Unit) {
-    val context = LocalContext.current
-    val conf = Fg.conf
-    var failed by remember { mutableStateOf(false) }
-    val cover = remember { Animatable(1f) }
-    val player = remember {
-        ExoPlayer.Builder(context)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, DefaultHttpDataSource.Factory().setUserAgent(Http.AGENT).setAllowCrossProtocolRedirects(true))))
-            .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(8_000, 24_000, 1_200, 2_500).setTargetBufferBytes(28 * 1024 * 1024).build())
-            .build().apply { volume = 0f; playWhenReady = true; repeatMode = Player.REPEAT_MODE_OFF }
-    }
-    DisposableEffect(player) { onDispose { player.release() } }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { player.play() }
-    var ratio by remember { mutableStateOf(16f / 9) }
-    DisposableEffect(player) {
-        val l = object : Player.Listener { override fun onVideoSizeChanged(v: androidx.media3.common.VideoSize) { if (v.height > 0) ratio = (v.width * v.pixelWidthHeightRatio / v.height).coerceIn(1.2f, 3f) } }
-        player.addListener(l)
-        onDispose { player.removeListener(l) }
-    }
-    LaunchedEffect(player, conf.aerialSources, conf.aerialQuality, conf.aerialCustom) {
-        val list = runCatching { hub.aerial.list() }.getOrDefault(emptyList()).shuffled()
-        if (list.isEmpty()) { failed = true; return@LaunchedEffect }
-        var errors = 0
-        var at = 0
-        while (errors < 6) {
-            val a: Aerial = list[at++ % list.size]
-            val url = hub.aerial.pick(a) ?: continue
-            onPlace(AerialRepo.place(a, 0) to a.credit)
-            player.setMediaItem(MediaItem.fromUri(url))
-            player.prepare()
-            var waited = 0
-            while (player.playbackState != Player.STATE_READY && player.playerError == null && waited < 400) { delay(60); waited++ }
-            if (player.playbackState != Player.STATE_READY) {
-                // Uma segunda chance no arquivo mais compatível antes de pular.
-                val safe = a.safe ?: a.hd
-                if (safe != null && safe != url) { player.setMediaItem(MediaItem.fromUri(safe)); player.prepare(); waited = 0; while (player.playbackState != Player.STATE_READY && player.playerError == null && waited < 300) { delay(60); waited++ } }
-                if (player.playbackState != Player.STATE_READY) { errors++; continue }
-            }
-            errors = 0
-            failed = false
-            delay(180)
-            cover.animateTo(0f, tween(1_300))
-            var second = -1
-            while (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING) {
-                val s = (player.currentPosition / 1000).toInt()
-                if (s != second) { second = s; onPlace(AerialRepo.place(a, s) to a.credit) }
-                if (player.duration > 0 && player.duration - player.currentPosition < 1_600) break
-                delay(400)
-            }
-            cover.animateTo(1f, tween(1_100))
-        }
-        failed = true
-        onPlace(null)
-    }
-    Box(Modifier.fillMaxSize()) {
-        if (failed) LivingWall(rememberLook(conf.living), Modifier.fillMaxSize())
-        else {
-            // Cobre a tela sem esticar: o que passa do 16:9 fica para fora das bordas.
-            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().clipToBounds(), androidx.compose.ui.Alignment.Center) {
-                val wide = maxWidth / maxHeight
-                val w = if (ratio > wide) maxHeight * ratio else maxWidth
-                AndroidExternalSurface(Modifier.requiredSize(w, w / ratio)) {
-                    onSurface { surface: Surface, _, _ -> player.setVideoSurface(surface); surface.onDestroyed { player.setVideoSurface(null) } }
-                }
-            }
-            val dark = Fg.c.deep
-            Box(Modifier.fillMaxSize().drawBehind { drawRect(dark.copy(alpha = cover.value)) })
         }
     }
 }

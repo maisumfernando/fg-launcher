@@ -39,8 +39,22 @@ class AerialRepo(private val app: Context, private val store: Store) {
         return unique
     }
 
-    /** O endereço certo para esta TV: 4K em HEVC quando dá, senão 1080p. */
-    fun pick(a: Aerial): String? = if (store.now.aerialQuality == "4K") a.uhd ?: a.hd ?: a.safe else a.hd ?: a.safe ?: a.uhd
+    val guard by lazy { VideoGuard(app) }
+
+    /** A TV mostra 4K e tem um decodificador próprio para isso. Numa TV mais simples, baixar 4K só gasta internet e memória. */
+    val sharp: Boolean by lazy { runCatching {
+        val screen = androidx.media3.common.util.Util.getCurrentDisplayModeSize(app)
+        minOf(screen.x, screen.y) >= 2160 && !app.getSystemService(android.app.ActivityManager::class.java).isLowRamDevice && android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.any { c ->
+            !c.isEncoder && (android.os.Build.VERSION.SDK_INT < 29 || c.isHardwareAccelerated) && c.supportedTypes.any { it.equals(HEVC, true) } && c.getCapabilitiesForType(HEVC).videoCapabilities?.areSizeAndRateSupported(3840, 2160, 30.0) == true
+        }
+    }.getOrDefault(false) }
+
+    /** O endereço certo para esta TV. [care] é o cuidado que o [VideoGuard] pede. */
+    fun pick(a: Aerial, care: Int = guard.care): String? = when {
+        care >= 2 -> a.safe ?: a.hd ?: a.uhd
+        care == 1 || store.now.aerialQuality == "1080p" || store.now.aerialQuality == "auto" && !sharp -> a.hd ?: a.safe ?: a.uhd
+        else -> a.uhd ?: a.hd ?: a.safe
+    }
 
     private suspend fun saved(id: String, url: String): String {
         val f = File(app.filesDir, "aereos-$id.json")
@@ -99,6 +113,7 @@ class AerialRepo(private val app: Context, private val store: Store) {
     }
 
     companion object {
+        private const val HEVC = "video/hevc"
         val sources = listOf(
             AerialSource("apple", "Apple TV", k("Os 158 vídeos da Apple TV: paisagens, cidades, fundo do mar e a Terra vista do espaço"), built = true),
             AerialSource("jetson", "Jetson Creative", k("Cidades e estradas dos Estados Unidos, em 4K"), built = true),

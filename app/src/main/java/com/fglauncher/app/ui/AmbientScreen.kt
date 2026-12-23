@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -203,21 +204,23 @@ private fun FindCommunity(hub: Hub, close: () -> Unit, onPick: (String) -> Unit)
 @Composable
 private fun AerialTab(hub: Hub) {
     val conf = Fg.conf
+    val halted by hub.aerial.guard.halted.collectAsState()
     val modals = LocalModals.current
     LazyColumn(Modifier.padding(horizontal = 52.dp).width(700.dp).keepFocus(), contentPadding = PaddingValues(top = 14.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         item {
             Row(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                Button(t("Ver agora"), Ic.play, primary = true) { hub.store.edit { it.copy(calmStyle = AmbientKind.AERIAL) }; hub.events.tryEmit(UiEvent.Calm) }
+                Button(t("Ver agora"), Ic.play, primary = true) { hub.aerial.guard.retry(); hub.store.edit { it.copy(calmStyle = AmbientKind.AERIAL) }; hub.events.tryEmit(UiEvent.Calm) }
                 Txt(if (conf.calmStyle != AmbientKind.AERIAL) t("A proteção de tela está mostrando outra coisa.") else if (conf.calmAfter == 0) t("Passam quando você escolher \"Ver agora\".") else t("Passam sozinhos depois de {0} min sem uso.", conf.calmAfter), Type.small, Fg.c.muted)
             }
         }
+        if (halted) item { Txt(t("Da última vez, a TV parou enquanto um vídeo abria. Os vídeos ficam desligados até você escolher \"Ver agora\", que tenta de novo com um arquivo mais leve."), Type.label, Fg.c.muted, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), lines = 4) }
         items(AerialRepo.sources, key = { it.id }) { s ->
             val on = s.id in conf.aerialSources
             Line(t(s.name), t(s.note), Ic.film, on = on) { hub.store.edit { it.copy(aerialSources = if (on) it.aerialSources - s.id else it.aerialSources + s.id, calmStyle = if (on) it.calmStyle else AmbientKind.AERIAL) } }
         }
         if ("apple" in conf.aerialSources) item { Txt(t("Os vídeos da Apple são dela e tocam direto do servidor dela. O FG Launcher não tem ligação com a Apple, e ela pode tirá-los do ar."), Type.small, Fg.c.muted, Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
         item { Line(t("Somar outra coleção"), conf.aerialCustom.ifBlank { t("Link de um vídeo, de uma lista ou de uma fonte no formato do Aerial") }, Ic.link) { modals.type(t("Link da coleção"), conf.aerialCustom.ifBlank { "https://" }, kind = Typing.URL) { v -> hub.store.edit { it.copy(aerialCustom = if (v == "https://") "" else v) } } } }
-        item { Line(t("Qualidade"), t("Se o vídeo engasgar, use 1080p"), Ic.monitorPlay, conf.aerialQuality) { hub.store.edit { it.copy(aerialQuality = if (it.aerialQuality == "4K") "1080p" else "4K") } } }
+        item { Line(t("Qualidade"), t("Se o vídeo engasgar, use 1080p"), Ic.monitorPlay, if (conf.aerialQuality == "auto") t("Automática") else conf.aerialQuality) { hub.aerial.guard.trust(); hub.store.edit { it.copy(aerialQuality = when (it.aerialQuality) { "auto" -> "4K"; "4K" -> "1080p"; else -> "auto" }) } } }
         item { Line(t("Mostrar a hora"), glyph = Ic.clock, on = conf.aerialClock) { hub.store.edit { it.copy(aerialClock = !it.aerialClock) } } }
         item { Line(t("Mostrar o lugar e o autor"), glyph = Ic.info, on = conf.aerialPlace) { hub.store.edit { it.copy(aerialPlace = !it.aerialPlace) } } }
     }

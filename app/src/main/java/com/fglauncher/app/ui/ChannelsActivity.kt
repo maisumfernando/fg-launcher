@@ -283,8 +283,9 @@ class ChannelsActivity : ScreenActivity() {
             player.addListener(l)
             onDispose { player.release() }
         }
-        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause() }
-        LifecycleEventEffect(Lifecycle.Event.ON_START) { player.play() }
+        // Fora da tela, devolve o decodificador: muitas TVs só têm um de 4K. Na volta, o canal ao vivo segue de agora, e o filme de onde estava.
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.pause(); player.stop() }
+        LifecycleEventEffect(Lifecycle.Event.ON_START) { if (player.mediaItemCount > 0 && player.playbackState == Player.STATE_IDLE && player.playerError == null) { if (!vod) player.seekToDefaultPosition(); player.prepare() }; player.play() }
         LaunchedEffect(now.id) {
             state = "load"
             hub.iptv.noteWatched(now.id)
