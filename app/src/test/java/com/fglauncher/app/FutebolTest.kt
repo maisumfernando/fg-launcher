@@ -7,6 +7,7 @@ import com.fglauncher.app.football.Cross
 import com.fglauncher.app.football.Cup
 import com.fglauncher.app.football.Cups
 import com.fglauncher.app.football.Diff
+import com.fglauncher.app.football.Edition
 import com.fglauncher.app.football.Game
 import com.fglauncher.app.football.LiveRead
 import com.fglauncher.app.football.Season
@@ -14,6 +15,7 @@ import com.fglauncher.app.football.Standing
 import com.fglauncher.app.football.Standings
 import com.fglauncher.app.football.Sums
 import com.fglauncher.app.football.Team
+import com.fglauncher.app.football.Turn
 import com.fglauncher.app.football.WikiRead
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -184,6 +186,96 @@ class FutebolTest {
         val brazil = listOf(row(1, p, 3, 1), row(2, f, 2, 5)); assertEquals(brazil.map { it.club }, Sums.simulate(brazil, emptyList()).map { it.club })
         val spain = listOf(row(1, v, 2, 1), row(2, f, 2, 5), row(3, p, 3, 1)); assertEquals("confronto direto: fica a ordem de antes", spain.map { it.club }, Sums.simulate(spain, emptyList()).map { it.club })
         assertEquals("com o palpite, sobe quem ganhou", p, Sums.simulate(spain, listOf(Cross(p, f, 1, 0))).first().club)
+    }
+
+    // ---- A virada do ano ----
+
+    private fun d(s: String) = LocalDate.parse(s)
+    private fun ed(cup: String, year: Int) = Edition(Cups.of(cup)!!, year)
+    private val idle = Season("x", "2027", tables = listOf(Standings("Classificação", listOf(st(f, 0, 0, 1), st(p, 0, 0, 2))))); private val going = idle.copy(tables = listOf(Standings("Classificação", listOf(st(f, 3, 1, 1), st(p, 0, 1, 2)))))
+
+    @Test fun aEdicaoNovaTomaOLugarNoPrimeiroJogo() {
+        val cup = Cups.of("paulista")!!; val read = HashMap<Int, Season>(); fun now(day: String) = Turn.current(cup.editions(d(day)), d(day), { it.first }) { read[it.year] }?.year
+        fun look(day: String) = Turn.watched(cup.editions(d(day)), d(day), { it.first }) { read[it.year] }.map { it.year }
+        read[2026] = going
+        assertEquals(2026, now("2026-12-24")); assertEquals("a do ano que vem já é lida antes de começar", listOf(2026, 2027), look("2026-12-24")); assertEquals("mas não em novembro", listOf(2026), look("2026-11-30"))
+        for (day in listOf("2026-12-31", "2027-01-01", "2027-01-08")) assertEquals("$day: sem ler a nova, fica a que se conhece", 2026, now(day))
+        read[2027] = idle
+        for (day in listOf("2027-01-01", "2027-01-08", "2027-01-20")) { assertEquals("$day: a nova ainda não teve jogo", 2026, now(day)); assertEquals("$day: a nova continua sendo conferida, senão a troca nunca aconteceria", listOf(2026, 2027), look(day)) }
+        read[2027] = going; assertEquals(2027, now("2027-01-10")); assertEquals(listOf(2027), look("2027-01-10")); assertEquals(2027, now("2027-12-31")); assertEquals(2027, now("2028-01-01")); assertEquals(listOf(2027, 2028), look("2028-01-01"))
+        // Numa TV nova, em janeiro, nada foi lido ainda: lê-se a nova e, vendo que não começou, a anterior.
+        read.clear(); assertEquals(2027, now("2027-01-03")); read[2027] = idle; assertEquals(2026, now("2027-01-03")); read[2026] = going; assertEquals(2026, now("2027-01-03"))
+    }
+
+    @Test fun aTemporadaEuropeiaViraEmJulho() {
+        val cup = Cups.of("inglaterra")!!; val read = hashMapOf(2026 to going); fun now(day: String) = Turn.current(cup.editions(d(day)), d(day), { it.first }) { read[it.year] }?.label
+        assertEquals("2026–27", now("2027-01-01")); assertEquals("2026–27", now("2027-06-30")); assertEquals("2026–27", now("2027-07-01")); assertTrue(2027 in Turn.watched(cup.editions(d("2027-07-01")), d("2027-07-01"), { it.first }) { read[it.year] }.map { it.year })
+        read[2027] = idle; assertEquals("2026–27", now("2027-08-10")); read[2027] = going; assertEquals("2027–28", now("2027-08-16"))
+    }
+
+    @Test fun nenhumAnoFicaSemEdicao() {
+        var day = d("2026-12-24"); val end = d("2034-12-31")
+        while (day < end) {
+            for (c in Cups.all) { val all = c.editions(day); assertEquals("${c.id} $day", all.sortedByDescending { it.year }, all); if (c.every == 1) { assertTrue("${c.id} $day", all.any { day in it.first..it.last }); assertTrue(all.size in 2..3) } else assertTrue(all.size <= 2)
+                for (e in all) for (t in e.pages + e.games) { assertFalse(t, '{' in t); assertTrue("${c.id} $day: $t", Turn.span(t) != null) } }
+            day = day.plusDays(9)
+        }
+        fun years(id: String, on: String) = Cups.of(id)!!.editions(d(on)).map { it.year }
+        assertEquals(listOf(2030, 2026), years("copa-do-mundo", "2029-02-01")); assertEquals(listOf(2034, 2030), years("copa-do-mundo", "2034-06-01")); assertEquals(listOf(2031, 2027), years("copa-feminina", "2031-07-01")); assertEquals(listOf(2029, 2025), years("mundial", "2029-06-15")); assertEquals(listOf(2032, 2028), years("eurocopa", "2032-06-10")); assertEquals(emptyList<Int>(), years("copa-america", "2026-12-24"))
+        assertEquals("Campeonato Pernambucano de Futebol de 2026–27", ed("pernambucano", 2027).pages[1]); assertEquals("Premier League de 2029–30", ed("inglaterra", 2029).pages[0])
+    }
+
+    /** Os títulos que existiam na Wikipédia em português em 24 de dezembro de 2026. */
+    private val real = ("Campeonato Acreano de Futebol de 2027;Campeonato Amazonense de Futebol de 2027;Campeonato Baiano de Futebol de 2027;Campeonato Baiano de Futebol de 2027 - Segunda Divisão;Campeonato Brasileiro de Futebol de 2027 - Série A;Campeonato Brasileiro de Futebol de 2027 - Série B;Campeonato Brasileiro de Futebol de 2027 - Série C;Campeonato Brasileiro de Futebol de 2027 - Série D;" +
+        "Campeonato Carioca de Futebol de 2027;Campeonato Catarinense de Futebol de 2027 - Série A;Campeonato Colombiano de Futebol de 2027 – Primeira Divisão;Campeonato Gaúcho de Futebol de 2027 - Série A;Campeonato Goiano de Futebol de 2027;Campeonato Mineiro de Futebol de 2027 - Módulo I;Campeonato Paraense de Futebol de 2027;Campeonato Paranaense de Futebol de 2027;Campeonato Paulista de Futebol de 2027;Campeonato Pernambucano de Futebol de 2026–27;Campeonato Sergipano de Futebol de 2027;" +
+        "Copa do Brasil de Futebol de 2027;Copa do Nordeste de Futebol de 2027;Supercopa Rei de 2027;Copa Libertadores da América de 2027;Copa Sul-Americana de 2027;Recopa Sul-Americana de 2027;Copa Intercontinental da FIFA de 2027;Copa do Mundo Feminina da FIFA de 2027;" +
+        "Fases preliminares da Copa Libertadores da América de 2027;Primeira fase da Copa Sul-Americana de 2027;Copa do Mundo Feminina FIFA de 2027 – Grupo A;Eliminatórias da Copa do Mundo Feminina da FIFA de 2027;Eleição da sede da Copa do Mundo de Futebol Feminino de 2027;Copa dos Campeões Feminina da FIFA de 2027;Copa do Mundo de Rugby Union de 2027;Copa da Ásia de Futebol de 2027;Copa Ouro da CONCACAF de 2027;Campeonato Mundial de Voleibol Feminino de 2027").split(';')
+
+    @Test fun asPaginasDe2027TemONomeEsperado() {
+        val day = d("2027-01-05"); val year = Cups.all.filter { !it.winter && it.every == 1 && !it.rare }.map { Edition(it, 2027) } + ed("copa-feminina", 2027)
+        val there = year.filter { e -> e.pages.any { it in real } }.map { it.cup.id }
+        assertEquals("só estes ainda não tinham página em dezembro", setOf("feminino", "sul-sudeste", "verde", "paraibano", "roraimense"), year.map { it.cup.id }.toSet() - there.toSet())
+        for (e in year) { val hit = Turn.find(e, real); assertEquals("${e.cup.id}: a procura pelo nome acha a mesma página, e nenhuma outra", e.pages.firstOrNull { it in real }, hit) }
+        assertTrue(year.all { e -> e.cup.editions(day).contains(e) })
+    }
+
+    @Test fun aPaginaComOutroNomeEhAchada() {
+        fun find(id: String, year: Int, vararg t: String) = Turn.find(ed(id, year), t.toList())
+        assertEquals("Campeonato Paraense de Futebol de 2027 - Primeira Divisão", find("paraense", 2027, "Campeonato Paraense de Futebol de 2027 - Série A2", "Campeonato Paraense de Futebol de 2027 - Primeira Divisão", "Campeonato Paraense de Futebol Feminino de 2027"))
+        assertEquals("Campeonato Maranhense de Futebol Masculino de 2026", find("maranhense", 2026, "Campeonato Maranhense de Futebol Masculino de 2026")); assertEquals("Campeonato Mineiro de Futebol de 2027 – Primeira Divisão", find("mineiro", 2027, "Campeonato Mineiro de Futebol de 2027 – Módulo II", "Campeonato Mineiro de Futebol de 2027 – Primeira Divisão"))
+        assertEquals("Copa do Nordeste de 2027", find("nordeste", 2027, "Copa do Nordeste de 2027")); assertEquals("Copa Libertadores de 2027", find("libertadores", 2027, "Copa Libertadores de 2027")); assertEquals("Liga dos Campeões da UEFA de 2027/28", find("champions", 2027, "Final da Liga dos Campeões da UEFA de 2027–28", "Liga dos Campeões Feminina da UEFA de 2027–28", "Liga dos Campeões da UEFA de 2027/28"))
+        assertEquals("Campeonato Carioca de Futebol de 2027–28", find("carioca", 2028, "Campeonato Carioca de Futebol de 2027–28", "Campeonato Carioca de Futebol de 2027")); assertEquals("2027–28 Serie A", find("italia", 2027, "2027–28 Serie A (women)", "2027–28 Serie A", "2027–28 Serie B"))
+        // O que não pode ser tomado pelo campeonato: outra divisão, o feminino, a base, a final, outro estado, outro ano.
+        for ((id, t) in listOf("serie-a" to "Campeonato Brasileiro de Futebol Sub-20 de 2027 - Série A", "serie-a" to "Campeonato Brasileiro de Futebol de 2027 - Série B", "serie-a" to "Campeonato Brasileiro de Futebol Feminino de 2027", "serie-b" to "Campeonato Brasileiro de Futebol de 2027 - Série A", "serie-b" to "Campeonato Brasileiro de Futebol de 2027", "feminino" to "Campeonato Brasileiro de Futebol Feminino de 2027 - Série A2", "feminino" to "Campeonato Brasileiro de Futebol Feminino Sub-20 de 2027",
+            "mineiro" to "Final do Campeonato Mineiro de Futebol de 2027 - Módulo I", "mineiro" to "Campeonato Mineiro de Futebol Feminino de 2027", "piauiense" to "Campeonato Piauiense de Futebol de 2027 - Segunda Divisão", "mato-grossense" to "Campeonato Sul-Mato-Grossense de Futebol de 2027", "paulista" to "Campeonato Paulista de Futebol de 2026", "paulista" to "Campeonato Paulista de Futebol", "libertadores" to "Copa Libertadores da América Sub-20 de 2027", "libertadores" to "Copa Libertadores da América de Futebol Feminino de 2027",
+            "copa-do-brasil" to "Copa do Brasil de Futebol Feminino de 2027", "copa-do-brasil" to "Copa do Brasil de Futsal de 2027", "sul-americana" to "Recopa Sul-Americana de 2027", "supercopa" to "Supercopa do Brasil de Futebol Feminino de 2027", "intercontinental" to "Copa Intercontinental Sub-20 de 2027", "alemanha" to "2. Bundesliga de 2027–28", "inglaterra" to "Premier League Russa de 2027–28", "liga-europa" to "2027–28 UEFA Europa League qualifying")) assertNull("$id: $t", find(id, 2027, t))
+    }
+
+    @Test fun oAnoDoTitulo() {
+        assertEquals(2027..2027, Turn.span("Campeonato Paulista de Futebol de 2027")); assertEquals(2026..2027, Turn.span("Campeonato Pernambucano de Futebol de 2026–27")); assertEquals(2026..2027, Turn.span("Copa de 2026-2027")); assertEquals(2099..2100, Turn.span("La Liga de 2099–00"))
+        for (t in listOf("Copa Verde de Futebol", "Copa do Mundo FIFA Sub-17", "De 2014 a 2027", "Copa de 2020–27")) assertNull(t, Turn.span(t))
+        assertTrue(Turn.fits(ed("pernambucano", 2027), "Campeonato Pernambucano de Futebol de 2026–27")); assertFalse("não é a de 2026", Turn.fits(ed("pernambucano", 2026), "Campeonato Pernambucano de Futebol de 2026–27")); assertFalse("o artigo geral não é uma edição", Turn.fits(ed("verde", 2027), "Copa Verde de Futebol")); assertTrue(Turn.fits(ed("champions", 2026), "Liga dos Campeões da UEFA de 2026–27")); assertFalse(Turn.fits(ed("champions", 2026), "Final da Liga dos Campeões da UEFA de 2027"))
+    }
+
+    @Test fun aPaginaCopiadaDoAnoAnteriorNaoVale() {
+        val clubs = (1..6).map { Club("c$it", "C$it") }; val rows = clubs.mapIndexed { i, c -> st(c, 18 - 2 * i, 8, i + 1) }; val old = Season("paulista", "2026", tables = listOf(Standings("Grupo A", rows)))
+        assertTrue("a tabela veio igual", Turn.copied(old.copy(label = "2027"), old)); assertTrue("com uma linha já trocada, também", Turn.copied(old.copy(tables = listOf(Standings("Grupo A", rows.dropLast(1) + st(Club("novo", "Novo"), 0, 0, 6)))), old))
+        assertFalse("a tabela nova, com um jogo de cada, vale", Turn.copied(old.copy(tables = listOf(Standings("Grupo A", clubs.mapIndexed { i, c -> st(c, if (i < 3) 3 else 0, 1, i + 1) }))), old)); assertFalse("zerada, também", Turn.copied(idle, old))
+        val at = noon; val was = Season("copa-do-brasil", "2026", games = listOf(game(p, v, at, 2, 1), game(f, v, at, 1, 0), game(v, f, at, 0, 0))); assertTrue("os placares vieram iguais", Turn.copied(was.copy(label = "2027"), was)); assertFalse("um placar repetido é acaso", Turn.copied(was.copy(games = listOf(game(p, v, at, 2, 1))), was))
+        val ahead = Turn.sane(Season("paulista", "2027", games = listOf(game(p, v, noon + 5 * 86_400, 2, 1), game(f, v, noon - 86_400, 1, 0))), noon); assertEquals("jogo de daqui a cinco dias não tem placar", listOf(false, true), ahead.games.map { it.done })
+    }
+
+    @Test fun naViradaResultadoVelhoNaoAvisa() {
+        val jan = Instant.parse("2027-01-10T15:00:00Z").epochSecond; val c = listOf(Cross(p, v, 1, 0)); val old = season(read = jan - 3600)
+        assertTrue("placar sem data escrito em janeiro na página de 2026 é correção", Diff.results(old, old.copy(cross = c), listOf(heart), jan).isEmpty()); assertEquals("na de 2027 é notícia", 1, Diff.results(old.copy(label = "2027"), old.copy(label = "2027", cross = c), listOf(heart), jan).size)
+        val dec = Instant.parse("2026-12-06T19:00:00Z").epochSecond; assertTrue("resultado de dezembro, com data", Diff.results(season(game(p, v, dec)), season(game(p, v, dec, 2, 0)), listOf(heart), jan).isEmpty())
+        val g = jan - 4 * 3600; fun ids(label: String, cup: String) = Diff.results(Season(cup, label, games = listOf(game(p, v, g)), read = jan - 7200), Season(cup, label, games = listOf(game(p, v, g, 1, 0)), read = jan), listOf(heart), jan).map { it.id }
+        assertEquals("2027 e 2026–27 são a mesma temporada, na página do clube e na do campeonato", ids("2027", "pernambucano"), ids("2026–27", "pernambucano")); assertFalse("o mesmo placar noutro ano é outro aviso", ids("2027", "paulista") == ids("2026", "paulista"))
+        assertFalse(Diff.over("2026", Instant.parse("2027-01-02T12:00:00Z").epochSecond)); assertTrue(Diff.over("2026–27", Instant.parse("2027-08-01T12:00:00Z").epochSecond)); assertFalse(Diff.over("2026–27", jan))
+    }
+
+    @Test fun campeaoDeTurnoNaoEhCampeao() {
+        val won = Standings("1º turno", listOf(st(f, 6, 2, 1).copy(mark = "C"), st(p, 0, 2, 2))); assertEquals("Flamengo", Season("x", "2026", tables = listOf(won)).champion); assertNull(Season("x", "2026", tables = listOf(won, idle.tables[0])).champion)
     }
 
     // ---- O catálogo e os clubes ----

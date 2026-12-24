@@ -82,7 +82,8 @@ data class Season(
 ) {
     val started: Boolean get() = tables.any { t -> t.rows.any { it.played > 0 } } || games.any { it.done } || ties.any { t -> t.total.any(Char::isDigit) }
     val empty: Boolean get() = tables.isEmpty() && games.isEmpty() && ties.isEmpty() && scorers.isEmpty()
-    val champion: String? get() = facts["campeao"]?.ifBlank { null } ?: tables.firstNotNullOfOrNull { t -> t.rows.firstOrNull { 'C' in it.mark }?.club?.name }
+    /** O campeão: o que o quadro da página diz ou, sem ele, o marcado na tabela. Com uma fase inteira por jogar, essa marca é só de quem venceu um turno. */
+    val champion: String? get() = facts["campeao"]?.ifBlank { null } ?: if (tables.any { t -> t.rows.all { it.played == 0 } }) null else tables.firstNotNullOfOrNull { t -> t.rows.firstOrNull { 'C' in it.mark }?.club?.name }
 
     val clubs: List<Club> get() = (tables.flatMap { t -> t.rows.map { it.club } } + games.flatMap { listOf(it.home, it.away) } + ties.flatMap { listOf(it.one, it.two) }).distinctBy { it.id }
     fun row(club: String): Pair<Standings, Standing>? = tables.firstNotNullOfOrNull { t -> t.rows.firstOrNull { it.club.id == club }?.let { t to it } }

@@ -14,7 +14,9 @@ import com.fglauncher.app.football.Badges
 import com.fglauncher.app.football.Club
 import com.fglauncher.app.football.Cups
 import com.fglauncher.app.football.Diff
+import com.fglauncher.app.football.FootballRepo
 import com.fglauncher.app.football.Game
+import com.fglauncher.app.football.Moment
 import com.fglauncher.app.football.Season
 import com.fglauncher.app.football.Team
 import com.fglauncher.app.system.Actions
@@ -75,7 +77,7 @@ class FutebolTelasTest {
         main { repo.heart = null; repo.followed = emptyList(); repo.pinned = emptyList(); repo.tellResults = false; repo.tellStarts = false; repo.tellAll = true; Drawer.put("futebol.avisados", "") }
     }
     @After fun rede() {
-        Http.lost = { null }; main { hub.pitch.heard = null; hub.pitch.clock = { System.currentTimeMillis() / 1000 } }
+        Http.lost = { null }; if (falsa) { falsa = false; Moment.clock = { System.currentTimeMillis() / 1000 }; main { repo.tellResults = false; repo.tellStarts = false; repo.heart = null; repo.web = { Http.json(it) } }; runBlocking { repo.forget() } }; main { hub.pitch.heard = null; hub.pitch.clock = { Moment.now() } }
         assertEquals("a letra do item em foco se lê em toda captura", emptyList<String>(), Leitor.acerto().take(12)); assertEquals("nenhuma letra cortada", emptyList<String>(), cortadas.toList())
     }
 
@@ -168,6 +170,71 @@ class FutebolTelasTest {
             conf { it.copy(language = l) }; Thread.sleep(500); abre(); shot("f07-$l-1", 2_500); key(down, ok); leitor.espera(9_000) { leitor.pecas().count { it.botao } > 12 }; shot("f07-$l-2", 1_300); key(back); Thread.sleep(800); key(up, ok); shot("f07-$l-3", 1_800); key(back, back); Thread.sleep(500)
         }
     }
+
+    /**
+     * A virada de 2026 para 2027 numa TV que ficou ligada: o relógio anda, uma Wikipédia de mentira é escrita como a de verdade costuma
+     * ser, e ninguém toca no controle. Cada campeonato passa para a edição nova no primeiro jogo dela, e só o que é novo avisa.
+     */
+    @Test fun f09_a_virada_do_ano() {
+        falsa = true; val w = WikiFalsa(); val pal = WikiFalsa.PAL; val san = WikiFalsa.SAN; val gua = WikiFalsa.GUA; val cor = WikiFalsa.COR
+        fun hora(s: String) = java.time.OffsetDateTime.parse("$s:00-03:00").toEpochSecond()
+        // O relógio continua andando a partir da hora escolhida, como o de uma TV.
+        fun relogio(s: String) { val t = hora(s); val zero = android.os.SystemClock.elapsedRealtime(); Moment.clock = { t + (android.os.SystemClock.elapsedRealtime() - zero) / 1000 } }
+        fun cup(id: String) = Cups.of(id)!!
+        fun ano(id: String) = repo.current(cup(id))?.year
+        val sp26 = WikiFalsa.tabela(listOf(pal to "20 8 6 2 0 15 4 +11", san to "16 8 5 1 2 12 7 +5", cor to "11 8 3 2 3 9 9 0", gua to "4 8 1 1 6 5 14 -9"), campeao = pal) + WikiFalsa.rodada("Final", WikiFalsa.jogo("8 de março", pal, "2 – 0", san, "16:00"))
+        val rj26 = WikiFalsa.tabela(listOf(WikiFalsa.FLA to "18 8 6 0 2 14 5 +9", WikiFalsa.FLU to "15 8 5 0 3 11 8 +3", WikiFalsa.VAS to "12 8 4 0 4 9 9 0", WikiFalsa.BOT to "7 8 2 1 5 6 12 -6"), campeao = WikiFalsa.FLA)
+        val quatro = listOf(pal, san, cor, WikiFalsa.FLA); val br26 = WikiFalsa.tabela(listOf(WikiFalsa.FLA to "15 6 5 0 1 12 4 +8", pal to "12 6 4 0 2 10 6 +4", san to "6 6 2 0 4 5 9 -4", cor to "3 6 1 0 5 4 12 -8"), campeao = WikiFalsa.FLA) + WikiFalsa.cruzada(quatro, mapOf((pal to san) to "2–1", (san to pal) to "0–1"))
+        w.poe("pt", "Campeonato Paulista de Futebol de 2026", sp26); w.poe("pt", "Campeonato Carioca de Futebol de 2026", rj26); w.poe("pt", "Campeonato Brasileiro de Futebol de 2026 - Série A", br26)
+        w.poe("pt", "Campeonato Paulista de Futebol de 2027", WikiFalsa.zerada(cor, gua, pal, san) + WikiFalsa.rodada("Primeira rodada", WikiFalsa.jogo("10 de janeiro", pal, "v", gua, "16:00"), WikiFalsa.jogo("10 de janeiro", cor, "v", san, "18:30")))
+        w.poe("pt", "Campeonato Brasileiro de Futebol de 2027 - Série A", WikiFalsa.zerada(cor, WikiFalsa.FLA, pal, san) + WikiFalsa.cruzada(quatro, emptyMap()))
+        w.poe("pt", "Premier League de 2026–27", WikiFalsa.tabela(listOf("Arsenal Football Club" to "9 3 3 0 0 7 1 +6", "Chelsea Football Club" to "4 3 1 1 1 3 3 0", "Everton Football Club" to "1 3 0 1 2 1 7 -6")))
+        fun temporada26(novembro: String) = WikiFalsa.temporada("Série A" to WikiFalsa.ficha("29 November 2026", san, novembro, pal) + WikiFalsa.ficha("6 December 2026", pal, "1–0", cor))
+        w.poe("en", "2026 SE Palmeiras season", temporada26("v")); w.poe("en", "2027 SE Palmeiras season", WikiFalsa.temporada("Campeonato Paulista" to WikiFalsa.ficha("10 January 2027", pal, "v", gua) + WikiFalsa.ficha("14 January 2027", san, "v", pal)))
+
+        // 30 de dezembro. A pessoa abre o futebol, escolhe o Palmeiras, liga os avisos e deixa a tela aberta.
+        relogio("2026-12-30T20:00"); runBlocking { repo.forget() }; val ouvidos = java.util.Collections.synchronizedList(ArrayList<Alert>()); val watch = hub.pitch
+        main { repo.web = { w.resposta(it) }; watch.heard = { ouvidos += it }; watch.start(); repo.heart = palmeiras; repo.tellResults = true; repo.tellStarts = true }; abre()
+        assertTrue("o ano que vem já foi lido antes de começar: ${repo.seasons.keys}", leitor.espera(90_000) { listOf("paulista|2027", "serie-a|2027", "clube|${palmeiras.id}|2027").all { it in repo.seasons } && listOf("paulista|2026", "serie-a|2026", "carioca|2026").all { it in repo.seasons } })
+        fun quem() = listOf("paulista", "serie-a", "carioca").map(::ano)
+        assertEquals("em dezembro, valem as de 2026", listOf(2026, 2026, 2026), quem()); assertTrue("a estreia de janeiro já está na entrada: ${leitor.textos().take(30)}", leitor.espera(15_000) { leitor.tem("Próximo: Palmeiras × Guarani") }); assertTrue(leitor.tem("Último: Palmeiras 1 × 0 Corinthians")); shot("f09-1-dezembro", 1_500)
+
+        // Meia-noite e pouco. Um resultado velho só agora é escrito na página de 2026, e a página de 2027 do Carioca nasce como cópia da de 2026.
+        w.poe("en", "2026 SE Palmeiras season", temporada26("0–3")); w.poe("pt", "Campeonato Carioca de Futebol de 2027", rj26); val antes = w.perguntas.size; relogio("2027-01-01T00:10")
+        assertTrue("a TV ligada confere sozinha depois da meia-noite", leitor.espera(80_000) { synchronized(w.perguntas) { w.perguntas.drop(antes).any { "2028" in it } } && repo.agenda(palmeiras).any { it.game.day == "2026-11-29" && it.game.done } }); Thread.sleep(3_000)
+        runBlocking { repo.follow(cup("carioca")) }; assertEquals("em 1º de janeiro nenhuma de 2027 começou, e a cópia não conta", listOf(2026, 2026, 2026), quem()); assertTrue("a cópia foi vista e recusada", repo.seasons["carioca|2027"]?.started == false)
+        assertTrue("a entrada segue com o campeão: ${leitor.textos().take(40)}", leitor.tem("Campeão: Palmeiras")); assertTrue(leitor.tem("Último: Palmeiras 1 × 0 Corinthians")); assertEquals("resultado velho não avisa", emptyList<Alert>(), ouvidos.toList()); shot("f09-2-ano-novo")
+        // A TV é desligada e ligada em janeiro: o que estava guardado basta, sem internet.
+        val outra = FootballRepo(app, hub.scope).apply { web = { throw java.io.IOException("sem internet") } }; runBlocking { outra.open(); outra.recall(); outra.bring(palmeiras) }
+        assertEquals("depois de religar", listOf(2026, 2026), listOf("paulista", "serie-a").map { outra.current(cup(it))?.year }); assertEquals("2026-12-06", Diff.last(outra.agenda(palmeiras).map { it.game }, palmeiras)?.day); assertEquals("2027-01-10", Diff.next(outra.agenda(palmeiras).map { it.game }, palmeiras, Moment.now())?.day)
+
+        // 10 de janeiro, dez minutos antes da estreia.
+        relogio("2027-01-10T15:50"); assertTrue("avisa a estreia: $ouvidos", leitor.espera(80_000) { ouvidos.isNotEmpty() }); Thread.sleep(2_000); val a = ouvidos.single(); assertEquals(Alert.Kind.START, a.kind); assertEquals("Palmeiras Guarani", "${a.home} ${a.away}"); assertEquals(2026, ano("paulista"))
+        // Fim de jogo: o resultado entra na página do campeonato e na do clube.
+        w.poe("pt", "Campeonato Paulista de Futebol de 2027", WikiFalsa.tabela(listOf(pal to "3 1 1 0 0 2 1 +1", cor to "0 0 0 0 0 0 0 0", san to "0 0 0 0 0 0 0 0", gua to "0 1 0 0 1 1 2 -1")) + WikiFalsa.rodada("Primeira rodada", WikiFalsa.jogo("10 de janeiro", pal, "2 – 1", gua, "16:00"), WikiFalsa.jogo("10 de janeiro", cor, "v", san, "18:30")))
+        w.poe("en", "2027 SE Palmeiras season", WikiFalsa.temporada("Campeonato Paulista" to WikiFalsa.ficha("10 January 2027", pal, "2–1", gua) + WikiFalsa.ficha("14 January 2027", san, "v", pal))); relogio("2027-01-10T18:40")
+        assertTrue("avisa o resultado", leitor.espera(80_000) { ouvidos.size > 1 }); assertTrue("o Paulista passa sozinho para 2027", leitor.espera(30_000) { ano("paulista") == 2027 }); Thread.sleep(3_000)
+        assertEquals("um aviso só, embora o placar esteja em duas páginas: $ouvidos", listOf("2 × 1"), ouvidos.drop(1).map { it.score }); assertEquals("os outros ainda esperam", listOf(2027, 2026, 2026), quem())
+        assertTrue("na tela, sem ninguém mexer: ${leitor.textos().take(40)}", leitor.espera(20_000) { leitor.tem("2027") && leitor.tem("Último: Palmeiras 2 × 1 Guarani") }); shot("f09-3-estreia")
+
+        // O Brasileirão, aberto na tabela final de 2026, vira para 2027 com a tela aberta. O resultado dele vem sem data, só na tabela cruzada.
+        relogio("2027-01-28T20:00"); vai("Brasileirão"); assertTrue(leitor.espera(20_000) { leitor.tem("PTS") && leitor.tem("2026") }); shot("f09-4-brasileirao-antes"); runBlocking { watch.check() }
+        w.poe("pt", "Campeonato Brasileiro de Futebol de 2027 - Série A", WikiFalsa.tabela(listOf(pal to "3 1 1 0 0 3 0 +3", cor to "0 0 0 0 0 0 0 0", WikiFalsa.FLA to "0 0 0 0 0 0 0 0", san to "0 1 0 0 1 0 3 -3")) + WikiFalsa.cruzada(quatro, mapOf((pal to san) to "3–0"))); relogio("2027-01-28T23:30"); runBlocking { watch.check() }
+        assertTrue("a tela aberta mostra 2027: ${leitor.textos().take(30)}", leitor.espera(20_000) { ano("serie-a") == 2027 && leitor.tem("2027") }); assertTrue("avisa a estreia no Brasileirão: $ouvidos", leitor.espera(10_000) { ouvidos.size == 3 }); assertEquals("3 × 0", ouvidos.last().score); shot("f09-5-brasileirao-depois", 1_500); key(back); Thread.sleep(700)
+
+        // Uma página que nasce com outro nome é achada pela procura, e a da segunda divisão não a confunde. A cópia do Carioca, já reescrita, passa a valer.
+        w.poe("pt", "Campeonato Paraibano de Futebol de 2027 - Segunda Divisão", rj26); w.poe("pt", "Campeonato Paraibano de Futebol de 2027 - Primeira Divisão", WikiFalsa.tabela(listOf("Botafogo Futebol Clube (João Pessoa)" to "3 1 1 0 0 2 0 +2", "Treze Futebol Clube" to "0 1 0 0 1 0 2 -2")))
+        w.poe("pt", "Campeonato Carioca de Futebol de 2027", WikiFalsa.tabela(listOf(WikiFalsa.VAS to "3 1 1 0 0 1 0 +1", WikiFalsa.FLA to "0 1 0 0 1 0 1 -1", WikiFalsa.FLU to "0 0 0 0 0 0 0 0", WikiFalsa.BOT to "0 0 0 0 0 0 0 0"))); relogio("2027-01-30T10:00")
+        runBlocking { repo.survey(0); repo.follow(cup("paraibano")); repo.follow(cup("carioca")) }; assertEquals("Campeonato Paraibano de Futebol de 2027 - Primeira Divisão", repo.current(cup("paraibano"))?.let(repo::season)?.page); assertEquals(2027, ano("carioca"))
+        // Numa TV nova, em janeiro, sem nada guardado, a cópia também não engana.
+        runBlocking { repo.forget() }; w.poe("pt", "Campeonato Carioca de Futebol de 2027", rj26); relogio("2027-01-03T10:00"); runBlocking { repo.follow(cup("carioca")) }; assertEquals("TV nova", 2026, ano("carioca"))
+
+        // Agosto: a temporada europeia nova toma o lugar no primeiro jogo dela.
+        relogio("2027-07-20T10:00"); w.poe("pt", "Premier League de 2027–28", WikiFalsa.zerada("Arsenal Football Club", "Chelsea Football Club", "Everton Football Club")); runBlocking { repo.follow(cup("inglaterra")) }; assertEquals("em julho ainda é a que acabou", "2026–27", repo.current(cup("inglaterra"))?.label)
+        w.poe("pt", "Premier League de 2027–28", WikiFalsa.tabela(listOf("Everton Football Club" to "3 1 1 0 0 1 0 +1", "Arsenal Football Club" to "0 1 0 0 1 0 1 -1", "Chelsea Football Club" to "0 0 0 0 0 0 0 0"))); relogio("2027-08-15T20:00"); runBlocking { repo.follow(cup("inglaterra")) }; assertEquals("2027–28", repo.current(cup("inglaterra"))?.label)
+        assertEquals("três avisos em oito meses, nenhum repetido: $ouvidos", 3, ouvidos.size)
+    }
+    private var falsa = false
 
     /** O mesmo desenho no claro e nos outros temas. */
     @Test fun f08_temas() {

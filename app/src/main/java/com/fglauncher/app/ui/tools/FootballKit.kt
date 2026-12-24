@@ -40,6 +40,7 @@ import com.fglauncher.app.football.Badges
 import com.fglauncher.app.football.Club
 import com.fglauncher.app.football.Diff
 import com.fglauncher.app.football.Game
+import com.fglauncher.app.football.Moment
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Ic
@@ -119,16 +120,16 @@ internal fun phaseWords(phase: String): String = phase.split(" · ").filter { it
 private val WORDS = setOf(k("16 avos de final"), k("Oitavas de final"), k("Quartas de final"), k("Semifinais"), k("Disputa do 3º lugar"), k("Final"), k("Playoffs"), k("Mata-mata"), k("Fase de grupos"), k("Fase de liga"), k("Fase final"), k("Classificação"), k("Classificação geral"), k("Amistosos"))
 
 /** Há quanto tempo, em poucas letras. */
-internal fun ago(at: Long, now: Long = System.currentTimeMillis() / 1000): String { val s = (now - at).coerceAtLeast(0); return when { s < 90 -> t("agora mesmo"); s < 3600 -> t("há {0} min", s / 60); s < 48 * 3600 -> t("há {0} h", s / 3600); else -> t("há {0} dias", s / 86_400) } }
+internal fun ago(at: Long, now: Long = Moment.now()): String { val s = (now - at).coerceAtLeast(0); return when { s < 90 -> t("agora mesmo"); s < 3600 -> t("há {0} min", s / 60); s < 48 * 3600 -> t("há {0} h", s / 3600); else -> t("há {0} dias", s / 86_400) } }
 
 /** O dia e a hora de um jogo, na hora desta TV. Hoje, amanhã e ontem têm nome. */
 @Composable
-internal fun gameTime(g: Game, long: Boolean = false): String { val h24 = Fg.conf.clock24; return remember(g, h24, I18n.current, LocalDate.now()) { gameWords(g, h24, long) } }
+internal fun gameTime(g: Game, long: Boolean = false): String { val h24 = Fg.conf.clock24; return remember(g, h24, I18n.current, Moment.today()) { gameWords(g, h24, long) } }
 
 internal fun gameWords(g: Game, h24: Boolean, long: Boolean = false): String {
     val locale = I18n.locale; val zone = ZoneId.systemDefault()
     val date = if (g.at > 0) Instant.ofEpochSecond(g.at).atZone(zone).toLocalDate() else g.date ?: return ""
-    val today = LocalDate.now(); val stamp = Date(date.atStartOfDay(zone).toInstant().toEpochMilli())
+    val today = Moment.today(); val stamp = Date(date.atStartOfDay(zone).toInstant().toEpochMilli())
     val near = date.year == today.year || Math.abs(date.toEpochDay() - today.toEpochDay()) < 150
     val day = when (date.toEpochDay() - today.toEpochDay()) { 0L -> t("Hoje"); 1L -> t("Amanhã"); -1L -> t("Ontem")
         else -> SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, if (!near) "dMMMyyyy" else if (long) "EEEEdMMMM" else "EEEdMMM"), locale).format(stamp) }
@@ -160,7 +161,7 @@ internal fun FormDots(form: List<Int>, size: Dp = 17.dp) {
 @Composable
 internal fun GameRow(g: Game, note: String? = null, requester: FocusRequester? = null, mine: (Club) -> Boolean = { false }, onClick: () -> Unit) {
     val touch = rememberTouch(); val c = Fg.c; val heat = touch.heat
-    val now = System.currentTimeMillis() / 1000; val partial = Diff.running(g, now) && g.homeGoals != null
+    val now = Moment.now(); val partial = Diff.running(g, now) && g.homeGoals != null
     Row(Modifier.fillMaxWidth().height(52.dp).body(touch, 16.dp, c.glassLow, sink = 0.012f).tv(touch, 16.dp, fill = true, requester = requester, onClick = onClick).padding(horizontal = 14.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
         Column(Modifier.width(162.dp)) {
             Txt(gameTime(g).ifEmpty { t("Sem data") }, Type.label, if (g.live || partial) c.accent else c.text, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)

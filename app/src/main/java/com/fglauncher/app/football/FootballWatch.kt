@@ -26,7 +26,7 @@ class FootballWatch(private val hub: Hub) {
     /** Um aviso espera o outro sair da tela. */
     private val line = Mutex()
     /** Só nos testes: o relógio. */
-    internal var clock: () -> Long = { System.currentTimeMillis() / 1000 }
+    internal var clock: () -> Long = { Moment.now() }
     /** Só nos testes: recebe os avisos no lugar da tela. */
     internal var heard: ((Alert) -> Unit)? = null
 
@@ -59,7 +59,9 @@ class FootballWatch(private val hub: Hub) {
     internal suspend fun check() {
         val teams = repo.told
         for (t in teams) repo.load(t)
-        teams.flatMap { t -> repo.agenda(t).mapNotNull { it.cup } + Cups.all.filter { c -> repo.current(c)?.let(repo::season)?.clubs?.any(t::isIt) == true } }.distinct().forEach { c -> repo.current(c)?.let { repo.load(it, calm = true) } }
+        // Um time sem página própria só é achado dentro dos campeonatos, e para isso eles precisam estar na memória.
+        if (teams.any { t -> repo.seasons.keys.none { it.startsWith("clube|${t.id}|") } }) repo.recall()
+        teams.flatMap { t -> repo.agenda(t).mapNotNull { it.cup } + Cups.all.filter { c -> repo.watched(c).any { e -> repo.season(e)?.clubs?.any(t::isIt) == true } } }.distinct().forEach { repo.follow(it, calm = true) }
     }
 
     /** Uma temporada mudou: os resultados novos dos times da pessoa viram avisos, um de cada vez. O mesmo resultado, vindo da página do clube e da do campeonato, tem o mesmo nome e sai uma vez só. */

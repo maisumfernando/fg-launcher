@@ -1,6 +1,7 @@
 package com.fglauncher.app.football
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** Um aviso que vale a pena dar: o que aconteceu, e com quem. */
@@ -22,13 +23,19 @@ object Diff {
         for ((k, s) in new.results()) {
             if (k in before || teams.none { it.isIt(s.home) || it.isIt(s.away) }) continue
             val g = s.game
-            val ok = if (g != null && g.day.isNotEmpty()) recent(g, now) && !running(g, now) else now - old.read < 3 * DAY
-            if (ok) fresh += Alert(Alert.Kind.RESULT, s.home.name, s.away.name, s.text, s.phase, new.cup, "r|${new.cup}|${new.label}|${pair(s.home.id, s.away.id)}|${s.text}")
+            val ok = if (g != null && g.day.isNotEmpty()) recent(g, now) && !running(g, now) else now - old.read < 3 * DAY && !over(new.label, now)
+            if (ok) fresh += Alert(Alert.Kind.RESULT, s.home.name, s.away.name, s.text, s.phase, new.cup, "r|${new.cup}|${new.label.takeLast(2)}|${pair(s.home.id, s.away.id)}|${s.text}")
         }
         return if (fresh.size > 3 * teams.size) emptyList() else fresh.distinctBy { it.id }
     }
 
     private fun pair(a: String, b: String) = "$a|$b"
+
+    /** A temporada desse nome já acabou: o que se escreve nela agora é correção, e não jogo de ontem. */
+    internal fun over(label: String, now: Long): Boolean {
+        val years = Turn.span(label) ?: return false; val day = Instant.ofEpochSecond(now).atZone(ZoneId.systemDefault()).toLocalDate()
+        return day > (if (years.first == years.last) LocalDate.of(years.last, 12, 31) else LocalDate.of(years.last, 6, 30)).plusDays(3)
+    }
 
     fun recent(g: Game, now: Long): Boolean {
         val end = if (g.at > 0) g.at else g.date?.atStartOfDay(ZoneId.of("America/Sao_Paulo"))?.toEpochSecond() ?: return false
