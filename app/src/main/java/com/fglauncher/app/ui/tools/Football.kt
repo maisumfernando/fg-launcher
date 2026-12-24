@@ -247,7 +247,7 @@ private fun CupCard(repo: FootballRepo, cup: Cup, requester: FocusRequester?, on
             if (cup.id in repo.pinned) Icon(Ic.star, 13.dp, c.muted, true, heat = heat, hot = c.onAccentSoft)
         }
         Column {
-            Txt(e?.label.orEmpty(), Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccentSoft)
+            Txt(listOf(if (cup.where.isEmpty()) "" else t(cup.where), e?.label.orEmpty()).filter(String::isNotEmpty).joinToString(" · "), Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccentSoft)
             Txt(lead ?: t("Abrir a tabela"), Type.label, if (lead != null) c.text else c.muted, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)
         }
     }

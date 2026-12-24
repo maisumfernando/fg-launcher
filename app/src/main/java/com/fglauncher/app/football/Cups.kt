@@ -21,7 +21,7 @@ data class Edition(val cup: Cup, val year: Int) {
  * Um campeonato. [pages] são os artigos que têm a tabela, com {a} no lugar do ano e {t} no da temporada; [english] diz que eles são
  * da Wikipédia em inglês. [winter] é a temporada que começa num ano e acaba no outro. [years] limita a quem não acontece todo ano.
  */
-class Cup(val id: String, val name: String, val short: String, val group: Group, val tone: Long, val pages: List<String>, val games: List<String> = emptyList(), val english: Boolean = false, val winter: Boolean = false, zone: String = "America/Sao_Paulo", val years: List<Int>? = null, called: String) {
+class Cup(val id: String, val name: String, val short: String, val group: Group, val tone: Long, val pages: List<String>, val games: List<String> = emptyList(), val english: Boolean = false, val winter: Boolean = false, zone: String = "America/Sao_Paulo", val years: List<Int>? = null, val where: String = "", called: String) {
     enum class Group(val title: String) { BRAZIL(k("Brasil")), STATES(k("Estaduais")), SOUTH(k("América do Sul")), EUROPE(k("Europa")), WORLD(k("Mundo")) }
     val zone: ZoneId = ZoneId.of(zone)
     /** Como os outros artigos chamam este campeonato, já sem acentos. */
@@ -41,7 +41,7 @@ object Cups {
     private fun state(id: String, name: String, page: String, tone: Long, zone: String = "America/Sao_Paulo", vararg more: String) = Cup(id, "Campeonato $name", name, Cup.Group.STATES, tone, listOf(page) + more, zone = zone, called = "^campeonato ${Club.key(name)}(?: |$)")
 
     val all: List<Cup> = listOf(
-        Cup("serie-a", "Brasileirão Série A", "Série A", Cup.Group.BRAZIL, 0xFF2FA866, listOf("Campeonato Brasileiro de Futebol de {a} - Série A"), called = "^(?:campeonato brasileiro|serie a|brasileirao)(?: serie a)?$"),
+        Cup("serie-a", "Brasileirão Série A", "Brasileirão", Cup.Group.BRAZIL, 0xFF2FA866, listOf("Campeonato Brasileiro de Futebol de {a} - Série A"), called = "^(?:campeonato brasileiro|serie a|brasileirao)(?: serie a)?$"),
         Cup("copa-do-brasil", "Copa do Brasil", "Copa do Brasil", Cup.Group.BRAZIL, 0xFFE0A93B, listOf("Copa do Brasil de Futebol de {a}"), listOf("{a} Copa do Brasil"), called = "^copa do brasil$"),
         Cup("serie-b", "Brasileirão Série B", "Série B", Cup.Group.BRAZIL, 0xFF3F8CE8, listOf("Campeonato Brasileiro de Futebol de {a} - Série B"), called = "^(?:campeonato brasileiro )?serie b$"),
         Cup("serie-c", "Brasileirão Série C", "Série C", Cup.Group.BRAZIL, 0xFF8C6BE0, listOf("Campeonato Brasileiro de Futebol de {a} - Série C"), called = "^(?:campeonato brasileiro )?serie c$"),
@@ -73,12 +73,12 @@ object Cups {
         Cup("recopa", "Recopa Sul-Americana", "Recopa", Cup.Group.SOUTH, 0xFF9A9FB0, listOf("Recopa Sul-Americana de {a}"), called = "^recopa (?:sudamericana|sul-americana)$"),
 
         Cup("champions", k("Liga dos Campeões"), k("Liga dos Campeões"), Cup.Group.EUROPE, 0xFF4A62D8, listOf("Liga dos Campeões da UEFA de {t}"), listOf("{t} UEFA Champions League league phase", "{t} UEFA Champions League knockout phase"), winter = true, zone = PARIS, called = "^uefa champions league$|liga dos campeoes"),
-        Cup("inglaterra", k("Campeonato Inglês"), "Premier League", Cup.Group.EUROPE, 0xFF8C4BD0, listOf("Premier League de {t}"), winter = true, zone = "Europe/London", called = "^premier league$"),
-        Cup("espanha", k("Campeonato Espanhol"), "La Liga", Cup.Group.EUROPE, 0xFFE8603A, listOf("La Liga de {t}"), winter = true, zone = "Europe/Madrid", called = "^la liga$"),
-        Cup("alemanha", k("Campeonato Alemão"), "Bundesliga", Cup.Group.EUROPE, 0xFFD8383E, listOf("Bundesliga de {t}"), winter = true, zone = "Europe/Berlin", called = "^bundesliga$"),
-        Cup("italia", k("Campeonato Italiano"), "Serie A", Cup.Group.EUROPE, 0xFF3F8CE8, listOf("{t} Serie A"), english = true, winter = true, zone = "Europe/Rome", called = "^serie a italiana$"),
-        Cup("franca", k("Campeonato Francês"), "Ligue 1", Cup.Group.EUROPE, 0xFF5B7BE0, listOf("Ligue 1 de {t}"), winter = true, zone = PARIS, called = "^ligue 1$"),
-        Cup("portugal", k("Campeonato Português"), "Liga Portugal", Cup.Group.EUROPE, 0xFF2FA866, listOf("{t} Primeira Liga"), english = true, winter = true, zone = "Europe/Lisbon", called = "^(?:primeira liga|liga portugal)$"),
+        Cup("inglaterra", k("Campeonato Inglês"), "Premier League", Cup.Group.EUROPE, 0xFF8C4BD0, listOf("Premier League de {t}"), winter = true, zone = "Europe/London", where = k("Inglaterra"), called = "^premier league$"),
+        Cup("espanha", k("Campeonato Espanhol"), "La Liga", Cup.Group.EUROPE, 0xFFE8603A, listOf("La Liga de {t}"), winter = true, zone = "Europe/Madrid", where = k("Espanha"), called = "^la liga$"),
+        Cup("alemanha", k("Campeonato Alemão"), "Bundesliga", Cup.Group.EUROPE, 0xFFD8383E, listOf("Bundesliga de {t}"), winter = true, zone = "Europe/Berlin", where = k("Alemanha"), called = "^bundesliga$"),
+        Cup("italia", k("Campeonato Italiano"), "Serie A", Cup.Group.EUROPE, 0xFF3F8CE8, listOf("{t} Serie A"), english = true, winter = true, zone = "Europe/Rome", where = k("Itália"), called = "^serie a italiana$"),
+        Cup("franca", k("Campeonato Francês"), "Ligue 1", Cup.Group.EUROPE, 0xFF5B7BE0, listOf("Ligue 1 de {t}"), winter = true, zone = PARIS, where = k("França"), called = "^ligue 1$"),
+        Cup("portugal", k("Campeonato Português"), "Liga Portugal", Cup.Group.EUROPE, 0xFF2FA866, listOf("{t} Primeira Liga"), english = true, winter = true, zone = "Europe/Lisbon", where = k("Portugal"), called = "^(?:primeira liga|liga portugal)$"),
 
         Cup("copa-do-mundo", k("Copa do Mundo"), k("Copa do Mundo"), Cup.Group.WORLD, 0xFFC9A24A, listOf("Copa do Mundo FIFA de {a}"), years = listOf(2026, 2030), called = "^(?:fifa world cup|copa do mundo)$"),
         Cup("copa-feminina", k("Copa do Mundo Feminina"), k("Copa Feminina"), Cup.Group.WORLD, 0xFFE0689A, listOf("Copa do Mundo de Futebol Feminino de {a}"), years = listOf(2027), called = "^fifa women's world cup$"),
