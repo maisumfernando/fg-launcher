@@ -102,13 +102,13 @@ data class Season(
     fun results(): Map<String, Score> {
         val out = LinkedHashMap<String, Score>()
         cross.forEach { out["x|${it.home.id}|${it.away.id}"] = Score(it.home, it.away, it.homeGoals, it.awayGoals) }
-        games.filter { it.done }.forEach { out["x|${it.home.id}|${it.away.id}".takeIf { k -> cross.isNotEmpty() && k in out } ?: it.key] = Score(it.home, it.away, it.homeGoals!!, it.awayGoals!!, it.shootHome, it.shootAway, it.phase) }
+        games.filter { it.done }.forEach { out["x|${it.home.id}|${it.away.id}".takeIf { k -> cross.isNotEmpty() && k in out } ?: it.key] = Score(it.home, it.away, it.homeGoals!!, it.awayGoals!!, it.shootHome, it.shootAway, it.phase, it) }
         return out
     }
 }
 
 @Serializable
-data class Score(val home: Club, val away: Club, val homeGoals: Int, val awayGoals: Int, val shootHome: Int? = null, val shootAway: Int? = null, val phase: String = "") {
+data class Score(val home: Club, val away: Club, val homeGoals: Int, val awayGoals: Int, val shootHome: Int? = null, val shootAway: Int? = null, val phase: String = "", val game: Game? = null) {
     fun has(club: String) = home.id == club || away.id == club
     val text: String get() = "$homeGoals × $awayGoals" + if (shootHome != null && shootAway != null) " ($shootHome × $shootAway)" else ""
 }

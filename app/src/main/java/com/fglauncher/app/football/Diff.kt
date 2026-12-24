@@ -19,12 +19,11 @@ object Diff {
     fun results(old: Season?, new: Season, teams: List<Team>, now: Long): List<Alert> {
         if (old == null || teams.isEmpty()) return emptyList()
         val before = old.results(); val fresh = ArrayList<Alert>()
-        val dated = new.games.filter { it.done }.associateBy { pair(it.home.id, it.away.id) }
         for ((k, s) in new.results()) {
             if (k in before || teams.none { it.isIt(s.home) || it.isIt(s.away) }) continue
-            val g = dated[pair(s.home.id, s.away.id)]
+            val g = s.game
             val ok = if (g != null && g.day.isNotEmpty()) recent(g, now) && !running(g, now) else now - old.read < 3 * DAY
-            if (ok) fresh += Alert(Alert.Kind.RESULT, s.home.name, s.away.name, s.text, s.phase, new.cup, "r|${pair(s.home.id, s.away.id)}|${s.text}")
+            if (ok) fresh += Alert(Alert.Kind.RESULT, s.home.name, s.away.name, s.text, s.phase, new.cup, "r|${new.cup}|${new.label}|${pair(s.home.id, s.away.id)}|${s.text}")
         }
         return if (fresh.size > 3 * teams.size) emptyList() else fresh.distinctBy { it.id }
     }

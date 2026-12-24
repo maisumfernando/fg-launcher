@@ -141,6 +141,11 @@ class FutebolTest {
         val now = start + 40 * 60; assertTrue("placar parcial, com o jogo correndo, não é resultado", Diff.results(open, done, listOf(heart), now).isEmpty())
     }
 
+    @Test fun osMesmosTimesEmDoisCampeonatos() {
+        val one = game(p, f, noon - 40 * 86_400, 1, 0).copy(phase = "Libertadores · Final"); val two = game(p, f, noon - 4 * 3600).copy(phase = "Série A · 1ª rodada")
+        val a = Diff.results(season(one, two), season(one, two.copy(homeGoals = 1, awayGoals = 0)), listOf(heart), noon); assertEquals("o outro jogo entre eles não esconde este", listOf("Série A · 1ª rodada"), a.map { it.phase })
+    }
+
     @Test fun semDataValeAFaltaDeNovidadeRecente() {
         val c = listOf(Cross(p, v, 1, 0)); assertEquals(1, Diff.results(season(), season(cross = c), listOf(heart), noon).size)
         assertTrue("depois de muitos dias sem ler, não se sabe se é novo", Diff.results(season(read = noon - 10 * 86_400), season(cross = c), listOf(heart), noon).isEmpty())

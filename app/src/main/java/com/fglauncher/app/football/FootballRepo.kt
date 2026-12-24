@@ -69,6 +69,9 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     private val gate = Mutex()
     private val asking = Mutex()
 
+    /** Recebe cada temporada que mudou, com o que se sabia antes. Vale para qualquer leitura, também a que a pessoa fez abrindo a tela. */
+    internal var news: ((Season, Season) -> Unit)? = null
+
     // ---------------------------------------------------------------- escolhas
 
     /** O time do coração. */
@@ -196,7 +199,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
             val new = fetch(e, lang, main, extra, stamp)
             // Uma página estragada por um instante não apaga o que já se sabia.
             if (new.empty && old != null && !old.empty) { lost[key] = true; return old to old }
-            seasons[key] = new; checked[key] = now(); lost.remove(key); turn++
+            seasons[key] = new; checked[key] = now(); lost.remove(key); turn++; if (old != null) news?.invoke(old, new)
             write(file(key), Season.serializer(), new)
             return old to new
         } catch (x: CancellationException) { throw x } catch (x: Exception) { android.util.Log.w("FG", "campeonato $key", x); lost[key] = true; return old to old } finally { busy.remove(key) }
@@ -287,7 +290,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
                 val text = html("en", p.title)
                 val raw = withContext(Dispatchers.Default) { WikiRead(text, days.start, days.endInclusive, zone, club = true).season("clube", label, p.title) }
                 val s = home(own(raw, team)).copy(changed = p.touched, read = now(), tables = emptyList(), scorers = emptyList(), assists = emptyList(), cross = emptyList(), climb = emptyMap(), facts = emptyMap(), air = emptyList(), ties = emptyList())
-                seasons[key] = s; turn++; write(file(key), Season.serializer(), s); out += old to s
+                seasons[key] = s; turn++; if (old != null) news?.invoke(old, s); write(file(key), Season.serializer(), s); out += old to s
             }
             checked[busyKey] = now(); lost.remove(busyKey)
         } catch (x: CancellationException) { throw x } catch (x: Exception) { android.util.Log.w("FG", "time ${team.name}", x); lost[busyKey] = true } finally { busy.remove(busyKey) }
@@ -347,8 +350,8 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         return done.sortedByDescending { Diff.stamp(it.game) }.take(20) to open.filter { Diff.stamp(it.game) > now - Diff.LENGTH }.sortedBy { Diff.stamp(it.game) }.take(20)
     }
 
-    /** Lê com calma, um por vez, a edição de agora de cada campeonato, para qualquer um deles abrir já pronto. */
-    suspend fun ready() { if (!survey()) return; for (cup in Cups.all) { val e = current(cup) ?: continue; if (now() - (checked[e.key] ?: 0) > 600) { load(e); delay(150) } } }
+    /** Lê com calma, um por vez, a edição de agora de cada campeonato, para qualquer um deles abrir já pronto. Os de [first] vão na frente. */
+    suspend fun ready(first: List<Cup>) { if (!survey()) return; for (cup in (first + Cups.all).distinct()) { val e = current(cup) ?: continue; if (now() - (checked[e.key] ?: 0) > 600) { load(e); delay(150) } } }
 
     /** Os jogos de um campeonato, com os que só a página do time escolhido traz com data. */
     fun games(e: Edition): List<Game> {

@@ -114,7 +114,9 @@ internal fun FootballTool(hub: Hub) {
     /** O cartão de onde a pessoa saiu, para a volta cair nele. */
     var last by remember { mutableStateOf("") }
     OnBack(trail.isNotEmpty() && modals.stack.isEmpty()) { trail.removeAt(trail.lastIndex) }
-    LaunchedEffect(Unit) { repo.open(); repo.recall(); repo.survey(); while (true) { repo.teams.forEach { repo.load(it) }; repo.ready(); delay(300_000) } }
+    LaunchedEffect(Unit) { repo.open(); repo.recall(); while (true) { repo.ready((repo.pinned + FIRST).mapNotNull(Cups::of)); repo.teams.forEach { repo.load(it) }; delay(if (repo.lost["indice"] == true) 30_000 else 300_000) } }
+    // Os jogos do time chegam sem esperar pela fila dos campeonatos.
+    LaunchedEffect(repo.heart?.id, repo.followed.size) { repo.open(); repo.teams.forEach { repo.load(it) } }
     val toTeam: (Team) -> Unit = { trail += InTeam(it) }; val toCup: (Cup) -> Unit = { last = it.id; trail += InCup(it.id) }
     when (val at = trail.lastOrNull()) {
         is InCup -> Cups.of(at.id)?.let { CupScreen(hub, it, toTeam) }
@@ -140,8 +142,6 @@ private fun Start(hub: Hub, last: String, onCup: (Cup) -> Unit, onTeam: (Team) -
     val repo = hub.football; val modals = LocalModals.current; val c = Fg.c
     val heart = repo.heart; val others = repo.followed
     val pinned = repo.pinned
-    // Os quatro que mais gente abre já ficam prontos, e a entrada mostra quem lidera.
-    LaunchedEffect(pinned) { (pinned.mapNotNull(Cups::of) + FIRST.mapNotNull(Cups::of)).distinct().take(6).forEach { cup -> repo.current(cup)?.let { repo.load(it) } } }
     val here = if (last.isEmpty()) "time" else last
     val start = rememberStart(Unit)
     val mine = remember(heart, others, repo.turn) { repo.teams.flatMap { t -> repo.agenda(t).mapNotNull { it.cup } }.distinct() }

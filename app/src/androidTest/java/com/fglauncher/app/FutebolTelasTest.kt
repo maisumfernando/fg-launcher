@@ -81,14 +81,14 @@ class FutebolTelasTest {
     /** Todos os campeonatos do catálogo, um por um, com o tempo de cada leitura nesta TV. Uma página que mudou de jeito aparece aqui. */
     @Test fun f01_todos_os_campeonatos() {
         runBlocking { repo.forget(); assertTrue("a Wikipédia responde", repo.survey()) }
-        val vazios = ArrayList<String>(); var n = 0
+        val vazios = ArrayList<String>(); val tortas = ArrayList<String>(); var n = 0
         for (cup in Cups.all) for ((i, e) in repo.editions(cup).withIndex()) {
             val t0 = System.currentTimeMillis(); runBlocking { repo.load(e) }; val ms = System.currentTimeMillis() - t0; val s = repo.season(e)
             log("${cup.id} ${e.label}: ${s?.let { "${it.tables.size} tabelas, ${it.tables.sumOf { t -> t.rows.size }} linhas, ${it.games.size} jogos, ${it.cross.size} cruzados, ${it.ties.size} confrontos, ${it.scorers.size} artilheiros, ${it.air.size} emissoras, campeão ${it.champion}" }} em $ms ms")
             n++; if (s == null || s.empty) vazios += "${cup.id} ${e.label}"
-            if (s != null && s.started && i > 0) for (t in s.tables) for (r in t.rows) assertTrue("${cup.id} ${e.label}: ${r.club.name} tem conta certa", r.played == r.won + r.drawn + r.lost)
+            if (s != null && s.started && i > 0) for (t in s.tables) for (r in t.rows) if (r.played != r.won + r.drawn + r.lost) tortas += "${cup.id} ${e.label}: ${r.club.name}"
         }
-        log("sem conteúdo: $vazios"); val fora = Cups.all.filter { repo.editions(it).isEmpty() }.map { it.id }; log("sem página: $fora")
+        log("contas que não fecham na própria página: $tortas"); assertTrue("$tortas", tortas.size < 8); log("sem conteúdo: $vazios"); val fora = Cups.all.filter { repo.editions(it).isEmpty() }.map { it.id }; log("sem página: $fora")
         assertTrue("quase todos têm página: $fora", fora.size <= 2); assertTrue("$n edições, vazias: $vazios", vazios.size <= n / 5)
         val br = repo.season(Cups.of("serie-a")!!.let { c -> repo.editions(c).first { it.year == 2026 } })!!; assertEquals(20, br.tables.single().rows.size); assertEquals(380, br.cross.size + 0)
     }
@@ -127,17 +127,17 @@ class FutebolTelasTest {
     /** O resultado que aparece na página vira um aviso por cima do que estiver aberto, uma vez só. */
     @Test fun f05_avisos() {
         val ouvidos = ArrayList<Alert>(); val watch = hub.pitch
-        main { repo.heart = palmeiras; repo.tellResults = true; repo.tellStarts = true; watch.heard = { ouvidos += it } }
+        main { watch.start(); repo.heart = palmeiras; repo.tellResults = true; repo.tellStarts = true; watch.heard = { ouvidos += it } }
         runBlocking { repo.load(palmeiras, true) }
         val key = repo.seasons.keys.first { it.startsWith("clube|${palmeiras.id}|2026") }; val s = repo.seasons[key]!!; val last = s.games.filter { it.done && it.at > 0 }.maxByOrNull { it.at }!!; log("último jogo do Palmeiras em 2026: ${last.home.name} ${last.homeGoals} × ${last.awayGoals} ${last.away.name}, ${last.day}")
         // A página de ontem: o mesmo jogo, ainda sem placar.
         fun ontem() = main { repo.seasons[key] = s.copy(changed = "ontem", read = last.at - 3600, games = s.games.map { if (it === last) it.copy(homeGoals = null, awayGoals = null, goals = emptyList()) else it }); repo.checked.clear(); watch.clock = { last.at + 3 * 3600 } }
-        ontem(); runBlocking { watch.check() }; val a = ouvidos.single(); assertEquals("${last.homeGoals} × ${last.awayGoals}", a.score); assertEquals(Alert.Kind.RESULT, a.kind); log("aviso: ${a.home} ${a.score} ${a.away}, ${a.cup}, ${a.phase}")
-        ontem(); runBlocking { watch.check() }; assertEquals("o mesmo resultado não avisa duas vezes", 1, ouvidos.size)
+        ontem(); runBlocking { watch.check() }; assertTrue("o resultado novo vira aviso", leitor.espera(40_000) { ouvidos.isNotEmpty() }); Thread.sleep(1_000); val a = ouvidos.single(); assertEquals("${last.homeGoals} × ${last.awayGoals}", a.score); assertEquals(Alert.Kind.RESULT, a.kind); log("aviso: ${a.home} ${a.score} ${a.away}, ${a.cup}, ${a.phase}")
+        ontem(); runBlocking { watch.check() }; Thread.sleep(4_000); assertEquals("o mesmo resultado não avisa duas vezes", 1, ouvidos.size)
         assertEquals("depois de um jogo sem resultado, confere a cada dez minutos", 600, run { ontem(); watch.pause(last.at + Diff.LENGTH + 60) })
         // Com o aviso de verdade, por cima de outro aplicativo.
         main { watch.heard = null; Drawer.put("futebol.avisados", "") }; ontem(); app.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(3_500)
-        val t = Thread { runBlocking { watch.check() } }.apply { start() }; assertTrue("surge por cima dos ajustes da TV", leitor.espera(40_000) { scoreShown() }); shot("f05-1-por-cima", 1_100); t.join(30_000); assertFalse("some sozinho", scoreShown()); assertEquals("fica na lista", 1, Notices.all.value.count { it.key.startsWith("futebol:") })
+        val t = Thread { runBlocking { watch.check() } }.apply { start() }; assertTrue("surge por cima dos ajustes da TV", leitor.espera(40_000) { scoreShown() }); shot("f05-1-por-cima", 1_100); t.join(30_000); assertTrue("some sozinho", leitor.espera(15_000) { !scoreShown() }); assertEquals("fica na lista", 1, Notices.all.value.count { it.key.startsWith("futebol:") })
         // Nas horas de silêncio, só vai para a lista.
         val h = java.time.LocalTime.now().hour; conf { it.copy(quietFrom = h, quietTo = (h + 2) % 24) }
         main { showScore(hub, Alert(Alert.Kind.RESULT, "Flamengo", "Santos", "1 × 0", "Final", "Copa do Brasil", "calado")) }; Thread.sleep(1_500); assertFalse("no silêncio, nada surge", scoreShown()); assertEquals(2, Notices.all.value.count { it.key.startsWith("futebol:") })

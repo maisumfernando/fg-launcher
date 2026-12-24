@@ -13,6 +13,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Quem acompanha os jogos dos times escolhidos e avisa. Só trabalha com algum aviso ligado e com a tela acesa: longe dos jogos, uma
@@ -21,6 +23,8 @@ import kotlinx.coroutines.launch
 class FootballWatch(private val hub: Hub) {
     private val repo get() = hub.football
     private var job: Job? = null
+    /** Um aviso espera o outro sair da tela. */
+    private val line = Mutex()
     /** Só nos testes: o relógio. */
     internal var clock: () -> Long = { System.currentTimeMillis() / 1000 }
     /** Só nos testes: recebe os avisos no lugar da tela. */
@@ -29,7 +33,7 @@ class FootballWatch(private val hub: Hub) {
     fun start() {
         if (job != null) return
         job = hub.scope.launch {
-            Drawer.open(hub.app); repo.open()
+            Drawer.open(hub.app); repo.open(); repo.news = ::tell
             snapshotFlow { Triple(repo.telling, repo.told.map { it.id }, repo.tellGoals) }.distinctUntilChanged().collectLatest { (on, teams, _) -> if (on && teams.isNotEmpty()) watch() }
         }
     }
@@ -41,7 +45,7 @@ class FootballWatch(private val hub: Hub) {
             val now = clock()
             try {
                 if (now >= next) { check(); next = clock() + pause(clock()) }
-                if (repo.tellStarts) Diff.starting(games(), repo.told, clock()).forEach { say(it) }
+                if (repo.tellStarts) line.withLock { Diff.starting(games(), repo.told, clock()).forEach { say(it) } }
                 if (repo.liveAt.isNotEmpty() && repo.tellGoals && near(clock())) before = pulse(before)
             } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("FG", "avisos de futebol", e) }
             delay(if (before != null) 30_000 else 60_000)
@@ -51,18 +55,21 @@ class FootballWatch(private val hub: Hub) {
     private fun awake() = hub.app.getSystemService(Context.POWER_SERVICE).let { (it as? PowerManager)?.isInteractive != false }
     private fun games(): List<Game> = repo.told.flatMap { t -> repo.agenda(t).map { f -> f.game.copy(phase = listOf(f.title, f.stage).filter(String::isNotEmpty).joinToString(" · ")) } }
 
-    /** Confere os times e os campeonatos em que eles estão, e avisa do que apareceu de novo. */
+    /** Confere os times e os campeonatos em que eles estão. O que mudou chega por [tell]. */
     internal suspend fun check() {
-        val teams = repo.told; val news = ArrayList<Alert>()
-        for (t in teams) for ((old, new) in repo.load(t)) if (repo.tellResults) news += Diff.results(old, new, listOf(t), clock()).map { a -> val title = a.phase.substringBefore(" · "); a.copy(cup = Cups.named(title)?.name ?: Cups.title(title), phase = a.phase.substringAfter(" · ", "")) }
-        val cups = teams.flatMap { t -> repo.agenda(t).mapNotNull { it.cup } + Cups.all.filter { c -> repo.current(c)?.let(repo::season)?.clubs?.any(t::isIt) == true } }.distinct()
-        for (c in cups) {
-            val e = repo.current(c) ?: continue
-            val (old, new) = repo.load(e)
-            if (new != null && old !== new && repo.tellResults) news += Diff.results(old, new, teams, clock()).map { it.copy(cup = c.name) }
+        val teams = repo.told
+        for (t in teams) repo.load(t)
+        teams.flatMap { t -> repo.agenda(t).mapNotNull { it.cup } + Cups.all.filter { c -> repo.current(c)?.let(repo::season)?.clubs?.any(t::isIt) == true } }.distinct().forEach { c -> repo.current(c)?.let { repo.load(it) } }
+    }
+
+    /** Uma temporada mudou: os resultados novos dos times da pessoa viram avisos, um de cada vez. O mesmo resultado, vindo da página do clube e da do campeonato, tem o mesmo nome e sai uma vez só. */
+    private fun tell(old: Season, new: Season) {
+        if (!repo.tellResults) return
+        val fresh = Diff.results(old, new, repo.told, clock()).map { a ->
+            val title = a.phase.substringBefore(" · "); val cup = if (new.cup == "clube") Cups.named(title) else Cups.of(new.cup)
+            a.copy(id = a.id.replaceFirst("|${new.cup}|", "|${cup?.id ?: title}|"), cup = cup?.name ?: Cups.title(title), phase = if (new.cup == "clube") a.phase.substringAfter(" · ", "") else a.phase)
         }
-        // O mesmo resultado chega pela página do clube e pela do campeonato.
-        news.distinctBy { it.id }.take(4).forEach { say(it) }
+        if (fresh.isNotEmpty()) hub.scope.launch { line.withLock { fresh.take(4).forEach { say(it) } } }
     }
 
     /** Quanto esperar até a próxima conferida: pouco depois de um jogo sem resultado, bastante quando não há jogo por perto. */
@@ -82,7 +89,7 @@ class FootballWatch(private val hub: Hub) {
     internal suspend fun pulse(before: List<LiveGame>?): List<LiveGame>? {
         val now = runCatching { LiveRead.games(Http.within(10_000) { Http.json(repo.liveAt) }) }.getOrElse { if (it is CancellationException) throw it; return before }
         repo.live = now
-        LiveRead.news(before, now, repo.told).forEach { say(it) }
+        line.withLock { LiveRead.news(before, now, repo.told).forEach { say(it) } }
         return now
     }
 

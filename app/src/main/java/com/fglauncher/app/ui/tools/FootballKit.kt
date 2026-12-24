@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -56,9 +57,10 @@ import java.util.Date
 /** O distintivo de um clube: um escudo com as cores e as letras dele. É um desenho daqui, igual para todos; os escudos de verdade têm dono. */
 @Composable
 internal fun Crest(name: String, size: Dp, modifier: Modifier = Modifier) {
+    // As três letras são desenho: quem ouve a tela já tem o nome do time ao lado.
     val b = remember(name) { Badges.of(name) }
     val one = Color(b.one); val two = Color(b.two); val rim = Fg.c.text.copy(alpha = 0.30f)
-    Box(modifier.size(size), Alignment.Center) {
+    Box(modifier.size(size).clearAndSetSemantics { }, Alignment.Center) {
         Canvas(Modifier.size(size)) {
             val w = this.size.width; val h = this.size.height
             val p = Path().apply { moveTo(w * 0.10f, h * 0.06f); lineTo(w * 0.90f, h * 0.06f); lineTo(w * 0.90f, h * 0.52f); cubicTo(w * 0.90f, h * 0.76f, w * 0.68f, h * 0.90f, w * 0.50f, h * 0.98f); cubicTo(w * 0.32f, h * 0.90f, w * 0.10f, h * 0.76f, w * 0.10f, h * 0.52f); close() }
