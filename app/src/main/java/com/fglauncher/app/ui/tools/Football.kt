@@ -308,7 +308,7 @@ private fun CupMenu(repo: FootballRepo, cup: Cup, close: () -> Unit) = Sheet(t(c
 
 // ---- Um campeonato ----
 
-private enum class Tab(val title: String) { TABLE(k("Tabela")), GAMES(k("Jogos")), TIES(k("Mata-mata")), SCORERS(k("Artilharia")), NUMBERS(k("Números")), AIR(k("Onde passa")), GUESS(k("Simular")) }
+private enum class Tab(val title: String) { TABLE(k("Tabela")), GAMES(k("Partidas")), TIES(k("Mata-mata")), SCORERS(k("Artilharia")), NUMBERS(k("Estatísticas")), AIR(k("Onde passa")), GUESS(k("Simular")) }
 
 private fun tabs(s: Season, games: List<Game>): List<Tab> = buildList {
     // Numa copa só de mata-mata, a tabela é um resumo de todos: a chave vem na frente.
@@ -462,7 +462,7 @@ private fun GamesTab(hub: Hub, cup: Cup, s: Season, games: List<Game>) {
         val open = remember { FocusRequester() }
         if (keys.size + (if (bare) 1 else 0) > 1) LazyRow(Modifier.fillMaxWidth().enterOn { open }, chips, PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (bare) item(key = "todos") { Chip(t("Por time"), at == CROSS, Ic.shieldStar, if (at == CROSS) open else null) { phase = CROSS } }
-            items(keys, key = { it.ifEmpty { "-" } }) { p -> Chip(phaseText(p).ifEmpty { t("Jogos") }, p == at, requester = if (p == at) open else null) { phase = p } }
+            items(keys, key = { it.ifEmpty { "-" } }) { p -> Chip(phaseText(p).ifEmpty { t("Partidas") }, p == at, requester = if (p == at) open else null) { phase = p } }
         }
         if (at == CROSS) CrossList(repo, s) else {
             val list = phases[at].orEmpty()
