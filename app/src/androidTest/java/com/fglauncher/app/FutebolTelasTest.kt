@@ -159,7 +159,7 @@ class FutebolTelasTest {
         main { repo.seasons.clear(); repo.checked.clear() }; Http.lost = { h -> if ("wikipedia" in h) "127.0.0.1" else null }
         abre(); assertTrue("a entrada usa o que está guardado", leitor.espera(15_000) { leitor.textos().any { "Líder: " in it || "Campeão: " in it } }); vai("Brasileirão"); assertTrue(leitor.espera(15_000) { leitor.tem("PTS") }); assertEquals(linhas, repo.season(e)!!.tables.single().rows.size); shot("f06-1-guardado", 1_500); key(back, back); Thread.sleep(700)
         runBlocking { repo.forget() }; abre(); assertTrue("avisa que não há internet: ${leitor.textos().take(20)}", leitor.espera(40_000) { leitor.tem("Sem resposta da internet") }); shot("f06-2-nada"); key(down, ok); assertTrue("a tabela explica: ${leitor.textos().take(20)}", leitor.espera(40_000) { leitor.tem("Confira a internet da TV") }); shot("f06-3-tabela-nada")
-        Http.lost = { null }; toca("Atualizar"); assertTrue("a internet volta e a tabela vem", leitor.espera(60_000) { leitor.tem("PTS") }); shot("f06-4-voltou"); key(back)
+        Http.lost = { null }; toca("Atualizar"); assertTrue("a internet volta e o campeonato vem: ${leitor.textos().take(20)}", leitor.espera(60_000) { leitor.tem("PTS") || leitor.tem("Chave final") }); shot("f06-4-voltou"); key(back)
     }
 
     @Test fun f07_idiomas() {

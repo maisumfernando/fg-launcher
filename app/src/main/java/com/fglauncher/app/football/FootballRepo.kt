@@ -208,7 +208,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
             if (main == null) { if (ok) lost.remove(key) else if (old == null) lost[key] = true; return old to old }
             val extra = e.games.mapNotNull { index.en[it] }
             val stamp = (listOf(main) + extra).joinToString("|") { it.touched }
-            if (old != null && old.changed == stamp) { checked[key] = now(); lost.remove(key); return old to old }
+            if (old != null && old.changed == stamp) { checked[key] = index.at; lost.remove(key); return old to old }
             val lang = if (e.cup.english) "en" else "pt"
             val new = fetch(e, lang, main, extra, stamp, if (calm) hand else Dispatchers.Default)
             // Uma página estragada por um instante não apaga o que já se sabia.
