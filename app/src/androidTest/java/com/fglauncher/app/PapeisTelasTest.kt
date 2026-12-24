@@ -76,11 +76,13 @@ class PapeisTelasTest {
                 for (rest in listOf(0L, 8_000L, 20_000L)) { Thread.sleep(rest); why = null; list = runCatching { hub.photos.page(s.id, word, 0) }.onFailure { why = it }.getOrDefault(emptyList()); if (list.isNotEmpty()) break }
                 // Uma página pode vir curta; a tela pede as seguintes até encher.
                 for (p in 1..3) if (list.isNotEmpty() && list.size < 9) list = (list + runCatching { hub.photos.page(s.id, word, p) }.getOrDefault(emptyList())).distinctBy { it.id }
-                val f = list.firstNotNullOfOrNull { runCatching { hub.photos.file(it) }.getOrNull() }
-                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; f?.let { BitmapFactory.decodeFile(it.path, o) }
+                // Às vezes o museu demora a entregar a imagem grande, e vem a pequena no lugar: vale a primeira das cinco que abrir grande.
+                val least = if (s.id == "met" || s.id == "cleveland") 1000 else 1200
+                fun side(f: java.io.File) = BitmapFactory.Options().apply { inJustDecodeBounds = true; BitmapFactory.decodeFile(f.path, this) }
+                var o = BitmapFactory.Options(); for (p in list.take(5)) { o = side(runCatching { hub.photos.file(p) }.getOrNull() ?: continue); if (maxOf(o.outWidth, o.outHeight) >= least) break }
                 val detour = if (s.id == "best") hub.photos.detour.value?.let { " (reserva: $it)" }.orEmpty() else ""
                 log("acervo ${s.name} / ${name.ifEmpty { "Tudo" }}: ${list.size} imagens, a primeira com ${o.outWidth}x${o.outHeight}$detour ${why ?: ""}")
-                if (list.size < 5 || maxOf(o.outWidth, o.outHeight) < (if (s.id == "met" || s.id == "cleveland") 1000 else 1200) || detour.isNotEmpty()) bad += "${s.name} / $name: ${list.size}, ${o.outWidth} $detour ${why ?: ""}"
+                if (list.size < 5 || maxOf(o.outWidth, o.outHeight) < least || detour.isNotEmpty()) bad += "${s.name} / $name: ${list.size}, ${o.outWidth} $detour ${why ?: ""}"
                 if (list.any { PhotoRepo.rude(it.title) || PhotoRepo.rude(it.license) }) bad += "${s.name} / $name: palavra que não pode aparecer"
                 Thread.sleep(if (s.id == "met") 15_000 else 600)
             }
