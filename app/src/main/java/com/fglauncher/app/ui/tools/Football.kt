@@ -154,7 +154,7 @@ private fun Start(hub: Hub, last: String, onCup: (Cup) -> Unit, onTeam: (Team) -
     val soon = repo.soon
     LaunchedEffect(repo.turn) { repo.soon = withContext(Dispatchers.Default) { repo.around(Moment.now()) } }
     ToolFrame(t("Futebol")) {
-        val rows = buildList { if (top.isNotEmpty()) add(k("Meus campeonatos") to top); Cup.Group.entries.forEach { g -> add(g.title to Cups.all.filter { it.group == g && (!it.rare || repo.editions(it).isNotEmpty()) }) } }
+        val rows = buildList { if (top.isNotEmpty()) add(k("Meus campeonatos") to top); Cup.Group.entries.forEach { g -> add(g.title to Cups.all.filter { it.group == g && (!it.rare || repo.editions(it).any { e -> repo.season(e)?.empty != true }) }) } }
         val at = rows.indexOfFirst { (_, l) -> l.any { it.id == here } }
         Pivot(0.36f) {
             LazyColumn(Modifier.fillMaxSize().keepFocus(), rememberLazyListState(if (at > 0) at + 1 + listOf(soon.first, soon.second).count { it.isNotEmpty() } else 0), PaddingValues(4.dp, 4.dp, 4.dp, 60.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

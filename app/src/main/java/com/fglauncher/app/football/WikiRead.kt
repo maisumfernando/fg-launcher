@@ -333,7 +333,7 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
             if (r.size != 2) continue
             val key = Club.key(r[0].text.substringBefore('(')).trim(); val name = FACTS.entries.firstOrNull { key.startsWith(it.key) }?.value ?: continue
             val v = r[1].lines.map { clean(it) }.filter { it.isNotEmpty() }.joinToString("\n"); if (v.isEmpty() || OPEN.containsMatchIn(v)) continue
-            if (name !in facts) facts[name] = if (name == "campeao" || name == "vice") clean(v.lines()[0].substringBefore('(')) else v
+            if (name !in facts) facts[name] = if (name == "campeao" || name == "vice") clean(TITLES.replace(v.lines()[0].substringBefore('('), "")) else v
         }
     }
 
@@ -429,6 +429,8 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         private val DULL = Regex("^(?:jogos?|partidas?) de (?:ida|volta)$|^(?:ida|volta|partida|partida unica|jogo unico|eliminatorias?)$|^chaveamento |^(?:first|second) leg$|^results |^knockout (?:phase|stage)$")
         private val COMPETITIONS = setOf("competitions", "competicoes", "matches", "overview")
         private val VAGUE = setOf("score overview", "overall record", "results", "fixtures and results")
+        /** "3.º título", que alguns quadros põem ao lado do campeão sem parênteses. */
+        private val TITLES = Regex("\\s*\\d+\\s*\\.?\\s*[ºª°]?\\s*t[íi]tulos?.*$", RegexOption.IGNORE_CASE)
         private val YEAR = Regex("\\([^)]*\\d{4}-\\d{2}-\\d{2}[^)]*\\)")
         private val ORDINAL = listOf("primeira", "segunda", "terceira", "quarta", "quinta", "sexta", "setima", "oitava", "nona", "decima")
         private val ROUND = Regex("^(?:rodada|matchday|round|jornada) (\\d{1,2})$|^(\\d{1,2})[.ªaº°]* ?(?:rodada|jornada)$|^((?:decima )?(?:primeira|segunda|terceira|quarta|quinta|sexta|setima|oitava|nona|decima)) (?:rodada|jornada)$")
