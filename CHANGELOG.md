@@ -28,8 +28,9 @@ Painel rápido
 - Barras e blocos largos são mais baixos, as bordas ficaram mais leves, e o dia aparece junto da rede
 
 Tela inicial
-- Os atalhos vêm em duas fileiras. Wi-Fi para visitas e Calendário entram na de cima; Adormecer, Luz quente e Liberar memória ficam na de baixo. A busca saiu dos atalhos, porque já está no alto da tela
+- Os atalhos vêm em duas fileiras. Futebol, Wi-Fi para visitas e Calendário entram na de cima; Adormecer, Luz quente e Liberar memória ficam na de baixo. A busca saiu dos atalhos, porque já está no alto da tela
 - Segurar OK num atalho passa ele para a outra fileira. Quem já arrumou os atalhos fica com os seus, e "Atalhos de fábrica" traz o arranjo novo
+- Numa TV que demora a ligar, o launcher não volta mais para a frente de um aplicativo que você já abriu
 
 Assistente do controle
 - Se a TV desligar o assistente toda vez que ele é ligado, o launcher leva direto à liberação que deixa ele mesmo religá-lo
