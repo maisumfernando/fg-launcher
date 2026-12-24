@@ -15,14 +15,21 @@ class BootReceiver : BroadcastReceiver() {
         if (!hub.store.now.onboarded) return
         val pending = goAsync()
         hub.scope.launch {
-            runCatching {
-                hub.tv.keepHelper()
-                // Numa TV lenta, este aviso chega um minuto depois de ligar. Quem já está numa tela do launcher continua nela.
-                if (com.fglauncher.app.remote.Front.now == null) Actions.home(context)
-                val start = hub.store.now.startApp
-                if (start.isNotEmpty()) { delay(3_000); Actions.run(hub, start) }
-            }
+            runCatching { lit(hub) }
             pending.finish()
+        }
+    }
+
+    companion object {
+        /** A TV acabou de ligar. */
+        internal suspend fun lit(hub: Hub) {
+            hub.tv.keepHelper()
+            // Numa TV lenta, este aviso chega um minuto depois de ligar. Quem já está numa tela do launcher continua nela, e quem já passou por
+            // ele e abriu um aplicativo não é tirado de lá.
+            val gone = com.fglauncher.app.MainActivity.leftAt > 0 && HelperService.instance?.front?.let(hub.tv::stock) != true && com.fglauncher.app.remote.Front.now == null
+            if (com.fglauncher.app.remote.Front.now == null && !gone) Actions.home(hub.app)
+            val start = hub.store.now.startApp
+            if (start.isNotEmpty() && !gone) { delay(3_000); Actions.run(hub, start) }
         }
     }
 }

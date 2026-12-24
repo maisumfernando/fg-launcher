@@ -84,7 +84,8 @@ class DescansoTest {
         put("secure screensaver_enabled", "1"); put("secure screensaver_activate_on_sleep", "1"); put("system screen_off_timeout", "15000"); put("secure sleep_timeout", "40000"); put("secure attentive_timeout", "-1")
         ins.runOnMainSync { hub.apps.demo(TelasTest.apps, TelasTest.covers, TelasTest.inputs); I18n.load(app, "pt-BR"); hub.vigil.deaf = false; hub.vigil.hurry = true; hub.vigil.pretend(0); hub.vigil.hush() }
         conf { TelasTest.start.copy(ambient = AmbientKind.LIVING, calmStyle = AmbientKind.LIVING, calmAfter = 1) }
-        acorda()
+        // O aviso de que a TV ligou pode chegar no meio do teste e trazer o launcher para a frente: não se ele já esteve lá.
+        acorda(); home()
     }
     @After fun end() { toca(false); sh("svc power stayon true"); put("system screen_off_timeout", "600000"); put("secure sleep_timeout", "1200000"); put("secure attentive_timeout", "-1"); acorda() }
 
@@ -149,6 +150,12 @@ class DescansoTest {
             if (com) assertTrue("como era, a TV desligava com a música: $era", era.any { it.startsWith("Asleep") || it.startsWith("Dozing") })
         }
     }
+    /** O aviso de que a TV ligou chega tarde numa TV lenta: quem já passou pelo launcher e abriu um aplicativo continua nele. */
+    @Test fun d09_a_tv_ligou() {
+        assistente(false); home(); outro(); kotlinx.coroutines.runBlocking { com.fglauncher.app.system.BootReceiver.lit(hub) }; Thread.sleep(3_000); assertTrue("o aplicativo continua na frente", !MainActivity.visible && mine in frente())
+        home(); kotlinx.coroutines.runBlocking { com.fglauncher.app.system.BootReceiver.lit(hub) }; Thread.sleep(1_500); assertTrue("e o launcher, quando é ele", MainActivity.visible)
+    }
+
     /** Com tempo de sobra entre a proteção de tela da TV e o desligar, como vem de fábrica: a do launcher toma o lugar, e a música segue. */
     @Test fun d08_musica_e_protecao() {
         put("secure sleep_timeout", "100000"); assistente(true); outro(); toca(true); val s = olha("música, com a proteção de tela", 170); shot("d08-musica", 0); log("PROVA música, com a proteção de tela: $s")
