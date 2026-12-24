@@ -67,9 +67,9 @@ class SiteTelasTest {
     @Before fun ready() { Configurator.getInstance().setWaitForIdleTimeout(0); sh("mkdir -p /data/local/tmp/telas"); sh("settings put global hide_error_dialogs 1"); sh("appops set com.fglauncher.app MANAGE_EXTERNAL_STORAGE allow") }
 
     @Test fun s01_europa() = fotografa("pt-BR", "pt-PT", "en-US")
-    @Test fun s02_europa() = fotografa("de-DE", "it-IT", "tr-TR", "ru-RU", "ar")
+    @Test fun s02_europa() = fotografa("de-DE", "it-IT", "tr-TR", "ru-RU")
     @Test fun s03_asia() = fotografa("hi-IN", "id-ID", "ja-JP", "zh-CN")
-    @Test fun s04_europa() = fotografa("es-419", "fr-FR")
+    @Test fun s04_europa() = fotografa("ar", "es-419", "fr-FR")
 
     private fun fotografa(vararg tags: String) {
         val all = JSONArray(ins.context.assets.open("site.json").bufferedReader().readText()).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
