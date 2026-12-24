@@ -285,7 +285,8 @@ internal fun Bar(id: String, title: String, glyph: Glyph, value: Int, top: Int, 
                 Icon(glyph, 17.dp, c.accent, heat = touch.heat, hot = c.onAccent)
                 Txt(title, Type.small, modifier = Modifier.weight(1f), lines = 1, heat = touch.heat, hot = c.onAccent)
                 if (gripped) Icon(Ic.left, 12.dp, c.onAccent, true)
-                Txt("$value%", Type.small, c.text, lines = 1, heat = touch.heat, hot = c.onAccent)
+                // Enquanto se arruma, o canto é do sinal de mover.
+                Txt("$value%", Type.small, c.text, if (bench.editing) Modifier.padding(end = 13.dp) else Modifier, lines = 1, heat = touch.heat, hot = c.onAccent)
                 if (gripped) Icon(Ic.right, 12.dp, c.onAccent, true)
             }
             // O trilho é fino. Com o foco, aparece nele o botão que as setas levam; preso às setas, ele cresce.

@@ -261,6 +261,14 @@ class CamerasTelasTest {
         }
     }
 
+    /** A busca de câmeras na rede: o que a tela diz enquanto procura, quando acha e no fim. */
+    @Test fun c14_busca() {
+        conf { it.copy(cameras = emptyList()) }; val t = System.currentTimeMillis(); ins.runOnMainSync { CameraActivity.open(app) }; assertTrue(ate { "Adicionar câmera" in foco() }); key(ok)
+        assertTrue("diz que está buscando", ate { leitor.tem("Buscando câmeras na sua rede…") }); shot("c14-buscando", 300); shot("c14-buscando-depois", 3_000)
+        assertTrue("termina", ate(60_000) { !leitor.tem("Buscando câmeras na sua rede…") }); log("BUSCA: ${System.currentTimeMillis() - t} ms ao todo; na tela ${leitor.textos().take(24)}"); assertTrue("e deixa buscar de novo", leitor.tem("Buscar de novo")); shot("c14-fim", 500)
+        vai("Buscar de novo", up, 8); key(ok); assertTrue("busca outra vez", ate { leitor.tem("Buscando câmeras na sua rede…") }); shot("c14-de-novo", 300); key(back)
+    }
+
     /** A câmera que para de mandar imagem sem desligar: o ponto vermelho sai, e volta com ela. */
     @Test fun c13_congelada() {
         val c = Camera("k1", "Congela", "other", url = "rtsp://admin:segredo%231@10.0.2.2:8563/onvif1", transport = "tcp"); favs(c); home(); vai("Congela", right); assertTrue("ao vivo", ate(14_000) { mood(c) == Mood.LIVE }); shot("c13-ao-vivo")

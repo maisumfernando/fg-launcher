@@ -1,5 +1,32 @@
 # Novidades
 
+## 1.5.2
+
+A TV não troca nem desliga no meio
+- Os vídeos aéreos, e as outras telas do modo calmo, não dão mais lugar à proteção de tela que veio na TV, a galeria de arte ou as fotos do Google. Até aqui o launcher não dizia à TV que estava em uso, e ela agia como se ninguém estivesse ali
+- Com outro aplicativo aberto e parado, no lugar da proteção de tela da TV entra a do launcher. Precisa do assistente do controle, e "No lugar da proteção de tela da TV", em Ajustes, Papel de parede, desliga isso. Nenhum ajuste da TV é mudado
+- Com música tocando, a TV não apaga nem desliga por falta de uso. "Não desligar com música tocando", em Ajustes, Energia e horários, muda isso
+- Sem música e sem ninguém mexer no controle, a proteção de tela do launcher segura a TV ligada por até oito horas. O tempo se escolhe em Ajustes, Energia e horários, de uma hora a nunca
+- Os botões de volume mexem no som sem tirar a proteção de tela
+
+Câmeras
+- Abrir uma câmera pela miniatura ao vivo mostra a imagem na hora, na tela inteira e já em movimento. A conversa que traz a miniatura continua, e a imagem nítida entra no lugar dela quando chega, sem a tela apagar no meio
+- Câmera que só atende uma conversa por vez: o launcher percebe, aprende e passa a encerrar a miniatura antes de abrir a tela cheia. Era uma das causas de "A câmera respondeu, mas a imagem não veio"
+- Quem abre uma câmera logo depois de sair dela não disputa mais a vaga com a despedida anterior
+- O sinal de ao vivo sai da miniatura três segundos depois da última imagem, e não mais seis
+- Adicionar câmera diz, num quadro no alto, que a TV está buscando câmeras na rede, quanto já olhou e quantas achou. No fim, diz o que aconteceu e deixa buscar de novo
+
+Painel rápido
+- Menor e mais enxuto: flutua no canto de cima, tem a altura do que há nele e ocupa um terço da largura da tela, no lugar de quase metade. A letra é do mesmo tamanho, e os blocos de quem já o arrumou continuam onde estavam
+- Barras e blocos largos são mais baixos, as bordas ficaram mais leves, e o dia aparece junto da rede
+
+Tela inicial
+- Os atalhos vêm em duas fileiras. Wi-Fi para visitas e Calendário entram na de cima; Adormecer, Luz quente e Liberar memória ficam na de baixo. A busca saiu dos atalhos, porque já está no alto da tela
+- Segurar OK num atalho passa ele para a outra fileira. Quem já arrumou os atalhos fica com os seus, e "Atalhos de fábrica" traz o arranjo novo
+
+Assistente do controle
+- Se a TV desligar o assistente toda vez que ele é ligado, o launcher leva direto à liberação que deixa ele mesmo religá-lo
+
 ## 1.5.1
 
 Reúne tudo o que mudou desde a 1.1. A 1.2, a 1.3, a 1.4 e a 1.5 foram só de teste e não chegaram a ser publicadas.

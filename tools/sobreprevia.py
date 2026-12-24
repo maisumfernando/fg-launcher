@@ -1,4 +1,4 @@
-"""A prévia da 1.5, que o dono já usa na TV, recebe a da 1.5.1 por cima, e nada do que ele escolheu se perde. A 1.5 é compilada aqui de novo,
+"""A prévia da 1.5.1, que o dono já usa na TV, recebe a da 1.5.2 por cima, e nada do que ele escolheu se perde. A 1.5.1 é compilada aqui de novo,
 do mesmo código, e as duas levam a mesma chave provisória da máquina, porque a do arquivo entregue não fica no repositório."""
 import json, os, pathlib, re, subprocess, time, xml.etree.ElementTree as ET, zipfile, hashlib
 A, P = "com.fglauncher.app", "com.fglauncher.app.v14"; OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True); falhas = []
@@ -29,7 +29,7 @@ adb("root"); time.sleep(4); adb("wait-for-device"); assert sh("id -u").strip() =
 for c in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "pm disable-user --user 0 com.google.android.gms", "wm dismiss-keyguard"): sh(c)
 time.sleep(8)
 def abre(espera=8): sh(f"am start -W -n {P}/{A}.MainActivity"); time.sleep(espera)
-vale("Success" in adb("install", ANTES), "a 1.5 instala"); abre(5); sh(f"am force-stop {P}")
+vale("Success" in adb("install", ANTES), "a 1.5.1 instala"); abre(5); sh(f"am force-stop {P}")
 painel = ["sleep", "mute", "last", "calc", "cameras", "app:com.android.settings"]
 antes = {"onboarded": True, "language": "pt-BR", "theme": "acai", "glass": 40, "clock": "STACKED", "clickSound": False, "favorites": ["com.android.settings", "cam:c1"], "names": {"com.android.settings": "Meus ajustes"}, "hidden": ["com.exemplo.oculto"],
     "shortcuts": ["search", "ambient", "tools", "games", "warm", "speed"], "panel": painel, "warmth": 20,
@@ -42,15 +42,15 @@ sh(f"cp /data/local/tmp/c.json {D}/config.json; rm -f {D}/config.anterior.json; 
 # O recorde e a partida guardada dos ladrilhos, que agora se chamam gelatinas.
 J = f"/data/data/{P}/shared_prefs"; pathlib.Path("/tmp/j.xml").write_text("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <int name=\"ladrilhos\" value=\"432\" />\n    <int name=\"tucano\" value=\"17\" />\n</map>\n"); adb("push", "/tmp/j.xml", "/data/local/tmp/j.xml")
 sh(f"mkdir -p {J}; cp /data/local/tmp/j.xml {J}/jogos.xml; chown -R {dono} {J}; restorecon -R {J}")
-SERV = f"{P}/{A}.system.HelperService"; sh(f"cmd role add-role-holder android.app.role.HOME {P}; appops set {P} SYSTEM_ALERT_WINDOW allow"); abre(); foto("s1-antes"); vale("Meus ajustes" in textos(), "a 1.5 lê a configuração")
+SERV = f"{P}/{A}.system.HelperService"; sh(f"cmd role add-role-holder android.app.role.HOME {P}; appops set {P} SYSTEM_ALERT_WINDOW allow"); abre(); foto("s1-antes"); vale("Meus ajustes" in textos(), "a 1.5.1 lê a configuração")
 def assistente(): return "HelperService" in sh("settings get secure enabled_accessibility_services") and "label=" in sh("dumpsys accessibility | grep -m1 -A2 'Bound services'")
 for _ in range(5):
     if assistente(): break
     sh(f"settings put secure enabled_accessibility_services {SERV}"); sh("settings put secure accessibility_enabled 1"); time.sleep(4)
 def inicial(): return P in sh("cmd role get-role-holders android.app.role.HOME") + sh("cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN")
-casa = inicial(); print("tela inicial na 1.5:", casa); vale(assistente(), "na 1.5, o assistente está ligado"); gravado = json.loads(sh(f"cat {D}/config.json"))
-r = adb("install", "-r", DEPOIS); vale("Success" in r, f"a 1.5.1 instala por cima: {r.strip()[-80:]}")
-v = sh(f"dumpsys package {P} | grep -m1 versionName"); vale("versionName=1.5.1" in v and "teste" not in v, f"versão {v.strip()}")
+casa = inicial(); print("tela inicial na 1.5.1:", casa); vale(assistente(), "na 1.5.1, o assistente está ligado"); gravado = json.loads(sh(f"cat {D}/config.json"))
+r = adb("install", "-r", DEPOIS); vale("Success" in r, f"a 1.5.2 instala por cima: {r.strip()[-80:]}")
+v = sh(f"dumpsys package {P} | grep -m1 versionName"); vale("versionName=1.5.2" in v and "teste" not in v, f"versão {v.strip()}")
 adb("logcat", "-c"); abre(9); foto("s2-depois"); t = textos(); vale("Meus ajustes" in t, f"a tela inicial continua: {t[:14]}"); vale(assistente(), "o assistente do controle continua ligado")
 vale(inicial() == casa, f"continua como tela inicial: {inicial()}")
 # O painel rápido novo, com o que havia no antigo. O botão Menu o abre.
@@ -62,6 +62,7 @@ for k in antes:
     if k == "panel": vale(depois.get(k) == ["volume", "warm", "dim", "playing"] + painel + ["notices"], f"painel: {depois.get(k)}")
     elif k == "desk": vale([p["what"] for p in depois.get(k, {}).get("floor", [])] == ["write", "files"] and depois[k].get("iconSize") == 115 and depois[k].get("met"), f"a área de trabalho, sem a hora: {json.dumps(depois.get(k))[:200]}")
     elif k == "buttons": vale([{x: b[x] for x in ("key", "press", "action")} for b in depois.get(k, [])] == antes[k], "os botões remapeados")
+    elif k == "shortcuts": vale(depois.get(k) == antes[k] and depois.get("shortcutsBelow") == [], f"os atalhos dele, numa fileira só: {depois.get(k)} e {depois.get('shortcutsBelow')}")
     else: vale(depois.get(k) == gravado.get(k, antes[k]), f"{k}: {json.dumps(depois.get(k), ensure_ascii=False)[:90]}")
 vale("a.jpg" in sh(f"ls {D}/minhas-fotos"), "as fotos da pessoa")
 sh(f"am start -W -n {P}/{A}.ui.tools.ToolsActivity --es tool ladrilhos"); time.sleep(5); foto("s4-gelatinas"); vale("432" in textos(), "o recorde dos ladrilhos continua nas gelatinas")

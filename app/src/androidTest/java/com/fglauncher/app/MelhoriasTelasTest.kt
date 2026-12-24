@@ -179,6 +179,27 @@ class MelhoriasTelasTest {
         assertTrue("desce até as câmeras: ${foco()}", anda("Câmeras", down, 14)); key(right); assertTrue("Jogos ao lado: ${foco()}", foco().startsWith("Jogos")); Thread.sleep(300); hold(); assertTrue("o menu abre por cima de outro aplicativo", leitor.espera { leitor.tem("Tirar do painel") }); shot("x05-por-cima-menu"); toca("Mover"); key(up); shot("x05-por-cima-movendo", 400); key(back); key(back); assertTrue(leitor.espera { !leitor.tem("Arrumar o painel") }); assertTrue(HelperService.instance!!.panelOpen); key(back); assertTrue("e o último Voltar fecha", leitor.espera { !HelperService.instance!!.panelOpen })
     }
 
+    // ---- Os atalhos em duas fileiras, da 1.5.2 ----
+
+    @Test fun x11_atalhos_em_duas_fileiras() {
+        conf { it.copy(shortcuts = Config.defaultShortcuts, shortcutsBelow = Config.defaultBelow) }; home()
+        val cima = Actions.info(hub, Config.defaultShortcuts.first()).title; val baixo = Actions.info(hub, Config.defaultBelow.first()).title
+        for (i in 1..7) { if (foco().startsWith(cima)) break; key(down) }; assertTrue("o foco entra pela primeira: ${foco()}", foco().startsWith(cima)); shot("x11-de-fabrica"); val y = leitor.foco()!!.caixa.center.y
+        key(down); assertTrue("e a segunda fica logo abaixo: ${foco()}", foco().startsWith(baixo)); assertTrue(leitor.foco()!!.caixa.center.y > y || leitor.foco()!!.caixa.center.y > 300); shot("x11-segunda", 500)
+        assertFalse("a busca não está mais nos atalhos", leitor.pecas().any { it.botao && it.texto == Actions.info(hub, "search").title && it.caixa.top > 300 })
+        // Passar de uma para a outra, pelo menu.
+        hold(); assertTrue("menu: ${leitor.textos().take(30)}", leitor.tem("Passar para a fileira de cima")); shot("x11-menu"); toca("Passar para a fileira de cima"); Thread.sleep(600)
+        assertEquals("subiu", Config.defaultBelow.first(), hub.store.now.shortcuts.last()); assertFalse(Config.defaultBelow.first() in hub.store.now.shortcutsBelow); assertTrue("o foco continua na tela", leitor.espera { leitor.foco() != null }); shot("x11-passou", 700)
+        // Mover anda só na fileira dele.
+        val antes = hub.store.now.shortcutsBelow; assertTrue(leitor.focarTitulo(Actions.info(hub, antes.first()).title)); Thread.sleep(300); hold(); toca("Mover"); key(right, right, ok); assertEquals("andou duas casas", antes.first(), hub.store.now.shortcutsBelow[2])
+        // Voltar ao arranjo de fábrica, perguntando antes.
+        hold(); toca("Atalhos de fábrica"); assertTrue(leitor.espera { leitor.tem("Voltar aos atalhos de fábrica?") }); shot("x11-pergunta"); toca("Voltar aos de fábrica"); Thread.sleep(500); assertEquals(Config.defaultShortcuts, hub.store.now.shortcuts); assertEquals(Config.defaultBelow, hub.store.now.shortcutsBelow)
+        // Sem a de cima, a de baixo ocupa o lugar dela, com o mesmo título.
+        conf { it.copy(shortcuts = emptyList()) }; home(); for (i in 1..7) { if (foco().startsWith(baixo)) break; key(down) }; assertTrue("só a segunda: ${foco()}", foco().startsWith(baixo)); shot("x11-so-uma")
+        // Nos ajustes, uma lista para cada fileira.
+        conf { it.copy(shortcuts = listOf("tools"), shortcutsBelow = listOf("sleep")) }; open(Place.SETTINGS); toca("Controle e botões"); Thread.sleep(500); assertTrue(leitor.espera { leitor.focarTitulo("Mais atalhos") }); shot("x11-ajustes"); key(back, back)
+    }
+
     // ---- Ferramentas ----
 
     @Test fun x06_ferramentas() {

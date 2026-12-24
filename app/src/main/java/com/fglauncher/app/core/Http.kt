@@ -30,7 +30,7 @@ class Refused(val code: Int, url: String) : IOException("$code em $url")
 
 /** Rede sem cerimônia: GET com tempo limite, sempre fora da tela principal. */
 object Http {
-    const val AGENT = "FGLauncher/1.5.1 (https://github.com/maisumfernando/fg-launcher)"
+    const val AGENT = "FGLauncher/1.5.2 (https://github.com/maisumfernando/fg-launcher)"
 
     /** Só nos testes: manda um site para outro endereço, para ver o que acontece quando ele não responde. */
     internal var lost: (String) -> String? = { null }

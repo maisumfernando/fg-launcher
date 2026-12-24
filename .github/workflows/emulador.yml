@@ -55,18 +55,18 @@ jobs:
         run: |
           faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $PREVIA $SAIDAS $LEVE :ponte:assembleEnsaio $PUBLICA; }
           faz || { sleep 45; faz; } || { sleep 100; faz; }
-      - name: A prévia da 1.5, para receber esta por cima
+      - name: A prévia da 1.5.1, para receber esta por cima
         if: contains(steps.partes.outputs.partes, 'sobreprevia')
         env:
-          ENTREGUE: c58c227cd2569e8264516f697912c53392e7c5e7
+          ENTREGUE: 545a60b0321c7fd2a964e1f0af8c276561dbcfa6
         run: |
           git fetch --quiet --depth 1 origin "$ENTREGUE" && git worktree add /tmp/anterior "$ENTREGUE"
           cd /tmp/anterior && { ./gradlew --no-daemon :app:assembleCompletaPrevia || { sleep 45; ./gradlew --no-daemon :app:assembleCompletaPrevia; }; }
           mkdir -p "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior" && cp app/build/outputs/apk/completa/previa/app-completa-previa.apk "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior/"
-      - name: As mesmas saídas na 1.5, para comparar
+      - name: As mesmas saídas na 1.5.1, para comparar
         if: contains(steps.partes.outputs.partes, 'firmeantes') || contains(steps.partes.outputs.partes, 'mortesantes') || contains(steps.partes.outputs.partes, 'sozinhoantes') || contains(steps.partes.outputs.partes, 'servicosantes')
         env:
-          ENTREGUE: c58c227cd2569e8264516f697912c53392e7c5e7
+          ENTREGUE: 545a60b0321c7fd2a964e1f0af8c276561dbcfa6
         run: |
           [ -d /tmp/anterior ] || { git fetch --quiet --depth 1 origin "$ENTREGUE"; git worktree add /tmp/anterior "$ENTREGUE"; }
           cp -r app/src/saidas /tmp/anterior/app/src/

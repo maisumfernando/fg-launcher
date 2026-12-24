@@ -271,6 +271,8 @@ class MainActivity : ComponentActivity() {
         }
         if (calm) {
             if (hub.steers(event)) return true
+            // O volume é da música que está tocando: muda sem tirar a proteção.
+            if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || event.keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) return super.dispatchKeyEvent(event)
             // A primeira tecla só acorda; não aciona nada por engano. Soltar o botão que abriu a proteção não é tecla nova.
             if (event.action == KeyEvent.ACTION_DOWN) { if (event.repeatCount == 0) waking = event.keyCode } else if (event.action == KeyEvent.ACTION_UP && waking == event.keyCode) { waking = 0; calm = false }
             return true

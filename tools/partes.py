@@ -63,7 +63,7 @@ C = "com.fglauncher.app.CamerasTelasTest"
 def c(*names): return ",".join(f"{C}#{x}" for x in names)
 CAMERAS = {
     "camfavoritas": (c("c01_favoritos", "c02_cadastro"), "1", 31), "camprevia": (c("c03_previa", "c05_lentes"), "1", 31),
-    "camproblemas": (c("c04_problemas"), "1", 31), "camfoco": (c("c10_foco_volta"), "1", 31), "campeso": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 31), "camidiomas": (c("c07_idiomas"), "1", 31), "campassa": (c("c11_passagem"), "1", 31), "campassa14": (c("c11_passagem"), "1"), "camteimosas": (c("c12_passagem_teimosas", "c13_congelada"), "1", 31),
+    "camproblemas": (c("c04_problemas"), "1", 31), "camfoco": (c("c10_foco_volta"), "1", 31), "campeso": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 31), "camidiomas": (c("c07_idiomas"), "1", 31), "cambusca": (c("c14_busca"), "1", 31), "campassa": (c("c11_passagem"), "1", 31), "campassa14": (c("c11_passagem"), "1"), "camteimosas": (c("c12_passagem_teimosas", "c13_congelada"), "1", 31),
     "cam14": (c("c03_previa", "c05_lentes"), "1"), "cam4k": (c("c08_no_palco", "c06_peso_leveza"), "1", 31, "tv_4k"),
     "camfraca": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 26, "tv_1080p", 2, 1024),
 }
@@ -84,7 +84,7 @@ X = "com.fglauncher.app.MelhoriasTelasTest"
 def x(*names): return ",".join(f"{X}#{y}" for y in names)
 MELHORIAS = {
     "setas": (x("x01_papeis_com_as_setas", "x02_teclado"), "", 31), "mover": (x("x03_mover"), "", 31), "arrumar": (x("x04_painel_arrumar"), "", 31), "painelcheio": (x("x05_painel_cheio"), "", 31),
-    "caixa": (x("x06_ferramentas"), "", 31), "emcasa": (x("x07_ferramentas_em_casa"), "", 31), "jogosnovos": (x("x08_jogos"), "", 31), "recomecar": (x("x10_recomecar"), "", 31), "melhoriasidiomas": (x("x09_idiomas"), "", 31),
+    "caixa": (x("x06_ferramentas"), "", 31), "emcasa": (x("x07_ferramentas_em_casa"), "", 31), "jogosnovos": (x("x08_jogos"), "", 31), "recomecar": (x("x10_recomecar"), "", 31), "duasfileiras": (x("x11_atalhos_em_duas_fileiras"), "", 31), "melhoriasidiomas": (x("x09_idiomas"), "", 31),
 }
 # A 1.5.1: os avisos, os acervos que não respondem e a medida da fluidez.
 V = "com.fglauncher.app.AvisosTelasTest"

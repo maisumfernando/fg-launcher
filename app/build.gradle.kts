@@ -64,7 +64,7 @@ android {
         // experiências das outras versões, porque cada uma é assinada por uma chave provisória diferente.
         create("ensaio") {
             initWith(getByName("release"))
-            applicationIdSuffix = ".teste151"
+            applicationIdSuffix = ".teste152"
             versionNameSuffix = "-teste"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
@@ -73,7 +73,7 @@ android {
         }
         // A versão final, para o dono usar antes de a oficial ser assinada: o mesmo código, o mesmo número e nada a mais no manifesto.
         // O pacote é outro porque a assinatura também é: com o nome oficial, ela não entraria por cima da que está publicada.
-        // O final .v14 fica: a prévia da 1.5.1 atualiza a da 1.4 e a da 1.5, que o dono já usa na TV, e as escolhas dele continuam.
+        // O final .v14 fica: a prévia da 1.5.2 atualiza a da 1.4, a da 1.5 e a da 1.5.1, que o dono já usa na TV, e as escolhas dele continuam.
         create("previa") {
             initWith(getByName("release"))
             applicationIdSuffix = ".v14"
