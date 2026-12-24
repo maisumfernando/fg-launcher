@@ -102,7 +102,7 @@ class FutebolTelasTest {
         assertTrue("o foco começa nas abas: ${foco()}", foco().startsWith("Tabela")); key(down); val primeiro = foco(); assertTrue("a seta entra na tabela: $primeiro", primeiro.startsWith("1")); key(down, down); shot("f02-4-tabela-foco"); repeat(12) { key(down, gap = 120) }; shot("f02-5-tabela-fim")
         for (aba in listOf("Jogos", "Artilharia", "Números", "Onde passa")) { repeat(20) { if (!leitor.focarTitulo(aba)) key(up, gap = 90) }; if (leitor.focarTitulo(aba)) { Thread.sleep(250); key(ok); shot("f02-6-${aba.lowercase().replace(' ', '-')}", 1_300); key(down); shot("f02-6-${aba.lowercase().replace(' ', '-')}-foco", 500) } else log("sem a aba $aba: ${leitor.textos().take(20)}") }
         key(back); Thread.sleep(900); assertEquals("a volta cai no mesmo cartão", card.substringBefore(" |"), foco().substringBefore(" |"))
-        for ((nome, id) in listOf("Copa do Brasil" to "copa", "Libertadores" to "libertadores", "Paulista" to "paulista")) { vai(nome); assertTrue("$nome abre", leitor.espera(40_000) { leitor.focarTitulo("Mata-mata") }); shot("f02-7-$id-1", 1_500); toca("Mata-mata"); shot("f02-7-$id-2", 1_200); key(down); key(ok); shot("f02-7-$id-3", 1_200); key(back); Thread.sleep(400); toca("Jogos"); shot("f02-7-$id-4", 1_200); key(back); Thread.sleep(900) }
+        for ((nome, id) in listOf("Copa do Brasil" to "copa", "Libertadores" to "libertadores", "Paulista" to "paulista")) { vai(nome); assertTrue("$nome abre", leitor.espera(40_000) { leitor.focarTitulo("Mata-mata") }); shot("f02-7-$id-1", 1_500); toca("Mata-mata"); shot("f02-7-$id-2", 1_200); key(down); if (foco().startsWith("Chave final")) key(down); log("$nome: abre ${foco()}"); key(ok); assertTrue("o confronto abre: ${leitor.textos().takeLast(12)}", leitor.espera { leitor.tem("Fechar") }); shot("f02-7-$id-3", 1_200); key(back); Thread.sleep(400); toca("Jogos"); shot("f02-7-$id-4", 1_200); key(back); Thread.sleep(900) }
     }
 
     @Test fun f03_europa_e_mundo() {
@@ -159,7 +159,7 @@ class FutebolTelasTest {
 
     @Test fun f07_idiomas() {
         baixa("serie-a", "libertadores", "champions", "copa-do-brasil"); main { repo.heart = palmeiras; repo.followed = listOf(flamengo) }; runBlocking { repo.load(palmeiras); repo.load(flamengo) }
-        for (l in listOf("en-US", "de-DE", "ru-RU", "ar", "hi-IN", "ja-JP", "fr-FR", "tr-TR")) {
+        for (l in listOf("pt-PT", "en-US", "de-DE", "ru-RU", "ar", "hi-IN", "ja-JP", "fr-FR", "tr-TR")) {
             conf { it.copy(language = l) }; Thread.sleep(500); abre(); shot("f07-$l-1", 2_500); key(down, ok); leitor.espera(9_000) { leitor.pecas().count { it.botao } > 12 }; shot("f07-$l-2", 1_300); key(back); Thread.sleep(800); key(up, ok); shot("f07-$l-3", 1_800); key(back, back); Thread.sleep(500)
         }
     }

@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.t
 import com.fglauncher.app.football.Alert
@@ -59,7 +60,7 @@ internal suspend fun showScoreNow(hub: Hub, a: Alert, force: Boolean = false) {
         @Suppress("RtlHardcoded")
         gravity = when (conf.noticeSpot) { "topleft" -> Gravity.TOP or Gravity.LEFT; "bottomright" -> Gravity.BOTTOM or Gravity.RIGHT; "bottomleft" -> Gravity.BOTTOM or Gravity.LEFT; else -> Gravity.TOP or Gravity.RIGHT }
         // Numa tela do launcher, a faixa procura um lugar onde não cobre nenhum botão.
-        if (here) { gravity = Gravity.TOP or Gravity.LEFT; val (px, py) = Vacant.find(width.toFloat(), 96 * d.density, d.widthPixels.toFloat(), d.heightPixels.toFloat(), Vacant.taken(), 24 * d.density); x = px.toInt(); y = py.toInt() }
+        if (here) { gravity = Gravity.TOP or Gravity.LEFT; val (px, py) = Vacant.find(width.toFloat(), 80 * d.density, d.widthPixels.toFloat(), d.heightPixels.toFloat(), Vacant.taken(), 24 * d.density); x = px.toInt(); y = py.toInt() }
     }) { ScoreBand(hub, a, where, seconds) }
     if (window == null) { hub.toast(alertTitle(a) + ": " + line); if (!force) delay(3_500); return }
     showing?.close(); showing = window
@@ -79,9 +80,11 @@ private fun ScoreBand(hub: Hub, a: Alert, where: String, seconds: Int) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 11.dp), Arrangement.spacedBy(5.dp)) {
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Txt(alertTitle(a), Type.small, Fg.c.accent, lines = 1); Txt(where, Type.small, Fg.c.muted, Modifier.weight(1f).padding(start = 14.dp), lines = 1, align = TextAlign.End) }
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-                    Txt(a.home, Type.label, modifier = Modifier.weight(1f), lines = 1, align = TextAlign.End); Crest(a.home, 34.dp)
-                    Txt(a.score.ifEmpty { "×" }, Type.heading, lines = 1)
-                    Crest(a.away, 34.dp); Txt(a.away, Type.label, modifier = Modifier.weight(1f), lines = 1)
+                    // Um nome comprido ocupa duas linhas, da altura do distintivo; os pênaltis ficam embaixo do placar.
+                    val name = Type.text.copy(lineHeight = 18.sp); val goals = a.score.substringBefore(" ("); val pens = a.score.substringAfter(" (", "").removeSuffix(")")
+                    Txt(a.home, name, modifier = Modifier.weight(1f), lines = 2, align = TextAlign.End); Crest(a.home, 34.dp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) { Txt(goals.ifEmpty { "×" }, Type.heading, lines = 1); if (pens.isNotEmpty()) Txt("($pens)", Type.small.copy(lineHeight = 13.sp), Fg.c.muted, lines = 1) }
+                    Crest(a.away, 34.dp); Txt(a.away, name, modifier = Modifier.weight(1f), lines = 2)
                 }
                 if (a.kind == Alert.Kind.GOAL && a.phase.isNotEmpty()) Txt(a.phase, Type.small, Fg.c.text, Modifier.fillMaxWidth(), lines = 1, align = TextAlign.Center)
             }

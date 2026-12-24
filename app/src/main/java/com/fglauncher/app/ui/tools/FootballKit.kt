@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,9 +26,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fglauncher.app.core.I18n
@@ -54,20 +55,23 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
 
-/** O distintivo de um clube: um escudo com as cores e as letras dele. É um desenho daqui, igual para todos; os escudos de verdade têm dono. */
+/**
+ * O distintivo de um clube: um escudo com as cores e as letras dele. É um desenho daqui, igual para todos; os escudos de verdade têm
+ * dono. As letras fazem parte do desenho: quem ouve a tela já tem o nome do time ao lado.
+ */
 @Composable
 internal fun Crest(name: String, size: Dp, modifier: Modifier = Modifier) {
-    // As três letras são desenho: quem ouve a tela já tem o nome do time ao lado.
     val b = remember(name) { Badges.of(name) }
     val one = Color(b.one); val two = Color(b.two); val rim = Fg.c.text.copy(alpha = 0.30f)
-    Box(modifier.size(size).clearAndSetSemantics { }, Alignment.Center) {
-        Canvas(Modifier.size(size)) {
-            val w = this.size.width; val h = this.size.height
-            val p = Path().apply { moveTo(w * 0.10f, h * 0.06f); lineTo(w * 0.90f, h * 0.06f); lineTo(w * 0.90f, h * 0.52f); cubicTo(w * 0.90f, h * 0.76f, w * 0.68f, h * 0.90f, w * 0.50f, h * 0.98f); cubicTo(w * 0.32f, h * 0.90f, w * 0.10f, h * 0.76f, w * 0.10f, h * 0.52f); close() }
-            clipPath(p) { drawRect(one); drawRect(two, Offset(0f, h * 0.60f), Size(w, h * 0.40f)); drawRect(one, Offset(0f, h * 0.70f), Size(w, h * 0.07f)) }
-            drawPath(p, rim, style = Stroke((w * 0.035f).coerceAtLeast(1f)))
-        }
-        if (size >= 26.dp) Txt(b.letters, Type.small.copy(fontSize = (size.value * 0.27f).sp, lineHeight = (size.value * 0.30f).sp, letterSpacing = 0.sp), if (one.luminance() > 0.45f) Color(0xFF14161C) else Color.White, Modifier.offset(y = -size * 0.165f), lines = 1, align = TextAlign.Center)
+    val ink = if (one.luminance() > 0.30f) Color(0xFF14161C) else Color.White
+    val pen = rememberTextMeasurer(1); val style = Type.small.copy(fontSize = (size.value * 0.27f).sp, lineHeight = (size.value * 0.30f).sp, letterSpacing = 0.sp, color = ink)
+    val letters = remember(b.letters, style) { if (size >= 26.dp) pen.measure(b.letters, style) else null }
+    Canvas(modifier.size(size)) {
+        val w = this.size.width; val h = this.size.height
+        val p = Path().apply { moveTo(w * 0.10f, h * 0.06f); lineTo(w * 0.90f, h * 0.06f); lineTo(w * 0.90f, h * 0.52f); cubicTo(w * 0.90f, h * 0.76f, w * 0.68f, h * 0.90f, w * 0.50f, h * 0.98f); cubicTo(w * 0.32f, h * 0.90f, w * 0.10f, h * 0.76f, w * 0.10f, h * 0.52f); close() }
+        clipPath(p) { drawRect(one); drawRect(two, Offset(0f, h * 0.60f), Size(w, h * 0.40f)); drawRect(one, Offset(0f, h * 0.70f), Size(w, h * 0.07f)) }
+        drawPath(p, rim, style = Stroke((w * 0.035f).coerceAtLeast(1f)))
+        if (letters != null) drawText(letters, topLeft = Offset((w - letters.size.width) / 2f, h * 0.335f - letters.size.height / 2f))
     }
 }
 
@@ -131,10 +135,25 @@ internal fun gameWords(g: Game, h24: Boolean, long: Boolean = false): String {
     return if (g.at <= 0) day else day + ", " + SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, if (h24) "Hm" else "hm"), locale).format(Date(g.at * 1000))
 }
 
-/** Bolinhas dos últimos jogos: vitória, empate e derrota, com a letra dentro para quem não distingue as cores. */
+private val WON = Color(0xFF1F8148); private val DRAWN = Color(0xFF667085); private val LOST = Color(0xFFC63C43)
+
+/** Bolinhas dos últimos jogos: vitória, empate e derrota, com a letra dentro para quem não distingue as cores. Um desenho só, porque a tabela inteira pode tê-las. */
 @Composable
-internal fun FormDots(form: List<Int>, size: Dp = 17.dp) = Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-    form.forEach { f -> Box(Modifier.size(size).clip(RoundedCornerShape(50)).background(if (f > 0) Color(0xFF2F9E5B) else if (f == 0) Color(0xFF7C8496) else Color(0xFFD0484E)), Alignment.Center) { Txt(if (f > 0) t("V") else if (f == 0) t("E") else t("D"), Type.small.copy(fontSize = (size.value * 0.56f).sp, lineHeight = (size.value * 0.7f).sp), Color.White, lines = 1) } }
+internal fun FormDots(form: List<Int>, size: Dp = 17.dp) {
+    if (form.isEmpty()) return
+    val pen = rememberTextMeasurer(3); val style = Type.small.copy(fontSize = (size.value * 0.56f).sp, lineHeight = (size.value * 0.7f).sp, color = Color.White)
+    val words = remember(style, I18n.current) { listOf(t("D"), t("E"), t("V")).map { pen.measure(it.take(3), style, softWrap = false, maxLines = 1) } }
+    val gap = 4.dp
+    Canvas(Modifier.width(size * form.size + gap * (form.size - 1)).height(size)) {
+        val d = size.toPx(); val step = d + gap.toPx()
+        form.forEachIndexed { i, f ->
+            // Da direita para a esquerda, o primeiro jogo fica do lado em que se começa a ler.
+            val x = (if (layoutDirection == LayoutDirection.Rtl) form.size - 1 - i else i) * step; val w = words[f.coerceIn(-1, 1) + 1]
+            drawCircle(if (f > 0) WON else if (f == 0) DRAWN else LOST, d / 2, Offset(x + d / 2, d / 2))
+            // Uma palavra comprida, em alguns idiomas, não cabe na bolinha: aí fica só a cor.
+            if (w.size.width <= d * 0.9f) drawText(w, topLeft = Offset(x + (d - w.size.width) / 2, (d - w.size.height) / 2))
+        }
+    }
 }
 
 /** Uma partida numa linha: o dia, os dois times e o placar. */

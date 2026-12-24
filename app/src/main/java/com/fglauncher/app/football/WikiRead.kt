@@ -439,7 +439,7 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         private val LETTER = Regex("^(?:group|grupo|chave) [a-z]\\d{0,2}$")
         private val PHASES = listOf(
             Regex("oitavas|round of 16") to "Oitavas de final", Regex("quartas|quarter") to "Quartas de final", Regex("semi") to "Semifinais", Regex("terceiro|3.*lugar|third place") to "Disputa do 3º lugar",
-            Regex("^knockout|^mata-mata") to "Mata-mata", Regex("^group (stage|phase)$") to "Fase de grupos", Regex("^league (stage|phase)$") to "Fase de liga", Regex("16.*avos|^dezes?s[ae]?is avos|^deza?s?seis avos|round of 32|segundas? de final") to "16 avos de final", Regex("^(?:a )?(?:grande )?fina(?:l|is|ls)$") to "Final", Regex("knockout.*play|playoffs? da fase|playoffs? das oitavas") to "Playoffs",
+            Regex("^knockout|^mata-mata") to "Mata-mata", Regex("^group (stage|phase)$") to "Fase de grupos", Regex("^league (stage|phase)$") to "Fase de liga", Regex("16.*avos|^dezes?s[ae]?is avos|^deza?s?seis avos|round of 32|segundas? de final") to "16 avos de final", Regex("^(?:a )?(?:grande )?fina(?:l|is|ls)$") to "Final", Regex("knockout.*play|play-?offs? da (?:fase|final)|playoffs? das oitavas|^play-?offs?(?: round)?$") to "Playoffs",
         )
         private val OVERALL = setOf("classificacao geral", "classificacao final", "estatisticas")
         private val AIR = Regex("(?i)^emissora|^empresa|^canal|^canais")

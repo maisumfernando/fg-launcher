@@ -39,13 +39,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.k
@@ -145,7 +148,7 @@ private fun Start(hub: Hub, last: String, onCup: (Cup) -> Unit, onTeam: (Team) -
     val pinned = repo.pinned
     val here = if (last.isEmpty()) "time" else last
     val start = rememberStart(Unit)
-    val mine = remember(heart, others, repo.turn) { repo.teams.flatMap { t -> repo.agenda(t).mapNotNull { it.cup } }.distinct() }
+    val mine = remember(heart, others, repo.turn) { repo.teams.flatMap { t -> repo.agenda(t).mapNotNull { it.cup } }.distinct().sortedBy(Cups.all::indexOf) }
     val top = (pinned.mapNotNull(Cups::of) + mine).distinct()
     val soon = repo.soon
     LaunchedEffect(repo.turn) { repo.soon = withContext(Dispatchers.Default) { repo.around(System.currentTimeMillis() / 1000) } }
@@ -361,7 +364,7 @@ private fun CupScreen(hub: Hub, cup: Cup, onTeam: (Team) -> Unit) {
                 tab == Tab.GUESS -> GuessTab(repo, s)
             }
         }
-        if (s != null) Row(Modifier.fillMaxWidth().height(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        if (s != null) Row(Modifier.fillMaxWidth().height(20.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             if (busy) Busy(14.dp)
             Txt(if (busy) t("Conferindo se mudou alguma coisa…") else if (repo.lost[e.key] == true) t("Sem internet: mostrando o que foi lido {0}", ago(s.read)) else t("Conferido {0}", ago(repo.checked[e.key] ?: s.read)) + " · " + t("Fonte: Wikipédia, CC BY-SA"), Type.small, if (repo.lost[e.key] == true) c.danger else c.muted, lines = 1)
         }
@@ -431,7 +434,8 @@ private fun StandingRow(r: Standing, form: List<Int>?, mine: Boolean, moved: Int
         if (form != null) Box(Modifier.width(112.dp), Alignment.Center) { FormDots(form, 16.dp) }
         Txt("${r.points}", Type.label, c.accent, Modifier.width(WIDE), lines = 1, align = TextAlign.Center, heat = heat, hot = c.onAccent)
         listOf(r.played, r.won, r.drawn, r.lost, r.goals, r.against).forEach { Txt("$it", Type.text, c.text, Modifier.width(WIDE), lines = 1, align = TextAlign.Center, heat = heat, hot = c.onAccent) }
-        Txt(if (r.balance > 0) "+${r.balance}" else "${r.balance}".replace('-', '−'), Type.text, c.text, Modifier.width(WIDE), lines = 1, align = TextAlign.Center, heat = heat, hot = c.onAccent)
+        // A marca segura o sinal à esquerda também nos idiomas que se leem da direita para a esquerda.
+        Txt("\u200E" + if (r.balance > 0) "+${r.balance}" else "${r.balance}".replace('-', '−'), Type.text, c.text, Modifier.width(WIDE), lines = 1, align = TextAlign.Center, heat = heat, hot = c.onAccent)
         Txt(r.rate?.toString() ?: "–", Type.text, c.muted, Modifier.width(WIDE), lines = 1, align = TextAlign.Center, heat = heat, hot = c.onAccentSoft)
     }
 }
@@ -573,7 +577,7 @@ private fun Bracket(rounds: List<List<Tie>>, mine: (Club) -> Boolean, open: (Tie
         rounds.forEachIndexed { i, l ->
             Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(4.dp)) {
                 Txt(phaseText(l[0].phase.substringAfterLast(" · ")), Type.small, c.muted, Modifier.fillMaxWidth(), lines = 1, align = TextAlign.Center)
-                Column(Modifier.fillMaxWidth().weight(1f), Arrangement.SpaceAround) { l.forEach { x -> TieCard(x, mine, Modifier.fillMaxWidth().then(if (l.size > 6) Modifier.weight(1f, false).height(40.dp) else Modifier.height(54.dp)), l.size > 6) { open(x) } } }
+                Column(Modifier.fillMaxWidth().weight(1f), Arrangement.SpaceAround) { l.forEach { x -> TieCard(x, mine, Modifier.fillMaxWidth().then(if (l.size > 6) Modifier.weight(1f, false).height(40.dp).padding(vertical = 1.dp) else Modifier.height(54.dp)), l.size > 6) { open(x) } } }
             }
             val next = rounds.getOrNull(i + 1)
             if (next != null) Canvas(Modifier.width(26.dp).fillMaxHeight().padding(top = 20.dp)) {
@@ -596,7 +600,7 @@ internal fun sides(total: String): Pair<String, String> {
 @Composable
 private fun TieCard(x: Tie, mine: (Club) -> Boolean, modifier: Modifier, tight: Boolean = false, onClick: () -> Unit) {
     val touch = rememberTouch(); val c = Fg.c; val heat = touch.heat; val (a, b) = remember(x.total) { sides(x.total) }
-    Column(modifier.body(touch, 14.dp, if (mine(x.one) || mine(x.two)) lerp(c.surface, c.accent, 0.20f) else c.surface, sink = 0.02f).tv(touch, 14.dp, fill = true, onClick = onClick).padding(horizontal = 10.dp, vertical = if (tight) 2.dp else 5.dp), Arrangement.SpaceEvenly) {
+    Column(modifier.body(touch, 14.dp, if (mine(x.one) || mine(x.two)) lerp(c.surface, c.accent, 0.20f) else c.surface, sink = 0.02f).tv(touch, 14.dp, fill = true, onClick = onClick).padding(horizontal = 10.dp, vertical = if (tight) 0.dp else 5.dp), Arrangement.SpaceEvenly) {
         listOf(Triple(x.one, a, x.ahead != 2), Triple(x.two, b, x.ahead != 1)).forEach { (who, goals, alive) ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
                 Crest(who.name, if (tight) 15.dp else 19.dp)
@@ -643,7 +647,7 @@ private fun ScorerList(title: String, list: List<Scorer>, modifier: Modifier) = 
             Txt("${x.pos}", Type.label, c.muted, Modifier.width(24.dp), lines = 1, align = TextAlign.Center, heat = heat, hot = c.onAccentSoft)
             Crest(x.club, 30.dp)
             Column(Modifier.weight(1f)) { Txt(x.name, Type.label, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent); Txt(x.club, Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccentSoft) }
-            com.fglauncher.app.ui.kit.Meter(x.goals.toFloat() / most, Modifier.width(80.dp))
+            Canvas(Modifier.width(80.dp).height(6.dp)) { val h = heat.value.coerceIn(0f, 1f); val w = size.width * x.goals / most; val rtl = layoutDirection == LayoutDirection.Rtl; val round = CornerRadius(size.height / 2); drawRoundRect(lerp(c.line, c.onAccent.copy(alpha = 0.18f), h), cornerRadius = round); drawRoundRect(lerp(c.accent, c.onAccent, h), Offset(if (rtl) size.width - w else 0f, 0f), Size(w, size.height), round) }
             Txt("${x.goals}", Type.heading, c.accent, Modifier.width(32.dp), lines = 1, align = TextAlign.End, heat = heat, hot = c.onAccent)
         }
     } } }
@@ -665,7 +669,7 @@ private fun NumbersTab(s: Season) {
             val touch = rememberTouch(); val lines = v.lines()
             Column(Modifier.fillMaxWidth().height(128.dp).body(touch, 20.dp, c.surface, sink = 0.02f).tv(touch, 20.dp, fill = true) { }.padding(16.dp), Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Icon(MARKS.getValue(key), 17.dp, c.accent, true, heat = touch.heat, hot = c.onAccent); Txt(t(FACTS.getValue(key)), Type.small, c.muted, lines = 1, heat = touch.heat, hot = c.onAccentSoft) }
-                Txt(lines[0], Type.heading, lines = 2, heat = touch.heat, hot = c.onAccent)
+                Txt(lines[0].trimEnd(':', ' '), Type.heading, lines = 2, heat = touch.heat, hot = c.onAccent)
                 if (lines.size > 1) Txt(lines.drop(1).take(if (key == "goleadas") 2 else 3).joinToString(if (key == "goleadas") "\n" else ", "), Type.small, c.muted, lines = 3, heat = touch.heat, hot = c.onAccentSoft)
             }
         }
@@ -755,7 +759,7 @@ private fun TeamScreen(hub: Hub, team: Team, onCup: (Cup) -> Unit) {
             Chip(t("Melhores momentos"), false, Ic.play) { watch(hub, "${team.name} melhores momentos") }
         }
         Row(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp)) {
-            LazyColumn(Modifier.width(336.dp).fillMaxHeight().keepFocus(), contentPadding = PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(Modifier.width(300.dp).fillMaxHeight().keepFocus(), contentPadding = PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item(key = "escudo") { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Crest(team.name, 84.dp); Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Txt(t("Últimos jogos"), Type.small, c.muted); FormDots(form(games, team), 22.dp) } } }
                 items(places, key = { it.first.id }) { (cup, s, cl) -> PlaceCard(cup, s, cl) { onCup(cup) } }
                 if (places.isEmpty()) item(key = "nada") { Txt(t("Abra um campeonato em que ele joga para ver a posição aqui."), Type.text, c.muted) }
@@ -764,7 +768,7 @@ private fun TeamScreen(hub: Hub, team: Team, onCup: (Cup) -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Txt(t("Calendário"), Type.heading); if (repo.busy["clube|${team.id}"] == true) Busy(16.dp) }
                 if (games.isEmpty()) Txt(if (repo.busy["clube|${team.id}"] == true) t("Buscando os jogos…") else t("Este time não tem uma página com o calendário. Os jogos aparecem dentro de cada campeonato."), Type.text, c.muted)
                 else { val at = if (next < 0) games.lastIndex else next; val state = rememberLazyListState((at - 2).coerceAtLeast(0)); LaunchedEffect(at) { state.scrollToItem((at - 2).coerceAtLeast(0)) }
-                    Pivot(0.4f) { LazyColumn(Modifier.fillMaxSize().keepFocus(), state, PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) { itemsIndexed(games, key = { i, f -> "$i|${f.game.key}" }) { _, f -> GameRow(f.game, listOf(t(f.title), phaseText(f.stage)).filter(String::isNotEmpty).joinToString(" · "), mine = team::isIt) { modals.open { close -> GameSheet(hub, f.game, f.title, close) } } } } } }
+                    Pivot(0.4f) { LazyColumn(Modifier.fillMaxSize().keepFocus(), state, PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) { itemsIndexed(games, key = { i, f -> "$i|${f.game.key}" }) { _, f -> GameRow(f.game, listOf(t(f.cup?.short ?: f.title), phaseText(f.stage)).filter(String::isNotEmpty).joinToString(" · "), mine = team::isIt) { modals.open { close -> GameSheet(hub, f.game, f.title, close) } } } } } }
             }
         }
     }
