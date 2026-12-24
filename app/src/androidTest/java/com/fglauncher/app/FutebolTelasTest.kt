@@ -125,6 +125,9 @@ class FutebolTelasTest {
         toca("Seguir outro time"); assertTrue(leitor.espera { leitor.tem("Que time você quer seguir?") }); toca("Flamengo"); Thread.sleep(500); toca("Corinthians"); key(back); Thread.sleep(700); assertEquals(listOf("Flamengo", "Corinthians"), repo.followed.map { it.name }); shot("f04-7-seguidos", 6_000)
         toca("Avisos"); assertTrue(leitor.espera { leitor.tem("Resultado dos jogos") }); shot("f04-8-avisos"); for (w in listOf("Gol na hora", "ao vivo", "Ao vivo")) assertFalse("não promete $w", leitor.tem(w)); toca("Ver um exemplo"); assertTrue("o exemplo aparece", leitor.espera(4_000) { scoreShown() }); shot("f04-9-exemplo", 900); assertTrue("o exemplo não fica na lista", Notices.all.value.none { "exemplo" in it.key })
         key(back, back, back); home(); shot("f04-10-inicio", 1_500)
+        // De fábrica, o futebol já está na fileira de atalhos, e abre dali.
+        assertTrue("está nos atalhos: ${hub.store.now.shortcuts}", "tool:football" in hub.store.now.shortcuts); key(down, down); shot("f04-11-atalhos", 1_200)
+        toca("Futebol"); assertTrue("abriu pelo atalho", leitor.espera(9_000) { leitor.tem("Meus campeonatos") })
     }
 
     /** O resultado que aparece na página vira um aviso por cima do que estiver aberto, uma vez só. */
