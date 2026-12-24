@@ -147,6 +147,8 @@ class HelperService : AccessibilityService() {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
+        if (hub.vigil.mine(event)) return false
+        hub.vigil.touched()
         capture?.let { deliver -> if (code !in STEERING) if (MainActivity.visible) { deliver(event); return true } else if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) capture = null }
         if (Overs.darkKey(event)) return true
         if (code in CHOOSING && event.action == KeyEvent.ACTION_DOWN) door.touched()
@@ -202,6 +204,12 @@ class HelperService : AccessibilityService() {
     fun recents() = performGlobalAction(GLOBAL_ACTION_RECENTS)
     fun powerDialog() = performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)
     fun lockScreen(): Boolean = Build.VERSION.SDK_INT >= 28 && performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+
+    /** Aperta o OK, ou toca num canto da tela nos Android mais antigos, para a TV saber que está em uso: ver [Vigil]. */
+    fun nudge(): Boolean = if (Build.VERSION.SDK_INT >= 33) performGlobalAction(GLOBAL_ACTION_DPAD_CENTER) else {
+        val stroke = GestureDescription.StrokeDescription(Path().apply { moveTo(2f, 2f) }, 0, 40)
+        dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+    }
 
     fun tap(x: Float, y: Float) {
         val stroke = GestureDescription.StrokeDescription(Path().apply { moveTo(x, y) }, 0, 60)

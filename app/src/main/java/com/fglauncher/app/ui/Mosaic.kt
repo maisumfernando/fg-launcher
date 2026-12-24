@@ -47,6 +47,8 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -151,15 +153,18 @@ internal fun noteOf(hub: Hub, id: String, beat: Int): Note? {
     }
 }
 
-/** A grade: cada bloco no lugar que as regras deram a ele. Os que crescem com o conteúdo esticam só a fileira deles. */
+/**
+ * A grade: cada bloco no lugar que as regras deram a ele. Os que crescem com o conteúdo esticam só a fileira deles, e uma fileira só de
+ * barras ou de blocos largos, que têm o nome ao lado do símbolo, é mais baixa.
+ */
 @Composable
-internal fun Mosaic(spots: List<Spot>, cell: Dp, gap: Dp, tile: @Composable (Spot) -> Unit) = Layout({ spots.forEach { s -> key(s.id) { Box(Modifier.drift(), propagateMinConstraints = true) { tile(s) } } } }, Modifier.fillMaxWidth()) { all, k ->
+internal fun Mosaic(spots: List<Spot>, cell: Dp, slim: Dp, gap: Dp, tile: @Composable (Spot) -> Unit) = Layout({ spots.forEach { s -> key(s.id) { Box(Modifier.drift(), propagateMinConstraints = true) { tile(s) } } } }, Modifier.fillMaxWidth()) { all, k ->
     val g = gap.roundToPx(); val h = cell.roundToPx(); val w = ((k.maxWidth - g * (Panel.COLS - 1)) / Panel.COLS).coerceAtLeast(0)
-    val tall = IntArray(spots.maxOfOrNull { it.row + it.span.h } ?: 0) { h }
+    val tall = IntArray(spots.maxOfOrNull { it.row + it.span.h } ?: 0) { r -> if (spots.any { (it.span == Span.SMALL || it.span == Span.BIG) && r in it.row until it.row + it.span.h }) h else slim.roundToPx() }
     fun wide(n: Int) = if (n == Panel.COLS) k.maxWidth else w * n + g * (n - 1)
     val ready = all.mapIndexed { i, m ->
         val s = spots[i]
-        if (s.id in Panel.live) m.measure(Constraints(k.maxWidth, k.maxWidth)).also { tall[s.row] = it.height } else m.measure(Constraints.fixed(wide(s.span.w), h * s.span.h + g * (s.span.h - 1)))
+        if (s.id in Panel.live) m.measure(Constraints(k.maxWidth, k.maxWidth)).also { tall[s.row] = it.height } else m.measure(Constraints.fixed(wide(s.span.w), (s.row until s.row + s.span.h).sumOf { tall[it] } + g * (s.span.h - 1)))
     }
     val top = IntArray(tall.size + 1); for (r in tall.indices) top[r + 1] = top[r] + tall[r] + if (tall[r] > 0) g else 0
     layout(k.maxWidth, (top.last() - g).coerceAtLeast(0)) { ready.forEachIndexed { i, p -> p.placeRelative((w + g) * spots[i].col, top[spots[i].row]) } }
@@ -173,15 +178,15 @@ private fun Modifier.drift(): Modifier {
     return onPlaced { val p = it.positionInParent(); if (!last[0].isNaN()) { if (last[0] != p.x) x.push(last[0] - p.x); if (last[1] != p.y) y.push(last[1] - p.y) }; last[0] = p.x; last[1] = p.y }.graphicsLayer { translationX = x.value; translationY = y.value }
 }
 
-private val ROUND = 18.dp
+internal val ROUND = 16.dp
 
-/** A placa de um bloco: um fundo só dela e um fio em volta, para cada opção ter o seu espaço também sem o foco. */
+/** A placa de um bloco: um fundo só dela, com um brilho leve na beirada, para cada opção ter o seu espaço também sem o foco. */
 @Composable
-private fun Modifier.plate(touch: Touch, on: Boolean): Modifier {
+internal fun Modifier.plate(touch: Touch, on: Boolean): Modifier {
     val c = Fg.c
-    val back = if (on) lerp(c.raised, c.accent, if (c.dark) 0.22f else 0.16f) else c.raised.copy(alpha = if (c.dark) 0.55f else 0.72f)
+    val back = if (on) lerp(c.raised, c.accent, if (c.dark) 0.22f else 0.16f) else c.raised.copy(alpha = if (c.dark) 0.62f else 0.78f)
     val glass = Fg.conf.glass > 0
-    return (if (glass) pane(ROUND, strong = false, heat = touch.heat) else this).edge(ROUND, touch.heat, on).body(touch, ROUND, if (glass && !on) Color.Transparent else back)
+    return (if (glass) pane(ROUND, strong = false, heat = touch.heat) else this).edge(ROUND, touch.heat, on, soft = true).body(touch, ROUND, if (glass && !on) Color.Transparent else back)
 }
 
 /** O símbolo de um bloco dentro de um círculo, que se enche quando ele está ligado. */
@@ -191,6 +196,23 @@ private fun Badge(hub: Hub, id: String, size: Dp, on: Boolean, touch: Touch) {
     val rest = if (on) c.accent else c.text.copy(alpha = if (c.dark) 0.10f else 0.07f)
     Box(Modifier.size(size).drawBehind { drawCircle(lerp(rest, c.onAccent.copy(alpha = 0.16f), touch.heat.value.coerceIn(0f, 1f))) }, Alignment.Center) {
         ActionIcon(hub, id, size * (if (id.startsWith("app:")) 0.86f else 0.60f), if (on) c.onAccent else c.text, touch.heat, c.onAccent)
+    }
+}
+
+/** O espaço de um bloco pequeno dentro do painel. */
+internal val SLOT = (BOARD - INSET * 2 - SEAM * 3) / 4
+
+/**
+ * O mesmo texto, no mesmo tamanho, a não ser que uma palavra sozinha não caiba na largura: "Bildschirmschoner" num bloco pequeno
+ * saía partida ao meio, sem hífen. Só nesse caso a letra encolhe o que falta, e nunca além de um quinto.
+ */
+@Composable
+private fun fitting(text: String, style: TextStyle, room: Dp): TextStyle {
+    val measurer = rememberTextMeasurer(2); val density = androidx.compose.ui.platform.LocalDensity.current
+    return remember(text, style, density) {
+        val wide = text.split(' ', '-').maxOfOrNull { w -> measurer.measure(w, style, softWrap = false, maxLines = 1).size.width } ?: 0
+        val have = with(density) { room.toPx() }
+        if (wide <= have || wide == 0) style else style.copy(fontSize = style.fontSize * (have / wide - 0.005f).coerceAtLeast(0.80f))
     }
 }
 
@@ -205,22 +227,22 @@ internal fun Tile(hub: Hub, id: String, span: Span, bench: Bench, note: Note?, r
     Box(Modifier.fillMaxSize().plate(touch, on || bench.editing).tv(touch, ROUND, fill = true, requester = requester, onLong = onLong, onClick = onClick)) {
         when (span) {
             // O nome começa sempre na mesma altura, com uma linha ou com duas.
-            Span.SMALL -> Column(Modifier.fillMaxSize().padding(start = 5.dp, end = 5.dp, top = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
-                ActionIcon(hub, id, 24.dp, if (on) c.accent else c.text, touch.heat, c.onAccent)
+            Span.SMALL -> Column(Modifier.fillMaxSize().padding(start = 3.dp, end = 3.dp, top = 9.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
+                ActionIcon(hub, id, 22.dp, if (on) c.accent else c.text, touch.heat, c.onAccent)
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Txt(a.title, tiny, lines = if (on) 1 else 2, align = TextAlign.Center, slide = on && touch.rested, heat = touch.heat, hot = c.onAccent)
+                    Txt(a.title, fitting(a.title, tiny, SLOT - 6.dp), lines = if (on) 1 else 2, align = TextAlign.Center, slide = on && touch.rested, heat = touch.heat, hot = c.onAccent)
                     if (on) Txt(note!!.text, tiny, c.accent, lines = 1, align = TextAlign.Center, heat = touch.heat, hot = c.onAccentSoft)
                 }
             }
-            Span.BIG -> Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.SpaceBetween) {
-                Badge(hub, id, 48.dp, on, touch)
+            Span.BIG -> Column(Modifier.fillMaxSize().padding(12.dp), Arrangement.SpaceBetween) {
+                Badge(hub, id, 44.dp, on, touch)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Txt(a.title, Type.heading.copy(fontSize = Type.label.fontSize * 1.06f, lineHeight = 1.2.em), lines = 2, heat = touch.heat, hot = c.onAccent)
                     Txt(note?.text ?: t(a.hint), tiny, if (on) c.accent else c.muted, lines = 2, heat = touch.heat, hot = c.onAccentSoft)
                 }
             }
-            else -> Row(Modifier.fillMaxSize().padding(horizontal = 11.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-                Badge(hub, id, 36.dp, on, touch)
+            else -> Row(Modifier.fillMaxSize().padding(horizontal = 9.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+                Badge(hub, id, 32.dp, on, touch)
                 Column(Modifier.weight(1f)) {
                     Txt(a.title, Type.small.copy(lineHeight = 1.2.em), lines = if (note == null) 2 else 1, slide = note != null && touch.rested, heat = touch.heat, hot = c.onAccent)
                     if (note != null) Txt(note.text, tiny, if (on) c.accent else c.muted, lines = 1, heat = touch.heat, hot = c.onAccentSoft)
@@ -258,18 +280,23 @@ internal fun Bar(id: String, title: String, glyph: Glyph, value: Int, top: Int, 
         if (dx != 0 && k.action == KeyEvent.ACTION_DOWN) go(dx)
         dx != 0
     }).tv(touch, ROUND, fill = true, requester = requester, onLong = onLong) { if (bench.editing) bench.held = id else if (straight) onOk() else bench.grip = id }) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Icon(glyph, 18.dp, c.accent, heat = touch.heat, hot = c.onAccent)
+        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+                Icon(glyph, 17.dp, c.accent, heat = touch.heat, hot = c.onAccent)
                 Txt(title, Type.small, modifier = Modifier.weight(1f), lines = 1, heat = touch.heat, hot = c.onAccent)
                 if (gripped) Icon(Ic.left, 12.dp, c.onAccent, true)
                 Txt("$value%", Type.small, c.text, lines = 1, heat = touch.heat, hot = c.onAccent)
                 if (gripped) Icon(Ic.right, 12.dp, c.onAccent, true)
             }
-            Canvas(Modifier.fillMaxWidth().height(if (gripped) 10.dp else 7.dp)) {
-                val r = CornerRadius(size.height); val h = touch.heat.value.coerceIn(0f, 1f)
-                drawRoundRect(lerp(if (bench.editing) c.text.copy(alpha = 0.20f) else c.line, c.onAccent.copy(alpha = 0.26f), h), cornerRadius = r)
-                if (part.value > 0.004f) drawRoundRect(lerp(c.accent, c.onAccent, h), size = size.copy(width = (size.width * part.value).coerceIn(minOf(size.height, size.width), size.width)), cornerRadius = r)
+            // O trilho é fino. Com o foco, aparece nele o botão que as setas levam; preso às setas, ele cresce.
+            Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+                val line = 5.dp.toPx(); val r = CornerRadius(line); val h = touch.heat.value.coerceIn(0f, 1f); val y = (size.height - line) / 2
+                val knob = (if (gripped) 6.dp else 5.dp).toPx() * h
+                val full = (size.width * part.value).coerceIn(0f, size.width)
+                fun flip(from: Float, wide: Float) = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - from - wide else from
+                drawRoundRect(lerp(if (bench.editing) c.text.copy(alpha = 0.20f) else c.line, c.onAccent.copy(alpha = 0.26f), h), Offset(0f, y), Size(size.width, line), r)
+                if (part.value > 0.004f) { val wide = full.coerceIn(minOf(line, size.width), size.width); drawRoundRect(lerp(c.accent, c.onAccent, h), Offset(flip(0f, wide), y), Size(wide, line), r) }
+                if (h > 0.02f) { val x = full.coerceIn(knob, maxOf(knob, size.width - knob)); drawCircle(c.onAccent, knob, Offset(flip(x, 0f), size.height / 2)) }
             }
         }
         Marks(bench, id, touch)
@@ -292,11 +319,13 @@ internal fun WeatherTile(hub: Hub, span: Span, bench: Bench, requester: FocusReq
         } else if (span == Span.BIG) Column(Modifier.fillMaxSize().padding(14.dp), Arrangement.SpaceBetween) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt("${now.temp}°", Type.hero, lines = 1, heat = touch.heat, hot = c.onAccent); Icon(WeatherRepo.glyph(now.code, now.day), 38.dp, c.accent, true, heat = touch.heat, hot = c.onAccent) }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { Txt(t(WeatherRepo.words(now.code)), Type.small, lines = 1, heat = touch.heat, hot = c.onAccent); Txt(t("Mínima {0}°, máxima {1}°", now.min, now.max), tiny, c.muted, lines = 2, heat = touch.heat, hot = c.onAccentSoft) }
+        } else if (span == Span.WIDE) Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Icon(WeatherRepo.glyph(now.code, now.day), 28.dp, c.accent, true, heat = touch.heat, hot = c.onAccent)
+            Column(Modifier.weight(1f)) { Txt("${now.temp}°", Type.heading.copy(lineHeight = 1.1.em), lines = 1, heat = touch.heat, hot = c.onAccent); Txt(t(WeatherRepo.words(now.code)), tiny, c.muted, lines = 1, slide = touch.rested, heat = touch.heat, hot = c.onAccentSoft) }
         } else Row(Modifier.fillMaxSize().padding(horizontal = 13.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Icon(WeatherRepo.glyph(now.code, now.day), 28.dp, c.accent, true, heat = touch.heat, hot = c.onAccent)
             Txt("${now.temp}°", Type.title, lines = 1, heat = touch.heat, hot = c.onAccent)
-            if (span == Span.WIDE) Txt(t(WeatherRepo.words(now.code)), tiny, c.muted, Modifier.weight(1f), lines = 2, heat = touch.heat, hot = c.onAccentSoft)
-            else { Spacer(Modifier.weight(1f)); now.hours.filterIndexed { i, _ -> i % 2 == 1 }.take(4).forEach { h -> Column(Modifier.width(44.dp), Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) { Txt("${h.hour}h", tiny, c.muted, lines = 1, heat = touch.heat, hot = c.onAccentSoft); Icon(WeatherRepo.glyph(h.code, h.hour in 6..17), 16.dp, c.text, heat = touch.heat, hot = c.onAccent); Txt("${h.temp}°", tiny, lines = 1, heat = touch.heat, hot = c.onAccent) } } }
+            run { Spacer(Modifier.weight(1f)); now.hours.filterIndexed { i, _ -> i % 2 == 1 }.take(4).forEach { h -> Column(Modifier.width(38.dp), Arrangement.spacedBy(1.dp), Alignment.CenterHorizontally) { Txt("${h.hour}h", tiny, c.muted, lines = 1, heat = touch.heat, hot = c.onAccentSoft); Icon(WeatherRepo.glyph(h.code, h.hour in 6..17), 16.dp, c.text, heat = touch.heat, hot = c.onAccent); Txt("${h.temp}°", tiny, lines = 1, heat = touch.heat, hot = c.onAccent) } } }
         }
         Marks(bench, "weather", touch)
     }
@@ -308,7 +337,7 @@ internal fun Placeholder(id: String, bench: Bench, requester: FocusRequester?, o
     val c = Fg.c
     val touch = rememberTouch()
     val (title, text, glyph) = if (id == "playing") Triple(t("Tocando agora"), t("Aparece quando há música ou vídeo"), Ic.music) else Triple(t("Notificações"), t("Aparecem quando chegam"), Ic.bell)
-    Box(Modifier.fillMaxWidth().height(58.dp).plate(touch, true).tv(touch, ROUND, fill = true, requester = requester, onLong = onLong) { bench.held = id }) {
+    Box(Modifier.fillMaxWidth().height(50.dp).plate(touch, true).tv(touch, ROUND, fill = true, requester = requester, onLong = onLong) { bench.held = id }) {
         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Icon(glyph, 22.dp, c.accent, heat = touch.heat, hot = c.onAccent)
             Column { Txt(title, Type.small, lines = 1, heat = touch.heat, hot = c.onAccent); Txt(text, Type.small.copy(fontSize = Type.small.fontSize * 0.92f), c.muted, lines = 1, heat = touch.heat, hot = c.onAccentSoft) }

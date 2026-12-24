@@ -117,6 +117,32 @@ class Previews(private val hub: Hub) {
     /** Um cartão andou, entrou ou saiu da tela, ou ganhou o foco. */
     fun moved() = later()
 
+    /** A câmera que está passando da miniatura para a tela cheia, e até quando a conversa dela pode ficar aberta com a tela inicial fora. */
+    private var held: String? = null
+    private var heldUntil = 0L
+    /** Desligado só nos testes, para comparar com o que era. */
+    internal var hands = true
+
+    /**
+     * A pessoa abriu esta câmera. A conversa que já traz a imagem da miniatura continua, com todos os quadros, e é ela que aparece na
+     * tela cheia até a imagem nítida chegar por outra conversa. Verdadeiro se há imagem ao vivo para mostrar já.
+     * Só vale para uma conversa que já existia: abrir uma aqui atrasaria a que importa.
+     */
+    fun hold(id: String): Boolean {
+        if (!hands) return false
+        val l = looks[id]?.takeIf { it.isAlive } ?: return false
+        if (held != id) { held?.let { looks.remove(it)?.end() }; held = id; heldUntil = SystemClock.elapsedRealtime() + HOLD }
+        l.stay(1_280)
+        if (looks.isNotEmpty()) { main.removeCallbacks(pulse); main.postDelayed(pulse, 1_000) }
+        later(HOLD + 200)
+        return l.lively
+    }
+
+    /** A imagem nítida chegou, a câmera só aceita uma conversa por vez ou a tela cheia fechou: a da miniatura termina. */
+    fun release(id: String) { if (held != id) return; held = null; if (onStage && !covered) { looks[id]?.go(); later() } else looks.remove(id)?.end() }
+    /** A conversa guardada desta câmera continua trazendo imagem agora? */
+    fun streams(id: String): Boolean = held == id && looks[id]?.lively == true
+
     /** A tela inicial está na frente, ou deixou de estar. Ao sair, tudo para na hora: o próximo a precisar da câmera pode ser a tela cheia. */
     fun stage(on: Boolean) { if (onStage == on) return; onStage = on; if (on) later() else settle() }
     /** Algo cobre a tela inicial: o modo calmo ou outra tela do launcher. */
@@ -169,9 +195,10 @@ class Previews(private val hub: Hub) {
             val old = looks[cam.id]?.takeIf { it.isAlive && it.stamp == stamp } ?: run { looks.remove(cam.id)?.end(); Look(cam, p, stamp).also { looks[cam.id] = it; it.start() } }
             old.aim(whole, cam.lens, wide); old.idle = 0L
         }
-        if (looks.isNotEmpty()) { main.removeCallbacks(pulse); main.postDelayed(pulse, 2_000) }
+        if (looks.isNotEmpty()) { main.removeCallbacks(pulse); main.postDelayed(pulse, 1_000) }
         val wanted = up.map { it.cam.id }.toSet()
-        for (id in looks.keys.filter { it !in wanted }) {
+        if (held != null && now > heldUntil) held = null
+        for (id in looks.keys.filter { it !in wanted && it != held }) {
             val l = looks.getValue(id)
             // Rolar a tela e voltar não pode custar uma conversa nova. Sair dela encerra tudo.
             val patient = onStage && !covered && c.cameraLive && c.cameras.any { it.id == id }
@@ -180,8 +207,8 @@ class Previews(private val hub: Hub) {
         }
     }
 
-    /** De dois em dois segundos, confere se as que se dizem ao vivo continuam recebendo imagem. */
-    private val pulse: Runnable = object : Runnable { override fun run() { if (looks.isEmpty()) return; looks.values.forEach { it.check() }; main.postDelayed(this, 2_000) } }
+    /** De segundo em segundo, confere se as que se dizem ao vivo continuam recebendo imagem. */
+    private val pulse: Runnable = object : Runnable { override fun run() { if (looks.isEmpty()) return; looks.values.forEach { it.check() }; main.postDelayed(this, 1_000) } }
 
     private fun stamp(c: Camera) = listOf(c.url, c.lowUrl, c.transport).joinToString("\n")
 
@@ -203,6 +230,11 @@ class Previews(private val hub: Hub) {
 
     // ---- A conversa com uma câmera ----
 
+    private companion object {
+        /** O maior tempo que a conversa da miniatura espera a imagem nítida em tela cheia. */
+        const val HOLD = 45_000L
+    }
+
     private inner class Look(private val cam: Camera, private val p: Preview, val stamp: String) : Thread("FG miniatura") {
         @Volatile private var live = true
         @Volatile private var session: RtpSession? = null
@@ -217,24 +249,38 @@ class Previews(private val hub: Hub) {
         fun facts() = eye?.let { "${it.w}x${it.h} por ${it.name.ifEmpty { "circuito de vídeo" }}, recebidos ${it.fed}, pintados ${it.painted}, pulados ${it.falls}, maior atraso ${it.worst} ms, ${if (it.all && !it.heavy) "todos os quadros" else "só inteiros"}" }
 
         fun aim(whole: Boolean, lens: com.fglauncher.app.core.Lens, wide: Int) {
+            if (grown) return
             this.whole = whole; this.lens = lens; this.wide = wide
             eye?.let(::set)
         }
-        private var before = -1; private var still = 0
-        /** Uma imagem parada não pode continuar dizendo que é ao vivo. */
+        private var before = -1; private var changed = SystemClock.elapsedRealtime(); private var seconds = 0
+        /**
+         * Uma imagem parada não pode continuar dizendo que é ao vivo: três segundos sem nada novo e o ponto vermelho sai. Uma câmera que
+         * manda menos de um quadro por segundo ganha o dobro.
+         */
         fun check() {
-            val fed = eye?.fed ?: 0
-            if (fed != before) { before = fed; still = 0; return }
-            if (++still >= 2 && p.mood == Mood.LIVE) { p.seen = System.currentTimeMillis() - 4_000; p.mood = Mood.WAKING }
+            val fed = eye?.fed ?: 0; val now = SystemClock.elapsedRealtime(); seconds++
+            if (fed != before) { before = fed; changed = now; return }
+            val slow = seconds > 5 && fed < seconds
+            if (now - changed >= (if (slow) 6_000 else 2_900) && p.mood == Mood.LIVE) { p.seen = System.currentTimeMillis() - (now - changed); p.mood = Mood.WAKING }
         }
-        private fun set(e: Eye) { e.all = whole; e.lens = lens; e.need = wide; e.every = 90 }
+        /** Está recebendo imagem agora. */
+        val lively: Boolean get() = isAlive && got && p.mood == Mood.LIVE
+
+        /** Em tela cheia: todos os quadros, sem esperar a vez, do tamanho que a câmera mandar. */
+        @Volatile private var grown = false
+        fun stay(wide: Int) { grown = true; this.whole = true; this.wide = maxOf(this.wide, wide); eye?.let(::set) }
+        fun go() { grown = false }
+        private fun set(e: Eye) { e.all = whole; e.lens = lens; e.need = wide; e.every = if (grown) 30 else 90 }
 
         fun end() {
             if (!live) return
             live = false
             if (!p.mood.trouble) p.mood = Mood.REST
             if (got) p.seen = System.currentTimeMillis()
-            thread(name = "FG miniatura tchau") { session?.leave(); synchronized(naps) { naps.notifyAll() } }
+            // Quem vai abrir esta câmera em seguida espera este adeus: as baratas só têm uma vaga.
+            val door = Doors.closing(Doors.of(cam.url))
+            thread(name = "FG miniatura tchau") { try { session?.leave(); synchronized(naps) { naps.notifyAll() } } finally { door() } }
         }
 
         private fun nap(ms: Long) { val end = SystemClock.elapsedRealtime() + ms; synchronized(naps) { while (live) { val left = end - SystemClock.elapsedRealtime(); if (left <= 0) return; runCatching { naps.wait(left) } } } }
@@ -251,11 +297,15 @@ class Previews(private val hub: Hub) {
             var falls = 0
             while (live) {
                 val (url, udp) = roads[p.road % roads.size]
+                Doors.await(Doors.of(url), 1_500)
+                if (!live) return
                 got = false
                 val e = watch(url, udp)
                 // Uma imagem que ainda esperava a vez não pode dizer "ao vivo" depois do fim.
                 synchronized(fresh) { fresh.remove(this) }
                 if (!live) return
+                // Já em tela cheia, quem insiste é a outra conversa: esta não disputa a vaga com ela.
+                if (grown) { say { p.mood = Mood.WAKING }; return }
                 when {
                     e is Eye.TooBig -> { say { p.tooBig = stamp; p.mood = Mood.REST }; return }
                     got -> { falls = 0; say { if (p.mood == Mood.LIVE) p.seen = System.currentTimeMillis(); p.mood = Mood.WAKING }; nap(1_200) }
@@ -275,7 +325,7 @@ class Previews(private val hub: Hub) {
             p.tries++
             var kept = SystemClock.elapsedRealtime()
             val e = Eye(room.light, room.biggest) { b -> show(b); val now = SystemClock.elapsedRealtime(); if (now - kept > 180_000) { kept = now; store(b) } }
-            e.hold = { Fluid.busy(280) }
+            e.hold = { !grown && Fluid.busy(280) }
             set(e); eye = e
             val s = runCatching { RtpSession(url, udp, e::type, e::unit) }.getOrElse { return it }
             session = s
@@ -296,7 +346,7 @@ class Previews(private val hub: Hub) {
             got = true
             val e = eye ?: return
             val m = if (e.all && !e.heavy) Mood.LIVE else Mood.SLOW
-            hang(this, b.asImageBitmap(), m)
+            if (grown) main.post { put(b.asImageBitmap(), Mood.LIVE) } else hang(this, b.asImageBitmap(), m)
         }
         /** Na linha da tela: troca a imagem do cartão. */
         fun put(img: ImageBitmap, m: Mood) {

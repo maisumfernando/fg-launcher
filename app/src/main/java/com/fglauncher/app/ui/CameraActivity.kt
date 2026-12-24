@@ -7,6 +7,8 @@ import android.graphics.Matrix
 import android.view.KeyEvent
 import android.view.TextureView
 import androidx.annotation.OptIn
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +45,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -60,8 +64,10 @@ import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import com.fglauncher.app.Hub
 import com.fglauncher.app.camera.Brand
 import com.fglauncher.app.camera.Brands
+import com.fglauncher.app.camera.Doors
 import com.fglauncher.app.camera.Dye
 import com.fglauncher.app.camera.Found
+import com.fglauncher.app.camera.Mood
 import com.fglauncher.app.camera.Onvif
 import com.fglauncher.app.camera.RawView
 import com.fglauncher.app.camera.Rtsp
@@ -97,8 +103,10 @@ import com.fglauncher.app.ui.kit.Typing
 import com.fglauncher.app.ui.kit.type
 import com.fglauncher.app.ui.kit.veiled
 import com.fglauncher.app.ui.settings.Tall
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
@@ -123,7 +131,21 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
     val shape by rememberUpdatedState(Triple(video, lens, zoom))
     val place = remember { { v: TextureView -> val (size, half, near) = shape; v.setTransform(frame(v.width.toFloat(), v.height.toFloat(), size, half, near)); v.invalidate() } }
 
-    LaunchedEffect(url, cam.transport, sound, round) { delay(if (way.own) 11_000 else 9_500); if (!ok) { fall = null; fallen = round } }
+    // A miniatura que já estava ao vivo continua, e é ela que se vê até a imagem nítida chegar: ver [Previews.hold].
+    val small = remember(cam.id) { hub.previews.of(cam.id) }
+    val moving = cover && !ok && small.mood == Mood.LIVE && hub.previews.streams(cam.id)
+    /** A câmera não deu a segunda imagem com a primeira aberta: agora se tenta só com uma. */
+    var alone by remember(cam.id, url) { mutableStateOf(false) }
+    if (cover) {
+        DisposableEffect(cam.id) { if (cam.solo) hub.previews.release(cam.id); onDispose { hub.previews.release(cam.id) } }
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { hub.previews.release(cam.id) }
+    }
+    // Uma conversa com esta câmera ainda se despede? Espera-se por ela, em vez de disputar a vaga.
+    val door = remember(url) { Doors.of(url) }
+    var clear by remember(cam.id, url, cam.transport, sound, round) { mutableStateOf(!(cover && cam.solo) && !Doors.busy(door)) }
+    if (!clear) LaunchedEffect(cam.id, url, cam.transport, sound, round) { withContext(Dispatchers.IO) { Doors.await(door, 1_800); if (cam.solo) delay(120) }; clear = true }
+
+    LaunchedEffect(url, cam.transport, sound, round) { delay(if (hub.previews.streams(cam.id)) 6_500 else if (way.own) 11_000 else 9_500); if (!ok) { fall = null; fallen = round } }
     LaunchedEffect(url, cam.transport, sound, fallen) {
         if (fallen < 0 || fallen != round) return@LaunchedEffect
         val worked = ok
@@ -132,6 +154,8 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
         when {
             // Caiu depois de funcionar: a rede oscilou. Volta pelo mesmo caminho.
             worked -> delay(1_200)
+            // Com a miniatura aberta, a outra não veio: pode ser só uma vaga por vez. Termina-se a primeira, e tenta-se de novo do mesmo jeito.
+            !refused && cover && !alone && hub.previews.streams(cam.id) -> { alone = true; hub.previews.release(cam.id) }
             !refused && (step + 1) % ways.size != 0 -> { step++; delay(250) }
             else -> {
                 val a = if (refused) Rtsp.Answer.WRONG_PASSWORD else Rtsp.probe(url)
@@ -155,16 +179,30 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
         androidx.compose.runtime.key(cam.id, url, cam.transport, sound, round) {
             val mine = round
             val onFirst = {
-                if (mine == round) { ok = true; now[0] = true; why = null; if (cam.way != way.name && (cam.way.isNotEmpty() || step > 0)) hub.store.edit { s -> s.copy(cameras = s.cameras.map { if (it.id == cam.id) it.copy(way = way.name) else it }) } }
+                if (mine == round) { ok = true; now[0] = true; why = null; if (alone && !cam.solo) hub.store.edit { s -> s.copy(cameras = s.cameras.map { if (it.id == cam.id) it.copy(solo = true) else it }) }; if (cam.way != way.name && (cam.way.isNotEmpty() || step > 0)) hub.store.edit { s -> s.copy(cameras = s.cameras.map { if (it.id == cam.id) it.copy(way = way.name) else it }) } }
             }
             val onEnd = { e: Throwable? -> if (mine == round && fallen != round) { fall = e; fallen = round } }
-            if (way.own) OwnFeed(url, way.udp, { view = it; place(it) }, { w, h -> video = VideoSize(w, h) }, onFirst, onEnd)
+            if (!clear) Unit
+            else if (way.own) OwnFeed(url, way.udp, { view = it; place(it) }, { w, h -> video = VideoSize(w, h) }, onFirst, onEnd)
             else CommonFeed(url, way.udp, sound, { view = it; place(it) }, { video = it }, onFirst, onEnd)
         }
         LaunchedEffect(view, video, lens, zoom) { view?.let { place(it) } }
-        // Enquanto a imagem não chega, a da miniatura, escurecida, no lugar da tela preta. Só se for de agora há pouco.
-        if (!ok && cover) hub.previews.of(cam.id).let { p -> if (p.any && System.currentTimeMillis() - p.seen < 60_000) androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().drawBehind { p.tick.intValue; p.front?.let { picture(it, true, 0.45f) } }) }
-        if (!ok) Column(Modifier.align(Alignment.Center).padding(18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+        // Enquanto a imagem nítida não chega, a da miniatura, inteira. Ao vivo, ela aparece como é, e já é a câmera de agora. Parada, fica
+        // mais escura e com o sinal de espera, para ninguém tomar por ao vivo o que já passou; e só se for de há pouco.
+        val veil = remember(cam.id) { Animatable(1f) }
+        LaunchedEffect(cam.id, ok) { if (!ok) veil.snapTo(1f) else { veil.animateTo(0f, tween(260)); if (cover) hub.previews.release(cam.id) } }
+        if (cover && veil.value > 0f && small.any && (moving || ok || System.currentTimeMillis() - small.seen < 60_000)) {
+            val light = if (moving || ok) 1f else 0.6f
+            androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = veil.value }.drawBehind { small.tick.intValue; drawRect(Color.Black); small.front?.let { picture(it, true, light) } })
+        }
+        if (moving) {
+            var late by remember(cam.id) { mutableStateOf(false) }
+            LaunchedEffect(cam.id) { delay(2_500); late = true }
+            if (late || why != null) Row(Modifier.align(Alignment.TopEnd).padding(26.dp).background(Color.Black.copy(alpha = 0.55f), CircleShape).padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+                Busy(15.dp, Color.White); Txt(if (why == null) t("Ao vivo. A imagem nítida está chegando") else t("Ao vivo, na imagem leve. A nítida ainda não veio"), Type.small, Color.White, lines = 1)
+            }
+        }
+        if (!ok && !moving) Column(Modifier.align(Alignment.Center).padding(18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
             Busy(28.dp, Color.White)
             why?.let { Txt(it, Type.label, Color.White, lines = 3, align = androidx.compose.ui.text.style.TextAlign.Center); Txt(t("Tentando de novo. OK abre as opções."), Type.small, Color.White.copy(alpha = 0.75f), lines = 2, align = androidx.compose.ui.text.style.TextAlign.Center) }
         }
@@ -304,7 +342,7 @@ class CameraActivity : ScreenActivity() {
                 Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
                     line.forEach { c ->
                         val touch = rememberTouch()
-                        Box(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(12.dp)).tv(touch, 12.dp, gap = 0.dp, onLong = { modals.open { close -> CameraMenu(hub, c, close) } }) { target = c.id }) {
+                        Box(Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(12.dp)).tv(touch, 12.dp, gap = 0.dp, onLong = { modals.open { close -> CameraMenu(hub, c, close) } }) { takers.toList().forEach { it() }; target = c.id }) {
                             LensBox(hub, c, Modifier.fillMaxSize(), high = shown.size == 1, sound = false, zoom = 1f)
                             Row(Modifier.align(Alignment.BottomStart).padding(12.dp).background(Color.Black.copy(alpha = 0.55f), CircleShape).padding(horizontal = 12.dp, vertical = 5.dp)) { Txt(c.name, Type.small, Color.White, lines = 1) }
                         }
@@ -365,7 +403,8 @@ class CameraActivity : ScreenActivity() {
         }
     }
 
-    companion object { fun open(context: Context, id: String? = null) = context.startActivity(Intent(context, CameraActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply { if (id != null) putExtra("id", id) }) }
+    // A conversa da miniatura é segurada antes de a tela inicial sair da frente: depois, ela já teria terminado.
+    companion object { fun open(context: Context, id: String? = null) { if (id != null) Hub.get(context).previews.hold(id); context.startActivity(Intent(context, CameraActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply { if (id != null) putExtra("id", id) }) } }
 }
 
 /** Tudo o que se faz com uma câmera: abre com OK sobre a imagem, ou segurando OK sobre a miniatura. */
@@ -400,20 +439,48 @@ fun AddCamera(hub: Hub, close: () -> Unit) {
     val net by hub.net.now.collectAsState()
     var found by remember { mutableStateOf<List<Found>>(emptyList()) }
     var searching by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) { runCatching { Onvif.discover(hub.app, net.ip) { found = it } }; searching = false }
+    var part by remember { mutableFloatStateOf(0f) }
+    var turn by remember { mutableIntStateOf(0) }
+    LaunchedEffect(turn) { searching = true; part = 0f; runCatching { Onvif.discover(hub.app, net.ip, { part = it }) { found = it } }; searching = false }
     fun brand(f: Found?) = modals.open { c2 ->
         Tall(t("Qual é a marca?"), t("Está no aplicativo que você usa para ver a câmera."), foot = { Button(t("Cancelar")) { c2() } }) {
             val order = Brands.all.sortedBy { if (it.id == f?.brand) 0 else 1 }
             items(order, key = { it.id }) { b -> Line(t(b.name), if (b.id == f?.brand) t("Parece ser esta") else null, Ic.camera) { c2(); modals.open { c3 -> CameraForm(hub, b, f) { ok -> c3(); if (ok) close() } } } }
         }
     }
-    Tall(t("Adicionar câmera"), if (searching) t("Procurando câmeras na sua rede…") else if (found.isEmpty()) t("Não encontrei nenhuma sozinho. Escolha a marca e siga os passos.") else t("Escolha a sua câmera."), foot = {
+    Tall(t("Adicionar câmera"), if (searching) t("Espere um pouco: a busca leva uns quinze segundos") else if (found.isEmpty()) t("Escolha a marca e siga os passos, ou busque de novo.") else t("Escolha a sua câmera."), foot = {
         Button(t("Digitar o IP"), Ic.keyboard, primary = found.isEmpty() && !searching) { brand(null) }
         Button(t("Preencher pelo celular"), Ic.phone) { modals.open { c2 -> PhoneSheet(hub, c2, "#mais") } }
         Button(t("Fechar")) { close() }
     }) {
+        item(key = "busca") { Search(searching, part, found.size, net.ip.isEmpty()) }
         items(found, key = { it.host }) { f -> Line(f.name.ifBlank { f.brand?.let { t(Brands.byId(it).name) } ?: t("Câmera") }, veiled(f.host), Ic.camera, if (Fg.conf.cameras.any { it.host.startsWith(f.host) }) t("Já adicionada") else null) { brand(f) } }
-        if (searching) item { Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Busy(24.dp); Txt(t("Leva uns quinze segundos"), Type.small, Fg.c.muted) } }
+        if (!searching) item(key = "outra") { Line(t("Buscar de novo"), t("Se a câmera acabou de ser ligada, ela pode demorar um pouco a responder"), Ic.refresh) { turn++ } }
+    }
+}
+
+/**
+ * O que a busca está fazendo, para quem não sabe o que é uma rede: que a TV procura sozinha, o quanto já procurou de verdade e o que
+ * achou até agora. No fim, o que aconteceu e o que dá para tentar.
+ */
+@Composable
+private fun Search(on: Boolean, part: Float, count: Int, offline: Boolean) {
+    val c = Fg.c
+    val some = when (count) { 0 -> t("Nenhuma encontrada até agora"); 1 -> t("1 câmera encontrada até agora"); else -> t("{0} câmeras encontradas até agora", count) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(if (on) lerp(c.raised, c.accent, if (c.dark) 0.16f else 0.10f) else c.raised.copy(alpha = 0.6f)).padding(horizontal = 18.dp, vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (on) Busy(28.dp) else Icon(if (offline || count == 0) Ic.camera else Ic.check, 28.dp, c.accent, true)
+            Column(Modifier.weight(1f)) {
+                Txt(when { on -> t("Buscando câmeras na sua rede…"); offline -> t("A TV está sem rede"); count == 0 -> t("Nenhuma câmera respondeu"); else -> t("Busca terminada") }, Type.heading, lines = 2)
+                Txt(when {
+                    on -> t("A TV procura sozinha as câmeras ligadas no mesmo Wi-Fi. Você não precisa fazer nada.")
+                    offline -> t("Ligue a TV no Wi-Fi ou no cabo e busque de novo.")
+                    count == 0 -> t("Veja se a câmera está ligada e no mesmo Wi-Fi da TV. Se estiver, digite o IP ou escolha a marca.")
+                    else -> t("Aperte OK na sua câmera para continuar.")
+                }, Type.small, c.muted, lines = 3)
+            }
+        }
+        if (on) { com.fglauncher.app.ui.kit.Meter(part, Modifier.fillMaxWidth()); Txt(some, Type.small, if (count > 0) c.accent else c.muted, lines = 1) }
     }
 }
 

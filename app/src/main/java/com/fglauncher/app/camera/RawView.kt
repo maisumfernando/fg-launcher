@@ -28,7 +28,7 @@ enum class Way(val own: Boolean, val udp: Boolean) {
 }
 
 /** A imagem de uma câmera, do pacote de rede à tela, sem o reprodutor comum no caminho. Não toca o som. */
-class RawView(url: String, udp: Boolean, private val surface: Surface, private val onSize: (Int, Int) -> Unit, private val onFirst: () -> Unit, private val onEnd: (Throwable?) -> Unit) {
+class RawView(private val url: String, udp: Boolean, private val surface: Surface, private val onSize: (Int, Int) -> Unit, private val onFirst: () -> Unit, private val onEnd: (Throwable?) -> Unit) {
     private class Piece(val data: ByteArray, val key: Boolean, val time: Long)
     private val queue = LinkedBlockingQueue<Piece>()
     @Volatile private var h265 = false
@@ -47,7 +47,7 @@ class RawView(url: String, udp: Boolean, private val surface: Surface, private v
     }
     private val eye = thread(name = "FG câmera imagem") { runCatching { decode() }.onFailure { e -> if (!closed) { closed = true; android.util.Log.w("FG câmera", e); session.leave(); onEnd(e) } } }
 
-    fun close() { closed = true; thread(name = "FG câmera tchau") { session.leave(); net.interrupt() }; eye.join(700) }
+    fun close() { closed = true; val door = Doors.closing(Doors.of(url)); thread(name = "FG câmera tchau") { try { session.leave(); net.interrupt() } finally { door() } }; eye.join(700) }
 
     /**
      * Abre o decodificador, primeiro pedindo que ele mostre cada quadro na hora. Alguns, no Android 11 e no 12, recusam esse

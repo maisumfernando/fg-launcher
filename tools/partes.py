@@ -63,7 +63,7 @@ C = "com.fglauncher.app.CamerasTelasTest"
 def c(*names): return ",".join(f"{C}#{x}" for x in names)
 CAMERAS = {
     "camfavoritas": (c("c01_favoritos", "c02_cadastro"), "1", 31), "camprevia": (c("c03_previa", "c05_lentes"), "1", 31),
-    "camproblemas": (c("c04_problemas"), "1", 31), "camfoco": (c("c10_foco_volta"), "1", 31), "campeso": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 31), "camidiomas": (c("c07_idiomas"), "1", 31),
+    "camproblemas": (c("c04_problemas"), "1", 31), "camfoco": (c("c10_foco_volta"), "1", 31), "campeso": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 31), "camidiomas": (c("c07_idiomas"), "1", 31), "campassa": (c("c11_passagem"), "1", 31), "campassa14": (c("c11_passagem"), "1"), "camteimosas": (c("c12_passagem_teimosas", "c13_congelada"), "1", 31),
     "cam14": (c("c03_previa", "c05_lentes"), "1"), "cam4k": (c("c08_no_palco", "c06_peso_leveza"), "1", 31, "tv_4k"),
     "camfraca": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 26, "tv_1080p", 2, 1024),
 }
@@ -94,6 +94,9 @@ MELHORIAS.update({
     "medidor": (f"{V}#a05_medir_a_fluidez", "", 31), "medidor4k": (f"{V}#a05_medir_a_fluidez", "", 31, "tv_4k"),
     "parou": (f"{V}#a06_a_tv_desliga_o_assistente", "", 31), "parou14": (f"{V}#a06_a_tv_desliga_o_assistente", ""), "janelas": (f"{V}#a07_janelas_que_a_tv_tirou", "", 31), "janelas14": (f"{V}#a07_janelas_que_a_tv_tirou", ""), "semmoldura": (f"{V}#a08_sem_a_moldura", "", 31),
 })
+# A 1.5.2: a TV que descansa sozinha com os vídeos aéreos ou com música.
+R = "com.fglauncher.app.DescansoTest"
+MELHORIAS.update({"descanso": (R, "", 31), "descanso14": (R, ""), "descansogoogle": (R, "", 31), "descansogoogle14": (R, "")})
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.
 P = "com.fglauncher.app.PdfTelasTest"
 def pdf(*names): return ",".join(f"{P}#{x}" for x in names)
@@ -134,6 +137,6 @@ else:
 OUTRO = dict.fromkeys(("musica", "realcetelasescuro", "realcetelasclaro", "atalhos14", "atalhosoutros", "painelcasa", "painelcasa14", "painelfora", "painelfora14", "firme14", "firmegoogle", "antesfirme14", "antesfirmegoogle", "mortes14", "antesmortes14", "sozinho14", "antessozinho14", "sonho14", "sonhogoogle", "servicosgoogle", "antesservicosgoogle", "porcima14", "atualizar14", "janelas14", "parou14", "site1", "site2", "site3", "site4"), "swangle_indirect")
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
     phone = name in FONE or name in ("quatrok", "sondamouse", "servicos", "antesservicos", "mesaweb14", "mesalinks14", "atualizar", "atualizar14", "ladoalado", "sobreprevia")
-    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "google-tv" if name.endswith("google") else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14", "ladoalado", "sobreprevia") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
+    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "google-tv" if "google" in name else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14", "ladoalado", "sobreprevia") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))

@@ -84,6 +84,14 @@ fun rememberClock(): Pair<String, String> {
     return v
 }
 
+/** O dia, em poucas letras: "qui., 24 de dez.". */
+@Composable
+fun rememberDay(): String {
+    val locale = I18n.locale
+    val clock = rememberClock().first
+    return remember(clock, locale) { SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), locale).format(Date()).replaceFirstChar { it.titlecase(locale) } }
+}
+
 @Composable
 fun rememberArt(hub: Hub, pkg: String): AppArt? {
     val cover = Fg.conf.covers[pkg]

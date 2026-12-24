@@ -60,6 +60,7 @@ import com.fglauncher.app.theme.Themes
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.CardFrame
 import com.fglauncher.app.ui.ClockSheet
+import com.fglauncher.app.ui.factoryShortcuts
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Modals
@@ -129,11 +130,17 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("No modo calmo, mostrar"), glyph = Ic.film, value = t(c.calmStyle.label)) { m.pick(t("No modo calmo, mostrar"), listOf(AmbientKind.AERIAL, AmbientKind.PHOTO, AmbientKind.LIVING).map { it to t(it.label) }, c.calmStyle) { v -> set { it.copy(calmStyle = v) } } },
             Item(t("Moldura de galeria"), t("No modo calmo, a foto aparece inteira, como um quadro na parede"), Ic.frame, on = c.artFrame) { set { it.copy(artFrame = !it.artFrame, calmStyle = if (!it.artFrame) AmbientKind.PHOTO else it.calmStyle) } },
             Item(t("Ver o modo calmo agora"), glyph = Ic.play) { hub.events.tryEmit(UiEvent.Calm) },
-            Item(t("Usar também como proteção de tela da TV"), t("Vale quando outro aplicativo está aberto e parado"), Ic.monitorPlay) {
+            Item(t("No lugar da proteção de tela da TV"), t("A galeria de arte e as fotos da TV não entram por cima dos seus vídeos, nem com outro aplicativo aberto"), Ic.monitorPlay, on = c.calmOver && c.calmAfter > 0) {
+                val on = !(c.calmOver && c.calmAfter > 0)
+                set { it.copy(calmOver = on, calmAfter = if (on && it.calmAfter == 0) 3 else it.calmAfter) }
                 hub.scope.launch {
-                    val me = ComponentName(hub.app, Screensaver::class.java).flattenToString()
-                    if (tv.write(Space.SECURE, "screensaver_components", me) && tv.write(Space.SECURE, "screensaver_enabled", "1")) hub.toast(t("Pronto. Esta é a nova proteção de tela."))
-                    else { hub.toast(t("Escolha \"FG Launcher\" na lista")); screen("android.settings.DREAM_SETTINGS")() }
+                    val key = "screensaver_components"
+                    // Com o assistente, o launcher toma o lugar na hora, sem mexer em nada da TV. Sem ele, só ficando no ajuste dela.
+                    if (on && !tv.access.value.helper) {
+                        val me = ComponentName(hub.app, Screensaver::class.java).flattenToString()
+                        if (tv.write(Space.SECURE, key, me) && tv.write(Space.SECURE, "screensaver_enabled", "1")) hub.toast(t("Pronto. Esta é a nova proteção de tela."))
+                        else hub.toast(t("Por cima de outros aplicativos, precisa do assistente do controle ligado."))
+                    } else if (!on) { tv.restore(Space.SECURE, key); tv.restore(Space.SECURE, "screensaver_enabled") }
                 }
             },
         )),
@@ -146,7 +153,9 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Painéis de cinco funções"), t("Uma em cada seta e uma no OK, por cima de qualquer aplicativo"), Ic.move, if (c.fives.isEmpty()) null else "${c.fives.size}") { m.open { close -> ButtonsWindow(hub, close, c.fives.firstOrNull()?.let { "f:" + it.id } ?: "five") } },
             Item(t("Macros"), t("Várias ações num toque só"), Ic.lightning, if (c.macros.isEmpty()) null else "${c.macros.size}") { m.open { close -> MacrosEditor(hub, close) } },
             Item(t("Blocos do painel rápido"), t("Mude de lugar, de tamanho, tire e ponha. Ele abre com o botão Menu"), Ic.sliders, "${c.panel.size}") { m.open { close -> Box(Modifier.fillMaxSize(), androidx.compose.ui.Alignment.CenterEnd) { com.fglauncher.app.ui.CentralPanel(hub, floating = false, onClose = close, arrange = true) } } },
-            Item(t("Atalhos da tela inicial"), glyph = Ic.lightning, value = "${c.shortcuts.size}") { m.open { close -> ListEditor(hub, close, t("Atalhos da tela inicial"), { it.shortcuts }) { conf, l -> conf.copy(shortcuts = l) } } },
+            Item(t("Atalhos da tela inicial"), t("A fileira de cima"), Ic.lightning, "${c.shortcuts.size}") { m.open { close -> ListEditor(hub, close, t("Atalhos da tela inicial"), { it.shortcuts }) { conf, l -> conf.copy(shortcuts = l, shortcutsBelow = conf.shortcutsBelow - l.toSet()) } } },
+            Item(t("Mais atalhos"), t("A fileira de baixo"), Ic.lightning, "${c.shortcutsBelow.size}") { m.open { close -> ListEditor(hub, close, t("Mais atalhos"), { it.shortcutsBelow }) { conf, l -> conf.copy(shortcutsBelow = l, shortcuts = conf.shortcuts - l.toSet()) } } },
+            if (c.shortcuts != com.fglauncher.app.core.Config.defaultShortcuts || c.shortcutsBelow != com.fglauncher.app.core.Config.defaultBelow) Item(t("Atalhos de fábrica"), t("Volta às duas fileiras que vêm prontas"), Ic.undo) { m.factoryShortcuts(hub) } else null,
             Item(t("Botão Início abre o launcher"), t("Desligue para voltar à tela original sem desinstalar nada"), Ic.house, on = c.homeGuard) { set { it.copy(homeGuard = !it.homeGuard) } },
             Item(t("Velocidade do ponteiro"), glyph = Ic.pointer, slide = Range(c.pointerSpeed, 40..240, 20) { v -> set { it.copy(pointerSpeed = v) } }),
             Item(t("Tempo de segurar"), glyph = Ic.hourglass, slide = Range(c.longPressMs, 300..1000, 60, " ms") { v -> set { it.copy(longPressMs = v) } }),
@@ -235,6 +244,8 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
         Section("energia", t("Energia e horários"), Ic.power, t("Dormir com a TV ligada sem se preocupar."), items = listOf(
             Item(t("Adormecer"), t("No último minuto o som baixa e a tela escurece aos poucos"), Ic.moonStars, hub.sleep.minutesLeft?.let { t("{0} min", it) } ?: t("Desligado")) { m.pick(t("Desligar a TV daqui a"), listOf(15, 30, 45, 60, 90, 120).map { it to t("{0} minutos", it) } + (0 to t("Desligado")), 0) { v -> hub.sleep.start(v); refresh() } },
             Item(t("Apagar a tela sem uso"), glyph = Ic.hourglass, value = tv.read(Space.SYSTEM, Settings.System.SCREEN_OFF_TIMEOUT)?.toLongOrNull()?.let { if (it > 86_000_000L) t("Nunca") else t("{0} min", it / 60_000) }) { m.pick<Int>(t("Apagar a tela sem uso"), listOf(5, 10, 15, 30, 60, 120, 240).map { it * 60_000 to t("{0} min", it) } + (Int.MAX_VALUE to t("Nunca")), null) { v -> put(Space.SYSTEM, Settings.System.SCREEN_OFF_TIMEOUT, "$v", "android.settings.DREAM_SETTINGS", Settings.ACTION_DISPLAY_SETTINGS) } },
+            Item(t("Não desligar com música tocando"), t("A TV acha que ninguém está usando e desliga no meio da música"), Ic.music, on = c.musicAwake) { set { it.copy(musicAwake = !it.musicAwake) } },
+            Item(t("Com os vídeos na tela, desligar depois de"), t("Sem música e sem ninguém mexer no controle"), Ic.moonStars, if (c.calmHours == 0) t("Nunca") else t("{0} h", c.calmHours)) { m.pick(t("Com os vídeos na tela, desligar depois de"), listOf(1, 2, 4, 8, 12).map { it to t("{0} h", it) } + (0 to t("Nunca")), c.calmHours) { v -> set { it.copy(calmHours = v) } } },
             Item(t("Desligar a tela agora"), glyph = Ic.power) { Actions.run(hub, "off") },
             Item(t("Reiniciar a TV"), glyph = Ic.refresh) { m.confirm(t("Reiniciar a TV?"), t("Leva cerca de um minuto."), t("Reiniciar")) { Actions.run(hub, "reboot") } },
             Item(t("Ajustes originais de energia"), glyph = Ic.wrench, run = screen("android.settings.ENERGY_MODES_SETTINGS", Settings.ACTION_BATTERY_SAVER_SETTINGS, "android.settings.DREAM_SETTINGS")),

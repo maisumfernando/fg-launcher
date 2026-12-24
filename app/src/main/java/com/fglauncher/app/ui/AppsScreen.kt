@@ -182,14 +182,23 @@ fun AppMenu(hub: Hub, pkg: String, row: RowSpec?, close: () -> Unit, onMove: (()
     }
 }
 
+/** Pergunta antes: o arranjo da pessoa se perde. */
+fun com.fglauncher.app.ui.kit.Modals.factoryShortcuts(hub: Hub) = confirm(t("Voltar aos atalhos de fábrica?"), t("Os atalhos que você pôs, tirou ou mudou de lugar voltam ao começo."), t("Voltar aos de fábrica")) {
+    hub.store.edit { it.copy(shortcuts = Config.defaultShortcuts, shortcutsBelow = Config.defaultBelow) }
+}
+
 @Composable
-fun ShortcutMenu(hub: Hub, id: String, close: () -> Unit, onMove: () -> Unit) {
+fun ShortcutMenu(hub: Hub, id: String, close: () -> Unit, below: Boolean = false, onMove: () -> Unit) {
     val modals = LocalModals.current
-    val list = Fg.conf.shortcuts
+    val conf = Fg.conf
+    val list = if (below) conf.shortcutsBelow else conf.shortcuts
+    val total = conf.shortcuts.size + conf.shortcutsBelow.size
     Sheet(Actions.info(hub, id).title, glyph = Actions.info(hub, id).glyph) {
         if (list.size > 1) Line(t("Mover"), glyph = Ic.move) { close(); onMove() }
-        Line(t("Adicionar outro atalho"), glyph = Ic.plus) { close(); modals.open { c2 -> ActionPicker(hub, c2) { new -> hub.store.edit { if (new in it.shortcuts) it else it.copy(shortcuts = it.shortcuts + new) } } } }
-        if (list.size > 1) Line(t("Tirar este atalho"), glyph = Ic.trash) { hub.store.edit { it.copy(shortcuts = it.shortcuts - id) }; close() }
+        Line(if (below) t("Passar para a fileira de cima") else t("Passar para a fileira de baixo"), glyph = if (below) Ic.up else Ic.down) { hub.store.edit { it.withShortcut(id, !below) }; close() }
+        Line(t("Adicionar outro atalho"), glyph = Ic.plus) { close(); modals.open { c2 -> ActionPicker(hub, c2) { new -> hub.store.edit { if (new in it.shortcuts || new in it.shortcutsBelow) it else it.withShortcut(new, below) } } } }
+        if (total > 1) Line(t("Tirar este atalho"), glyph = Ic.trash) { hub.store.edit { it.withoutShortcut(id) }; close() }
+        if (conf.shortcuts != Config.defaultShortcuts || conf.shortcutsBelow != Config.defaultBelow) Line(t("Atalhos de fábrica"), t("Volta às duas fileiras que vêm prontas"), Ic.undo) { close(); modals.factoryShortcuts(hub) }
     }
 }
 

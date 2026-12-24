@@ -81,6 +81,8 @@ data class Camera(
     val profile: String = "",
     /** O jeito de abrir que funcionou da última vez: ver [com.fglauncher.app.camera.Way]. */
     val way: String = "",
+    /** A câmera atende uma conversa por vez: a miniatura termina antes de a tela cheia abrir. */
+    val solo: Boolean = false,
 )
 
 /** Uma lista de canais. O conteúdo baixado fica num arquivo à parte: aqui só o que a pessoa escolheu. */
@@ -140,8 +142,18 @@ data class Config(
     /** Aplicativos, pelo nome do pacote, câmeras, como "cam:id", e ferramentas e jogos, como "tool:id", na ordem em que aparecem. */
     val favorites: List<String> = emptyList(),
     val hidden: Set<String> = emptySet(),
+    /** Os atalhos, em duas fileiras: a de cima, com o que mais se usa, e a de baixo. Um atalho está numa ou na outra. */
     val shortcuts: List<String> = defaultShortcuts,
+    val shortcutsBelow: List<String> = defaultBelow,
+    /** A lista já é a de duas fileiras, que chegaram na 1.6. */
+    val shortcutsTwo: Boolean = false,
     val calmAfter: Int = 3,
+    /** Os vídeos do launcher entram no lugar da proteção de tela da TV, também por cima de outros aplicativos. */
+    val calmOver: Boolean = true,
+    /** Por quantas horas, sem ninguém mexer e sem música, a proteção de tela segura a TV ligada. Zero é sem limite. */
+    val calmHours: Int = 8,
+    /** Com música tocando, a TV não apaga nem desliga por falta de uso. */
+    val musicAwake: Boolean = true,
     val startApp: String = "",
 
     // Papel de parede e vídeos
@@ -181,6 +193,8 @@ data class Config(
     /** Os blocos do painel rápido, na ordem, e o tamanho dos que não estão no de fábrica: ver [Panel]. */
     val panel: List<String> = defaultPanel,
     val panelSizes: Map<String, String> = emptyMap(),
+    /** Quantas vezes o painel rápido já foi aberto, até a dica dele deixar de aparecer. */
+    val panelOpens: Int = 0,
     /** A lista já traz as barras, a música e os avisos, que até a 1.4 o painel mostrava por conta própria. */
     val panelGrid: Boolean = false,
     val doubleTapMs: Int = 280,
@@ -276,6 +290,9 @@ data class Config(
         photoPinned = unnamed(photoPinned),
         rows = renamed(),
         shortcuts = shortcuts.let { if ("tools" !in it && rows.any { r -> r.title == "Para agora" }) it + "tools" + "games" else it }.let { if (!desk.known && "desktop" !in it) it + "desktop" else it },
+        // Quem já arrumou os atalhos fica com os dele, numa fileira só; quem não mexeu recebe as duas de fábrica.
+        shortcutsBelow = if (shortcutsTwo || shortcuts == defaultShortcuts) shortcutsBelow else emptyList(),
+        shortcutsTwo = true,
         desk = desk.copy(known = true, bare = true, floor = if (desk.bare) desk.floor else desk.floor?.filterNot { it.id == 10 && it.what == "w:clock" }),
         panel = if (panelGrid || panel == defaultPanel) panel else (listOf("volume", "warm", "dim", "playing") + panel + "notices").distinct(),
         panelGrid = true,
@@ -300,6 +317,10 @@ data class Config(
         return l
     }
 
+    /** O atalho [id] passa a existir numa das fileiras, e só nela. */
+    fun withShortcut(id: String, below: Boolean): Config = if (below) copy(shortcuts = shortcuts - id, shortcutsBelow = if (id in shortcutsBelow) shortcutsBelow else shortcutsBelow + id) else copy(shortcuts = if (id in shortcuts) shortcuts else shortcuts + id, shortcutsBelow = shortcutsBelow - id)
+    fun withoutShortcut(id: String): Config = copy(shortcuts = shortcuts - id, shortcutsBelow = shortcutsBelow - id)
+
     companion object {
         /** Começo do nome de uma câmera entre os favoritos: o mesmo da ação que a abre em tela cheia. */
         const val CAM = "cam:"
@@ -317,6 +338,8 @@ data class Config(
         )
         // As listas de fábrica nunca vão para o arquivo (ver encodeDefaults, em Store): quem não mexeu nelas recebe o botão novo ao atualizar, e quem mexeu fica com a sua.
         val defaultPanel = listOf("volume", "warm", "dim", "playing", "sleep", "mute", "pointer", "last", "screensaver", "ambient", "phone", "cameras", "tools", "games", "off", "notices")
-        val defaultShortcuts = listOf("search", "tools", "games", "sleep", "warm", "screensaver", "ambient", "phone", "speed", "clean", "desktop")
+        // A busca não está aqui: ela já fica no alto da tela.
+        val defaultShortcuts = listOf("tools", "games", "tool:guests", "tool:calendar", "phone", "desktop")
+        val defaultBelow = listOf("screensaver", "ambient", "sleep", "warm", "speed", "clean")
     }
 }

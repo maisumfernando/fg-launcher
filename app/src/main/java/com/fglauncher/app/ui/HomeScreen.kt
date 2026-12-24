@@ -114,7 +114,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
             RowKind.RECENTS, RowKind.GROUP -> lists[r.id].orEmpty().isNotEmpty()
             RowKind.INPUTS -> inputs.isNotEmpty()
             RowKind.CONTINUE -> continueList.isNotEmpty()
-            RowKind.SHORTCUTS -> conf.shortcuts.isNotEmpty()
+            RowKind.SHORTCUTS -> conf.shortcuts.isNotEmpty() || conf.shortcutsBelow.isNotEmpty()
             RowKind.CAMERAS -> conf.cameras.isNotEmpty() || cine != null
         }
     }
@@ -139,6 +139,14 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     fun hand(row: RowSpec, id: String, list: List<String>, keep: (Config, (List<String>) -> List<String>) -> Config): Modifier = Modifier.carried(moving == row.id to id, list.indexOf(id), { by ->
         list.getOrNull(list.indexOf(id) + by)?.let { other -> hub.store.edit { c -> keep(c) { l -> swapped(l, id, other) } } }
     }) { moving = null }
+
+    /** Uma das duas fileiras de atalhos. */
+    fun shortcuts(row: RowSpec, below: Boolean): List<Piece> { val list = if (below) conf.shortcutsBelow else conf.shortcuts; return list.map { id -> Piece(id) {
+        val a = remember(id, conf.names, conf.cameras, conf.macros) { Actions.info(hub, id) }
+        val state = shortcutState(hub, id)
+        val place = hand(row, id, list) { c, order -> if (below) c.copy(shortcutsBelow = order(c.shortcutsBelow)) else c.copy(shortcuts = order(c.shortcuts)) }
+        GlyphCard(a.glyph, a.title, state, place, on = state != null, moving = moving == row.id to id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> ShortcutMenu(hub, id, close, below) { moving = row.id to id } } }) { Actions.run(hub, id) }
+    } } }
 
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { early[0] = false; false }.focusRequester(home).keepFocus()) {
         Pivot(0.60f) {
@@ -175,18 +183,14 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                             val place = hand(row, x.id, list) { c, order -> val ids = c.shown(everyInput).map { it.id }; c.copy(inputsOrder = order(ids) + c.inputsOrder.filter { it !in ids }) }
                             GlyphCard(if (x.hdmi) Ic.input else Ic.tv, conf.nameOf(x), conf.detailOf(x), place, on = x.connected, moving = moving == row.id to x.id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> InputMenu(hub, x, close) { moving = row.id to x.id } } }) { Actions.run(hub, "input:" + x.id) }
                         } } }
-                        RowKind.SHORTCUTS -> conf.shortcuts.map { id -> Piece(id) {
-                            val a = remember(id, conf.names, conf.cameras, conf.macros) { Actions.info(hub, id) }
-                            val state = shortcutState(hub, id)
-                            val place = hand(row, id, conf.shortcuts) { c, order -> c.copy(shortcuts = order(c.shortcuts)) }
-                            GlyphCard(a.glyph, a.title, state, place, on = state != null, moving = moving == row.id to id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> ShortcutMenu(hub, id, close) { moving = row.id to id } } }) { Actions.run(hub, id) }
-                        } }
+                        // Quem esvaziou a fileira de cima vê a de baixo no lugar dela, com o mesmo nome.
+                        RowKind.SHORTCUTS -> shortcuts(row, below = conf.shortcuts.isEmpty())
                         RowKind.CAMERAS -> listOfNotNull(cine?.let { name -> Piece("cine") { GlyphCard(Ic.record, name, t("Ao vivo"), on = true, onFocus = { onGlow(null) }) { hub.cine.open(com.fglauncher.app.cine.CineWhere.FULL) } } }) + conf.cameras.map { cam -> Piece(cam.id) {
                             val place = hand(row, cam.id, conf.cameras.map { it.id }) { c, order -> c.copy(cameras = order(c.cameras.map { it.id }).mapNotNull { id -> c.cameras.firstOrNull { it.id == id } }) }
                             CameraCard(hub, cam, place, height = 94.dp, moving = moving == row.id to cam.id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> CameraMenu(hub, cam, close, onMove = if (conf.cameras.size > 1) ({ moving = row.id to cam.id }) else null) } }) { CameraActivity.open(hub.app, cam.id) }
                         } }
                         RowKind.CONTINUE -> continueList.map { p -> Piece(p.id) { ProgramTile(p, onFocus = { onGlow(null) }) { hub.apps.openProgram(p) } } }
-                    })
+                    }, below = if (row.kind == RowKind.SHORTCUTS && conf.shortcuts.isNotEmpty() && conf.shortcutsBelow.isNotEmpty()) shortcuts(row, below = true) else null)
                 } }
             }
         }
@@ -236,8 +240,15 @@ internal fun swapped(l: List<String>, one: String, other: String): List<String> 
 
 /** Uma fileira. Com um item na mão ([busy]), ele anda pelo meio da tela, para se ver o que há dos dois lados. */
 @Composable
-private fun HomeRow(row: RowSpec, showTitle: Boolean, busy: Boolean, pieces: List<Piece>) = Column {
+private fun HomeRow(row: RowSpec, showTitle: Boolean, busy: Boolean, pieces: List<Piece>, below: List<Piece>? = null) = Column {
     if (showTitle) Txt(t(row.title), Type.heading.copy(fontSize = Type.label.fontSize), Fg.c.muted, Modifier.padding(start = 52.dp, bottom = 10.dp))
+    Lane(pieces, busy)
+    // A segunda fileira de atalhos pertence à primeira: fica logo embaixo, sem outro título.
+    if (below != null) Lane(below, busy)
+}
+
+@Composable
+private fun Lane(pieces: List<Piece>, busy: Boolean) {
     Pivot(if (busy) 0.42f else 0.06f) {
         // Uma fileira de até vinte e quatro itens cabe inteira na memória e desliza sem montar nada no caminho.
         if (pieces.size <= 24) Row(Modifier.fillMaxWidth().keepFocus().horizontalScroll(rememberScrollState()).padding(horizontal = 52.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp)) { pieces.forEach { p -> key(p.key) { p.show() } } }

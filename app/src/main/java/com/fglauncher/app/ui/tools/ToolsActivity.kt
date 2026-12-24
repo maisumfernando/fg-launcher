@@ -237,7 +237,7 @@ internal fun ToolMenu(hub: Hub, id: String, close: () -> Unit, onMove: (() -> Un
     Sheet(t(x.title), t(x.note), width = 430.dp, glyph = x.glyph) {
         if (onMove != null) Line(t("Mover"), glyph = Ic.move) { close(); onMove() }
         Line(t("Na tela inicial"), t("Junto dos aplicativos favoritos"), Ic.star, on = key in conf.favorites) { val on = key !in hub.store.now.favorites; hub.store.edit { it.copy(favorites = if (on) it.favorites + key else it.favorites - key) }; if (on) hub.toast(t("{0} está na tela inicial", t(x.title))); if (onMove != null) close() }
-        Line(t("Nos atalhos"), t("Na fileira de atalhos da tela inicial"), Ic.lightning, on = key in conf.shortcuts) { hub.store.edit { it.copy(shortcuts = if (key in it.shortcuts) it.shortcuts - key else it.shortcuts + key) } }
+        Line(t("Nos atalhos"), t("Na fileira de atalhos da tela inicial"), Ic.lightning, on = key in conf.shortcuts || key in conf.shortcutsBelow) { hub.store.edit { if (key in it.shortcuts || key in it.shortcutsBelow) it.withoutShortcut(key) else it.withShortcut(key, below = false) } }
         Line(t("No painel rápido"), t("Abre por cima de qualquer aplicativo"), Ic.sliders, on = key in conf.panel) { hub.store.edit { it.copy(panel = if (key in it.panel) it.panel - key else if (it.panel.lastOrNull() == "notices") it.panel.dropLast(1) + key + "notices" else it.panel + key) } }
         if (onMove != null) Line(t("Abrir"), glyph = Ic.play) { close(); ToolsActivity.open(hub.app, id) }
     }

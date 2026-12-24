@@ -203,6 +203,15 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
     }
 
     /** Devolve cada ajuste ao valor original. O resultado diz quantos voltaram e quantos a TV recusou. */
+    /** Devolve um ajuste ao que era antes do launcher, se foi o launcher que o mudou. */
+    suspend fun restore(space: Space, key: String): Boolean {
+        val id = "${space.id}:$key"
+        val before = store.now.undo[id] ?: return false
+        if (!put(space, key, if (before == NOTHING) "" else before)) return false
+        store.edit { it.copy(undo = it.undo - id) }
+        return true
+    }
+
     suspend fun undoAll(): Pair<Int, Int> {
         var ok = 0
         val failed = HashMap<String, String>()

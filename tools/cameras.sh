@@ -16,4 +16,5 @@ for n in b_quintal b_garagem b_sala b_rua b_dupla b_hevc g_quintal g_rua; do (ff
 ffmpeg -y -loglevel error -i b_garagem.mp4 -c:v copy -bsf:v h264_mp4toannexb -f h264 leve.h264
 T="python3 $GITHUB_WORKSPACE/tools/camera_teimosa.py"
 ($T 8557 leve.h264 tcp muda > muda.log 2>&1 &); ($T 8558 leve.h264 tcp pisca > pisca.log 2>&1 &); ($T 8559 leve.h264 tcp uma > uma.log 2>&1 &); ($T 8560 leve.h264 tcp > errada.log 2>&1 &)
+($T 8561 leve.h264 tcp calada > calada.log 2>&1 &); ($T 8562 leve.h264 tcp lenta > lenta.log 2>&1 &); ($T 8563 leve.h264 tcp congela > congela.log 2>&1 &)
 sleep 3; ls -la b_*.mp4 g_*.mp4; cat b_*.log g_*.log

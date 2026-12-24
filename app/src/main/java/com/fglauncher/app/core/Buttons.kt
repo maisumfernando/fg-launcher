@@ -88,7 +88,7 @@ object Keymap {
 
     fun dropFive(c: Config, id: String): Config {
         val gone = "five:$id"
-        return c.copy(fives = c.fives.filterNot { it.id == id }, buttons = c.buttons.filterNot { it.action == gone }, swaps = c.swaps.filterNot { it.action == gone }, panel = c.panel - gone, shortcuts = c.shortcuts - gone)
+        return c.copy(fives = c.fives.filterNot { it.id == id }, buttons = c.buttons.filterNot { it.action == gone }, swaps = c.swaps.filterNot { it.action == gone }, panel = c.panel - gone, shortcuts = c.shortcuts - gone, shortcutsBelow = c.shortcutsBelow - gone)
     }
 }
 

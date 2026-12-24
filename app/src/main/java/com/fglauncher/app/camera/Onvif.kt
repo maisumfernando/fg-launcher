@@ -32,7 +32,9 @@ data class Found(val host: String, val name: String, val brand: String?, val onv
 object Onvif {
     private val PORTS = listOf(554, 8554, 5000, 2020, 8899, 34567, 37777, 88, 8000)
 
-    suspend fun discover(context: Context, myIp: String, onFound: (List<Found>) -> Unit): List<Found> = coroutineScope {
+    /** [onPart] recebe quanto da rede já foi olhado, de zero a um. */
+    suspend fun discover(context: Context, myIp: String, onPart: (Float) -> Unit = {}, onFound: (List<Found>) -> Unit): List<Found> = coroutineScope {
+        val seen = java.util.concurrent.atomic.AtomicInteger()
         val found = LinkedHashMap<String, Found>()
         fun merge(f: Found) = synchronized(found) {
             val old = found[f.host]
@@ -53,6 +55,7 @@ object Onvif {
                             val more = open + PORTS.drop(6).filter { reachable(host, it) }
                             merge(Found(host, "", Brands.guess(more), null, more))
                         }
+                        onPart(seen.incrementAndGet() / 254f)
                     }
                 }
             }.awaitAll()

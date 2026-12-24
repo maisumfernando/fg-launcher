@@ -113,7 +113,7 @@ class CamerasTelasTest {
         // Mudar de lugar.
         val before = hub.store.now.favorites.indexOf("cam:c1"); segura(); vai("Mover", up); key(ok); assertTrue(ate { leitor.tem("Setas para mover") }); key(left, left, left); shot("c01-movendo", 300); key(ok); assertEquals(before - 3, hub.store.now.favorites.indexOf("cam:c1")); assertTrue("o foco vai junto: ${foco()}", "Quintal" in foco()); shot("c01-movida")
         // OK abre em tela cheia, e Voltar devolve o mesmo lugar.
-        val t = System.currentTimeMillis(); key(ok, gap = 60); assertTrue("abre em tela cheia", ate { Front.now is CameraActivity }); log("tela cheia na frente em ${System.currentTimeMillis() - t} ms"); shot("c01-abrindo", 250); assertEquals("a miniatura larga a câmera", true, ate(3_000) { hub.previews.open == 0 }); shot("c01-tela-cheia", 6_000)
+        val t = System.currentTimeMillis(); key(ok, gap = 60); assertTrue("abre em tela cheia", ate { Front.now is CameraActivity }); log("tela cheia na frente em ${System.currentTimeMillis() - t} ms"); shot("c01-abrindo", 250); assertEquals("a miniatura larga a câmera quando a nítida chega", true, ate(12_000) { hub.previews.open == 0 }); shot("c01-tela-cheia", 6_000)
         key(back); assertTrue("volta à tela inicial", ate { MainActivity.visible && "Quintal" in foco() }); assertTrue("e volta ao vivo", ate(12_000) { mood(quintal) == Mood.LIVE }); shot("c01-de-volta")
         // Outro nome, escolhido da lista ou escrito.
         segura(); vai("Mudar o nome"); key(ok); assertTrue(ate { leitor.tem("Escrever outro nome") }); shot("c01-nomes"); vai("Porta da frente"); key(ok); assertTrue(ate { hub.store.now.cameras.first().name == "Porta da frente" }); assertTrue("o título muda", ate { leitor.tem("Porta da frente") })
@@ -209,6 +209,70 @@ class CamerasTelasTest {
         // O menu de uma câmera com problema continua ao alcance.
         vai("Desligada", left); segura(); assertTrue(ate { leitor.tem("Endereço e senha") }); shot("c04-menu"); key(back)
     }
+    // ---- Da miniatura à tela cheia, da 1.5.2 ----
+
+    /** O quadrado amarelo na tela inteira: onde está e que tamanho tem. É grande na imagem leve ampliada e pequeno na nítida. */
+    private class Vista(val ms: Long, val claro: Boolean, val x: Float?, val lado: Int)
+    private fun vista(t0: Long): Vista {
+        val b = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot().let { s -> s.copy(Bitmap.Config.ARGB_8888, false).also { if (it !== s) s.recycle() } }; val ms = System.currentTimeMillis() - t0
+        val w = b.width; val h = b.height; val dots = IntArray(w * h); b.getPixels(dots, 0, w, 0, 0, w, h); b.recycle()
+        var sum = 0L; var n = 0; var bright = 0; var k = 0; var lo = w; var hi = 0
+        for (y in 0 until h step 3) for (x in 0 until w step 3) { val p = dots[y * w + x]; val r = p shr 16 and 255; val g = p shr 8 and 255; val u = p and 255; k++; if (r + g + u > 60) bright++; if (y > h * 3 / 4 && r > 200 && g > 200 && u < 80) { sum += x; n++; if (x < lo) lo = x; if (x > hi) hi = x } }
+        return Vista(ms, bright > k / 2, if (n < 12) null else sum.toFloat() / n / w, if (n < 12) 0 else hi - lo)
+    }
+    /** Aperta OK na câmera em foco e fotografa sem parar por [ms]. Devolve quando a imagem inteira apareceu, quando andou e o maior buraco depois disso. */
+    private fun abre(c: Camera, nome: String, ms: Long = 8_000): Triple<Long, Long, Long> {
+        val t0 = System.currentTimeMillis(); key(ok, gap = 0); val all = ArrayList<Vista>()
+        while (System.currentTimeMillis() - t0 < ms) all += vista(t0)
+        // Em tela cheia, o quadrado passa por onde nenhum cartão da tela inicial chega: a parte de baixo.
+        val seen = all.filter { it.claro && it.x != null }; val first = seen.firstOrNull()?.ms ?: 99_999
+        val moved = seen.zipWithNext().firstOrNull { (a, b) -> kotlin.math.abs(a.x!! - b.x!!) > 0.004f }?.second?.ms ?: 99_999
+        val gap = if (seen.size < 2) 99_999 else (seen.zipWithNext { a, b -> b.ms - a.ms } + (all.last().ms - seen.last().ms)).max(); val pace = all.zipWithNext { a, b -> b.ms - a.ms }.sorted().let { it[it.size / 2] }
+        log("PASSAGEM $nome: inteira em $first ms, andando em $moved ms, maior buraco $gap ms, uma foto a cada $pace ms; quadrado ${all.map { v -> "${v.ms}:${v.x?.let { x -> (x * 100).toInt() } ?: "-"}/${v.lado}" }}")
+        return Triple(first, moved, gap)
+    }
+    private fun fecha(c: Camera) { key(back); assertTrue("volta à tela inicial", ate { MainActivity.visible }); assertTrue("${c.name} volta ao vivo, e está ${mood(c)}", ate(16_000) { mood(c) == Mood.LIVE }); Thread.sleep(700) }
+
+    /** A imagem inteira aparece na hora e já andando, e a nítida entra sem a tela piscar. Antes e depois, na mesma TV. */
+    @Test fun c11_passagem() {
+        val c = cam("n1", "Entrada", "b_quintal", "g_quintal"); favs(c, garagem); home(); vai("Entrada", right); assertTrue("ao vivo", ate(14_000) { mood(c) == Mood.LIVE })
+        hub.previews.hands = false; val old = abre(c, "como era"); shot("c11-antes", 0); fecha(c); hub.previews.hands = true
+        for (i in 1..2) {
+            val n = abre(c, "agora, volta $i"); assertTrue("a imagem inteira aparece já: ${n.first} ms, e era ${old.first}", n.first < 1_600 && n.first <= old.first); assertTrue("e já anda: ${n.second} ms, e era ${old.second}", n.second < 2_600)
+            assertTrue("não some no meio: ${n.third} ms", n.third < 900); assertEquals("a conversa da miniatura terminou", true, ate(9_000) { hub.previews.open == 0 }); assertTrue("a nítida está na tela", mostraVideo()); shot("c11-nitida-$i", 0); fecha(c)
+        }
+        // Voltar antes de a nítida chegar não deixa nada aberto nem quebra a miniatura.
+        for (i in 1..4) { key(ok, gap = 250L * i); key(back); assertTrue(ate { MainActivity.visible }); assertTrue("volta $i ao vivo", ate(14_000) { mood(c) == Mood.LIVE }); assertTrue("uma conversa só por câmera: ${hub.previews.open}", hub.previews.open <= 2) }
+        assertTrue("e anda", anda(c))
+        // O peso das duas conversas ao mesmo tempo, que é o do instante da passagem, e o de deixar a miniatura ao vivo.
+        mede("uma miniatura ao vivo")
+    }
+
+    /** Câmeras baratas: a que atende uma por vez, a que aceita a segunda e não manda nada, e a que demora. */
+    @Test fun c12_passagem_teimosas() {
+        fun t(id: String, name: String, port: Int) = Camera(id, name, "yoosee", url = "rtsp://admin:segredo%231@10.0.2.2:$port/onvif1", lowUrl = "rtsp://admin:segredo%231@10.0.2.2:$port/onvif2", transport = "tcp")
+        val uma = t("u1", "Uma por vez", 8_559); val calada = t("u2", "Calada", 8_561); val lenta = t("u3", "Lenta", 8_562)
+        for (c in listOf(uma, calada, lenta)) {
+            favs(c, garagem); home(); vai(c.name, right); assertTrue("${c.name} ao vivo", ate(20_000) { mood(c) == Mood.LIVE })
+            val a = abre(c, "${c.name}, primeira vez", 13_000); assertTrue("${c.name}: a imagem inteira aparece já: ${a.first} ms", a.first < 1_600)
+            assertTrue("${c.name}: a nítida chega", ate(9_000) { mostraVideo() && hub.previews.open == 0 }); shot("c12-${c.id}-1", 300); assertTrue("sem erro na tela", !leitor.tem("Tentando"))
+            val solo = hub.store.now.cameras.first { it.id == c.id }.solo; log("${c.name}: uma conversa por vez? $solo"); assertEquals("${c.name}: o launcher aprende", c !== lenta, solo); fecha(c)
+            val b = abre(c, "${c.name}, de novo", 9_000); assertTrue("${c.name}, de novo: ${b.first} ms", b.first < 1_600); assertTrue("${c.name}: a nítida chega de novo", ate(6_000) { mostraVideo() }); shot("c12-${c.id}-2", 300); fecha(c)
+        }
+    }
+
+    /** A câmera que para de mandar imagem sem desligar: o ponto vermelho sai, e volta com ela. */
+    @Test fun c13_congelada() {
+        val c = Camera("k1", "Congela", "other", url = "rtsp://admin:segredo%231@10.0.2.2:8563/onvif1", transport = "tcp"); favs(c); home(); vai("Congela", right); assertTrue("ao vivo", ate(14_000) { mood(c) == Mood.LIVE }); shot("c13-ao-vivo")
+        for (i in 1..2) {
+            // Parada mesmo: a imagem não muda por um segundo inteiro.
+            var last = hub.previews.of("k1").tick.intValue; var since = System.currentTimeMillis()
+            assertTrue("congelou", ate(16_000) { val n = hub.previews.of("k1").tick.intValue; if (n != last) { last = n; since = System.currentTimeMillis() }; System.currentTimeMillis() - since > 1_000 })
+            assertTrue("o ao vivo sai", ate(7_000) { mood(c) != Mood.LIVE }); log("CONGELADA: o ponto saiu ${System.currentTimeMillis() - since} ms depois da última imagem"); assertTrue("em menos de 5 s", System.currentTimeMillis() - since < 5_000); if (i == 1) shot("c13-parada", 300)
+            assertTrue("e volta com a imagem", ate(26_000) { mood(c) == Mood.LIVE }); assertTrue(anda(c))
+        }
+    }
+
     /** Há um vídeo na tela cheia com imagem de verdade. */
     private fun mostraVideo(): Boolean {
         fun find(v: android.view.View): android.view.TextureView? = v as? android.view.TextureView ?: (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }

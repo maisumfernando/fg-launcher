@@ -192,12 +192,12 @@ fun Modifier.body(touch: Touch, corner: Dp, back: Color, enabled: Boolean = true
     val s = 1f - sink * touch.push.value; scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f; clip = true; shape = RoundedCornerShape(corner)
 }.drawBehind { val a = back.alpha * (1f - touch.heat.value.coerceIn(0f, 1f)); if (a > 0.004f) drawRect(back.copy(alpha = a)) }
 
-/** O contorno de um item em repouso: um fio da cor da letra, ou do destaque quando ele está ligado. Some quando o realce chega. */
+/** O contorno de um item em repouso: um fio da cor da letra, ou do destaque quando ele está ligado. Some quando o realce chega. [soft] deixa só um brilho na beirada de cima. */
 @Composable
-fun Modifier.edge(corner: Dp, heat: Mola? = null, on: Boolean = false): Modifier {
+fun Modifier.edge(corner: Dp, heat: Mola? = null, on: Boolean = false, soft: Boolean = false): Modifier {
     val c = Fg.c
-    val high = if (on) c.accent.copy(alpha = 0.62f) else if (c.dark) c.text.copy(alpha = 0.20f) else c.line
-    val low = if (on) c.accent.copy(alpha = 0.34f) else if (c.dark) c.text.copy(alpha = 0.09f) else c.line.copy(alpha = 0.8f)
+    val high = if (on) c.accent.copy(alpha = if (soft) 0.38f else 0.62f) else if (soft) c.text.copy(alpha = if (c.dark) 0.09f else 0.07f) else if (c.dark) c.text.copy(alpha = 0.20f) else c.line
+    val low = if (on) c.accent.copy(alpha = if (soft) 0.16f else 0.34f) else if (soft) c.text.copy(alpha = if (c.dark) 0.03f else 0.05f) else if (c.dark) c.text.copy(alpha = 0.09f) else c.line.copy(alpha = 0.8f)
     return drawWithContent {
         drawContent()
         val a = 1f - (heat?.value?.coerceIn(0f, 1f) ?: 0f); if (a < 0.01f) return@drawWithContent
@@ -228,7 +228,7 @@ fun Button(label: String, glyph: Glyph? = null, primary: Boolean = false, danger
  * @param say onde falta largura, o nome vai para quem chamou, em vez de abrir o botão; nulo quando o foco sai.
  */
 @Composable
-fun Bud(glyph: Glyph, label: String, on: Boolean = false, badge: Int = 0, requester: FocusRequester? = null, tone: Color = Color.Unspecified, say: ((String?) -> Unit)? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+fun Bud(glyph: Glyph, label: String, on: Boolean = false, badge: Int = 0, requester: FocusRequester? = null, tone: Color = Color.Unspecified, say: ((String?) -> Unit)? = null, tall: Dp = 42.dp, back: Color = Color.Unspecified, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     val touch = rememberTouch()
     if (say != null) LaunchedEffect(touch.focused, label) { if (touch.focused) say(label) }
     if (say != null) DisposableEffect(Unit) { onDispose { if (touch.focused) say(null) } }
@@ -236,8 +236,8 @@ fun Bud(glyph: Glyph, label: String, on: Boolean = false, badge: Int = 0, reques
     val ink = if (on) c.accent else tone.takeOrElse { c.text }
     Box {
         Row(
-            Modifier.then(if (Fg.conf.glass > 0) Modifier.pane(40.dp, strong = false, heat = touch.heat) else Modifier).body(touch, 40.dp, if (Fg.conf.glass > 0) Color.Transparent else c.glassLow, sink = 0f)
-                .tv(touch, corner = 40.dp, fill = true, requester = requester, onLong = onLong, onClick = onClick).semantics { contentDescription = label }.height(42.dp).padding(horizontal = 11.dp),
+            Modifier.then(if (Fg.conf.glass > 0) Modifier.pane(40.dp, strong = false, heat = touch.heat) else Modifier).body(touch, 40.dp, if (Fg.conf.glass > 0) Color.Transparent else back.takeOrElse { c.glassLow }, sink = 0f)
+                .tv(touch, corner = 40.dp, fill = true, requester = requester, onLong = onLong, onClick = onClick).semantics { contentDescription = label }.height(tall).padding(horizontal = (tall - 20.dp) / 2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(glyph, 20.dp, ink, on, heat = touch.heat, hot = c.onAccent)

@@ -7,6 +7,7 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -133,6 +134,12 @@ class MainActivity : ComponentActivity() {
         }
         LaunchedEffect(toast) { if (toast != null) { delay(3_600); toast = null } }
         LaunchedEffect(calm, place) { hub.previews.cover(calm || place != Place.HOME) }
+        // Para a TV, uma tela em que ninguém mexe está parada. Aqui se diz a ela que não está: ver [Vigil].
+        val music by hub.vigil.music.collectAsState()
+        LaunchedEffect(calm, conf.calmAfter, conf.calmHours, conf.musicAwake, conf.onboarded, music) {
+            while (true) { val on = hub.vigil.holdsHome(calm); if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(15_000) }
+        }
+        LaunchedEffect(calm) { if (calm) hub.vigil.resting { visible && window.decorView.hasWindowFocus() } else hub.vigil.risen() }
 
         val backing = remember { mutableStateOf<Backing?>(null) }
         CompositionLocalProvider(LocalBacking provides backing) { Box(Modifier.fillMaxSize()) {
@@ -142,7 +149,7 @@ class MainActivity : ComponentActivity() {
                 val modals = LocalModals.current
                 fun go(to: Place) {
                     when (to) {
-                        Place.CENTRAL -> modals.open { close -> Box(Modifier.fillMaxSize(), Alignment.CenterEnd) { CentralPanel(hub, floating = false, onClose = close, onPlace = { close(); go(it) }) } }
+                        Place.CENTRAL -> modals.open { close -> Box(Modifier.fillMaxSize(), Alignment.TopEnd) { CentralPanel(hub, floating = false, onClose = close, onPlace = { close(); go(it) }) } }
                         Place.PHONE -> modals.open { close -> PhoneSheet(hub, close) }
                         Place.SPEED -> modals.open { close -> SpeedSheet(hub, close) }
                         Place.SUPPORT -> modals.open { close -> SupportSheet(hub, close) }
@@ -249,7 +256,8 @@ class MainActivity : ComponentActivity() {
     private var lastStep = 0L
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        Fluid.touch()
+        if (calm && hub.vigil.mine(event)) return true
+        Fluid.touch(); hub.vigil.touched()
         touched = System.currentTimeMillis()
         // Durante a medida da fluidez as teclas são do próprio launcher; uma do controle a encerra.
         if (com.fglauncher.app.system.Rhythm.walking && event.deviceId >= 0) { if (event.action == KeyEvent.ACTION_DOWN) com.fglauncher.app.system.Rhythm.interrupt(); return true }
@@ -328,7 +336,7 @@ class MainActivity : ComponentActivity() {
         } }
     }
 
-    override fun onPause() { visible = false; minding?.cancel(); minding = null; com.fglauncher.app.system.Rhythm.interrupt(); hub.previews.stage(false); plugs?.close(); plugs = null; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
+    override fun onPause() { visible = false; leftAt = SystemClock.elapsedRealtime(); minding?.cancel(); minding = null; com.fglauncher.app.system.Rhythm.interrupt(); hub.previews.stage(false); plugs?.close(); plugs = null; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
     override fun onDestroy() { if (current === this) current = null; super.onDestroy() }
     override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) immersive() }
 
@@ -344,6 +352,9 @@ class MainActivity : ComponentActivity() {
     companion object {
         private val SCREENS = setOf(Place.HOME, Place.APPS, Place.AMBIENT, Place.SETTINGS, Place.SEARCH)
         @Volatile var visible = false
+            private set
+        /** Quando esta tela deixou de estar na frente. */
+        @Volatile var leftAt = 0L
             private set
         @Volatile var current: MainActivity? = null
             private set

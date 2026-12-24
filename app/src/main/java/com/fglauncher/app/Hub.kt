@@ -61,6 +61,8 @@ class Hub(val app: Context) {
     val iptv = IptvRepo(app, store)
     val files = FilesRepo(app)
     val sleep = SleepTimer(app, tv, scope)
+    /** Quem diz à TV que ela está em uso, com música tocando ou com os vídeos aéreos na tela. */
+    val vigil = com.fglauncher.app.system.Vigil(this)
     /** Onde a pessoa parou em cada documento. */
     val readings by lazy { com.fglauncher.app.pdf.Readings(this) }
     val phone by lazy { PhonePanel(this) }
@@ -100,6 +102,7 @@ class FgApp : Application(), SingletonImageLoader.Factory {
         val hub = Hub.get(this)
         I18n.load(this, hub.store.now.language)
         if (hub.store.now.phoneNotices) hub.phone.start()
+        hub.vigil.start()
         // A espera pelo FG Cine começa depois que a tela inicial já está de pé.
         hub.scope.launch { kotlinx.coroutines.delay(1_800); hub.store.config.map { it.cineOn }.distinctUntilChanged().collect { on -> if (on) hub.cine.start() else hub.cine.stop() } }
     }
