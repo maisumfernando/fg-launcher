@@ -43,6 +43,16 @@ Câmeras que atendem uma conversa por vez:
 - `Doors` faz toda conversa nova esperar o adeus da anterior com o mesmo endereço, por no máximo 1,8 segundo. Sem isso, a câmera barata ainda
   contava a vaga como ocupada: recusava, ou aceitava e não mandava imagem.
 
+Medido no emulador, do OK até a imagem ocupar a tela inteira (`CamerasTelasTest`, partes `campassa` e `campassa14`):
+
+| | Android 12 | Android 14 |
+| --- | --- | --- |
+| Como era | 2,7 a 3,7 s | 3,5 s |
+| Agora | 0,5 a 0,7 s | 0,6 a 0,9 s |
+
+A maior parte desse meio segundo é o emulador entregando o botão. Em nenhuma das fotos, tiradas a cada décimo de segundo, a tela ficou escura no
+meio. O custo é a segunda conversa com a mesma câmera durante a passagem, de um a dois segundos; depois sobra só a nítida.
+
 Conferido só com câmeras de mentira (`tools/camera_teimosa.py`): a que recusa a segunda conversa, a que aceita e não manda nada, a que demora três
 segundos e a que congela sem fechar a conexão.
 
