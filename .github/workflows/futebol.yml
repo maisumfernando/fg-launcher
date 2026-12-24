@@ -12,4 +12,4 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -u tools/futebol.py
+      - run: python3 -u tools/sonda2.py
