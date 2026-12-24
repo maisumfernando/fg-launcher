@@ -30,7 +30,7 @@ class FootballWatch(private val hub: Hub) {
         if (job != null) return
         job = hub.scope.launch {
             Drawer.open(hub.app); repo.open()
-            snapshotFlow { Triple(repo.telling, repo.told.map { it.id }, repo.tellGoals) }.distinctUntilChanged().collectLatest { (on, teams, _) -> if (on && teams.isNotEmpty()) { repo.source(); watch() } }
+            snapshotFlow { Triple(repo.telling, repo.told.map { it.id }, repo.tellGoals) }.distinctUntilChanged().collectLatest { (on, teams, _) -> if (on && teams.isNotEmpty()) watch() }
         }
     }
 
@@ -42,7 +42,7 @@ class FootballWatch(private val hub: Hub) {
             try {
                 if (now >= next) { check(); next = clock() + pause(clock()) }
                 if (repo.tellStarts) Diff.starting(games(), repo.told, clock()).forEach { say(it) }
-                if (repo.remote.live.isNotEmpty() && repo.tellGoals && near(clock())) before = pulse(before)
+                if (repo.liveAt.isNotEmpty() && repo.tellGoals && near(clock())) before = pulse(before)
             } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("FG", "avisos de futebol", e) }
             delay(if (before != null) 30_000 else 60_000)
         }
@@ -80,7 +80,7 @@ class FootballWatch(private val hub: Hub) {
 
     /** Uma leitura do placar ao vivo. Devolve o que leu, para a próxima comparação. */
     internal suspend fun pulse(before: List<LiveGame>?): List<LiveGame>? {
-        val now = runCatching { LiveRead.games(Http.within(10_000) { Http.json(repo.remote.live) }) }.getOrElse { if (it is CancellationException) throw it; return before }
+        val now = runCatching { LiveRead.games(Http.within(10_000) { Http.json(repo.liveAt) }) }.getOrElse { if (it is CancellationException) throw it; return before }
         repo.live = now
         LiveRead.news(before, now, repo.told).forEach { say(it) }
         return now

@@ -36,8 +36,6 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     @Serializable private data class Page(val title: String, val touched: String)
     @Serializable private data class Index(val at: Long = 0, val pt: Map<String, Page> = emptyMap(), val en: Map<String, Page> = emptyMap())
     @Serializable private data class Names(val pt: Map<String, String> = emptyMap(), val seasons: Map<String, String> = emptyMap(), val tried: Map<String, Long> = emptyMap())
-    /** O que o endereço do projeto pode ligar sem uma versão nova: o servidor do placar ao vivo. Sem ele, nada disso aparece. */
-    @Serializable data class Remote(val live: String = "", val titles: Map<String, String> = emptyMap())
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
     private val dir by lazy { File(app.filesDir, "futebol").apply { mkdirs() } }
@@ -52,7 +50,11 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     /** Os jogos de agora, quando há um servidor de placar ao vivo. */
     var live by mutableStateOf<List<LiveGame>>(emptyList())
         internal set
-    var remote by mutableStateOf(Remote())
+    /**
+     * O endereço de um servidor de placar ao vivo, para uma versão futura. Não há nenhum: a fonte de hoje só traz o resultado depois
+     * do jogo. Enquanto estiver vazio, nada na tela fala em ao vivo nem em aviso de gol.
+     */
+    var liveAt by mutableStateOf("")
         internal set
     private var index by mutableStateOf(Index())
     private var names = Names()
@@ -83,7 +85,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     var tellGoals: Boolean get() = flag("gol", false); set(v) = Drawer.put("futebol.gol", if (v) "1" else "0")
     /** Só os do time do coração, ou também os dos outros times seguidos. */
     var tellAll: Boolean get() = flag("todos", true); set(v) = Drawer.put("futebol.todos", if (v) "1" else "0")
-    val telling: Boolean get() = tellResults || tellStarts || tellGoals && remote.live.isNotEmpty()
+    val telling: Boolean get() = tellResults || tellStarts || tellGoals && liveAt.isNotEmpty()
     val told: List<Team> get() = if (tellAll) teams else listOfNotNull(heart)
 
     // ---------------------------------------------------------------- memória
@@ -92,8 +94,8 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     suspend fun open() = gate.withLock {
         if (opened) return@withLock
         Drawer.open(app)
-        val (i, n, r) = withContext(Dispatchers.IO) { Triple(read("indice", Index.serializer()) ?: Index(), read("nomes", Names.serializer()) ?: Names(), read("fonte", Remote.serializer()) ?: Remote()) }
-        index = i; names = n; if (remote.live.isEmpty()) remote = r
+        val (i, n) = withContext(Dispatchers.IO) { (read("indice", Index.serializer()) ?: Index()) to (read("nomes", Names.serializer()) ?: Names()) }
+        index = i; names = n
         opened = true
     }
 
@@ -142,7 +144,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
             busy["indice"] = true
             try {
                 val all = Cups.all.flatMap { it.editions(today()) }
-                val pt = all.filter { !it.cup.english }.flatMap { e -> e.pages.map { remote.titles[it] ?: it } }; val en = all.filter { it.cup.english }.flatMap { it.pages } + all.flatMap { it.games }
+                val pt = all.filter { !it.cup.english }.flatMap { it.pages }; val en = all.filter { it.cup.english }.flatMap { it.pages } + all.flatMap { it.games }
                 val a = scope.async { runCatching { look("pt", pt) } }; val b = scope.async { runCatching { look("en", en) } }
                 val x = a.await().getOrThrow(); val y = b.await().getOrNull() ?: index.en
                 index = Index(now(), x, y); lost.remove("indice")
@@ -151,21 +153,9 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         }
     }
 
-    /** Pergunta ao projeto se já existe um servidor de placar ao vivo. Uma vez por dia basta, e o silêncio quer dizer que não. */
-    suspend fun source() {
-        open()
-        val last = Drawer.text("futebol.fonte").toLongOrNull() ?: 0
-        if (now() - last < 86_400) return
-        try {
-            val new = runCatching { json.decodeFromString(Remote.serializer(), Http.within(10_000) { Http.text(SOURCE) }) }.getOrElse { if (it is com.fglauncher.app.core.Refused) Remote() else throw it }
-            remote = if (new.live.isEmpty() || new.live.startsWith("https://")) new else new.copy(live = "")
-            Drawer.put("futebol.fonte", "${now()}"); write("fonte", Remote.serializer(), remote)
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { }
-    }
-
     // ------------------------------------------------------------ as temporadas
 
-    private fun page(e: Edition): Page? = e.pages.firstNotNullOfOrNull { (if (e.cup.english) index.en else index.pt)[remote.titles[it] ?: it] }
+    private fun page(e: Edition): Page? = e.pages.firstNotNullOfOrNull { (if (e.cup.english) index.en else index.pt)[it] }
 
     /** As edições que têm página, da mais nova para a mais antiga. Sem resposta ainda, as que já foram lidas. */
     fun editions(cup: Cup): List<Edition> = cup.editions(today()).filter { page(it) != null || seasons[it.key] != null }
@@ -348,7 +338,6 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     }
 
     companion object {
-        private const val SOURCE = "https://raw.githubusercontent.com/maisumfernando/fg-launcher/main/futebol/fonte.json"
         /** Das páginas que a busca trouxe, a da temporada do clube principal: nem a do time feminino, nem a da base, nem a de outro clube. */
         internal fun pick(hits: List<String>, label: String, called: List<String>): String? {
             val sets = called.map { c -> Club.key(c).split(' ', '-').filter { it.length > 2 && it !in setOf("clube", "club", "esporte", "futebol", "football", "sport") } }.filter { it.isNotEmpty() }

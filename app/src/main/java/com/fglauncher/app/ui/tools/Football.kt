@@ -111,7 +111,7 @@ internal fun FootballTool(hub: Hub) {
     /** O cartão de onde a pessoa saiu, para a volta cair nele. */
     var last by remember { mutableStateOf("") }
     OnBack(trail.isNotEmpty() && modals.stack.isEmpty()) { trail.removeAt(trail.lastIndex) }
-    LaunchedEffect(Unit) { repo.open(); repo.recall(); repo.survey(); repo.source(); while (true) { repo.teams.forEach { repo.load(it) }; delay(300_000) } }
+    LaunchedEffect(Unit) { repo.open(); repo.recall(); repo.survey(); while (true) { repo.teams.forEach { repo.load(it) }; delay(300_000) } }
     val toTeam: (Team) -> Unit = { trail += InTeam(it) }; val toCup: (Cup) -> Unit = { last = it.id; trail += InCup(it.id) }
     when (val at = trail.lastOrNull()) {
         is InCup -> Cups.of(at.id)?.let { CupScreen(hub, it, toTeam) }
@@ -162,6 +162,7 @@ private fun Start(hub: Hub, last: String, onCup: (Cup) -> Unit, onTeam: (Team) -
                         }
                     }
                 }
+                if (repo.lost["indice"] == true && repo.seasons.isEmpty()) item(key = "rede") { Txt(t("Sem resposta da internet. Confira a conexão da TV."), Type.text, c.danger, Modifier.padding(4.dp)) }
                 val live = repo.live.filter { it.on }
                 if (live.isNotEmpty()) item(key = "agora") { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Txt(t("Acontecendo agora"), Type.heading); LazyRow(Modifier.lane(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(live, key = { it.id }) { g -> LiveCard(g.home, g.away, "${g.homeGoals} × ${g.awayGoals}", if (g.clock == "HT") t("Intervalo") else g.clock) } } } }
                 itemsIndexed(rows, key = { _, r -> r.first }) { i, (title, cups) ->
@@ -175,7 +176,6 @@ private fun Start(hub: Hub, last: String, onCup: (Cup) -> Unit, onTeam: (Team) -
                 item(key = "fonte") { Txt(t("Resultados da Wikipédia, atualizados por voluntários. Podem levar alguns minutos ou horas depois do jogo."), Type.small, c.muted, Modifier.padding(4.dp)) }
             }
         }
-        if (repo.lost["indice"] == true && repo.seasons.isEmpty()) Txt(t("Sem resposta da internet. Confira a conexão da TV."), Type.small, c.danger)
     }
 }
 
@@ -300,7 +300,7 @@ private fun CupScreen(hub: Hub, cup: Cup, onTeam: (Team) -> Unit) {
     val tab = pick?.takeIf { it in tabs } ?: tabs.firstOrNull()
     val busy = e == null && repo.lost["indice"] != true || e != null && repo.busy[e.key] == true
     val start = rememberStart(tabs.isEmpty())
-    ToolFrame(t(cup.name)) {
+    ToolFrame(t(cup.name)) { Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
         Row(Modifier.lane(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             tabs.forEachIndexed { i, x -> Chip(t(x.title), x == tab, requester = if (i == 0) start else null) { pick = x } }
             Spacer(Modifier.weight(1f))
@@ -328,7 +328,7 @@ private fun CupScreen(hub: Hub, cup: Cup, onTeam: (Team) -> Unit) {
             if (busy) Busy(14.dp)
             Txt(if (busy) t("Conferindo se mudou alguma coisa…") else if (repo.lost[e.key] == true) t("Sem internet: mostrando o que foi lido {0}", ago(s.read)) else t("Conferido {0}", ago(repo.checked[e.key] ?: s.read)) + " · " + t("Fonte: Wikipédia, CC BY-SA"), Type.small, if (repo.lost[e.key] == true) c.danger else c.muted, lines = 1)
         }
-    }
+    } }
 }
 
 @Composable
@@ -817,7 +817,7 @@ private fun AlertsSheet(hub: Hub, close: () -> Unit) {
             item { Line(t("Resultado dos jogos"), t("Quando a tabela é atualizada, alguns minutos ou horas depois do jogo"), Ic.trophy, on = repo.tellResults) { repo.tellResults = !repo.tellResults } }
             item { Line(t("Jogo vai começar"), t("15 minutos antes, quando a hora já está marcada"), Ic.clock, on = repo.tellStarts) { repo.tellStarts = !repo.tellStarts } }
             // O gol na hora depende de um servidor de placar ao vivo. Enquanto ele não existe, a opção não aparece.
-            if (repo.remote.live.isNotEmpty()) item { Line(t("Gol na hora"), t("Durante o jogo, com o placar"), Ic.soccer, on = repo.tellGoals) { repo.tellGoals = !repo.tellGoals } }
+            if (repo.liveAt.isNotEmpty()) item { Line(t("Gol na hora"), t("Durante o jogo, com o placar"), Ic.soccer, on = repo.tellGoals) { repo.tellGoals = !repo.tellGoals } }
             item { Line(t("De todos os times que sigo"), t("Desligado, só os do time do coração"), Ic.users, on = repo.tellAll) { repo.tellAll = !repo.tellAll } }
             item { Line(t("Ver um exemplo"), glyph = Ic.eye) { val x = repo.heart?.name ?: "Flamengo"; val y = if (x == "Santos") "Grêmio" else "Santos"; showScore(hub, Alert(Alert.Kind.RESULT, x, y, "2 × 1", "1ª rodada", "Brasileirão Série A", "exemplo"), force = true) } }
             if (!Floats.can(hub)) item { Line(t("Permitir avisos por cima dos aplicativos"), t("Sem isso, eles só aparecem com o launcher na tela"), Ic.copy, tone = Fg.c.danger) { close(); hub.tv.openSettings(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, hub.app.packageName) } }
