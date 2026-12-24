@@ -274,6 +274,11 @@ class FutebolTest {
         assertFalse(Diff.over("2026", Instant.parse("2027-01-02T12:00:00Z").epochSecond)); assertTrue(Diff.over("2026–27", Instant.parse("2027-08-01T12:00:00Z").epochSecond)); assertFalse(Diff.over("2026–27", jan))
     }
 
+    @Test fun oNomeDoCampeaoVemSozinho() {
+        fun champion(v: String) = read("<table class=\"infobox\"><tbody><tr><th>Período</th><td>1 a 2</td></tr><tr><th>Campeão</th><td>$v</td></tr></tbody></table>").champion
+        assertEquals("IAPE", champion("IAPE 1.º título")); assertEquals("Flamengo", champion("Flamengo (9.º título)")); assertEquals("Palmeiras", champion("Palmeiras")); assertNull(champion("(?.º título)"))
+    }
+
     @Test fun campeaoDeTurnoNaoEhCampeao() {
         val won = Standings("1º turno", listOf(st(f, 6, 2, 1).copy(mark = "C"), st(p, 0, 2, 2))); assertEquals("Flamengo", Season("x", "2026", tables = listOf(won)).champion); assertNull(Season("x", "2026", tables = listOf(won, idle.tables[0])).champion)
     }
