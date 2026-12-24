@@ -96,7 +96,9 @@ MELHORIAS.update({
 })
 # A 1.5.2: a TV que descansa sozinha com os vídeos aéreos ou com música.
 R = "com.fglauncher.app.DescansoTest"
-MELHORIAS.update({"descanso": (R, "", 31), "descanso14": (R, ""), "descansogoogle": (R, "", 31), "descansogoogle14": (R, "")})
+# Cada espera destas é de verdade, de um a dois minutos: em três aparelhos ao mesmo tempo, a rodada acaba antes.
+R3 = {"a": ("d00_o_que_se_le", "d01_como_era", "d02_videos_ficam", "d03_segundo_relogio"), "b": ("d05_musica",), "c": ("d04_por_cima_de_outro", "d06_limite", "d07_a_nossa_escolhida")}
+MELHORIAS.update({f"descanso{alvo}{k}": (",".join(f"{R}#{x}" for x in v), "", api) for alvo, api in (("", 31), ("14", 34), ("google", 31), ("google14", 34)) for k, v in R3.items()})
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.
 P = "com.fglauncher.app.PdfTelasTest"
 def pdf(*names): return ",".join(f"{P}#{x}" for x in names)
@@ -130,7 +132,7 @@ elif "[telas]" in message or not message: chosen = ALL
 elif "[cine]" in message: chosen = {"cine": ALL["cine"]}
 else:
     some = re.search(r"\[novo:([\w,]+)\]", message)
-    chosen = {k: v for k, v in PEDE.items() if any(k == x or x in ("vidro", "becos", "realce", "firme") and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
+    chosen = {k: v for k, v in PEDE.items() if any(k == x or x in ("vidro", "becos", "realce", "firme", "descanso") and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 # Na tela do reprodutor de músicas, e passando depressa por muitas telas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
