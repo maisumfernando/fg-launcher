@@ -159,12 +159,14 @@ class Vigil(private val hub: Hub) {
     /** Quem está no lugar dela agora: nada a fazer, o launcher já estava na frente, ou é por cima de outro aplicativo. */
     fun takes(): Boolean = rules && !spent && idle > soon && (HelperService.instance != null || Screensaver.on)
 
-    private fun dreamt() {
+    /** Chega duas vezes quando a proteção escolhida na TV é a do launcher: pelo Android, antes de ela existir, e por ela mesma. */
+    internal fun dreamt() {
         if (!rules || spent || !power.isInteractive) return
         // Quem pediu a proteção da TV agora mesmo, com o controle, quer vê-la.
         if (idle < soon) return
         // A TV insiste em pôr a dela: desiste-se, em vez de ficar piscando uma por cima da outra.
-        val t = now(); if (before.last() != 0L && t - before.last() < 300_000) return
+        val t = now(); if (before[0] != 0L && t - before[0] < 3_000) return
+        if (before.last() != 0L && t - before.last() < 300_000) return
         val home = MainActivity.visible || MainActivity.current != null && t - MainActivity.leftAt < 4_000
         if (!home && HelperService.instance == null && !Screensaver.on) return
         before = longArrayOf(t, before[0], before[1])

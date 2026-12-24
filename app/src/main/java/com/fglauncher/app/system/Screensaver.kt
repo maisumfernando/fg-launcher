@@ -57,7 +57,7 @@ class Screensaver : DreamService(), LifecycleOwner, SavedStateRegistryOwner {
 
     /** O Android pode encerrar a proteção de tela antes de avisar que ela parou. Voltar de encerrada para criada derrubava o launcher inteiro. */
     private fun go(to: Lifecycle.State) { if (registry.currentState != Lifecycle.State.DESTROYED) registry.currentState = to }
-    override fun onDreamingStarted() { on = true; super.onDreamingStarted(); go(Lifecycle.State.RESUMED) }
+    override fun onDreamingStarted() { on = true; Hub.get(this).vigil.dreamt(); super.onDreamingStarted(); go(Lifecycle.State.RESUMED) }
     override fun onDreamingStopped() { on = false; go(Lifecycle.State.CREATED); super.onDreamingStopped() }
     override fun onDestroy() { on = false; super.onDestroy(); go(Lifecycle.State.DESTROYED) }
 

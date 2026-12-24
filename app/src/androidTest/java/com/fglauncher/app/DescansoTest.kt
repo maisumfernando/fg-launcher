@@ -51,6 +51,8 @@ class DescansoTest {
             if (now != last) { out += now; log("DESCANSO $nome: aos ${(System.currentTimeMillis() - t) / 1000} s, $now, na frente ${frente()}"); last = now }
             Thread.sleep(700)
         }
+        log("SEGURA $nome: ${sh("dumpsys power").lines().filter { l -> listOf("mWakeLockSummary", "mUserActivitySummary", "mStayOn=", "mLastUserActivityTime=", "WAKE_LOCK", "mScreenOffTimeoutSetting", "mHoldingDisplaySuspend").any { it in l } }.joinToString(" | ") { it.trim() }.take(900)}")
+        log("JANELA $nome: ${sh("dumpsys window").lines().filter { l -> "mHoldScreen" in l || "KEEP_SCREEN_ON" in l }.joinToString(" | ") { it.trim() }.take(500)}")
         return out
     }
     private fun acorda() { sh("input keyevent 224"); Thread.sleep(600); sh("input keyevent 82"); Thread.sleep(600); assertTrue("acordou", ate(8_000) { estado() == "Awake" }) }
