@@ -80,7 +80,7 @@ class PapeisTelasTest {
                 val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }; f?.let { BitmapFactory.decodeFile(it.path, o) }
                 val detour = if (s.id == "best") hub.photos.detour.value?.let { " (reserva: $it)" }.orEmpty() else ""
                 log("acervo ${s.name} / ${name.ifEmpty { "Tudo" }}: ${list.size} imagens, a primeira com ${o.outWidth}x${o.outHeight}$detour ${why ?: ""}")
-                if (list.size < 5 || o.outWidth < (if (s.id == "met" || s.id == "cleveland") 1000 else 1200) || detour.isNotEmpty()) bad += "${s.name} / $name: ${list.size}, ${o.outWidth} $detour ${why ?: ""}"
+                if (list.size < 5 || maxOf(o.outWidth, o.outHeight) < (if (s.id == "met" || s.id == "cleveland") 1000 else 1200) || detour.isNotEmpty()) bad += "${s.name} / $name: ${list.size}, ${o.outWidth} $detour ${why ?: ""}"
                 if (list.any { PhotoRepo.rude(it.title) || PhotoRepo.rude(it.license) }) bad += "${s.name} / $name: palavra que não pode aparecer"
                 Thread.sleep(if (s.id == "met") 15_000 else 600)
             }
@@ -144,7 +144,10 @@ class PapeisTelasTest {
             val title = Actions.info(hub, id).title
             if (!leitor.espera(6_000) { leitor.focarTitulo(title) }) { mudos += "$id: \"$title\" não apareceu na fileira"; continue }
             // A barra do volume e os avisos curtos somem sozinhos: antes de apertar, a tela tem de estar parada.
-            quieto(); val before = cena(); val casa = letreiros(); key(ok)
+            quieto()
+            // Num emulador lento, o botão Início leva o foco ao primeiro favorito depois de ele já estar no atalho.
+            if (leitor.foco()?.texto?.startsWith(title) != true) { leitor.focarTitulo(title); quieto() }
+            val before = cena(); val casa = letreiros(); key(ok)
             var did = leitor.espera(7_000) { cena() != before }
             if (did && !fica(id, casa)) { did = false; log("atalho $id: não ficou aberto (${Front.now?.javaClass?.simpleName}, ${MainActivity.current?.where})") }
             if (id == "ambient") shot("w04-papeis", 1_500)

@@ -66,7 +66,7 @@ for _ in range(5):
 vale(assistente(), "na 1.1, o assistente está ligado")
 r = adb("install", "-r", "/tmp/nova.apk"); vale("Success" in r, f"a nova instala por cima: {r.strip()[-80:]}")
 v = sh(f"dumpsys package {P} | grep versionName"); vale("versionName=1.6" in v and "teste" not in v, f"versão {v.split()[0] if v.split() else v}")
-adb("logcat", "-c"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(9); foto("a2-depois"); f = foco(); vale("Meus ajustes" in f, f"o primeiro favorito começa em foco: {f!r}"); t = textos()
+adb("logcat", "-c"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(9); foto("a2-depois"); print("assistente logo depois da troca:", sh("settings get secure enabled_accessibility_services").strip() or "(vazio)", "|", assistente(), flush=True); f = foco(); vale("Meus ajustes" in f, f"o primeiro favorito começa em foco: {f!r}"); t = textos()
 # As câmeras ficam mais abaixo: desce até elas.
 sh("input keyevent 20 20 20"); time.sleep(2); t += textos(); foto("a2-mais-abaixo"); sh("input keyevent 19 19 19"); time.sleep(1)
 for n in ("Meus ajustes", "Crianças", "Portão"): vale(any(n in x for x in t), f"\"{n}\" continua na tela inicial")

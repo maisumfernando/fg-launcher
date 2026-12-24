@@ -59,7 +59,8 @@ if [ "$TESTE" = ladoalado ]; then set -- $TELA; adb shell wm size $1; adb shell 
 # A prévia da 1.4, que o dono usa, recebendo a desta versão.
 if [ "$TESTE" = sobreprevia ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 900 python3 tools/sobreprevia.py; fim; fi
 # O launcher continua na frente depois de cada saída.
-if [ "$TESTE" = firme ]; then timeout 2400 python3 tools/inicio_firme.py; fim; fi
+# São quatro situações, e uma parte só não dava conta delas no tempo que há: duas em cada.
+case "$TESTE" in firme[0-3]*) MODOS=${TESTE#firme} timeout 2400 python3 tools/inicio_firme.py; fim;; esac
 if [ "$TESTE" = mortes ]; then SO_MORTES=1 MODOS=012 timeout 1500 python3 tools/inicio_firme.py; fim; fi
 if [ "$TESTE" = mortesantes ]; then ANTES=1 SO_MORTES=1 MODOS=012 timeout 1500 python3 tools/inicio_firme.py; fim; fi
 # Sem o assistente e sem ser a tela inicial do Android: aqui só as saídas do próprio launcher podem levar de volta a ele.

@@ -183,7 +183,9 @@ class AvisosTelasTest {
         assistente(); assertTrue(hub.store.now.helperOn); home(); Thread.sleep(1_500)
         sh("settings delete secure enabled_accessibility_services"); sh("settings put secure accessibility_enabled 0"); leitor.espera(9_000) { HelperService.instance == null }
         ins.runOnMainSync { MainActivity.current!!.startActivity(android.content.Intent(android.provider.Settings.ACTION_SETTINGS)) }; leitor.espera(5_000) { !MainActivity.visible }; home()
-        assertTrue("conta de novo", leitor.espera(15_000) { leitor.tem(aviso) }); key(back); assertTrue("Voltar fecha", leitor.espera(4_000) { !leitor.tem(aviso) }); assertTrue("Voltar não é um não", hub.store.now.helperOn)
+        // Na segunda vez seguida, a janela é outra: leva à liberação que deixa o launcher religar o assistente sozinho.
+        val outra = "A TV desligou o assistente de novo"
+        assertTrue("conta de novo, com a saída que vale para sempre: ${leitor.textos().take(30)}", leitor.espera(15_000) { leitor.tem(outra) }); shot("a06-2-de-novo", 900); key(back); assertTrue("Voltar fecha", leitor.espera(4_000) { !leitor.tem(outra) }); assertTrue("Voltar não é um não", hub.store.now.helperOn)
     }
 
     /** A TV desliga o assistente com janelas dele na tela, e o Android passa a dizer que elas não têm tamanho. O launcher continua de pé. */
