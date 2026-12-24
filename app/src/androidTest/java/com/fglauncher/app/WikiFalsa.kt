@@ -21,7 +21,8 @@ internal class WikiFalsa {
 
     private fun responde(f: JsonObjectBuilder.() -> Unit): JsonElement = buildJsonObject(f)
     fun resposta(url: String): JsonElement {
-        val u = Uri.parse(url); val lingua = u.host!!.substringBefore('.'); fun q(n: String) = u.getQueryParameter(n).orEmpty(); perguntas += Uri.decode(url)
+        val u = Uri.parse(url); val lingua = u.host!!.substringBefore('.'); perguntas += Uri.decode(url)
+        fun q(n: String) = u.getQueryParameter(n).orEmpty()
         val titulos = q("titles").split('|').filter { it.isNotEmpty() }
         return when {
             q("action") == "parse" -> folhas["$lingua|${q("page")}"].let { f -> responde { if (f == null) putJsonObject("error") { put("code", "missingtitle") } else putJsonObject("parse") { put("title", q("page")); put("text", f.html) } } }

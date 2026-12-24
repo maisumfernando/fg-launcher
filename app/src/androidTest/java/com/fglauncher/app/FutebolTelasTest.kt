@@ -180,7 +180,8 @@ class FutebolTelasTest {
         fun hora(s: String) = java.time.OffsetDateTime.parse("$s:00-03:00").toEpochSecond()
         // O relógio continua andando a partir da hora escolhida, como o de uma TV.
         fun relogio(s: String) { val t = hora(s); val zero = android.os.SystemClock.elapsedRealtime(); Moment.clock = { t + (android.os.SystemClock.elapsedRealtime() - zero) / 1000 } }
-        fun cup(id: String) = Cups.of(id)!!; fun ano(id: String) = repo.current(cup(id))?.year
+        fun cup(id: String) = Cups.of(id)!!
+        fun ano(id: String) = repo.current(cup(id))?.year
         val sp26 = WikiFalsa.tabela(listOf(pal to "20 8 6 2 0 15 4 +11", san to "16 8 5 1 2 12 7 +5", cor to "11 8 3 2 3 9 9 0", gua to "4 8 1 1 6 5 14 -9"), campeao = pal) + WikiFalsa.rodada("Final", WikiFalsa.jogo("8 de março", pal, "2 – 0", san, "16:00"))
         val rj26 = WikiFalsa.tabela(listOf(WikiFalsa.FLA to "18 8 6 0 2 14 5 +9", WikiFalsa.FLU to "15 8 5 0 3 11 8 +3", WikiFalsa.VAS to "12 8 4 0 4 9 9 0", WikiFalsa.BOT to "7 8 2 1 5 6 12 -6"), campeao = WikiFalsa.FLA)
         val quatro = listOf(pal, san, cor, WikiFalsa.FLA); val br26 = WikiFalsa.tabela(listOf(WikiFalsa.FLA to "15 6 5 0 1 12 4 +8", pal to "12 6 4 0 2 10 6 +4", san to "6 6 2 0 4 5 9 -4", cor to "3 6 1 0 5 4 12 -8"), campeao = WikiFalsa.FLA) + WikiFalsa.cruzada(quatro, mapOf((pal to san) to "2–1", (san to pal) to "0–1"))
