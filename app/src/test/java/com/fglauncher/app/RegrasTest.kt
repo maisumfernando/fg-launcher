@@ -70,15 +70,25 @@ class RegrasTest {
         fun le(text: String) = Store.json.decodeFromString(Config.serializer(), text).current()
         // O arquivo de quem deixou as listas de fábrica, da 1.1 e da 1.3: elas não estão escritas nele.
         for (old in listOf("""{"onboarded":true,"favorites":["a"]}""", """{"onboarded":true,"desk":{"known":true}}""")) {
-            val c = le(old); assertEquals(Config.defaultShortcuts, c.shortcuts); assertEquals(Config.defaultPanel, c.panel); assertTrue("ambient" in c.shortcuts && "ambient" in c.panel)
-            assertTrue("a proteção de tela continua", "screensaver" in c.shortcuts && "screensaver" in c.panel)
+            val c = le(old); assertEquals(Config.defaultShortcuts, c.shortcuts); assertEquals(Config.defaultPanel, c.panel); assertEquals(Config.defaultBelow, c.shortcutsBelow); assertTrue("ambient" in c.shortcutsBelow && "ambient" in c.panel)
+            assertTrue("a proteção de tela continua", "screensaver" in c.shortcutsBelow && "screensaver" in c.panel)
         }
         assertFalse("shortcuts" in Store.json.encodeToString(Config.serializer(), Config(theme = "acai"))); assertFalse("\"panel\"" in Store.json.encodeToString(Config.serializer(), Config(theme = "acai")))
         // Quem mudou as listas à mão fica com as suas, e quem tirar o botão novo não o vê voltar.
-        val own = le("""{"onboarded":true,"desk":{"known":true},"shortcuts":["search","warm"],"panel":["mute","off"]}"""); assertEquals(listOf("search", "warm"), own.shortcuts); assertEquals("o que o painel já mostrava por fora da lista entra nela, uma vez só", listOf("volume", "warm", "dim", "playing", "mute", "off", "notices"), own.panel)
+        val own = le("""{"onboarded":true,"desk":{"known":true},"shortcuts":["search","warm"],"panel":["mute","off"]}"""); assertEquals(listOf("search", "warm"), own.shortcuts); assertEquals("uma fileira só, a dela", emptyList<String>(), own.shortcutsBelow); assertEquals("e continua assim na vez seguinte", own, le(Store.json.encodeToString(Config.serializer(), own))); assertEquals("o que o painel já mostrava por fora da lista entra nela, uma vez só", listOf("volume", "warm", "dim", "playing", "mute", "off", "notices"), own.panel)
         val slim = own.copy(panel = listOf("mute")); assertEquals("tirado depois, não volta", listOf("mute"), le(Store.json.encodeToString(Config.serializer(), slim)).panel)
-        val without = Config(shortcuts = Config.defaultShortcuts - "ambient", panel = Config.defaultPanel - "ambient").let { it.copy(desk = it.desk.copy(known = true)) }
-        le(Store.json.encodeToString(Config.serializer(), without)).let { assertFalse("ambient" in it.shortcuts); assertFalse("ambient" in it.panel) }
+        val without = Config(shortcutsBelow = Config.defaultBelow - "ambient", shortcutsTwo = true, panel = Config.defaultPanel - "ambient").let { it.copy(desk = it.desk.copy(known = true)) }
+        le(Store.json.encodeToString(Config.serializer(), without)).let { assertFalse("ambient" in it.shortcutsBelow); assertFalse("ambient" in it.panel) }
+    }
+
+    @Test fun `os atalhos vem em duas fileiras sem a busca e cada um esta numa so`() {
+        val c = Config(); assertFalse("search" in c.shortcuts + c.shortcutsBelow); assertTrue(c.shortcuts.containsAll(listOf("tools", "games", "tool:guests", "tool:calendar"))); assertTrue(c.shortcutsBelow.containsAll(listOf("sleep", "warm", "clean")))
+        assertEquals(emptySet<String>(), c.shortcuts.toSet() intersect c.shortcutsBelow.toSet())
+        val down = c.withShortcut("phone", below = true); assertFalse("phone" in down.shortcuts); assertEquals("phone", down.shortcutsBelow.last()); assertEquals(1, (down.shortcuts + down.shortcutsBelow).count { it == "phone" })
+        val up = down.withShortcut("sleep", below = false); assertEquals("sleep", up.shortcuts.last()); assertFalse("sleep" in up.shortcutsBelow); assertEquals("repetir não duplica", up, up.withShortcut("sleep", below = false))
+        val none = up.withoutShortcut("sleep").withoutShortcut("phone"); assertFalse("sleep" in none.shortcuts + none.shortcutsBelow); assertFalse("phone" in none.shortcuts + none.shortcutsBelow)
+        // Quem esvaziou a fileira de baixo não a vê voltar.
+        val one = Config(shortcutsBelow = emptyList(), shortcutsTwo = true); assertEquals(emptyList<String>(), Store.json.decodeFromString(Config.serializer(), Store.json.encodeToString(Config.serializer(), one)).current().shortcutsBelow)
     }
 
     @Test fun `o painel rapido de fabrica nao deixa buraco`() {

@@ -81,6 +81,8 @@ class HelperService : AccessibilityService() {
         // e nenhum aviso novo chegaria: é preciso olhar.
         main.postDelayed(regain, 350)
         hub.scope.launch { delay(6_000); if (instance == this@HelperService) Overs.warm(hub) }
+        // Dez minutos de pé: a TV não o está desligando.
+        hub.scope.launch { delay(600_000); if (instance == this@HelperService && hub.store.now.helperLost > 0) hub.store.edit { it.copy(helperLost = 0) } }
     }
 
     override fun onUnbind(intent: Intent?): Boolean {

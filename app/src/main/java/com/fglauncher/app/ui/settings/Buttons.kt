@@ -136,6 +136,8 @@ private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit, why: Str
             val now = hub.tv.access.value.helper
             // Ligou nas telas da TV: o launcher volta sozinho para a frente.
             if (now && !before && !MainActivity.visible) { delay(900); runCatching { Actions.home(hub.app, reset = false) } }
+            // Ligou, e a TV desligou logo em seguida.
+            if (before && !now) hub.store.edit { it.copy(helperLost = it.helperLost + 1) }
             before = now
         }
     }
@@ -145,6 +147,15 @@ private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit, why: Str
         while (!MainActivity.visible) delay(150)
         repeat(40) { if (HelperService.instance != null) { close(); next(); return@LaunchedEffect }; delay(150) }
         asleep = true
+    }
+    // A TV o desliga toda vez: ligar de novo não adianta. O que resolve é a licença para o launcher religá-lo sozinho.
+    if (Fg.conf.helperLost >= 2 && !access.secure && !access.helper) return Sheet(t("A TV desligou o assistente de novo"), t("Algumas TVs desligam sozinhas o que foi instalado por arquivo. Libere tudo uma vez só, e o launcher passa a religar o assistente sem você."), width = 620.dp, glyph = Ic.house) {
+        if (android.os.Build.MANUFACTURER.equals("TCL", true)) Txt(t("Na TCL, abra também o Safety Guard, Permission Shield, Auto Launch e libere o FG Launcher."), Type.small, Fg.c.muted, Modifier.padding(bottom = 12.dp))
+        Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp)) {
+            Button(t("Liberar tudo de uma vez"), Ic.lightning, primary = true) { modals.open { done -> com.fglauncher.app.ui.UnlockSheet(hub, done) } }
+            Button(t("Ligar agora")) { switchHelper(hub, modals) }
+            Button(t("Agora não")) { no(); close() }
+        }
     }
     Sheet(t("Falta ligar o assistente do controle"), if (asleep) t("A chave está ligada, mas a TV ainda não iniciou o assistente. Desligue e ligue a chave de novo ou reinicie a TV.") else why, glyph = Ic.house) {
         Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp)) {

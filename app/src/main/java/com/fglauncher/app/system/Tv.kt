@@ -111,7 +111,9 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         // Logo depois de ligada, a TV demora a iniciar o que está marcado.
         if (state.value.helper) repeat(45) { delay(1_000); if (HelperService.instance != null) return false }
         refresh()
-        return HelperService.instance == null && store.now.let { it.helperOn && it.homeGuard && it.onboarded }
+        val lost = HelperService.instance == null && store.now.let { it.helperOn && it.homeGuard && it.onboarded }
+        if (lost) store.edit { it.copy(helperLost = it.helperLost + 1) }
+        return lost
     }
 
     private fun hasUsage(): Boolean = runCatching {

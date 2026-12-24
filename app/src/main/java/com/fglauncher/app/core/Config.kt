@@ -262,6 +262,8 @@ data class Config(
     /** O assistente já esteve ligado por escolha da pessoa, e ela quer que volte sozinho se a TV o desligar ao reiniciar. */
     val helperOn: Boolean = false,
     val helperKeep: Boolean = true,
+    /** Quantas vezes seguidas a TV desligou o assistente que a pessoa ligou. Volta a zero quando ele fica de pé. */
+    val helperLost: Int = 0,
 
     /** Modo desktop: ver [com.fglauncher.app.desk.DeskConf]. */
     val desk: com.fglauncher.app.desk.DeskConf = com.fglauncher.app.desk.DeskConf(),
