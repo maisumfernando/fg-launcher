@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Com a 1.1 instalada na mesma TV, o número diz qual é qual na lista de aplicativos, na tela inicial e em Acessibilidade. -->
 <resources>
-    <string name="app_name">FG Launcher 1.5.1</string>
-    <string name="helper_name">Remote helper, FG Launcher 1.5.1</string>
+    <string name="app_name">FG Launcher 1.6</string>
+    <string name="helper_name">Remote helper, FG Launcher 1.6</string>
 </resources>
