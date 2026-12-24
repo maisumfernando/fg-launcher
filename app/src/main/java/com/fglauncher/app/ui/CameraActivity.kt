@@ -315,6 +315,8 @@ class CameraActivity : ScreenActivity() {
     override val keepOn = true
     private var target by mutableStateOf<String?>(null)
 
+    // Desistiram dela antes de ela aparecer.
+    override fun onResume() { super.onResume(); if (hub.previews.going?.quit == true) finish() }
     override fun onPause() { takers.toList().forEach { it() }; super.onPause() }
     override fun onCreate(state: android.os.Bundle?) { target = intent.getStringExtra("id"); super.onCreate(state) }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); target = intent.getStringExtra("id") }
@@ -406,7 +408,11 @@ class CameraActivity : ScreenActivity() {
     }
 
     // A conversa da miniatura é segurada antes de a tela inicial sair da frente: depois, ela já teria terminado.
-    companion object { fun open(context: Context, id: String? = null) { if (id != null) Hub.get(context).previews.hold(id); context.startActivity(Intent(context, CameraActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply { if (id != null) putExtra("id", id) }) } }
+    // [plain]: a miniatura já cresceu até a tela inteira, e uma animação de troca de tela só atrapalharia.
+    companion object { fun open(context: Context, id: String? = null, plain: Boolean = false) {
+        if (id != null) Hub.get(context).previews.hold(id)
+        context.startActivity(Intent(context, CameraActivity::class.java).addFlags(if (plain) Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION else Intent.FLAG_ACTIVITY_NEW_TASK).apply { if (id != null) putExtra("id", id) }, if (plain) android.app.ActivityOptions.makeCustomAnimation(context, 0, 0).toBundle() else null)
+    } }
 }
 
 /** Tudo o que se faz com uma câmera: abre com OK sobre a imagem, ou segurando OK sobre a miniatura. */

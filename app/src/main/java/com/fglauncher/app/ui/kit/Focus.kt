@@ -297,7 +297,9 @@ class Nest(private val outer: Nest? = null) {
      * mesmo lembra, ou para o primeiro. Depois do desvio o grupo já tem o foco, e o pedido repetido chega ao item certo.
      */
     internal suspend fun restore(): Boolean = try {
-        val to = at; val by = touch
+        val to = at; val by = touch; val other = next; next = null
+        if (other != null && lead(other)) true
+        else {
         if (to != null && by != null) for (i in 1..4) {
             asking = true
             repeat(4) { runCatching { to.requestFocus() } }
@@ -307,9 +309,24 @@ class Nest(private val outer: Nest? = null) {
             if (by.focused) break
         }
         by?.focused == true
+        }
     } finally {
         coming = false; asking = false
         if (!over) late?.let { late = null; it() }
+    }
+    private var next: FocusRequester? = null
+    /** Quando a janela de cima fechar, o foco vai para [to], e não para o item de antes: ele mudou de lugar ou saiu da tela. */
+    fun then(to: FocusRequester) { next = to }
+    private suspend fun lead(to: FocusRequester): Boolean {
+        for (i in 1..5) {
+            asking = true
+            // Pelo mesmo motivo de baixo, mais de uma vez: o grupo desvia o primeiro pedido.
+            var ok = false; repeat(4) { ok = runCatching { to.requestFocus() }.getOrDefault(false) }
+            asking = false
+            if (ok) return true
+            withFrameNanos { }
+        }
+        return false
     }
     /** Leva o foco ao item de antes. Verdadeiro se ele ainda existe e aceitou. */
     internal fun go(): Boolean = at?.let { runCatching { it.requestFocus() }.getOrDefault(false) } ?: false

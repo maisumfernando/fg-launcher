@@ -175,6 +175,7 @@ class MainActivity : ComponentActivity() {
                 OnBack(place == Place.HOME && modals.stack.isEmpty()) { homeAgain = System.nanoTime() }
                 Rooms(place, ::go)
             }
+            com.fglauncher.app.ui.Growing(hub)
             AnimatedVisibility(calm, enter = fadeIn(tween(1_200)), exit = fadeOut(tween(260))) { CalmScreen(hub, conf.calmStyle) }
             AnimatedVisibility(toast != null, Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp), enter = fadeIn() + slideInVertically { it }, exit = fadeOut() + slideOutVertically { it }) {
                 var last by remember { mutableStateOf("") }
@@ -258,6 +259,12 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (calm && hub.vigil.mine(event)) return true
         Fluid.touch(); hub.vigil.touched()
+        // Uma câmera está abrindo: as setas não mexem mais aqui atrás, e o Voltar desiste dela.
+        if (eaten != 0 && eaten == event.keyCode) { if (event.action == KeyEvent.ACTION_UP) eaten = 0; return true }
+        hub.previews.going?.let { g -> if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) {
+            if (event.action == KeyEvent.ACTION_DOWN) { eaten = event.keyCode; if (event.keyCode == KeyEvent.KEYCODE_BACK) { if (g.started) g.quit = true else hub.previews.landed() } }
+            return true
+        } }
         touched = System.currentTimeMillis()
         // Durante a medida da fluidez as teclas são do próprio launcher; uma do controle a encerra.
         if (com.fglauncher.app.system.Rhythm.walking && event.deviceId >= 0) { if (event.action == KeyEvent.ACTION_DOWN) com.fglauncher.app.system.Rhythm.interrupt(); return true }
@@ -300,8 +307,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var eaten = 0
+    override fun onStop() { super.onStop(); eaten = 0; hub.previews.landed() }
     override fun onResume() {
         super.onResume()
+        if (hub.previews.going?.started == true) hub.previews.landed()
         hub.tv.keepHelper()
         if (HelperService.instance != null) told = false
         hub.scope.launch { com.fglauncher.app.system.Emojis.load(hub.app) }

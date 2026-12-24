@@ -75,7 +75,14 @@ class Preview internal constructor(val id: String) {
  */
 class Previews(private val hub: Hub) {
     /** Um cartão na tela. A mesma câmera pode ter dois, nos favoritos e na fileira dela, e a conversa é uma só. */
-    class Spot(val id: String) { var rank = 0f; var seen = false; var focused = false; var wide = 0 }
+    class Spot(val id: String) { var rank = 0f; var seen = false; var focused = false; var wide = 0; var box = androidx.compose.ui.geometry.Rect.Zero }
+    /** Uma miniatura que está crescendo até a tela inteira: ver [com.fglauncher.app.ui.Growing]. */
+    class Going(val id: String, val from: androidx.compose.ui.geometry.Rect, val light: Float) { @Volatile var started = false; @Volatile var quit = false }
+    var going by androidx.compose.runtime.mutableStateOf<Going?>(null)
+    /** Onde está, na tela, a miniatura desta câmera: a que tem o foco, se houver duas. */
+    internal fun box(id: String) = spots.filter { it.id == id && it.seen }.maxByOrNull { it.focused }?.box
+    /** A tela cheia já cobre a inicial, ou a pessoa voltou dela. */
+    fun landed() { val g = going ?: return; going = null; if (!g.started) release(g.id) }
 
     private val main = Handler(Looper.getMainLooper())
     private val all = HashMap<String, Preview>()

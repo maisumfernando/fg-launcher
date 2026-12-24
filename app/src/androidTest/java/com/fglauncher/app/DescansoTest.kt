@@ -76,8 +76,8 @@ class DescansoTest {
 
     @Before fun ready() {
         sh("mkdir -p /data/local/tmp/telas"); sh("svc power stayon false"); put("global stay_on_while_plugged_in", "0")
-        put("secure screensaver_enabled", "1"); put("secure screensaver_activate_on_sleep", "0"); put("system screen_off_timeout", "15000"); put("secure sleep_timeout", "40000"); put("secure attentive_timeout", "-1")
-        ins.runOnMainSync { hub.apps.demo(TelasTest.apps, TelasTest.covers, TelasTest.inputs); I18n.load(app, "pt-BR"); hub.vigil.deaf = false; hub.vigil.hurry = true; hub.vigil.pretend(0) }
+        put("secure screensaver_enabled", "1"); put("secure screensaver_activate_on_sleep", "1"); put("system screen_off_timeout", "15000"); put("secure sleep_timeout", "40000"); put("secure attentive_timeout", "-1")
+        ins.runOnMainSync { hub.apps.demo(TelasTest.apps, TelasTest.covers, TelasTest.inputs); I18n.load(app, "pt-BR"); hub.vigil.deaf = false; hub.vigil.hurry = true; hub.vigil.pretend(0); hub.vigil.hush() }
         conf { TelasTest.start.copy(ambient = AmbientKind.LIVING, calmStyle = AmbientKind.LIVING, calmAfter = 1) }
         acorda()
     }
@@ -115,9 +115,16 @@ class DescansoTest {
         sh("input keyevent 23"); assertTrue(ate(4_000) { MainActivity.current?.resting == false }); Thread.sleep(700); shot("d03-depois"); assertTrue("o foco continua na tela inicial", Leitor(ins).foco() != null)
     }
 
+    /** Esta TV tem proteção de tela própria? A emulada sem o Google não tem: aí ela só desliga. */
+    private fun sonha(): Boolean {
+        val who = listOf("screensaver_components", "screensaver_default_component").map { sh("settings get secure $it").trim() }.firstOrNull { "/" in it }?.substringBefore('/') ?: return false
+        return runCatching { app.packageManager.getPackageInfo(who, 0) }.isSuccess.also { log("LEITURA proteção de tela da TV: $who, ${if (it) "instalada" else "não instalada"}") }
+    }
+
     /** Outro aplicativo aberto e parado: no lugar da galeria da TV, entram os vídeos do launcher, e uma tecla devolve o aplicativo. */
     @Test fun d04_por_cima_de_outro() {
         assistente(true); outro(); hub.vigil.hurry = true; val s = olha("outro aplicativo parado", 110); shot("d04-por-cima", 0); log("PROVA por cima de outro aplicativo: $s")
+        if (!sonha()) return
         assertTrue("a do launcher tomou o lugar: $s", s.any { it == "Awake+nossa" }); assertEquals("e ficou: $s", "Awake+nossa", s.last()); assertTrue("sem desligar: $s", s.none { it.startsWith("Asleep") })
         sh("input keyevent 23"); assertTrue("a tecla devolve o aplicativo: ${frente()}", ate(6_000) { CalmActivity.now == null && mine in frente() }); shot("d04-de-volta")
         // Desligado nos ajustes, a TV volta a fazer o que fazia.
@@ -125,15 +132,23 @@ class DescansoTest {
     }
 
     /** Música tocando: em outro aplicativo e na tela inicial, com e sem o assistente, a TV não desliga. */
-    @Test fun d05_musica() {
-        for (com in listOf(true, false)) {
+    @Test fun d05_musica_com_o_assistente() = musica(true)
+    @Test fun d05_musica_sem_o_assistente() = musica(false)
+    private fun musica(com: Boolean) {
+        run {
             val q = if (com) "com o assistente" else "sem o assistente"; assistente(com)
             hub.vigil.deaf = true; toca(false); outro(); val era = olha("música, como era, $q", 5).let { toca2(); olha("música, como era, $q", 70) }; log("PROVA música, como era, $q: $era"); acorda(); toca(false)
-            hub.vigil.deaf = false; outro(); toca(true); val s = olha("música em outro aplicativo, $q", 110); shot("d05-outro-${if (com) "com" else "sem"}", 0); log("PROVA música em outro aplicativo, $q: $s")
+            hub.vigil.deaf = false; hub.vigil.hush(); outro(); toca(true); val s = olha("música em outro aplicativo, $q", 110); shot("d05-outro-${if (com) "com" else "sem"}", 0); log("PROVA música em outro aplicativo, $q: $s")
             assertTrue("$q, a TV não desliga: $s", s.none { it.startsWith("Asleep") || it.startsWith("Dozing") }); acorda()
             conf { it.copy(calmAfter = 0) }; home(); val h = olha("música na tela inicial, sem proteção de tela, $q", 70); log("PROVA música na tela inicial, $q: $h"); assertEquals("$q: $h", listOf("Awake"), h); conf { it.copy(calmAfter = 1) }; toca(false)
             if (com) assertTrue("como era, a TV desligava com a música: $era", era.any { it.startsWith("Asleep") || it.startsWith("Dozing") })
         }
+    }
+    /** Com tempo de sobra entre a proteção de tela da TV e o desligar, como vem de fábrica: a do launcher toma o lugar, e a música segue. */
+    @Test fun d08_musica_e_protecao() {
+        put("secure sleep_timeout", "100000"); assistente(true); outro(); toca(true); val s = olha("música, com a proteção de tela", 170); shot("d08-musica", 0); log("PROVA música, com a proteção de tela: $s")
+        assertTrue("a TV não desliga: $s", s.none { it.startsWith("Asleep") || it.startsWith("Dozing") }); if (sonha()) assertEquals("os vídeos do launcher ficam: $s", "Awake+nossa", s.last())
+        assertTrue("e a música continua", som?.playState == AudioTrack.PLAYSTATE_PLAYING); toca(false)
     }
     private fun toca2() { val n = 44_100; som = AudioTrack.Builder().setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(n).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()).setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(n * 2).build().apply { write(ShortArray(n) { 900 }, 0, n); setLoopPoints(0, n, -1); play() } }
 

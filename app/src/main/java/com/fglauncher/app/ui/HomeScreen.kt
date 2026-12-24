@@ -101,16 +101,8 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     var moving by remember { mutableStateOf<Pair<String, String>?>(null) }
     /** Um atalho mudou de fileira ou saiu dela: o foco vai para ele, ou para o vizinho, em vez de voltar ao começo da tela. */
     val track = remember { FocusRequester() }
-    var follow by remember { mutableStateOf<Pair<String, Long>?>(null) }
-    val followed = remember { longArrayOf(0L) }
-    LaunchedEffect(follow, modals.stack.isEmpty()) {
-        val f = follow ?: return@LaunchedEffect
-        if (followed[0] == f.second || modals.stack.isNotEmpty()) return@LaunchedEffect
-        followed[0] = f.second
-        for (i in 1..20) { withFrameNanos { }; if (runCatching { track.requestFocus() }.isSuccess) break }
-        // A janela que se fechou ainda devolve o foco ao lugar antigo, que não existe mais.
-        delay(90); runCatching { track.requestFocus() }
-    }
+    var follow by remember { mutableStateOf<String?>(null) }
+    val nest = com.fglauncher.app.ui.kit.LocalNest.current
     val continueList by produceState(emptyList<ProgramCard>(), conf.rows) { if (conf.rows.any { it.kind == RowKind.CONTINUE && it.visible }) value = hub.apps.continueWatching() }
 
     val installed = remember(apps) { apps.map { it.pkg }.toSet() }
@@ -157,7 +149,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
         val a = remember(id, conf.names, conf.cameras, conf.macros) { Actions.info(hub, id) }
         val state = shortcutState(hub, id)
         val place = hand(row, id, list) { c, order -> if (below) c.copy(shortcutsBelow = order(c.shortcutsBelow)) else c.copy(shortcuts = order(c.shortcuts)) }
-        GlyphCard(a.glyph, a.title, state, place, on = state != null, moving = moving == row.id to id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> ShortcutMenu(hub, id, close, below, onFollow = { follow = it to android.os.SystemClock.uptimeMillis() }) { moving = row.id to id } } }, requester = if (follow?.first == id) track else null) { Actions.run(hub, id) }
+        GlyphCard(a.glyph, a.title, state, place, on = state != null, moving = moving == row.id to id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> ShortcutMenu(hub, id, close, below, onFollow = { follow = it; nest?.then(track) }) { moving = row.id to id } } }, requester = if (follow == id) track else null) { Actions.run(hub, id) }
     } } }
 
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { early[0] = false; false }.focusRequester(home).keepFocus()) {
@@ -181,7 +173,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                                 else if (cam != null) CameraCard(
                                     hub, cam, place, requester = if (i == 0 && n == 0) first else null, moving = lifted, onFocus = { onGlow(null) },
                                     onLong = { modals.open { close -> CameraMenu(hub, cam, close, onMove = if (canMove) ({ moving = row.id to pkg }) else null) } },
-                                ) { CameraActivity.open(hub.app, cam.id) }
+                                ) { openCamera(hub, cam.id) }
                                 else AppCard(
                                     hub, pkg, place,
                                     requester = if (i == 0 && n == 0) first else null, moving = lifted, onFocus = onGlow,
@@ -199,7 +191,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                         RowKind.SHORTCUTS -> shortcuts(row, below = conf.shortcuts.isEmpty())
                         RowKind.CAMERAS -> listOfNotNull(cine?.let { name -> Piece("cine") { GlyphCard(Ic.record, name, t("Ao vivo"), on = true, onFocus = { onGlow(null) }) { hub.cine.open(com.fglauncher.app.cine.CineWhere.FULL) } } }) + conf.cameras.map { cam -> Piece(cam.id) {
                             val place = hand(row, cam.id, conf.cameras.map { it.id }) { c, order -> c.copy(cameras = order(c.cameras.map { it.id }).mapNotNull { id -> c.cameras.firstOrNull { it.id == id } }) }
-                            CameraCard(hub, cam, place, height = 94.dp, moving = moving == row.id to cam.id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> CameraMenu(hub, cam, close, onMove = if (conf.cameras.size > 1) ({ moving = row.id to cam.id }) else null) } }) { CameraActivity.open(hub.app, cam.id) }
+                            CameraCard(hub, cam, place, height = 94.dp, moving = moving == row.id to cam.id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> CameraMenu(hub, cam, close, onMove = if (conf.cameras.size > 1) ({ moving = row.id to cam.id }) else null) } }) { openCamera(hub, cam.id) }
                         } }
                         RowKind.CONTINUE -> continueList.map { p -> Piece(p.id) { ProgramTile(p, onFocus = { onGlow(null) }) { hub.apps.openProgram(p) } } }
                     }, below = if (row.kind == RowKind.SHORTCUTS && conf.shortcuts.isNotEmpty() && conf.shortcutsBelow.isNotEmpty()) shortcuts(row, below = true) else null)

@@ -97,7 +97,7 @@ MELHORIAS.update({
 # A 1.5.2: a TV que descansa sozinha com os vídeos aéreos ou com música.
 R = "com.fglauncher.app.DescansoTest"
 # Cada espera destas é de verdade, de um a dois minutos: em três aparelhos ao mesmo tempo, a rodada acaba antes.
-R3 = {"a": ("d00_o_que_se_le", "d01_como_era", "d02_videos_ficam", "d03_segundo_relogio"), "b": ("d05_musica",), "c": ("d04_por_cima_de_outro", "d06_limite", "d07_a_nossa_escolhida")}
+R3 = {"a": ("d00_o_que_se_le", "d01_como_era", "d02_videos_ficam", "d03_segundo_relogio"), "b": ("d05_musica_com_o_assistente", "d08_musica_e_protecao"), "c": ("d04_por_cima_de_outro", "d06_limite", "d07_a_nossa_escolhida"), "d": ("d05_musica_sem_o_assistente",)}
 MELHORIAS.update({f"descanso{alvo}{k}": (",".join(f"{R}#{x}" for x in v), "", api) for alvo, api in (("", 31), ("14", 34), ("google", 31), ("google14", 34)) for k, v in R3.items()})
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.
 P = "com.fglauncher.app.PdfTelasTest"

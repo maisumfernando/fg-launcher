@@ -53,6 +53,7 @@ class Vigil(private val hub: Hub) {
     internal var hurry = false
     private var short = 0L
     internal fun pretend(ms: Long) { short = ms }
+    internal fun hush() { heardAt = -GRACE; sound.value = false }
     private val soon get() = if (hurry) 8_000L else 40_000L
 
     // ---- Tem música? ----
@@ -117,11 +118,16 @@ class Vigil(private val hub: Hub) {
 
     /** A TV vai mostrar a proteção de tela antes de desligar? Se ela não deixa ler o ajuste, conta como não: desligar com a música tocando é pior. */
     private fun dreams(): Boolean {
-        if (hub.tv.read(Space.SECURE, "screensaver_enabled").let { it != null && it != "1" }) return false
+        if (!says("screensaver_enabled", "config_dreamsEnabledByDefault") || !says("screensaver_activate_on_sleep", "config_dreamsActivatedOnSleepByDefault") || !factory("config_dreamsSupported")) return false
         val off = hub.tv.read(Space.SECURE, "sleep_timeout")?.toLongOrNull() ?: return false
         val dream = hub.tv.read(Space.SYSTEM, "screen_off_timeout")?.toLongOrNull() ?: return true
         return off <= 0 || off > dream + 60_000
     }
+
+    /** O ajuste da TV ou, se ninguém nunca mexeu nele, o que veio de fábrica. */
+    private fun says(key: String, born: String): Boolean = hub.tv.read(Space.SECURE, key)?.let { it == "1" } ?: factory(born)
+    @android.annotation.SuppressLint("DiscouragedApi")
+    private fun factory(name: String): Boolean = runCatching { android.content.res.Resources.getSystem().run { getBoolean(getIdentifier(name, "bool", "android")) } }.getOrDefault(true)
 
     // ---- O segundo relógio ----
 

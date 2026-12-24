@@ -89,7 +89,7 @@ fun CameraCard(hub: Hub, cam: Camera, modifier: Modifier = Modifier, height: Dp 
     Column(modifier.width(width), Arrangement.spacedBy(9.dp), Alignment.CenterHorizontally) {
         CardFrame(
             touch, Modifier.semantics { contentDescription = listOfNotNull(cam.name, state).joinToString(", ") }.size(width, height).onGloballyPositioned { c ->
-                val r = c.boundsInWindow()
+                val r = c.boundsInWindow(); spot.box = r
                 val seen = r.width > c.size.width * 0.35f && r.height > c.size.height * 0.35f
                 val rank = r.top * 8 + r.left
                 if (seen != spot.seen || seen && (rank != spot.rank || c.size.width != spot.wide)) { spot.seen = seen; spot.rank = rank; spot.wide = c.size.width; hub.previews.moved() }

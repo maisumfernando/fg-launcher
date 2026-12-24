@@ -8,6 +8,11 @@
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:windowDisablePreview">false</item>
     </style>
+    <!-- Sem a tela de abertura do Android: a miniatura da câmera já ocupa a tela, e ela só faria um clarão no meio. -->
+    <style name="Fg.Swift">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowDisablePreview">true</item>
+    </style>
     <style name="Fg.Clear">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
