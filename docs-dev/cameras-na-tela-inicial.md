@@ -20,6 +20,28 @@ Por isso a miniatura tem um caminho só dela:
 3. `Dye` transforma o quadro numa imagem pequena, já só com a lente escolhida.
 4. O cartão lê a imagem na hora de pintar (`tick`). Um quadro novo não recompõe nem mede nada: só repinta aquele retângulo. As imagens de todas as câmeras entram na tela juntas, no máximo dez vezes por segundo.
 
+## Da miniatura à tela cheia
+
+Da 1.5.2. Até ali, abrir a câmera encerrava a conversa da miniatura e começava outra do zero, e a tela esperava por ela: a imagem de há pouco,
+escurecida, com o sinal de espera.
+
+Agora a conversa da miniatura é segurada no instante do OK (`Previews.hold`), antes de a tela inicial sair da frente. Ela passa a mostrar todos
+os quadros, sem o limite de dez pinturas por segundo, no tamanho que a câmera mandar, e é ela que ocupa a tela inteira. A imagem nítida abre
+ao mesmo tempo por outra conversa e entra por baixo; quando o primeiro quadro dela chega, a leve some em um quarto de segundo e termina.
+
+Por que não abrir a imagem nítida antes, com a câmera só em foco: custaria uma segunda conversa por câmera o tempo todo, com dois a quatro
+megabits por segundo cada, e muitas câmeras baratas só atendem uma ou duas. Com a miniatura que já está aberta, a espera some sem nada disso.
+
+Câmeras que atendem uma conversa por vez:
+
+- Se a nítida é recusada, ou não vem em seis segundos e meio, com a miniatura ainda andando, a miniatura termina e a nítida tenta de novo do
+  mesmo jeito. Se der certo, a câmera fica marcada (`Camera.solo`), e da vez seguinte a miniatura termina antes. A tela mostra a última imagem dela.
+- `Doors` faz toda conversa nova esperar o adeus da anterior com o mesmo endereço, por no máximo 1,8 segundo. Sem isso, a câmera barata ainda
+  contava a vaga como ocupada: recusava, ou aceitava e não mandava imagem.
+
+Conferido só com câmeras de mentira (`tools/camera_teimosa.py`): a que recusa a segunda conversa, a que aceita e não manda nada, a que demora três
+segundos e a que congela sem fechar a conexão.
+
 ## Quando ela para
 
 `Previews.settle` decide quem fica ao vivo. Uma conversa só fica aberta se o cartão está à vista, a tela inicial está na frente e nada a cobre. Outro aplicativo, ajustes, modo calmo, proteção de tela e tela apagada encerram tudo na hora, com `TEARDOWN`, porque muitas câmeras só atendem uma ou duas pessoas de cada vez. Rolar a tela e voltar em até seis segundos aproveita a conversa.
