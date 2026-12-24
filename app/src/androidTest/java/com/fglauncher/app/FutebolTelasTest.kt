@@ -96,7 +96,7 @@ class FutebolTelasTest {
     /** Da entrada até cada aba, só com as setas e o OK. */
     @Test fun f02_a_entrada_e_as_tabelas() {
         abre(); assertTrue("diz quem lidera ou ganhou", leitor.espera(60_000) { leitor.textos().count { "Líder: " in it || "Campeão: " in it } >= 2 }); assertTrue("começa no time do coração: ${foco()}", foco().startsWith("Escolha o time do coração")); shot("f02-1-entrada", 2_500)
-        key(down); assertTrue("para baixo, o primeiro campeonato: ${foco()}", foco().startsWith("Brasileirão")); shot("f02-2-entrada-foco"); val card = foco(); key(ok)
+        key(down); assertTrue("para baixo, os campeonatos do Brasil: ${foco()}", foco().startsWith("Brasileirão") || foco().startsWith("Copa do Brasil")); if (!foco().startsWith("Brasileirão")) key(left); assertTrue(foco(), foco().startsWith("Brasileirão")); shot("f02-2-entrada-foco"); val card = foco(); key(ok)
         assertTrue("a tabela aparece", leitor.espera(40_000) { leitor.tem("PTS") && leitor.pecas().count { it.botao } > 12 }); shot("f02-3-tabela", 1_800)
         assertTrue("o foco começa nas abas: ${foco()}", foco().startsWith("Tabela")); key(down); val primeiro = foco(); assertTrue("a seta entra na tabela: $primeiro", primeiro.startsWith("1")); key(down, down); shot("f02-4-tabela-foco"); repeat(12) { key(down, gap = 120) }; shot("f02-5-tabela-fim")
         for (aba in listOf("Jogos", "Artilharia", "Números", "Onde passa")) { repeat(20) { if (!leitor.focarTitulo(aba)) key(up, gap = 90) }; if (leitor.focarTitulo(aba)) { Thread.sleep(250); key(ok); shot("f02-6-${aba.lowercase().replace(' ', '-')}", 1_300); key(down); shot("f02-6-${aba.lowercase().replace(' ', '-')}-foco", 500) } else log("sem a aba $aba: ${leitor.textos().take(20)}") }

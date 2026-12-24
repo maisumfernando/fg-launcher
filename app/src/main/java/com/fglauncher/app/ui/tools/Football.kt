@@ -90,6 +90,7 @@ import com.fglauncher.app.ui.kit.Qr
 import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.body
+import com.fglauncher.app.ui.kit.enterOn
 import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.lane
 import com.fglauncher.app.ui.kit.rememberTouch
@@ -334,8 +335,9 @@ private fun CupScreen(hub: Hub, cup: Cup, onTeam: (Team) -> Unit) {
     val busy = e == null && repo.lost["indice"] != true || e != null && repo.busy[e.key] == true
     val start = rememberStart(tabs.isEmpty())
     ToolFrame(if (all.size == 1 && e != null) "${t(cup.name)} ${e.label}" else t(cup.name)) { Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.lane(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            tabs.forEachIndexed { i, x -> Chip(t(x.title), x == tab, requester = if (i == 0) start else null) { pick = x } }
+        // De onde quer que a seta venha, entra-se pela aba aberta.
+        Row(Modifier.fillMaxWidth().enterOn { start }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            tabs.forEach { x -> Chip(t(x.title), x == tab, requester = if (x == tab) start else null) { pick = x } }
             Spacer(Modifier.weight(1f))
             if (all.size > 1) Chip(e?.label.orEmpty(), false, Ic.calendar) { modals.open { close -> Sheet(t("Temporada")) { all.forEach { x -> Line(x.label, value = if (repo.season(x)?.started == false) t("Ainda não começou") else null, glyph = if (x == e) Ic.check else Ic.calendar) { close(); year = x.year; pick = null } } } } }
             Bud(Ic.refresh, t("Atualizar"), requester = if (tabs.isEmpty()) start else null) { if (e != null) hub.scope.launch { repo.load(e, true); hub.toast(if (repo.lost[e.key] == true) t("Sem resposta agora. Fica o que já estava na TV.") else t("Conferido agora")) } }
@@ -447,9 +449,10 @@ private fun GamesTab(hub: Hub, cup: Cup, s: Season, games: List<Game>) {
     val at = phase ?: if (bare && games.size < 5) CROSS else first ?: phases.keys.firstOrNull() ?: CROSS
     val keys = phases.keys.toList(); val chips = rememberLazyListState((keys.indexOf(at) - 1).coerceAtLeast(0))
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (keys.size + (if (bare) 1 else 0) > 1) LazyRow(Modifier.lane(), chips, PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (bare) item(key = "todos") { Chip(t("Por time"), at == CROSS, Ic.shieldStar) { phase = CROSS } }
-            items(keys, key = { it.ifEmpty { "-" } }) { p -> Chip(phaseText(p).ifEmpty { t("Jogos") }, p == at) { phase = p } }
+        val open = remember { FocusRequester() }
+        if (keys.size + (if (bare) 1 else 0) > 1) LazyRow(Modifier.fillMaxWidth().enterOn { open }, chips, PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (bare) item(key = "todos") { Chip(t("Por time"), at == CROSS, Ic.shieldStar, if (at == CROSS) open else null) { phase = CROSS } }
+            items(keys, key = { it.ifEmpty { "-" } }) { p -> Chip(phaseText(p).ifEmpty { t("Jogos") }, p == at, requester = if (p == at) open else null) { phase = p } }
         }
         if (at == CROSS) CrossList(repo, s) else {
             val list = phases[at].orEmpty()
@@ -471,7 +474,8 @@ private fun CrossList(repo: FootballRepo, s: Season) {
     val who = club ?: return; val c = Fg.c
     val home = s.cross.filter { it.home.id == who.id }.associateBy { it.away.id }; val away = s.cross.filter { it.away.id == who.id }.associateBy { it.home.id }
     Row(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp)) {
-        LazyColumn(Modifier.width(236.dp).fillMaxHeight().keepFocus(), rememberLazyListState((rows.indexOf(who) - 2).coerceAtLeast(0)), PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) { items(rows, key = { it.id }) { r -> PickRow(r, r.id == who.id) { club = r } } }
+        val open = remember { FocusRequester() }
+        LazyColumn(Modifier.width(236.dp).fillMaxHeight().enterOn { open }, rememberLazyListState((rows.indexOf(who) - 2).coerceAtLeast(0)), PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) { items(rows, key = { it.id }) { r -> PickRow(r, r.id == who.id, requester = if (r.id == who.id) open else null) { club = r } } }
         LazyColumn(Modifier.weight(1f).fillMaxHeight().keepFocus(), contentPadding = PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             item(key = "cabeca") { Row(Modifier.fillMaxWidth().height(26.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) { Txt(t("Adversário"), Type.small, c.muted, Modifier.weight(1f)); Txt(t("Em casa"), Type.small, c.muted, Modifier.width(110.dp), align = TextAlign.Center); Txt(t("Fora"), Type.small, c.muted, Modifier.width(110.dp), align = TextAlign.Center) } }
             items(rows.filter { it.id != who.id && (it.id in home || it.id in away || s.cross.size > rows.size * 2) }, key = { it.id }) { r -> ResultRow(r, home[r.id]?.let { it.homeGoals to it.awayGoals }, away[r.id]?.let { it.awayGoals to it.homeGoals }) }
@@ -480,9 +484,9 @@ private fun CrossList(repo: FootballRepo, s: Season) {
 }
 
 @Composable
-private fun PickRow(club: Club, on: Boolean, note: String? = null, onClick: () -> Unit) {
+private fun PickRow(club: Club, on: Boolean, note: String? = null, requester: FocusRequester? = null, onClick: () -> Unit) {
     val touch = rememberTouch(); val c = Fg.c
-    Row(Modifier.fillMaxWidth().height(38.dp).body(touch, 12.dp, if (on) lerp(c.surface, c.accent, 0.20f) else c.glassLow, sink = 0.02f).tv(touch, 12.dp, fill = true, onClick = onClick).padding(horizontal = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Crest(club.name, 26.dp); Txt(club.name, Type.label, modifier = Modifier.weight(1f), lines = 1, slide = touch.rested, heat = touch.heat, hot = c.onAccent); if (note != null) Txt(note, Type.small, c.accent, lines = 1, heat = touch.heat, hot = c.onAccent) }
+    Row(Modifier.fillMaxWidth().height(38.dp).body(touch, 12.dp, if (on) lerp(c.surface, c.accent, 0.20f) else c.glassLow, sink = 0.02f).tv(touch, 12.dp, fill = true, requester = requester, onClick = onClick).padding(horizontal = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Crest(club.name, 26.dp); Txt(club.name, Type.label, modifier = Modifier.weight(1f), lines = 1, slide = touch.rested, heat = touch.heat, hot = c.onAccent); if (note != null) Txt(note, Type.small, c.accent, lines = 1, heat = touch.heat, hot = c.onAccent) }
 }
 
 /** Um adversário e o placar em casa e fora, sempre com os gols do time escolhido primeiro. */
@@ -538,7 +542,8 @@ private fun TiesTab(hub: Hub, cup: Cup, s: Season, games: List<Game>) {
     val open: (Tie) -> Unit = { x -> modals.open { close -> TieSheet(hub, cup, x, games, close) } }
     val mine: (Club) -> Boolean = { cl -> repo.teams.any { it.isIt(cl) } }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (views.size > 1) LazyRow(Modifier.lane(), contentPadding = PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(views, key = { it }) { v -> Chip(if (v == "#") t("Chave final") else if (v.startsWith("#")) phaseText(v.drop(1)) else phaseText(v), v == at) { pick = v } } }
+        val here = remember { FocusRequester() }
+        if (views.size > 1) LazyRow(Modifier.fillMaxWidth().enterOn { here }, contentPadding = PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(views, key = { it }) { v -> Chip(if (v == "#") t("Chave final") else if (v.startsWith("#")) phaseText(v.drop(1)) else phaseText(v), v == at, requester = if (v == at) here else null) { pick = v } } }
         if (at.startsWith("#")) Bracket(bracket(s.ties, at.drop(1)), mine, open)
         else LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { items(s.ties.filter { it.phase == at }) { x -> TieCard(x, mine, Modifier.fillMaxWidth().height(62.dp)) { open(x) } } }
     }
