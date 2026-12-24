@@ -9,7 +9,7 @@ A assinatura vem antes e a publicação depois, no dia que ele escolher. Assinad
 3. **Assinar.** O Fernando aprova. O trabalho `assinar` confere o ambiente, a chave e os arquivos, assina e guarda o resultado. Com a chave errada, a senha errada ou o ambiente sem revisor, ele para e diz por quê. O trabalho `entregar` confere tudo de novo e deixa o launcher no registro, de onde o Claude o tira para entregar a ele.
 4. **Esperar o dia.** Os assinados ficam 90 dias no GitHub, o máximo de um repositório público, e uma cópia fica com o Claude. O texto da versão e o site podem mudar nesse tempo. Se o aplicativo mudar, assina-se de novo, e a nova 1.6 entra por cima da que ele experimentou.
 5. **Publicar, só com o comando dele.** Com o repositório público, enviar o código a `publicar/1.6`. O GitHub acha a assinatura aprovada, confere que o aplicativo é o mesmo, a impressão digital, a versão e a edição leve, cria a versão com `docs-dev/notas-1.6.md` e baixa tudo de volta. Depois, `main` recebe o código, o GitHub monta as páginas em cada idioma e o site vai ao ar.
-6. **Olhar de fora.** Abrir a página em português, em árabe e em mais um idioma, baixar por ela e instalar por cima da 1.1.
+6. **Olhar de fora.** Abrir a página em português, em árabe e em mais um idioma, baixar por ela, desinstalar a 1.1 e instalar a 1.6.
 
 **Repositório privado na espera.** Pode ficar, depois do passo 3. Enquanto estiver privado, o GitHub ignora o ambiente e os segredos, e tira o site do ar. De volta a público, os dois valem de novo, e o site precisa ser ligado outra vez em Settings, Pages. As estrelas do repositório se perdem na troca. Enquanto estiver público, quem tem conta no GitHub consegue achar os assinados na página da execução.
 

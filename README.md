@@ -45,12 +45,14 @@ O [site](https://maisumfernando.github.io/fg-launcher/#instalar) mostra três ca
 | [FG-Launcher-Leve.apk](https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Launcher-Leve.apk) | Se o Play Protect bloquear a completa. Não tem o assistente do controle nem lê notificações, que são as licenças que ele costuma recusar |
 | [FG-Ponte.apk](https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Ponte.apk) | Opcional, no celular Android: leva as notificações para a TV |
 
+**Quem tem a 1.0 ou a 1.1:** a partir da 1.6, a chave de assinatura é outra. Desinstale a versão antiga antes de instalar, na TV e, se usar o FG Ponte, também no celular. Os ajustes precisam ser refeitos.
+
 ### Conferir o arquivo
 
 Os APKs de cada versão são compilados pelo GitHub Actions a partir deste código e assinados ali mesmo com a chave do projeto, que fica cifrada e só é usada quando o autor aprova. Têm cerca de 22 MB, quase tudo das doze paisagens em 4K. A impressão digital do certificado (SHA-256) é:
 
 ```
-B7:75:52:6E:6B:3E:CA:C1:D2:B2:6E:35:88:11:D6:32:89:19:15:D9:4D:6F:FA:F2:3E:11:B4:7B:E7:D8:81:68
+F2:4C:88:32:CE:93:1C:8D:D5:69:8B:22:41:D9:C9:CA:23:D4:89:68:BA:93:7C:98:6E:45:AA:4D:0B:61:7C:CC
 ```
 
 ## Limites conhecidos

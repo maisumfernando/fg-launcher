@@ -2,6 +2,9 @@
 
 ## 1.6
 
+Chave de assinatura nova
+- A 1.6 não instala por cima da 1.0 nem da 1.1. Desinstale a versão antiga antes, na TV e, no caso do FG Ponte, no celular
+
 Futebol
 - Uma ferramenta nova, já nos atalhos: tabela completa, jogos de cada rodada, artilharia e mata-mata de Brasileirão, Copa do Brasil, estaduais, Libertadores, Sul-Americana, Liga dos Campeões, ligas da Europa, Copa do Mundo e outros. Cada campeonato se atualiza quando você abre
 - O time do coração vem primeiro, com o próximo jogo, os últimos resultados, a posição em cada campeonato e até onde ele ainda pode chegar. Dá para seguir outros times também

@@ -1,4 +1,6 @@
-O FG Launcher 1.6 reúne tudo o que mudou desde a 1.1. Instala por cima da versão anterior e mantém as suas escolhas.
+O FG Launcher 1.6 reúne tudo o que mudou desde a 1.1.
+
+**Quem tem a 1.0 ou a 1.1:** a chave de assinatura mudou, e esta versão não instala por cima. Desinstale o FG Launcher antes, pelo próprio launcher, em Ajustes, Sistema, e depois instale a 1.6. Se usar o FG Ponte, desinstale-o do celular também. Os ajustes precisam ser refeitos.
 
 **Instalar:** na TV, abra [maisumfernando.github.io/fg-launcher](https://maisumfernando.github.io/fg-launcher/) no navegador e aperte OK em "Baixar o FG Launcher". A página abre no idioma da sua TV, em qualquer um dos 19 do launcher, e também explica como instalar pelo celular e por pendrive.
 
