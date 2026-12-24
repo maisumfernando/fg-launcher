@@ -55,8 +55,16 @@ jobs:
         run: |
           faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $PREVIA $SAIDAS $LEVE :ponte:assembleEnsaio $PUBLICA; }
           faz || { sleep 45; faz; } || { sleep 100; faz; }
-      - name: A prévia da 1.5.1, para receber esta por cima
+      # Ela é sempre a mesma: compilada uma vez, fica guardada, e a rodada não espera dez minutos por ela.
+      - name: A prévia da 1.5.1, se já foi compilada antes
+        id: anterior
         if: contains(steps.partes.outputs.partes, 'sobreprevia')
+        uses: actions/cache@v4
+        with:
+          path: app/build/outputs/apk/anterior
+          key: previa-545a60b0321c7fd2a964e1f0af8c276561dbcfa6
+      - name: A prévia da 1.5.1, para receber esta por cima
+        if: contains(steps.partes.outputs.partes, 'sobreprevia') && steps.anterior.outputs.cache-hit != 'true'
         env:
           ENTREGUE: 545a60b0321c7fd2a964e1f0af8c276561dbcfa6
         run: |
