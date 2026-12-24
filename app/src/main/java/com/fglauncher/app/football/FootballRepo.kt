@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.fglauncher.app.core.Http
+import com.fglauncher.app.core.Refused
 import com.fglauncher.app.core.get
 import com.fglauncher.app.core.list
 import com.fglauncher.app.core.str
@@ -128,7 +129,12 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
 
     private fun host(lang: String) = "https://$lang.wikipedia.org/w/api.php?format=json&formatversion=2"
     /** Uma pergunta pequena, fora da linha que desenha a tela. */
-    private suspend fun <T : Any> wiki(ask: suspend () -> T): T = withContext(Dispatchers.Default) { Http.within(15_000) { ask() } }
+    private suspend fun <T : Any> wiki(ask: suspend () -> T): T = withContext(Dispatchers.Default) { kindly { Http.within(15_000) { ask() } } }
+
+    /** Até quando não se pede nada: a Wikipédia responde 429 a quem pergunta depressa demais, e insistir só prolonga a espera. */
+    private var rest = 0L
+    private val resting get() = now() < rest
+    private suspend fun <T> kindly(ask: suspend () -> T): T = try { ask() } catch (x: Refused) { if (x.code == 429) rest = now() + REST; throw x }
     private fun now() = System.currentTimeMillis() / 1000
     private fun today() = LocalDate.now()
 
@@ -136,7 +142,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     private suspend fun look(lang: String, titles: List<String>): Map<String, Page> = withContext(Dispatchers.Default) {
         val out = HashMap<String, Page>()
         for (part in titles.distinct().chunked(50)) {
-            val q = Http.within(15_000) { Http.json("${host(lang)}&action=query&prop=info&redirects=1&titles=" + Http.enc(part.joinToString("|"))) }["query"]
+            val q = wiki { Http.json("${host(lang)}&action=query&prop=info&redirects=1&titles=" + Http.enc(part.joinToString("|"))) }["query"]
             val to = HashMap<String, String>(); val inside = HashSet<String>()
             for (k in listOf("normalized", "redirects")) q[k].list.forEach { r -> val from = r["from"].str; val t = r["to"].str; if (from != null && t != null) { to[from] = t; if (r["tofragment"].str != null) inside += t } }
             val pages = q["pages"].list.filter { it["missing"].str != "true" }.associate { it["title"].str.orEmpty() to it["touched"].str.orEmpty() }
@@ -147,7 +153,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
 
     private suspend fun html(lang: String, title: String, on: CoroutineDispatcher = Dispatchers.Default): String = withContext(on) {
         // O minuto de validade deixa os servidores deles responderem a mesma página a várias TVs sem montá-la de novo.
-        Http.within(40_000) { Http.json("${host(lang)}&action=parse&prop=text&disableeditsection=1&disablelimitreport=1&redirects=1&maxage=60&smaxage=60&page=" + Http.enc(title)) }["parse"]["text"].str ?: throw java.io.IOException("página vazia: $title")
+        kindly { Http.within(40_000) { Http.json("${host(lang)}&action=parse&prop=text&disableeditsection=1&disablelimitreport=1&redirects=1&maxage=60&smaxage=60&page=" + Http.enc(title)) } }["parse"]["text"].str ?: throw java.io.IOException("página vazia: $title")
     }
 
     /** Pergunta de uma vez por todas as páginas de todos os campeonatos: quais existem e quais mudaram. */
@@ -156,6 +162,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         if (now() - index.at < old && index.pt.isNotEmpty()) return true
         return asking.withLock {
             if (now() - index.at < old && index.pt.isNotEmpty()) return@withLock true
+            if (resting && index.pt.isNotEmpty()) return@withLock true
             busy["indice"] = true
             try {
                 val all = Cups.all.flatMap { it.editions(today()) }
@@ -164,7 +171,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
                 val x = a.await().getOrThrow(); val y = b.await().getOrNull() ?: index.en
                 index = Index(now(), x, y); lost.remove("indice")
                 write("indice", Index.serializer(), index); true
-            } catch (e: CancellationException) { throw e } catch (e: Exception) { lost["indice"] = true; false } finally { busy.remove("indice") }
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { if (resting && index.pt.isNotEmpty()) true else { lost["indice"] = true; false } } finally { busy.remove("indice") }
         }
     }
 
@@ -191,9 +198,11 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         val key = e.key
         if (seasons[key] == null) withContext(Dispatchers.IO) { read(file(key), Season.serializer()) }?.let { if (seasons[key] == null) { seasons[key] = it; turn++ } }
         val old = seasons[key]
-        if (busy[key] == true) return old to old
+        if (busy[key] == true || resting && (calm || old != null)) return old to old
         busy[key] = true
         try {
+            // Quem abre um campeonato nunca lido espera a pausa acabar, em vez de receber um erro.
+            if (resting) delay((rest - now()).coerceAtLeast(1) * 1000)
             val ok = survey(if (force) 20 else 240)
             val main = page(e)
             if (main == null) { if (ok) lost.remove(key) else if (old == null) lost[key] = true; return old to old }
@@ -207,7 +216,11 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
             seasons[key] = new; checked[key] = now(); lost.remove(key); turn++; if (old != null) news?.invoke(old, new)
             write(file(key), Season.serializer(), new)
             return old to new
-        } catch (x: CancellationException) { throw x } catch (x: Exception) { android.util.Log.w("FG", "campeonato $key", x); lost[key] = true; return old to old } finally { busy.remove(key) }
+        } catch (x: CancellationException) { throw x } catch (x: Exception) {
+            android.util.Log.w("FG", "campeonato $key", x)
+            if (x is Refused && x.code == 429) { if (!calm && old == null) { busy.remove(key); return load(e, force) } } else lost[key] = true
+            return old to old
+        } finally { busy.remove(key) }
     }
 
     private suspend fun fetch(e: Edition, lang: String, main: Page, extra: List<Page>, stamp: String, on: CoroutineDispatcher): Season {
@@ -282,7 +295,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         val busyKey = "clube|${team.id}"; if (busy[busyKey] == true) return emptyList()
         val out = ArrayList<Pair<Season?, Season>>()
         bring(team)
-        if (!force && now() - (checked[busyKey] ?: 0) < 240) return emptyList()
+        if (resting || !force && now() - (checked[busyKey] ?: 0) < 240) return emptyList()
         busy[busyKey] = true
         try {
             val pages = find(team); if (pages.isEmpty()) { checked[busyKey] = now(); lost.remove(busyKey); return emptyList() }
@@ -298,7 +311,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
                 seasons[key] = s; turn++; if (old != null) news?.invoke(old, s); write(file(key), Season.serializer(), s); out += old to s
             }
             checked[busyKey] = now(); lost.remove(busyKey)
-        } catch (x: CancellationException) { throw x } catch (x: Exception) { android.util.Log.w("FG", "time ${team.name}", x); lost[busyKey] = true } finally { busy.remove(busyKey) }
+        } catch (x: CancellationException) { throw x } catch (x: Exception) { android.util.Log.w("FG", "time ${team.name}", x); if (!resting) lost[busyKey] = true } finally { busy.remove(busyKey) }
         return out
     }
 
@@ -366,7 +379,12 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     suspend fun ready(first: List<Cup>) {
         if (!survey()) return
         val own = teams.flatMap { t -> agenda(t).mapNotNull { it.cup } }
-        for (cup in (first + own + if (weak) emptyList() else Cups.all).distinct()) { val e = current(cup) ?: continue; if (now() - (checked[e.key] ?: 0) > 600) { load(e, calm = true); delay(150) } }
+        for (cup in (first + own + if (weak) emptyList() else Cups.all).distinct()) {
+            val e = current(cup) ?: continue; if (now() - (checked[e.key] ?: 0) <= 600) continue
+            val (old, new) = load(e, calm = true); if (resting) return
+            // Uma página de cada vez, com folga entre elas: é a primeira visita que pesa, porque depois só vem o que mudou.
+            delay(if (old === new) 40 else 2_000)
+        }
     }
 
     /** Os jogos de um campeonato, com os que só a página do time escolhido traz com data. */
@@ -377,6 +395,8 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     }
 
     companion object {
+        /** A pausa depois de um pedido recusado por pressa, em segundos. */
+        private const val REST = 60L
         /** Das páginas que a busca trouxe, a da temporada do clube principal: nem a do time feminino, nem a da base, nem a de outro clube. */
         internal fun pick(hits: List<String>, label: String, called: List<String>): String? {
             val sets = called.map { c -> Club.key(c).split(' ', '-').filter { it.length > 2 && it !in setOf("clube", "club", "esporte", "futebol", "football", "sport") } }.filter { it.isNotEmpty() }

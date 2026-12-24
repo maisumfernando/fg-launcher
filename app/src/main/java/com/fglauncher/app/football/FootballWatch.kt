@@ -59,7 +59,7 @@ class FootballWatch(private val hub: Hub) {
     internal suspend fun check() {
         val teams = repo.told
         for (t in teams) repo.load(t)
-        teams.flatMap { t -> repo.agenda(t).mapNotNull { it.cup } + Cups.all.filter { c -> repo.current(c)?.let(repo::season)?.clubs?.any(t::isIt) == true } }.distinct().forEach { c -> repo.current(c)?.let { repo.load(it) } }
+        teams.flatMap { t -> repo.agenda(t).mapNotNull { it.cup } + Cups.all.filter { c -> repo.current(c)?.let(repo::season)?.clubs?.any(t::isIt) == true } }.distinct().forEach { c -> repo.current(c)?.let { repo.load(it, calm = true) } }
     }
 
     /** Uma temporada mudou: os resultados novos dos times da pessoa viram avisos, um de cada vez. O mesmo resultado, vindo da página do clube e da do campeonato, tem o mesmo nome e sai uma vez só. */

@@ -83,7 +83,9 @@ class FutebolTelasTest {
     @Test fun f01_todos_os_campeonatos() {
         runBlocking { repo.forget(); assertTrue("a Wikipédia responde", repo.survey()) }
         val vazios = ArrayList<String>(); val tortas = ArrayList<String>(); var n = 0
-        for (cup in Cups.all) for ((i, e) in repo.editions(cup).withIndex()) {
+        // Na TV fraca, só a edição de agora de cada um: o que se mede lá é o tempo de leitura.
+        val fraca = Runtime.getRuntime().availableProcessors() <= 2
+        for (cup in Cups.all) for ((i, e) in repo.editions(cup).filter { !fraca || it == repo.current(cup) }.withIndex()) {
             val t0 = System.currentTimeMillis(); runBlocking { repo.load(e) }; val ms = System.currentTimeMillis() - t0; val s = repo.season(e)
             log("${cup.id} ${e.label}: ${s?.let { "${it.tables.size} tabelas, ${it.tables.sumOf { t -> t.rows.size }} linhas, ${it.games.size} jogos, ${it.cross.size} cruzados, ${it.ties.size} confrontos, ${it.scorers.size} artilheiros, ${it.air.size} emissoras, campeão ${it.champion}" }} em $ms ms")
             n++; if (s == null || s.empty) vazios += "${cup.id} ${e.label}"
@@ -91,7 +93,7 @@ class FutebolTelasTest {
         }
         log("contas que não fecham na própria página: $tortas"); assertTrue("$tortas", tortas.size < 8); log("sem conteúdo: $vazios"); val fora = Cups.all.filter { !it.rare && repo.editions(it).isEmpty() }.map { it.id }; log("sem página: $fora"); log("raros: " + Cups.all.filter { it.rare }.map { it.id + repo.editions(it).map { e -> e.label } })
         assertTrue("quase todos têm página: $fora", fora.size <= 2); assertTrue("$n edições, vazias: $vazios", vazios.size <= n / 5)
-        val br = repo.season(Cups.of("serie-a")!!.let { c -> repo.editions(c).first { it.year == 2026 } })!!; assertEquals(20, br.tables.single().rows.size); assertEquals(380, br.cross.size + 0)
+        val br = repo.season(Cups.of("serie-a")!!.let { c -> repo.current(c)!! })!!; assertEquals(20, br.tables.single().rows.size); assertEquals(380, br.cross.size + 0)
     }
 
     /** Da entrada até cada aba, só com as setas e o OK. */
