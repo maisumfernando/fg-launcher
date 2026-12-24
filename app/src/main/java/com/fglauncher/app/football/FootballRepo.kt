@@ -180,7 +180,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         val all = editions(cup); if (all.isEmpty()) return null
         val today = today()
         // A edição que já podia ter começado e ainda não foi lida vem primeiro: só lendo se sabe.
-        return all.firstOrNull { e -> seasons[e.key].let { if (it == null) !e.first.isAfter(today) else it.started } } ?: all.firstOrNull { !it.first.isAfter(today) } ?: all.last()
+        return all.firstOrNull { e -> !e.first.isAfter(today) && seasons[e.key].let { it == null || it.started } } ?: all.firstOrNull { !it.first.isAfter(today) } ?: all.last()
     }
 
     fun season(e: Edition): Season? = seasons[e.key]

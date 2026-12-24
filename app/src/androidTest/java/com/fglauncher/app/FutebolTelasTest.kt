@@ -11,6 +11,7 @@ import com.fglauncher.app.core.Http
 import com.fglauncher.app.core.I18n
 import com.fglauncher.app.football.Alert
 import com.fglauncher.app.football.Badges
+import com.fglauncher.app.football.Club
 import com.fglauncher.app.football.Cups
 import com.fglauncher.app.football.Diff
 import com.fglauncher.app.football.Game
@@ -128,13 +129,16 @@ class FutebolTelasTest {
     @Test fun f05_avisos() {
         val ouvidos = ArrayList<Alert>(); val watch = hub.pitch
         main { watch.start(); repo.heart = palmeiras; repo.tellResults = true; repo.tellStarts = true; watch.heard = { ouvidos += it } }
-        runBlocking { repo.load(palmeiras, true) }
+        runBlocking { repo.load(palmeiras, true) }; assertTrue("os jogos chegaram", leitor.espera(90_000) { repo.busy.isEmpty() && repo.seasons.keys.any { it.startsWith("clube|${palmeiras.id}|2026") } })
         val key = repo.seasons.keys.first { it.startsWith("clube|${palmeiras.id}|2026") }; val s = repo.seasons[key]!!; val last = s.games.filter { it.done && it.at > 0 }.maxByOrNull { it.at }!!; log("último jogo do Palmeiras em 2026: ${last.home.name} ${last.homeGoals} × ${last.awayGoals} ${last.away.name}, ${last.day}")
         // A página de ontem: o mesmo jogo, ainda sem placar.
-        fun ontem() = main { repo.seasons[key] = s.copy(changed = "ontem", read = last.at - 3600, games = s.games.map { if (it === last) it.copy(homeGoals = null, awayGoals = null, goals = emptyList()) else it }); repo.checked.clear(); watch.clock = { last.at + 3 * 3600 } }
-        ontem(); runBlocking { watch.check() }; assertTrue("o resultado novo vira aviso", leitor.espera(40_000) { ouvidos.isNotEmpty() }); Thread.sleep(1_000); val a = ouvidos.single(); assertEquals("${last.homeGoals} × ${last.awayGoals}", a.score); assertEquals(Alert.Kind.RESULT, a.kind); log("aviso: ${a.home} ${a.score} ${a.away}, ${a.cup}, ${a.phase}")
+        fun mudar() = main { repo.seasons[key] = s.copy(changed = "ontem", read = last.at - 3600, games = s.games.map { if (it === last) it.copy(homeGoals = null, awayGoals = null, goals = emptyList()) else it }); repo.checked.clear(); watch.clock = { last.at + 3 * 3600 } }
+        fun ontem() { assertTrue("sem leitura no meio", leitor.espera(90_000) { repo.busy.isEmpty() }); Thread.sleep(300); mudar() }
+        ontem(); runBlocking { watch.check() }; assertTrue("o resultado novo vira aviso", leitor.espera(40_000) { ouvidos.isNotEmpty() }); Thread.sleep(1_000); val a = ouvidos.single(); assertTrue(a.score, a.score.startsWith("${last.homeGoals} × ${last.awayGoals}")); assertEquals(Alert.Kind.RESULT, a.kind); log("aviso: ${a.home} ${a.score} ${a.away}, ${a.cup}, ${a.phase}")
         ontem(); runBlocking { watch.check() }; Thread.sleep(4_000); assertEquals("o mesmo resultado não avisa duas vezes", 1, ouvidos.size)
-        assertEquals("depois de um jogo sem resultado, confere a cada dez minutos", 600, run { ontem(); watch.pause(last.at + Diff.LENGTH + 60) })
+        // O ritmo das conferidas, com um time inventado e um jogo só.
+        val x = last.at; val eu = Team("teste futebol clube", "Teste"); main { repo.seasons["clube|${eu.id}|2026"] = Season("clube", "2026", games = listOf(Game(Club(eu.id, eu.name), Club("outro", "Outro"), "Série A · 1ª rodada", day = last.day, at = x))); repo.heart = eu }
+        assertEquals("depois do jogo, a cada dez minutos", 600, watch.pause(x + Diff.LENGTH + 60)); assertEquals("no dia do jogo, a cada quarenta", 2_400, watch.pause(x - 3_600)); assertEquals("longe dele, a cada três horas", 10_800, watch.pause(x - 86_400)); main { repo.heart = palmeiras; repo.seasons.remove("clube|${eu.id}|2026") }
         // Com o aviso de verdade, por cima de outro aplicativo.
         main { watch.heard = null; Drawer.put("futebol.avisados", "") }; ontem(); app.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); Thread.sleep(3_500)
         val t = Thread { runBlocking { watch.check() } }.apply { start() }; assertTrue("surge por cima dos ajustes da TV", leitor.espera(40_000) { scoreShown() }); shot("f05-1-por-cima", 1_100); t.join(30_000); assertTrue("some sozinho", leitor.espera(15_000) { !scoreShown() }); assertEquals("fica na lista", 1, Notices.all.value.count { it.key.startsWith("futebol:") })

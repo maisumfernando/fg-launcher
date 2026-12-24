@@ -291,6 +291,8 @@ private fun leader(s: Season): String? {
     if (r != null) return t("Líder: {0}", r.club.name)
     val now = System.currentTimeMillis() / 1000
     s.games.filter { !it.done && it.day.isNotEmpty() && Diff.stamp(it) > now }.minByOrNull(Diff::stamp)?.let { return "${it.home.name} × ${it.away.name}" }
+    // Numa taça de um jogo só, o placar diz tudo.
+    if (s.tables.isEmpty() && s.games.size <= 2) s.games.lastOrNull { it.done }?.let { return "${it.home.name} ${it.homeGoals} × ${it.awayGoals} ${it.away.name}" }
     s.ties.lastOrNull { it.total.isNotEmpty() }?.let { return phaseWords(it.phase) }
     return null
 }
