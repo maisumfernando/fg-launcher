@@ -12,8 +12,10 @@ import com.fglauncher.app.core.list
 import com.fglauncher.app.core.str
 import com.fglauncher.app.tools.Drawer
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -125,11 +127,13 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     // ------------------------------------------------------------ as perguntas
 
     private fun host(lang: String) = "https://$lang.wikipedia.org/w/api.php?format=json&formatversion=2"
+    /** Uma pergunta pequena, fora da linha que desenha a tela. */
+    private suspend fun <T> wiki(ask: suspend () -> T): T = withContext(Dispatchers.Default) { Http.within(15_000) { ask() } }
     private fun now() = System.currentTimeMillis() / 1000
     private fun today() = LocalDate.now()
 
     /** De cada título pedido, a página que responde por ele e quando ela mudou. Um título que não existe fica de fora. */
-    private suspend fun look(lang: String, titles: List<String>): Map<String, Page> {
+    private suspend fun look(lang: String, titles: List<String>): Map<String, Page> = withContext(Dispatchers.Default) {
         val out = HashMap<String, Page>()
         for (part in titles.distinct().chunked(50)) {
             val q = Http.within(15_000) { Http.json("${host(lang)}&action=query&prop=info&redirects=1&titles=" + Http.enc(part.joinToString("|"))) }["query"]
@@ -138,12 +142,13 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
             val pages = q["pages"].list.filter { it["missing"].str != "true" }.associate { it["title"].str.orEmpty() to it["touched"].str.orEmpty() }
             for (t in part) { val n = to[t] ?: t; val end = to[n] ?: n; pages[end]?.let { touched -> if (end !in inside) out[t] = Page(end, touched) } }
         }
-        return out
+        out
     }
 
-    private suspend fun html(lang: String, title: String): String =
+    private suspend fun html(lang: String, title: String, on: CoroutineDispatcher = Dispatchers.Default): String = withContext(on) {
         // O minuto de validade deixa os servidores deles responderem a mesma página a várias TVs sem montá-la de novo.
         Http.within(40_000) { Http.json("${host(lang)}&action=parse&prop=text&disableeditsection=1&disablelimitreport=1&redirects=1&maxage=60&smaxage=60&page=" + Http.enc(title)) }["parse"]["text"].str ?: throw java.io.IOException("página vazia: $title")
+    }
 
     /** Pergunta de uma vez por todas as páginas de todos os campeonatos: quais existem e quais mudaram. */
     suspend fun survey(old: Long = 240): Boolean {
@@ -181,7 +186,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     fun season(e: Edition): Season? = seasons[e.key]
 
     /** Lê uma edição do que está guardado e, se a página mudou, busca de novo. Devolve o que era antes e o que é agora. */
-    suspend fun load(e: Edition, force: Boolean = false): Pair<Season?, Season?> {
+    suspend fun load(e: Edition, force: Boolean = false, calm: Boolean = false): Pair<Season?, Season?> {
         open()
         val key = e.key
         if (seasons[key] == null) withContext(Dispatchers.IO) { read(file(key), Season.serializer()) }?.let { if (seasons[key] == null) { seasons[key] = it; turn++ } }
@@ -196,7 +201,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
             val stamp = (listOf(main) + extra).joinToString("|") { it.touched }
             if (old != null && old.changed == stamp) { checked[key] = now(); lost.remove(key); return old to old }
             val lang = if (e.cup.english) "en" else "pt"
-            val new = fetch(e, lang, main, extra, stamp)
+            val new = fetch(e, lang, main, extra, stamp, if (calm) hand else Dispatchers.Default)
             // Uma página estragada por um instante não apaga o que já se sabia.
             if (new.empty && old != null && !old.empty) { lost[key] = true; return old to old }
             seasons[key] = new; checked[key] = now(); lost.remove(key); turn++; if (old != null) news?.invoke(old, new)
@@ -205,17 +210,17 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         } catch (x: CancellationException) { throw x } catch (x: Exception) { android.util.Log.w("FG", "campeonato $key", x); lost[key] = true; return old to old } finally { busy.remove(key) }
     }
 
-    private suspend fun fetch(e: Edition, lang: String, main: Page, extra: List<Page>, stamp: String): Season {
+    private suspend fun fetch(e: Edition, lang: String, main: Page, extra: List<Page>, stamp: String, on: CoroutineDispatcher): Season {
         // As páginas de jogos são complemento: se uma não vier, o campeonato aparece sem ela.
-        val more = extra.map { p -> scope.async { runCatching { html("en", p.title) } } }
-        val text = html(lang, main.title)
+        val more = extra.map { p -> scope.async { runCatching { html("en", p.title, on) } } }
+        val text = html(lang, main.title, on)
         val zone = e.cup.zone
-        var s = withContext(Dispatchers.Default) { WikiRead(text, e.first, e.last, zone).season(e.cup.id, e.label, main.title) }
+        var s = withContext(on) { WikiRead(text, e.first, e.last, zone).season(e.cup.id, e.label, main.title) }
         if (lang == "en") s = home(s)
         var partial = false
         for (m in more) {
             val h = m.await().getOrNull(); if (h == null) { partial = true; continue }
-            val x = home(withContext(Dispatchers.Default) { WikiRead(h, e.first, e.last, zone).season(e.cup.id, e.label, "") }, s)
+            val x = home(withContext(on) { WikiRead(h, e.first, e.last, zone).season(e.cup.id, e.label, "") }, s)
             s = s.copy(games = Diff.merge(s.games, x.games), ties = s.ties.ifEmpty { x.ties }, articles = x.articles + s.articles)
         }
         // Sem uma das páginas, a marca fica incompleta, e a próxima abertura tenta de novo.
@@ -228,7 +233,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         if (unknown.isNotEmpty()) runCatching {
             val found = HashMap(names.pt)
             for (part in unknown.entries.chunked(50)) {
-                val q = Http.within(15_000) { Http.json("${host("en")}&action=query&prop=langlinks&lllang=pt&lllimit=500&redirects=1&titles=" + Http.enc(part.joinToString("|") { it.value })) }["query"]
+                val q = wiki { Http.json("${host("en")}&action=query&prop=langlinks&lllang=pt&lllimit=500&redirects=1&titles=" + Http.enc(part.joinToString("|") { it.value })) }["query"]
                 val to = HashMap<String, String>()
                 for (k in listOf("normalized", "redirects")) q[k].list.forEach { r -> val from = r["from"].str; val t = r["to"].str; if (from != null && t != null) to[from] = t }
                 val pt = q["pages"].list.associate { it["title"].str.orEmpty() to it["langlinks"][0]["title"].str.orEmpty() }
@@ -310,7 +315,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         val open = labels().map { it.first }.filter { l -> val k = "${team.id}|$l"; seasonsKnown[k]?.let { out += l to it }; seasonsKnown[k] == null && t - (tried[k] ?: 0) > 86_400 }
         if (open.isEmpty()) return out
         val english = seasonsKnown["${team.id}|en"] ?: team.article.takeIf { it.isNotEmpty() }?.let { a ->
-            Http.within(15_000) { Http.json("${host("pt")}&action=query&prop=langlinks&lllang=en&redirects=1&titles=" + Http.enc(a)) }["query"]["pages"][0]["langlinks"][0]["title"].str
+            wiki { Http.json("${host("pt")}&action=query&prop=langlinks&lllang=en&redirects=1&titles=" + Http.enc(a)) }["query"]["pages"][0]["langlinks"][0]["title"].str
         } ?: team.name
         seasonsKnown = seasonsKnown + ("${team.id}|en" to english)
         val straight = look("en", open.map { "$it $english season" })
@@ -324,7 +329,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     }
 
     private suspend fun search(label: String, english: String, name: String): String? {
-        val hits = Http.within(15_000) { Http.json("${host("en")}&action=query&list=search&srlimit=8&srprop=&srsearch=" + Http.enc("intitle:\"$label\" intitle:season $name")) }["query"]["search"].list.mapNotNull { it["title"].str }
+        val hits = wiki { Http.json("${host("en")}&action=query&list=search&srlimit=8&srprop=&srsearch=" + Http.enc("intitle:\"$label\" intitle:season $name")) }["query"]["search"].list.mapNotNull { it["title"].str }
         return pick(hits, label, listOf(name, english))
     }
 
@@ -350,8 +355,19 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         return done.sortedByDescending { Diff.stamp(it.game) }.take(20) to open.filter { Diff.stamp(it.game) > now - Diff.LENGTH }.sortedBy { Diff.stamp(it.game) }.take(20)
     }
 
-    /** Lê com calma, um por vez, a edição de agora de cada campeonato, para qualquer um deles abrir já pronto. Os de [first] vão na frente. */
-    suspend fun ready(first: List<Cup>) { if (!survey()) return; for (cup in (first + Cups.all).distinct()) { val e = current(cup) ?: continue; if (now() - (checked[e.key] ?: 0) > 600) { load(e); delay(150) } } }
+    /** Uma linha de trabalho só, em segundo plano: a leitura adiantada não disputa a TV com quem está mexendo nela. */
+    private val hand by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread({ runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND) }; r.run() }, "futebol").apply { isDaemon = true } }.asCoroutineDispatcher() }
+    private val weak by lazy { val m = app.getSystemService(android.app.ActivityManager::class.java); val i = android.app.ActivityManager.MemoryInfo().also(m::getMemoryInfo); m.isLowRamDevice || i.totalMem < 1_500L * 1_048_576 || Runtime.getRuntime().availableProcessors() <= 2 }
+
+    /**
+     * Lê com calma, um por vez, a edição de agora de cada campeonato, para qualquer um deles abrir já pronto. Os de [first] vão na
+     * frente; numa TV fraca, só eles e os dos times da pessoa são adiantados, e os outros são lidos quando se abrem.
+     */
+    suspend fun ready(first: List<Cup>) {
+        if (!survey()) return
+        val own = teams.flatMap { t -> agenda(t).mapNotNull { it.cup } }
+        for (cup in (first + own + if (weak) emptyList() else Cups.all).distinct()) { val e = current(cup) ?: continue; if (now() - (checked[e.key] ?: 0) > 600) { load(e, calm = true); delay(150) } }
+    }
 
     /** Os jogos de um campeonato, com os que só a página do time escolhido traz com data. */
     fun games(e: Edition): List<Game> {
