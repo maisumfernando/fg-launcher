@@ -26,7 +26,8 @@ Da 1.6. Até ali, abrir a câmera encerrava a conversa da miniatura e começava 
 escurecida, com o sinal de espera.
 
 Agora, no instante do OK, a imagem da miniatura cresce até a tela inteira ali mesmo, por cima da tela inicial (`Growing`), e só então a tela
-cheia abre por baixo, já com ela. Essa tela não usa mais a tela de abertura do Android (`Fg.Swift`), que fazia um clarão marrom no meio.
+cheia abre por baixo, já com ela. Essa tela nasce transparente e vira uma tela comum depois do primeiro quadro (`Fg.Swift`): era o único jeito de dispensar a tela de abertura
+do Android, que fazia um clarão no meio e que, no Android 12, um launcher não pode desligar nas telas dele.
 
 A conversa da miniatura é segurada (`Previews.hold`) antes de a tela inicial sair da frente. Ela passa a mostrar todos
 os quadros, sem o limite de dez pinturas por segundo, no tamanho que a câmera mandar, e é ela que ocupa a tela inteira. A imagem nítida abre

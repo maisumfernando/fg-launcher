@@ -323,6 +323,9 @@ class CameraActivity : ScreenActivity() {
 
     @Composable
     override fun Content() {
+        // Nasce transparente, para não haver clarão entre a miniatura que cresceu e esta tela (ver Fg.Swift). Já pintada, vira uma tela comum, e o
+        // que está atrás dela pode parar.
+        LaunchedEffect(Unit) { repeat(3) { androidx.compose.runtime.withFrameNanos { } }; if (android.os.Build.VERSION.SDK_INT >= 30) runCatching { setTranslucent(false) } }
         val cams = Fg.conf.cameras
         val modals = LocalModals.current
         val one = cams.firstOrNull { it.id == target }

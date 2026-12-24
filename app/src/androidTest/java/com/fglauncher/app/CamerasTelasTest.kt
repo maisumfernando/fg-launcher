@@ -216,7 +216,7 @@ class CamerasTelasTest {
     private fun foto(): Bitmap = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot().let { s -> s.copy(Bitmap.Config.ARGB_8888, false).also { if (it !== s) s.recycle() } }
     private fun vista(t0: Long, c: Camera, guarda: ((Bitmap) -> Unit)?): Vista {
         val b = foto(); val ms = System.currentTimeMillis() - t0
-        val nota = "${mood(c).name.first()}${if (hub.previews.streams(c.id)) "s" else ""}${hub.previews.open}${if (Front.now is CameraActivity) "c" else "i"}"
+        val nota = "${mood(c).name.first()}${if (hub.previews.streams(c.id)) "s" else ""}${hub.previews.open}${if (Front.now is CameraActivity) "c" else "i"}${if (hub.previews.going != null) "g" else ""}"
         val w = b.width; val h = b.height; val low = h * 3 / 4; val dots = IntArray(w * (h - low)); b.getPixels(dots, 0, w, 0, low, w, h - low)
         var sum = 0L; var n = 0; var lo = w; var hi = 0
         // A legenda escurece a parte de baixo nos primeiros segundos: o amarelo se reconhece pela cor, e não pelo brilho.
@@ -233,10 +233,12 @@ class CamerasTelasTest {
         // As fotos só são gravadas no fim: gravar no meio atrasa a própria medida.
         for ((g, b) in kept) { val n = "passa-${c.id}-${nome.filter { it.isLetterOrDigit() }.take(14)}-$g"; runCatching { val f = java.io.File(app.getExternalFilesDir(null), "$n.png"); f.outputStream().use { o -> b.compress(Bitmap.CompressFormat.PNG, 100, o) }; sh("cp ${f.path} /data/local/tmp/telas/$n.png") }; b.recycle() }
         // Em tela cheia, o quadrado passa por onde nenhum cartão da tela inicial chega: a parte de baixo.
-        val seen = all.filter { it.claro && it.x != null }; val first = seen.firstOrNull()?.ms ?: 99_999
-        val moved = seen.zipWithNext().firstOrNull { (a, b) -> kotlin.math.abs(a.x!! - b.x!!) > 0.004f }?.second?.ms ?: 99_999
-        val gap = if (seen.size < 2) 99_999 else (seen.zipWithNext { a, b -> b.ms - a.ms } + (all.last().ms - seen.last().ms)).max(); val pace = all.zipWithNext { a, b -> b.ms - a.ms }.sorted().let { it[it.size / 2] }
-        log("PASSAGEM $nome: inteira em $first ms, andando em $moved ms, maior buraco $gap ms, uma foto a cada $pace ms; quadrado ${all.map { v -> "${v.ms}:${v.x?.let { x -> (x * 100).toInt() } ?: "-"}/${v.lado}${if (v.claro) "" else "e"}${v.nota}" }}")
+        val seen = all.filter { it.claro && it.x != null }
+        // Na primeira vez, o emulador leva um ou dois segundos só para entregar o botão: conta-se de quando o launcher o recebeu.
+        val got = if (hub.previews.hands) all.firstOrNull { it.nota.endsWith("g") }?.ms ?: 0L else 0L; val first = seen.firstOrNull()?.let { it.ms - got } ?: 99_999L
+        val moved = seen.zipWithNext().firstOrNull { (a, b) -> kotlin.math.abs(a.x!! - b.x!!) > 0.004f }?.second?.let { it.ms - got } ?: 99_999L
+        val dark = all.filter { it.ms > (seen.firstOrNull()?.ms ?: 0) && !it.claro }.map { it.ms }; val gap = if (seen.size < 2) 99_999L else (seen.zipWithNext { a, b -> b.ms - a.ms } + (all.last().ms - seen.last().ms)).max(); val pace = all.zipWithNext { a, b -> b.ms - a.ms }.sorted().let { it[it.size / 2] }
+        log("PASSAGEM $nome: OK recebido aos $got ms, inteira $first ms depois, andando em $moved ms, maior buraco $gap ms, escura em ${dark.size} fotos $dark, uma foto a cada $pace ms; quadrado ${all.map { v -> "${v.ms}:${v.x?.let { x -> (x * 100).toInt() } ?: "-"}/${v.lado}${if (v.claro) "" else "e"}${v.nota}" }}")
         return Triple(first, moved, gap)
     }
     /** A câmera é o primeiro item da tela inicial: o foco começa nela, assim que a lista chega. */

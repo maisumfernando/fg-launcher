@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Do Android 12 em diante, quem é a tela inicial da TV não consegue dispensar a tela de abertura das outras telas dele, a não ser nas
+         transparentes. A da câmera nasce transparente, sobre a miniatura que cresceu, e fica opaca assim que a imagem dela aparece. -->
+    <style name="Fg.Swift">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+    </style>
+</resources>
