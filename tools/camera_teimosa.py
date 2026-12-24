@@ -11,8 +11,8 @@ data=open(f,'rb').read()
 nals=[n for n in re.split(b'\x00\x00\x00?\x01',data) if n]
 USER,PW='admin','segredo#1'
 md=lambda s:hashlib.md5(s.encode()).hexdigest()
-def packets(sq=[0]):
-    ts=0
+def packets():
+    ts=0; sq=[0]  # Cada conversa conta os seus pacotes: com uma conta só para todas, cada uma veria buracos que câmera nenhuma faz.
     while True:
         for n in nals:
             k=(n[0]>>1&63) if h265 else n[0]&31

@@ -265,9 +265,9 @@ class CamerasTelasTest {
         fun t(id: String, name: String, port: Int) = Camera(id, name, "yoosee", url = "rtsp://admin:segredo%231@10.0.2.2:$port/onvif1", lowUrl = "rtsp://admin:segredo%231@10.0.2.2:$port/onvif2", transport = "tcp")
         val uma = t("u1", "Uma por vez", 8_559); val calada = t("u2", "Calada", 8_561); val lenta = t("u3", "Lenta", 8_562)
         for (c in listOf(uma, calada, lenta)) {
-            favs(c, garagem); primeira(c)
+            fun ditos() = sh("logcat -d -v time -s FG:I").lines().filter { "câmera:" in it }; val antes = ditos().size; favs(c, garagem); primeira(c)
             val a = abre(c, "${c.name}, primeira vez", 13_000); assertTrue("${c.name}: a imagem inteira aparece já: ${a.first} ms", a.first < 1_600)
-            assertTrue("${c.name}: a nítida chega", ate(9_000) { mostraVideo() && hub.previews.open == 0 }); shot("c12-${c.id}-1", 300); assertTrue("sem erro na tela", !leitor.tem("Tentando"))
+            val chegou = ate(9_000) { mostraVideo() && hub.previews.open == 0 }; for (l in ditos().drop(antes)) log("CAMINHO ${c.name}: ${l.substringAfter("câmera:").trim()}, às ${l.take(18)}"); assertTrue("${c.name}: a nítida chega", chegou); shot("c12-${c.id}-1", 300); assertTrue("sem erro na tela", !leitor.tem("Tentando"))
             val solo = hub.store.now.cameras.first { it.id == c.id }.solo; log("${c.name}: uma conversa por vez? $solo"); assertEquals("${c.name}: o launcher aprende", c !== lenta, solo); fecha(c)
             val b = abre(c, "${c.name}, de novo", 9_000); assertTrue("${c.name}, de novo: ${b.first} ms", b.first < 1_600); assertTrue("${c.name}: a nítida chega de novo", ate(6_000) { mostraVideo() }); shot("c12-${c.id}-2", 300); fecha(c)
         }

@@ -152,6 +152,8 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
         ok = false
         val refused = (fall as? com.fglauncher.app.camera.RtpSession.Refused)?.code in setOf(401, 403)
         // O reprodutor não entendeu a câmera: não é falta de vaga, e a miniatura segue na tela enquanto se tenta de outro jeito.
+        // Só o que aconteceu, sem endereço nem senha.
+        android.util.Log.i("FG", "câmera: ${way.name} ${if (worked) "caiu" else "não veio"}, ${fall?.let { e -> generateSequence(e) { it.cause }.take(5).joinToString(" de ") { it.javaClass.simpleName } } ?: "sem resposta a tempo"}; miniatura ${hub.previews.streams(cam.id)}, sozinha $alone")
         val odd = (step + 1) % ways.size != 0 && generateSequence(fall) { it.cause }.take(8).any { it is IllegalArgumentException || it is androidx.media3.common.ParserException }
         when {
             // Caiu depois de funcionar: a rede oscilou. Volta pelo mesmo caminho.
