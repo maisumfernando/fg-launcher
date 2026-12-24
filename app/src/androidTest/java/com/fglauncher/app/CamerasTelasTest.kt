@@ -209,7 +209,7 @@ class CamerasTelasTest {
         // O menu de uma câmera com problema continua ao alcance.
         vai("Desligada", left); segura(); assertTrue(ate { leitor.tem("Endereço e senha") }); shot("c04-menu"); key(back)
     }
-    // ---- Da miniatura à tela cheia, da 1.5.2 ----
+    // ---- Da miniatura à tela cheia, da 1.6 ----
 
     /** O quadrado amarelo na tela inteira: onde está e que tamanho tem. É grande na imagem leve ampliada e pequeno na nítida. */
     private class Vista(val ms: Long, val claro: Boolean, val x: Float?, val lado: Int, val nota: String)

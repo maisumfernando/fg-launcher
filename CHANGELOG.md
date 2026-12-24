@@ -1,6 +1,6 @@
 # Novidades
 
-## 1.5.2
+## 1.6
 
 A TV não troca nem desliga no meio
 - Os vídeos aéreos, e as outras telas do modo calmo, não dão mais lugar à proteção de tela que veio na TV, a galeria de arte ou as fotos do Google. Até aqui o launcher não dizia à TV que estava em uso, e ela agia como se ninguém estivesse ali
@@ -10,7 +10,7 @@ A TV não troca nem desliga no meio
 - Os botões de volume mexem no som sem tirar a proteção de tela
 
 Câmeras
-- Abrir uma câmera pela miniatura ao vivo mostra a imagem na hora, na tela inteira e já em movimento. A conversa que traz a miniatura continua, e a imagem nítida entra no lugar dela quando chega, sem a tela apagar no meio
+- No OK, a miniatura ao vivo cresce até a tela inteira na mesma hora, sem parar de se mexer. A conversa que traz a miniatura continua, e a imagem nítida entra no lugar dela quando chega, sem a tela apagar no meio
 - Câmera que só atende uma conversa por vez: o launcher percebe, aprende e passa a encerrar a miniatura antes de abrir a tela cheia. Era uma das causas de "A câmera respondeu, mas a imagem não veio"
 - Quem abre uma câmera logo depois de sair dela não disputa mais a vaga com a despedida anterior
 - O sinal de ao vivo sai da miniatura três segundos depois da última imagem, e não mais seis

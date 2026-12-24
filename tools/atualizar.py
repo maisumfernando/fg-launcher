@@ -65,7 +65,7 @@ for _ in range(5):
     sh(f"settings put secure enabled_accessibility_services {SERV}"); sh("settings put secure accessibility_enabled 1"); time.sleep(4)
 vale(assistente(), "na 1.1, o assistente está ligado")
 r = adb("install", "-r", "/tmp/nova.apk"); vale("Success" in r, f"a nova instala por cima: {r.strip()[-80:]}")
-v = sh(f"dumpsys package {P} | grep versionName"); vale("versionName=1.5.2" in v and "teste" not in v, f"versão {v.split()[0] if v.split() else v}")
+v = sh(f"dumpsys package {P} | grep versionName"); vale("versionName=1.6" in v and "teste" not in v, f"versão {v.split()[0] if v.split() else v}")
 adb("logcat", "-c"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(9); foto("a2-depois"); f = foco(); vale("Meus ajustes" in f, f"o primeiro favorito começa em foco: {f!r}"); t = textos()
 # As câmeras ficam mais abaixo: desce até elas.
 sh("input keyevent 20 20 20"); time.sleep(2); t += textos(); foto("a2-mais-abaixo"); sh("input keyevent 19 19 19"); time.sleep(1)

@@ -94,7 +94,7 @@ MELHORIAS.update({
     "medidor": (f"{V}#a05_medir_a_fluidez", "", 31), "medidor4k": (f"{V}#a05_medir_a_fluidez", "", 31, "tv_4k"),
     "parou": (f"{V}#a06_a_tv_desliga_o_assistente", "", 31), "parou14": (f"{V}#a06_a_tv_desliga_o_assistente", ""), "janelas": (f"{V}#a07_janelas_que_a_tv_tirou", "", 31), "janelas14": (f"{V}#a07_janelas_que_a_tv_tirou", ""), "semmoldura": (f"{V}#a08_sem_a_moldura", "", 31),
 })
-# A 1.5.2: a TV que descansa sozinha com os vídeos aéreos ou com música.
+# A 1.6: a TV que descansa sozinha com os vídeos aéreos ou com música.
 R = "com.fglauncher.app.DescansoTest"
 # Cada espera destas é de verdade, de um a dois minutos: em três aparelhos ao mesmo tempo, a rodada acaba antes.
 R3 = {"a": ("d00_o_que_se_le", "d01_como_era", "d02_videos_ficam", "d03_segundo_relogio"), "b": ("d05_musica_com_o_assistente", "d08_musica_e_protecao"), "c": ("d04_por_cima_de_outro", "d06_limite", "d07_a_nossa_escolhida"), "d": ("d05_musica_sem_o_assistente",)}

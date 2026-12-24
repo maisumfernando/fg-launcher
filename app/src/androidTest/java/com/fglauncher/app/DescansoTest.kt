@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 
 /**
- * O descanso da TV, da 1.5.2. Os tempos dela são encurtados: a proteção de tela aos 15 segundos sem uso e o desligamento aos 40, no
+ * O descanso da TV, da 1.6. Os tempos dela são encurtados: a proteção de tela aos 15 segundos sem uso e o desligamento aos 40, no
  * lugar dos 10 e dos 20 minutos de fábrica. O que se confere é o que o próprio Android diz: acordada, sonhando ou dormindo.
  */
 @RunWith(AndroidJUnit4::class)

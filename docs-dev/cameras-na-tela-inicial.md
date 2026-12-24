@@ -22,10 +22,13 @@ Por isso a miniatura tem um caminho só dela:
 
 ## Da miniatura à tela cheia
 
-Da 1.5.2. Até ali, abrir a câmera encerrava a conversa da miniatura e começava outra do zero, e a tela esperava por ela: a imagem de há pouco,
+Da 1.6. Até ali, abrir a câmera encerrava a conversa da miniatura e começava outra do zero, e a tela esperava por ela: a imagem de há pouco,
 escurecida, com o sinal de espera.
 
-Agora a conversa da miniatura é segurada no instante do OK (`Previews.hold`), antes de a tela inicial sair da frente. Ela passa a mostrar todos
+Agora, no instante do OK, a imagem da miniatura cresce até a tela inteira ali mesmo, por cima da tela inicial (`Growing`), e só então a tela
+cheia abre por baixo, já com ela. Essa tela não usa mais a tela de abertura do Android (`Fg.Swift`), que fazia um clarão marrom no meio.
+
+A conversa da miniatura é segurada (`Previews.hold`) antes de a tela inicial sair da frente. Ela passa a mostrar todos
 os quadros, sem o limite de dez pinturas por segundo, no tamanho que a câmera mandar, e é ela que ocupa a tela inteira. A imagem nítida abre
 ao mesmo tempo por outra conversa e entra por baixo; quando o primeiro quadro dela chega, a leve some em um quarto de segundo e termina.
 

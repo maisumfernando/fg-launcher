@@ -6,7 +6,7 @@ Uso: python3 tools/acervos.py            (rode no GitHub com [acervos] na mensag
 """
 import json, sys, time, urllib.error, urllib.parse, urllib.request
 
-APP = "FGLauncher/1.5.2 (https://github.com/maisumfernando/fg-launcher)"
+APP = "FGLauncher/1.6 (https://github.com/maisumfernando/fg-launcher)"
 OKHTTP = "okhttp/4.12.0"
 enc = lambda v: urllib.parse.quote_plus(v)
 

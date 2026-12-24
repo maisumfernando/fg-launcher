@@ -1,6 +1,6 @@
 # O descanso da TV, a música e os vídeos aéreos
 
-Da 1.5.2. O código está em `system/Vigil.kt` e `ui/CalmActivity.kt`; os testes, em `DescansoTest`.
+Da 1.6. O código está em `system/Vigil.kt` e `ui/CalmActivity.kt`; os testes, em `DescansoTest`.
 
 ## O que uma TV faz sozinha
 

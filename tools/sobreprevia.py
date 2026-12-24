@@ -1,4 +1,4 @@
-"""A prévia da 1.5.1, que o dono já usa na TV, recebe a da 1.5.2 por cima, e nada do que ele escolheu se perde. A 1.5.1 é compilada aqui de novo,
+"""A prévia da 1.5.1, que o dono já usa na TV, recebe a da 1.6 por cima, e nada do que ele escolheu se perde. A 1.5.1 é compilada aqui de novo,
 do mesmo código, e as duas levam a mesma chave provisória da máquina, porque a do arquivo entregue não fica no repositório."""
 import json, os, pathlib, re, subprocess, time, xml.etree.ElementTree as ET, zipfile, hashlib
 A, P = "com.fglauncher.app", "com.fglauncher.app.v14"; OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True); falhas = []
@@ -49,8 +49,8 @@ for _ in range(5):
     sh(f"settings put secure enabled_accessibility_services {SERV}"); sh("settings put secure accessibility_enabled 1"); time.sleep(4)
 def inicial(): return P in sh("cmd role get-role-holders android.app.role.HOME") + sh("cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN")
 casa = inicial(); print("tela inicial na 1.5.1:", casa); vale(assistente(), "na 1.5.1, o assistente está ligado"); gravado = json.loads(sh(f"cat {D}/config.json"))
-r = adb("install", "-r", DEPOIS); vale("Success" in r, f"a 1.5.2 instala por cima: {r.strip()[-80:]}")
-v = sh(f"dumpsys package {P} | grep -m1 versionName"); vale("versionName=1.5.2" in v and "teste" not in v, f"versão {v.strip()}")
+r = adb("install", "-r", DEPOIS); vale("Success" in r, f"a 1.6 instala por cima: {r.strip()[-80:]}")
+v = sh(f"dumpsys package {P} | grep -m1 versionName"); vale("versionName=1.6" in v and "teste" not in v, f"versão {v.strip()}")
 adb("logcat", "-c"); abre(9); foto("s2-depois"); t = textos(); vale("Meus ajustes" in t, f"a tela inicial continua: {t[:14]}"); vale(assistente(), "o assistente do controle continua ligado")
 vale(inicial() == casa, f"continua como tela inicial: {inicial()}")
 # O painel rápido novo, com o que havia no antigo. O botão Menu o abre.

@@ -179,7 +179,7 @@ class MelhoriasTelasTest {
         assertTrue("desce até as câmeras: ${foco()}", anda("Câmeras", down, 14)); key(right); assertTrue("Jogos ao lado: ${foco()}", foco().startsWith("Jogos")); Thread.sleep(300); hold(); assertTrue("o menu abre por cima de outro aplicativo", leitor.espera { leitor.tem("Tirar do painel") }); shot("x05-por-cima-menu"); toca("Mover"); key(up); shot("x05-por-cima-movendo", 400); key(back); key(back); assertTrue(leitor.espera { !leitor.tem("Arrumar o painel") }); assertTrue(HelperService.instance!!.panelOpen); key(back); assertTrue("e o último Voltar fecha", leitor.espera { !HelperService.instance!!.panelOpen })
     }
 
-    // ---- Os atalhos em duas fileiras, da 1.5.2 ----
+    // ---- Os atalhos em duas fileiras, da 1.6 ----
 
     @Test fun x11_atalhos_em_duas_fileiras() {
         conf { it.copy(shortcuts = Config.defaultShortcuts, shortcutsBelow = Config.defaultBelow) }; home()
