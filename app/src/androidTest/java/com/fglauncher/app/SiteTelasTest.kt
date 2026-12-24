@@ -106,7 +106,7 @@ class SiteTelasTest {
         val music = File("/sdcard/Midia").listFiles().orEmpty().filter { it.extension == "mp3" }.map { it.path }.sorted(); main { PlayerActivity.play(app, FileKind.MUSIC, music, 0) }; shot("$tag+81-musica", 5_000); main { Front.now?.finish() }; Thread.sleep(900)
         // A tabela do Brasileirão, com os números do dia da captura.
         val repo = hub.football; val cup = Cups.of("serie-a")!!; runBlocking { repo.open(); repo.survey(); repo.current(cup)?.let { repo.load(it) } }; main { repo.heart = null; repo.followed = emptyList(); ToolsActivity.open(app, "football") }; Thread.sleep(3_000)
-        for (i in 0..9) { if (leitor.focarTitulo(cup.name)) break; key(KeyEvent.KEYCODE_DPAD_DOWN, gap = 400) }; Thread.sleep(500); key(ok); until("a tabela", 40_000) { repo.current(cup)?.let { repo.season(it)?.tables?.isNotEmpty() } == true }; shot("$tag+futebol", 4_000); main { Front.now?.finish() }; Thread.sleep(900)
+        for (i in 0..9) { if (leitor.focarTitulo(cup.short)) break; key(KeyEvent.KEYCODE_DPAD_DOWN, gap = 400) }; Thread.sleep(500); key(ok); until("a tabela", 40_000) { repo.current(cup)?.let { repo.season(it)?.tables?.isNotEmpty() } == true }; shot("$tag+futebol", 4_000); main { Front.now?.finish() }; Thread.sleep(900)
         log("$tag: pronto")
     }
 
