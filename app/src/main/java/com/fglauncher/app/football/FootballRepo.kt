@@ -218,12 +218,12 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
 
     /**
      * Confere a edição que se mostra e as mais novas. Ler uma pode mudar qual é a de agora, e aí há outra para conferir. Com [rest],
-     * pula as conferidas há menos segundos que isso e dá folga entre uma página e outra.
+     * pula as conferidas há menos segundos que isso e dá folga entre uma página e outra; com [only], fica só na que se mostra.
      */
-    suspend fun follow(cup: Cup, force: Boolean = false, calm: Boolean = false, rest: Long = 0) {
+    suspend fun follow(cup: Cup, force: Boolean = false, calm: Boolean = false, rest: Long = 0, only: Boolean = false) {
         val seen = HashSet<String>()
         while (true) {
-            val e = watched(cup).firstOrNull { it.key !in seen } ?: return; seen += e.key
+            val e = (if (only) listOfNotNull(current(cup)) else watched(cup)).firstOrNull { it.key !in seen } ?: return; seen += e.key
             if (rest > 0 && now() - (checked[e.key] ?: 0) <= rest) continue
             val (old, new) = load(e, force, calm); if (calm && resting) return
             // Uma página de cada vez, com folga entre elas: é a primeira visita que pesa, porque depois só vem o que mudou.
@@ -439,9 +439,9 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     suspend fun ready(first: List<Cup>) {
         if (!survey()) return
         val own = teams.flatMap { t -> agenda(t).mapNotNull { it.cup } }
-        for (cup in (first + own + if (weak) emptyList() else Cups.all).distinct()) {
-            follow(cup, calm = true, rest = 600); if (resting) return
-        }
+        val cups = (first + own + if (weak) emptyList() else Cups.all).distinct()
+        // Primeiro o que cada cartão mostra; depois, na época da virada, as edições que vêm aí.
+        for (only in listOf(true, false)) for (cup in cups) { follow(cup, calm = true, rest = 600, only = only); if (resting) return }
     }
 
     /** Os jogos de um campeonato, com os que só a página do time escolhido traz com data. */
