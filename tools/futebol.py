@@ -3,7 +3,7 @@
 
 Não faz parte do aplicativo. Uso: python3 tools/futebol.py (rode no GitHub com [futebol] na mensagem do commit).
 """
-import collections, html.parser, json, re, sys, time, urllib.error, urllib.parse, urllib.request
+import base64, collections, gzip, html.parser, json, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 APP = "FGLauncher/1.6 (https://github.com/maisumfernando/fg-launcher)"
 
@@ -129,4 +129,61 @@ def tudo():
             j = json.loads(b); m = j["matches"]; feitos = [x for x in m if x.get("score")]; print("   ", len(m), "jogos,", len(feitos), "com placar; último:", feitos[-1:], "próximo:", [x for x in m if not x.get("score")][:1])
 
 
-if __name__ == "__main__": tudo()
+def padroes():
+    """Os títulos que o aplicativo espera, tirados do próprio catálogo."""
+    s = open("app/src/main/java/com/fglauncher/app/football/Cups.kt", encoding="utf-8").read(); saida = []
+    for l in s.splitlines():
+        m = re.match(r'\s+(Cup|state|few)\("([^"]+)"', l)
+        if not m: continue
+        if m[1] == "few": n = re.search(r'few\("[^"]+", "([^"]+)"', l)[1]; saida.append((m[2], "pt", [f"Campeonato {n} de Futebol de {{a}}", f"Campeonato {n} de Futebol de {{a}} - Série A"], [])); continue
+        ingles = "english = true" in l; ps = [x for x in re.findall(r'"([^"]*\{[at]\}[^"]*)"', l)]; ini = [x for x in ps if re.match(r"\{[at]\} ", x)]
+        saida.append((m[2], "en" if ingles else "pt", [x for x in ps if x not in ini or ingles and x == ps[0]], [x for x in ini if not (ingles and x == ps[0])]))
+    return saida
+
+
+def procura(lingua, q, limite=500):
+    j = api(lingua, action="query", list="search", srsearch=q, srlimit=limite, srprop="", srinfo="totalhits"); time.sleep(1.5)
+    x = j.get("query", {}); return x.get("searchinfo", {}).get("totalhits"), [r["title"] for r in x.get("search", [])]
+
+
+def virada():
+    """O que já existe do ano que vem, com que nome, e se os nomes esperados se repetem de um ano para o outro."""
+    cat = padroes(); troca = lambda p, a: p.replace("{a}", str(a)).replace("{t}", f"{a}–{(a + 1) % 100:02d}")
+    for lingua in ("pt", "en"):
+        linhas = {}
+        for ano in range(2022, 2029):
+            quer = {}
+            for (i, l, ps, js) in cat:
+                for p in (ps if l == lingua else []) + (js if lingua == "en" else []): quer[troca(p, ano)] = (i, p)
+            tit = list(quer)
+            for k in range(0, len(tit), 45):
+                j = api(lingua, action="query", titles="|".join(tit[k:k + 45]), redirects=1, prop="info").get("query", {}); time.sleep(1)
+                vai = {x["from"]: x for x in j.get("redirects", [])}; tem = {x["title"]: x for x in j.get("pages", []) if not x.get("missing")}
+                for t in tit[k:k + 45]:
+                    fim = vai[t]["to"] if t in vai else t; x = tem.get(fim)
+                    if x: linhas.setdefault(quer[t], {})[ano] = f"{x['length'] // 1000}K" + (f" -> {fim}" + ("#" + vai[t]["tofragment"] if "tofragment" in vai[t] else "") if t in vai else "")
+        print(f"\n===== {lingua}: em que anos cada título existe")
+        for (i, l, ps, js) in cat:
+            for p in (ps if l == lingua else []) + (js if lingua == "en" else []): print("  ", i, "|", p, "|", linhas.get((i, p), {}))
+    for q in ("intitle:2027 intitle:campeonato", "intitle:2027 intitle:copa", "intitle:2027 -intitle:campeonato -intitle:copa", "intitle:2026 intitle:campeonato intitle:futebol", "intitle:2026 intitle:copa", "intitle:2026 -intitle:campeonato -intitle:copa intitle:futebol", "intitle:\"2027–28\""):
+        n, r = procura("pt", q); print(f"\n== pt busca {q}: {n}"); print("  " + " ; ".join(sorted(r)))
+    for q in ("intitle:2027 intitle:season intitle:Palmeiras", "intitle:2027 intitle:season", "intitle:\"2027–28\"", "intitle:2027 (intitle:copa OR intitle:campeonato)", "intitle:\"2026–27\" intitle:\"Serie A\"", "intitle:\"2026–27\" intitle:\"Primeira Liga\"", "intitle:\"2026–27\" intitle:\"Europa League\""):
+        n, r = procura("en", q); print(f"\n== en busca {q}: {n}"); print("  " + " ; ".join(sorted(r)[:260]))
+    # O endereço da edição seguinte, escrito na página da de agora.
+    for (i, l, ps, js) in cat:
+        a = 2026; j = api(l, action="query", titles="|".join(troca(p, a) for p in ps), redirects=1, prop="links", pllimit=500, plnamespace=0).get("query", {}); time.sleep(0.6)
+        seg = sorted({x["title"] for p in j.get("pages", []) for x in p.get("links", []) if str(a + 1) in x["title"] and str(a) + "–" not in x["title"]}); print("  seguinte", i, seg[:6])
+    for (i, l, ps, js) in cat:
+        for p in ps:
+            if i in ("serie-a", "serie-b", "serie-c", "serie-d", "copa-do-brasil", "paulista", "carioca", "pernambucano", "baiano", "amazonense", "acreano", "goiano", "paranaense", "sergipano", "recopa", "intercontinental", "nordeste") or i == "paraense": guarda(l, troca(p, 2027), "v27-" + i)
+
+
+def guarda(lingua, titulo, nome):
+    """A página inteira no registro, comprimida, para as provas de leitura feitas fora daqui."""
+    j = api(lingua, action="parse", page=titulo, prop="text", redirects=1, disableeditsection=1, disablelimitreport=1); time.sleep(1)
+    if "parse" not in j: print("sem página:", titulo); return
+    b = base64.b64encode(gzip.compress(j["parse"]["text"].encode())).decode(); print("@@INICIO", nome)
+    for i in range(0, len(b), 4000): print("@@" + b[i:i + 4000])
+    print("@@FIM", nome, j["parse"]["title"])
+
+if __name__ == "__main__": tudo() if "tudo" in sys.argv else virada()
