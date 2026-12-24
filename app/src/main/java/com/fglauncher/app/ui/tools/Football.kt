@@ -306,7 +306,7 @@ private enum class Tab(val title: String) { TABLE(k("Tabela")), GAMES(k("Jogos")
 
 private fun tabs(s: Season, games: List<Game>): List<Tab> = buildList {
     // Numa copa só de mata-mata, a tabela é um resumo de todos: a chave vem na frente.
-    val cup = s.ties.isNotEmpty() && s.tables.singleOrNull()?.title == "Classificação geral"
+    val cup = s.ties.isNotEmpty() && s.tables.singleOrNull()?.title == WikiRead.GENERAL
     if (cup) add(Tab.TIES)
     if (s.tables.isNotEmpty()) add(Tab.TABLE)
     if (games.isNotEmpty() || s.cross.isNotEmpty()) add(Tab.GAMES)
@@ -736,7 +736,7 @@ private fun TeamScreen(hub: Hub, team: Team, onCup: (Cup) -> Unit) {
     val repo = hub.football; val modals = LocalModals.current; val c = Fg.c
     LaunchedEffect(team.id) { repo.load(team) }
     val heart = repo.heart?.id == team.id; val follow = repo.followed.any { it.id == team.id }
-    val games = remember(team, repo.seasons.size, repo.checked.size, repo.checked["clube|${team.id}"]) { repo.agenda(team).filter { it.game.day.isNotEmpty() } }
+    val games = remember(team, repo.turn) { repo.agenda(team).filter { it.game.day.isNotEmpty() } }
     val now = System.currentTimeMillis() / 1000
     val next = games.indexOfFirst { !it.game.done && Diff.stamp(it.game) > now - Diff.LENGTH }
     val places = remember(team, repo.turn) { Cups.all.mapNotNull { cup -> repo.current(cup)?.let(repo::season)?.let { s -> s.clubs.firstOrNull(team::isIt)?.let { cl -> Triple(cup, s, cl) } } } }
@@ -767,12 +767,14 @@ private fun TeamScreen(hub: Hub, team: Team, onCup: (Cup) -> Unit) {
 @Composable
 private fun PlaceCard(cup: Cup, s: Season, club: Club, onClick: () -> Unit) {
     val touch = rememberTouch(); val c = Fg.c; val heat = touch.heat
-    val found = remember(s, club) { s.row(club.id) }
+    // Numa copa, o lugar no resumo geral diz pouco: vale até onde o time foi.
+    val found = remember(s, club) { s.row(club.id)?.takeIf { it.first.title != WikiRead.GENERAL || s.ties.isEmpty() } }
+    val x = remember(s, club) { s.ties.lastOrNull { it.one.id == club.id || it.two.id == club.id } }
+    val road = x?.let { phaseText(it.phase) + if (it.ahead == 0) "" else if ((it.ahead == 1) == (it.one.id == club.id)) " · " + (if (it.phase == "Final") t("Campeão") else t("Passou")) else " · " + (if (it.phase == "Final") t("Vice-campeão") else t("Eliminado")) }
     Column(Modifier.fillMaxWidth().body(touch, 20.dp, c.surface, sink = 0.014f).tv(touch, 20.dp, fill = true, onClick = onClick).padding(16.dp), Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CupMark(cup.tone, 24.dp); Txt("${t(cup.name)} ${s.label}", Type.label, modifier = Modifier.weight(1f), lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent) }
+        if (x != null && road != null) Txt(road, Type.text, if (x.ahead > 0 && (x.ahead == 1) == (x.one.id == club.id)) c.accent else c.muted, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)
         if (found == null) {
-            val x = remember(s, club) { s.ties.lastOrNull { it.one.id == club.id || it.two.id == club.id } }
-            if (x != null) Txt(phaseText(x.phase) + if (x.ahead == 0) "" else if ((x.ahead == 1) == (x.one.id == club.id)) " · " + (if (x.phase == "Final") t("Campeão") else t("Passou")) else " · " + (if (x.phase == "Final") t("Vice-campeão") else t("Eliminado")), Type.text, c.muted, lines = 1, heat = heat, hot = c.onAccentSoft)
             return@Column
         }
         val (table, r) = found
