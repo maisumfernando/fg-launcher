@@ -1,0 +1,361 @@
+package com.fglauncher.app.football
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.fglauncher.app.core.Http
+import com.fglauncher.app.core.get
+import com.fglauncher.app.core.list
+import com.fglauncher.app.core.str
+import com.fglauncher.app.tools.Drawer
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Um jogo na agenda de um time, com o campeonato a que ele pertence. */
+class Fixture(val game: Game, val cup: Cup?, val title: String, val stage: String)
+
+/**
+ * Os campeonatos de futebol. A fonte é a Wikipédia, que qualquer programa pode ler sem conta e sem chave: cada edição tem uma página,
+ * e os voluntários a atualizam depois dos jogos. A TV pede só as páginas do que a pessoa abre, guarda o que leu e pergunta antes se
+ * mudou alguma coisa. O time escolhido não sai daqui: o que se pede lá é a página do campeonato e a da temporada do clube.
+ */
+class FootballRepo(private val app: Context, private val scope: CoroutineScope) {
+    @Serializable private data class Page(val title: String, val touched: String)
+    @Serializable private data class Index(val at: Long = 0, val pt: Map<String, Page> = emptyMap(), val en: Map<String, Page> = emptyMap())
+    @Serializable private data class Names(val pt: Map<String, String> = emptyMap(), val seasons: Map<String, String> = emptyMap(), val tried: Map<String, Long> = emptyMap())
+    /** O que o endereço do projeto pode ligar sem uma versão nova: o servidor do placar ao vivo. Sem ele, nada disso aparece. */
+    @Serializable data class Remote(val live: String = "", val titles: Map<String, String> = emptyMap())
+
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+    private val dir by lazy { File(app.filesDir, "futebol").apply { mkdirs() } }
+
+    /** As edições já lidas, pela chave de [Edition.key], e as temporadas dos clubes, por "clube|id|ano". */
+    val seasons = mutableStateMapOf<String, Season>()
+    /** O que está sendo buscado agora, e o que não respondeu. */
+    val busy = mutableStateMapOf<String, Boolean>()
+    val lost = mutableStateMapOf<String, Boolean>()
+    /** Quando cada coisa foi conferida pela última vez, em segundos. */
+    val checked = mutableStateMapOf<String, Long>()
+    /** Os jogos de agora, quando há um servidor de placar ao vivo. */
+    var live by mutableStateOf<List<LiveGame>>(emptyList())
+        internal set
+    var remote by mutableStateOf(Remote())
+        internal set
+    private var index by mutableStateOf(Index())
+    private var names = Names()
+    private var opened = false
+    private val gate = Mutex()
+    private val asking = Mutex()
+
+    // ---------------------------------------------------------------- escolhas
+
+    /** O time do coração. */
+    var heart: Team?
+        get() = runCatching { json.decodeFromString(Team.serializer(), Drawer.text("futebol.time")) }.getOrNull()
+        set(v) = Drawer.put("futebol.time", if (v == null) "" else json.encodeToString(Team.serializer(), v))
+    /** Os outros times que a pessoa acompanha. */
+    var followed: List<Team>
+        get() = runCatching { json.decodeFromString(ListSerializer(Team.serializer()), Drawer.text("futebol.times")) }.getOrDefault(emptyList())
+        set(v) = Drawer.put("futebol.times", json.encodeToString(ListSerializer(Team.serializer()), v))
+    val teams: List<Team> get() = (listOfNotNull(heart) + followed).distinctBy { it.id }
+    /** Os campeonatos que ficam em cima, na ordem em que a pessoa os marcou. */
+    var pinned: List<String>
+        get() = Drawer.text("futebol.campeonatos").split('|').filter { it.isNotEmpty() }
+        set(v) = Drawer.put("futebol.campeonatos", v.joinToString("|"))
+
+    private fun flag(key: String, start: Boolean) = Drawer.text("futebol.$key").let { if (it.isEmpty()) start else it == "1" }
+    /** Os avisos ficam desligados até a pessoa ligar. */
+    var tellResults: Boolean get() = flag("resultado", false); set(v) = Drawer.put("futebol.resultado", if (v) "1" else "0")
+    var tellStarts: Boolean get() = flag("comeco", false); set(v) = Drawer.put("futebol.comeco", if (v) "1" else "0")
+    var tellGoals: Boolean get() = flag("gol", false); set(v) = Drawer.put("futebol.gol", if (v) "1" else "0")
+    /** Só os do time do coração, ou também os dos outros times seguidos. */
+    var tellAll: Boolean get() = flag("todos", true); set(v) = Drawer.put("futebol.todos", if (v) "1" else "0")
+    val telling: Boolean get() = tellResults || tellStarts || tellGoals && remote.live.isNotEmpty()
+    val told: List<Team> get() = if (tellAll) teams else listOfNotNull(heart)
+
+    // ---------------------------------------------------------------- memória
+
+    /** Abre o que já foi lido, para a tela aparecer pronta antes de qualquer resposta da internet. */
+    suspend fun open() = gate.withLock {
+        if (opened) return@withLock
+        Drawer.open(app)
+        val (i, n, r) = withContext(Dispatchers.IO) { Triple(read("indice", Index.serializer()) ?: Index(), read("nomes", Names.serializer()) ?: Names(), read("fonte", Remote.serializer()) ?: Remote()) }
+        index = i; names = n; if (remote.live.isEmpty()) remote = r
+        opened = true
+    }
+
+    /** Traz para a tela as edições de cada campeonato que já foram lidas um dia, uma por vez, sem pedir nada à internet. */
+    suspend fun recall() {
+        open()
+        for (cup in Cups.all) for (e in cup.editions(today())) if (seasons[e.key] == null) withContext(Dispatchers.IO) { read(file(e.key), Season.serializer()) }?.let { if (seasons[e.key] == null) seasons[e.key] = it }
+    }
+
+    private fun <T> read(name: String, how: kotlinx.serialization.KSerializer<T>): T? = runCatching { json.decodeFromString(how, File(dir, "$name.json").readText()) }.getOrNull()
+    private suspend fun <T> write(name: String, how: kotlinx.serialization.KSerializer<T>, v: T) = withContext(Dispatchers.IO) { runCatching { val f = File(dir, "$name.json"); val temp = File(dir, "$name.novo"); temp.writeText(json.encodeToString(how, v)); temp.renameTo(f) } }
+    private fun file(key: String) = "t-" + key.replace(Regex("[^A-Za-z0-9]+"), "-").trim('-').take(90)
+
+    /** Apaga tudo o que foi lido. As escolhas da pessoa ficam. */
+    suspend fun forget() = gate.withLock { withContext(Dispatchers.IO) { dir.listFiles()?.forEach { it.delete() } }; seasons.clear(); lost.clear(); checked.clear(); index = Index(); names = Names() }
+
+    // ------------------------------------------------------------ as perguntas
+
+    private fun host(lang: String) = "https://$lang.wikipedia.org/w/api.php?format=json&formatversion=2"
+    private fun now() = System.currentTimeMillis() / 1000
+    private fun today() = LocalDate.now()
+
+    /** De cada título pedido, a página que responde por ele e quando ela mudou. Um título que não existe fica de fora. */
+    private suspend fun look(lang: String, titles: List<String>): Map<String, Page> {
+        val out = HashMap<String, Page>()
+        for (part in titles.distinct().chunked(50)) {
+            val q = Http.within(15_000) { Http.json("${host(lang)}&action=query&prop=info&redirects=1&titles=" + Http.enc(part.joinToString("|"))) }["query"]
+            val to = HashMap<String, String>(); val inside = HashSet<String>()
+            for (k in listOf("normalized", "redirects")) q[k].list.forEach { r -> val from = r["from"].str; val t = r["to"].str; if (from != null && t != null) { to[from] = t; if (r["tofragment"].str != null) inside += t } }
+            val pages = q["pages"].list.filter { it["missing"].str != "true" }.associate { it["title"].str.orEmpty() to it["touched"].str.orEmpty() }
+            for (t in part) { val n = to[t] ?: t; val end = to[n] ?: n; pages[end]?.let { touched -> if (end !in inside) out[t] = Page(end, touched) } }
+        }
+        return out
+    }
+
+    private suspend fun html(lang: String, title: String): String =
+        // O minuto de validade deixa os servidores deles responderem a mesma página a várias TVs sem montá-la de novo.
+        Http.within(40_000) { Http.json("${host(lang)}&action=parse&prop=text&disableeditsection=1&disablelimitreport=1&redirects=1&maxage=60&smaxage=60&page=" + Http.enc(title)) }["parse"]["text"].str ?: throw java.io.IOException("página vazia: $title")
+
+    /** Pergunta de uma vez por todas as páginas de todos os campeonatos: quais existem e quais mudaram. */
+    suspend fun survey(old: Long = 240): Boolean {
+        open()
+        if (now() - index.at < old && index.pt.isNotEmpty()) return true
+        return asking.withLock {
+            if (now() - index.at < old && index.pt.isNotEmpty()) return@withLock true
+            busy["indice"] = true
+            try {
+                val all = Cups.all.flatMap { it.editions(today()) }
+                val pt = all.filter { !it.cup.english }.flatMap { e -> e.pages.map { remote.titles[it] ?: it } }; val en = all.filter { it.cup.english }.flatMap { it.pages } + all.flatMap { it.games }
+                val a = scope.async { runCatching { look("pt", pt) } }; val b = scope.async { runCatching { look("en", en) } }
+                val x = a.await().getOrThrow(); val y = b.await().getOrNull() ?: index.en
+                index = Index(now(), x, y); lost.remove("indice")
+                write("indice", Index.serializer(), index); true
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { lost["indice"] = true; false } finally { busy.remove("indice") }
+        }
+    }
+
+    /** Pergunta ao projeto se já existe um servidor de placar ao vivo. Uma vez por dia basta, e o silêncio quer dizer que não. */
+    suspend fun source() {
+        open()
+        val last = Drawer.text("futebol.fonte").toLongOrNull() ?: 0
+        if (now() - last < 86_400) return
+        try {
+            val new = runCatching { json.decodeFromString(Remote.serializer(), Http.within(10_000) { Http.text(SOURCE) }) }.getOrElse { if (it is com.fglauncher.app.core.Refused) Remote() else throw it }
+            remote = if (new.live.isEmpty() || new.live.startsWith("https://")) new else new.copy(live = "")
+            Drawer.put("futebol.fonte", "${now()}"); write("fonte", Remote.serializer(), remote)
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { }
+    }
+
+    // ------------------------------------------------------------ as temporadas
+
+    private fun page(e: Edition): Page? = e.pages.firstNotNullOfOrNull { (if (e.cup.english) index.en else index.pt)[remote.titles[it] ?: it] }
+
+    /** As edições que têm página, da mais nova para a mais antiga. Sem resposta ainda, as que já foram lidas. */
+    fun editions(cup: Cup): List<Edition> = cup.editions(today()).filter { page(it) != null || seasons[it.key] != null }
+
+    /** A edição que se mostra primeiro: a mais nova que já teve jogo. Antes do primeiro jogo da temporada, a que está para começar só vence se faltar pouco. */
+    fun current(cup: Cup): Edition? {
+        val all = editions(cup); if (all.isEmpty()) return null
+        val today = today()
+        // A edição que já podia ter começado e ainda não foi lida vem primeiro: só lendo se sabe.
+        return all.firstOrNull { e -> seasons[e.key].let { if (it == null) !e.first.isAfter(today) else it.started } } ?: all.firstOrNull { !it.first.isAfter(today) } ?: all.last()
+    }
+
+    fun season(e: Edition): Season? = seasons[e.key]
+
+    /** Lê uma edição do que está guardado e, se a página mudou, busca de novo. Devolve o que era antes e o que é agora. */
+    suspend fun load(e: Edition, force: Boolean = false): Pair<Season?, Season?> {
+        open()
+        val key = e.key
+        if (seasons[key] == null) withContext(Dispatchers.IO) { read(file(key), Season.serializer()) }?.let { if (seasons[key] == null) seasons[key] = it }
+        val old = seasons[key]
+        if (busy[key] == true) return old to old
+        busy[key] = true
+        try {
+            val ok = survey(if (force) 20 else 240)
+            val main = page(e)
+            if (main == null) { if (ok) lost.remove(key) else if (old == null) lost[key] = true; return old to old }
+            val extra = e.games.mapNotNull { index.en[it] }
+            val stamp = (listOf(main) + extra).joinToString("|") { it.touched }
+            if (old != null && old.changed == stamp) { checked[key] = now(); lost.remove(key); return old to old }
+            val lang = if (e.cup.english) "en" else "pt"
+            val new = fetch(e, lang, main, extra, stamp)
+            // Uma página estragada por um instante não apaga o que já se sabia.
+            if (new.empty && old != null && !old.empty) { lost[key] = true; return old to old }
+            seasons[key] = new; checked[key] = now(); lost.remove(key)
+            write(file(key), Season.serializer(), new)
+            return old to new
+        } catch (x: CancellationException) { throw x } catch (x: Exception) { android.util.Log.w("FG", "campeonato $key", x); lost[key] = true; return old to old } finally { busy.remove(key) }
+    }
+
+    private suspend fun fetch(e: Edition, lang: String, main: Page, extra: List<Page>, stamp: String): Season {
+        // As páginas de jogos são complemento: se uma não vier, o campeonato aparece sem ela.
+        val more = extra.map { p -> scope.async { runCatching { html("en", p.title) } } }
+        val text = html(lang, main.title)
+        val zone = e.cup.zone
+        var s = withContext(Dispatchers.Default) { WikiRead(text, e.first, e.last, zone).season(e.cup.id, e.label, main.title) }
+        if (lang == "en") s = home(s)
+        var partial = false
+        for (m in more) {
+            val h = m.await().getOrNull(); if (h == null) { partial = true; continue }
+            val x = home(withContext(Dispatchers.Default) { WikiRead(h, e.first, e.last, zone).season(e.cup.id, e.label, "") }, s)
+            s = s.copy(games = Diff.merge(s.games, x.games), ties = s.ties.ifEmpty { x.ties }, articles = x.articles + s.articles)
+        }
+        // Sem uma das páginas, a marca fica incompleta, e a próxima abertura tenta de novo.
+        return s.copy(changed = if (partial) "$stamp?" else stamp, read = now())
+    }
+
+    /** Troca os clubes de uma página em inglês pelos artigos em português, perguntando só os que ainda não se conhecem. */
+    private suspend fun home(s: Season, near: Season? = null): Season {
+        val unknown = s.articles.filterKeys { it !in names.pt }
+        if (unknown.isNotEmpty()) runCatching {
+            val found = HashMap(names.pt)
+            for (part in unknown.entries.chunked(50)) {
+                val q = Http.within(15_000) { Http.json("${host("en")}&action=query&prop=langlinks&lllang=pt&lllimit=500&redirects=1&titles=" + Http.enc(part.joinToString("|") { it.value })) }["query"]
+                val to = HashMap<String, String>()
+                for (k in listOf("normalized", "redirects")) q[k].list.forEach { r -> val from = r["from"].str; val t = r["to"].str; if (from != null && t != null) to[from] = t }
+                val pt = q["pages"].list.associate { it["title"].str.orEmpty() to it["langlinks"][0]["title"].str.orEmpty() }
+                for ((id, title) in part) { val n = to[title] ?: title; found[id] = pt[to[n] ?: n].orEmpty() }
+            }
+            names = names.copy(pt = found); write("nomes", Names.serializer(), names)
+        }
+        // O nome à vista é o daqui, quando algum campeonato já lido o traz.
+        val shown = HashMap<String, String>()
+        (listOfNotNull(near) + seasons.values).forEach { x -> x.clubs.forEach { shown.putIfAbsent(it.id, it.name) } }
+        Badges.popular.forEach { shown.putIfAbsent(it.id, it.name) }
+        val byName = (near?.clubs.orEmpty()).associateBy { Club.key(it.name) }
+        val titles = HashMap<String, String>()
+        val out = Diff.rename(s) { c ->
+            if (c.id.startsWith(OWN)) return@rename Club(c.id.drop(1), c.name)
+            val pt = names.pt[c.id].orEmpty(); val id = if (pt.isEmpty()) c.id else Club.key(pt)
+            if (pt.isNotEmpty()) titles[id] = pt
+            if (id !in shown) byName[Club.key(c.name)] ?: Club(id, c.name) else Club(id, shown[id] ?: c.name)
+        }
+        return out.copy(articles = titles)
+    }
+
+    // ---------------------------------------------------------------- os times
+
+    /** Os clubes que se podem escolher: os mais procurados e todos os dos campeonatos já lidos. */
+    fun known(): List<Team> {
+        val out = LinkedHashMap<String, Team>(); Badges.popular.forEach { out[it.id] = it }
+        seasons.filterKeys { !it.startsWith("clube|") }.values.forEach { s -> s.clubs.forEach { c -> if (c.id !in out) out[c.id] = Team(c.id, c.name, s.articles[c.id].orEmpty()) } }
+        return out.values.toList()
+    }
+
+    private fun labels(): List<Pair<String, ClosedRange<LocalDate>>> {
+        val t = today(); val w = if (t.monthValue >= 7) t.year else t.year - 1
+        return listOf("${t.year + 1}" to LocalDate.of(t.year + 1, 1, 1)..LocalDate.of(t.year + 1, 12, 31), "${t.year}" to LocalDate.of(t.year, 1, 1)..LocalDate.of(t.year, 12, 31), "$w–${(w + 1) % 100}" to LocalDate.of(w, 6, 20)..LocalDate.of(w + 1, 6, 30)).filter { (l, _) -> l.length > 4 || l == "${t.year}" || t.monthValue == 12 }
+    }
+
+    /** Traz o que já se sabe dos jogos de um time, sem pedir nada à internet. */
+    suspend fun bring(team: Team) { open(); for ((label, _) in labels()) { val k = "clube|${team.id}|$label"; if (seasons[k] == null) withContext(Dispatchers.IO) { read(file(k), Season.serializer()) }?.let { seasons[k] = it } } }
+
+    /**
+     * Lê a página da temporada de um clube, que traz todos os jogos dele com data, hora e gols, em todos os campeonatos. Nem todo clube
+     * tem uma: os menores ficam só com o que os campeonatos dizem.
+     */
+    suspend fun load(team: Team, force: Boolean = false): List<Pair<Season?, Season>> {
+        open()
+        val busyKey = "clube|${team.id}"; if (busy[busyKey] == true) return emptyList()
+        val out = ArrayList<Pair<Season?, Season>>()
+        bring(team)
+        if (!force && now() - (checked[busyKey] ?: 0) < 240) return emptyList()
+        busy[busyKey] = true
+        try {
+            val pages = find(team); if (pages.isEmpty()) { checked[busyKey] = now(); lost.remove(busyKey); return emptyList() }
+            val stamps = look("en", pages.map { it.second })
+            for ((label, title) in pages) {
+                val key = "$busyKey|$label"; val old = seasons[key]; val p = stamps[title] ?: continue
+                if (old != null && old.changed == p.touched) continue
+                val days = labels().firstOrNull { it.first == label }?.second ?: continue
+                val zone = ZoneId.of(if (label.length > 4) "Europe/Paris" else "America/Sao_Paulo")
+                val text = html("en", p.title)
+                val raw = withContext(Dispatchers.Default) { WikiRead(text, days.start, days.endInclusive, zone, club = true).season("clube", label, p.title) }
+                val s = home(own(raw, team)).copy(changed = p.touched, read = now(), tables = emptyList(), scorers = emptyList(), assists = emptyList(), cross = emptyList(), climb = emptyMap(), facts = emptyMap(), air = emptyList(), ties = emptyList())
+                seasons[key] = s; write(file(key), Season.serializer(), s); out += old to s
+            }
+            checked[busyKey] = now(); lost.remove(busyKey)
+        } catch (x: CancellationException) { throw x } catch (x: Exception) { android.util.Log.w("FG", "time ${team.name}", x); lost[busyKey] = true } finally { busy.remove(busyKey) }
+        return out
+    }
+
+    /** Na página do próprio clube, o nome dele não leva a lugar nenhum: é quem está em todos os jogos. */
+    private fun own(s: Season, team: Team): Season {
+        val me = s.games.flatMap { listOf(it.home, it.away) }.groupingBy { it.id }.eachCount().maxByOrNull { it.value }?.key ?: return s
+        val mine = Club(OWN + team.id, team.name)
+        return Diff.rename(s) { c -> if (c.id == me) mine else c }
+    }
+
+    /** Os títulos das páginas de temporada de um clube, guardados depois de achados. */
+    private suspend fun find(team: Team): List<Pair<String, String>> {
+        val t = now(); val out = ArrayList<Pair<String, String>>(); var seasonsKnown = names.seasons; var tried = names.tried
+        val open = labels().map { it.first }.filter { l -> val k = "${team.id}|$l"; seasonsKnown[k]?.let { out += l to it }; seasonsKnown[k] == null && t - (tried[k] ?: 0) > 86_400 }
+        if (open.isEmpty()) return out
+        val english = seasonsKnown["${team.id}|en"] ?: team.article.takeIf { it.isNotEmpty() }?.let { a ->
+            Http.within(15_000) { Http.json("${host("pt")}&action=query&prop=langlinks&lllang=en&redirects=1&titles=" + Http.enc(a)) }["query"]["pages"][0]["langlinks"][0]["title"].str
+        } ?: team.name
+        seasonsKnown = seasonsKnown + ("${team.id}|en" to english)
+        val straight = look("en", open.map { "$it $english season" })
+        for (l in open) {
+            val title = straight["$l $english season"]?.title ?: search(l, english, team.name)
+            tried = tried + ("${team.id}|$l" to t)
+            if (title != null) { seasonsKnown = seasonsKnown + ("${team.id}|$l" to title); out += l to title }
+        }
+        names = names.copy(seasons = seasonsKnown, tried = tried); write("nomes", Names.serializer(), names)
+        return out
+    }
+
+    private suspend fun search(label: String, english: String, name: String): String? {
+        val hits = Http.within(15_000) { Http.json("${host("en")}&action=query&list=search&srlimit=8&srprop=&srsearch=" + Http.enc("intitle:\"$label\" intitle:season $name")) }["query"]["search"].list.mapNotNull { it["title"].str }
+        return pick(hits, label, listOf(name, english))
+    }
+
+    /** Os jogos de um time em todos os campeonatos, sem repetição, do mais antigo para o mais novo. */
+    fun agenda(team: Team): List<Fixture> {
+        val out = ArrayList<Fixture>()
+        val mine = seasons.filterKeys { it.startsWith("clube|${team.id}|") }.values.flatMap { it.games }
+        val cups = seasons.values.filter { it.cup != "clube" && it.games.isNotEmpty() }
+        val told = HashSet<String>()
+        fun key(g: Game) = "${g.home.id}|${g.away.id}|${g.day}"
+        for (s in cups) { val cup = Cups.of(s.cup) ?: continue; for (g in s.games) if ((team.isIt(g.home) || team.isIt(g.away)) && told.add(key(g))) out += Fixture(g, cup, cup.name, g.phase) }
+        for (g in mine) if (told.add(key(g))) { val title = g.phase.substringBefore(" · "); val cup = Cups.named(title); out += Fixture(g, cup, cup?.name ?: Cups.title(title), g.phase.substringAfter(" · ", "")) }
+        return out.sortedWith(compareBy({ it.game.day.ifEmpty { "0" } }, { it.game.at }))
+    }
+
+    /** Os jogos de um campeonato, com os que só a página do time escolhido traz com data. */
+    fun games(e: Edition): List<Game> {
+        val s = season(e) ?: return emptyList()
+        val extra = seasons.filterKeys { it.startsWith("clube|") }.values.flatMap { it.games }.filter { g -> val d = g.date; d != null && d in e.first..e.last && Cups.named(g.phase.substringBefore(" · ")) === e.cup }.map { it.copy(phase = it.phase.substringAfter(" · ", "")) }
+        return Diff.merge(s.games, extra)
+    }
+
+    companion object {
+        private const val SOURCE = "https://raw.githubusercontent.com/maisumfernando/fg-launcher/main/futebol/fonte.json"
+        /** Das páginas que a busca trouxe, a da temporada do clube principal: nem a do time feminino, nem a da base, nem a de outro clube. */
+        internal fun pick(hits: List<String>, label: String, called: List<String>): String? {
+            val sets = called.map { c -> Club.key(c).split(' ', '-').filter { it.length > 2 && it !in setOf("clube", "club", "esporte", "futebol", "football", "sport") } }.filter { it.isNotEmpty() }
+            return hits.firstOrNull { h -> val k = Club.key(h); h.startsWith("$label ") && h.endsWith(" season") && OTHERS.none { it in k } && sets.any { s -> s.all { it in k } } }
+        }
+        /** Marca o próprio clube da página, que já está com o endereço daqui. */
+        private const val OWN = "="
+        private val OTHERS = listOf("women", "femen", "femin", "ladies", "reserve", "academy", "under-", "u20", "u-20", "ii season", " b season")
+    }
+}

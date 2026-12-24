@@ -1,0 +1,96 @@
+package com.fglauncher.app.football
+
+import com.fglauncher.app.core.k
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Uma edição de um campeonato: o ano, como se escreve ("2026" ou "2026–27") e os dias em que ela pode ter jogo. */
+data class Edition(val cup: Cup, val year: Int) {
+    val label: String get() = if (cup.winter) "$year–${(year + 1) % 100}" else "$year"
+    val key: String get() = "${cup.id}|$year"
+    val first: LocalDate get() = if (cup.winter) LocalDate.of(year, 6, 20) else LocalDate.of(year, 1, 1)
+    val last: LocalDate get() = if (cup.winter) LocalDate.of(year + 1, 6, 19) else LocalDate.of(year, 12, 31)
+    /** Os nomes que a página principal pode ter, do mais provável ao menos. */
+    val pages: List<String> get() = cup.pages.map { it.fill() }
+    /** As páginas em inglês que trazem data, hora e gols dos jogos que a página em português só resume. */
+    val games: List<String> get() = cup.games.map { it.fill() }
+    private fun String.fill() = replace("{t}", label).replace("{a}", year.toString())
+}
+
+/**
+ * Um campeonato. [pages] são os artigos que têm a tabela, com {a} no lugar do ano e {t} no da temporada; [english] diz que eles são
+ * da Wikipédia em inglês. [winter] é a temporada que começa num ano e acaba no outro. [years] limita a quem não acontece todo ano.
+ */
+class Cup(val id: String, val name: String, val short: String, val group: Group, val tone: Long, val pages: List<String>, val games: List<String> = emptyList(), val english: Boolean = false, val winter: Boolean = false, zone: String = "America/Sao_Paulo", val years: List<Int>? = null, called: String) {
+    enum class Group(val title: String) { BRAZIL(k("Brasil")), STATES(k("Estaduais")), SOUTH(k("América do Sul")), EUROPE(k("Europa")), WORLD(k("Mundo")) }
+    val zone: ZoneId = ZoneId.of(zone)
+    /** Como os outros artigos chamam este campeonato, já sem acentos. */
+    val called = Regex(called)
+
+    /** As edições que podem interessar hoje, da mais nova para a mais antiga. */
+    fun editions(today: LocalDate): List<Edition> {
+        years?.let { all -> return all.filter { it <= today.year + 1 }.sortedDescending().map { Edition(this, it) } }
+        // A temporada europeia vira em julho; no Brasil, a página do ano seguinte já traz os jogos marcados.
+        val now = if (winter) if (today.monthValue >= 7) today.year else today.year - 1 else today.year
+        return (if (winter) listOf(now, now - 1) else listOf(now + 1, now, now - 1)).map { Edition(this, it) }
+    }
+}
+
+object Cups {
+    private const val PARIS = "Europe/Paris"
+    private fun state(id: String, name: String, page: String, tone: Long, zone: String = "America/Sao_Paulo", vararg more: String) = Cup(id, "Campeonato $name", name, Cup.Group.STATES, tone, listOf(page) + more, zone = zone, called = "^campeonato ${Club.key(name)}(?: |$)")
+
+    val all: List<Cup> = listOf(
+        Cup("serie-a", "Brasileirão Série A", "Série A", Cup.Group.BRAZIL, 0xFF2FA866, listOf("Campeonato Brasileiro de Futebol de {a} - Série A"), called = "^(?:campeonato brasileiro|serie a|brasileirao)(?: serie a)?$"),
+        Cup("copa-do-brasil", "Copa do Brasil", "Copa do Brasil", Cup.Group.BRAZIL, 0xFFE0A93B, listOf("Copa do Brasil de Futebol de {a}"), listOf("{a} Copa do Brasil"), called = "^copa do brasil$"),
+        Cup("serie-b", "Brasileirão Série B", "Série B", Cup.Group.BRAZIL, 0xFF3F8CE8, listOf("Campeonato Brasileiro de Futebol de {a} - Série B"), called = "^(?:campeonato brasileiro )?serie b$"),
+        Cup("serie-c", "Brasileirão Série C", "Série C", Cup.Group.BRAZIL, 0xFF8C6BE0, listOf("Campeonato Brasileiro de Futebol de {a} - Série C"), called = "^(?:campeonato brasileiro )?serie c$"),
+        Cup("serie-d", "Brasileirão Série D", "Série D", Cup.Group.BRAZIL, 0xFFD06A8C, listOf("Campeonato Brasileiro de Futebol de {a} - Série D"), called = "^(?:campeonato brasileiro )?serie d$"),
+        Cup("feminino", "Brasileirão Feminino", "Feminino", Cup.Group.BRAZIL, 0xFFE0689A, listOf("Campeonato Brasileiro de Futebol Feminino de {a}", "Campeonato Brasileiro de Futebol Feminino de {a} - Série A1"), called = "feminino"),
+        Cup("supercopa", "Supercopa do Brasil", "Supercopa", Cup.Group.BRAZIL, 0xFFC9A24A, listOf("Supercopa Rei de {a}", "Supercopa do Brasil de {a}"), called = "^supercopa (?:do brasil|rei)$"),
+        Cup("nordeste", "Copa do Nordeste", "Nordeste", Cup.Group.BRAZIL, 0xFFE8803A, listOf("Copa do Nordeste de Futebol de {a}"), called = "^copa do nordeste$"),
+        Cup("sul-sudeste", "Copa Sul-Sudeste", "Sul-Sudeste", Cup.Group.BRAZIL, 0xFF5FA8D8, listOf("Copa Sul-Sudeste de Futebol de {a}"), called = "^copa sul-sudeste$"),
+        Cup("verde", "Copa Verde", "Copa Verde", Cup.Group.BRAZIL, 0xFF4CB86A, listOf("Copa Verde de Futebol de {a}"), called = "^copa verde$"),
+
+        state("paulista", "Paulista", "Campeonato Paulista de Futebol de {a}", 0xFFD8483E),
+        state("carioca", "Carioca", "Campeonato Carioca de Futebol de {a}", 0xFF3F8CE8),
+        state("mineiro", "Mineiro", "Campeonato Mineiro de Futebol de {a} - Módulo I", 0xFF9A9FB0),
+        state("gaucho", "Gaúcho", "Campeonato Gaúcho de Futebol de {a} - Série A", 0xFF2FA866),
+        state("paranaense", "Paranaense", "Campeonato Paranaense de Futebol de {a}", 0xFF4CB86A),
+        state("baiano", "Baiano", "Campeonato Baiano de Futebol de {a}", 0xFFE0689A, "America/Bahia"),
+        state("pernambucano", "Pernambucano", "Campeonato Pernambucano de Futebol de {a}", 0xFFE0A93B, "America/Recife", "Campeonato Pernambucano de Futebol de {t}"),
+        state("catarinense", "Catarinense", "Campeonato Catarinense de Futebol de {a} - Série A", 0xFF4FB3A5),
+        state("goiano", "Goiano", "Campeonato Goiano de Futebol de {a}", 0xFF8CB83A),
+        state("paraense", "Paraense", "Campeonato Paraense de Futebol de {a} - Série A", 0xFF5B7BE0, "America/Belem", "Campeonato Paraense de Futebol de {a}"),
+        state("amazonense", "Amazonense", "Campeonato Amazonense de Futebol de {a}", 0xFFE8803A, "America/Manaus"),
+        state("paraibano", "Paraibano", "Campeonato Paraibano de Futebol de {a}", 0xFFC04A5A, "America/Fortaleza"),
+        state("sergipano", "Sergipano", "Campeonato Sergipano de Futebol de {a}", 0xFF6BA8E0, "America/Maceio"),
+        state("roraimense", "Roraimense", "Campeonato Roraimense de Futebol de {a}", 0xFFB08A5A, "America/Boa_Vista"),
+        state("acreano", "Acreano", "Campeonato Acreano de Futebol de {a}", 0xFF3FA88C, "America/Rio_Branco"),
+
+        Cup("libertadores", "Copa Libertadores", "Libertadores", Cup.Group.SOUTH, 0xFFC9A24A, listOf("Copa Libertadores da América de {a}"), listOf("{a} Copa Libertadores group stage", "{a} Copa Libertadores final stages", "{a} Copa Libertadores qualifying stages"), called = "libertadores"),
+        Cup("sul-americana", "Copa Sul-Americana", "Sul-Americana", Cup.Group.SOUTH, 0xFF3F8CE8, listOf("Copa Sul-Americana de {a}"), listOf("{a} Copa Sudamericana group stage", "{a} Copa Sudamericana final stages", "{a} Copa Sudamericana first stage"), called = "^(?:copa )?(?:conmebol )?(?:sudamericana|sul-americana)$"),
+        Cup("recopa", "Recopa Sul-Americana", "Recopa", Cup.Group.SOUTH, 0xFF9A9FB0, listOf("Recopa Sul-Americana de {a}"), called = "^recopa (?:sudamericana|sul-americana)$"),
+
+        Cup("champions", k("Liga dos Campeões"), k("Liga dos Campeões"), Cup.Group.EUROPE, 0xFF4A62D8, listOf("Liga dos Campeões da UEFA de {t}"), listOf("{t} UEFA Champions League league phase", "{t} UEFA Champions League knockout phase"), winter = true, zone = PARIS, called = "^uefa champions league$|liga dos campeoes"),
+        Cup("inglaterra", k("Campeonato Inglês"), "Premier League", Cup.Group.EUROPE, 0xFF8C4BD0, listOf("Premier League de {t}"), winter = true, zone = "Europe/London", called = "^premier league$"),
+        Cup("espanha", k("Campeonato Espanhol"), "La Liga", Cup.Group.EUROPE, 0xFFE8603A, listOf("La Liga de {t}"), winter = true, zone = "Europe/Madrid", called = "^la liga$"),
+        Cup("alemanha", k("Campeonato Alemão"), "Bundesliga", Cup.Group.EUROPE, 0xFFD8383E, listOf("Bundesliga de {t}"), winter = true, zone = "Europe/Berlin", called = "^bundesliga$"),
+        Cup("italia", k("Campeonato Italiano"), "Serie A", Cup.Group.EUROPE, 0xFF3F8CE8, listOf("{t} Serie A"), english = true, winter = true, zone = "Europe/Rome", called = "^serie a italiana$"),
+        Cup("franca", k("Campeonato Francês"), "Ligue 1", Cup.Group.EUROPE, 0xFF5B7BE0, listOf("Ligue 1 de {t}"), winter = true, zone = PARIS, called = "^ligue 1$"),
+        Cup("portugal", k("Campeonato Português"), "Liga Portugal", Cup.Group.EUROPE, 0xFF2FA866, listOf("{t} Primeira Liga"), english = true, winter = true, zone = "Europe/Lisbon", called = "^(?:primeira liga|liga portugal)$"),
+
+        Cup("copa-do-mundo", k("Copa do Mundo"), k("Copa do Mundo"), Cup.Group.WORLD, 0xFFC9A24A, listOf("Copa do Mundo FIFA de {a}"), years = listOf(2026, 2030), called = "^(?:fifa world cup|copa do mundo)$"),
+        Cup("copa-feminina", k("Copa do Mundo Feminina"), k("Copa Feminina"), Cup.Group.WORLD, 0xFFE0689A, listOf("Copa do Mundo de Futebol Feminino de {a}"), years = listOf(2027), called = "^fifa women's world cup$"),
+        Cup("mundial", k("Mundial de Clubes"), k("Mundial de Clubes"), Cup.Group.WORLD, 0xFFE0A93B, listOf("Mundial de Clubes FIFA de {a}"), years = listOf(2025, 2029), called = "^(?:fifa )?club world cup$|mundial de clubes"),
+        Cup("intercontinental", k("Copa Intercontinental"), "Intercontinental", Cup.Group.WORLD, 0xFF4FB3A5, listOf("Copa Intercontinental da FIFA de {a}"), called = "intercontinental"),
+    )
+    private val byId = all.associateBy { it.id }
+    fun of(id: String): Cup? = byId[id]
+
+    /** O campeonato que um artigo de clube chama por outro nome, como "Copa CONMEBOL Sudamericana". */
+    fun named(name: String): Cup? { val n = Club.key(name); return all.firstOrNull { it.called.containsMatchIn(n) } }
+
+    /** O nome de um campeonato que não está no catálogo, no jeito daqui. */
+    fun title(name: String): String { val n = Club.key(name); return if ("friendl" in n || "pre-season" in n || "amistoso" in n) k("Amistosos") else name }
+}

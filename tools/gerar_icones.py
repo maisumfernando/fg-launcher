@@ -1,6 +1,6 @@
 """Gera ui/kit/Icons.kt a partir dos SVGs do Phosphor Icons (MIT). Uso: gerar_icones.py PASTA_ASSETS SAIDA"""
 import re, sys, pathlib
-# Os últimos ícones do arquivo foram postos à mão, com os mesmos desenhos: note:note-pencil barbell wind confetti monitor calendarCheck:calendar-check cake orange train paw:paw-print
+# Os últimos ícones do arquivo foram postos à mão, com os mesmos desenhos: note:note-pencil barbell wind confetti monitor calendarCheck:calendar-check cake orange train paw:paw-print soccer:soccer-ball chart:chart-line-up
 NAMES = """wifi:wifi-high wifiOff:wifi-slash ethernet:plugs-connected bluetooth bluetoothOff:bluetooth-slash volume:speaker-high volumeLow:speaker-low mute:speaker-slash
 sound:speaker-hifi sun moon moonStars:moon-stars drop dropHalf:drop-half timer power gear gearFine:gear-six house apps:squares-four grid:grid-nine image images film:film-strip info coffee bean:coffee-bean
 bell bellOff:bell-slash search:magnifying-glass mic:microphone heart star lock lockOpen:lock-open shield:shield-check shieldStar:shield-star cloud cloudSun:cloud-sun cloudMoon:cloud-moon rain:cloud-rain storm:cloud-lightning

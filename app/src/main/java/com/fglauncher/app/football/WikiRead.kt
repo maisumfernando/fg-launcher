@@ -1,0 +1,457 @@
+package com.fglauncher.app.football
+
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+
+/**
+ * Entende uma página de campeonato da Wikipédia. As páginas são escritas por muita gente, e cada campeonato tem a sua forma; o que
+ * se repete são as tabelas: o cabeçalho diz o que cada coluna é. Quando uma tabela não é reconhecida, ela é deixada de lado, e o
+ * resto da página continua valendo. [club] é a página da temporada de um clube, em que cada título é um campeonato diferente.
+ */
+internal class WikiRead(html: String, private val first: LocalDate, private val last: LocalDate, private val zone: ZoneId, private val club: Boolean = false) {
+    private val page = Page(html)
+    /** O mesmo clube pode aparecer com dois endereços na mesma página; o nome à vista junta os dois. */
+    private val ids = HashMap<String, String>()
+    private val games = ArrayList<Game>()
+    private val cross = LinkedHashMap<String, Cross>()
+    private val ties = ArrayList<Tie>()
+    private val tables = ArrayList<Triple<List<String>, Standings, Boolean>>()
+    private var scorers = emptyList<Scorer>(); private var assists = emptyList<Scorer>()
+    private val short = HashMap<String, Club>()
+    private val climb = LinkedHashMap<String, List<Int>>()
+    private var air = emptyList<Air>()
+    private val facts = LinkedHashMap<String, String>()
+    private val articles = HashMap<String, String>()
+    /** Na página de um clube, o último campeonato que teve título próprio. */
+    private var cup = ""
+
+    fun season(cup: String, label: String, title: String): Season {
+        for (g in page.grids) runCatching { grid(g) }
+        for (b in page.boxes) runCatching { box(b) }
+        val parents = tables.filter { !it.third }.map { it.first.dropLast(1).lastOrNull().orEmpty() }.distinct().size > 1
+        val named = tables.map { (path, s, general) ->
+            val own = path.lastOrNull { !plain(it) }; val above = path.dropLast(1).lastOrNull { !plain(it) }
+            val name = if (general) GENERAL else if (club) phase(path) else if (own == null) path.lastOrNull { Club.key(it) in WHOLE } ?: "Classificação" else if (parents && above != null && above != own) "${phase(above)} · ${phase(own)}" else phase(own)
+            general to s.copy(title = name)
+        }
+        return Season(cup, label, title, named.sortedBy { it.first }.map { it.second }.distinctBy { it.title to it.rows.map { r -> r.club.id } }, games.distinctBy { it.key + it.day }, settle(), scorers, assists, cross.values.toList(), climb, air, facts, articles = articles)
+    }
+
+    private fun grid(g: Grid) {
+        val k = g.kind
+        if ("infobox" in k) { if (facts.isEmpty()) facts(g); return }
+        if ("navbox" in k || k.startsWith("box-") || " box-" in k || "sidebar" in k || "multicol" in k || g.rows.size < 2) return
+        val head = g.head
+        val whole = g.path.joinToString(" ").lowercase()
+        if (match(g)) return
+        if (shoot(g)) return
+        if (head.any { it.contains("Mandante", true) || it.startsWith("Home", true) && "\\" in it }) { matrix(g); return }
+        if (standings(g, whole)) return
+        if (pairs(g)) return
+        if (head.any(AIR::containsMatchIn) || g.rows[1].any { it.head && AIR.containsMatchIn(it.text) }) { if (air.isEmpty()) air(g); return }
+        if (bracket(g)) return
+        if (head.firstOrNull()?.startsWith("Rodada", true) == true && head.size > 3) { climb(g); return }
+        people(g, whole)
+    }
+
+    // ------------------------------------------------------------------ clubes
+
+    private fun club(cell: Cell): Club? {
+        val link = cell.links.firstOrNull { it.text.length > 2 } ?: cell.links.firstOrNull()
+        val name = clean(link?.text ?: cell.text)
+        if (name.isEmpty() || name.length > 60 || OPEN.containsMatchIn(name) || name.none(Char::isLetter)) return null
+        return club(link?.title.orEmpty(), name)
+    }
+
+    private fun club(title: String, name: String): Club {
+        val id = Club.key(title.ifEmpty { name })
+        if (title.isNotEmpty()) articles.putIfAbsent(id, title)
+        return Club(if (title.isEmpty()) ids[name] ?: id else ids.getOrPut(name) { id }, name)
+    }
+
+    private fun clean(s: String) = NOTE.replace(s, "").replace(MARK, "").trim().trim('*', '†', '‡', '§').trim()
+
+    // ----------------------------------------------------------- classificação
+
+    private fun standings(g: Grid, whole: String): Boolean {
+        val at = (0 until minOf(3, g.rows.size)).firstOrNull { r -> g.rows[r].count { FIELD[it.text.lowercase().trim('.', ':')] != null } >= 7 } ?: return false
+        if (club) phase(g.path)
+        val lay = g.laid(); val head = lay[at].map { it?.text?.lowercase()?.trim('.', ':').orEmpty() }
+        if ("classificadas" in whole || "ranking" in whole) return true
+        val english = "pld" in head || "w" in head
+        val col = HashMap<String, Int>()
+        head.forEachIndexed { i, h -> val f = if (english) ENGLISH[h] ?: FIELD[h].takeIf { h !in setOf("d", "p", "v", "e", "j") } else FIELD[h]; if (f != null && f !in col) col[f] = i }
+        val team = col["club"] ?: return false; val pts = col["points"] ?: return false
+        val end = listOfNotNull(col["balance"], col["against"], pts, col["played"]).max()
+        val zoneAt = head.withIndex().firstOrNull { (i, h) -> i > end && ZONE.containsMatchIn(h) }?.index
+        // Nos grupos continentais, a tabela traz ao lado os jogos entre os quatro.
+        val mini = lay[at].withIndex().filter { (i, c) -> i > end && i != zoneAt && c != null && c.links.any { it.text.length in 2..4 } }.map { it.index }
+        val rows = ArrayList<Standing>(); val lines = ArrayList<List<Cell?>>(); var band = ""
+        for (r in at + 1 until lay.size) {
+            val l = lay[r]
+            val lone = l.filterNotNull().distinct()
+            if (lone.size == 1) { band = lone[0].text; continue }
+            val cell = l.getOrNull(team) ?: continue
+            val club = club(cell) ?: continue
+            fun n(f: String) = col[f]?.let { whole(l.getOrNull(it)?.text) }
+            val p = n("points") ?: continue
+            val zone = zoneAt?.let { l.getOrNull(it) }?.takeIf { it !== cell }?.text?.let { NOTE.replace(it, "").trim() } ?: band
+            rows += Standing(n("pos") ?: rows.size + 1, club, p, n("played") ?: 0, n("won") ?: 0, n("drawn") ?: 0, n("lost") ?: 0, n("goals") ?: 0, n("against") ?: 0, zone, MARKS.find(cell.text)?.groupValues?.get(1).orEmpty())
+            lines += l
+        }
+        if (rows.size < 2) return true
+        if (mini.size == rows.size) for (i in rows.indices) for (j in rows.indices) SCORE.find(lines[i].getOrNull(mini[j])?.text.orEmpty())?.let { m -> put(rows[i].club, rows[j].club, m) }
+        val own = Club.key(g.path.lastOrNull().orEmpty())
+        val general = own in OVERALL && g.path.size == 1 || g.head.size == 1 && Club.key(g.head[0]) in OVERALL
+        val same = tables.indexOfFirst { general && it.third }
+        // A classificação geral de uma copa vem partida em duas metades.
+        if (same >= 0) { val o = tables[same]; tables[same] = o.copy(second = o.second.copy(rows = (o.second.rows + rows).distinctBy { it.club.id })) } else tables += Triple(g.path, Standings("", rows), general)
+        return true
+    }
+
+    // -------------------------------------------------------------- confrontos
+
+    private fun matrix(g: Grid) {
+        val lay = g.laid(); val top = lay[0]
+        val rows = lay.drop(1).mapNotNull { l -> l.firstOrNull()?.let(::club)?.let { it to l } }
+        if (rows.size < 2) return
+        // As colunas trazem só a sigla; quem é quem vem do endereço dela ou, sem ele, da ordem, que é a mesma das linhas.
+        val away = top.indices.map { c ->
+            if (c == 0) return@map null
+            val link = top[c]?.links?.firstOrNull(); val id = link?.let { Club.key(it.title) }
+            val found = rows.firstOrNull { it.first.id == id }?.first ?: rows.getOrNull(c - 1)?.first
+            if (found != null && link != null) short[link.text] = found else if (found != null) top[c]?.text?.let { short[it] = found }
+            found
+        }
+        for ((home, l) in rows) for (c in 1 until l.size) { val to = away.getOrNull(c) ?: continue; if (to.id != home.id) SCORE.find(l[c]?.text.orEmpty())?.let { put(home, to, it) } }
+    }
+
+    private fun put(home: Club, away: Club, m: MatchResult) { if (home.id != away.id) cross["${home.id}|${away.id}"] = Cross(home, away, m.groupValues[1].toInt(), m.groupValues[2].toInt()) }
+
+    // -------------------------------------------------------------------- jogos
+
+    private fun match(g: Grid): Boolean {
+        val top = g.rows[0]; if (top.size !in 4..7) return false
+        val day = day(top[0].text) ?: return false
+        val score = top[2].text; if (!SCORE.containsMatchIn(score) && !VERSUS.matches(score.trim())) return false
+        val home = club(top[1]) ?: return true; val away = club(top[3]) ?: return true
+        val low = g.rows[1]; val m = SCORE.find(score)
+        val pens = SHOOT.find(score.substringAfter('('))?.takeIf { '(' in score && "agg" !in score }
+        val lines = low.drop(4).flatMap { it.lines } + g.rows.drop(2).flatMap { r -> r.flatMap { it.lines } }
+        val ground = lines.firstOrNull { it.startsWith("Estádio:") || it.startsWith("Local:") || it.startsWith("Stadium:") }?.substringAfter(':')?.trim().orEmpty()
+        val town = top.getOrNull(4)?.text.orEmpty()
+        val g0 = m?.groupValues
+        val (stage, leg) = stage(g.path, g.leg, YEAR.replace(top[0].text, "").let { DAY.replace(it.lowercase(), "") })
+        games += Game(home, away, stage, leg, day.toString(), at(day, low[0].text), g0?.get(1)?.toInt(), g0?.get(2)?.toInt(), pens?.groupValues?.get(1)?.toInt(), pens?.groupValues?.get(2)?.toInt(),
+            if (m == null) emptyList() else goals(low.getOrNull(1), true) + goals(low.getOrNull(3), false), if (ground.isEmpty()) town else if (town.isEmpty() || town in ground) ground else "$ground, $town", if (m == null && low[0].text.contains("adiad", true)) "Adiado" else "")
+        if (pens == null) g.rows.drop(2).forEachIndexed { i, r -> if (r.any { SHOOTOUT.containsMatchIn(it.text) }) (r + g.rows.getOrNull(i + 3).orEmpty()).firstNotNullOfOrNull { SHOOT.find(it.text) }?.let { shot(it) } }
+        return true
+    }
+
+    /** A tabela solta de "Penalidades" que vem depois do jogo que terminou empatado. */
+    private fun shoot(g: Grid): Boolean {
+        if (g.rows.size > 4 || g.rows[0].none { SHOOTOUT.matches(it.text) }) return false
+        g.rows.drop(1).firstOrNull()?.firstNotNullOfOrNull { c -> SCORE.matchEntire(c.text) }?.let { shot(it) }
+        return true
+    }
+
+    private fun shot(m: MatchResult) { val g = games.lastOrNull() ?: return; if (g.shootHome == null && g.homeGoals != null && g.homeGoals == g.awayGoals || g.leg.isNotEmpty()) games[games.lastIndex] = g.copy(shootHome = m.groupValues[1].toInt(), shootAway = m.groupValues[2].toInt()) }
+
+    private fun box(b: Box) {
+        val f = b.fevent ?: return; val top = f.rows.firstOrNull() ?: return; if (top.size < 3) return
+        val home = club(top[0]) ?: return; val away = club(top[2]) ?: return
+        val m = SCORE.find(top[1].text); val low = f.rows.getOrNull(1)
+        val day = runCatching { LocalDate.parse(b.day) }.getOrNull() ?: return
+        val g0 = m?.groupValues
+        games += Game(home, away, stage(b.path, "", "").first, "", day.toString(), at(day, b.time.toString()), g0?.get(1)?.toInt(), g0?.get(2)?.toInt(), null, null,
+            if (m == null) emptyList() else goals(low?.getOrNull(0), true) + goals(low?.getOrNull(2), false), b.place.toString().trim().lines().firstOrNull().orEmpty().trim(), if (top[1].text.startsWith("Postp", true)) "Adiado" else "")
+        f.rows.forEachIndexed { i, r -> if (r.any { it.text.startsWith("Penalt", true) }) f.rows.getOrNull(i + 1)?.firstNotNullOfOrNull { SCORE.find(it.text) }?.let { shot(it) } }
+    }
+
+    private fun goals(cell: Cell?, home: Boolean): List<Goal> {
+        val out = ArrayList<Goal>(); if (cell == null) return out
+        var who = ""
+        // O que vem depois do desenho de um cartão é o minuto do cartão, até aparecer o desenho de um gol ou acabar a linha.
+        for (raw in cell.raw.split('\n')) {
+            val cards = raw.split(GOAL).joinToString(" ") { it.substringBefore(CARD).ifBlank { it.substringBefore(CARD) } }
+            val line = cards.replace('\u00a0', ' ').trim(); if (line.isEmpty()) continue
+            val times = MINUTE.findAll(line).toList()
+            val name = clean(NAME.replace(MINUTE.replace(line, " "), " ").replace(',', ' ').replace(Regex("\\s+"), " ").trim()).trim('-', '.', ' ')
+            if (name.any(Char::isLetter)) who = name
+            if (who.isEmpty()) continue
+            // Há quem anote o gol sem o minuto.
+            if (times.isEmpty() && name == who && GOAL in raw) out += Goal(who, "", home)
+            for (t in times) { val rest = t.groupValues[2].lowercase(); out += Goal(who, t.groupValues[1].replace(" ", ""), home, OWN.containsMatchIn(rest), "pen" in rest || "pên" in rest) }
+        }
+        return out
+    }
+
+    // --------------------------------------------------------------- mata-mata
+
+    private fun pairs(g: Grid): Boolean {
+        val lay = g.laid(); val head = lay[0].map { it?.text?.lowercase().orEmpty() }
+        val one = head.indexOfFirst { it == "equipe 1" || it == "time 1" || it == "team 1" || it == "mandante" }; val two = head.indexOfFirst { it == "equipe 2" || it == "time 2" || it == "team 2" || it == "visitante" }
+        if (one < 0 || two <= one) return false
+        val sum = (one + 1 until two).firstOrNull { head[it].startsWith("total") || head[it].startsWith("resultado") || head[it].startsWith("placar") || head[it].startsWith("agg") || head[it].startsWith("score") } ?: return false
+        val legs = head.indices.filter { it > two && LEG.containsMatchIn(head[it]) }
+        val phase = phase(g.path)
+        for (l in lay.drop(1)) {
+            if (l.filterNotNull().distinct().size < 3) continue
+            val a = l.getOrNull(one)?.let { c -> club(c)?.let { it to c } } ?: continue; val b = l.getOrNull(two)?.let { c -> club(c)?.let { it to c } } ?: continue
+            val total = l.getOrNull(sum)?.text.orEmpty().let { if (it.any(Char::isDigit)) result(it) else "" }
+            ties += Tie(phase, a.first, b.first, total, legs.map { result(l.getOrNull(it)?.text.orEmpty()) }.filter { it.any(Char::isDigit) }, ahead(total, a.second.strong.isNotBlank(), b.second.strong.isNotBlank()))
+        }
+        return true
+    }
+
+    private fun result(s: String) = NOTE.replace(s, "").replace(Regex("\\s*[–—−]\\s*"), "–").replace("( ", "(").replace(Regex("\\s+(?=\\))"), "").trim()
+
+    private fun ahead(total: String, one: Boolean, two: Boolean): Int {
+        if (one != two) return if (one) 1 else 2
+        val m = SCORE.find(total) ?: return 0
+        val pens = if ('(' in total) SHOOT.find(total.substringAfter('(')) else null
+        for (x in listOfNotNull(m, pens)) { val c = x.groupValues[1].toInt().compareTo(x.groupValues[2].toInt()); if (c != 0) return if (c > 0) 1 else 2 }
+        return 0
+    }
+
+    /** O desenho da chave: cada fase é um grupo de colunas, e dentro dele os clubes vêm de dois em dois. */
+    private fun bracket(g: Grid): Boolean {
+        val top = g.rows[0].map { it.text }
+        if (club || top.none { KNOCKOUT.containsMatchIn(it) } || top.any { it.length > 60 || it.contains("colocado", true) || it.contains("eliminad", true) || it.contains("jogador", true) || it.contains("clube", true) }) return false
+        val lay = g.laid(); val wide = lay.maxOf { it.size }
+        var c = 0
+        while (c < wide) {
+            val h = lay[0].getOrNull(c); if (h == null || h.text.isBlank()) { c++; continue }
+            var e = c; while (e + 1 < wide && lay[0].getOrNull(e + 1) === h) e++
+            var phase = phase(g.path.filter { !plain(it) && !known(it) }.takeLast(1) + h.text)
+            val seen = HashSet<Cell>(); val sides = ArrayList<Side>()
+            for (r in 1 until lay.size) {
+                val l = lay[r]
+                var i = c
+                while (i <= e) {
+                    val cell = l.getOrNull(i)
+                    if (cell == null || cell.text.isBlank() || !seen.add(cell)) { i++; continue }
+                    if (cell.links.isEmpty() && cell.text.length > 5 && THIRD.containsMatchIn(cell.text)) { phase = phase(listOf(cell.text)); i++; continue }
+                    if (DATED.containsMatchIn(cell.text) || cell.text.none(Char::isLetter) || cell.links.none { it.text.length > 2 } && !(cell.span == 1 && l.getOrNull(i + 1)?.text?.firstOrNull()?.isDigit() == true)) { i++; continue }
+                    val who = club(cell); if (who == null) { i++; continue }
+                    val marks = ArrayList<String>(); var j = i + 1
+                    while (j <= e) { val s = l.getOrNull(j); if (s != null && s !== cell && s !in seen && s.text.firstOrNull()?.isDigit() == true) { marks += s.text; seen += s }; j++ }
+                    sides += Side(phase, r, who, marks, cell.strong.isNotBlank()); i++
+                }
+            }
+            for ((name, list) in sides.groupBy { it.phase }) for (p in list.chunked(2)) if (p.size == 2) tie(name, p[0], p[1])
+            c = e + 1
+        }
+        return true
+    }
+
+    private class Side(val phase: String, val row: Int, val club: Club, val marks: List<String>, val strong: Boolean)
+
+    private fun tie(phase: String, a: Side, b: Side) {
+        if (a.club.id == b.club.id) return
+        val n = minOf(a.marks.size, b.marks.size)
+        // Com ida e volta, a chave traz os dois jogos e, às vezes, também a soma.
+        val nums = (0 until n).map { i -> val x = INT.find(a.marks[i])?.value?.toInt(); val y = INT.find(b.marks[i])?.value?.toInt(); if (x == null || y == null) null else x to y }
+        val pens = (0 until n).firstNotNullOfOrNull { i -> val x = PAREN.find(a.marks[i])?.groupValues?.get(1); val y = PAREN.find(b.marks[i])?.groupValues?.get(1); if (x != null && y != null) "$x–$y" else null }
+        val all = nums.filterNotNull()
+        val summed = all.size == 3 && all[0].first + all[1].first == all[2].first && all[0].second + all[1].second == all[2].second
+        val legs = if (summed) all.dropLast(1) else all
+        val total = if (legs.isEmpty()) "" else "${legs.sumOf { it.first }}–${legs.sumOf { it.second }}" + if (pens != null) " ($pens p)" else ""
+        ties += Tie(phase, a.club, b.club, total, if (legs.size > 1) legs.map { "${it.first}–${it.second}" } else emptyList(), ahead(total, a.strong, b.strong))
+    }
+
+    /** Junta o que as tabelas, a chave e os jogos dizem do mata-mata, sem repetir confronto. */
+    private fun settle(): List<Tie> {
+        val out = LinkedHashMap<String, Tie>()
+        fun key(t: Tie) = tail(t.phase) + "|" + listOf(t.one.id, t.two.id).sorted().joinToString("|")
+        for (t in ties) { val k = key(t); val o = out[k]; if (o == null || o.total.isEmpty() || t.legs.size > o.legs.size) out[k] = t }
+        for ((phase, list) in games.filter { KNOCKOUT.containsMatchIn(it.phase) && it.homeGoals != null }.groupBy { it.phase }) for ((_, pair) in list.groupBy { g -> listOf(g.home.id, g.away.id).sorted() }) {
+            val a = pair[0].home; val b = pair[0].away
+            val k = tail(phase) + "|" + listOf(a.id, b.id).sorted().joinToString("|"); if (k in out && out[k]!!.total.isNotEmpty()) continue
+            val s = pair.sortedBy { it.day }.map { if (it.home.id == a.id) it.homeGoals!! to it.awayGoals!! else it.awayGoals!! to it.homeGoals!! }
+            val shot = pair.firstOrNull { it.shootHome != null }?.let { if (it.home.id == a.id) it.shootHome to it.shootAway else it.shootAway to it.shootHome }
+            val total = "${s.sumOf { it.first }}–${s.sumOf { it.second }}" + if (shot != null) " (${shot.first}–${shot.second} p)" else ""
+            out[k] = Tie(phase, a, b, total, if (s.size > 1) s.map { "${it.first}–${it.second}" } else emptyList(), if (s.size > 1 || pair[0].leg.isEmpty()) ahead(total, false, false) else 0)
+        }
+        // "Final" da chave e "Taça Rio · Final" dos jogos são o mesmo confronto quando os clubes são os mesmos.
+        return out.values.sortedBy { rank(it.phase) }
+    }
+
+    private fun tail(phase: String) = phase.substringAfterLast(" · ")
+
+    // --------------------------------------------------------- pessoas e números
+
+    private fun people(g: Grid, whole: String) {
+        val at = (0 until minOf(2, g.rows.size)).firstOrNull { r -> g.rows[r].any { it.text.startsWith("Jogador", true) || it.text == "Player" } } ?: return
+        val lay = g.laid(); val head = lay[at].map { it?.text?.lowercase()?.trim('.', ' ').orEmpty() }
+        val who = head.indexOfFirst { it.startsWith("jogador") || it == "player" }; val club = head.indexOfFirst { it in setOf("equipe", "clube", "time", "team", "club", "equipa") }
+        val n = head.indexOfFirst { it.startsWith("gol") || it.startsWith("assist") || it == "goals" || it.startsWith("total") }
+        if (who < 0 || n < 0) return
+        val out = ArrayList<Scorer>(); var last = -1; var pos = 0
+        for (l in lay.drop(at + 1)) {
+            val count = whole(l.getOrNull(n)?.text) ?: continue
+            val names = l.getOrNull(who)?.lines.orEmpty(); val clubs = l.getOrNull(club)?.lines.orEmpty()
+            names.forEachIndexed { i, x ->
+                val name = clean(x.substringAfterLast('|')); if (name.isEmpty() || name.none(Char::isLetter)) return@forEachIndexed
+                if (count != last) { pos = out.size + 1; last = count }
+                val side = clean(clubs.getOrNull(if (clubs.size == names.size) i else 0).orEmpty())
+                if (out.none { it.name == name && it.club == side }) out += Scorer(pos, name, side, count)
+            }
+        }
+        if (out.isEmpty()) return
+        if (head[n].startsWith("assist") || "assist" in g.path.lastOrNull().orEmpty().lowercase()) { if (assists.isEmpty()) assists = out.take(40) } else if (scorers.isEmpty() && ("artilh" in whole || "marcador" in whole || "scorer" in whole || "estat" in whole || "goal" in whole)) scorers = out.take(60)
+    }
+
+    private fun climb(g: Grid) {
+        if (climb.isNotEmpty()) return
+        val lay = g.laid(); val head = lay[0]
+        for (c in 1 until head.size) {
+            val who = head[c]?.text?.let { short[it] } ?: head[c]?.let { h -> h.links.firstOrNull()?.let { club(it.title, it.text) } } ?: continue
+            val list = lay.drop(1).mapNotNull { l -> whole(l.getOrNull(c)?.text) }.takeWhile { it in 1..40 }
+            if (list.size > 1) climb[who.id] = list
+        }
+    }
+
+    private fun air(g: Grid) {
+        val at = (0 until minOf(3, g.rows.size)).firstOrNull { r -> g.rows[r].any { AIR.containsMatchIn(it.text) } } ?: return
+        val lay = g.laid(); val who = lay[at].indexOfFirst { it != null && AIR.containsMatchIn(it.text) }; val land = lay[at].indexOfFirst { it != null && LAND.containsMatchIn(it.text) }
+        val out = LinkedHashMap<String, String>()
+        for (l in lay.drop(at + 1)) {
+            // Nos campeonatos de fora, a tabela traz o mundo inteiro; aqui interessa quem passa no Brasil.
+            if (land >= 0 && l.getOrNull(land)?.text?.contains("Brasil") != true) continue
+            val name = clean(l.getOrNull(who)?.lines?.joinToString(" ").orEmpty()); if (name.isEmpty() || name.length > 60 || AIR.containsMatchIn(name)) continue
+            val said = l.filterIndexed { i, _ -> i != who && i != land }.filterNotNull().distinct().map { clean(it.text) }.filter { it.length > 3 }.distinct()
+            out[name] = said.joinToString(" ")
+        }
+        air = out.map { Air(it.key, it.value) }.take(20)
+    }
+
+    private fun facts(g: Grid) {
+        for (r in g.rows) {
+            if (r.size != 2) continue
+            val key = Club.key(r[0].text.substringBefore('(')).trim(); val name = FACTS.entries.firstOrNull { key.startsWith(it.key) }?.value ?: continue
+            val v = r[1].lines.map { clean(it) }.filter { it.isNotEmpty() }.joinToString("\n"); if (v.isEmpty() || OPEN.containsMatchIn(v)) continue
+            if (name !in facts) facts[name] = if (name == "campeao" || name == "vice") clean(v.lines()[0].substringBefore('(')) else v
+        }
+    }
+
+    // ------------------------------------------------------------ datas e nomes
+
+    /** A data sem ano cai dentro da temporada; sem caber nela, fica no ano mais próximo. */
+    private fun day(s: String): LocalDate? {
+        val m = DAY.find(NOTE.replace(s, "").trim().lowercase()) ?: return null
+        val name = Club.key(m.groupValues[2]).take(3); val month = MONTHS.indexOf(name).let { if (it >= 0) it else ENMONTHS.indexOf(name) }; if (month < 0) return null
+        val d = m.groupValues[1].toInt()
+        fun on(y: Int) = runCatching { LocalDate.of(y, month + 1, d) }.getOrNull()
+        m.groupValues[3].toIntOrNull()?.let { return on(it) }
+        return (first.year..last.year).mapNotNull(::on).firstOrNull { it in first..last } ?: on(last.year)
+    }
+
+    private fun at(day: LocalDate, s: String): Long {
+        val out = PARENS.replace(s, " "); val main = if (CLOCK.containsMatchIn(out)) out else s
+        val c = CLOCK.find(main) ?: return 0
+        val time = runCatching { LocalTime.of(c.groupValues[1].toInt(), c.groupValues[2].toInt()) }.getOrNull() ?: return 0
+        val own = UTC.find(main) ?: if (CLOCK.findAll(s).count() == 1) UTC.find(s) else null
+        val z: ZoneId = own?.let { m -> val h = m.groupValues[2].toInt(); val q = m.groupValues[3].toIntOrNull() ?: 0; val sign = if (m.groupValues[1] == "+") 1 else -1; runCatching { ZoneOffset.ofHoursMinutes(sign * h, sign * q) }.getOrNull() } ?: zone
+        return day.atTime(time).atZone(z).toEpochSecond()
+    }
+
+    private fun leg(s: String): String = when { s.isEmpty() -> ""; IDA.containsMatchIn(s) -> "Ida"; VOLTA.containsMatchIn(s) -> "Volta"; else -> "" }
+
+    private fun plain(s: String) = Club.key(s).let { it in PLAIN || it in OVERALL || DULL.containsMatchIn(it) }
+
+    /** A fase e a perna de um jogo: pelo título da seção e, quando ele não diz, pelo rótulo solto acima da caixa ou pelo que vem ao lado da data. */
+    private fun stage(path: List<String>, label: String, aside: String): Pair<String, String> {
+        val leg = leg(label).ifEmpty { path.lastOrNull()?.takeIf(::plain)?.let(::leg).orEmpty() }
+        val named = label.split(',', '–', '-', '(').map { it.trim() }.firstOrNull { it.length in 1..29 && leg(it).isEmpty() && (rank(phase(it)) >= 10 || STAGED.matches(phase(it))) }
+        if (club) {
+            val extra = aside.trim().substringBefore('(').trim()
+            val base = phase(path)
+            return (if (INT.matches(extra) && extra.length < 3 && " · " !in base) "$base · ${extra}ª rodada" else if (known(extra) && " · " !in base) "$base · ${phase(extra)}" else base) to leg(aside)
+        }
+        return (if (named != null) phase(path.filter { !plain(it) && !known(it) }.takeLast(1) + named) else phase(path)) to leg
+    }
+
+    private fun known(s: String) = rank(phase(s)) > 0
+
+    private fun phase(path: List<String>): String {
+        val names = path.filter { !plain(it) }
+        if (club && names.firstOrNull { Club.key(it) !in COMPETITIONS }?.let { Club.key(it) in VAGUE } == true) return cup
+        if (club) names.firstOrNull { Club.key(it) !in COMPETITIONS }?.let { cup = it }
+        if (club) return listOfNotNull((names.firstOrNull { Club.key(it) !in COMPETITIONS } ?: return "").trim(), names.drop(1).lastOrNull { Club.key(it) !in COMPETITIONS }?.let(::phase)).distinct().let { if (it.size == 2 && names.firstOrNull { n -> Club.key(n) !in COMPETITIONS } == names.lastOrNull()) it.take(1) else it }.joinToString(" · ")
+        val own = names.lastOrNull() ?: return path.lastOrNull { Club.key(it) in WHOLE }.orEmpty()
+        val above = names.dropLast(1).lastOrNull()
+        val p = phase(own)
+        return if (above != null && (known(own) || GROUP.containsMatchIn(above)) && !known(above)) "${phase(above)} · $p" else p
+    }
+
+    /** Escreve a fase sempre do mesmo jeito: "Primeira rodada", "Rodada 1", "1.ª Rodada" e "Matchday 1" são a mesma coisa. */
+    private fun phase(s: String): String {
+        val k = Club.key(NOTE.replace(s, "")).trim(' ', '.', ':').removePrefix("classificacao geral da ").removePrefix("classificacao geral do ").removePrefix("classificacao da ")
+        ROUND.find(k)?.let { m -> val n = m.groupValues.drop(1).first { it.isNotEmpty() }; val i = n.toIntOrNull() ?: ORDINAL.indexOf(n.substringBefore(' ')) + 1; if (i in 1..60) return "${if (n.startsWith("decima ") ) 10 + ORDINAL.indexOf(n.substringAfter(' ')) + 1 else i}ª rodada" }
+        STAGE.find(k)?.let { m -> val i = m.groupValues[1].toIntOrNull()?.minus(1) ?: ORDINAL.indexOf(m.groupValues[1]).let { if (it >= 0) it else ENORDINAL.indexOf(m.groupValues[2]) }; if (i >= 0) return "${i + 1}ª fase" }
+        if (LETTER.containsMatchIn(k)) return "Grupo " + k.substringAfter(' ').uppercase()
+        for ((re, name) in PHASES) if (re.containsMatchIn(k)) return name
+        return NOTE.replace(s, "").trim()
+    }
+
+    companion object {
+        const val GENERAL = "Classificação geral"
+        private val NOTE = Regex("\\[[^\\]]{0,20}\\]")
+        private val MARK = Regex("\\s*\\((?:C|R|P|X|Q|E|T|CL|S|A|N)\\)|\\s*\\(\\d+\\)")
+        private val MARKS = Regex("\\((C|R|P)\\)")
+        private val OPEN = Regex("(?i)a definir|^vencedor|^perdedor|^winner|^loser|^tbd|^tba|^\\?+$|^[A-Z]?\\d+[ºª°]?$|colocado")
+        private val SCORE = Regex("(?<![\\d(])(\\d{1,2})\\s*[–—−-]\\s*(\\d{1,2})(?!\\d)")
+        private val SHOOT = Regex("(\\d{1,2})\\s*[–—−×x-]\\s*(\\d{1,2})")
+        private val VERSUS = Regex("(?i)v|vs\\.?|x|×|[–—−-]|adiad[oa]|suspens[oa]|cancelad[oa]|w\\.?o\\.?")
+        private val SHOOTOUT = Regex("(?i)penalidades|p[êe]naltis|disputa por p[êe]naltis|penalty shoot-out|penalties")
+        private val MINUTE = Regex("(\\d{1,3}(?:\\s*\\+\\s*\\d{1,2})?)\\s*['’′]\\s*(\\([^)]{1,30}\\))?")
+        private val NAME = Regex("\\((?:pen|pên|o\\.?g|g\\.?c|contra|gol contra|p)[^)]*\\)", RegexOption.IGNORE_CASE)
+        private val OWN = Regex("o\\.?g|g\\.?c|contra|c\\.?\\)")
+        private val INT = Regex("\\d+")
+        private val PAREN = Regex("\\((\\d+)\\)")
+        private val PARENS = Regex("\\([^)]*\\)")
+        private val CLOCK = Regex("(?<!\\d)([01]?\\d|2[0-3])[:h]([0-5]\\d)")
+        private val UTC = Regex("UTC\\s*([+−–-])\\s*(\\d{1,2})(?::(\\d{2}))?")
+        private val DAY = Regex("^(\\d{1,2})[ºª°.]*(?: de)? ([a-zç]{3,9})\\.?(?: de)?(?: (\\d{4}))?")
+        private val MONTHS = listOf("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+        private val ENMONTHS = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+        private val LEG = Regex("jogo|ida|volta|leg|partida")
+        private val IDA = Regex("(?i)\\bida\\b|primeir[ao] (?:jogo|partida)|1[.ºª°]+ ?(?:jogo|partida)|(?:first|1st) leg")
+        private val VOLTA = Regex("(?i)\\bvolta\\b|segund[ao] (?:jogo|partida)|2[.ºª°]+ ?(?:jogo|partida)|(?:second|2nd) leg")
+        private val ZONE = Regex("classific|descenso|qualific|promo|acesso")
+        private val THIRD = Regex("(?i)terceiro|3[.ºª°]+|third")
+        private val GROUP = Regex("(?i)^(?:grupo|group) |segunda fase|terceira fase")
+        val KNOCKOUT = Regex("(?i)^(?!.*qualif).*(?:fina(?:l|is)|playoff|play-off|oitavas|quartas|mata-mata|terceiro lugar|round of|knockout|\\d+[- ]avos).*")
+        private val PLAIN = setOf("confrontos", "confronto", "partidas", "jogos", "tabela", "fase final", "fases finais", "esquema", "jogo", "sorteio", "classificacao", "resultados", "tabela e jogos", "chaveamento", "chave", "matches", "bracket", "fases iniciais", "fases preliminares", "fase de grupos", "fase de liga", "fase eliminatoria", "table", "standings", "league table", "league phase table", "summary", "final rounds", "single-legged rounds", "two-legged rounds", "final stages", "fase preliminar", "tabelas", "fase unica", "group stage", "groups")
+        private val DULL = Regex("^(?:jogos?|partidas?) de (?:ida|volta)$|^(?:ida|volta|partida|partida unica|jogo unico|eliminatorias?)$|^chaveamento |^(?:first|second) leg$|^results |^knockout (?:phase|stage)$")
+        private val COMPETITIONS = setOf("competitions", "competicoes", "matches", "overview")
+        private val VAGUE = setOf("score overview", "overall record", "results", "fixtures and results")
+        private val YEAR = Regex("\\([^)]*\\d{4}-\\d{2}-\\d{2}[^)]*\\)")
+        private val ORDINAL = listOf("primeira", "segunda", "terceira", "quarta", "quinta", "sexta", "setima", "oitava", "nona", "decima")
+        private val ROUND = Regex("^(?:rodada|matchday|round|jornada) (\\d{1,2})$|^(\\d{1,2})[.ªaº°]* ?(?:rodada|jornada)$|^((?:decima )?(?:primeira|segunda|terceira|quarta|quinta|sexta|setima|oitava|nona|decima)) (?:rodada|jornada)$")
+        private val ENORDINAL = listOf("first", "second", "third", "fourth", "fifth", "sixth")
+        private val STAGE = Regex("^(primeira|segunda|terceira|quarta|quinta|sexta|\\d)[.aªº]* fase$|^(first|second|third|fourth|fifth|sixth) (?:round|stage)$")
+        private val STAGED = Regex("\\dª fase")
+        private val DATED = Regex("\\d{1,2}[ºª°.]* (?:de |a )?[a-zç]{3,9}\\b|\\d{1,2} (?:e|a) \\d{1,2} de", RegexOption.IGNORE_CASE)
+        private val LETTER = Regex("^(?:group|grupo|chave) [a-z]\\d{0,2}$")
+        private val PHASES = listOf(
+            Regex("oitavas|round of 16") to "Oitavas de final", Regex("quartas|quarter") to "Quartas de final", Regex("semi") to "Semifinais", Regex("terceiro|3.*lugar|third place") to "Disputa do 3º lugar",
+            Regex("^knockout|^mata-mata") to "Mata-mata", Regex("^group (stage|phase)$") to "Fase de grupos", Regex("^league (stage|phase)$") to "Fase de liga", Regex("16.*avos|^dezes?s[ae]?is avos|^deza?s?seis avos|round of 32|segundas? de final") to "16 avos de final", Regex("^(?:a )?(?:grande )?fina(?:l|is|ls)$") to "Final", Regex("knockout.*play|playoffs? da fase|playoffs? das oitavas") to "Playoffs",
+        )
+        private val OVERALL = setOf("classificacao geral", "classificacao final", "estatisticas")
+        private val AIR = Regex("(?i)^emissora|^empresa|^canal|^canais")
+        private val LAND = Regex("(?i)pa[íi]s|territ|regi[ãa]o")
+        private val WHOLE = setOf("fase de liga", "fase de grupos", "fase unica", "fase final")
+        fun rank(phase: String): Int { val p = phase.substringAfterLast(" · "); val i = listOf("16 avos de final", "Oitavas de final", "Quartas de final", "Semifinais", "Disputa do 3º lugar", "Final").indexOf(p); return if (i >= 0) 10 + i else if (p.startsWith("Playoff")) 9 else 0 }
+        private val FIELD = mapOf("pos" to "pos", "nº" to "pos", "#" to "pos", "equipe" to "club", "equipes" to "club", "equipa" to "club", "time" to "club", "times" to "club", "clube" to "club", "clubes" to "club", "team" to "club", "pts" to "points", "p" to "points", "pontos" to "points",
+            "j" to "played", "pj" to "played", "v" to "won", "e" to "drawn", "d" to "lost", "gp" to "goals", "gm" to "goals", "gc" to "against", "gs" to "against", "sg" to "balance", "pld" to "played", "gf" to "goals", "ga" to "against", "gd" to "balance", "w" to "won", "l" to "lost")
+        private val ENGLISH = mapOf("pos" to "pos", "team" to "club", "pld" to "played", "w" to "won", "d" to "drawn", "l" to "lost", "gf" to "goals", "ga" to "against", "gd" to "balance", "pts" to "points")
+        private val FACTS = linkedMapOf("participantes" to "participantes", "periodo" to "periodo", "gol" to "gols", "partidas" to "partidas", "jogos" to "partidas", "campeao" to "campeao", "vice" to "vice", "melhor marcador" to "artilheiro", "artilheir" to "artilheiro", "maior marcador" to "artilheiro",
+            "melhor ataque" to "ataque", "melhor defesa" to "defesa", "maiores goleadas" to "goleadas", "maior goleada" to "goleadas", "publico" to "publico", "melhor jogador" to "craque", "rebaixado" to "rebaixados")
+
+        fun whole(s: String?): Int? { val t = s?.replace(NOTE, "")?.replace('−', '-')?.replace("+", "")?.replace(" ", "")?.trim('.', 'ª', 'º', '°', '*') ?: return null; return Regex("^-?\\d{1,5}").find(t)?.value?.toIntOrNull() }
+    }
+}
