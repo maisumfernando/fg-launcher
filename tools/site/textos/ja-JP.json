@@ -230,5 +230,8 @@
  "Brasileirão, Copa do Brasil, estaduais, Libertadores, Liga dos Campeões, as ligas da Europa e a Copa do Mundo: tabela completa, jogos de cada rodada, artilharia e mata-mata, atualizados toda vez que você abre.": "ブラジルのリーグとカップ、リベルタドーレス、チャンピオンズリーグ、欧州の主要リーグ、ワールドカップ。順位表、各節の試合、得点ランキング、決勝トーナメントを、開くたびに更新します。",
  "Escolha o time do coração e ele vem primeiro, com o próximo jogo e a posição em cada campeonato. Se quiser, a TV avisa antes do jogo e quando sai o resultado.": "応援するチームを選ぶと、次の試合と各大会での順位が最初に表示されます。希望すれば、試合の前と結果が出たときにテレビがお知らせします。",
  "Os números vêm da Wikipédia, escrita por voluntários, e costumam chegar de minutos a algumas horas depois do jogo. Não há placar ao vivo.": "数字はボランティアが書くウィキペディアのもので、ふつう試合後の数分から数時間で反映されます。ライブスコアはありません。",
- "Tabela do Brasileirão na TV, com pontos, jogos, vitórias e saldo de gols": "テレビに映るブラジルリーグの順位表。勝ち点、試合数、勝利数、得失点差"
+ "Tabela do Brasileirão na TV, com pontos, jogos, vitórias e saldo de gols": "テレビに映るブラジルリーグの順位表。勝ち点、試合数、勝利数、得失点差",
+ "<b>Já tem a 1.0 ou a 1.1?</b> Desinstale antes de instalar a versão nova: a chave de assinatura mudou, e ela não instala por cima. No launcher, use Ajustes, Sistema, Desinstalar o FG Launcher. Se usa o FG Ponte, desinstale-o do celular também. Os ajustes precisam ser refeitos.": "<b>バージョン 1.0 か 1.1 をお使いですか？</b> 署名鍵が変わったため、新しいバージョンは上書きインストールできません。先にアンインストールしてください。ランチャーで「設定」「システム」「FG Launcher をアンインストール」を選びます。FG Ponte を使っている場合は、スマートフォンからもアンインストールしてください。設定はやり直しになります。",
+ "<b>Já tem o FG Ponte da versão 1.0 ou 1.1?</b> Desinstale antes de instalar o novo: a chave de assinatura mudou, e ele não instala por cima.": "<b>バージョン 1.0 か 1.1 の FG Ponte をお使いですか？</b> 署名鍵が変わったため、上書きインストールできません。先にアンインストールしてから、新しいものをインストールしてください。",
+ "O foco do futebol é o público brasileiro. De fora do Brasil, há só alguns campeonatos e torneios, como a Libertadores, as principais ligas da Europa e a Copa do Mundo.": "サッカー機能は主にブラジルのファン向けです。ブラジル以外は、コパ・リベルタドーレス、ヨーロッパの主要リーグ、ワールドカップなど、一部の大会のみに対応しています。"
 }

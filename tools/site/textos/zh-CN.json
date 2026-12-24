@@ -230,5 +230,8 @@
  "Brasileirão, Copa do Brasil, estaduais, Libertadores, Liga dos Campeões, as ligas da Europa e a Copa do Mundo: tabela completa, jogos de cada rodada, artilharia e mata-mata, atualizados toda vez que você abre.": "巴西各级联赛和杯赛、南美解放者杯、欧洲冠军联赛、欧洲各大联赛和世界杯：完整积分榜、每轮比赛、射手榜和淘汰赛，每次打开都会更新。",
  "Escolha o time do coração e ele vem primeiro, com o próximo jogo e a posição em cada campeonato. Se quiser, a TV avisa antes do jogo e quando sai o resultado.": "选好你支持的球队，它就排在最前面，显示下一场比赛和在各项赛事中的名次。如果愿意，电视会在赛前和赛果出来时提醒你。",
  "Os números vêm da Wikipédia, escrita por voluntários, e costumam chegar de minutos a algumas horas depois do jogo. Não há placar ao vivo.": "数据来自由志愿者撰写的维基百科，通常在赛后几分钟到几小时内更新。没有实时比分。",
- "Tabela do Brasileirão na TV, com pontos, jogos, vitórias e saldo de gols": "电视上的巴西联赛积分榜，含积分、场次、胜场和净胜球"
+ "Tabela do Brasileirão na TV, com pontos, jogos, vitórias e saldo de gols": "电视上的巴西联赛积分榜，含积分、场次、胜场和净胜球",
+ "<b>Já tem a 1.0 ou a 1.1?</b> Desinstale antes de instalar a versão nova: a chave de assinatura mudou, e ela não instala por cima. No launcher, use Ajustes, Sistema, Desinstalar o FG Launcher. Se usa o FG Ponte, desinstale-o do celular também. Os ajustes precisam ser refeitos.": "<b>已经安装了 1.0 或 1.1？</b>安装新版本前请先卸载：签名密钥已更换，新版本无法覆盖安装。在桌面中依次选择“设置”“系统”“卸载 FG Launcher”。如果您使用 FG Ponte，也请从手机上卸载。之后需要重新进行设置。",
+ "<b>Já tem o FG Ponte da versão 1.0 ou 1.1?</b> Desinstale antes de instalar o novo: a chave de assinatura mudou, e ele não instala por cima.": "<b>已经安装了 1.0 或 1.1 版本的 FG Ponte？</b>安装新版前请先卸载：签名密钥已更换，无法覆盖安装。",
+ "O foco do futebol é o público brasileiro. De fora do Brasil, há só alguns campeonatos e torneios, como a Libertadores, as principais ligas da Europa e a Copa do Mundo.": "足球功能主要面向巴西球迷。巴西以外只收录部分联赛和赛事，例如南美解放者杯、欧洲主要联赛和世界杯。"
 }
