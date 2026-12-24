@@ -153,7 +153,7 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
             Row(Modifier.padding(start = INSET + 6.dp, end = INSET, top = 13.dp, bottom = 8.dp).heightIn(min = 46.dp).onFocusChanged { above = it.hasFocus }.lane(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     // O dia e a rede em cima, pequenos, e a hora logo abaixo, como quem olha de relance.
-                    if (bench.editing && !above) Txt(t("Arrumar o painel"), Type.heading, lines = 1)
+                    if (bench.editing && !above) t("Arrumar o painel").let { Txt(it, fitting(it, Type.heading, BOARD - INSET * 2 - 134.dp, whole = true, least = 0.72f), lines = 1) }
                     val hint = when { bench.held != null -> t("Setas para mover, OK para soltar"); bench.grip != null -> t("Setas mudam, OK termina"); bench.editing -> if (above) "" else t("OK pega. Segure OK para o tamanho"); else -> null }
                     Txt(hint ?: listOf(rememberDay(), net.label.ifEmpty { t("Sem internet") }).joinToString("  ·  "), Type.small, if (bench.held != null || bench.grip != null) c.accent else c.muted, lines = if (bench.editing) 2 else 1)
                     if (!bench.editing) Txt(rememberClock().first, Type.title, lines = 1)

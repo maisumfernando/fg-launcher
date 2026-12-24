@@ -201,18 +201,21 @@ private fun Badge(hub: Hub, id: String, size: Dp, on: Boolean, touch: Touch) {
 
 /** O espaço de um bloco pequeno dentro do painel. */
 internal val SLOT = (BOARD - INSET * 2 - SEAM * 3) / 4
+/** E o de um bloco de meia largura. */
+internal val HALF = SLOT * 2 + SEAM
 
 /**
  * O mesmo texto, no mesmo tamanho, a não ser que uma palavra sozinha não caiba na largura: "Bildschirmschoner" num bloco pequeno
- * saía partida ao meio, sem hífen. Só nesse caso a letra encolhe o que falta, e nunca além de um quinto.
+ * saía partida ao meio, sem hífen. Só nesse caso a letra encolhe o que falta, e nunca além de [least]. Com [whole], o texto inteiro é que
+ * tem de caber numa linha.
  */
 @Composable
-private fun fitting(text: String, style: TextStyle, room: Dp): TextStyle {
+internal fun fitting(text: String, style: TextStyle, room: Dp, whole: Boolean = false, least: Float = 0.80f): TextStyle {
     val measurer = rememberTextMeasurer(2); val density = androidx.compose.ui.platform.LocalDensity.current
-    return remember(text, style, density) {
-        val wide = text.split(' ', '-').maxOfOrNull { w -> measurer.measure(w, style, softWrap = false, maxLines = 1).size.width } ?: 0
+    return remember(text, style, density, room) {
+        val wide = (if (whole) listOf(text) else text.split(' ', '-')).maxOfOrNull { w -> measurer.measure(w, style, softWrap = false, maxLines = 1).size.width } ?: 0
         val have = with(density) { room.toPx() }
-        if (wide <= have || wide == 0) style else style.copy(fontSize = style.fontSize * (have / wide - 0.005f).coerceAtLeast(0.80f))
+        if (wide <= have || wide == 0) style else style.copy(fontSize = style.fontSize * (have / wide - 0.005f).coerceAtLeast(least))
     }
 }
 
@@ -244,7 +247,7 @@ internal fun Tile(hub: Hub, id: String, span: Span, bench: Bench, note: Note?, r
             else -> Row(Modifier.fillMaxSize().padding(horizontal = 9.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
                 Badge(hub, id, 32.dp, on, touch)
                 Column(Modifier.weight(1f)) {
-                    Txt(a.title, Type.small.copy(lineHeight = 1.2.em), lines = if (note == null) 2 else 1, slide = note != null && touch.rested, heat = touch.heat, hot = c.onAccent)
+                    Txt(a.title, Type.small.copy(lineHeight = 1.2.em).let { if (span == Span.WIDE) fitting(a.title, it, HALF - 60.dp) else it }, lines = if (note == null) 2 else 1, slide = note != null && touch.rested, heat = touch.heat, hot = c.onAccent)
                     if (note != null) Txt(note.text, tiny, if (on) c.accent else c.muted, lines = 1, heat = touch.heat, hot = c.onAccentSoft)
                 }
             }
@@ -283,10 +286,11 @@ internal fun Bar(id: String, title: String, glyph: Glyph, value: Int, top: Int, 
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
                 Icon(glyph, 17.dp, c.accent, heat = touch.heat, hot = c.onAccent)
-                Txt(title, Type.small, modifier = Modifier.weight(1f), lines = 1, heat = touch.heat, hot = c.onAccent)
+                // Ao lado de outro bloco, um nome comprido encolhe um pouco para caber. O espaço do valor é sempre o mesmo: o nome não muda de tamanho junto com ele.
+                Txt(title, if (span == Span.FULL) Type.small else fitting(title, Type.small, HALF - if (bench.editing) 62.dp else 82.dp, whole = true, least = 0.76f), modifier = Modifier.weight(1f), lines = 1, slide = touch.rested, heat = touch.heat, hot = c.onAccent)
                 if (gripped) Icon(Ic.left, 12.dp, c.onAccent, true)
-                // Enquanto se arruma, o canto é do sinal de mover.
-                Txt("$value%", Type.small, c.text, if (bench.editing) Modifier.padding(end = 13.dp) else Modifier, lines = 1, heat = touch.heat, hot = c.onAccent)
+                // Enquanto se arruma, o canto é do sinal de mover, e o valor não interessa.
+                if (!bench.editing || gripped) Txt("$value%", Type.small, c.text, lines = 1, heat = touch.heat, hot = c.onAccent)
                 if (gripped) Icon(Ic.right, 12.dp, c.onAccent, true)
             }
             // O trilho é fino. Com o foco, aparece nele o botão que as setas levam; preso às setas, ele cresce.
