@@ -10,6 +10,7 @@ jobs:
     if: contains(github.event.head_commit.message, '[futebol]')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy: { matrix: { parte: [0, 1, 2] } }
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -u tools/sonda2.py
+      - run: python3 -u tools/sonda2.py ${{ matrix.parte }}
