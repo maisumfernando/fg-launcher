@@ -92,6 +92,7 @@ internal class Tool(val id: String, val title: String, val note: String, val gly
 
 internal val TOOLS = listOf(
     Tool("weather", k("Previsão do tempo"), k("As próximas horas e a semana"), Ic.cloudSun, 0xFF3E86C6),
+    Tool("football", k("Futebol"), k("Tabelas, jogos e o seu time"), Ic.soccer, 0xFF2E8B57),
     Tool("notes", k("Recados"), k("Papeizinhos para a casa toda ver"), Ic.note, 0xFFC99A2E),
     Tool("calc", k("Calculadora"), k("Com histórico e porcentagem"), Ic.calculator, 0xFF8A5A3C),
     Tool("timer", k("Timer e cronômetro"), k("Avisa por cima de qualquer aplicativo"), Ic.timer, 0xFFB5543C),
@@ -113,7 +114,7 @@ internal val TOOLS = listOf(
 internal val THINGS: List<Tool> by lazy { TOOLS + GAMES.map { Tool(it.id, it.title, it.note, it.glyph, it.tone) } }
 internal fun thing(id: String): Tool? = THINGS.firstOrNull { it.id == id }
 
-/** As ferramentas do launcher. Todas funcionam sem conta; só a cotação das moedas e a previsão do tempo usam a internet. */
+/** As ferramentas do launcher. Todas funcionam sem conta; só a cotação das moedas, a previsão do tempo e o futebol usam a internet. */
 class ToolsActivity : ScreenActivity() {
     private var tool by mutableStateOf("")
     private var direct = false
@@ -158,6 +159,7 @@ internal fun ToolScreen(hub: Hub, id: String, close: () -> Unit) = when (id) {
     "sounds" -> SoundsTool(hub)
     "lamp" -> Lamp()
     "weather" -> WeatherTool(hub)
+    "football" -> FootballTool(hub)
     "notes" -> NotesTool(hub)
     "world" -> WorldTool()
     "days" -> DaysTool()
@@ -221,6 +223,7 @@ internal fun toolNote(hub: Hub, id: String): String? {
     rememberDrawer()
     return when (id) {
         "weather" -> { val w by hub.weather.now.collectAsState(); w?.let { "${it.temp}°, " + t(WeatherRepo.words(it.code)).replaceFirstChar { c -> c.lowercase() } } }
+        "football" -> hub.football.heart?.let { footballNote(hub, it) }
         "timer" -> { val s by Countdown.state.collectAsState(); var left by remember { mutableStateOf(0L) }; LaunchedEffect(s) { do { left = s.now() / 1000; delay(500) } while (s.running) }; if (s.running) t("Faltam {0}", "%d:%02d".format(left / 60, left % 60)) else null }
         "sounds" -> { val now by Sounds.playing.collectAsState(); now?.let { t(it.label) } }
         "notes" -> Drawer.notes.count { !it.done }.let { if (it == 0) null else if (it == 1) t("1 recado") else t("{0} recados", it) }

@@ -207,7 +207,7 @@
  "A cópia automática começa desligada. Se você a ligar, cada texto copiado no celular segue para a TV pela rede de casa, inclusive senhas que você copie de um aplicativo que não as marque como secretas. O que o aplicativo marca como secreto não é enviado.": "La copie automatique est désactivée au départ. Si vous l'activez, chaque texte copié sur le téléphone part vers la TV par le réseau de la maison, y compris les mots de passe copiés depuis une application qui ne les marque pas comme secrets. Ce que l'application marque comme secret n'est pas envoyé.",
  "Como apagar tudo": "Comment tout effacer",
  "Ajustes, Sistema, Voltar o launcher ao padrão de fábrica. Desinstalar também apaga tudo o que ele guardou.": "Réglages, Système, Réinitialiser le launcher. La désinstallation efface aussi tout ce qu'il a gardé.",
- "Dúvidas ou correções: <a1>abra um relato no GitHub</a>. Texto de 23 de dezembro de 2026, versão 1.5.1.": "Questions ou corrections : <a1>ouvrez un ticket sur GitHub</a>. Texte du 23 décembre 2026, version 1.5.1.",
+ "Dúvidas ou correções: <a1>abra um relato no GitHub</a>. Texto de 24 de dezembro de 2026, versão 1.6.": "Questions ou corrections : <a1>ouvrez un ticket sur GitHub</a>. Texte du 24 décembre 2026, version 1.6.",
  "{0}: {1}.": "{0} : {1}.",
  "Ver no modo escuro": "Voir en mode sombre",
  "Cine Praça": "Ciné Place",
@@ -223,5 +223,7 @@
  "Pixel Mania": "Pixel Mania",
  "Agrupe os jogos numa fileira só deles": "Groupez les jeux dans une rangée rien qu'à eux",
  "Chave copiada": "Clé copiée",
- "Chave selecionada": "Clé sélectionnée"
+ "Chave selecionada": "Clé sélectionnée",
+ "Wikipédia": "Wikipédia",
+ "Tabelas, jogos e resultados do futebol. Recebe o nome do campeonato e, se você escolher um time, o nome dele. A escolha fica só na TV.": "Classements, matchs et résultats de football. Elle reçoit le nom de la compétition et, si vous choisissez une équipe, le nom de cette équipe. Votre choix reste uniquement sur la TV."
 }

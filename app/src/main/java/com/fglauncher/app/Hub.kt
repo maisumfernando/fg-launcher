@@ -66,6 +66,9 @@ class Hub(val app: Context) {
     /** Onde a pessoa parou em cada documento. */
     val readings by lazy { com.fglauncher.app.pdf.Readings(this) }
     val phone by lazy { PhonePanel(this) }
+    /** Os campeonatos de futebol, e quem avisa dos jogos. */
+    val football by lazy { com.fglauncher.app.football.FootballRepo(app, scope) }
+    val pitch by lazy { com.fglauncher.app.football.FootballWatch(this) }
     /** As câmeras de segurança em miniatura, na tela inicial. */
     val previews by lazy { com.fglauncher.app.camera.Previews(this) }
     /** A câmera do FG Cine nesta TV. */
@@ -103,6 +106,8 @@ class FgApp : Application(), SingletonImageLoader.Factory {
         I18n.load(this, hub.store.now.language)
         if (hub.store.now.phoneNotices) hub.phone.start()
         hub.vigil.start()
+        // Os avisos de futebol só trabalham para quem os ligou, e nunca atrasam a abertura.
+        hub.scope.launch { kotlinx.coroutines.delay(20_000); hub.pitch.start() }
         // A espera pelo FG Cine começa depois que a tela inicial já está de pé.
         hub.scope.launch { kotlinx.coroutines.delay(1_800); hub.store.config.map { it.cineOn }.distinctUntilChanged().collect { on -> if (on) hub.cine.start() else hub.cine.stop() } }
     }

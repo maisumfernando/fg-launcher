@@ -55,7 +55,7 @@ object Notices {
 
     internal fun gone(key: String) { state.value = state.value.filter { it.key != key || it.fromPhone } }
 
-    private fun quiet(hub: Hub): Boolean {
+    internal fun quiet(hub: Hub): Boolean {
         val c = hub.store.now
         if (c.quietFrom < 0 || c.quietTo < 0 || c.quietFrom == c.quietTo) return false
         val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)

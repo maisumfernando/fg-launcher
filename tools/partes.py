@@ -10,7 +10,7 @@ NOVO = {
     "cameras": (n("n06_cameras"), "1"),
     "ferramentas": (n("n07_ferramentas", "n10_enderecos_escondidos"), ""),
     "vidro": (n("n08_vidro_liso_e_foto"), ""), "vidroxadrez": (n("n08_vidro_xadrez"), ""), "vidrocores": (n("n08_vidro_cores_e_listras"), ""),
-    "realceescuro": (n("n22_realce_no_escuro"), ""), "realceclaro": (n("n22_realce_no_claro"), ""), "realcetelasescuro": (n("n22_realce_telas_no_escuro", "n22_realce_telas_no_escuro_com_vidro"), ""), "realcetelasclaro": (n("n22_realce_telas_no_claro", "n22_realce_telas_no_claro_com_vidro"), ""), "realcetroca": (n("n22_realce_sem_piscar"), ""),
+    "realceescuro": (n("n22_realce_no_escuro", "n22_realce_no_escuro_sobre_preto"), ""), "realceclaro": (n("n22_realce_no_claro", "n22_realce_no_claro_sobre_preto"), ""), "realcetelasescuro": (n("n22_realce_telas_no_escuro", "n22_realce_telas_no_escuro_com_vidro"), ""), "realcetelasclaro": (n("n22_realce_telas_no_claro", "n22_realce_telas_no_claro_com_vidro"), ""), "realcetroca": (n("n22_realce_sem_piscar"), ""),
     "fundos": (n("n09_fundos_e_temas"), "1"), "musica": (n("n11_musica"), "1"),
     "ponte": (n("n13_copia_do_celular"), ""),
     "jogos": (n("n12_jogos"), ""), "quatrok": (n("n15_quatro_k"), ""),
@@ -99,6 +99,14 @@ R = "com.fglauncher.app.DescansoTest"
 # Cada espera destas é de verdade, de um a dois minutos: em três aparelhos ao mesmo tempo, a rodada acaba antes.
 R3 = {"a": ("d00_o_que_se_le", "d01_como_era", "d02_videos_ficam", "d03_segundo_relogio"), "b": ("d05_musica_com_o_assistente", "d08_musica_e_protecao"), "c": ("d04_por_cima_de_outro", "d06_limite", "d07_a_nossa_escolhida"), "d": ("d05_musica_sem_o_assistente",)}
 MELHORIAS.update({f"descanso{alvo}{k}": (",".join(f"{R}#{x}" for x in v), "", api) for alvo, api in (("", 31), ("14", 34), ("google", 31), ("google14", 34)) for k, v in R3.items()})
+# O futebol, da 1.6, com a Wikipédia de verdade.
+F = "com.fglauncher.app.FutebolTelasTest"
+def fut(*names): return ",".join(f"{F}#{x}" for x in names)
+MELHORIAS.update({
+    "futebol": (fut("f02_a_entrada_e_as_tabelas"), "", 31), "futebolmundo": (fut("f03_europa_e_mundo", "f06_sem_internet"), "", 31), "futeboltime": (fut("f04_time_do_coracao", "f05_avisos"), "", 31), "futebol14": (fut("f04_time_do_coracao", "f05_avisos", "f02_a_entrada_e_as_tabelas"), ""),
+    "futeboltodos": (fut("f01_todos_os_campeonatos"), "", 31), "futebolfraca": (fut("f01_todos_os_campeonatos", "f02_a_entrada_e_as_tabelas"), "", 26, "tv_1080p", 2, 1024), "futebol4k": (fut("f02_a_entrada_e_as_tabelas", "f04_time_do_coracao"), "", 31, "tv_4k"),
+    "futebolidiomas": (fut("f07_idiomas"), "", 31), "futeboltemas": (fut("f08_temas"), "", 31),
+})
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.
 P = "com.fglauncher.app.PdfTelasTest"
 def pdf(*names): return ",".join(f"{P}#{x}" for x in names)

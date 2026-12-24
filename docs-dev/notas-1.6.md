@@ -4,6 +4,7 @@ O FG Launcher 1.6 reúne tudo o que mudou desde a 1.1. Instala por cima da vers�
 
 ## O que há de novo
 
+- **Futebol:** tabelas, jogos, artilharia e mata-mata dos campeonatos do Brasil, da América do Sul, da Europa e do mundo, com o time do coração em primeiro e avisos opcionais do jogo e do resultado. Os números vêm da Wikipédia, de minutos a algumas horas depois do jogo.
 - **Botões do controle:** cada botão abre o que você escolher, até os que têm a marca de um aplicativo. São quatro funções por botão (um toque, dois, três e segurar) e um painel de cinco funções por cima de qualquer aplicativo.
 - **Modo desktop:** janelas, navegador com abas, editor que abre e salva Word e PDF, e gerenciador de arquivos. Funciona com mouse e teclado, com o celular ou só com o controle.
 - **Leitor de PDF:** apostilas e livros do pendrive na tela da TV, com zoom, sumário, busca, marcas e fundo escuro.
@@ -17,7 +18,7 @@ O FG Launcher 1.6 reúne tudo o que mudou desde a 1.1. Instala por cima da vers�
 - **Avisos:** os aplicativos internos da TV ficam calados, e o aviso surge sem cobrir os botões. Você escolhe quem pode avisar.
 - **Tela inicial:** com o assistente do controle ligado, o launcher retoma o lugar se a tela original da TV aparecer; atalhos em duas fileiras, relógio com prévia, vidro com intensidade e desfoque, texto limpo no item selecionado e entradas que mostram só o que é da TV.
 - **Sete jogos, só com as setas e OK:** Voo do tucano, 2048, Feira de frutas, Travessia do tatu, Bolo nas alturas, Trem comprido e Gelatinas. Todos recomeçam do zero quando você quiser, sem perder o recorde.
-- **Dezesseis ferramentas:** previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de tela, respiração, calculadora, timer, conversor, calendário, placar, sorteio, sons para dormir e luminária. Qualquer uma pode ficar na tela inicial.
+- **Dezessete ferramentas:** futebol, previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de tela, respiração, calculadora, timer, conversor, calendário, placar, sorteio, sons para dormir e luminária. Qualquer uma pode ficar na tela inicial.
 
 A lista completa está em [Novidades](https://github.com/maisumfernando/fg-launcher/blob/main/CHANGELOG.md).
 

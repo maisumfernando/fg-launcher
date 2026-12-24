@@ -207,7 +207,7 @@
  "A cópia automática começa desligada. Se você a ligar, cada texto copiado no celular segue para a TV pela rede de casa, inclusive senhas que você copie de um aplicativo que não as marque como secretas. O que o aplicativo marca como secreto não é enviado.": "自動コピーは、最初はオフです。オンにすると、スマホでコピーした文字がすべて家のネットワークからテレビに送られます。秘密の印を付けないアプリからコピーしたパスワードも含まれます。アプリが秘密の印を付けたものは送られません。",
  "Como apagar tudo": "すべてを消すには",
  "Ajustes, Sistema, Voltar o launcher ao padrão de fábrica. Desinstalar também apaga tudo o que ele guardou.": "「設定」「システム」「ランチャーを初期状態に戻す」。アンインストールしても、保存した内容はすべて消えます。",
- "Dúvidas ou correções: <a1>abra um relato no GitHub</a>. Texto de 23 de dezembro de 2026, versão 1.5.1.": "質問や訂正は、<a1>GitHub で報告</a>してください。2026年12月23日の文章、バージョン 1.5.1。",
+ "Dúvidas ou correções: <a1>abra um relato no GitHub</a>. Texto de 24 de dezembro de 2026, versão 1.6.": "質問や訂正は、<a1>GitHub で報告</a>してください。2026年12月24日の文章、バージョン 1.6。",
  "{0}: {1}.": "{0}：{1}。",
  "Ver no modo escuro": "ダークモードで見る",
  "Cine Praça": "シネ広場",
@@ -223,5 +223,7 @@
  "Pixel Mania": "Pixel Mania",
  "Agrupe os jogos numa fileira só deles": "ゲームだけを一列にまとめられます",
  "Chave copiada": "キーをコピーしました",
- "Chave selecionada": "キーを選択しました"
+ "Chave selecionada": "キーを選択しました",
+ "Wikipédia": "ウィキペディア",
+ "Tabelas, jogos e resultados do futebol. Recebe o nome do campeonato e, se você escolher um time, o nome dele. A escolha fica só na TV.": "サッカーの順位表、試合、結果。大会名と、チームを選んだ場合はそのチーム名が送られます。選択はテレビだけに保存されます。"
 }

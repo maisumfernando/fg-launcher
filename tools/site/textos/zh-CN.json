@@ -207,7 +207,7 @@
  "A cópia automática começa desligada. Se você a ligar, cada texto copiado no celular segue para a TV pela rede de casa, inclusive senhas que você copie de um aplicativo que não as marque como secretas. O que o aplicativo marca como secreto não é enviado.": "自动复制默认关闭。打开后，你在手机上复制的每段文字都会通过家中网络传到电视，包括从未标记为机密的应用中复制的密码。被应用标记为机密的内容不会发送。",
  "Como apagar tudo": "如何清除全部内容",
  "Ajustes, Sistema, Voltar o launcher ao padrão de fábrica. Desinstalar também apaga tudo o que ele guardou.": "“设置”“系统”“将桌面恢复为初始状态”。卸载也会清除它保存的全部内容。",
- "Dúvidas ou correções: <a1>abra um relato no GitHub</a>. Texto de 23 de dezembro de 2026, versão 1.5.1.": "疑问或更正：<a1>请在 GitHub 上提交反馈</a>。文本日期为 2026 年 12 月 23 日，版本 1.5.1。",
+ "Dúvidas ou correções: <a1>abra um relato no GitHub</a>. Texto de 24 de dezembro de 2026, versão 1.6.": "疑问或更正：<a1>请在 GitHub 上提交反馈</a>。文本日期为 2026 年 12 月 24 日，版本 1.6。",
  "{0}: {1}.": "{0}：{1}。",
  "Ver no modo escuro": "以深色模式查看",
  "Cine Praça": "广场影院",
@@ -223,5 +223,7 @@
  "Pixel Mania": "Pixel Mania",
  "Agrupe os jogos numa fileira só deles": "把游戏集中到单独的一排",
  "Chave copiada": "密码已复制",
- "Chave selecionada": "密码已选中"
+ "Chave selecionada": "密码已选中",
+ "Wikipédia": "维基百科",
+ "Tabelas, jogos e resultados do futebol. Recebe o nome do campeonato e, se você escolher um time, o nome dele. A escolha fica só na TV.": "足球积分榜、比赛和赛果。它会收到赛事名称；如果你选择了球队，还会收到该球队的名称。选择只保存在电视上。"
 }

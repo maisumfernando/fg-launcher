@@ -207,7 +207,7 @@
  "A cópia automática começa desligada. Se você a ligar, cada texto copiado no celular segue para a TV pela rede de casa, inclusive senhas que você copie de um aplicativo que não as marque como secretas. O que o aplicativo marca como secreto não é enviado.": "अपने आप कॉपी होना शुरू में बंद रहता है। चालू करने पर फ़ोन पर कॉपी किया हर टेक्स्ट घर के नेटवर्क से टीवी पर जाता है, वे पासवर्ड भी जो आप ऐसे ऐप से कॉपी करें जो उन्हें गुप्त नहीं बताता। जिसे ऐप गुप्त बताता है, वह नहीं भेजा जाता।",
  "Como apagar tudo": "सब कुछ कैसे मिटाएँ",
  "Ajustes, Sistema, Voltar o launcher ao padrão de fábrica. Desinstalar também apaga tudo o que ele guardou.": "सेटिंग, सिस्टम, लॉन्चर को शुरुआती हालत में लाएँ। अनइंस्टॉल करने पर भी उसका सहेजा सब कुछ मिट जाता है।",
- "Dúvidas ou correções: <a1>abra um relato no GitHub</a>. Texto de 23 de dezembro de 2026, versão 1.5.1.": "सवाल या सुधार: <a1>GitHub पर रिपोर्ट खोलें</a>। 23 दिसंबर 2026 का लेख, संस्करण 1.5.1।",
+ "Dúvidas ou correções: <a1>abra um relato no GitHub</a>. Texto de 24 de dezembro de 2026, versão 1.6.": "सवाल या सुधार: <a1>GitHub पर रिपोर्ट खोलें</a>। 24 दिसंबर 2026 का लेख, संस्करण 1.6।",
  "{0}: {1}.": "{0}: {1}।",
  "Ver no modo escuro": "डार्क मोड में देखें",
  "Cine Praça": "सिने चौक",
@@ -223,5 +223,7 @@
  "Pixel Mania": "Pixel Mania",
  "Agrupe os jogos numa fileira só deles": "गेम को उनकी अपनी कतार में रखें",
  "Chave copiada": "कुंजी कॉपी हो गई",
- "Chave selecionada": "कुंजी चुनी गई"
+ "Chave selecionada": "कुंजी चुनी गई",
+ "Wikipédia": "विकिपीडिया",
+ "Tabelas, jogos e resultados do futebol. Recebe o nome do campeonato e, se você escolher um time, o nome dele. A escolha fica só na TV.": "फ़ुटबॉल की तालिकाएँ, मैच और नतीजे। इसे चैंपियनशिप का नाम और, अगर आप टीम चुनें तो, उस टीम का नाम मिलता है। आपकी पसंद सिर्फ़ TV पर रहती है।"
 }

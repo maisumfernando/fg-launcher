@@ -409,11 +409,13 @@ class NovidadesTest {
     }
 
     // A tela inicial sobre fotografias, no escuro e no claro, com destaques claros, médios e escuros e com mais ou menos vidro.
-    @Test fun n22_realce_no_escuro() = realces(LightMode.DARK, "mata", "pitanga", "grafite")
-    @Test fun n22_realce_no_claro() = realces(LightMode.LIGHT, "mata", "ipe", "grafite")
+    @Test fun n22_realce_no_escuro() = realces(LightMode.DARK, listOf("branco", "xadrez"), "mata", "pitanga", "grafite")
+    @Test fun n22_realce_no_escuro_sobre_preto() = realces(LightMode.DARK, listOf("preto"), "mata", "pitanga", "grafite")
+    @Test fun n22_realce_no_claro() = realces(LightMode.LIGHT, listOf("branco", "xadrez"), "mata", "ipe", "grafite")
+    @Test fun n22_realce_no_claro_sobre_preto() = realces(LightMode.LIGHT, listOf("preto"), "mata", "ipe", "grafite")
 
-    private fun realces(luz: LightMode, vararg temas: String) {
-        home(); val falhas = ArrayList<String>(); var n = 0; val fotos = paredes().filter { it.first in listOf("branco", "preto", "xadrez") }
+    private fun realces(luz: LightMode, quais: List<String>, vararg temas: String) {
+        home(); val falhas = ArrayList<String>(); var n = 0; val fotos = paredes().filter { it.first in quais }
         for ((nome, caminho) in fotos) {
             ins.runOnMainSync { hub.photos.pin(com.fglauncher.app.data.Photo(caminho, "", "", "", caminho, caminho)) }
             temas.forEachIndexed { i, tema ->

@@ -341,7 +341,7 @@ data class Config(
         // As listas de fábrica nunca vão para o arquivo (ver encodeDefaults, em Store): quem não mexeu nelas recebe o botão novo ao atualizar, e quem mexeu fica com a sua.
         val defaultPanel = listOf("volume", "warm", "dim", "playing", "sleep", "mute", "pointer", "last", "screensaver", "ambient", "phone", "cameras", "tools", "games", "off", "notices")
         // A busca não está aqui: ela já fica no alto da tela.
-        val defaultShortcuts = listOf("tools", "games", "tool:guests", "tool:calendar", "phone", "desktop")
+        val defaultShortcuts = listOf("tool:football", "tools", "games", "tool:guests", "tool:calendar", "phone", "desktop")
         val defaultBelow = listOf("screensaver", "ambient", "sleep", "warm", "speed", "clean")
     }
 }

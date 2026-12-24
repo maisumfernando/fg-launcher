@@ -2,6 +2,13 @@
 
 ## 1.6
 
+Futebol
+- Uma ferramenta nova, já nos atalhos: tabela completa, jogos de cada rodada, artilharia e mata-mata de Brasileirão, Copa do Brasil, estaduais, Libertadores, Sul-Americana, Liga dos Campeões, ligas da Europa, Copa do Mundo e outros. Cada campeonato se atualiza quando você abre
+- O time do coração vem primeiro, com o próximo jogo, os últimos resultados, a posição em cada campeonato e até onde ele ainda pode chegar. Dá para seguir outros times também
+- Avisos opcionais por cima de qualquer aplicativo: antes do jogo e quando sai o resultado. Vêm desligados
+- Em "Simular", mude o resultado dos jogos que faltam e veja como a tabela ficaria
+- Os números vêm da Wikipédia, escrita por voluntários, e costumam chegar de minutos a algumas horas depois do jogo. Não há placar ao vivo, conta nem anúncio
+
 A TV não troca nem desliga no meio
 - Os vídeos aéreos, e as outras telas do modo calmo, não dão mais lugar à proteção de tela que veio na TV, a galeria de arte ou as fotos do Google. Até aqui o launcher não dizia à TV que estava em uso, e ela agia como se ninguém estivesse ali
 - Com outro aplicativo aberto e parado, no lugar da proteção de tela da TV entra a do launcher. Precisa do assistente do controle, e "No lugar da proteção de tela da TV", em Ajustes, Papel de parede, desliga isso. Nenhum ajuste da TV é mudado
