@@ -221,6 +221,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
      * pula as conferidas há menos segundos que isso e dá folga entre uma página e outra; com [only], fica só na que se mostra.
      */
     suspend fun follow(cup: Cup, force: Boolean = false, calm: Boolean = false, rest: Long = 0, only: Boolean = false) {
+        open(); if (watched(cup).isEmpty()) survey()
         val seen = HashSet<String>()
         while (true) {
             val e = (if (only) listOfNotNull(current(cup)) else watched(cup)).firstOrNull { it.key !in seen } ?: return; seen += e.key
