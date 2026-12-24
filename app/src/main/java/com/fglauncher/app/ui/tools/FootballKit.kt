@@ -161,8 +161,8 @@ internal fun FormDots(form: List<Int>, size: Dp = 17.dp) {
 internal fun GameRow(g: Game, note: String? = null, requester: FocusRequester? = null, mine: (Club) -> Boolean = { false }, onClick: () -> Unit) {
     val touch = rememberTouch(); val c = Fg.c; val heat = touch.heat
     val now = System.currentTimeMillis() / 1000; val partial = Diff.running(g, now) && g.homeGoals != null
-    Row(Modifier.fillMaxWidth().height(52.dp).body(touch, 16.dp, c.glassLow, sink = 0.012f).tv(touch, 16.dp, fill = true, requester = requester, onClick = onClick).padding(horizontal = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Column(Modifier.width(152.dp)) {
+    Row(Modifier.fillMaxWidth().height(52.dp).body(touch, 16.dp, c.glassLow, sink = 0.012f).tv(touch, 16.dp, fill = true, requester = requester, onClick = onClick).padding(horizontal = 14.dp), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+        Column(Modifier.width(162.dp)) {
             Txt(gameTime(g).ifEmpty { t("Sem data") }, Type.label, if (g.live || partial) c.accent else c.text, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)
             Txt(note ?: phaseText(g.phase), Type.small, c.muted, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccentSoft)
         }

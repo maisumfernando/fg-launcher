@@ -26,6 +26,7 @@ import com.fglauncher.app.system.Floats
 import com.fglauncher.app.system.Notice
 import com.fglauncher.app.system.Notices
 import com.fglauncher.app.system.OverlayWindow
+import com.fglauncher.app.system.Patch
 import com.fglauncher.app.system.Vacant
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.FgTheme
@@ -60,12 +61,23 @@ internal suspend fun showScoreNow(hub: Hub, a: Alert, force: Boolean = false) {
         @Suppress("RtlHardcoded")
         gravity = when (conf.noticeSpot) { "topleft" -> Gravity.TOP or Gravity.LEFT; "bottomright" -> Gravity.BOTTOM or Gravity.RIGHT; "bottomleft" -> Gravity.BOTTOM or Gravity.LEFT; else -> Gravity.TOP or Gravity.RIGHT }
         // Numa tela do launcher, a faixa procura um lugar onde não cobre nenhum botão.
-        if (here) { gravity = Gravity.TOP or Gravity.LEFT; val (px, py) = Vacant.find(width.toFloat(), 80 * d.density, d.widthPixels.toFloat(), d.heightPixels.toFloat(), Vacant.taken(), 24 * d.density); x = px.toInt(); y = py.toInt() }
+        if (here) { gravity = Gravity.TOP or Gravity.LEFT; val (px, py) = spot(width.toFloat(), 80 * d.density, d.widthPixels.toFloat(), d.heightPixels.toFloat(), Vacant.taken(), 24 * d.density); x = px.toInt(); y = py.toInt() }
     }) { ScoreBand(hub, a, where, seconds) }
     if (window == null) { hub.toast(alertTitle(a) + ": " + line); if (!force) delay(3_500); return }
     showing?.close(); showing = window
     delay(seconds * 1000L)
     window.close(); if (showing === window) showing = null
+}
+
+/** O lugar livre mais alto da metade de cima da tela, de preferência à direita, como o espaço ao lado do relógio. Sem nenhum, vale o canto que cobre menos. */
+private fun spot(w: Float, h: Float, sw: Float, sh: Float, taken: List<Patch>, edge: Float): Pair<Float, Float> {
+    var y = edge
+    while (y + h < sh * 0.48f) {
+        var x = sw - w - edge
+        while (x >= edge) { val me = Patch(x - edge * 0.4f, y - edge * 0.3f, x + w + edge * 0.4f, y + h + edge * 0.3f); if (taken.all { it.over(me) <= 0f }) return x to y; x -= sw / 96f }
+        y += edge / 3
+    }
+    return Vacant.find(w, h, sw, sh, taken, edge)
 }
 
 internal fun showScore(hub: Hub, a: Alert, force: Boolean = false) { hub.scope.launch { showScoreNow(hub, a, force) } }

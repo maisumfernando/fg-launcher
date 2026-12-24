@@ -446,7 +446,11 @@ private fun StandingRow(r: Standing, form: List<Int>?, mine: Boolean, moved: Int
 private fun GamesTab(hub: Hub, cup: Cup, s: Season, games: List<Game>) {
     val repo = hub.football; val modals = LocalModals.current; val teams = repo.teams
     val mine: (Club) -> Boolean = { cl -> teams.any { it.isIt(cl) } }
-    val phases = remember(games) { games.sortedWith(compareBy({ it.day.ifEmpty { "9" } }, { it.at })).groupBy { it.phase } }
+    // As fases vêm na ordem dos dias; os grupos, que correm juntos, na ordem das letras.
+    val phases = remember(games) {
+        val all = games.sortedWith(compareBy({ it.day.ifEmpty { "9" } }, { it.at })).groupBy { it.phase }; val groups = all.keys.filter { it.startsWith("Grupo ") }.sorted().iterator()
+        LinkedHashMap<String, List<Game>>().apply { for (k in all.keys) { val x = if (k.startsWith("Grupo ")) groups.next() else k; put(x, all.getValue(x)) } }
+    }
     val now = System.currentTimeMillis() / 1000
     // Abre na fase do próximo jogo; com tudo jogado, na última. Quem só tem resultados sem data começa por eles.
     val first = remember(games) { val next = games.filter { !it.done && it.day.isNotEmpty() && Diff.stamp(it) > now - Diff.LENGTH }.minByOrNull(Diff::stamp); (next ?: games.filter { it.done }.maxByOrNull(Diff::stamp))?.phase }
@@ -484,7 +488,7 @@ private fun CrossList(repo: FootballRepo, s: Season) {
         LazyColumn(Modifier.width(236.dp).fillMaxHeight().enterOn { open }, rememberLazyListState((rows.indexOf(who) - 2).coerceAtLeast(0)), PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) { items(rows, key = { it.id }) { r -> PickRow(r, r.id == who.id, requester = if (r.id == who.id) open else null) { club = r } } }
         LazyColumn(Modifier.weight(1f).fillMaxHeight().keepFocus(), contentPadding = PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             item(key = "cabeca") { Row(Modifier.fillMaxWidth().height(26.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) { Txt(t("Adversário"), Type.small, c.muted, Modifier.weight(1f)); Txt(t("Em casa"), Type.small, c.muted, Modifier.width(110.dp), align = TextAlign.Center); Txt(t("Fora"), Type.small, c.muted, Modifier.width(110.dp), align = TextAlign.Center) } }
-            items(rows.filter { it.id != who.id && (it.id in home || it.id in away || s.cross.size > rows.size * 2) }, key = { it.id }) { r -> ResultRow(r, home[r.id]?.let { it.homeGoals to it.awayGoals }, away[r.id]?.let { it.awayGoals to it.homeGoals }) }
+            items(rows.filter { it.id != who.id && (it.id in home || it.id in away) }, key = { it.id }) { r -> ResultRow(r, home[r.id]?.let { it.homeGoals to it.awayGoals }, away[r.id]?.let { it.awayGoals to it.homeGoals }) }
         }
     }
 }
