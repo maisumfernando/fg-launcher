@@ -20,6 +20,9 @@ def le():
     return []
 ANTES, DEPOIS = "app/build/outputs/apk/anterior/app-completa-previa.apk", "app/build/outputs/apk/completa/previa/app-completa-previa.apk"
 S = sorted(pathlib.Path(os.environ["ANDROID_HOME"], "build-tools").iterdir())[-1]
+# Cada máquina que compila assina com uma chave de teste própria, e a 1.5.1 pode ter vindo guardada de outra: aqui, as duas recebem a mesma, como as do dono.
+roda("keytool", "-genkeypair", "-keystore", "/tmp/k.jks", "-storepass", "ensaio", "-keypass", "ensaio", "-alias", "t", "-keyalg", "RSA", "-keysize", "2048", "-validity", "30", "-dname", "CN=ensaio")
+for f in (ANTES, DEPOIS): r = roda(str(S / "apksigner"), "sign", "--ks", "/tmp/k.jks", "--ks-pass", "pass:ensaio", "--key-pass", "pass:ensaio", f); assert r.returncode == 0, r.stderr
 for f in (ANTES, DEPOIS):
     print(roda(str(S / "aapt2"), "dump", "badging", f).stdout.splitlines()[0]); z = zipfile.ZipFile(f)
     for n in z.namelist():
