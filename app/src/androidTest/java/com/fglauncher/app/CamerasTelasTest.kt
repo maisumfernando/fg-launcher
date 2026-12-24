@@ -212,30 +212,34 @@ class CamerasTelasTest {
     // ---- Da miniatura à tela cheia, da 1.5.2 ----
 
     /** O quadrado amarelo na tela inteira: onde está e que tamanho tem. É grande na imagem leve ampliada e pequeno na nítida. */
-    private class Vista(val ms: Long, val claro: Boolean, val x: Float?, val lado: Int)
-    private fun vista(t0: Long): Vista {
+    private class Vista(val ms: Long, val claro: Boolean, val x: Float?, val lado: Int, val nota: String)
+    private fun vista(t0: Long, c: Camera, guarda: String?): Vista {
         val b = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot().let { s -> s.copy(Bitmap.Config.ARGB_8888, false).also { if (it !== s) s.recycle() } }; val ms = System.currentTimeMillis() - t0
+        guarda?.let { n -> runCatching { java.io.File(app.getExternalFilesDir(null), "$n.png").outputStream().use { o -> b.compress(Bitmap.CompressFormat.PNG, 100, o) }; sh("cp ${app.getExternalFilesDir(null)!!.path}/$n.png /data/local/tmp/telas/$n.png") } }
         val w = b.width; val h = b.height; val dots = IntArray(w * h); b.getPixels(dots, 0, w, 0, 0, w, h); b.recycle()
         var sum = 0L; var n = 0; var bright = 0; var k = 0; var lo = w; var hi = 0
-        for (y in 0 until h step 3) for (x in 0 until w step 3) { val p = dots[y * w + x]; val r = p shr 16 and 255; val g = p shr 8 and 255; val u = p and 255; k++; if (r + g + u > 60) bright++; if (y > h * 3 / 4 && r > 200 && g > 200 && u < 80) { sum += x; n++; if (x < lo) lo = x; if (x > hi) hi = x } }
-        return Vista(ms, bright > k / 2, if (n < 12) null else sum.toFloat() / n / w, if (n < 12) 0 else hi - lo)
+        for (y in 0 until h step 3) for (x in 0 until w step 3) { val p = dots[y * w + x]; val r = p shr 16 and 255; val g = p shr 8 and 255; val u = p and 255; k++; if (r + g + u > 60) bright++; if (y > h * 3 / 4 && r > 185 && g > 185 && u < 95) { sum += x; n++; if (x < lo) lo = x; if (x > hi) hi = x } }
+        return Vista(ms, bright > k / 2, if (n < 12) null else sum.toFloat() / n / w, if (n < 12) 0 else hi - lo, "${mood(c).name.first()}${if (hub.previews.streams(c.id)) "s" else ""}${hub.previews.open}${if (Front.now is CameraActivity) "c" else "i"}")
     }
     /** Aperta OK na câmera em foco e fotografa sem parar por [ms]. Devolve quando a imagem inteira apareceu, quando andou e o maior buraco depois disso. */
     private fun abre(c: Camera, nome: String, ms: Long = 8_000): Triple<Long, Long, Long> {
         val t0 = System.currentTimeMillis(); key(ok, gap = 0); val all = ArrayList<Vista>()
-        while (System.currentTimeMillis() - t0 < ms) all += vista(t0)
+        var saved = 0
+        while (System.currentTimeMillis() - t0 < ms) { val g = System.currentTimeMillis() - t0; val due = listOf(300L, 900L, 1_800L).getOrNull(saved)?.let { g >= it } == true; all += vista(t0, c, if (due) "passa-${c.id}-${nome.filter { it.isLetterOrDigit() }.take(14)}-${++saved}" else null) }
         // Em tela cheia, o quadrado passa por onde nenhum cartão da tela inicial chega: a parte de baixo.
         val seen = all.filter { it.claro && it.x != null }; val first = seen.firstOrNull()?.ms ?: 99_999
         val moved = seen.zipWithNext().firstOrNull { (a, b) -> kotlin.math.abs(a.x!! - b.x!!) > 0.004f }?.second?.ms ?: 99_999
         val gap = if (seen.size < 2) 99_999 else (seen.zipWithNext { a, b -> b.ms - a.ms } + (all.last().ms - seen.last().ms)).max(); val pace = all.zipWithNext { a, b -> b.ms - a.ms }.sorted().let { it[it.size / 2] }
-        log("PASSAGEM $nome: inteira em $first ms, andando em $moved ms, maior buraco $gap ms, uma foto a cada $pace ms; quadrado ${all.map { v -> "${v.ms}:${v.x?.let { x -> (x * 100).toInt() } ?: "-"}/${v.lado}" }}")
+        log("PASSAGEM $nome: inteira em $first ms, andando em $moved ms, maior buraco $gap ms, uma foto a cada $pace ms; quadrado ${all.map { v -> "${v.ms}:${v.x?.let { x -> (x * 100).toInt() } ?: "-"}/${v.lado}${if (v.claro) "" else "e"}${v.nota}" }}")
         return Triple(first, moved, gap)
     }
+    /** A câmera é o primeiro item da tela inicial: o foco começa nela, assim que a lista chega. */
+    private fun primeira(c: Camera) { home(); if (!ate(9_000) { c.name in foco() }) vai(c.name, left, 20); assertTrue("${c.name} ao vivo", ate(20_000) { mood(c) == Mood.LIVE }) }
     private fun fecha(c: Camera) { key(back); assertTrue("volta à tela inicial", ate { MainActivity.visible }); assertTrue("${c.name} volta ao vivo, e está ${mood(c)}", ate(16_000) { mood(c) == Mood.LIVE }); Thread.sleep(700) }
 
     /** A imagem inteira aparece na hora e já andando, e a nítida entra sem a tela piscar. Antes e depois, na mesma TV. */
     @Test fun c11_passagem() {
-        val c = cam("n1", "Entrada", "b_quintal", "g_quintal"); favs(c, garagem); home(); vai("Entrada", right); assertTrue("ao vivo", ate(14_000) { mood(c) == Mood.LIVE })
+        val c = cam("n1", "Entrada", "b_quintal", "g_quintal"); favs(c, garagem); primeira(c)
         hub.previews.hands = false; val old = abre(c, "como era"); shot("c11-antes", 0); fecha(c); hub.previews.hands = true
         for (i in 1..2) {
             val n = abre(c, "agora, volta $i"); assertTrue("a imagem inteira aparece já: ${n.first} ms, e era ${old.first}", n.first < 1_600 && n.first <= old.first); assertTrue("e já anda: ${n.second} ms, e era ${old.second}", n.second < 2_600)
@@ -253,7 +257,7 @@ class CamerasTelasTest {
         fun t(id: String, name: String, port: Int) = Camera(id, name, "yoosee", url = "rtsp://admin:segredo%231@10.0.2.2:$port/onvif1", lowUrl = "rtsp://admin:segredo%231@10.0.2.2:$port/onvif2", transport = "tcp")
         val uma = t("u1", "Uma por vez", 8_559); val calada = t("u2", "Calada", 8_561); val lenta = t("u3", "Lenta", 8_562)
         for (c in listOf(uma, calada, lenta)) {
-            favs(c, garagem); home(); vai(c.name, right); assertTrue("${c.name} ao vivo", ate(20_000) { mood(c) == Mood.LIVE })
+            favs(c, garagem); primeira(c)
             val a = abre(c, "${c.name}, primeira vez", 13_000); assertTrue("${c.name}: a imagem inteira aparece já: ${a.first} ms", a.first < 1_600)
             assertTrue("${c.name}: a nítida chega", ate(9_000) { mostraVideo() && hub.previews.open == 0 }); shot("c12-${c.id}-1", 300); assertTrue("sem erro na tela", !leitor.tem("Tentando"))
             val solo = hub.store.now.cameras.first { it.id == c.id }.solo; log("${c.name}: uma conversa por vez? $solo"); assertEquals("${c.name}: o launcher aprende", c !== lenta, solo); fecha(c)
@@ -271,7 +275,7 @@ class CamerasTelasTest {
 
     /** A câmera que para de mandar imagem sem desligar: o ponto vermelho sai, e volta com ela. */
     @Test fun c13_congelada() {
-        val c = Camera("k1", "Congela", "other", url = "rtsp://admin:segredo%231@10.0.2.2:8563/onvif1", transport = "tcp"); favs(c); home(); vai("Congela", right); assertTrue("ao vivo", ate(14_000) { mood(c) == Mood.LIVE }); shot("c13-ao-vivo")
+        val c = Camera("k1", "Congela", "other", url = "rtsp://admin:segredo%231@10.0.2.2:8563/onvif1", transport = "tcp"); favs(c); primeira(c); shot("c13-ao-vivo")
         for (i in 1..2) {
             // Parada mesmo: a imagem não muda por um segundo inteiro.
             var last = hub.previews.of("k1").tick.intValue; var since = System.currentTimeMillis()
