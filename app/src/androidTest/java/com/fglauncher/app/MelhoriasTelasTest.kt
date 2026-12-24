@@ -189,7 +189,7 @@ class MelhoriasTelasTest {
         assertFalse("a busca não está mais nos atalhos", leitor.pecas().any { it.botao && it.texto == Actions.info(hub, "search").title && it.caixa.top > 300 })
         // Passar de uma para a outra, pelo menu.
         hold(); assertTrue("menu: ${leitor.textos().take(30)}", leitor.tem("Passar para a fileira de cima")); shot("x11-menu"); toca("Passar para a fileira de cima"); Thread.sleep(600)
-        assertEquals("subiu", Config.defaultBelow.first(), hub.store.now.shortcuts.last()); assertFalse(Config.defaultBelow.first() in hub.store.now.shortcutsBelow); assertTrue("o foco continua na tela", leitor.espera { leitor.foco() != null }); shot("x11-passou", 700)
+        assertEquals("subiu", Config.defaultBelow.first(), hub.store.now.shortcuts.last()); assertFalse(Config.defaultBelow.first() in hub.store.now.shortcutsBelow); assertTrue("o foco vai com ele: ${foco()}", leitor.espera { foco().startsWith(baixo) }); shot("x11-passou", 700); assertTrue("e continua nele: ${foco()}", foco().startsWith(baixo))
         // Mover anda só na fileira dele.
         val antes = hub.store.now.shortcutsBelow; assertTrue(leitor.focarTitulo(Actions.info(hub, antes.first()).title)); Thread.sleep(300); hold(); toca("Mover"); key(right, right, ok); assertEquals("andou duas casas", antes.first(), hub.store.now.shortcutsBelow[2])
         // Voltar ao arranjo de fábrica, perguntando antes.

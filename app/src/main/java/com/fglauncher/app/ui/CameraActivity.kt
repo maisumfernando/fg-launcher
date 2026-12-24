@@ -151,11 +151,13 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
         val worked = ok
         ok = false
         val refused = (fall as? com.fglauncher.app.camera.RtpSession.Refused)?.code in setOf(401, 403)
+        // O reprodutor não entendeu a câmera: não é falta de vaga, e a miniatura segue na tela enquanto se tenta de outro jeito.
+        val odd = (step + 1) % ways.size != 0 && generateSequence(fall) { it.cause }.take(8).any { it is IllegalArgumentException || it is androidx.media3.common.ParserException }
         when {
             // Caiu depois de funcionar: a rede oscilou. Volta pelo mesmo caminho.
             worked -> delay(1_200)
             // Com a miniatura aberta, a outra não veio: pode ser só uma vaga por vez. Termina-se a primeira, e tenta-se de novo do mesmo jeito.
-            !refused && cover && !alone && hub.previews.streams(cam.id) -> { alone = true; hub.previews.release(cam.id) }
+            !refused && !odd && cover && !alone && hub.previews.streams(cam.id) -> { alone = true; hub.previews.release(cam.id) }
             !refused && (step + 1) % ways.size != 0 -> { step++; delay(250) }
             else -> {
                 val a = if (refused) Rtsp.Answer.WRONG_PASSWORD else Rtsp.probe(url)

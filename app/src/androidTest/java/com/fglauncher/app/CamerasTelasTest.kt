@@ -213,19 +213,25 @@ class CamerasTelasTest {
 
     /** O quadrado amarelo na tela inteira: onde está e que tamanho tem. É grande na imagem leve ampliada e pequeno na nítida. */
     private class Vista(val ms: Long, val claro: Boolean, val x: Float?, val lado: Int, val nota: String)
-    private fun vista(t0: Long, c: Camera, guarda: String?): Vista {
-        val b = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot().let { s -> s.copy(Bitmap.Config.ARGB_8888, false).also { if (it !== s) s.recycle() } }; val ms = System.currentTimeMillis() - t0
-        guarda?.let { n -> runCatching { java.io.File(app.getExternalFilesDir(null), "$n.png").outputStream().use { o -> b.compress(Bitmap.CompressFormat.PNG, 100, o) }; sh("cp ${app.getExternalFilesDir(null)!!.path}/$n.png /data/local/tmp/telas/$n.png") } }
-        val w = b.width; val h = b.height; val dots = IntArray(w * h); b.getPixels(dots, 0, w, 0, 0, w, h); b.recycle()
-        var sum = 0L; var n = 0; var bright = 0; var k = 0; var lo = w; var hi = 0
-        for (y in 0 until h step 3) for (x in 0 until w step 3) { val p = dots[y * w + x]; val r = p shr 16 and 255; val g = p shr 8 and 255; val u = p and 255; k++; if (r + g + u > 60) bright++; if (y > h * 3 / 4 && r > 185 && g > 185 && u < 95) { sum += x; n++; if (x < lo) lo = x; if (x > hi) hi = x } }
-        return Vista(ms, bright > k / 2, if (n < 12) null else sum.toFloat() / n / w, if (n < 12) 0 else hi - lo, "${mood(c).name.first()}${if (hub.previews.streams(c.id)) "s" else ""}${hub.previews.open}${if (Front.now is CameraActivity) "c" else "i"}")
+    private fun foto(): Bitmap = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot().let { s -> s.copy(Bitmap.Config.ARGB_8888, false).also { if (it !== s) s.recycle() } }
+    private fun vista(t0: Long, c: Camera, guarda: ((Bitmap) -> Unit)?): Vista {
+        val b = foto(); val ms = System.currentTimeMillis() - t0
+        val nota = "${mood(c).name.first()}${if (hub.previews.streams(c.id)) "s" else ""}${hub.previews.open}${if (Front.now is CameraActivity) "c" else "i"}"
+        val w = b.width; val h = b.height; val low = h * 3 / 4; val dots = IntArray(w * (h - low)); b.getPixels(dots, 0, w, 0, low, w, h - low)
+        var sum = 0L; var n = 0; var lo = w; var hi = 0
+        // A legenda escurece a parte de baixo nos primeiros segundos: o amarelo se reconhece pela cor, e não pelo brilho.
+        for (y in 0 until h - low step 3) for (x in 0 until w step 3) { val p = dots[y * w + x]; val r = p shr 16 and 255; val g = p shr 8 and 255; val u = p and 255; if (r > 60 && kotlin.math.abs(r - g) < 22 && u * 100 < r * 45) { sum += x; n++; if (x < lo) lo = x; if (x > hi) hi = x } }
+        var bright = 0; var k = 0; for (y in h / 12 until h step h / 12) for (x in w / 24 until w step w / 24) { val p = b.getPixel(x, y); k++; if ((p shr 16 and 255) + (p shr 8 and 255) + (p and 255) > 90) bright++ }
+        if (guarda != null) guarda(b) else b.recycle()
+        return Vista(ms, bright > k * 3 / 5, if (n < 12) null else sum.toFloat() / n / w, if (n < 12) 0 else hi - lo, nota)
     }
     /** Aperta OK na câmera em foco e fotografa sem parar por [ms]. Devolve quando a imagem inteira apareceu, quando andou e o maior buraco depois disso. */
     private fun abre(c: Camera, nome: String, ms: Long = 8_000): Triple<Long, Long, Long> {
         val t0 = System.currentTimeMillis(); key(ok, gap = 0); val all = ArrayList<Vista>()
-        var saved = 0
-        while (System.currentTimeMillis() - t0 < ms) { val g = System.currentTimeMillis() - t0; val due = listOf(300L, 900L, 1_800L).getOrNull(saved)?.let { g >= it } == true; all += vista(t0, c, if (due) "passa-${c.id}-${nome.filter { it.isLetterOrDigit() }.take(14)}-${++saved}" else null) }
+        val kept = ArrayList<Pair<Long, Bitmap>>()
+        while (System.currentTimeMillis() - t0 < ms) { val g = System.currentTimeMillis() - t0; val due = listOf(500L, 1_100L, 2_200L).getOrNull(kept.size)?.let { g >= it } == true; all += vista(t0, c, if (due) { b -> kept += g to b } else null) }
+        // As fotos só são gravadas no fim: gravar no meio atrasa a própria medida.
+        for ((g, b) in kept) { val n = "passa-${c.id}-${nome.filter { it.isLetterOrDigit() }.take(14)}-$g"; runCatching { val f = java.io.File(app.getExternalFilesDir(null), "$n.png"); f.outputStream().use { o -> b.compress(Bitmap.CompressFormat.PNG, 100, o) }; sh("cp ${f.path} /data/local/tmp/telas/$n.png") }; b.recycle() }
         // Em tela cheia, o quadrado passa por onde nenhum cartão da tela inicial chega: a parte de baixo.
         val seen = all.filter { it.claro && it.x != null }; val first = seen.firstOrNull()?.ms ?: 99_999
         val moved = seen.zipWithNext().firstOrNull { (a, b) -> kotlin.math.abs(a.x!! - b.x!!) > 0.004f }?.second?.ms ?: 99_999
