@@ -26,13 +26,16 @@ import com.fglauncher.app.desk.Shelf
 import com.fglauncher.app.desk.Win
 import com.fglauncher.app.desk.writeDoc
 import com.fglauncher.app.files.FileKind
+import com.fglauncher.app.football.Cups
 import com.fglauncher.app.remote.Front
 import com.fglauncher.app.ui.CameraActivity
 import com.fglauncher.app.ui.PdfActivity
 import com.fglauncher.app.ui.PlayerActivity
+import com.fglauncher.app.ui.tools.ToolsActivity
 import com.fglauncher.app.write.Doc
 import com.fglauncher.app.write.Kind
 import com.fglauncher.app.write.Par
+import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Before
@@ -51,7 +54,8 @@ class SiteTelasTest {
     private val hub get() = Hub.get(app)
     private val ui = UiDevice.getInstance(ins)
     private val desk: Desk get() = hub.desk
-    private val ok = KeyEvent.KEYCODE_DPAD_CENTER;
+    private val ok = KeyEvent.KEYCODE_DPAD_CENTER
+    private val leitor by lazy { Leitor(ins) }
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
     private fun shot(name: String, wait: Long) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
     private fun key(vararg codes: Int, gap: Long = 280) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
@@ -100,6 +104,9 @@ class SiteTelasTest {
         // As câmeras em mosaico e o reprodutor de músicas.
         main { CameraActivity.open(app) }; shot("$tag+62-mosaico", 10_000); main { Front.now?.finish() }; Thread.sleep(900)
         val music = File("/sdcard/Midia").listFiles().orEmpty().filter { it.extension == "mp3" }.map { it.path }.sorted(); main { PlayerActivity.play(app, FileKind.MUSIC, music, 0) }; shot("$tag+81-musica", 5_000); main { Front.now?.finish() }; Thread.sleep(900)
+        // A tabela do Brasileirão, com os números do dia da captura.
+        val repo = hub.football; val cup = Cups.of("serie-a")!!; runBlocking { repo.open(); repo.survey(); repo.current(cup)?.let { repo.load(it) } }; main { repo.heart = null; repo.followed = emptyList(); ToolsActivity.open(app, "football") }; Thread.sleep(3_000)
+        for (i in 0..9) { if (leitor.focarTitulo(cup.name)) break; key(KeyEvent.KEYCODE_DPAD_DOWN, gap = 400) }; Thread.sleep(500); key(ok); until("a tabela", 40_000) { repo.current(cup)?.let { repo.season(it)?.tables?.isNotEmpty() } == true }; shot("$tag+futebol", 4_000); main { Front.now?.finish() }; Thread.sleep(900)
         log("$tag: pronto")
     }
 
