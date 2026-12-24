@@ -10,6 +10,7 @@ O FG Launcher é distribuído sob a [Licença Apache 2.0](LICENSE). Ele usa os t
 | OkHttp e Okio (Square) | Rede | Apache 2.0 |
 | ZXing | Geração dos códigos QR | Apache 2.0 |
 | Phosphor Icons | Ícones, convertidos para Compose por `tools/gerar_icones.py` | MIT |
+| [Wikipédia](https://pt.wikipedia.org), escrita por voluntários | Tabelas, jogos e resultados do futebol, lidos na hora pela TV e reorganizados pelo launcher; cada campeonato mostra o código da página de origem em "Sobre os dados" | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br) |
 | Red Hat Display e Red Hat Text | Fontes do launcher e do site | SIL Open Font License 1.1 |
 
 ## Phosphor Icons (MIT)

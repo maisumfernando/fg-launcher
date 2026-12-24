@@ -305,9 +305,12 @@ private fun CupMenu(repo: FootballRepo, cup: Cup, close: () -> Unit) = Sheet(t(c
 private enum class Tab(val title: String) { TABLE(k("Tabela")), GAMES(k("Jogos")), TIES(k("Mata-mata")), SCORERS(k("Artilharia")), NUMBERS(k("Números")), AIR(k("Onde passa")), GUESS(k("Simular")) }
 
 private fun tabs(s: Season, games: List<Game>): List<Tab> = buildList {
+    // Numa copa só de mata-mata, a tabela é um resumo de todos: a chave vem na frente.
+    val cup = s.ties.isNotEmpty() && s.tables.singleOrNull()?.title == "Classificação geral"
+    if (cup) add(Tab.TIES)
     if (s.tables.isNotEmpty()) add(Tab.TABLE)
     if (games.isNotEmpty() || s.cross.isNotEmpty()) add(Tab.GAMES)
-    if (s.ties.isNotEmpty()) add(Tab.TIES)
+    if (s.ties.isNotEmpty() && !cup) add(Tab.TIES)
     if (s.scorers.isNotEmpty() || s.assists.isNotEmpty()) add(Tab.SCORERS)
     if (guessable(s)) add(Tab.GUESS)
     if (s.facts.keys.any { it in FACTS } && s.started) add(Tab.NUMBERS)
@@ -330,7 +333,7 @@ private fun CupScreen(hub: Hub, cup: Cup, onTeam: (Team) -> Unit) {
     val tab = pick?.takeIf { it in tabs } ?: tabs.firstOrNull()
     val busy = e == null && repo.lost["indice"] != true || e != null && repo.busy[e.key] == true
     val start = rememberStart(tabs.isEmpty())
-    ToolFrame(t(cup.name)) { Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
+    ToolFrame(if (all.size == 1 && e != null) "${t(cup.name)} ${e.label}" else t(cup.name)) { Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
         Row(Modifier.lane(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             tabs.forEachIndexed { i, x -> Chip(t(x.title), x == tab, requester = if (i == 0) start else null) { pick = x } }
             Spacer(Modifier.weight(1f))
