@@ -2,6 +2,7 @@ package com.fglauncher.app.football
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -14,6 +15,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -42,6 +44,9 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
 
     /** As edições já lidas, pela chave de [Edition.key], e as temporadas dos clubes, por "clube|id|ano". */
     val seasons = mutableStateMapOf<String, Season>()
+    /** Muda sempre que uma temporada nova chega: é por aqui que as telas sabem que há o que refazer. */
+    var turn by mutableIntStateOf(0)
+        private set
     /** O que está sendo buscado agora, e o que não respondeu. */
     val busy = mutableStateMapOf<String, Boolean>()
     val lost = mutableStateMapOf<String, Boolean>()
@@ -56,6 +61,8 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
      */
     var liveAt by mutableStateOf("")
         internal set
+    /** Os últimos resultados e os próximos jogos de todos os campeonatos lidos, como a entrada os mostra. */
+    internal var soon by mutableStateOf<Pair<List<Fixture>, List<Fixture>>>(emptyList<Fixture>() to emptyList())
     private var index by mutableStateOf(Index())
     private var names = Names()
     private var opened = false
@@ -102,7 +109,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     /** Traz para a tela as edições de cada campeonato que já foram lidas um dia, uma por vez, sem pedir nada à internet. */
     suspend fun recall() {
         open()
-        for (cup in Cups.all) for (e in cup.editions(today())) if (seasons[e.key] == null) withContext(Dispatchers.IO) { read(file(e.key), Season.serializer()) }?.let { if (seasons[e.key] == null) seasons[e.key] = it }
+        for (cup in Cups.all) for (e in cup.editions(today())) if (seasons[e.key] == null) withContext(Dispatchers.IO) { read(file(e.key), Season.serializer()) }?.let { if (seasons[e.key] == null) { seasons[e.key] = it; turn++ } }
     }
 
     private fun <T> read(name: String, how: kotlinx.serialization.KSerializer<T>): T? = runCatching { json.decodeFromString(how, File(dir, "$name.json").readText()) }.getOrNull()
@@ -110,7 +117,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     private fun file(key: String) = "t-" + key.replace(Regex("[^A-Za-z0-9]+"), "-").trim('-').take(90)
 
     /** Apaga tudo o que foi lido. As escolhas da pessoa ficam. */
-    suspend fun forget() = gate.withLock { withContext(Dispatchers.IO) { dir.listFiles()?.forEach { it.delete() } }; seasons.clear(); lost.clear(); checked.clear(); index = Index(); names = Names() }
+    suspend fun forget() = gate.withLock { withContext(Dispatchers.IO) { dir.listFiles()?.forEach { it.delete() } }; seasons.clear(); lost.clear(); checked.clear(); index = Index(); names = Names(); turn++ }
 
     // ------------------------------------------------------------ as perguntas
 
@@ -174,7 +181,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     suspend fun load(e: Edition, force: Boolean = false): Pair<Season?, Season?> {
         open()
         val key = e.key
-        if (seasons[key] == null) withContext(Dispatchers.IO) { read(file(key), Season.serializer()) }?.let { if (seasons[key] == null) seasons[key] = it }
+        if (seasons[key] == null) withContext(Dispatchers.IO) { read(file(key), Season.serializer()) }?.let { if (seasons[key] == null) { seasons[key] = it; turn++ } }
         val old = seasons[key]
         if (busy[key] == true) return old to old
         busy[key] = true
@@ -189,7 +196,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
             val new = fetch(e, lang, main, extra, stamp)
             // Uma página estragada por um instante não apaga o que já se sabia.
             if (new.empty && old != null && !old.empty) { lost[key] = true; return old to old }
-            seasons[key] = new; checked[key] = now(); lost.remove(key)
+            seasons[key] = new; checked[key] = now(); lost.remove(key); turn++
             write(file(key), Season.serializer(), new)
             return old to new
         } catch (x: CancellationException) { throw x } catch (x: Exception) { android.util.Log.w("FG", "campeonato $key", x); lost[key] = true; return old to old } finally { busy.remove(key) }
@@ -256,7 +263,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     }
 
     /** Traz o que já se sabe dos jogos de um time, sem pedir nada à internet. */
-    suspend fun bring(team: Team) { open(); for ((label, _) in labels()) { val k = "clube|${team.id}|$label"; if (seasons[k] == null) withContext(Dispatchers.IO) { read(file(k), Season.serializer()) }?.let { seasons[k] = it } } }
+    suspend fun bring(team: Team) { open(); for ((label, _) in labels()) { val k = "clube|${team.id}|$label"; if (seasons[k] == null) withContext(Dispatchers.IO) { read(file(k), Season.serializer()) }?.let { seasons[k] = it; turn++ } } }
 
     /**
      * Lê a página da temporada de um clube, que traz todos os jogos dele com data, hora e gols, em todos os campeonatos. Nem todo clube
@@ -280,7 +287,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
                 val text = html("en", p.title)
                 val raw = withContext(Dispatchers.Default) { WikiRead(text, days.start, days.endInclusive, zone, club = true).season("clube", label, p.title) }
                 val s = home(own(raw, team)).copy(changed = p.touched, read = now(), tables = emptyList(), scorers = emptyList(), assists = emptyList(), cross = emptyList(), climb = emptyMap(), facts = emptyMap(), air = emptyList(), ties = emptyList())
-                seasons[key] = s; write(file(key), Season.serializer(), s); out += old to s
+                seasons[key] = s; turn++; write(file(key), Season.serializer(), s); out += old to s
             }
             checked[busyKey] = now(); lost.remove(busyKey)
         } catch (x: CancellationException) { throw x } catch (x: Exception) { android.util.Log.w("FG", "time ${team.name}", x); lost[busyKey] = true } finally { busy.remove(busyKey) }
@@ -329,6 +336,19 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         for (g in mine) if (told.add(key(g))) { val title = g.phase.substringBefore(" · "); val cup = Cups.named(title); out += Fixture(g, cup, cup?.name ?: Cups.title(title), g.phase.substringAfter(" · ", "")) }
         return out.sortedWith(compareBy({ it.game.day.ifEmpty { "0" } }, { it.game.at }))
     }
+
+    /** Os jogos com data de todos os campeonatos já lidos, sem repetição: os dos últimos dias, do mais novo para trás, e os que vêm por aí. */
+    fun around(now: Long): Pair<List<Fixture>, List<Fixture>> {
+        val all = ArrayList<Fixture>(); val told = HashSet<String>()
+        fun add(g: Game, cup: Cup?, title: String, stage: String) { val at = Diff.stamp(g); if (g.day.isNotEmpty() && at in now - 4 * 86_400..now + 45 * 86_400 && told.add("${g.home.id}|${g.away.id}|${g.day}")) all += Fixture(g, cup, title, stage) }
+        for (s in seasons.values.filter { it.cup != "clube" }) { val cup = Cups.of(s.cup) ?: continue; for (g in s.games) add(g, cup, cup.name, g.phase) }
+        for (s in seasons.values.filter { it.cup == "clube" }) for (g in s.games) { val title = g.phase.substringBefore(" · "); val cup = Cups.named(title); add(g, cup, cup?.name ?: Cups.title(title), g.phase.substringAfter(" · ", "")) }
+        val (done, open) = all.partition { it.game.done }
+        return done.sortedByDescending { Diff.stamp(it.game) }.take(20) to open.filter { Diff.stamp(it.game) > now - Diff.LENGTH }.sortedBy { Diff.stamp(it.game) }.take(20)
+    }
+
+    /** Lê com calma, um por vez, a edição de agora de cada campeonato, para qualquer um deles abrir já pronto. */
+    suspend fun ready() { if (!survey()) return; for (cup in Cups.all) { val e = current(cup) ?: continue; if (now() - (checked[e.key] ?: 0) > 600) { load(e); delay(150) } } }
 
     /** Os jogos de um campeonato, com os que só a página do time escolhido traz com data. */
     fun games(e: Edition): List<Game> {

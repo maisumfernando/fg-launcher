@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -95,8 +96,10 @@ import com.fglauncher.app.ui.kit.rememberTouch
 import com.fglauncher.app.ui.kit.tv
 import com.fglauncher.app.ui.kit.type
 import com.fglauncher.app.ui.showScore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private class InCup(val id: String)
 private class InTeam(val team: Team)
@@ -111,7 +114,7 @@ internal fun FootballTool(hub: Hub) {
     /** O cartão de onde a pessoa saiu, para a volta cair nele. */
     var last by remember { mutableStateOf("") }
     OnBack(trail.isNotEmpty() && modals.stack.isEmpty()) { trail.removeAt(trail.lastIndex) }
-    LaunchedEffect(Unit) { repo.open(); repo.recall(); repo.survey(); while (true) { repo.teams.forEach { repo.load(it) }; delay(300_000) } }
+    LaunchedEffect(Unit) { repo.open(); repo.recall(); repo.survey(); while (true) { repo.teams.forEach { repo.load(it) }; repo.ready(); delay(300_000) } }
     val toTeam: (Team) -> Unit = { trail += InTeam(it) }; val toCup: (Cup) -> Unit = { last = it.id; trail += InCup(it.id) }
     when (val at = trail.lastOrNull()) {
         is InCup -> Cups.of(at.id)?.let { CupScreen(hub, it, toTeam) }
@@ -126,7 +129,7 @@ internal fun FootballTool(hub: Hub) {
 internal fun footballNote(hub: Hub, team: Team): String? {
     val repo = hub.football
     LaunchedEffect(team.id) { repo.bring(team) }
-    val next = remember(team, repo.seasons.size, repo.checked.size) { Diff.next(repo.agenda(team).map { it.game }, team, System.currentTimeMillis() / 1000) } ?: return null
+    val next = remember(team, repo.turn) { Diff.next(repo.agenda(team).map { it.game }, team, System.currentTimeMillis() / 1000) } ?: return null
     return "${gameTime(next)}: ${if (team.isIt(next.home)) next.away.name else next.home.name}"
 }
 
@@ -141,13 +144,15 @@ private fun Start(hub: Hub, last: String, onCup: (Cup) -> Unit, onTeam: (Team) -
     LaunchedEffect(pinned) { (pinned.mapNotNull(Cups::of) + FIRST.mapNotNull(Cups::of)).distinct().take(6).forEach { cup -> repo.current(cup)?.let { repo.load(it) } } }
     val here = if (last.isEmpty()) "time" else last
     val start = rememberStart(Unit)
-    val mine = remember(heart, others, repo.seasons.size) { repo.teams.flatMap { t -> repo.agenda(t).mapNotNull { it.cup } }.distinct() }
+    val mine = remember(heart, others, repo.turn) { repo.teams.flatMap { t -> repo.agenda(t).mapNotNull { it.cup } }.distinct() }
     val top = (pinned.mapNotNull(Cups::of) + mine).distinct()
+    val soon = repo.soon
+    LaunchedEffect(repo.turn) { repo.soon = withContext(Dispatchers.Default) { repo.around(System.currentTimeMillis() / 1000) } }
     ToolFrame(t("Futebol")) {
         val rows = buildList { if (top.isNotEmpty()) add(k("Meus campeonatos") to top); Cup.Group.entries.forEach { g -> add(g.title to Cups.all.filter { it.group == g }) } }
         val at = rows.indexOfFirst { (_, l) -> l.any { it.id == here } }
         Pivot(0.36f) {
-            LazyColumn(Modifier.fillMaxSize().keepFocus(), rememberLazyListState(if (at > 0) at + 1 else 0), PaddingValues(4.dp, 4.dp, 4.dp, 60.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            LazyColumn(Modifier.fillMaxSize().keepFocus(), rememberLazyListState(if (at > 0) at + 1 + listOf(soon.first, soon.second).count { it.isNotEmpty() } else 0), PaddingValues(4.dp, 4.dp, 4.dp, 60.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 item(key = "time") {
                     Row(Modifier.fillMaxWidth().height(164.dp).keepFocus(), Arrangement.spacedBy(14.dp)) {
                         HeartCard(repo, heart, if (here == "time" || at < 0 && here != "mais") start else null, Modifier.weight(1f)) { if (heart == null) onPick(true) else onTeam(heart) }
@@ -165,15 +170,40 @@ private fun Start(hub: Hub, last: String, onCup: (Cup) -> Unit, onTeam: (Team) -
                 if (repo.lost["indice"] == true && repo.seasons.isEmpty()) item(key = "rede") { Txt(t("Sem resposta da internet. Confira a conexão da TV."), Type.text, c.danger, Modifier.padding(4.dp)) }
                 val live = repo.live.filter { it.on }
                 if (live.isNotEmpty()) item(key = "agora") { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Txt(t("Acontecendo agora"), Type.heading); LazyRow(Modifier.lane(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(live, key = { it.id }) { g -> LiveCard(g.home, g.away, "${g.homeGoals} × ${g.awayGoals}", if (g.clock == "HT") t("Intervalo") else g.clock) } } } }
-                itemsIndexed(rows, key = { _, r -> r.first }) { i, (title, cups) ->
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val row: LazyListScope.(Int) -> Unit = { i ->
+                    val (title, cups) = rows[i]
+                    item(key = title) { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Txt(t(title), Type.heading, modifier = Modifier.padding(start = 4.dp))
                         LazyRow(Modifier.lane(), rememberLazyListState(if (i == at) cups.indexOfFirst { it.id == here }.coerceAtLeast(0) else 0), PaddingValues(horizontal = 4.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(cups, key = { it.id }) { cup -> CupCard(repo, cup, if (i == at && cup.id == here) start else null, { modals.open { close -> CupMenu(repo, cup, close) } }) { onCup(cup) } }
                         }
-                    }
+                    } }
                 }
+                // As tabelas vêm primeiro; os jogos de todos os campeonatos ficam logo abaixo da primeira fileira.
+                row(0)
+                if (soon.second.isNotEmpty()) item(key = "proximos") { GameLane(t("Próximos jogos"), soon.second, heart, others) { f -> modals.open { close -> GameSheet(hub, f.game.copy(phase = f.stage), f.title, close) } } }
+                if (soon.first.isNotEmpty()) item(key = "ultimos") { GameLane(t("Últimos resultados"), soon.first, heart, others) { f -> modals.open { close -> GameSheet(hub, f.game.copy(phase = f.stage), f.title, close) } } }
+                for (i in 1 until rows.size) row(i)
                 item(key = "fonte") { Txt(t("Resultados da Wikipédia, atualizados por voluntários. Podem levar alguns minutos ou horas depois do jogo."), Type.small, c.muted, Modifier.padding(4.dp)) }
+            }
+        }
+    }
+}
+
+/** Uma fileira de jogos de todos os campeonatos, com os dos times da pessoa em destaque. */
+@Composable
+private fun GameLane(title: String, list: List<Fixture>, heart: Team?, others: List<Team>, open: (Fixture) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val mine = listOfNotNull(heart) + others; val c = Fg.c
+    Txt(title, Type.heading, modifier = Modifier.padding(start = 4.dp))
+    LazyRow(Modifier.lane(), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        items(list, key = { "${it.game.home.id}|${it.game.away.id}|${it.game.day}" }) { f ->
+            val g = f.game; val touch = rememberTouch(); val heat = touch.heat; val my = mine.any { it.isIt(g.home) || it.isIt(g.away) }
+            Column(Modifier.width(250.dp).height(112.dp).body(touch, 20.dp, if (my) lerp(c.surface, c.accent, 0.20f) else c.surface, sink = 0.02f).tv(touch, 20.dp, fill = true) { open(f) }.padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.SpaceBetween) {
+                Txt(gameTime(g), Type.small, c.accent, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)
+                for ((who, goals, won) in listOf(Triple(g.home, g.homeGoals, (g.homeGoals ?: 0) >= (g.awayGoals ?: 0)), Triple(g.away, g.awayGoals, (g.awayGoals ?: 0) >= (g.homeGoals ?: 0)))) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Crest(who.name, 21.dp); Txt(who.name, Type.text, if (won) c.text else c.muted, Modifier.weight(1f), lines = 1, heat = heat, hot = if (won) c.onAccent else c.onAccentSoft); if (goals != null) Txt("$goals", Type.label, if (won) c.text else c.muted, lines = 1, heat = heat, hot = c.onAccent)
+                }
+                Txt(t(f.title), Type.small, c.muted, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccentSoft)
             }
         }
     }
@@ -191,7 +221,7 @@ private fun HeartCard(repo: FootballRepo, team: Team?, requester: FocusRequester
             Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) { Txt(t("Escolha o time do coração"), Type.title, lines = 1, heat = heat, hot = c.onAccent); Txt(t("O próximo jogo, os resultados e a posição dele aparecem aqui"), Type.text, c.muted, lines = 2, heat = heat, hot = c.onAccentSoft) }
             return@Row
         }
-        val games = remember(team, repo.seasons.size, repo.checked["clube|${team.id}"], repo.checked.size) { repo.agenda(team) }
+        val games = remember(team, repo.turn) { repo.agenda(team) }
         val now = System.currentTimeMillis() / 1000
         val next = remember(games) { Diff.next(games.map { it.game }, team, now) }; val prior = remember(games) { Diff.last(games.map { it.game }, team) }
         Crest(team.name, 104.dp)
@@ -210,7 +240,7 @@ private fun form(games: List<Fixture>, team: Team): List<Int> = games.map { it.g
 @Composable
 private fun SmallTeam(repo: FootballRepo, team: Team, modifier: Modifier, onClick: () -> Unit) {
     val touch = rememberTouch(); val c = Fg.c
-    val next = remember(team, repo.seasons.size, repo.checked.size) { Diff.next(repo.agenda(team).map { it.game }, team, System.currentTimeMillis() / 1000) }
+    val next = remember(team, repo.turn) { Diff.next(repo.agenda(team).map { it.game }, team, System.currentTimeMillis() / 1000) }
     Row(modifier.fillMaxWidth().body(touch, 18.dp, c.glassLow, sink = 0.02f).tv(touch, 18.dp, fill = true, onClick = onClick).padding(horizontal = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Crest(team.name, 32.dp)
         Column(Modifier.weight(1f)) { Txt(team.name, Type.label, lines = 1, heat = touch.heat, hot = c.onAccent); if (next != null) Txt("${gameTime(next)} · ${if (team.isIt(next.home)) next.away.name else next.home.name}", Type.small, c.muted, lines = 1, slide = touch.rested, heat = touch.heat, hot = c.onAccentSoft) }
@@ -294,7 +324,7 @@ private fun CupScreen(hub: Hub, cup: Cup, onTeam: (Team) -> Unit) {
     val all = repo.editions(cup); val e = all.firstOrNull { it.year == year } ?: repo.current(cup)
     // Quem abre vê o que já estava guardado e, logo em seguida, o que mudou; com a tela aberta, confere-se de novo a cada cinco minutos.
     LaunchedEffect(e?.key) { while (true) { if (e != null) repo.load(e) else repo.survey(20); delay(if (e == null || repo.lost[e.key] == true) 30_000 else 300_000) } }
-    val s = e?.let(repo::season); val games = remember(s, repo.seasons.size) { e?.let(repo::games).orEmpty() }
+    val s = e?.let(repo::season); val games = remember(s, repo.turn) { e?.let(repo::games).orEmpty() }
     val tabs = remember(s, games.size) { s?.let { tabs(it, games) }.orEmpty() }
     var pick by remember(cup.id) { mutableStateOf<Tab?>(null) }
     val tab = pick?.takeIf { it in tabs } ?: tabs.firstOrNull()
@@ -706,7 +736,7 @@ private fun TeamScreen(hub: Hub, team: Team, onCup: (Cup) -> Unit) {
     val games = remember(team, repo.seasons.size, repo.checked.size, repo.checked["clube|${team.id}"]) { repo.agenda(team).filter { it.game.day.isNotEmpty() } }
     val now = System.currentTimeMillis() / 1000
     val next = games.indexOfFirst { !it.game.done && Diff.stamp(it.game) > now - Diff.LENGTH }
-    val places = remember(team, repo.seasons.size, repo.checked.size) { Cups.all.mapNotNull { cup -> repo.current(cup)?.let(repo::season)?.let { s -> s.clubs.firstOrNull(team::isIt)?.let { cl -> Triple(cup, s, cl) } } } }
+    val places = remember(team, repo.turn) { Cups.all.mapNotNull { cup -> repo.current(cup)?.let(repo::season)?.let { s -> s.clubs.firstOrNull(team::isIt)?.let { cl -> Triple(cup, s, cl) } } } }
     val start = rememberStart(Unit)
     ToolFrame(team.name) {
         Row(Modifier.lane(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -771,7 +801,7 @@ private fun PlaceCard(cup: Cup, s: Season, club: Club, onClick: () -> Unit) {
 private fun PickTeam(hub: Hub, heart: Boolean, done: () -> Unit) {
     val repo = hub.football; val modals = LocalModals.current; val c = Fg.c
     var find by remember { mutableStateOf("") }
-    val all = remember(repo.seasons.size) { repo.known() }
+    val all = remember(repo.turn) { repo.known() }
     val list = remember(all, find) { if (find.isBlank()) all.take(Badges.popular.size) + all.drop(Badges.popular.size).sortedBy { Club.key(it.name) } else { val f = Club.key(find); all.filter { f in Club.key(it.name) }.sortedBy { !Club.key(it.name).startsWith(f) } } }
     val start = rememberStart(find)
     ToolFrame(if (heart) t("Qual é o time do coração?") else t("Que time você quer seguir?")) {
