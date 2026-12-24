@@ -287,11 +287,13 @@ internal fun Bar(id: String, title: String, glyph: Glyph, value: Int, top: Int, 
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
                 Icon(glyph, 17.dp, c.accent, heat = touch.heat, hot = c.onAccent)
                 // Ao lado de outro bloco, um nome comprido encolhe um pouco para caber. O espaço do valor é sempre o mesmo: o nome não muda de tamanho junto com ele.
-                Txt(title, if (span == Span.FULL) Type.small else fitting(title, Type.small, HALF - if (bench.editing) 62.dp else 82.dp, whole = true, least = 0.76f), modifier = Modifier.weight(1f), lines = 1, slide = touch.rested, heat = touch.heat, hot = c.onAccent)
-                if (gripped) Icon(Ic.left, 12.dp, c.onAccent, true)
+                Txt(title, if (span == Span.FULL) Type.small else fitting(title, Type.small, HALF - if (gripped) 108.dp else if (bench.editing) 62.dp else 82.dp, whole = true, least = 0.76f), modifier = Modifier.weight(1f), lines = 1, slide = touch.rested && !gripped, heat = touch.heat, hot = c.onAccent)
                 // Enquanto se arruma, o canto é do sinal de mover, e o valor não interessa.
-                if (!bench.editing || gripped) Txt("$value%", Type.small, c.text, lines = 1, heat = touch.heat, hot = c.onAccent)
-                if (gripped) Icon(Ic.right, 12.dp, c.onAccent, true)
+                if (!bench.editing || gripped) Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (gripped) Icon(Ic.left, 12.dp, c.onAccent, true)
+                    Txt("$value%", Type.small, c.text, lines = 1, heat = touch.heat, hot = c.onAccent)
+                    if (gripped) Icon(Ic.right, 12.dp, c.onAccent, true)
+                }
             }
             // O trilho é fino. Com o foco, aparece nele o botão que as setas levam; preso às setas, ele cresce.
             Canvas(Modifier.fillMaxWidth().height(12.dp)) {
