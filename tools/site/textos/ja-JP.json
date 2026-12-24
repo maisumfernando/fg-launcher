@@ -225,5 +225,10 @@
  "Chave copiada": "キーをコピーしました",
  "Chave selecionada": "キーを選択しました",
  "Wikipédia": "ウィキペディア",
- "Tabelas, jogos e resultados do futebol. Recebe o nome do campeonato e, se você escolher um time, o nome dele. A escolha fica só na TV.": "サッカーの順位表、試合、結果。大会名と、チームを選んだ場合はそのチーム名が送られます。選択はテレビだけに保存されます。"
+ "Tabelas, jogos e resultados do futebol. Recebe o nome do campeonato e, se você escolher um time, o nome dele. A escolha fica só na TV.": "サッカーの順位表、試合、結果。大会名と、チームを選んだ場合はそのチーム名が送られます。選択はテレビだけに保存されます。",
+ "O campeonato inteiro, sempre em dia": "大会のすべてを、いつも最新で",
+ "Brasileirão, Copa do Brasil, estaduais, Libertadores, Liga dos Campeões, as ligas da Europa e a Copa do Mundo: tabela completa, jogos de cada rodada, artilharia e mata-mata, atualizados toda vez que você abre.": "ブラジルのリーグとカップ、リベルタドーレス、チャンピオンズリーグ、欧州の主要リーグ、ワールドカップ。順位表、各節の試合、得点ランキング、決勝トーナメントを、開くたびに更新します。",
+ "Escolha o time do coração e ele vem primeiro, com o próximo jogo e a posição em cada campeonato. Se quiser, a TV avisa antes do jogo e quando sai o resultado.": "応援するチームを選ぶと、次の試合と各大会での順位が最初に表示されます。希望すれば、試合の前と結果が出たときにテレビがお知らせします。",
+ "Os números vêm da Wikipédia, escrita por voluntários, e costumam chegar de minutos a algumas horas depois do jogo. Não há placar ao vivo.": "数字はボランティアが書くウィキペディアのもので、ふつう試合後の数分から数時間で反映されます。ライブスコアはありません。",
+ "Tabela do Brasileirão na TV, com pontos, jogos, vitórias e saldo de gols": "テレビに映るブラジルリーグの順位表。勝ち点、試合数、勝利数、得失点差"
 }
