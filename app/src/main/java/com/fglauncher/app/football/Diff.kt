@@ -98,12 +98,20 @@ object Sums {
     /** Os jogos que faltam na tabela cruzada, na ordem dos mandantes. */
     fun missing(s: Season, t: Standings): List<Pair<Club, Club>> { val done = s.cross.mapTo(HashSet()) { it.home.id + "|" + it.away.id }; return t.rows.flatMap { h -> t.rows.filter { it.club.id != h.club.id && h.club.id + "|" + it.club.id !in done }.map { h.club to it.club } } }
 
-    /** A tabela com os placares imaginados somados, na ordem de pontos, vitórias, saldo e gols, que é a do Brasileirão. */
+    /** Os critérios de desempate mais comuns: o do Brasileirão, com as vitórias na frente, e o da Inglaterra e da Alemanha, com o saldo. */
+    private val RULES: List<Comparator<Standing>> = listOf(
+        compareByDescending<Standing> { it.points }.thenByDescending { it.won }.thenByDescending { it.balance }.thenByDescending { it.goals },
+        compareByDescending<Standing> { it.points }.thenByDescending { it.balance }.thenByDescending { it.goals }.thenByDescending { it.won })
+
+    /** O critério de um campeonato é o que explica a tabela dele como está. Se nenhum explica, como onde vale o confronto direto, quem empata em pontos fica na ordem de antes. */
+    private fun rule(rows: List<Standing>): Comparator<Standing> = RULES.firstOrNull { r -> rows.sortedWith(r) == rows } ?: compareByDescending { it.points }
+
+    /** A tabela com os placares imaginados somados. */
     fun simulate(rows: List<Standing>, picks: List<Cross>): List<Standing> {
         val m = LinkedHashMap<String, Standing>(); rows.forEach { m[it.club.id] = it }
         fun add(id: String, f: Int, a: Int) { val r = m[id] ?: return; val w = f > a; val d = f == a; m[id] = r.copy(points = r.points + if (w) 3 else if (d) 1 else 0, played = r.played + 1, won = r.won + if (w) 1 else 0, drawn = r.drawn + if (d) 1 else 0, lost = r.lost + if (f < a) 1 else 0, goals = r.goals + f, against = r.against + a) }
         for (p in picks) { add(p.home.id, p.homeGoals, p.awayGoals); add(p.away.id, p.awayGoals, p.homeGoals) }
         // As zonas são das posições, e não dos clubes: cada um passa a ter a do lugar em que ficou.
-        return m.values.sortedWith(compareByDescending<Standing> { it.points }.thenByDescending { it.won }.thenByDescending { it.balance }.thenByDescending { it.goals }.thenBy { it.pos }).mapIndexed { i, r -> r.copy(pos = rows[i].pos, zone = rows[i].zone, mark = "") }
+        return m.values.sortedWith(rule(rows)).mapIndexed { i, r -> r.copy(pos = rows[i].pos, zone = rows[i].zone, mark = "") }
     }
 }

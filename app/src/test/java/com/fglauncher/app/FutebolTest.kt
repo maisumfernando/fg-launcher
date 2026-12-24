@@ -178,6 +178,14 @@ class FutebolTest {
         val s = Season("x", "2026", tables = listOf(Standings("", rows)), cross = listOf(Cross(f, p, 1, 0))); assertEquals(5, Sums.missing(s, s.tables[0]).size)
     }
 
+    @Test fun oDesempateEhODoCampeonato() {
+        fun row(pos: Int, c: Club, won: Int, balance: Int) = Standing(pos, c, 10, 6, won, 10 - 3 * won, won + won - 4, 10 + balance, 10)
+        val england = listOf(row(1, f, 2, 5), row(2, p, 3, 1)); assertEquals("sem palpite, nada se mexe", england.map { it.club }, Sums.simulate(england, emptyList()).map { it.club })
+        val brazil = listOf(row(1, p, 3, 1), row(2, f, 2, 5)); assertEquals(brazil.map { it.club }, Sums.simulate(brazil, emptyList()).map { it.club })
+        val spain = listOf(row(1, v, 2, 1), row(2, f, 2, 5), row(3, p, 3, 1)); assertEquals("confronto direto: fica a ordem de antes", spain.map { it.club }, Sums.simulate(spain, emptyList()).map { it.club })
+        assertEquals("com o palpite, sobe quem ganhou", p, Sums.simulate(spain, listOf(Cross(p, f, 1, 0))).first().club)
+    }
+
     // ---- O catálogo e os clubes ----
 
     @Test fun oCatalogoNaoSeRepete() {
