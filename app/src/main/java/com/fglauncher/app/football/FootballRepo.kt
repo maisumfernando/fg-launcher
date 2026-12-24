@@ -128,7 +128,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
 
     private fun host(lang: String) = "https://$lang.wikipedia.org/w/api.php?format=json&formatversion=2"
     /** Uma pergunta pequena, fora da linha que desenha a tela. */
-    private suspend fun <T> wiki(ask: suspend () -> T): T = withContext(Dispatchers.Default) { Http.within(15_000) { ask() } }
+    private suspend fun <T : Any> wiki(ask: suspend () -> T): T = withContext(Dispatchers.Default) { Http.within(15_000) { ask() } }
     private fun now() = System.currentTimeMillis() / 1000
     private fun today() = LocalDate.now()
 
