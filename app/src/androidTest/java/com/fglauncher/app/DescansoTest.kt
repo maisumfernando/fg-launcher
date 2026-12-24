@@ -79,7 +79,7 @@ class DescansoTest {
     @Before fun ready() {
         // Com os tempos encurtados daqui, a tela escurece e volta tantas vezes que o Android 14 acha que a pessoa está lendo e a segura acesa por
         // dez minutos, sozinho ("UndimDetectorWakeLock"). Com os tempos de verdade, isso não acontece.
-        sh("device_config put attention_manager_service keep_screen_on_enabled false")
+        for (x in listOf("keep_screen_on_enabled false", "undims_required 100000", "keep_screen_on_for_millis 1000")) sh("device_config put attention_manager_service $x")
         sh("mkdir -p /data/local/tmp/telas"); sh("svc power stayon false"); put("global stay_on_while_plugged_in", "0")
         put("secure screensaver_enabled", "1"); put("secure screensaver_activate_on_sleep", "1"); put("system screen_off_timeout", "15000"); put("secure sleep_timeout", "40000"); put("secure attentive_timeout", "-1")
         ins.runOnMainSync { hub.apps.demo(TelasTest.apps, TelasTest.covers, TelasTest.inputs); I18n.load(app, "pt-BR"); hub.vigil.deaf = false; hub.vigil.hurry = true; hub.vigil.pretend(0); hub.vigil.hush() }
