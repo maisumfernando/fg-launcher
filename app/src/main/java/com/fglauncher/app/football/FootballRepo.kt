@@ -132,7 +132,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     private suspend fun <T : Any> wiki(ask: suspend () -> T): T = withContext(Dispatchers.Default) { kindly { Http.within(15_000) { ask() } } }
 
     /** Até quando não se pede nada: a Wikipédia responde 429 a quem pergunta depressa demais, e insistir só prolonga a espera. */
-    private var rest = 0L
+    @Volatile private var rest = 0L
     private val resting get() = now() < rest
     private suspend fun <T> kindly(ask: suspend () -> T): T = try { ask() } catch (x: Refused) { if (x.code == 429) rest = now() + REST; throw x }
     private fun now() = System.currentTimeMillis() / 1000
@@ -193,7 +193,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     fun season(e: Edition): Season? = seasons[e.key]
 
     /** Lê uma edição do que está guardado e, se a página mudou, busca de novo. Devolve o que era antes e o que é agora. */
-    suspend fun load(e: Edition, force: Boolean = false, calm: Boolean = false): Pair<Season?, Season?> {
+    suspend fun load(e: Edition, force: Boolean = false, calm: Boolean = false, tries: Int = 3): Pair<Season?, Season?> {
         open()
         val key = e.key
         if (seasons[key] == null) withContext(Dispatchers.IO) { read(file(key), Season.serializer()) }?.let { if (seasons[key] == null) { seasons[key] = it; turn++ } }
@@ -218,7 +218,9 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
             return old to new
         } catch (x: CancellationException) { throw x } catch (x: Exception) {
             android.util.Log.w("FG", "campeonato $key", x)
-            if (x is Refused && x.code == 429) { if (!calm && old == null) { busy.remove(key); return load(e, force) } } else lost[key] = true
+            val hurry = x is Refused && x.code == 429
+            if (hurry && !calm && old == null && tries > 1) { busy.remove(key); return load(e, force, tries = tries - 1) }
+            if (!hurry || !calm && old == null) lost[key] = true
             return old to old
         } finally { busy.remove(key) }
     }
