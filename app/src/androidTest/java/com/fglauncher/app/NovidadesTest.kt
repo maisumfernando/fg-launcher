@@ -425,7 +425,7 @@ class NovidadesTest {
         }
         hub.photos.mine.listFiles().orEmpty().filter { it.name.startsWith("teste-") }.forEach { it.delete() }
         log("realce: $n textos medidos, ${falhas.size} com defeito"); falhas.take(40).forEach { log(it) }
-        assertTrue("mediu a tela inicial: $n", n > 100); assertEquals("a letra sobre o realce está limpa", emptyList<String>(), falhas.take(8))
+        assertTrue("mediu a tela inicial: $n", n > 60 * fotos.size); assertEquals("a letra sobre o realce está limpa", emptyList<String>(), falhas.take(8))
     }
 
     /** As outras telas e as janelas: abas, botões, menus, listas e teclado, no escuro e no claro. */

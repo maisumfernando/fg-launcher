@@ -262,7 +262,10 @@ class MainActivity : ComponentActivity() {
         // Uma câmera está abrindo: as setas não mexem mais aqui atrás, e o Voltar desiste dela.
         if (eaten != 0 && eaten == event.keyCode) { if (event.action == KeyEvent.ACTION_UP) eaten = 0; return true }
         hub.previews.going?.let { g -> if (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER) {
-            if (event.action == KeyEvent.ACTION_DOWN) { eaten = event.keyCode; if (event.keyCode == KeyEvent.KEYCODE_BACK) { if (g.started) g.quit = true else hub.previews.landed() } }
+            if (event.action == KeyEvent.ACTION_DOWN) { eaten = event.keyCode; if (event.keyCode == KeyEvent.KEYCODE_BACK) {
+                // O botão pode chegar aqui com a tela da câmera já de pé e ainda sem o foco: aí é daqui mesmo que ela se fecha.
+                if (g.started) { g.quit = true; (com.fglauncher.app.remote.Front.now as? com.fglauncher.app.ui.CameraActivity)?.finish() } else hub.previews.landed()
+            } }
             return true
         } }
         touched = System.currentTimeMillis()

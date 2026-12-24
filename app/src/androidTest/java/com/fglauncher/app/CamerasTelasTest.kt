@@ -254,7 +254,7 @@ class CamerasTelasTest {
             assertTrue("não some no meio: ${n.third} ms", n.third < 900); assertEquals("a conversa da miniatura terminou", true, ate(9_000) { hub.previews.open == 0 }); assertTrue("a nítida está na tela", mostraVideo()); shot("c11-nitida-$i", 0); fecha(c)
         }
         // Voltar antes de a nítida chegar não deixa nada aberto nem quebra a miniatura.
-        for (i in 1..4) { key(ok, gap = 250L * i); key(back); assertTrue(ate { MainActivity.visible }); assertTrue("volta $i ao vivo", ate(14_000) { mood(c) == Mood.LIVE }); assertTrue("uma conversa só por câmera: ${hub.previews.open}", hub.previews.open <= 2) }
+        for (i in 1..8) { key(ok, gap = 120L * i); key(back); assertTrue("volta $i: o Voltar fecha a câmera que ainda abria", ate { MainActivity.visible }); assertTrue("volta $i ao vivo", ate(14_000) { mood(c) == Mood.LIVE }); assertTrue("uma conversa só por câmera: ${hub.previews.open}", hub.previews.open <= 2) }
         assertTrue("e anda", anda(c))
         // O peso das duas conversas ao mesmo tempo, que é o do instante da passagem, e o de deixar a miniatura ao vivo.
         mede("uma miniatura ao vivo")
