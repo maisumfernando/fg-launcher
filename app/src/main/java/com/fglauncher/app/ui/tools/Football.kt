@@ -65,6 +65,7 @@ import com.fglauncher.app.football.Edition
 import com.fglauncher.app.football.Fixture
 import com.fglauncher.app.football.FootballRepo
 import com.fglauncher.app.football.Game
+import com.fglauncher.app.football.Moment
 import com.fglauncher.app.football.Scorer
 import com.fglauncher.app.football.Season
 import com.fglauncher.app.football.Standing
@@ -135,7 +136,7 @@ internal fun FootballTool(hub: Hub) {
 internal fun footballNote(hub: Hub, team: Team): String? {
     val repo = hub.football
     LaunchedEffect(team.id) { repo.bring(team) }
-    val next = remember(team, repo.turn) { Diff.next(repo.agenda(team).map { it.game }, team, System.currentTimeMillis() / 1000) } ?: return null
+    val next = remember(team, repo.turn) { Diff.next(repo.agenda(team).map { it.game }, team, Moment.now()) } ?: return null
     return "${gameTime(next)}: ${if (team.isIt(next.home)) next.away.name else next.home.name}"
 }
 
@@ -151,7 +152,7 @@ private fun Start(hub: Hub, last: String, onCup: (Cup) -> Unit, onTeam: (Team) -
     val mine = remember(heart, others, repo.turn) { repo.teams.flatMap { t -> repo.agenda(t).mapNotNull { it.cup } }.distinct().sortedBy(Cups.all::indexOf) }
     val top = (pinned.mapNotNull(Cups::of) + mine).distinct()
     val soon = repo.soon
-    LaunchedEffect(repo.turn) { repo.soon = withContext(Dispatchers.Default) { repo.around(System.currentTimeMillis() / 1000) } }
+    LaunchedEffect(repo.turn) { repo.soon = withContext(Dispatchers.Default) { repo.around(Moment.now()) } }
     ToolFrame(t("Futebol")) {
         val rows = buildList { if (top.isNotEmpty()) add(k("Meus campeonatos") to top); Cup.Group.entries.forEach { g -> add(g.title to Cups.all.filter { it.group == g && (!it.rare || repo.editions(it).isNotEmpty()) }) } }
         val at = rows.indexOfFirst { (_, l) -> l.any { it.id == here } }
@@ -226,7 +227,7 @@ private fun HeartCard(repo: FootballRepo, team: Team?, requester: FocusRequester
             return@Row
         }
         val games = remember(team, repo.turn) { repo.agenda(team) }
-        val now = System.currentTimeMillis() / 1000
+        val now = Moment.now()
         val next = remember(games) { Diff.next(games.map { it.game }, team, now) }; val prior = remember(games) { Diff.last(games.map { it.game }, team) }
         Crest(team.name, 104.dp)
         Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
@@ -244,7 +245,7 @@ private fun form(games: List<Fixture>, team: Team): List<Int> = games.map { it.g
 @Composable
 private fun SmallTeam(repo: FootballRepo, team: Team, modifier: Modifier, onClick: () -> Unit) {
     val touch = rememberTouch(); val c = Fg.c
-    val next = remember(team, repo.turn) { Diff.next(repo.agenda(team).map { it.game }, team, System.currentTimeMillis() / 1000) }
+    val next = remember(team, repo.turn) { Diff.next(repo.agenda(team).map { it.game }, team, Moment.now()) }
     Row(modifier.fillMaxWidth().body(touch, 18.dp, c.glassLow, sink = 0.02f).tv(touch, 18.dp, fill = true, onClick = onClick).padding(horizontal = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Crest(team.name, 32.dp)
         Column(Modifier.weight(1f)) { Txt(team.name, Type.label, lines = 1, heat = touch.heat, hot = c.onAccent); if (next != null) Txt("${gameTime(next)} · ${if (team.isIt(next.home)) next.away.name else next.home.name}", Type.small, c.muted, lines = 1, slide = touch.rested, heat = touch.heat, hot = c.onAccentSoft) }
@@ -281,7 +282,7 @@ private fun CupCard(repo: FootballRepo, cup: Cup, requester: FocusRequester?, on
             if (cup.id in repo.pinned) Icon(Ic.star, 13.dp, c.muted, true, heat = heat, hot = c.onAccentSoft)
         }
         Column {
-            Txt(listOf(if (cup.where.isEmpty()) "" else t(cup.where), e?.label.orEmpty()).filter(String::isNotEmpty).joinToString(" · "), Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccentSoft)
+            Txt(listOf(if (cup.where.isEmpty()) "" else t(cup.where), e?.let(repo::label).orEmpty()).filter(String::isNotEmpty).joinToString(" · "), Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccentSoft)
             Txt(lead ?: t("Abrir a tabela"), Type.label, if (lead != null) c.text else c.muted, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)
         }
     }
@@ -292,7 +293,7 @@ private fun leader(s: Season): String? {
     s.champion?.takeIf { it.isNotBlank() }?.let { return t("Campeão: {0}", it) }
     val r = s.tables.singleOrNull()?.rows?.firstOrNull()?.takeIf { it.played > 0 }
     if (r != null) return t("Líder: {0}", r.club.name)
-    val now = System.currentTimeMillis() / 1000
+    val now = Moment.now()
     s.games.filter { !it.done && it.day.isNotEmpty() && Diff.stamp(it) > now }.minByOrNull(Diff::stamp)?.let { return "${it.home.name} × ${it.away.name}" }
     // Numa taça de um jogo só, o placar diz tudo.
     if (s.tables.isEmpty() && s.games.size <= 2) s.games.lastOrNull { it.done }?.let { return "${it.home.name} ${it.homeGoals} × ${it.awayGoals} ${it.away.name}" }
@@ -332,20 +333,20 @@ private fun CupScreen(hub: Hub, cup: Cup, onTeam: (Team) -> Unit) {
     var year by remember(cup.id) { mutableStateOf<Int?>(null) }
     val all = repo.editions(cup); val e = all.firstOrNull { it.year == year } ?: repo.current(cup)
     // Quem abre vê o que já estava guardado e, logo em seguida, o que mudou; com a tela aberta, confere-se de novo a cada cinco minutos.
-    LaunchedEffect(e?.key) { while (true) { if (e != null) repo.load(e) else repo.survey(20); delay(if (e == null || repo.lost[e.key] == true) 30_000 else 300_000) } }
+    LaunchedEffect(e?.key, year) { while (true) { if (e == null) repo.survey(20) else if (year != null) repo.load(e) else repo.follow(cup); delay(if (e == null || repo.lost[e.key] == true) 30_000 else 300_000) } }
     val s = e?.let(repo::season); val games = remember(s, repo.turn) { e?.let(repo::games).orEmpty() }
     val tabs = remember(s, games.size) { s?.let { tabs(it, games) }.orEmpty() }
     var pick by remember(cup.id) { mutableStateOf<Tab?>(null) }
     val tab = pick?.takeIf { it in tabs } ?: tabs.firstOrNull()
-    val busy = e == null && repo.lost["indice"] != true || e != null && repo.busy[e.key] == true
+    val busy = e == null && repo.lost["indice"] != true || e != null && (repo.busy[e.key] == true || s == null && repo.lost[e.key] != true)
     val start = rememberStart(tabs.isEmpty())
-    ToolFrame(if (all.size == 1 && e != null) "${t(cup.name)} ${e.label}" else t(cup.name)) { Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
+    ToolFrame(if (all.size == 1 && e != null) "${t(cup.name)} ${repo.label(e)}" else t(cup.name)) { Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
         // De onde quer que a seta venha, entra-se pela aba aberta.
         Row(Modifier.fillMaxWidth().enterOn { start }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             tabs.forEach { x -> Chip(t(x.title), x == tab, requester = if (x == tab) start else null) { pick = x } }
             Spacer(Modifier.weight(1f))
-            if (all.size > 1) Chip(e?.label.orEmpty(), false, Ic.calendar) { modals.open { close -> Sheet(t("Temporada")) { all.forEach { x -> Line(x.label, value = if (repo.season(x)?.started == false) t("Ainda não começou") else null, glyph = if (x == e) Ic.check else Ic.calendar) { close(); year = x.year; pick = null } } } } }
-            Bud(Ic.refresh, t("Atualizar"), requester = if (tabs.isEmpty()) start else null) { if (e != null) hub.scope.launch { repo.load(e, true); hub.toast(if (repo.lost[e.key] == true) t("Sem resposta agora. Fica o que já estava na TV.") else t("Conferido agora")) } }
+            if (all.size > 1) Chip(e?.let(repo::label).orEmpty(), false, Ic.calendar) { modals.open { close -> Sheet(t("Temporada")) { all.forEach { x -> Line(repo.label(x), value = if (repo.season(x)?.started == false) t("Ainda não começou") else null, glyph = if (x == e) Ic.check else Ic.calendar) { close(); year = x.year; pick = null } } } } }
+            Bud(Ic.refresh, t("Atualizar"), requester = if (tabs.isEmpty()) start else null) { if (e != null) hub.scope.launch { if (year != null) repo.load(e, true) else repo.follow(cup, force = true); hub.toast(if (repo.lost[e.key] == true) t("Sem resposta agora. Fica o que já estava na TV.") else t("Conferido agora")) } }
             Bud(Ic.info, t("Sobre os dados")) { modals.open { close -> AboutData(s, close) } }
         }
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -451,7 +452,7 @@ private fun GamesTab(hub: Hub, cup: Cup, s: Season, games: List<Game>) {
         val all = games.sortedWith(compareBy({ it.day.ifEmpty { "9" } }, { it.at })).groupBy { it.phase }; val groups = all.keys.filter { it.startsWith("Grupo ") }.sorted().iterator()
         LinkedHashMap<String, List<Game>>().apply { for (k in all.keys) { val x = if (k.startsWith("Grupo ")) groups.next() else k; put(x, all.getValue(x)) } }
     }
-    val now = System.currentTimeMillis() / 1000
+    val now = Moment.now()
     // Abre na fase do próximo jogo; com tudo jogado, na última. Quem só tem resultados sem data começa por eles.
     val first = remember(games) { val next = games.filter { !it.done && it.day.isNotEmpty() && Diff.stamp(it) > now - Diff.LENGTH }.minByOrNull(Diff::stamp); (next ?: games.filter { it.done }.maxByOrNull(Diff::stamp))?.phase }
     val bare = s.cross.isNotEmpty() && s.cross.size > games.size
@@ -752,7 +753,7 @@ private fun TeamScreen(hub: Hub, team: Team, onCup: (Cup) -> Unit) {
     LaunchedEffect(team.id) { repo.load(team) }
     val heart = repo.heart?.id == team.id; val follow = repo.followed.any { it.id == team.id }
     val games = remember(team, repo.turn) { repo.agenda(team).filter { it.game.day.isNotEmpty() } }
-    val now = System.currentTimeMillis() / 1000
+    val now = Moment.now()
     val next = games.indexOfFirst { !it.game.done && Diff.stamp(it.game) > now - Diff.LENGTH }
     val places = remember(team, repo.turn) { Cups.all.mapNotNull { cup -> repo.current(cup)?.let(repo::season)?.let { s -> s.clubs.firstOrNull(team::isIt)?.let { cl -> Triple(cup, s, cl) } } } }
     val start = rememberStart(Unit)

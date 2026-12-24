@@ -105,7 +105,7 @@ def fut(*names): return ",".join(f"{F}#{x}" for x in names)
 MELHORIAS.update({
     "futebol": (fut("f02_a_entrada_e_as_tabelas"), "", 31), "futebolmundo": (fut("f03_europa_e_mundo", "f06_sem_internet"), "", 31), "futeboltime": (fut("f04_time_do_coracao", "f05_avisos"), "", 31), "futebol14": (fut("f04_time_do_coracao", "f05_avisos", "f02_a_entrada_e_as_tabelas"), ""),
     "futeboltodos": (fut("f01_todos_os_campeonatos"), "", 31), "futebolfraca": (fut("f01_todos_os_campeonatos", "f02_a_entrada_e_as_tabelas"), "", 26, "tv_1080p", 2, 1024), "futebol4k": (fut("f02_a_entrada_e_as_tabelas", "f04_time_do_coracao"), "", 31, "tv_4k"),
-    "futebolidiomas": (fut("f07_idiomas"), "", 31), "futeboltemas": (fut("f08_temas"), "", 31),
+    "futebolidiomas": (fut("f07_idiomas"), "", 31), "futeboltemas": (fut("f08_temas"), "", 31), "futebolvirada": (fut("f09_a_virada_do_ano"), "", 31), "futebolvirada14": (fut("f09_a_virada_do_ano"), ""),
 })
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.
 P = "com.fglauncher.app.PdfTelasTest"
