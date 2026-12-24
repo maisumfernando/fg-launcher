@@ -88,7 +88,7 @@ class FutebolTelasTest {
             n++; if (s == null || s.empty) vazios += "${cup.id} ${e.label}"
             if (s != null && s.started && i > 0) for (t in s.tables) for (r in t.rows) if (r.played != r.won + r.drawn + r.lost) tortas += "${cup.id} ${e.label}: ${r.club.name}"
         }
-        log("contas que não fecham na própria página: $tortas"); assertTrue("$tortas", tortas.size < 8); log("sem conteúdo: $vazios"); val fora = Cups.all.filter { repo.editions(it).isEmpty() }.map { it.id }; log("sem página: $fora")
+        log("contas que não fecham na própria página: $tortas"); assertTrue("$tortas", tortas.size < 8); log("sem conteúdo: $vazios"); val fora = Cups.all.filter { !it.rare && repo.editions(it).isEmpty() }.map { it.id }; log("sem página: $fora"); log("raros: " + Cups.all.filter { it.rare }.map { it.id + repo.editions(it).map { e -> e.label } })
         assertTrue("quase todos têm página: $fora", fora.size <= 2); assertTrue("$n edições, vazias: $vazios", vazios.size <= n / 5)
         val br = repo.season(Cups.of("serie-a")!!.let { c -> repo.editions(c).first { it.year == 2026 } })!!; assertEquals(20, br.tables.single().rows.size); assertEquals(380, br.cross.size + 0)
     }

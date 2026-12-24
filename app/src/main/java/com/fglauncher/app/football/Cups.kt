@@ -20,8 +20,9 @@ data class Edition(val cup: Cup, val year: Int) {
 /**
  * Um campeonato. [pages] são os artigos que têm a tabela, com {a} no lugar do ano e {t} no da temporada; [english] diz que eles são
  * da Wikipédia em inglês. [winter] é a temporada que começa num ano e acaba no outro. [years] limita a quem não acontece todo ano.
+ * [rare] é o campeonato cuja página nem sempre existe: ele só aparece na TV quando alguém a escreve.
  */
-class Cup(val id: String, val name: String, val short: String, val group: Group, val tone: Long, val pages: List<String>, val games: List<String> = emptyList(), val english: Boolean = false, val winter: Boolean = false, zone: String = "America/Sao_Paulo", val years: List<Int>? = null, val where: String = "", called: String) {
+class Cup(val id: String, val name: String, val short: String, val group: Group, val tone: Long, val pages: List<String>, val games: List<String> = emptyList(), val english: Boolean = false, val winter: Boolean = false, zone: String = "America/Sao_Paulo", val years: List<Int>? = null, val where: String = "", val rare: Boolean = false, called: String) {
     enum class Group(val title: String) { BRAZIL(k("Brasil")), STATES(k("Estaduais")), SOUTH(k("América do Sul")), EUROPE(k("Europa")), WORLD(k("Mundo")) }
     val zone: ZoneId = ZoneId.of(zone)
     /** Como os outros artigos chamam este campeonato, já sem acentos. */
@@ -39,6 +40,8 @@ class Cup(val id: String, val name: String, val short: String, val group: Group,
 object Cups {
     private const val PARIS = "Europe/Paris"
     private fun state(id: String, name: String, page: String, tone: Long, zone: String = "America/Sao_Paulo", vararg more: String) = Cup(id, "Campeonato $name", name, Cup.Group.STATES, tone, listOf(page) + more, zone = zone, called = "^campeonato ${Club.key(name)}(?: |$)")
+
+    private fun few(id: String, name: String, tone: Long, zone: String) = Cup(id, "Campeonato $name", name, Cup.Group.STATES, tone, listOf("Campeonato $name de Futebol de {a}", "Campeonato $name de Futebol de {a} - Série A"), zone = zone, rare = true, called = "^campeonato ${Club.key(name)}(?: |$)")
 
     val all: List<Cup> = listOf(
         Cup("serie-a", "Brasileirão Série A", "Brasileirão", Cup.Group.BRAZIL, 0xFF2FA866, listOf("Campeonato Brasileiro de Futebol de {a} - Série A"), called = "^(?:campeonato brasileiro|serie a|brasileirao)(?: serie a)?$"),
@@ -68,11 +71,26 @@ object Cups {
         state("roraimense", "Roraimense", "Campeonato Roraimense de Futebol de {a}", 0xFFB08A5A, "America/Boa_Vista"),
         state("acreano", "Acreano", "Campeonato Acreano de Futebol de {a}", 0xFF3FA88C, "America/Rio_Branco"),
 
+        // Estaduais que ainda não têm quem escreva a página de cada ano. No dia em que ela existir, eles aparecem sozinhos.
+        few("cearense", "Cearense", 0xFF3F8CE8, "America/Fortaleza"),
+        few("brasiliense", "Brasiliense", 0xFF2FA866, "America/Sao_Paulo"),
+        few("tocantinense", "Tocantinense", 0xFFE0A93B, "America/Araguaina"),
+        few("capixaba", "Capixaba", 0xFFE0689A, "America/Sao_Paulo"),
+        few("alagoano", "Alagoano", 0xFFD8483E, "America/Maceio"),
+        few("potiguar", "Potiguar", 0xFF4FB3A5, "America/Fortaleza"),
+        few("maranhense", "Maranhense", 0xFF8C6BE0, "America/Fortaleza"),
+        few("piauiense", "Piauiense", 0xFFE8803A, "America/Fortaleza"),
+        few("mato-grossense", "Mato-Grossense", 0xFF4CB86A, "America/Cuiaba"),
+        few("sul-mato-grossense", "Sul-Mato-Grossense", 0xFF5B7BE0, "America/Campo_Grande"),
+        few("rondoniense", "Rondoniense", 0xFFB08A5A, "America/Porto_Velho"),
+        few("amapaense", "Amapaense", 0xFF6BA8E0, "America/Belem"),
+
         Cup("libertadores", "Copa Libertadores", "Libertadores", Cup.Group.SOUTH, 0xFFC9A24A, listOf("Copa Libertadores da América de {a}"), listOf("{a} Copa Libertadores group stage", "{a} Copa Libertadores final stages", "{a} Copa Libertadores qualifying stages"), called = "libertadores"),
         Cup("sul-americana", "Copa Sul-Americana", "Sul-Americana", Cup.Group.SOUTH, 0xFF3F8CE8, listOf("Copa Sul-Americana de {a}"), listOf("{a} Copa Sudamericana group stage", "{a} Copa Sudamericana final stages", "{a} Copa Sudamericana first stage"), called = "^(?:copa )?(?:conmebol )?(?:sudamericana|sul-americana)$"),
         Cup("recopa", "Recopa Sul-Americana", "Recopa", Cup.Group.SOUTH, 0xFF9A9FB0, listOf("Recopa Sul-Americana de {a}"), called = "^recopa (?:sudamericana|sul-americana)$"),
 
         Cup("champions", k("Liga dos Campeões"), k("Liga dos Campeões"), Cup.Group.EUROPE, 0xFF4A62D8, listOf("Liga dos Campeões da UEFA de {t}"), listOf("{t} UEFA Champions League league phase", "{t} UEFA Champions League knockout phase"), winter = true, zone = PARIS, called = "^uefa champions league$|liga dos campeoes"),
+        Cup("liga-europa", k("Liga Europa"), k("Liga Europa"), Cup.Group.EUROPE, 0xFFE8803A, listOf("{t} UEFA Europa League league phase"), listOf("{t} UEFA Europa League knockout phase"), english = true, winter = true, zone = PARIS, rare = true, called = "^uefa europa league$|liga europa"),
         Cup("inglaterra", k("Campeonato Inglês"), "Premier League", Cup.Group.EUROPE, 0xFF8C4BD0, listOf("Premier League de {t}"), winter = true, zone = "Europe/London", where = k("Inglaterra"), called = "^premier league$"),
         Cup("espanha", k("Campeonato Espanhol"), "La Liga", Cup.Group.EUROPE, 0xFFE8603A, listOf("La Liga de {t}"), winter = true, zone = "Europe/Madrid", where = k("Espanha"), called = "^la liga$"),
         Cup("alemanha", k("Campeonato Alemão"), "Bundesliga", Cup.Group.EUROPE, 0xFFD8383E, listOf("Bundesliga de {t}"), winter = true, zone = "Europe/Berlin", where = k("Alemanha"), called = "^bundesliga$"),
@@ -84,6 +102,8 @@ object Cups {
         Cup("copa-feminina", k("Copa do Mundo Feminina"), k("Copa Feminina"), Cup.Group.WORLD, 0xFFE0689A, listOf("Copa do Mundo de Futebol Feminino de {a}"), years = listOf(2027), called = "^fifa women's world cup$"),
         Cup("mundial", k("Mundial de Clubes"), k("Mundial de Clubes"), Cup.Group.WORLD, 0xFFE0A93B, listOf("Mundial de Clubes FIFA de {a}"), years = listOf(2025, 2029), called = "^(?:fifa )?club world cup$|mundial de clubes"),
         Cup("intercontinental", k("Copa Intercontinental"), "Intercontinental", Cup.Group.WORLD, 0xFF4FB3A5, listOf("Copa Intercontinental da FIFA de {a}"), called = "intercontinental"),
+        Cup("copa-america", "Copa América", "Copa América", Cup.Group.WORLD, 0xFF2FA866, listOf("Copa América de {a}"), years = listOf(2028), rare = true, called = "^copa america$"),
+        Cup("eurocopa", k("Eurocopa"), k("Eurocopa"), Cup.Group.WORLD, 0xFF4A62D8, listOf("Campeonato Europeu de Futebol de {a}"), years = listOf(2028), zone = PARIS, rare = true, called = "^uefa euro"),
     )
     private val byId = all.associateBy { it.id }
     fun of(id: String): Cup? = byId[id]
