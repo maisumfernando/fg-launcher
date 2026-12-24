@@ -85,10 +85,11 @@ def protecao(i, a, h):
         abre(); sh(f"settings put secure screensaver_enabled 1; settings put secure screensaver_components {P + '/' + A + '.system.Screensaver' if quem == 'a do launcher' else DE_FABRICA}"); time.sleep(1); sh("am start -n com.android.systemui/.Somnambulator"); time.sleep(3)
         def dorme(): return "mWakefulness=Dreaming" in sh("dumpsys power")
         # Cada Android começa a proteção de um jeito, e alguns só com a TV na tomada e a bateria, que o emulador diz estar em zero, cheia.
-        for pede in ("dumpsys battery set ac 1; dumpsys battery set status 2; dumpsys battery set level 100; am start -n com.android.systemui/.Somnambulator", "cmd dreams start-dreaming", "settings put secure screensaver_activate_on_sleep 1; settings put secure sleep_timeout -1; input keyevent 223", "settings put system screen_off_timeout 5000"):
-            if not dorme(): print("   pede a proteção:", pede[-40:], "|", sh(pede).strip()[-120:].replace("\n", " "), flush=True); time.sleep(8 if "timeout 5000" in pede else 3)
+        for pede in ("dumpsys battery set ac 1; dumpsys battery set status 2; dumpsys battery set level 100; am start -n com.android.systemui/.Somnambulator", "cmd dreams start-dreaming", "settings put secure screensaver_activate_on_sleep 1; settings put secure sleep_timeout -1; input keyevent 223", 
+                     "svc power stayon false; settings put global stay_on_while_plugged_in 0; settings put secure sleep_timeout 600000; input keyevent 224; device_config put attention_manager_service keep_screen_on_enabled false; settings put system screen_off_timeout 10000"):
+            if not dorme(): print("   pede a proteção:", pede[-40:], "|", sh(pede).strip()[-120:].replace("\n", " "), flush=True); time.sleep(24 if "timeout 10000" in pede else 3)
         dorme() or print("   sem proteção:", re.findall(r"m(?:Wakefulness|DreamsSupported|DreamsEnabled\w*|IsPowered|PlugType|DreamsActivate\w*|BatteryLevel\w*)=\S+", sh("dumpsys power")), sh("dumpsys dreams | head -30").replace("\n", " ")[:700], flush=True)
-        sh("settings put system screen_off_timeout 2147483647"); time.sleep(3)
+        sh("settings put system screen_off_timeout 2147483647; svc power stayon true"); time.sleep(3)
         def sonha(): return "mWakefulness=Dreaming" in sh("dumpsys power")
         if sonha() and quem == "a do launcher":
             # As setas para os lados trocam o vídeo e não acordam a TV.
@@ -101,7 +102,10 @@ MODOS = [("assistente, sem ser a inicial", True, False), ("assistente e inicial"
 pedido = os.environ.get("MODOS", "")
 for i, (MODO, a, h) in enumerate(MODOS):
     if pedido and str(i) not in pedido: continue
-    casa(h); assistente(a); abre(); print("==", MODO, "| assistente:", vivo(), "| tela inicial do Android:", inicial(), flush=True)
+    casa(h); assistente(a); abre()
+    # Nem toda imagem de TV aceita outra tela inicial, e alguém pode ter religado o assistente: o que se espera do botão Início depende do que está valendo, e não do que se pediu.
+    h = h and inicial().startswith(P); a = a or vivo()
+    print("==", MODO, "| assistente:", vivo(), "| tela inicial do Android:", inicial(), flush=True)
     if os.environ.get("SO_MORTES"): mortes(a, h); continue
     if os.environ.get("SO_SONHO"): protecao(i, a, h); continue
     mesa(); c("back", "back", gap=.4); segue("mesa, Voltar duas vezes")
