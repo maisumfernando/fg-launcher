@@ -1,0 +1,40 @@
+# Como uma TV emulada descansa sozinha: protetor de tela, tempo sem uso e o painel rápido dela. Só roda quando a mensagem do commit traz [repouso]. Não publica nada.
+name: Sondar o descanso da TV
+on:
+  push:
+    branches: ['ensaio/**']
+permissions:
+  contents: read
+jobs:
+  sondar:
+    if: contains(github.event.head_commit.message, '[repouso]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 31, alvo: android-tv }
+          - { api: 31, alvo: google-tv }
+          - { api: 34, alvo: google-tv }
+          - { api: 34, alvo: android-tv }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install --quiet pillow
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.alvo }}
+          arch: x86
+          profile: tv_1080p
+          cores: 4
+          ram-size: 3072M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash tools/sondar_repouso.sh
+      - if: always()
+        run: python3 tools/capturas_no_registro.py telas 78 1280
