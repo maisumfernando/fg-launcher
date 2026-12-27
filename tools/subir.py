@@ -118,7 +118,7 @@ def prepara(apk, protegidos, muda=None):
     for _ in range(3):
         sh(f"am start -W -n {P}/.MainActivity"); time.sleep(3)
         if '"acai"' in sh(f"cat {D}/config.json"): break
-        # O emulador engasgou, e um launcher que ainda abria gravou por cima a configuração de fábrica dele: volta a de quem usa.
+        # No Android 14 emulado, logo depois de desinstalar e instalar de novo, o sistema às vezes põe a tela na fila e não cria o processo: a pasta do launcher nem existe. Abrir outra vez resolve.
         print("a configuração não pegou; de novo", flush=True); sh(f"am force-stop {P}; sleep 2; cp /data/local/tmp/config.json {D}/config.json; rm -f {D}/config.anterior.json; chown $(stat -c %u:%g {D}) {D}/config.json; restorecon -R {D}")
     for _ in range(5):
         liga(); time.sleep(3)
