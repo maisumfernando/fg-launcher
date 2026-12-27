@@ -218,7 +218,8 @@ class MouseTelasTest {
         val a = enter()
         val w = main { desk.open("write") }!!; Thread.sleep(1_200); val page = (w.x + w.w * 0.6f) * px(a) to (w.y + w.h * 0.45f) * px(a); tap(a, page); main { a.write("Uma carta") }; Thread.sleep(1_500)
         // O editor reabre o último texto: o que já havia nele vai junto.
-        fun plain() = main { Shelf(hub).load(File(w.arg))?.doc?.plain.orEmpty().trim() }; val full = plain(); assertTrue(full, "Uma carta" in full)
+        fun plain() = main { Shelf(hub).load(File(w.arg))?.doc?.plain.orEmpty().trim() }
+        val full = plain(); assertTrue(full, "Uma carta" in full)
         tap(a, page, MouseEvents.RIGHT); until("menu da folha") { desk.brief != null }; shot("r03-3-menu-da-folha", 400); tap(a, at("Selecionar tudo")); shot("r03-4-escolhido", 500); tap(a, page, MouseEvents.RIGHT); shot("r03-5-menu-com-escolha", 300); tap(a, at("Recortar")); assertEquals(full, main { Clip.read(app) })
         tap(a, page, MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(1_500); assertEquals(full, plain())
         // Pelo celular, os atalhos com Ctrl também chegam.
