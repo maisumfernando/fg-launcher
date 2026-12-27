@@ -1,0 +1,132 @@
+# O que o launcher faz e o Google TV não traz de fábrica, item por item. É daqui que sai o número do último slide.
+# Versão nova: some as funções novas na seção delas e rode montar.py. Ele confere que a conta sustenta o "+100" do slide.
+# Melhoria de algo que já existia não conta. Um item por linha.
+
+# Tela inicial e visual
+Tela inicial sem propaganda
+Mais usados neste horário
+Abertos recentemente
+Atalhos de funções
+Grupos de aplicativos
+Esconder aplicativos
+Trancar com código
+Trocar nome e capa
+Ordem e nome das fileiras
+19 temas claro e escuro
+Vidro ajustável
+Formatos de relógio
+Paisagens 4K por tema
+Foto do dia
+Fundos animados
+Vídeos aéreos com setas
+Abrir um aplicativo ao ligar
+Botões do alto à sua escolha
+
+# Controle e painel rápido
+Remapear botões
+Quatro funções por botão
+Função por aplicativo
+Painel de cinco funções
+Macros
+Ponteiro na tela
+Barra de aplicativos por cima
+Último aplicativo
+Fechar o aplicativo aberto
+Captura de tela
+Tela preta com som
+Testar o controle
+Painel rápido em blocos
+Automação da casa
+
+# Ajustes da TV e avisos
+Luz quente
+Escurecer além do mínimo
+Tempo de tela
+Bloquear anúncios pela rede
+Medir a internet
+Liberar memória
+Quem pode avisar
+Não perturbe
+Aprender um ajuste da TV
+Desfazer tudo
+Medir a fluidez
+Proteção de tela do launcher no lugar da da TV
+Não desligar com música tocando
+Estatísticas do vídeo
+
+# Modo desktop e PDF
+Janelas
+Navegador com abas
+Editor Word e PDF
+Leitor de PDF
+Arquivos e pendrives
+Widgets
+Tarefas e lembretes
+Atalhos de estudo
+Planilha
+Captura de tela com recorte
+Menu do botão direito
+
+# Câmeras
+Tela cheia
+Achar câmeras na rede
+Várias de uma vez
+Flutuar sobre os aplicativos
+Miniatura ao vivo
+Girar pelo controle
+Duas lentes
+
+# Celular e mídia
+Trackpad com gestos
+Enviar fotos e arquivos
+Instalar aplicativo pelo celular
+Som da TV no fone
+Colar texto do celular
+Notificações do celular
+Lista M3U com guia
+Tocando agora em tela cheia
+
+# Ferramentas
+Previsão do tempo
+Recados
+Calculadora
+Timer e cronômetro
+Treino e foco
+Contagem de dias
+Wi-Fi para visitas
+Relógio mundial
+Conversor
+Calendário
+Placar
+Sorteio
+Sons para dormir
+Respirar
+Luminária
+Teste de tela
+
+# Jogos
+Voo do tucano
+2048
+Gelatinas
+Feira de frutas
+Travessia do tatu
+Bolo nas alturas
+Trem comprido
+
+# Futebol
+Tabela completa
+Partidas por rodada
+Mata-mata
+Artilharia
+Estatísticas
+Onde passa
+Simulador
+Time do coração (calendário, resultados, posição e outros times seguidos)
+Avisos do jogo e do resultado
+
+# Apresentações
+PowerPoint e LibreOffice
+Páginas HTML
+PDF como slides
+Apontador laser e holofote
+Celular como passador, com anotações e cronômetro

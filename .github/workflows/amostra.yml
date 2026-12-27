@@ -1,0 +1,25 @@
+# Confere a apresentação de amostra do leitor num Chrome: fotografa cada slide em vários momentos da animação e mede os textos em todos os idiomas.
+# Só roda quando a mensagem do commit traz [amostra], ou [amostra:capa,painel] para alguns slides. [linguas:ar,ja-JP] fotografa também nesses idiomas. Não publica nada.
+name: Conferir a amostra
+on:
+  push:
+    branches: ['ensaio/**']
+permissions:
+  contents: read
+jobs:
+  amostra:
+    if: contains(github.event.head_commit.message, '[amostra')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      MENSAGEM: ${{ github.event.head_commit.message }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-cjk > /dev/null
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1
+      - run: |
+          slides=$(printf '%s' "$MENSAGEM" | grep -oP '\[amostra:\K[^\]]+' | head -1 || true); linguas=$(printf '%s' "$MENSAGEM" | grep -oP '\[linguas:\K[^\]]+' | head -1 || true)
+          node tools/amostra/conferir.mjs "$slides" "$linguas"
+      - if: always()
+        run: pip install --quiet pillow && python3 tools/amostra/folhas.py telas && python3 tools/capturas_no_registro.py telas 76 1606
+      - run: test "$(cat /tmp/ruins.txt)" = 0

@@ -1,0 +1,98 @@
+/* A moldura de todos os slides. O palco tem sempre 1920 por 1080 pontos, e a página o ajusta à tela. Só transform e opacity se movem:
+   é o que a placa de vídeo de uma TV faz sem redesenhar. O código serve do Chrome 58 em diante. */
+@font-face{font-family:FG;src:url(data:font/woff2;base64,LETRA) format("woff2");font-weight:500 900;font-display:block}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--deep);overflow:hidden}
+body{color:var(--text);font:500 32px/1.35 FG,"Noto Sans",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
+i,em,b{font-style:normal}ul{list-style:none}
+#palco{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:var(--deep)}
+.ic{width:1em;height:1em;fill:currentColor;flex:none;display:block}
+#fundo,.luz,.po,#deck{position:absolute;left:0;top:0;width:100%;height:100%}
+.luz{opacity:0}
+.luz i{position:absolute;width:1500px;height:1500px;border-radius:50%}
+.luz i:nth-child(1){right:-420px;top:-620px;animation:vagar 26s ease-in-out infinite alternate}
+.luz i:nth-child(2){left:-620px;bottom:-900px;animation:vagar 34s ease-in-out -9s infinite alternate-reverse}
+@keyframes vagar{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-130px,110px,0) scale(1.14)}}
+.po i{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--accent);opacity:0;animation:poeira 14s linear infinite}
+@keyframes poeira{0%{transform:translate3d(0,0,0);opacity:0}15%{opacity:.55}80%{opacity:.3}100%{transform:translate3d(120px,-760px,0);opacity:0}}
+
+/* ---- Slide ---- */
+.slide{position:absolute;left:0;top:0;width:1920px;height:1080px;display:none;overflow:hidden}
+.slide.na{display:block}
+.txt{position:absolute;left:110px;top:60px;width:790px;height:960px;display:flex;flex-direction:column;justify-content:center;z-index:5}
+.cena{position:absolute;left:930px;top:0;width:990px;height:1080px;direction:ltr}
+.meio>.txt{width:660px}.meio>.cena{left:780px;width:1140px}
+.tela>.cena{left:0;width:1920px}
+:lang(ja) #deck{line-break:strict;word-break:auto-phrase}:lang(ja) h3,:lang(zh) h3{word-break:keep-all}
+[dir=rtl] .txt{left:auto;right:110px;text-align:right}
+[dir=rtl] .lado>.cena,[dir=rtl] .meio>.cena{left:0}
+[dir=rtl] .vira{transform:scaleX(-1)}
+.veu{position:absolute;left:0;top:0;width:1250px;height:1080px;background:linear-gradient(90deg,rgba(13,4,1,.93) 0,rgba(13,4,1,.86) 52%,rgba(13,4,1,0) 100%)}
+[dir=rtl] .veu{left:auto;right:0;transform:scaleX(-1)}
+.olho{font-weight:700;font-size:32px;letter-spacing:.09em;text-transform:uppercase;color:var(--c);margin-bottom:26px}
+:lang(ar) .olho,:lang(hi) .olho,:lang(ja) .olho,:lang(zh) .olho{letter-spacing:0}
+h1,h2{font-weight:800;letter-spacing:-.025em;line-height:1.02}
+:lang(ar) h2,:lang(hi) h2{letter-spacing:0;line-height:1.3}:lang(ja) h2,:lang(zh) h2{letter-spacing:0;line-height:1.16}
+h2{font-size:104px}
+h2 em,h1 em{color:var(--c)}
+.pal{display:inline-block;overflow:hidden;vertical-align:top;padding:.05em .04em .14em;margin:-.05em -.04em -.14em}
+.pal>span{display:inline-block}
+.fala{font-size:42px;line-height:1.34;color:#e2d2c3;margin-top:32px}
+.selos{display:flex;flex-wrap:wrap;margin:30px -7px 0}
+.selos li{margin:7px;padding:11px 24px 13px;border-radius:40px;font-weight:600;font-size:30px;line-height:1.2;background:rgba(255,236,214,.1);border:2px solid rgba(255,236,214,.16)}
+.onde{display:flex;align-items:center;flex-wrap:wrap;margin-top:34px;font-size:30px;font-weight:600;color:#cfbcab}
+.passo{display:flex;align-items:center;font-weight:inherit;white-space:nowrap}
+.onde .ic{color:var(--c);font-size:36px;margin:0 14px 0 0}.onde .seta{font-size:22px;margin:0 9px;color:var(--muted)}
+[dir=rtl] .onde .ic{margin:0 0 0 14px}[dir=rtl] .onde .seta{transform:scaleX(-1);margin:0 9px}
+.na .pal>span{animation:palavra .75s cubic-bezier(.2,.85,.2,1) both;animation-delay:calc(.42s + var(--p) * .06s)}
+@keyframes palavra{from{transform:translate3d(0,108%,0) rotate(5deg)}to{transform:none}}
+.na .rv{animation:sobe .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.34s + var(--i) * .09s)}
+@keyframes sobe{from{opacity:0;transform:translate3d(0,34px,0)}to{opacity:1;transform:none}}
+@keyframes surge{from{opacity:0}to{opacity:1}}
+@keyframes gira{to{transform:rotate(360deg)}}
+@keyframes pisca{50%{opacity:.25}}
+.foto{position:absolute;left:0;top:0;width:100%;height:100%;background-size:cover;background-position:50% 50%}
+.credito{position:absolute;right:60px;bottom:52px;font-size:22px;color:rgba(255,255,255,.82);background:rgba(13,4,1,.55);padding:6px 16px 8px;border-radius:20px;direction:ltr;z-index:6}
+[dir=rtl] .credito{right:auto;left:60px}
+
+/* ---- Passagens ---- */
+#cortina{position:absolute;left:0;top:0;width:100%;height:100%;z-index:30;display:none;pointer-events:none;overflow:hidden;perspective:1800px}
+#cortina i{position:absolute;display:block}
+.pano{left:-500px;top:-20px;width:2920px;height:1120px}
+.pano b{position:absolute;left:0;top:0;width:100%;height:100%;transform:skewX(-14deg)}
+.pano.fio b{border-left:10px solid var(--accent);border-right:10px solid var(--accent)}
+
+/* ---- Moldura ---- */
+#topo{position:absolute;left:0;top:0;width:100%;padding:44px 64px 0 64px;display:flex;justify-content:space-between;align-items:center;z-index:20;pointer-events:none}
+#topo .marca{display:flex;align-items:center;font-size:27px;font-weight:700;color:var(--text)}
+#topo .marca svg{width:44px;height:44px;margin-right:12px;color:var(--accent)}
+[dir=rtl] #topo .marca svg{margin:0 0 0 12px}
+#topo .conta{display:flex;align-items:baseline;font-weight:800;font-size:34px;direction:ltr;font-feature-settings:"tnum";background:rgba(13,4,1,.5);border-radius:32px;padding:7px 22px 9px;margin-right:-22px}
+[dir=rtl] #topo .conta{margin:0 0 0 -22px}
+#topo .conta em{color:#dccab9;font-size:26px;font-weight:600;margin-left:8px}
+.rolo{display:block;height:42px;line-height:42px;overflow:hidden}.rolo i{display:block;transition:transform .7s cubic-bezier(.2,.9,.2,1)}.rolo b{display:block;height:42px}
+#trilha{position:absolute;left:0;bottom:0;width:100%;height:7px;display:flex;z-index:20}
+#trilha i{flex:1;margin:0 2px;background:rgba(255,236,214,.13);overflow:hidden}
+#trilha i b{display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:0 50%;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+[dir=rtl] #trilha i b{transform-origin:100% 50%}
+#mao{position:absolute;right:46px;bottom:34px;z-index:21;display:flex;opacity:0;pointer-events:none;transition:opacity .4s}
+#mao.vem{opacity:1;pointer-events:auto}
+#mao button{width:64px;height:64px;margin-left:12px;border-radius:32px;border:2px solid rgba(255,236,214,.25);background:rgba(28,15,8,.85);color:var(--text);font-size:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#mao span{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}
+.capa-on #topo{opacity:0}#topo{transition:opacity .5s}
+
+/* ---- Peças que mais de um slide usa ---- */
+.tresd{-webkit-transform-style:preserve-3d;transform-style:preserve-3d}
+.cartao{position:absolute;border-radius:28px;background:var(--surface);border:2px solid rgba(255,236,214,.12)}
+.tecla{display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
+
+/* TV fraca: o mesmo desenho, com menos coisas se movendo ao mesmo tempo. */
+.leve .x{display:none}
+.leve .luz i{animation:none}
+.leve .tv,.leve .fone{box-shadow:0 0 0 2px #4a382a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+.app{position:relative;border-radius:18px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;overflow:hidden;white-space:nowrap}
+.app .ic{font-size:1.25em;margin-right:.35em}
+.tv{position:absolute;border-radius:22px;background:#050302;border:12px solid #17100b;box-shadow:0 0 0 2px #4a382a,0 40px 90px rgba(0,0,0,.55);overflow:hidden}
+.fone{position:absolute;border-radius:46px;background:#1c0f08;border:11px solid #0b0705;box-shadow:0 0 0 2px #5a4636,0 40px 80px rgba(0,0,0,.6);overflow:hidden}
+.foco{position:absolute;border:6px solid var(--accent);border-radius:24px;box-shadow:0 0 34px rgba(228,171,107,.55)}

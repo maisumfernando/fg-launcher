@@ -1,0 +1,30 @@
+<!--{"luz":["#14203f","#0d1428"],"passa":"anoitece","forma":"tela","cores":{"c":"#ffcf8f"},"onde":["Painel rápido"],"glifo":"sliders"}-->
+<div class="cena"><i class="ceu"></i><div class="estrelas"></div><i class="lua"><b></b><b></b><b></b></i><i class="morro m1"></i><i class="morro m2"></i><div class="casinha"><i></i><i></i></div><div class="chuva"></div><i class="quente"></i><i class="escuro"></i>
+<div class="lista"><p>{{ic:sunrise}}<span>{{l:Luz quente}}</span><i><b></b></i></p><p>{{ic:moon}}<span>{{l:Escurecer}}</span><i><b></b></i></p><p>{{ic:waves}}<span>{{l:Sons para dormir}}</span><em>{{l:Chuva}}</em></p><p>{{ic:timer}}<span>{{l:Adormecer}}</span><em class="rel">30:00</em></p></div></div>
+<style>
+.s-noite .cena,.s-noite .ceu,.s-noite .quente,.s-noite .escuro,.s-noite .estrelas,.s-noite .chuva{position:absolute;left:0;top:0;width:1920px;height:1080px}
+.s-noite .ceu{background:linear-gradient(180deg,#0a1230 0,#1c2b5a 55%,#4a4a7a 88%,#7a5f80 100%)}
+.s-noite .estrelas i{position:absolute;border-radius:50%;background:#fff;animation:pisca 3s ease-in-out infinite}
+.s-noite .lua{position:absolute;left:1080px;top:120px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffbe8 0,#f0dfb4 70%);box-shadow:0 0 110px 34px rgba(255,238,190,.32);transition:transform 2.4s cubic-bezier(.2,.8,.2,1)}
+.s-noite.na .lua{animation:nasce 2.2s cubic-bezier(.2,.8,.2,1) .2s both}@keyframes nasce{from{transform:translate3d(-180px,700px,0)}to{transform:none}}
+.s-noite .lua b{position:absolute;border-radius:50%;background:rgba(190,160,105,.4)}.s-noite .lua b:nth-child(1){left:60px;top:70px;width:46px;height:46px}.s-noite .lua b:nth-child(2){left:130px;top:118px;width:62px;height:62px}.s-noite .lua b:nth-child(3){left:78px;top:152px;width:28px;height:28px}
+.s-noite .morro{position:absolute;border-radius:50%}.s-noite .m1{left:700px;top:800px;width:1700px;height:900px;background:#151d3d}.s-noite .m2{left:-300px;top:870px;width:1900px;height:800px;background:#0d1430}
+.s-noite .casinha{position:absolute;left:925px;top:768px;width:150px;height:96px;background:#0a0f24}.s-noite .casinha::before{content:"";position:absolute;left:-22px;top:-66px;border:0 solid transparent;border-width:0 97px 68px;border-bottom-color:#0a0f24}.s-noite .casinha i{position:absolute;top:26px;left:26px;width:34px;height:40px;background:#ffd58a;box-shadow:0 0 26px 6px rgba(255,205,120,.6)}.s-noite .casinha i+i{left:88px}
+.s-noite .chuva{opacity:0;transition:opacity 1s;overflow:hidden}.s-noite .chuva i{position:absolute;top:-220px;width:4px;height:150px;border-radius:2px;background:linear-gradient(180deg,rgba(200,222,255,0),rgba(200,222,255,.95));animation:cai 1s linear infinite}@keyframes cai{to{transform:translate3d(-150px,1400px,0)}}
+.s-noite .quente{background:#ff8a2a;opacity:0;transition:opacity 1.6s}.s-noite .escuro{background:#000;opacity:0;transition:opacity 1.6s}
+.s-noite .txt{text-shadow:0 2px 20px rgba(5,8,20,.7)}
+.s-noite .lista{position:absolute;right:84px;top:392px;width:700px}[dir=rtl] .s-noite .lista{right:auto;left:84px;direction:rtl}
+.s-noite .lista p{position:relative;height:122px;margin-bottom:18px;border-radius:30px;background:rgba(28,15,8,.9);border:3px solid rgba(255,236,214,.16);display:flex;align-items:center;padding:0 32px;font-size:38px;font-weight:700;transition:transform .5s cubic-bezier(.2,.9,.2,1),background .4s,color .4s}
+.s-noite.na .lista p{animation:entralis .8s cubic-bezier(.2,.9,.2,1) both}.s-noite.na .lista p:nth-child(1){animation-delay:.9s}.s-noite.na .lista p:nth-child(2){animation-delay:1s}.s-noite.na .lista p:nth-child(3){animation-delay:1.1s}.s-noite.na .lista p:nth-child(4){animation-delay:1.2s}@keyframes entralis{from{opacity:0;transform:translate3d(200px,0,0)}}
+.s-noite .lista .ic{font-size:50px;margin:0 22px 0 0;color:var(--accent)}[dir=rtl] .s-noite .lista .ic{margin:0 0 0 22px}.s-noite .lista span{flex:1;line-height:1.1}.s-noite .lista em{font-size:36px;font-weight:800;color:var(--c);font-feature-settings:"tnum"}
+.s-noite .lista p>i{width:210px;height:16px;border-radius:8px;background:rgba(255,236,214,.18);overflow:hidden}.s-noite .lista p>i b{display:block;height:100%;border-radius:8px;background:var(--accent);transform:scaleX(.02);transform-origin:0 50%;transition:transform 1.4s}
+.s-noite .lista .liga{background:var(--accent);color:var(--on);transform:scale(1.045)}.s-noite .lista .liga .ic,.s-noite .lista .liga em{color:var(--on)}.s-noite .lista .liga>i b{background:var(--on)}.s-noite .lista .liga>i{background:rgba(33,18,3,.25)}
+</style>
+<script>
+  var es=q('.estrelas',el),ch=q('.chuva',el),p=qq('.lista p',el),b=qq('.lista p>i b',el),qu=q('.quente',el),es2=q('.escuro',el),rel=q('.rel',el),i,s=1800,corre=false;
+  if(!es.firstChild){for(i=0;i<46;i++){var e=novo('i','',es),z=sorte(3,8),ex=sorte(0,1910),ey=sorte(0,ex<960?230:700);e.style.cssText='left:'+Math.round(ex)+'px;top:'+Math.round(ey)+'px;width:'+z+'px;height:'+z+'px;animation-delay:-'+sorte(0,3).toFixed(1)+'s'}for(i=0;i<44;i++){var g=novo('i',i%2?'x':'',ch);g.style.cssText='left:'+Math.round(sorte(0,2050))+'px;animation-delay:-'+sorte(0,1).toFixed(2)+'s;animation-duration:'+sorte(.75,1.15).toFixed(2)+'s'}}
+  function acende(k){p.forEach(function(x,i){x.classList.toggle('liga',i===k)})}
+  function zera(){acende(-1);qu.style.opacity=0;es2.style.opacity=0;ch.style.opacity=0;b.forEach(function(x){x.style.transform=''});s=1800;corre=false;rel.textContent='30:00'}
+  zera();c.cada(1000,function(){if(corre){s--;rel.textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2)}});
+  c.ciclo(16500,[[2400,function(){acende(0);qu.style.opacity=.27;b[0].style.transform='scaleX(.6)'}],[5200,function(){acende(1);es2.style.opacity=.42;b[1].style.transform='scaleX(.45)'}],[8000,function(){acende(2);ch.style.opacity=1}],[10800,function(){acende(3);corre=true}],[15600,zera]]);
+</script>

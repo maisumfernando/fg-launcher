@@ -15,6 +15,8 @@ Como o launcher abre HTML, PDF, `.pptx` e `.odp` na TV, e como o celular vira pa
 
 Para abrir de qualquer lugar do launcher: `StageActivity.show(hub, context, arquivo)`. Um PDF vai para a apresentação quando todas as folhas têm a mesma forma de slide (16:9, 16:10 ou 4:3); os outros vão para o leitor de sempre. O que a pessoa escolher uma vez para aquele PDF fica guardado.
 
+O primeiro item da ferramenta é a amostra, uma apresentação do próprio launcher com os recursos dele. Ela vem no APK e abre pelo mesmo caminho das outras. Como mudá-la: `docs-dev/apresentacao-de-amostra.md`.
+
 ## HTML
 
 A página recebe teclas de verdade: as setas, Enter, Espaço e Esc chegam a ela como de um teclado. O launcher não troca as teclas dela nem adivinha animações: a seta para a direita faz o que o autor programou. `assets/slides/ajuda.js` entra no começo da página só para responder quantos slides há, qual está à mostra, quais são os títulos e as anotações, e para encontrar o botão de tema. Quando a página não tem slides reconhecíveis, as teclas continuam valendo, e só ficam de fora as miniaturas e a contagem.
@@ -27,6 +29,8 @@ O que ela não alcança, provado em `SlidesTelasTest#s02_html_de_ma_fe`:
 - nenhuma função do launcher é oferecida à página; ele pergunta e ela responde
 - a rede vem fechada. Se a página pede letras ou imagens da internet, a pessoa decide uma vez por arquivo; endereços da casa (roteador, câmeras, o painel do celular) ficam fechados sempre
 - câmera, microfone, lugar, janelas novas, downloads e links para fora são recusados
+
+O navegador do Android, em qualquer página, pede a letra dos emojis aos serviços do Google assim que nasce e fica de cinco a dez segundos ligado a eles. Se eles caem bem nessa hora, o Android encerra o launcher junto e a tela inicial reabre. Vem do próprio navegador (medido no Android 14, com uma apresentação comum e com a de amostra) e não há como desligar de dentro do aplicativo. No Android 14 emulado os serviços recomeçam sozinhos uma vez depois de ligar, e é o que derruba um teste de vez em quando: `servicosDePe`, no `SlidesTelasTest`, espera isso passar.
 
 ## PowerPoint e LibreOffice
 

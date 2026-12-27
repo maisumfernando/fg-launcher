@@ -1,0 +1,37 @@
+<!--{"luz":["#70441f","#2f2a1c"],"passa":"diagonal","cores":{"c":"#f0b56f"},"onde":["Ajustes","Tela inicial"],"glifo":"house"}-->
+<div class="cena"><div class="planta tresd">
+<div class="camada c0"><b class="foto" data-img="crema"></b><b class="veuzinho"></b></div>
+<div class="camada c1"><b class="hora"></b><span class="dia"></span></div>
+<div class="camada c2"><u>{{ic:search}}</u><u>{{ic:image}}</u><u>{{ic:phone}}</u><u>{{ic:sliders}}</u><u>{{ic:gear}}</u></div>
+<div class="camada c3"><div class="fila"></div><i class="foco"></i></div>
+<div class="camada c4"><small>{{l:Abertos recentemente}}</small><div class="fila dois"></div></div>
+</div></div>
+<style>
+.s-inicio .cena{perspective:2300px}
+.s-inicio .planta{position:absolute;left:20px;top:270px;width:940px;height:529px}
+.s-inicio .camada{position:absolute;left:0;top:0;width:940px;height:529px;border-radius:26px}
+.s-inicio .c0{overflow:hidden;box-shadow:0 0 0 3px rgba(255,236,214,.22)}
+.s-inicio .veuzinho{position:absolute;left:0;bottom:0;width:100%;height:58%;background:linear-gradient(0deg,rgba(20,9,4,.92),rgba(20,9,4,0))}
+.s-inicio .hora{position:absolute;left:52px;top:62px;font-size:122px;line-height:1;font-weight:600;letter-spacing:-.04em}
+.s-inicio .dia{position:absolute;left:58px;top:190px;font-size:27px;font-weight:600;color:#eadaca}
+.s-inicio .c2{display:flex;justify-content:flex-end;padding:44px 46px}
+.s-inicio .c2 u{width:54px;height:54px;border-radius:27px;background:rgba(41,26,17,.92);border:2px solid rgba(255,236,214,.2);margin-left:12px;display:flex;align-items:center;justify-content:center;font-size:27px;text-decoration:none}
+.s-inicio .fila{position:absolute;left:50px;top:254px;display:flex}
+.s-inicio .fila .app{width:196px;height:110px;margin-right:16px;font-size:20.5px}
+.s-inicio .foco{left:44px;top:248px;width:208px;height:122px;transition:transform .45s cubic-bezier(.2,.9,.2,1)}
+.s-inicio small{position:absolute;left:52px;top:388px;font-size:23px;font-weight:700;color:#dccab9}
+.s-inicio .dois{top:424px}.s-inicio .dois .app{width:128px;height:72px;border-radius:14px;font-size:27px;margin-right:12px}.s-inicio .dois .app b{display:none}.s-inicio .dois .app .ic{margin:0}
+.s-inicio.na .camada{transition:transform 1.5s cubic-bezier(.5,0,.1,1)}
+.s-inicio.na .cena{animation:surge .7s .35s both}
+.s-inicio .planta{transition:transform 1.7s cubic-bezier(.5,0,.1,1)}
+.s-inicio .aberta{transform:translate3d(-10px,170px,-200px) rotateX(54deg) rotateZ(-34deg)}
+.s-inicio .aberta .c1{transform:translateZ(230px)}.s-inicio .aberta .c2{transform:translateZ(300px)}.s-inicio .aberta .c3{transform:translateZ(150px)}.s-inicio .aberta .c4{transform:translateZ(80px)}
+</style>
+<script>
+  var p=q('.planta',el),f=qq('.fila',el),i,h='';
+  if(!f[0].firstChild){for(i=0;i<4;i++)h+=app(i);f[0].innerHTML=h;h='';for(i=4;i<10;i++)h+=app(i);f[1].innerHTML=h}
+  q('.hora',el).textContent=hora();q('.dia',el).textContent=dia();p.classList.remove('aberta');
+  var foco=q('.foco',el),n=0;foco.style.transform='none';
+  c.ciclo(13000,[[1700,function(){p.classList.add('aberta')}],[10800,function(){p.classList.remove('aberta')}]]);
+  c.cada(1150,function(){n=(n+1)%6;foco.style.transform='translate3d('+[0,212,424,636,424,212][n]+'px,0,0)'});
+</script>

@@ -1,0 +1,51 @@
+<!--{"luz":["#6e2c12","#4a3410"],"passa":"baralho","cores":{"c":"#ff9a63"},"olho":"l:Apresentações","onde":["Ferramentas","Apresentações"],"glifo":"slides","selos":["l:Apontador laser","l:Holofote","l:Cronômetro"]}-->
+<div class="cena"><div class="mesa3 tresd">
+<div class="sl a"><h4>{{s:doc.0}}</h4><b class="fig" data-img="ryten"></b></div>
+<div class="sl b"><h4>{{s:livro}}</h4><div class="barras"><i></i><i></i><i></i><i></i><i></i></div></div>
+<div class="sl d"><h4>{{s:doc.3}}</h4><p><i></i>{{s:doc.4}}</p><p><i></i>{{s:doc.5}}</p><p><i></i>{{s:doc.6}}</p></div>
+<div class="sl e"><h4>{{s:capitulo}}</h4><div class="torta"><i></i><i></i></div><b class="pct">75%</b></div>
+</div><i class="luzinha"></i>
+<div class="fone"><div class="tela"><div class="mini"><div class="copia"></div><i class="ponta"></i></div><b class="tempo">00:00</b><div class="tira"><i></i><i></i><i></i><i></i></div><div class="bts"><u>{{ic:left}}</u><u class="vai">{{ic:right}}</u></div></div></div>
+<i class="dedo"></i></div>
+<style>
+.s-apresentacoes .cena{perspective:1800px;perspective-origin:40% 40%}
+.s-apresentacoes .mesa3{position:absolute;left:0;top:140px;width:820px;height:462px;transform:rotateY(-14deg) rotateX(6deg)}
+[dir=rtl] .s-apresentacoes .cena{margin-left:20px}
+.s-apresentacoes .sl{position:absolute;left:0;top:0;width:820px;height:462px;border-radius:26px;background:linear-gradient(150deg,#fff8ee,#f3e4d2);color:#2b1a10;padding:42px 50px;overflow:hidden;box-shadow:0 34px 70px rgba(0,0,0,.45);transition:transform .8s cubic-bezier(.5,0,.1,1),opacity .5s}
+.leve .s-apresentacoes .sl{box-shadow:0 0 0 2px rgba(13,4,1,.35)}
+.s-apresentacoes h4{font-size:46px;font-weight:800;line-height:1.08;letter-spacing:-.02em}
+.s-apresentacoes .fig{position:absolute;left:0;top:150px;width:100%;height:312px;background-size:cover;background-position:50% 70%}
+.s-apresentacoes .b{background:linear-gradient(150deg,#2c1a3d,#5a2540);color:#fff}
+.s-apresentacoes .barras{position:absolute;left:50px;right:50px;bottom:0;height:280px;display:flex;align-items:flex-end}
+.s-apresentacoes .barras i{flex:1;margin:0 14px;height:100%;border-radius:14px 14px 0 0;background:linear-gradient(180deg,#ffb27a,#e2553f);transform-origin:50% 100%;transform:scaleY(.1);transition:transform .9s cubic-bezier(.2,.9,.2,1)}
+.s-apresentacoes .frente .barras i:nth-child(1){transform:scaleY(.42)}.s-apresentacoes .frente .barras i:nth-child(2){transform:scaleY(.6)}.s-apresentacoes .frente .barras i:nth-child(3){transform:scaleY(.5)}.s-apresentacoes .frente .barras i:nth-child(4){transform:scaleY(.82)}.s-apresentacoes .frente .barras i:nth-child(5){transform:scaleY(1)}
+.s-apresentacoes .d p{display:flex;align-items:center;font-size:29px;font-weight:600;line-height:1.25;margin-top:24px;transform:translate3d(60px,0,0);opacity:0;transition:transform .6s cubic-bezier(.2,.9,.2,1),opacity .4s}.s-apresentacoes .d p i{width:20px;height:20px;border-radius:10px;background:#e2553f;margin-right:20px;flex:none}
+.s-apresentacoes .d.frente p{transform:none;opacity:1}.s-apresentacoes .d.frente p:nth-of-type(1){transition-delay:.35s}.s-apresentacoes .d.frente p:nth-of-type(2){transition-delay:.5s}.s-apresentacoes .d.frente p:nth-of-type(3){transition-delay:.65s}
+.s-apresentacoes .e{background:linear-gradient(150deg,#0f3a3a,#174f3e);color:#fff}
+.s-apresentacoes .torta{position:absolute;left:60px;top:150px;width:260px;height:260px;border-radius:50%;background:#7fe0b0;overflow:hidden}.s-apresentacoes .torta i{position:absolute;left:130px;top:0;width:130px;height:130px;background:#0c2c2c;transform-origin:0 100%;transform:rotate(90deg);transition:transform 1s cubic-bezier(.2,.9,.2,1) .3s}.s-apresentacoes .torta i+i{left:50px;top:50px;width:160px;height:160px;border-radius:50%;background:#144544;transform:none}
+.s-apresentacoes .frente .torta i:first-child{transform:none}
+.s-apresentacoes .pct{position:absolute;left:390px;top:180px;font-size:170px;letter-spacing:-.04em}
+.s-apresentacoes .fone{left:600px;top:470px;width:300px;height:570px;transform:rotate(7deg);background:#1c0f08}
+.s-apresentacoes.na .fone{animation:sobefone 1s cubic-bezier(.2,.9,.2,1) .9s both}@keyframes sobefone{from{opacity:0;transform:translate3d(60px,420px,0) rotate(24deg)}to{opacity:1;transform:rotate(7deg)}}
+.s-apresentacoes .tela{position:absolute;left:0;top:0;width:100%;height:100%;padding:20px}
+.s-apresentacoes .mini{position:relative;height:138px;width:246px;margin:0 auto;border-radius:16px;overflow:hidden}
+.s-apresentacoes .copia{position:absolute;left:0;top:0;transform:scale(.3);transform-origin:0 0;width:820px;height:500px}.s-apresentacoes .copia .sl{transition:none;box-shadow:none;border-radius:0;height:500px}
+.s-apresentacoes .ponta,.s-apresentacoes .luzinha{position:absolute;left:0;top:0;width:18px;height:18px;margin:-9px;border-radius:9px;background:#ff3b30;box-shadow:0 0 16px 6px rgba(255,59,48,.7)}.s-apresentacoes .luzinha{width:30px;height:30px;margin:-15px;border-radius:15px;box-shadow:0 0 34px 14px rgba(255,59,48,.75);z-index:4;opacity:0}
+.s-apresentacoes .tempo{display:block;text-align:center;font-size:62px;font-weight:800;margin:14px 0 10px;font-feature-settings:"tnum"}
+.s-apresentacoes .tira{display:flex}.s-apresentacoes .tira i{flex:1;height:52px;border-radius:10px;margin:0 4px;background:#5a2540}.s-apresentacoes .tira i:nth-child(1){background:#c98a4a}.s-apresentacoes .tira i:nth-child(3){background:#e9d5bd}.s-apresentacoes .tira i:nth-child(4){background:#174f3e}.s-apresentacoes .tira .esta{box-shadow:0 0 0 4px var(--accent)}
+.s-apresentacoes .bts{display:flex;margin-top:22px}.s-apresentacoes .bts u{flex:1;height:120px;border-radius:24px;background:#3b291f;display:flex;align-items:center;justify-content:center;font-size:46px;text-decoration:none;margin-right:10px}.s-apresentacoes .bts .vai{flex:1.7;background:var(--accent);color:var(--on);margin:0}
+.s-apresentacoes .dedo{position:absolute;left:0;top:0;width:74px;height:74px;margin:-37px;border-radius:37px;background:rgba(255,236,214,.38);border:4px solid #fff;opacity:0;z-index:9}
+</style>
+<script>
+  var s=qq('.mesa3>.sl',el),cop=q('.copia',el),ti=qq('.tira i',el),n=s.length,f=0,luz=q('.luzinha',el),ponta=q('.ponta',el),dedo=q('.dedo',el),tp=q('.tempo',el),vai=q('.vai',el),seg=0;
+  function poe(entra){s.forEach(function(e,i){var k=(i-f+n)%n;e.classList.toggle('frente',k===0);e.style.zIndex=n-k;e.style.opacity=k>2?0:1;e.style.transform=k===n-1&&!entra?'translate3d(-130px,40px,160px) rotateZ(-9deg)':'translate3d('+k*54+'px,'+-k*46+'px,'+-k*150+'px) rotateZ('+k*1.6+'deg)'});
+    cop.innerHTML='';var x=s[f].cloneNode(true);x.style.cssText='';x.classList.add('frente');cop.appendChild(x);ti.forEach(function(e,i){e.className=i===f?'esta':''})}
+  s.forEach(function(e){e.style.transition='none'});poe(true);
+  s.forEach(function(e,i){c.move(e,[{transform:'translate3d(900px,'+(500-i*60)+'px,500px) rotateZ('+(50-i*12)+'deg) rotateY(60deg)',opacity:0},{transform:'translate3d('+i*54+'px,'+-i*46+'px,'+-i*150+'px) rotateZ('+i*1.6+'deg)',opacity:i>2?0:1}],{duration:800,delay:250+(n-i)*130,fill:'backwards'})});
+  c.t(1600,function(){s.forEach(function(e){e.style.transition=''})});
+  c.cada(1000,function(){seg++;tp.textContent=('0'+Math.floor(seg/60)).slice(-2)+':'+('0'+seg%60).slice(-2)});
+  function toca(){c.move(dedo,[{transform:'translate3d(800px,900px,0) scale(1.5)',opacity:0},{transform:'translate3d(790px,890px,0) scale(1)',opacity:1,offset:.4},{transform:'translate3d(790px,890px,0) scale(.8)',opacity:1,offset:.6},{transform:'translate3d(800px,900px,0) scale(1.5)',opacity:0}],600);c.move(vai,[{transform:'none'},{transform:'scale(.93)'},{transform:'none'}],{duration:300,delay:240});c.t(330,function(){f=(f+1)%n;poe()})}
+  function laser(){var pts=[[90,250],[330,330],[560,250],[700,360],[420,300]],a=[],b=[],d=[];pts.forEach(function(p,i){var o=i===0||i===4?0:1;a.push({transform:'translate3d('+p[0]+'px,'+(p[1]+130)+'px,0)',opacity:i===4?0:1});b.push({transform:'translate3d('+p[0]*.3+'px,'+p[1]*.3+'px,0)'});d.push({transform:'translate3d('+(640+p[0]*.27)+'px,'+(500+p[1]*.32+p[0]*.03)+'px,0)',opacity:o})});
+    c.move(luz,a,{duration:3000,easing:'ease-in-out'});c.move(ponta,b,{duration:3000,easing:'ease-in-out'});c.move(dedo,d,{duration:3000,easing:'ease-in-out'})}
+  c.ciclo(13600,[[2100,laser],[5400,toca],[8000,toca],[10600,toca],[13100,toca]]);
+</script>

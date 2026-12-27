@@ -1,0 +1,23 @@
+<!--{"luz":["#6b3c0a","#5a1f3a"],"passa":"blocos","forma":"tela","cores":{"c":"#ffb84d"},"olho":"l:Jogos","onde":["Ferramentas","Jogos"],"glifo":"game"}-->
+<div class="cena"><div class="trilho tresd"></div><div class="veu"></div><div class="legenda"></div><div class="setas"><i>{{ic:left}}</i><i class="ok">OK</i><i>{{ic:right}}</i></div></div>
+<style>
+.s-jogos .cena{perspective:1600px;perspective-origin:71% 40%}
+.s-jogos .trilho{position:absolute;left:1000px;top:215px;width:720px;height:405px}
+.s-jogos .capa{position:absolute;left:0;top:0;width:720px;height:405px;transition:transform .7s cubic-bezier(.3,.8,.2,1),opacity .5s}
+.s-jogos .capa b{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:28px;background-size:cover;box-shadow:0 0 0 4px rgba(255,236,214,.2),0 40px 70px rgba(0,0,0,.5)}
+.s-jogos .capa i{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:28px;background:#0d0401;transition:opacity .6s}
+.s-jogos .brilho{position:absolute;left:0;top:0;width:720px;height:405px;overflow:hidden;border-radius:28px}.s-jogos .brilho u{position:absolute;left:-300px;top:-60px;width:140px;height:560px;background:rgba(255,255,255,.28);transform:rotate(18deg)}
+.s-jogos .legenda{position:absolute;left:800px;top:704px;width:1120px;text-align:center;font-size:70px;font-weight:800;letter-spacing:-.02em;color:var(--c)}[dir=rtl] .s-jogos .legenda{direction:rtl;left:0}[dir=rtl] .s-jogos .setas{left:0}[dir=rtl] .s-jogos .trilho{left:200px}[dir=rtl] .s-jogos .cena{perspective-origin:29% 40%}
+.s-jogos .veu{width:1080px;background:linear-gradient(90deg,rgba(13,4,1,.98) 0,rgba(13,4,1,.94) 68%,rgba(13,4,1,0) 100%)}.s-jogos .legenda,.s-jogos .setas{z-index:3}
+.s-jogos .setas{position:absolute;left:800px;top:850px;width:1120px;display:flex;justify-content:center}.s-jogos .setas i{width:84px;height:84px;border-radius:42px;margin:0 12px;border:4px solid rgba(255,236,214,.35);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800}.s-jogos .setas .ok{background:var(--c);border-color:var(--c);color:#2b1503}
+</style>
+<script>
+  var f=[[imagem('jogo-tucano'),t('l:Voo do tucano')],[imagem('jogo-tatu'),t('l:Travessia do tatu')],[imagem('jogo-bolo'),t('l:Bolo nas alturas')],[imagem('jogo-feira'),t('l:Feira de frutas')],[imagem('jogo-trem'),t('l:Trem comprido')],[imagem('jogo-gelatinas'),t('l:Gelatinas')],[imagem('jogo-2048'),'2048']],n=f.length,tr=q('.trilho',el),lg=q('.legenda',el),st=qq('.setas i',el),k=0;
+  if(!tr.firstChild)f.forEach(function(x){novo('div','capa',tr,'<b style="background-image:url('+x[0]+')"></b><i></i>')});
+  var cp=qq('.capa',tr);
+  function poe(ja){cp.forEach(function(e,j){var d=((j-k)%n+n+3)%n-3,a=Math.abs(d),s=d<0?-1:1;e.style.transition=ja||a>2?'opacity .3s':'';e.style.zIndex=9-a;e.style.opacity=a>2?0:1;e.children[1].style.opacity=a?.32+a*.14:0;
+    e.style.transform=a?'translate3d('+s*(300+a*150)+'px,0,'+-(150+a*170)+'px) rotateY('+-s*52+'deg)':'translate3d(0,0,60px)'});lg.textContent=f[k][1];c.move(lg,[{opacity:0,transform:'translate3d(0,26px,0) scale(.94)'},{opacity:1,transform:'none'}],420)}
+  function anda2(d){c.move(st[d>0?2:0],[{transform:'none'},{transform:'scale(.8)'},{transform:'none'}],260);k=(k+d+n)%n;poe()}
+  poe(true);cp.forEach(function(e,j){c.move(e,[{opacity:0,transform:'translate3d(0,700px,-900px) rotateX(-70deg)'},{opacity:e.style.opacity,transform:e.style.transform}],{duration:900,delay:200+j*60,fill:'backwards'})});
+  c.ciclo(12600,[[2200,function(){anda2(1)}],[4000,function(){anda2(1)}],[5800,function(){anda2(1)}],[7600,function(){anda2(1)}],[9400,function(){anda2(1)}],[11200,function(){anda2(1)}],[12500,function(){anda2(1)}]]);
+</script>

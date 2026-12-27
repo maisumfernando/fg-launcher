@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.fglauncher.app.BuildConfig
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.t
 import com.fglauncher.app.files.FileKind
@@ -36,6 +37,7 @@ import com.fglauncher.app.files.FilesRepo
 import com.fglauncher.app.slides.DeckKind
 import com.fglauncher.app.slides.DeckNote
 import com.fglauncher.app.slides.Decks
+import com.fglauncher.app.slides.Sample
 import com.fglauncher.app.system.Permissions
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
@@ -52,6 +54,7 @@ import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.pick
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -64,12 +67,14 @@ internal fun SlidesTool(hub: Hub) {
     val found by produceState<List<Pair<File, String>>?>(null, tick, hub.files.allowed) { value = find(hub) }
     val old = recent.orEmpty().map { it.path }.toSet(); val fresh = found.orEmpty().filter { it.first.path !in old }
     fun show(f: File) = StageActivity.show(hub, activity, f)
+    fun sample() { hub.scope.launch { Sample.ready(hub)?.let { StageActivity.open(activity, it, 0) } ?: hub.toast(t("Esta apresentação não abriu")) } }
     fun send() = modals.open { close -> PhoneSheet(hub, close, "#apresentar") }
 
     ToolFrame(t("Apresentações")) {
         Row(Modifier.fillMaxSize(), Arrangement.spacedBy(26.dp)) {
             LazyColumn(Modifier.weight(1f).fillMaxHeight().keepFocus(), contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                item("enviar") { Line(t("Enviar do celular"), t("Escolha o arquivo no celular, e ele abre aqui na hora"), Ic.phone, requester = start) { send() } }
+                item("amostra") { Line("FG Launcher ${BuildConfig.VERSION_NAME}", listOf(t("Painel rápido"), t("Modo desktop"), t("Câmeras"), t("Futebol")).joinToString(", "), Ic.sparkle, value = t("Ver um exemplo"), requester = start) { sample() } }
+                item("enviar") { Line(t("Enviar do celular"), t("Escolha o arquivo no celular, e ele abre aqui na hora"), Ic.phone) { send() } }
                 if (!hub.files.allowed) item("permissao") { Line(t("Procurar na TV e nos pendrives"), t("Permita o acesso aos arquivos para eles aparecerem aqui"), Ic.folder) { Permissions.files(hub) } }
                 if (!recent.isNullOrEmpty()) {
                     item("continuar") { Head(t("Abertas há pouco")) }

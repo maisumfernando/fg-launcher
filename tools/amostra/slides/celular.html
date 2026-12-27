@@ -1,0 +1,45 @@
+<!--{"luz":["#1b3f66","#3a2413"],"passa":"sinal","cores":{"c":"#9ccfff"},"olho":"l:Celular","onde":["Painel rápido","Usar o celular"],"glifo":"phone","selos":["l:Notificações do celular na TV","l:Ouvir pelo celular"]}-->
+<div class="cena"><div class="tv"><b class="foto" data-img="crema"></b><div class="busca">{{ic:search}}<span class="linha"></span><i class="cursor"></i></div><div class="achou"><b class="capa" data-img="tela-mata"></b><b class="capa" data-img="tela-aula"></b><b class="capa" data-img="tela-mundo"></b></div><div class="codigo"><svg><use href="#qr"/></svg></div><b class="foto chega" data-img="kungsleden"></b></div>
+<i class="pe"></i>
+<div class="fone"><div class="campo"><span class="linha2"></span><i class="cursor"></i></div><div class="mini"><b class="foto" data-img="kungsleden"></b></div><div class="teclas"></div></div>
+<div class="voo"></div></div>
+<style>
+.s-celular .cena{perspective:1700px}
+.s-celular .tv{left:60px;top:130px;width:880px;height:510px;transform:rotateY(-10deg) rotateX(3deg)}
+.s-celular .pe{position:absolute;left:420px;top:648px;width:240px;height:26px;border-radius:0 0 40px 40px;background:#17100b;transform:rotateY(-10deg)}
+.s-celular .busca{position:absolute;left:60px;top:66px;width:736px;height:96px;border-radius:48px;background:rgba(28,15,8,.92);border:4px solid var(--accent);display:flex;align-items:center;padding:0 34px;font-size:44px;font-weight:700}.s-celular .busca .ic{margin-right:22px;color:var(--accent)}
+.s-celular .cursor{width:5px;height:48px;border-radius:3px;background:var(--c);margin-left:5px;animation:pisca 1s steps(1) infinite}
+.s-celular .achou{position:absolute;left:60px;top:220px;display:flex}.s-celular .capa{width:228px;height:138px;border-radius:18px;margin-right:26px;background-size:cover;opacity:0;transform:translate3d(0,60px,0);transition:transform .6s cubic-bezier(.2,.9,.2,1),opacity .4s}.s-celular .capa:nth-child(2){transition-delay:.1s}.s-celular .capa:nth-child(3){transition-delay:.2s}.s-celular .tem .capa{opacity:1;transform:none}
+.s-celular .codigo{position:absolute;left:0;top:0;width:100%;height:100%;background:rgba(13,4,1,.88);display:flex;align-items:center;justify-content:center;transition:opacity .4s}.s-celular .codigo svg{width:300px;height:300px;padding:22px;background:#fff;border-radius:26px;fill:#1c0f08}
+.s-celular .chega{opacity:0}
+.s-celular .fone{left:590px;top:450px;width:330px;height:600px;transform:rotate(-7deg)}
+.s-celular.na .fone{animation:sobefone2 1.1s cubic-bezier(.2,.9,.2,1) .5s both}@keyframes sobefone2{from{opacity:0;transform:translate3d(0,560px,0) rotate(-26deg)}to{opacity:1;transform:rotate(-7deg)}}
+.s-celular .campo{position:absolute;left:18px;right:18px;top:30px;height:70px;border-radius:20px;background:#3b291f;display:flex;align-items:center;padding:0 18px;font-size:27px;font-weight:600;overflow:hidden;white-space:nowrap}.s-celular .campo .cursor{height:34px}
+.s-celular .mini{position:absolute;left:18px;right:18px;top:118px;height:164px;border-radius:20px;overflow:hidden}
+.s-celular .teclas{position:absolute;left:12px;right:12px;bottom:18px;height:256px;display:flex;flex-direction:column;justify-content:space-between}.s-celular .teclas div{display:flex;justify-content:center}
+.s-celular .teclas i{width:24px;height:56px;margin:0 2px;border-radius:7px;background:#4b362a;color:#f9eee4;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:background .12s,transform .12s}.s-celular .teclas .esp{width:180px}.s-celular .teclas .aperta{background:var(--c);transform:translate3d(0,-10px,0) scale(1.25);color:#10263c}
+.s-celular .voo{position:absolute;left:0;top:0;z-index:9}.s-celular .voo b{position:absolute;left:0;top:0;font-size:58px;font-weight:800;color:#fff;text-shadow:0 0 26px var(--c),0 0 8px var(--c)}
+.s-celular .voo .retrato{width:294px;height:164px;border-radius:20px;background-size:cover;background-position:50% 50%;transform-origin:0 0}
+[dir=rtl] .s-celular .busca,[dir=rtl] .s-celular .campo{direction:rtl}[dir=rtl] .s-celular .busca .ic{margin:0 0 0 22px}
+</style>
+<script>
+  var a=q('.linha',el),b=q('.linha2',el),voo=q('.voo',el),k=q('.teclas',el),tv=q('.tv',el),cod=q('.codigo',el),chega=q('.chega',el),i,texto=t('s:livro');
+  if(!k.firstChild)['qwertyuiop','asdfghjkl','zxcvbnm'].forEach(function(r){var d=novo('div','',k);r.split('').forEach(function(l){novo('i','',d,l).l=l})}),novo('i','esp',novo('div','',k));
+  var tec={};qq('i',k).forEach(function(e){if(e.l)tec[e.l]=e});a.textContent=b.textContent='';voo.innerHTML='';tv.classList.remove('tem');cod.style.opacity=1;
+  function voa(l,i){
+    var x=660+Math.random()*180,y=880+Math.random()*90,fx=185+Math.min(i*23,560),m=novo('b','',voo);m.textContent=l;
+    var tk=tec[l.toLowerCase()]||tec['asdfghjkl'.charAt(i*4%9)];tk.classList.add('aperta');c.t(150,function(){tk.classList.remove('aperta')});
+    c.move(m,[{transform:'translate3d('+x+'px,'+y+'px,0) scale(.5)',opacity:0},{transform:'translate3d('+(x+fx)/2+'px,'+(560-i%3*50)+'px,0) scale(1.9) rotate('+(i%2?18:-18)+'deg)',opacity:1,offset:.5,easing:'ease-in'},{transform:'translate3d('+fx+'px,215px,0) scale(.8)',opacity:.2}],{duration:640,easing:'ease-out'});
+    c.t(630,function(){a.textContent=texto.slice(0,i+1);voo.removeChild(m)});b.textContent=texto.slice(0,i+1);
+  }
+  function roda(){
+    a.textContent=b.textContent='';tv.classList.remove('tem');
+    texto.split('').forEach(function(l,i){c.t(i*150,function(){if(l!==' ')voa(l,i)})});var f=texto.length*150+900;
+    c.t(f,function(){tv.classList.add('tem')});
+    c.t(f+1700,function(){var r=novo('b','retrato',voo);r.style.backgroundImage='url('+imagem('kungsleden')+')';
+      c.move(r,[{transform:'translate3d(602px,600px,0) rotate(-7deg) scale(1)',opacity:1},{transform:'translate3d(430px,390px,0) rotate(5deg) scale(1.3)',opacity:1,offset:.45},{transform:'translate3d(80px,150px,0) rotate(0) scale(2.86)',opacity:1}],{duration:950,easing:'cubic-bezier(.5,0,.2,1)'});
+      c.t(900,function(){c.move(chega,[{opacity:0},{opacity:1}],160)});c.t(1130,function(){voo.innerHTML=''})});
+    c.t(f+5200,function(){c.move(chega,[{opacity:1},{opacity:0}],500);roda()});
+  }
+  c.t(2300,function(){cod.style.opacity=0});c.t(2700,roda);
+</script>

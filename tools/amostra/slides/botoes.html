@@ -1,0 +1,51 @@
+<!--{"luz":["#6b4a10","#4a1f12"],"passa":"pontos","cores":{"c":"#f2c14e"},"onde":["Ajustes","Controle e botões"],"glifo":"tv","selos":["l:Macros","l:Painel de cinco funções","l:Ponteiro na tela"]}-->
+<div class="cena"><div class="gira tresd"><div class="ctrl tresd">
+<i class="lado l1"></i><i class="lado l2"></i><i class="lado l3"></i><i class="lado l4"></i><i class="costas"></i>
+<div class="face"><b class="bt pw">{{ic:power}}</b><b class="bt mic">{{ic:mic}}</b><div class="roda"><i></i>{{ic:up}}{{ic:down}}{{ic:left}}{{ic:right}}</div>
+<b class="bt v">{{ic:arrowLeft}}</b><b class="bt h">{{ic:house}}</b><b class="bt estrela">{{ic:star!}}</b><b class="bt g">{{ic:gear}}</b><div class="gang">{{ic:plus}}{{ic:sound}}{{ic:minus}}</div><div class="gang g2">{{ic:up}}<em>CH</em>{{ic:down}}</div></div>
+</div></div>
+<div class="ondas"><i></i><i></i></div>
+<ol>
+<li><span class="pontos"><i></i></span><b>{{l:Um toque}}</b><em>{{ic:sliders}}{{l:Painel rápido}}</em></li>
+<li><span class="pontos"><i></i><i></i></span><b>{{l:Dois toques}}</b><em>{{ic:camera}}{{l:Câmeras}}</em></li>
+<li><span class="pontos"><i></i><i></i><i></i></span><b>{{l:Três toques}}</b><em>{{ic:phone}}{{l:Usar o celular}}</em></li>
+<li><span class="pontos"><i class="longo"></i></span><b>{{l:Segurar}}</b><em>{{ic:moon}}{{l:Adormecer}}</em></li>
+</ol></div>
+<style>
+.s-botoes .cena{perspective:1700px;perspective-origin:30% 45%}
+.s-botoes .gira{position:absolute;left:60px;top:120px;width:250px;height:850px}
+.s-botoes.na .gira{animation:chegactrl 1.3s cubic-bezier(.2,.85,.2,1) .2s both}
+@keyframes chegactrl{from{transform:translate3d(-60px,1100px,-300px) rotateY(-220deg)}to{transform:none}}
+.s-botoes .ctrl{position:absolute;left:0;top:0;width:250px;height:850px;animation:balanca 9s ease-in-out infinite alternate}
+@keyframes balanca{from{transform:rotateX(8deg) rotateY(34deg) rotateZ(3deg)}to{transform:rotateX(4deg) rotateY(-16deg) rotateZ(-3deg)}}
+.s-botoes .face,.s-botoes .costas{position:absolute;left:0;top:0;width:250px;height:850px;border-radius:56px;background:linear-gradient(160deg,#4b3a30,#241812 60%);border:2px solid #6b5546}
+.s-botoes .face{transform:translateZ(22px)}.s-botoes .costas{transform:translateZ(-22px);background:#140c08;border-color:#140c08}
+.s-botoes .lado{position:absolute;background:#1a100b}
+.s-botoes .l1,.s-botoes .l2{top:52px;width:44px;height:746px;left:103px}.s-botoes .l1{transform:rotateY(90deg) translateZ(-125px)}.s-botoes .l2{transform:rotateY(90deg) translateZ(125px)}
+.s-botoes .l3,.s-botoes .l4{left:52px;top:403px;width:146px;height:44px}.s-botoes .l3{transform:rotateX(90deg) translateZ(425px)}.s-botoes .l4{transform:rotateX(90deg) translateZ(-425px)}
+.s-botoes .bt{position:absolute;width:66px;height:66px;border-radius:33px;background:#120a06;border:2px solid #5c483a;display:flex;align-items:center;justify-content:center;font-size:32px}
+.s-botoes .pw{left:28px;top:34px;color:#ff7b62}.s-botoes .mic{right:28px;top:34px}
+.s-botoes .roda{position:absolute;left:25px;top:128px;width:196px;height:196px;border-radius:98px;background:#120a06;border:2px solid #5c483a}
+.s-botoes .roda i{position:absolute;left:54px;top:54px;width:84px;height:84px;border-radius:42px;background:#33241b;border:2px solid #6b5546}
+.s-botoes .roda .ic{position:absolute;font-size:28px;color:#cdb9a6;left:82px;top:12px}.s-botoes .roda .ic:nth-of-type(2){top:auto;bottom:12px}.s-botoes .roda .ic:nth-of-type(3){left:12px;top:82px}.s-botoes .roda .ic:nth-of-type(4){left:auto;right:12px;top:82px}
+.s-botoes .v{left:28px;top:352px}.s-botoes .h{right:28px;top:352px}
+.s-botoes .estrela{left:28px;top:440px;background:var(--c);border-color:#ffe6a6;color:#2b1a05}.s-botoes .g{right:28px;top:440px}
+.s-botoes .gang{position:absolute;left:28px;top:546px;width:66px;height:230px;border-radius:33px;background:#120a06;border:2px solid #5c483a;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:20px 0;font-size:30px}.s-botoes .g2{left:auto;right:28px}.s-botoes .gang em{font-size:24px;font-weight:700}
+.s-botoes .ondas{position:absolute;left:121px;top:593px}.s-botoes .ondas i{position:absolute;left:-60px;top:-60px;width:120px;height:120px;border-radius:60px;border:6px solid var(--c);opacity:0}
+.s-botoes ol{position:absolute;left:400px;top:138px;width:530px;list-style:none;direction:inherit}
+.s-botoes ol li{position:relative;height:186px;margin-bottom:20px;border-radius:32px;background:rgba(43,27,17,.88);border:3px solid rgba(255,236,214,.12);padding:24px 30px 0;transition:transform .45s cubic-bezier(.2,.9,.2,1),background .3s,color .3s}
+.s-botoes.na ol li{animation:entrali .8s cubic-bezier(.2,.85,.2,1) both}
+.s-botoes.na ol li:nth-child(1){animation-delay:.7s}.s-botoes.na ol li:nth-child(2){animation-delay:.82s}.s-botoes.na ol li:nth-child(3){animation-delay:.94s}.s-botoes.na ol li:nth-child(4){animation-delay:1.06s}
+@keyframes entrali{from{opacity:0;transform:translate3d(-260px,0,0) rotateY(50deg)}}
+.s-botoes ol li b{display:block;font-size:32px;font-weight:700;color:#dccab9}
+.s-botoes ol li em{display:flex;align-items:center;font-size:42px;font-weight:800;line-height:1.1;margin-top:14px}.s-botoes ol li em .ic{font-size:52px;color:var(--c);margin-right:18px}
+.s-botoes ol li .pontos{position:absolute;right:28px;top:30px;display:flex}.s-botoes ol .pontos i{width:22px;height:22px;border-radius:11px;background:rgba(255,236,214,.25);margin-left:9px}.s-botoes ol .pontos .longo{width:84px}
+.s-botoes ol li.liga{background:var(--c);transform:translate3d(-14px,0,0) scale(1.04);color:#2b1a05}.s-botoes ol li.liga b,.s-botoes ol li.liga em .ic{color:#2b1a05}.s-botoes ol li.liga .pontos i{background:#2b1a05}
+[dir=rtl] .s-botoes ol{direction:rtl}[dir=rtl] .s-botoes ol li .pontos{right:auto;left:28px}[dir=rtl] .s-botoes ol li em .ic{margin:0 0 0 18px}
+</style>
+<script>
+  var l=qq('ol li',el),b=q('.estrela',el),o=qq('.ondas i',el),n=0;l.forEach(function(x){x.classList.remove('liga')});
+  function toque(ms,dur){c.t(ms,function(){c.move(b,[{transform:'none'},{transform:'scale(.78)',offset:dur>300?.12:.4},{transform:'scale(.78)',offset:dur>300?.88:.6},{transform:'none'}],dur);n++;c.move(o[n%2],[{opacity:.95,transform:'scale(.4)'},{opacity:0,transform:'scale('+(dur>300?2.6:1.9)+')'}],{duration:dur>300?1100:620,easing:'ease-out'})})}
+  function acende(i){l.forEach(function(x,k){x.classList.toggle('liga',k===i)})}
+  c.ciclo(9200,[[1900,function(){toque(0,220);c.t(380,function(){acende(0)})}],[4100,function(){toque(0,200);toque(260,200);c.t(620,function(){acende(1)})}],[6300,function(){toque(0,190);toque(240,190);toque(480,190);c.t(840,function(){acende(2)})}],[8600,function(){toque(0,900);c.t(900,function(){acende(3)})}]]);
+</script>

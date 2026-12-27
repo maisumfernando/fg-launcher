@@ -1,0 +1,37 @@
+<!--{"luz":["#3a2413","#2a1a10"],"passa":"leque","forma":"tela","olho":"l:Aparência","onde":["Ajustes","Aparência"],"glifo":"palette","cores":{"c":"#e4ab6b"}}-->
+<div class="cena"><i class="clarao a"></i><i class="clarao b"></i><div class="palco2"><div class="anel tresd"></div></div><div class="veu"></div><div class="legenda"><b></b><span></span></div></div>
+<style>
+.s-temas .cena{perspective:none}
+.s-temas .clarao{position:absolute;left:580px;top:-160px;width:1500px;height:1400px;opacity:0;transition:opacity .9s;border-radius:50%}
+.s-temas .palco2{position:absolute;left:780px;top:0;width:1140px;height:1080px;perspective:1900px;perspective-origin:50% 34%}
+.s-temas .anel{position:absolute;left:290px;top:300px;width:560px;height:315px;transition:transform .95s cubic-bezier(.5,0,.1,1)}
+.s-temas .casa{position:absolute;left:0;top:0;width:560px;height:315px;transition:transform .7s cubic-bezier(.5,0,.2,1)}
+.s-temas .fc{position:absolute;left:0;top:0;width:560px;height:315px;border-radius:24px;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:0 0 0 3px rgba(255,255,255,.22)}
+.s-temas .fc+.fc{transform:rotateX(180deg)}
+.s-temas .casa.vira2{transform:rotateX(180deg)}
+.s-temas .fc i,.s-temas .fc b,.s-temas .fc u{position:absolute;display:block}
+.s-temas .fc i{width:480px;height:480px;right:-130px;top:-260px;border-radius:50%}
+.s-temas .fc b{left:40px;top:42px;font-size:92px;line-height:1;letter-spacing:-.04em;font-weight:700}
+.s-temas .fc u{top:196px;width:112px;height:72px;border-radius:16px}
+.s-temas .legenda{position:absolute;left:880px;top:730px;width:940px;text-align:center}.s-temas .legenda b{display:block;font-size:84px;font-weight:800;line-height:1.1;letter-spacing:-.02em}.s-temas .legenda span{font-size:34px;font-weight:600;color:#dccab9}
+[dir=rtl] .s-temas .legenda{direction:rtl;left:100px}[dir=rtl] .s-temas .palco2{left:0}[dir=rtl] .s-temas .clarao{left:-200px}
+.s-temas .veu{width:1150px;background:linear-gradient(90deg,rgba(13,4,1,.98) 0,rgba(13,4,1,.94) 68%,rgba(13,4,1,0) 100%)}
+</style>
+<script>
+  var T=DADOS.temas,n=T.length,an=q('.anel',el),lg=q('.legenda',el),cl=qq('.clarao',el),i=0,g=360/n,r=1840,modo='escuro',qual=0,h=hora();
+  if(!an.firstChild)T.forEach(function(x,k){
+    var e=novo('div','casa-lugar tresd',an);e.style.cssText='position:absolute;left:0;top:0;width:560px;height:315px;transform:rotateY('+k*g+'deg) translateZ('+r+'px)';
+    var d=novo('div','casa tresd',e);[x.escuro,x.claro].forEach(function(p){novo('div','fc',d,'<i style="background:radial-gradient(circle,'+p[4]+' 0,transparent 70%)"></i><b style="color:'+p[2]+'">'+h+'</b><u style="left:40px;background:'+p[3]+'"></u><u style="left:168px;background:'+p[1]+'"></u><u style="left:296px;background:'+p[1]+'"></u><u style="left:424px;background:'+p[1]+'"></u>').style.background=p[0]})});
+  var casas=qq('.casa',an),lug=qq('.casa-lugar',an);casas.forEach(function(e){e.classList.remove('vira2')});
+  function nome(x){return x.id==='vidro'||x.id==='papel'?t('l:'+x.nome):x.nome}
+  function vai2(k,ja){
+    i=k;var x=T[(k%n+n)%n],p=x[modo];an.style.transition=ja?'none':'';an.style.transform='translateZ('+-r+'px) rotateY('+-k*g+'deg)';
+    // Só fica desenhado o que está de frente.
+    lug.forEach(function(e,j){var d=Math.abs(((j-k)%n+n+n/2)%n-n/2);e.style.visibility=d>4?'hidden':'visible'});
+    qual^=1;cl[qual].style.background='radial-gradient(circle,'+x.escuro[4]+' 0,transparent 66%)';cl[qual].style.opacity=.95;cl[qual^1].style.opacity=0;
+    var b=lg.children[0],s=lg.children[1];c.move(lg,[{opacity:1,transform:'none'},{opacity:0,transform:'translate3d(0,-24px,0)'}],{duration:ja?1:260,easing:'ease-in'});
+    c.t(ja?10:300,function(){b.textContent=nome(x);b.style.color=x.escuro[3];s.textContent=t('l:'+x.nota);c.move(lg,[{opacity:0,transform:'translate3d(0,24px,0)'},{opacity:1,transform:'none'}],320)});
+  }
+  vai2(-5,true);void an.offsetWidth;c.t(500,function(){vai2(0)});
+  c.t(2300,function(){var p=1;(function de(){vai2(p++);if(p%6===4)c.t(900,function(){modo=modo==='claro'?'escuro':'claro';casas.forEach(function(e,j){var d=Math.abs(((j-i)%n+n+n/2)%n-n/2);e.style.transitionDelay=Math.min(d,5)*.08+'s';e.classList.toggle('vira2',modo==='claro')})});c.t(p%6===4?3100:1700,de)})()});
+</script>

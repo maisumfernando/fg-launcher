@@ -1,0 +1,21 @@
+<!--{"luz":["#1a2a3a","#3a2413"],"passa":"persiana","forma":"tela","cores":{"c":"#ffd3a3"},"olho":"l:Modo calmo","onde":["Ajustes","Tela inicial","Modo calmo"],"glifo":"moonStars"}-->
+<div class="cena"><div class="laminas"></div><div class="veu"></div><b class="hora"></b><span class="credito"></span></div>
+<style>
+.s-janela .laminas{position:absolute;left:0;top:0;width:1920px;height:1080px;perspective:2600px;background:#080402}
+.s-janela .lam{position:absolute;top:0;width:241px;height:1080px;transition:transform 1.25s cubic-bezier(.6,0,.15,1)}
+.s-janela .lam i{position:absolute;left:0;top:0;width:241px;height:1080px;background-size:1920px 1080px;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.s-janela .lam i+i{transform:rotateY(180deg)}
+.s-janela .veu{width:1350px}
+.s-janela .hora{position:absolute;right:84px;top:110px;font-size:150px;font-weight:600;letter-spacing:-.04em;line-height:1;text-shadow:0 4px 40px rgba(0,0,0,.55)}[dir=rtl] .s-janela .hora{right:auto;left:84px}
+</style>
+<script>
+  var f=[[imagem('kungsleden'),'Kungsleden: Trougnouf (Benoit Brummer), CC BY 4.0'],[imagem('aurora'),'Aurora: Johannes Groll, CC0'],[imagem('quadro'),'Eugène Boudin, View of Bordeaux, 1874'],[imagem('ryten'),'Ryten: Ximonic (Simo Räsänen), CC BY-SA 4.0']],l=q('.laminas',el),cr=q('.credito',el),n=0,i;
+  q('.hora',el).textContent=hora();c.cada(15000,function(){q('.hora',el).textContent=hora()});
+  l.innerHTML='';for(i=0;i<8;i++){var a=novo('div','lam tresd',l,'<i></i><i></i>');a.style.left=i*240+'px'}
+  var lam=qq('.lam',l),lado=0;
+  function pinta(k,face){lam.forEach(function(e,i){var x=e.children[face];x.style.backgroundImage='url('+f[k][0]+')';x.style.backgroundPosition=-i*240+'px 0'})}
+  pinta(0,0);pinta(1,1);cr.textContent=f[0][1];
+  function vira(){n=(n+1)%f.length;lado++;var ida=lado%2;lam.forEach(function(e,i){e.style.transitionDelay=(ida?i:7-i)*.09+'s';e.style.transform='rotateY('+-180*lado+'deg)'});
+    c.t(900,function(){cr.textContent=f[n][1]});c.t(2300,function(){pinta((n+1)%f.length,ida?0:1)})}
+  c.t(3000,vira);c.t(3000,function(){c.cada(5200,vira)});
+</script>

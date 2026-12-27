@@ -1,0 +1,21 @@
+{
+"capa.teclas": "Las flechas del mando cambian de diapositiva",
+"inicio.texto": "Sin publicidad y sin sugerencias. Tus aplicaciones van arriba, las abiertas hace poco justo debajo, y los accesos directos son los que elijas.",
+"botoes.olho": "Botones del mando",
+"botoes.texto": "Un toque, dos, tres y mantener pulsado: cada gesto abre lo que elijas, en toda la TV o solo dentro de una aplicación.",
+"mesa.titulo": "Un ordenador *dentro de la TV*",
+"mesa.texto": "Ventanas, navegador con pestañas, editor de textos, hoja de cálculo y los archivos de la memoria USB. Con ratón, teclado, móvil o solo el mando.",
+"apresentacoes.titulo": "Diapositivas en la TV, *sin ordenador*",
+"apresentacoes.texto": "Abre PowerPoint, LibreOffice, PDF y HTML, desde la memoria USB o el móvil. Es el lector que estás usando ahora.",
+"celular.titulo": "El móvil se convierte en *teclado y trackpad*",
+"cameras.titulo": "Las cámaras de casa, *en directo*",
+"estatisticas.titulo": "¿La película es *de verdad 4K?*",
+"estatisticas.texto": "Resolución, fotogramas por segundo, HDR y formato de sonido de lo que se está viendo, leídos de la propia TV. Lo que ella oculta no aparece.",
+"futebol.titulo": "La clasificación completa, *con tu equipo*",
+"futebol.texto": "Clasificación, partidos y resultados de campeonatos brasileños, sudamericanos y europeos, actualizados cuando la abres.",
+"janela.texto": "Vídeos aéreos, paisajes, cuadros de museo y tus propias fotos, con la hora en la esquina.",
+"jogos.titulo": "Siete juegos *hechos para el mando*",
+"pdf.texto": "El mando pasa la página, amplía y busca una palabra. El lector recuerda dónde te quedaste, y de noche el papel se vuelve oscuro.",
+"arrumar.texto": "Aplicaciones, accesos directos, botones de arriba y panel rápido aceptan tu orden. Lo que no usas se quita de en medio.",
+"fim.baixar": "Abre esta dirección en el navegador de la TV o apunta con la cámara del móvil"
+}

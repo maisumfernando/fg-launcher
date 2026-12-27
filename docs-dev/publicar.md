@@ -4,6 +4,8 @@ Nada vai a público sem o comando do Fernando. A chave e a senha ficam com ele, 
 
 A assinatura vem antes e a publicação depois, no dia que ele escolher. Desde a 1.7 são duas assinaturas: a de teste, que só ele instala, e a estável, que vai para todos.
 
+**Antes do passo 1, em toda versão nova: atualizar a apresentação de amostra.** Ela é o primeiro item do leitor de apresentações, e o Fernando a usa nos vídeos. Pediu que cada versão a deixe com as novidades e os recursos novos. O roteiro está em `docs-dev/apresentacao-de-amostra.md`. O GitHub cobra: quando a versão muda, "Compilar e testar" para e avisa até alguém revisar a amostra.
+
 1. **Compilar a de teste.** Enviar o código fechado a `lancar/1.7`. O GitHub compila os três APKs e para, à espera da aprovação, por até 30 dias. O número interno (`versionCode`) da de teste vai de 1701 a 1789, um a mais a cada nova: assim, cada uma entra por cima da anterior.
 2. **Assinar.** O Fernando aprova. O trabalho `assinar` confere o ambiente, a chave e os arquivos, assina e guarda o resultado. Com a chave errada, a senha errada ou o ambiente sem revisor, ele para e diz por quê. O trabalho `entregar` confere tudo de novo e deixa o launcher no registro, de onde o Claude o tira para entregar a ele. Nada é publicado.
 3. **Experimentar.** Ele instala por cima da versão que tem na TV. O que não estiver bom se corrige, e volta-se ao passo 1.

@@ -1,0 +1,34 @@
+<!--{"luz":["#6a4729","#4a2410"],"passa":"diagonal","forma":"tela","texto":false}-->
+<div class="cena"><div class="sala"><div class="muro tresd"></div></div><div class="sombra"></div></div>
+<div class="nome"><svg class="disco"><use href="#marca"/></svg><h1>FG Launcher</h1><p class="ver">{{t:capa.versao}}</p><h3>{{t:capa.frase}}</h3><p class="dica"><i>{{ic:left}}</i><i>{{ic:right}}</i>{{t:capa.teclas}}</p></div>
+<style>
+.s-capa .sala{position:absolute;left:0;top:0;width:1920px;height:1080px;perspective:2100px;perspective-origin:60% 40%}
+.s-capa .muro{position:absolute;left:260px;top:-760px;width:2540px;height:2500px;display:flex;transform:rotateX(46deg) rotateZ(-27deg)}
+.s-capa .fila{width:496px;margin-right:26px;flex:none;animation:sobemuro 64s linear infinite}
+.s-capa .fila:nth-child(even){animation-direction:reverse}
+.s-capa .fila i{display:block;width:496px;height:279px;margin-bottom:26px;border-radius:18px;background-size:cover}
+@keyframes sobemuro{to{transform:translate3d(0,-1525px,0)}}
+.s-capa.na .muro{animation:chegamuro 2.6s cubic-bezier(.15,.8,.2,1) both}
+@keyframes chegamuro{from{opacity:0;transform:translate3d(500px,300px,-1500px) rotateX(62deg) rotateZ(-46deg)}to{opacity:1;transform:rotateX(46deg) rotateZ(-27deg)}}
+.s-capa .sombra{position:absolute;left:0;top:0;width:100%;height:100%;background:linear-gradient(90deg,#0d0401 0,rgba(13,4,1,.9) 27%,rgba(13,4,1,.32) 55%,rgba(13,4,1,0) 76%)}
+.s-capa .nome{position:absolute;left:118px;top:0;height:1040px;display:flex;flex-direction:column;justify-content:center;width:1150px}
+.s-capa .disco{width:190px;height:190px;color:var(--accent);margin-left:-18px}
+.s-capa .disco use{stroke-dasharray:100;stroke-dashoffset:100;animation:risca 2.2s cubic-bezier(.4,0,.2,1) .35s forwards}
+@keyframes risca{to{stroke-dashoffset:0}}
+.s-capa h1{font-size:178px;margin:10px 0 0 -8px;line-height:1;direction:ltr;animation:sobe .9s cubic-bezier(.2,.8,.2,1) .7s both}
+.s-capa .ver{align-self:flex-start;margin-top:26px;padding:10px 30px 13px;border-radius:40px;background:var(--accent);color:var(--on);font-weight:800;font-size:38px;line-height:1.2;animation:sobe .8s cubic-bezier(.2,.8,.2,1) .95s both}
+.s-capa h3{font-weight:700;font-size:58px;line-height:1.18;margin-top:34px;max-width:660px;animation:sobe .8s cubic-bezier(.2,.8,.2,1) 1.15s both}
+.s-capa h3 em{color:var(--accent)}
+.s-capa .dica{display:flex;align-items:center;margin-top:48px;font-size:32px;font-weight:600;color:#dccab9;animation:sobe .8s cubic-bezier(.2,.8,.2,1) 1.4s both}
+.s-capa .dica i{display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:29px;border:3px solid var(--accent);color:var(--accent);font-size:28px;margin-right:12px}
+.s-capa .dica i:nth-child(2){margin-right:22px;animation:cutuca 1.8s ease-in-out 3s infinite}
+@keyframes cutuca{0%,60%,100%{transform:none}75%{transform:translate3d(12px,0,0)}}
+[dir=rtl] .s-capa .nome{left:auto;right:118px}[dir=rtl] .s-capa .sala{transform:scaleX(-1)}[dir=rtl] .s-capa .fila i{transform:scaleX(-1)}
+[dir=rtl] .s-capa .sombra{transform:scaleX(-1)}[dir=rtl] .s-capa .disco{margin:0 -18px 0 0}[dir=rtl] .s-capa .dica i{margin:0 0 0 12px}[dir=rtl] .s-capa .dica i:nth-child(2){margin:0 0 0 22px}
+.leve .s-capa .fila:nth-child(1),.leve .s-capa .fila:nth-child(5){animation:none}
+</style>
+<script>
+  var m=q('.muro',el);if(m.firstChild)return;
+  var f=[imagem('tela-inicio'),imagem('tela-mesa'),imagem('jogo-gelatinas'),imagem('tela-musica'),imagem('tela-aula'),imagem('tela-tempo'),imagem('tela-azulejo'),imagem('tela-mata'),imagem('tela-acai'),imagem('jogo-tucano'),imagem('tela-mundo'),imagem('jogo-bolo'),imagem('jogo-feira'),imagem('jogo-tatu')],ord=[[0,10,2,5,13],[11,6,12,3,1],[2,9,7,4,8],[1,13,0,10,6],[12,3,8,11,5]];
+  for(var i=0;i<5;i++){var c1=novo('div','fila',m);for(var j=0;j<(LEVE?10:13);j++)novo('i','',c1).style.backgroundImage='url('+f[ord[i][j%5]]+')'}
+</script>

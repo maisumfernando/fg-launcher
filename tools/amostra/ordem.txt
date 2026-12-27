@@ -1,0 +1,22 @@
+# A ordem dos slides, do mais impressionante ao mais simples. Cada linha é um arquivo de slides/.
+# Recurso novo: crie slides/<nome>.html, escreva as frases em textos/pt-BR.json e ponha o nome aqui, no lugar que ele merece.
+capa
+inicio
+painel
+botoes
+mesa
+apresentacoes
+celular
+cameras
+estatisticas
+futebol
+janela
+temas
+jogos
+ferramentas
+pdf
+musica
+noite
+arrumar
+atualiza
+fim

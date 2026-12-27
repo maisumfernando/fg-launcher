@@ -27,5 +27,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" | tail -3
       - name: Os números do site
         run: python3 tools/site/numeros_teste.py
+      - name: A amostra do leitor de apresentações
+        run: python3 tools/amostra/montar.py --conferir
       - name: Compilar e testar
         run: ./gradlew --no-daemon --continue assembleCompletaDebug :ponte:assembleDebug testCompletaDebugUnitTest

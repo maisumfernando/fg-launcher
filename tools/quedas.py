@@ -9,5 +9,5 @@ for line in sys.stdin:
     if " F DEBUG" in line and natives < 70: natives += 1; kept.append(line.rstrip()[:200]); continue
     if re.search(r"(?i)(goldfish|codec2|c2\.|media\.\w+|mediaserver|resource_manager).*(died|dead|crash|reclaim|death)", line) and len(kept) < 240: kept.append(line.rstrip()[:200])
     if "Heterodyne" in line: continue
-    if re.search(r"(Killing|died|Process).*com\.fglauncher|\b[EW]\b (FG|AndroidRuntime)|E/.*fglauncher|BadToken|MediaCodec.* E |ExoPlayer|SkRuntimeEffect|Displayed com\.|START u0 .*fglauncher|Force finishing|am_crash", line): lines.append(line.rstrip()[:260])
+    if re.search(r"(Killing|died|Process).*com\.fglauncher|(Killing|died|dying|crash).*gms\.persistent|gms\.persistent.*(died|dying|crash)|\b[EW]\b (FG|AndroidRuntime)|E/.*fglauncher|BadToken|MediaCodec.* E |ExoPlayer|SkRuntimeEffect|Displayed com\.|START u0 .*fglauncher|Force finishing|am_crash", line): lines.append(line.rstrip()[:260])
 print("\n".join(kept[:260])); print("---- avisos"); print("\n".join(lines[-140:]))

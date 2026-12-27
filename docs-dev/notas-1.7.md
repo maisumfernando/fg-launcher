@@ -14,7 +14,7 @@ O FG Launcher 1.7 instala por cima da 1.6, e tudo o que você configurou continu
 - **A capa trocada de um aplicativo não some mais:** antes, ela sumia ao reiniciar a TV se a foto fosse apagada ou outra chegasse com o mesmo nome. Agora ela vale também nos formatos quadrado e redondo.
 - **Ajustes originais de som:** abrem a tela de som da TV. Se a sua abrir outra, mostre a certa uma vez, e o launcher guarda.
 - **Botões do alto do seu jeito:** segure OK num deles para mudar de lugar, trocar, tirar ou pôr outro: ferramentas, atalhos, Wi-Fi e até aplicativos.
-- **Apresentações:** PowerPoint, LibreOffice, PDF e páginas HTML abrem em tela cheia, com o controle, o celular ou um passador de slides, e um ponteiro para mostrar cada parte.
+- **Apresentações:** PowerPoint, LibreOffice, PDF e páginas HTML abrem em tela cheia, com o controle, o celular ou um passador de slides, e um ponteiro para mostrar cada parte. A primeira da lista é uma amostra, com vinte slides animados.
 - **Estatísticas do vídeo:** resolução, quadros por segundo, HDR, formato do vídeo e do som, por cima do que estiver passando. O que o aplicativo ou a TV esconde não aparece: nenhum número é inventado.
 - **Modo desktop:** o mouse responde na hora e tem velocidade ajustável, o botão direito abre um menu, há captura de tela com recorte, um editor de textos e uma planilha simples, em português e sem internet.
 - **Mouse e ponteiro num lugar só,** em Ajustes, com os três jeitos de ter um cursor na TV.

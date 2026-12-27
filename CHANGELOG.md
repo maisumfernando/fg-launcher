@@ -33,6 +33,7 @@ Apresentações
 - O celular vira o passador: a imagem do slide, o próximo, as anotações, miniaturas, cronômetro e o dedo como laser. Também dá para escolher um arquivo nele e abri-lo na TV na hora
 - As do pendrive e da TV aparecem sozinhas em Ferramentas, Apresentações, e o launcher entra no "Abrir com" do Android. Um PDF com forma de slides já abre como apresentação
 - Uma página HTML roda isolada: não alcança seus arquivos, seus ajustes nem a sua rede, e só busca algo na internet se você deixar
+- Para experimentar na hora, a primeira da lista é uma amostra: vinte slides animados com os recursos do launcher, nos 19 idiomas, sem internet
 - O .ppt, de antes de 2007, não abre, e o launcher explica como salvar em outro formato. Algumas animações do PowerPoint saem mais simples
 
 Botões do alto

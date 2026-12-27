@@ -1,0 +1,27 @@
+<!--{"luz":["#14502a","#4a3a10"],"passa":"bola","cores":{"c":"#8fe89a"},"olho":"l:Futebol","onde":["Ferramentas","Futebol"],"glifo":"soccer"}-->
+<div class="cena"><i class="gramado"></i><div class="tabela"></div><div class="bola"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#fdf7ee"/><path d="M50 30l19 14-7 22H38l-7-22zM50 2v28M69 44l28-9M62 66l17 24M38 66L21 90M31 44L3 35" fill="#24170f" stroke="#24170f" stroke-width="4"/><path d="M36 4l14 11L64 4zM2 40l13 8-2 18zM98 40l-13 8 2 18zM24 88l16-2 8 13zM76 88l-16-2-8 13z" fill="#24170f"/></svg></div></div>
+<style>
+.s-futebol .cena{perspective:1500px;perspective-origin:50% 30%}
+.s-futebol .gramado{position:absolute;left:-60px;top:560px;width:1300px;height:900px;background:repeating-linear-gradient(90deg,#1c6b34 0,#1c6b34 130px,#237a3e 130px,#237a3e 260px);transform:rotateX(74deg);opacity:.55;border-radius:30px;border:8px solid rgba(255,255,255,.35)}
+.s-futebol .tabela{position:absolute;left:30px;top:128px;width:860px;height:830px}
+.s-futebol .time{position:absolute;left:0;top:0;width:860px;height:92px;border-radius:24px;background:rgba(28,17,10,.94);border:2px solid rgba(255,236,214,.12);display:flex;align-items:center;padding:0 30px;font-size:39px;font-weight:700;transition:transform .95s cubic-bezier(.6,0,.1,1)}
+.s-futebol .time i{width:62px;font-size:32px;font-weight:800;color:var(--muted)}.s-futebol .time svg{width:46px;height:54px;margin-right:24px;flex:none}.s-futebol .time b{flex:1}.s-futebol .time em{font-size:46px;font-weight:800;font-feature-settings:"tnum"}
+.s-futebol .time u{width:120px;text-align:center;text-decoration:none;font-size:27px;color:var(--c);opacity:0}
+.s-futebol .meu{background:linear-gradient(90deg,#1d6e3a,#2f9150);border-color:#8fe89a}.s-futebol .meu i,.s-futebol .meu u{color:#eafff0}
+.s-futebol .bola{position:absolute;left:0;top:0;width:150px;height:150px;opacity:0;z-index:9}
+.s-futebol .bola svg{width:150px;height:150px;animation:gira 1s linear infinite}
+</style>
+<script>
+  // Times inventados, com nomes de bicho e planta do Cerrado.
+  var nomes=[['Tamanduá','#d8713a','#5b2a12'],['Seriema','#e9d9b8','#5a4630'],['Lobo-guará','#f0a03c','#7a2f10'],['Pequi','#ffd23f','#3f7a2b'],['Buriti','#7fc65a','#1f4d24'],['Arara','#3f8fe0','#ffd23f'],['Jatobá','#a5613a','#f1dcc0'],['Ipê','#ffcf33','#6a3d8f']],pts=[41,40,38,37,34,31,29,26],tab=q('.tabela',el),i,ordem=[0,1,2,3,4,5,6,7],MEU=3;
+  tab.innerHTML='';var li=nomes.map(function(n,i){var e=novo('div','time'+(i===MEU?' meu':''),tab,'<i></i><svg viewBox="0 0 46 54"><path d="M3 5c8 0 14-1 20-4 6 3 12 4 20 4v22c0 14-10 21-20 26C13 48 3 41 3 27z" fill="'+n[1]+'"/><path d="M23 1c6 3 12 4 20 4v22c0 14-10 21-20 26z" fill="'+n[2]+'"/></svg><b>'+n[0]+'</b><u></u><em></em>');return e});
+  function poe(){ordem.forEach(function(t,pos){li[t].style.transform='translate3d(0,'+pos*103+'px,0)';li[t].style.zIndex=t===MEU?5:1;q('i',li[t]).textContent=pos+1;q('em',li[t]).textContent=pts[t]})}
+  function soma(t,n){pts[t]+=n;var u=q('u',li[t]),e=q('em',li[t]);u.textContent='+'+n;c.move(u,[{opacity:0,transform:'translate3d(0,30px,0)'},{opacity:1,transform:'none',offset:.2},{opacity:1,transform:'none',offset:.75},{opacity:0,transform:'translate3d(0,-24px,0)'}],2300);c.move(e,[{transform:'none'},{transform:'scale(1.45)'},{transform:'none'}],520);e.textContent=pts[t]}
+  function rodada(l){l.forEach(function(x){soma(x[0],x[1])});c.t(1000,function(){ordem.sort(function(a,b){return pts[b]-pts[a]});poe()})}
+  function chuta(y,volta){var b=q('.bola',el),de=volta?1050:-160,ate=volta?-160:1050;c.move(b,[{transform:'translate3d('+de+'px,'+(y+320)+'px,0) scale(.6)',opacity:0},{opacity:1,offset:.14},{transform:'translate3d(330px,'+(y-40)+'px,420px) scale(1.25)',opacity:1,offset:.5,easing:'ease-in'},{opacity:1,offset:.86},{transform:'translate3d('+ate+'px,'+(y+240)+'px,-200px) scale(.6)',opacity:0}],{duration:1250,easing:'ease-out'})}
+  li.forEach(function(e){e.style.transition='none'});poe();li.forEach(function(e,i){c.move(e,[{transform:'translate3d(260px,'+i*103+'px,0) rotateY(-70deg)',opacity:0},{transform:'translate3d(0,'+i*103+'px,0)',opacity:1}],{duration:750,delay:300+i*85,fill:'backwards'})});
+  c.t(1700,function(){li.forEach(function(e){e.style.transition=''})});
+  c.t(2300,function(){chuta(300)});c.t(2900,function(){rodada([[3,3],[1,1],[2,1]])});
+  c.t(6100,function(){chuta(180,true)});c.t(6700,function(){rodada([[3,3],[5,3],[0,1]])});
+  c.t(9900,function(){chuta(60)});c.t(10500,function(){rodada([[7,3],[6,3],[4,1]])});
+</script>

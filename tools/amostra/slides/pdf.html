@@ -1,0 +1,36 @@
+<!--{"luz":["#6a2018","#2f2a1c"],"passa":"portas","forma":"meio","cores":{"c":"#ff9f8c"},"olho":"l:Leitor de PDF","onde":["Ajustes","Mais recursos","Arquivos e pendrive"],"glifo":"pdf"}-->
+<div class="cena"><div class="livro tresd"><div class="meia esq"><p class="txt2"></p></div><div class="meia dir"><p class="txt2"></p></div>
+<div class="folha tresd"><div class="frente"><h4>{{s:capitulo}}</h4><p class="txt2"></p></div><div class="verso"><h4>{{s:livro}}</h4><b class="fig" data-img="kungsleden"></b></div></div></div>
+<div class="lupa">{{ic:search}}<span></span></div><i class="noturno"></i></div>
+<style>
+.s-pdf .cena{perspective:2400px;perspective-origin:50% 30%}
+.s-pdf .livro{position:absolute;left:40px;top:190px;width:1040px;height:720px;transform:rotateX(14deg) rotateY(-5deg);animation:respira2 10s ease-in-out infinite alternate}
+@keyframes respira2{from{transform:rotateX(16deg) rotateY(-7deg)}to{transform:rotateX(9deg) rotateY(4deg)}}
+.s-pdf .meia,.s-pdf .frente,.s-pdf .verso{position:absolute;top:0;width:520px;height:720px;background:#fdf8f0;color:#2b1a10;padding:52px 48px;overflow:hidden;transition:background .8s,color .8s}
+.s-pdf .esq{left:0;border-radius:22px 0 0 22px;box-shadow:-20px 40px 80px rgba(0,0,0,.5)}.s-pdf .dir{left:520px;border-radius:0 22px 22px 0;box-shadow:20px 40px 80px rgba(0,0,0,.5)}
+.s-pdf .esq::after,.s-pdf .dir::after{content:"";position:absolute;top:0;width:90px;height:100%}.s-pdf .esq::after{right:0;background:linear-gradient(270deg,rgba(60,30,10,.32),rgba(60,30,10,0))}.s-pdf .dir::after{left:0;background:linear-gradient(90deg,rgba(60,30,10,.32),rgba(60,30,10,0))}
+.s-pdf .folha{position:absolute;left:520px;top:0;width:520px;height:720px;transform-origin:0 50%}
+.s-pdf .frente,.s-pdf .verso{left:0;-webkit-backface-visibility:hidden;backface-visibility:hidden}.s-pdf .frente{border-radius:0 22px 22px 0}.s-pdf .verso{transform:rotateY(180deg);border-radius:22px 0 0 22px}
+.s-pdf h4{font-size:44px;font-weight:800;line-height:1.1;border-bottom:5px solid #d8653f;padding-bottom:14px;margin-bottom:20px}
+.s-pdf .txt2{font-size:28px;line-height:1.5}
+.s-pdf .txt2 mark{background:none;color:inherit;position:relative;display:inline-block}.s-pdf .txt2 mark::before{content:"";position:absolute;left:-5px;top:3px;right:-5px;bottom:3px;border-radius:8px;background:#ffc65c;z-index:-1;transform:scaleX(0);transform-origin:0 50%;transition:transform .5s cubic-bezier(.2,.9,.2,1)}
+.s-pdf .txt2{position:relative;z-index:0}
+.s-pdf .acha mark::before{transform:none}
+.s-pdf .fig{display:block;width:424px;height:440px;border-radius:16px;background-size:cover;background-position:45% 50%}
+.s-pdf .escuro .meia,.s-pdf .escuro .frente,.s-pdf .escuro .verso{background:#1c1512;color:#e9dccd}.s-pdf .escuro mark{color:#2b1a10}
+.s-pdf .lupa{position:absolute;left:300px;top:116px;min-width:520px;height:84px;border-radius:42px;background:#291a11;border:3px solid var(--c);display:flex;align-items:center;padding:0 32px;font-size:36px;font-weight:700;opacity:0;transform:translate3d(0,-60px,0);transition:transform .5s cubic-bezier(.2,.9,.2,1),opacity .4s;box-shadow:0 20px 50px rgba(0,0,0,.5)}.s-pdf .lupa .ic{color:var(--c);margin-right:18px}.s-pdf .vem{opacity:1;transform:none}
+[dir=rtl] .s-pdf .lupa .ic{margin:0 0 0 18px}[dir=rtl] .s-pdf .meia,[dir=rtl] .s-pdf .frente,[dir=rtl] .s-pdf .verso,[dir=rtl] .s-pdf .lupa{direction:rtl}
+.s-pdf .noturno{display:none}
+</style>
+<script>
+  var l=q('.livro',el),fo=q('.folha',el),lu=q('.lupa',el),sp=q('.lupa span',el),x=qq('.txt2',el),tx=t('s:texto'),cp=/^(ja|zh)/.test(LINGUA);
+  // A palavra procurada é a primeira comprida do texto, em qualquer idioma.
+  var alvo=cp?tx.slice(0,2):(tx.split(/[\s.,;:]+/).filter(function(w){return w.length>5})[0]||tx.split(/\s+/)[1]);
+  function corta(a,n){if(!cp&&a){while(a<tx.length&&tx.charAt(a)!==' ')a++;a++}var z=a+n;if(!cp)while(z<tx.length&&tx.charAt(z)!==' ')z--;return tx.slice(a,z)}
+  function marca2(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').split(alvo).join('<mark>'+alvo+'</mark>')}
+  x[0].textContent=corta(cp?20:110,cp?150:380);x[1].textContent=corta(cp?60:190,cp?150:380);x[2].innerHTML=marca2(corta(0,cp?140:300));
+  l.className='livro tresd';lu.classList.remove('vem');sp.textContent='';fo.style.transform='none';
+  c.t(200,function(){c.move(l,[{transform:'translate3d(200px,700px,-600px) rotateX(70deg) rotateZ(18deg)',opacity:0},{transform:'rotateX(16deg) rotateY(-7deg)',opacity:1}],{duration:1100,fill:'backwards'})});
+  function vira(ida){c.move(fo,[{transform:ida?'rotateY(0)':'rotateY(-180deg)'},{transform:ida?'rotateY(-180deg)':'rotateY(0)'}],{duration:1500,easing:'cubic-bezier(.5,0,.2,1)'})}
+  c.ciclo(14500,[[2300,function(){lu.classList.add('vem');alvo.split('').forEach(function(w,i){c.t(500+i*110,function(){sp.textContent=alvo.slice(0,i+1)})})}],[4300,function(){l.classList.add('acha')}],[6300,function(){lu.classList.remove('vem');sp.textContent=''}],[6900,function(){vira(true)}],[9600,function(){l.classList.add('escuro')}],[11400,function(){vira(false)}],[14200,function(){l.classList.remove('escuro');l.classList.remove('acha')}]]);
+</script>

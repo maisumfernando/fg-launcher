@@ -197,6 +197,51 @@ class SlidesTelasTest {
         for (i in 0..14) { val on = eyes.foco()?.texto.orEmpty(); if ("PowerPoint" in on && "antigo" !in on) break; key(down) }; shot("s07-3-lista", 400); key(ok); until("abriu pela lista", 30_000) { talk?.show?.ready == true }; shot("s07-4-abriu")
     }
 
+    // ---- A amostra que vem com o launcher ----
+
+    /**
+     * O navegador do Android, em qualquer página, fica uns segundos ligado à letra dos emojis dos serviços do Google, e o Android encerra quem está
+     * ligado a eles quando eles caem. No Android 14 emulado eles recomeçam sozinhos uma vez depois de ligar: aqui isso é feito antes, para não cair no meio.
+     */
+    private fun servicosDePe() {
+        fun pid() = sh("pidof com.google.android.gms.persistent").trim()
+        if (pid().isEmpty()) return
+        sh("am force-stop com.google.android.gms"); Thread.sleep(1_000); var antes = pid(); var desde = SystemClock.uptimeMillis(); val fim = desde + 60_000
+        while (SystemClock.uptimeMillis() < fim) { Thread.sleep(1_000); val p = pid(); if (p != antes) { antes = p; desde = SystemClock.uptimeMillis() }; if (SystemClock.uptimeMillis() - desde > 15_000) break }
+        log("LETRAS serviços do Google de pé: ${antes.ifEmpty { "parados" }}")
+    }
+
+    /** Pela ferramenta, só com o controle: a amostra é a primeira linha, já em foco, abre num OK e começa sempre do começo. */
+    @Test fun s14_amostra() {
+        fun ferramenta() { app.startActivity(Intent(app, ToolsActivity::class.java).putExtra("tool", "slides").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); assertTrue("a amostra é a primeira e já vem em foco: ${eyes.pecas().map { it.texto }}", eyes.espera(20_000) { "FG Launcher ${BuildConfig.VERSION_NAME}" in eyes.foco()?.texto.orEmpty() }) }
+        servicosDePe(); ferramenta(); shot("s14-00-ferramenta", 700)
+        val t0 = SystemClock.uptimeMillis(); key(ok, gap = 0); until("abriu num OK", 40_000) { talk?.show?.let { it.ready && it.count > 9 } == true }; val t = talk!!; val n = main { t.show.count }; log("LEVEZA amostra: ${SystemClock.uptimeMillis() - t0} ms até abrir, $n slides, ${com.fglauncher.app.desk.Pace.memory()} MB, tv fraca ${com.fglauncher.app.system.Fluid.weak(app)}; na página ${ask(t, "(()=>{const p=performance.timing,z=p.navigationStart;return [p.responseEnd-z,p.domInteractive-z,p.loadEventEnd-z].join(' ')})()")} ms")
+        assertFalse("não pede nada da internet", main { (t.show as HtmlShow).wants }); assertEquals("no idioma do launcher", "pt-BR", ask(t, "document.documentElement.lang").toString()); assertEquals("FG Launcher ${BuildConfig.VERSION_NAME}", main { t.show.name }); shot("s14-01-0", 2_600)
+        // O teto desta TV: uma única peça do tamanho da tela, sem mais nada. É com ele que a amostra se compara.
+        ask(t, "(()=>{const d=document,p=d.querySelector('#palco');p.style.display='none';const e=d.createElement('div');e.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;background:#4a3325';d.body.appendChild(e);e.animate([{transform:'none'},{transform:'translate3d(300px,0,0)'}],{duration:900,iterations:9,direction:'alternate'});setTimeout(()=>{e.remove();p.style.display=''},3400)})()"); Thread.sleep(600)
+        log("LEVEZA amostra teto da TV: ${quadros(t)}"); Thread.sleep(900); val rate = ArrayList<Int>()
+        for (i in 1 until n) { key(right, gap = 0); at(t, i, "a seta avança"); shot("s14-%02d-0".format(i + 1), 2_300)
+            // Quantos quadros a TV mostra com a cena andando, sem captura no meio.
+            ask(t, "(()=>{let n=0,a=0,p=0,m=0;window.__r=0;const f=t=>{if(!a)a=t;else{n++;m=Math.max(m,t-p)}p=t;if(t-a<2000)requestAnimationFrame(f);else window.__r=Math.round(n*1000/(t-a))+' maior espera '+Math.round(m)};requestAnimationFrame(f)})()"); Thread.sleep(2_500); val r = ask(t, "window.__r").toString().trim('"'); assertTrue("a imagem parou no slide ${i + 1}", r != "0"); r.substringBefore(' ').toIntOrNull()?.let(rate::add)
+            log("LEVEZA amostra slide ${i + 1} ${main { t.show.title(i) }.take(30)}: $r ms"); shot("s14-%02d-1".format(i + 1), 0) }
+        log("LEVEZA amostra: ${rate.sorted()} quadros por segundo, leve ${ask(t, "document.documentElement.classList.contains('leve')")}, ${com.fglauncher.app.desk.Pace.memory()} MB no fim")
+        assertTrue("as anotações dizem onde fica: ${main { t.show.notes(2) }}", "Painel rápido" in main { t.show.notes(2) }); main { t.go(4) }; at(t, 4, "direto a um slide"); Thread.sleep(900); key(left); at(t, 3, "a seta volta"); key(ok); at(t, 4, "OK avança"); leave(t)
+        assertFalse("não ocupa as abertas há pouco", runBlocking { hub.decks.recent(80) }.any { "FG Launcher" in it.name })
+        ferramenta(); key(ok, gap = 0); until("abre de novo", 30_000) { talk?.let { it !== t && it.show.ready && it.show.count == n } == true }; assertEquals("sempre do começo", 0, main { talk!!.show.at })
+    }
+
+    private fun quadros(t: Talk): String { ask(t, "(()=>{let n=0,a=0,p=0,m=0;window.__r=0;const f=t=>{if(!a)a=t;else{n++;m=Math.max(m,t-p)}p=t;if(t-a<1500)requestAnimationFrame(f);else window.__r=Math.round(n*1000/(t-a))+' maior espera '+Math.round(m)};requestAnimationFrame(f)})()"); Thread.sleep(2_600); return ask(t, "window.__r+' '+document.visibilityState").toString() }
+
+    /** Em alemão, árabe e japonês: o texto da amostra segue o launcher, e o árabe vem da direita para a esquerda. */
+    @Test fun s15_amostra_em_outros_idiomas() {
+        servicosDePe()
+        for (tag in listOf("de-DE", "ar", "ja-JP")) {
+            main { hub.store.edit { it.copy(language = tag) }; I18n.load(app, tag) }; val f = runBlocking { com.fglauncher.app.slides.Sample.ready(hub) }!!; main { StageActivity.open(app, f, 0) }; until("abriu em $tag", 40_000) { talk?.show?.let { it.ready && it.count > 9 } == true }; val t = talk!!
+            assertEquals(tag, ask(t, "document.documentElement.lang").toString()); for (i in listOf(2, 4, 13)) { main { t.go(i) }; at(t, i, "vai"); shot("s15-$tag-${i + 1}", 6_500) }
+            key(right); at(t, 14, "a seta para a direita avança em $tag, como nas outras apresentações"); key(left); at(t, 13, "e a da esquerda volta"); main { Front.now?.finish() }; until("fechou") { Front.now !is StageActivity }; Thread.sleep(500)
+        }
+    }
+
     // ---- O celular ----
 
     private fun panel(): String { main { hub.phone.key; hub.phone.start() }; return runBlocking { withTimeoutOrNull(10_000) { hub.phone.address.first { it != null } } }!!.let { "http://127.0.0.1:" + it.substringAfterLast(':').trimEnd('/') + "/" } }

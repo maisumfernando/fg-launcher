@@ -1,0 +1,30 @@
+<!--{"luz":["#6a4729","#3a1d0c"],"passa":"tunel","forma":"tela","texto":false}-->
+<div class="cena"><div class="tunel"></div><i class="miolo"></i><i class="canto"></i>
+<div class="soma"><b><i>+</i><u></u></b><h2>{{t:fim.funcoes}}</h2></div>
+<div class="fecho"><div class="qr"><svg><use href="#qr"/></svg></div><div class="dir"><p class="marca2"><svg><use href="#marca"/></svg>FG Launcher</p><h1>{{t:fim.gratis}}</h1><p class="end">maisumfernando.github.io/fg-launcher</p><p class="como">{{t:fim.baixar}}</p></div></div></div>
+<style>
+.s-fim .tunel{position:absolute;left:0;top:0;width:1920px;height:1080px;perspective:900px;perspective-origin:50% 50%;transition:opacity 1s}
+.s-fim .tunel span{position:absolute;left:760px;top:505px;width:400px;height:70px;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-size:44px;font-weight:700;opacity:0}
+.s-fim .miolo{position:absolute;left:160px;top:-60px;width:1600px;height:1200px;background:radial-gradient(closest-side,rgba(13,4,1,1) 0,rgba(13,4,1,.97) 58%,rgba(13,4,1,0) 100%)}
+.s-fim .canto{position:absolute;left:0;top:0;width:520px;height:230px;background:radial-gradient(farthest-side at 0 0,rgba(13,4,1,1) 50%,rgba(13,4,1,0) 100%)}[dir=rtl] .s-fim .canto{left:auto;right:0;transform:scaleX(-1)}
+.s-fim .soma{position:absolute;left:260px;top:190px;width:1400px;text-align:center;transition:transform .8s cubic-bezier(.6,0,.2,1),opacity .5s}
+[dir=rtl] .s-fim .soma,[dir=rtl] .s-fim .fecho{direction:rtl}
+.s-fim .soma b{display:block;font-size:380px;line-height:1;font-weight:800;letter-spacing:-.05em;color:var(--accent);direction:ltr;font-feature-settings:"tnum"}.s-fim .soma u{text-decoration:none}
+.s-fim .soma h2{font-size:78px;line-height:1.12;max-width:1000px;margin:24px auto 0}.s-fim .soma h2 em{color:var(--accent)}:lang(pt) .s-fim .soma h2 em{display:block}
+.s-fim .fecho{position:absolute;left:150px;top:240px;width:1620px;display:flex;align-items:center;opacity:0;transform:translate3d(0,160px,0);transition:transform .9s cubic-bezier(.2,.9,.2,1),opacity .6s}
+.s-fim .qr{width:560px;height:560px;padding:34px;border-radius:52px;background:#fff8ee;flex:none;box-shadow:0 40px 100px rgba(0,0,0,.6)}.s-fim .qr svg{width:492px;height:492px;fill:#1c0f08;display:block}
+.s-fim .fecho .dir{margin-left:90px}[dir=rtl] .s-fim .fecho .dir{margin:0 90px 0 0}
+.s-fim .marca2{display:flex;align-items:center;font-size:48px;font-weight:800}.s-fim .marca2 svg{width:86px;height:86px;color:var(--accent);margin-right:16px}[dir=rtl] .s-fim .marca2 svg{margin:0 0 0 16px}
+.s-fim h1{font-size:190px;margin-top:6px}.s-fim h1 em{color:var(--accent)}
+.s-fim .end{font-size:46px;font-weight:800;margin-top:26px;color:#fff;direction:ltr;unicode-bidi:embed}[dir=rtl] .s-fim .end{text-align:right}
+.s-fim .como{font-size:33px;line-height:1.35;color:#dccab9;margin-top:18px;max-width:860px}
+.s-fim .virou .soma{transform:translate3d(0,-160px,0) scale(.7);opacity:0}.s-fim .virou .fecho{opacity:1;transform:none}.s-fim .virou .tunel{opacity:0}
+</style>
+<script>
+  var cena=q('.cena',el),u=q('.soma u',el),tu=q('.tunel',el),TOTAL=100;cena.classList.remove('virou');u.textContent='0';
+  var nomes=[t('l:Painel rápido'),t('l:Câmeras'),t('l:Luz quente'),t('l:Macros'),t('l:Modo desktop'),t('l:Ponteiro na tela'),t('l:Leitor de PDF'),t('l:Futebol'),t('l:Escurecer'),t('l:Adormecer'),t('l:Planilha'),t('l:Navegador'),t('l:Apontador laser'),t('l:Holofote'),t('l:Estatísticas do vídeo'),t('l:Vídeo aéreo'),t('l:Wi-Fi para visitas'),t('l:Recados'),t('l:Calculadora'),t('l:Conversor'),t('l:Sorteio'),t('l:Placar'),t('l:Sons para dormir'),t('l:Luminária'),t('l:Previsão do tempo'),t('l:Calendário'),t('l:Jogos'),t('l:Abertos recentemente'),t('l:Celular como trackpad'),t('l:Notificações do celular na TV'),t('l:Ouvir pelo celular'),t('l:Painel de cinco funções'),t('l:Último aplicativo'),t('l:Tocando agora'),t('l:Teste de tela'),t('l:Botões do alto')],n=nomes.length,cor2=['#f9eee4','#e4ab6b','#ffcf8f','#c1afa1'];
+  if(!tu.firstChild)nomes.forEach(function(x,i){var s=novo('span','',tu);s.textContent=x;s.style.color=cor2[i%4]});
+  qq('span',tu).forEach(function(s,i){var g=i*2.39996,x=Math.cos(g)*(860+i%3*90),y=Math.sin(g)*(500+i%4*40);var o={duration:7200,delay:-i*7200/n,iterations:Infinity,easing:'linear'};c.move(s,[{transform:'translate3d('+x+'px,'+y+'px,-4200px)'},{transform:'translate3d('+x+'px,'+y+'px,560px)'}],o);c.move(s,[{opacity:0},{opacity:1,offset:.3},{opacity:1,offset:.86},{opacity:0}],o)});
+  var ini=0;c.quadro(function(a){if(!ini)ini=a+700;var k=Math.max(0,Math.min(1,(a-ini)/2600));if(k<=1&&!c.pronto){u.textContent=Math.round(TOTAL*(1-Math.pow(1-k,4)));if(k===1){c.pronto=true;c.move(q('.soma b',el),[{transform:'none'},{transform:'scale(1.1)'},{transform:'none'}],480)}}});
+  c.t(6500,function(){cena.classList.add('virou')});
+</script>

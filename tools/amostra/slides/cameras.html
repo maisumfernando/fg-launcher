@@ -1,0 +1,35 @@
+<!--{"luz":["#1f4a22","#3a2413"],"passa":"obturador","cores":{"c":"#a8e39a"},"olho":"l:Câmeras","onde":["Painel rápido","Câmeras"],"glifo":"camera"}-->
+<div class="cena"><div class="parede tresd"><div class="filme"><b class="foto" data-img="geiranger"></b><i class="tarja"></i><i class="tarja"></i></div><div class="telas">
+<div class="cam k0"><b class="foto" data-img="cam-portao"></b><i class="varre"></i><span class="vivo"><i></i>{{s:cameras.0}}</span><em></em></div>
+<div class="cam k1"><b class="foto" data-img="cam-quintal"></b><i class="varre"></i><span class="vivo"><i></i>{{s:cameras.1}}</span><em></em></div>
+<div class="cam k2"><b class="foto" data-img="cam-garagem"></b><i class="varre"></i><span class="vivo"><i></i>{{s:cameras.2}}</span><em></em></div>
+<div class="cam k3"><b class="foto" data-img="cam-sala"></b><i class="varre"></i><span class="vivo"><i></i>{{s:cameras.3}}</span><em></em></div>
+</div></div><span class="credito">Geirangerfjord: Ximonic (Simo Räsänen), CC BY-SA 3.0</span></div>
+<style>
+.s-cameras .cena{perspective:1900px;perspective-origin:20% 50%}
+.s-cameras .parede{position:absolute;left:10px;top:250px;width:930px;height:523px;transform:rotateY(-13deg) rotateX(4deg)}
+[dir=rtl] .s-cameras .parede{left:50px;transform:rotateY(13deg) rotateX(4deg)}
+.s-cameras .telas{position:absolute;left:0;top:0;width:930px;height:523px}
+.s-cameras .cam{position:absolute;width:457px;height:257px;border-radius:22px;overflow:hidden;background:#111;box-shadow:0 0 0 3px rgba(255,236,214,.2),0 26px 50px rgba(0,0,0,.5);transition:transform .8s cubic-bezier(.6,0,.1,1),opacity .5s;transform-origin:0 0}
+.s-cameras .k0{left:0;top:0}.s-cameras .k1{left:473px;top:0}.s-cameras .k2{left:0;top:273px}.s-cameras .k3{left:473px;top:273px}
+.s-cameras.na .cam{animation:ligacam .7s cubic-bezier(.2,.9,.2,1) both}.s-cameras.na .k0{animation-delay:.4s}.s-cameras.na .k1{animation-delay:.55s}.s-cameras.na .k2{animation-delay:.7s}.s-cameras.na .k3{animation-delay:.85s}
+@keyframes ligacam{0%{opacity:0;transform:scale(1,.02)}40%{opacity:1;transform:scale(1,.02)}100%{opacity:1}}
+.s-cameras .foto{left:-4%;top:-4%;width:108%;height:108%}
+.s-cameras .cam .foto{animation:gira2 11s ease-in-out infinite alternate}.s-cameras .k1 .foto{animation-duration:14s}.s-cameras .k2 .foto{animation-duration:17s}
+@keyframes gira2{from{transform:translate3d(-14px,-6px,0)}to{transform:translate3d(14px,6px,0)}}
+.s-cameras .varre{position:absolute;left:0;top:-70px;width:100%;height:70px;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.13));animation:varre 5s linear infinite}@keyframes varre{to{transform:translate3d(0,420px,0)}}
+.s-cameras .vivo{position:absolute;left:16px;top:14px;display:flex;align-items:center;font-size:25px;font-weight:700;background:rgba(13,4,1,.72);border-radius:20px;padding:5px 18px 7px 14px}.s-cameras .vivo i{width:14px;height:14px;border-radius:7px;background:#ff4b3e;margin-right:11px;animation:pisca 1.6s ease-in-out infinite}
+.s-cameras .cam em{position:absolute;right:18px;bottom:12px;font-size:23px;font-weight:700;font-feature-settings:"tnum";text-shadow:0 2px 6px #000}
+.s-cameras .filme{position:absolute;left:0;top:0;width:930px;height:523px;border-radius:22px;overflow:hidden;box-shadow:0 0 0 3px rgba(255,236,214,.2);opacity:0;transition:opacity .6s}
+.s-cameras .filme .foto{left:-10%;width:120%;animation:passeio 16s linear infinite alternate}@keyframes passeio{from{transform:translate3d(-70px,0,0)}to{transform:translate3d(70px,0,0)}}
+.s-cameras .tarja{position:absolute;left:0;top:0;width:100%;height:46px;background:#000}.s-cameras .tarja+.tarja{top:auto;bottom:0}
+.s-cameras .cheia .k0{transform:scale(2.035);z-index:4}.s-cameras .cheia .cam:not(.k0){opacity:0}
+.s-cameras .canto .k0{transform:translate3d(590px,24px,0) scale(.68);z-index:4}.s-cameras .canto .cam:not(.k0){opacity:0}.s-cameras .canto .filme{opacity:1}
+.s-cameras .credito{opacity:0;transition:opacity .5s;bottom:120px}.s-cameras .temfilme .credito{opacity:1}
+</style>
+<script>
+  var p=q('.parede',el),cena=q('.cena',el),m=qq('.cam em',el),s=qq('.cam',el);p.className='parede tresd';cena.classList.remove('temfilme');
+  function rel(){var d=new Date(),h=[d.getHours(),d.getMinutes(),d.getSeconds()].map(function(x){return ('0'+x).slice(-2)}).join(':');m.forEach(function(e){e.textContent=h})}rel();c.cada(1000,rel);
+  c.t(1900,function(){s.forEach(function(e){e.style.animation='none'})});s.forEach(function(e){e.style.animation=''});
+  c.ciclo(13000,[[3200,function(){p.classList.add('cheia')}],[6300,function(){p.classList.remove('cheia');p.classList.add('canto');cena.classList.add('temfilme')}],[11400,function(){p.classList.remove('canto');cena.classList.remove('temfilme')}]]);
+</script>

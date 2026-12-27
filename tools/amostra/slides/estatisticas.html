@@ -1,0 +1,29 @@
+<!--{"luz":["#1d3c5a","#4a3410"],"passa":"cinema","forma":"tela","cores":{"c":"#ffd166"},"olho":"l:Estatísticas do vídeo","onde":["Ajustes","Imagem e som"],"glifo":"chart"}-->
+<div class="cena"><b class="foto nitida" data-img="geiranger"></b><div class="tapa"><canvas width="144" height="81"></canvas></div><i class="risco"><b></b></i><div class="veu"></div><i class="tarja"></i><i class="tarja"></i>
+<div class="ficha"><h4>{{ic:chart}}{{l:Estatísticas do vídeo}}</h4>
+<p><span>{{l:Vídeo}}</span><b data-a="1280 × 720  HD" data-b="3840 × 2160  4K"></b></p><p><span>{{l:Quadros por segundo}}</span><b data-a="30" data-b="60"></b></p><p><span>{{l:Cor e brilho}}</span><b data-a="SDR" data-b="HDR10"></b></p><p><span>{{l:Formato do vídeo}}</span><b data-a="H.264" data-b="HEVC"></b></p><p><span>{{l:Som}}</span><b data-a="AAC 2.0" data-b="Dolby Digital Plus 5.1"></b></p></div>
+<span class="credito">Geirangerfjord: Ximonic (Simo Räsänen), CC BY-SA 3.0</span></div>
+<style>
+.s-estatisticas .nitida{animation:lento 20s ease-in-out infinite alternate;left:-40px;top:-22px;width:2000px;height:1125px}
+@keyframes lento{from{transform:none}to{transform:none}}.leve .s-estatisticas .nitida{animation:none}.leve .s-estatisticas .ficha{box-shadow:none}
+.s-estatisticas .tapa{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden}
+.s-estatisticas canvas{position:absolute;left:-40px;top:-22px;width:2000px;height:1125px;image-rendering:pixelated}
+.s-estatisticas .risco{position:absolute;left:0;top:0;width:8px;height:1080px;margin-left:-4px;background:#fff;box-shadow:0 0 40px 10px rgba(255,255,255,.5)}.s-estatisticas .risco b{position:absolute;left:-36px;top:500px;width:80px;height:80px;border-radius:40px;background:#fff}
+.s-estatisticas .veu{width:1150px}
+.s-estatisticas .tarja{position:absolute;left:0;top:0;width:100%;height:0;background:#000}
+.s-estatisticas .ficha{position:absolute;right:80px;top:140px;width:680px;border-radius:36px;background:rgba(28,15,8,.92);border:2px solid rgba(255,236,214,.2);padding:32px 40px 30px;box-shadow:0 40px 90px rgba(0,0,0,.5)}
+[dir=rtl] .s-estatisticas .ficha{right:auto;left:80px;direction:rtl}
+.s-estatisticas.na .ficha{animation:descef .8s cubic-bezier(.2,.9,.2,1) 1s both}@keyframes descef{from{opacity:0;transform:translate3d(0,-80px,0)}}
+.s-estatisticas h4{display:flex;align-items:center;font-size:33px;font-weight:800;margin-bottom:12px;color:var(--c)}.s-estatisticas h4 .ic{margin:0 16px 0 0}[dir=rtl] .s-estatisticas h4 .ic{margin:0 0 0 16px}
+.s-estatisticas .ficha p{display:flex;align-items:center;justify-content:space-between;height:92px;border-top:2px solid rgba(255,236,214,.12);font-size:30px;font-weight:600;color:#cdb9a8}.s-estatisticas .ficha p b{font-size:40px;font-weight:800;color:#fff;direction:ltr;text-align:right;white-space:nowrap;margin-left:20px;line-height:1.05}[dir=rtl] .s-estatisticas .ficha p b{margin:0 20px 0 0}
+</style>
+<script>
+  var tapa=q('.tapa',el),cv=q('canvas',el),r=q('.risco',el),v=qq('.ficha b',el);
+  espera('geiranger').then(function(m){var g=cv.getContext('2d');g.drawImage(m,0,0,144,81)});
+  function poe(k){v.forEach(function(b,i){c.t(i*110,function(){b.textContent=b.getAttribute('data-'+k);b.style.color=k==='b'?'#ffd166':'#fff';c.move(b,[{transform:'translate3d(0,30px,0)',opacity:0},{transform:'none',opacity:1}],380)})})}
+  v.forEach(function(b){b.textContent=b.getAttribute('data-a');b.style.color='#fff'});
+  // A parte de fora anda para um lado e a de dentro volta o mesmo tanto: a imagem fica parada e só a borda se move.
+  function leva(a,b,ms){var e='cubic-bezier(.6,0,.2,1)';c.move(tapa,[{transform:'translate3d('+a+'px,0,0)'},{transform:'translate3d('+b+'px,0,0)'}],{duration:ms,easing:e});c.move(cv,[{transform:'translate3d('+-a+'px,0,0)'},{transform:'translate3d('+-b+'px,0,0)'}],{duration:ms,easing:e});c.move(r,[{transform:'translate3d('+a+'px,0,0)'},{transform:'translate3d('+b+'px,0,0)'}],{duration:ms,easing:e})}
+  tapa.style.transform=cv.style.transform='none';r.style.transform='translate3d(-30px,0,0)';
+  c.ciclo(12000,[[2600,function(){leva(0,1960,2300)}],[3500,function(){poe('b')}],[10300,function(){leva(1960,0,1100)}],[10700,function(){poe('a')}]]);
+</script>

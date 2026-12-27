@@ -76,7 +76,7 @@ class DeckNotes(private val hub: Hub) {
 
     fun of(f: File): DeckNote = list().firstOrNull { it.path == f.path && it.size == f.length() } ?: DeckNote(f.path, f.length(), f.nameWithoutExtension)
     suspend fun recent(n: Int = 12): List<DeckNote> { val l = list().sortedByDescending { it.time }; return withContext(Dispatchers.IO) { l.asSequence().filter { File(it.path).let { f -> f.isFile && f.length() == it.size } }.take(n).toList() } }
-    fun save(d: DeckNote) { val l = list(); l.removeAll { it.path == d.path }; l.add(0, d); while (l.size > 80) l.removeAt(l.lastIndex); keep() }
+    fun save(d: DeckNote) { if (Sample.mine(d.path, hub.app)) return; val l = list(); l.removeAll { it.path == d.path }; l.add(0, d); while (l.size > 80) l.removeAt(l.lastIndex); keep() }
     fun forget(d: DeckNote) { if (list().removeAll { it.path == d.path }) keep() }
     private fun keep() {
         job?.cancel(); job = hub.scope.launch { delay(500); val b = Book(list().toList()); withContext(Dispatchers.IO) { runCatching { val temp = File(file.path + ".novo"); temp.writeText(Store.json.encodeToString(Book.serializer(), b)); temp.renameTo(file) } } }
