@@ -110,7 +110,7 @@ class HelperService : AccessibilityService() {
         val stock = hub.tv.stock(pkg)
         // O painel da TV e a tela inicial dela são do mesmo aplicativo. Tratar o painel como tela inicial fechava o painel e jogava o foco
         // para o primeiro item do launcher.
-        if (!stock) guest = false else if (board(event.className?.toString())) { if (!guest) trade(); return } else if (guest && homes.isNotEmpty() && event.className?.toString() in homes) guest = false
+        if (!stock) { if (panelOf(event.className?.toString())) { if (!guest) trade(); return }; guest = false } else if (board(event.className?.toString())) { if (!guest) trade(); return } else if (guest && homes.isNotEmpty() && event.className?.toString() in homes) guest = false
         door.front(pkg, false, hub.apps.all.value.any { it.pkg == pkg })
         if (!hub.tv.stock(pkg) && pkg != before) hub.apps.onFront(pkg)
         // Sem a depuração, o botão Início ainda abre a tela original: o assistente troca de volta na hora.
@@ -142,6 +142,9 @@ class HelperService : AccessibilityService() {
     /** O painel da TV está à mostra porque a pessoa o pediu: o launcher não passa à frente dele. */
     private var guest = false
     private var homeAt = -10_000L
+
+    /** Em algumas TVs, o painel mora num aplicativo só dele, e não no da tela inicial. */
+    private fun panelOf(window: String?) = window != null && window in boards && hub.store.now.let { it.quickKey && it.onboarded }
 
     /** Esta janela da TV é o painel dela? Pelo nome que a TV anuncia ou, se ela não anuncia nenhum, por ter aparecido por cima do launcher sem ninguém apertar Início. */
     private fun board(window: String?): Boolean {
@@ -189,7 +192,7 @@ class HelperService : AccessibilityService() {
     }
 
     /** Uma tela do launcher veio para a frente. */
-    fun entered() { front = packageName; door.front(packageName, mine = true, known = false) }
+    fun entered() { front = packageName; guest = false; door.front(packageName, mine = true, known = false) }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode

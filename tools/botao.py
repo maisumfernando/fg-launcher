@@ -32,30 +32,40 @@ def frente(): m = re.search(r"(?:topResumedActivity|mResumedActivity|ResumedActi
 def assistente(v): sh(f"settings put secure enabled_accessibility_services '{SERV if v else ''}'; settings put secure accessibility_enabled {1 if v else 0}"); time.sleep(4)
 for x in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global window_animation_scale 1"): sh(x)
 c = Controle(); r = adb("install", "-r", "-g", "app/build/outputs/apk/completa/debug/app-completa-debug.apk", limite=200); assert "Success" in r, r
-CONF = {"onboarded": True, "language": "pt-BR", "calmAfter": 0, "helperOn": True, "shortcutsTwo": True, "favorites": ["tool:calc", "tool:timer", "tool:score", "tool:guests", "tool:calendar", "tool:lamp"], "desk": {"known": True, "bare": True, "offer": False}}
+CONF = {"onboarded": True, "language": "pt-BR", "calmAfter": 0, "shortcutsTwo": True, "favorites": ["tool:calc", "tool:timer", "tool:score", "tool:guests", "tool:calendar", "tool:lamp"], "desk": {"known": True, "bare": True, "offer": False}}
 sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4); sh(f"am force-stop {P}"); adb("shell", f"run-as {P} sh -c 'mkdir -p files; cat > files/config.json'", entra=json.dumps(CONF).encode()); sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow; pm revoke {P} android.permission.WRITE_SECURE_SETTINGS; am start -W -n {P}/.MainActivity"); time.sleep(9)
 
+# O assistente fica ligado o tempo todo, como na casa das pessoas. Ler a tela o tira de cena por um instante: por isso a espera depois de cada leitura.
+_tela = tela
+def tela(): t = _tela(); time.sleep(1.6); return t
+def paineis(): return sh("dumpsys window windows | grep -c 'ty=ACCESSIBILITY_OVERLAY'").strip()
+def limpa(): c.aperta("voltar"); time.sleep(1.5)
+
+# ---- O painel da TV, sem o assistente: este aparelho abre um? ----
+assistente(False); sh("am start -a android.settings.SETTINGS"); time.sleep(4); sh("input keyevent 83"); time.sleep(3); foto(f"{API}-0-painel-de-fabrica"); print("sem o assistente, o painel de fábrica:", frente(), flush=True); ABRE = "settings" not in frente(); sh("input keyevent 4"); time.sleep(1)
+assistente(True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(5)
+
 # ---- O foco, descendo do alto ----
-assistente(False); f0 = foco(); print("foco ao abrir:", f0); foto(f"{API}-foco1"); c.aperta("dir", "dir", "dir"); f1 = foco(); print("andou até:", f1); vale(f1 and f1 != f0, "as setas andam pelos favoritos")
-c.aperta("cima"); alto = foco(); print("no alto:", alto); vale(alto not in ("", f1), "subiu para os botões do alto"); foto(f"{API}-foco2"); c.aperta("baixo"); vale(foco() == f1, f"desceu para {foco()!r}, de onde tinha saído ({f1!r})")
-c.aperta("cima", "esq", "esq"); outro = foco(); c.aperta("baixo"); vale(foco() == f1, f"de outro botão ({outro!r}) também volta a {f1!r}"); c.aperta("cima", "dir", "dir", "dir", "dir"); outro = foco(); c.aperta("baixo"); vale(foco() == f1, f"e do último ({outro!r}) também"); foto(f"{API}-foco3")
-c.aperta("baixo"); f2 = foco(); c.aperta("dir", "cima"); vale(foco() == f1, f"da fileira de baixo ({f2!r}) volta-se ao mesmo favorito ({foco()!r})"); c.aperta("cima", "baixo"); vale(foco() == f1, "e depois do alto, a ele de novo")
+f0 = foco(); print("foco ao abrir:", f0); foto(f"{API}-foco1"); c.aperta("dir", "dir", "dir"); f1 = foco(); print("andou até:", f1); vale(f1 and f1 != f0, "as setas andam pelos favoritos")
+c.aperta("cima"); alto = foco(); print("no alto:", alto); vale(alto not in ("", f1), "subiu para os botões do alto"); foto(f"{API}-foco2"); c.aperta("baixo"); vale((f := foco()) == f1, f"desceu para {f!r}, de onde tinha saído ({f1!r})")
+c.aperta("cima", "esq", "esq"); outro = foco(); c.aperta("baixo"); vale((f := foco()) == f1, f"de outro botão ({outro!r}) também volta a {f1!r} ({f!r})"); c.aperta("cima", "dir", "dir", "dir", "dir"); outro = foco(); c.aperta("baixo"); vale((f := foco()) == f1, f"e do último ({outro!r}) também ({f!r})"); foto(f"{API}-foco3")
+c.aperta("baixo"); f2 = foco(); c.aperta("cima"); vale((f := foco()) == f1, f"da fileira de baixo ({f2!r}) volta-se ao mesmo favorito ({f!r})"); c.aperta("cima", "baixo"); vale((f := foco()) == f1, f"e depois do alto, a ele de novo ({f!r})")
 c.aperta("esq", "cima", "baixo"); f3 = foco(); vale(f3 not in (f1, f0), f"mudando de item, vale o novo ({f3!r})")
 
 # ---- O botão ----
-def painel(): t = " ".join(textos()); return "Segure" in t or "Volume" in t or "Adormecer" in t
+base = paineis(); print("janelas do assistente em repouso:", base)
 if RAPIDO:
-    for onde, vai in (("na tela inicial", f"am start -n {P}/.MainActivity"), ("em outro aplicativo", "am start -a android.settings.SETTINGS")):
-        assistente(True); sh(vai); time.sleep(4); antes = frente(); c.aperta(RAPIDO); time.sleep(2.5); foto(f"{API}-botao-{'casa' if 'inicial' in onde else 'fora'}"); w = sh("dumpsys window windows | grep -E 'Window #|mOwnerUid|ty=' | grep -B0 -A2 fglauncher"); aberto = painel() if "inicial" in onde else f"ACCESSIBILITY_OVERLAY" in w
-        vale(frente() == antes, f"{onde}, o botão não troca o que está na frente ({antes} e {frente()})"); vale(aberto, f"{onde}, o painel do launcher abriu"); time.sleep(3); foto(f"{API}-botao-{'casa' if 'inicial' in onde else 'fora'}-3s")
-        if "inicial" not in onde: c.aperta(RAPIDO); time.sleep(1.5); vale("ACCESSIBILITY_OVERLAY" not in sh("dumpsys window windows | grep -E 'Window #|ty=' | grep -A1 fglauncher"), f"{onde}, o botão também fecha o painel")
-        else: c.aperta("voltar"); time.sleep(1.5); assistente(False); vale(foco() == f3, f"fechado o painel, o foco volta a {f3!r} ({foco()!r})")
-    assistente(True); sh(f"am start -n {P}/.MainActivity"); time.sleep(3); c.aperta(RAPIDO, segura=1.1); time.sleep(3); foto(f"{API}-botao-segurado"); print("segurando, na frente:", frente(), flush=True); c.aperta("voltar"); time.sleep(2); vale(frente() == P, f"depois do painel da TV, volta-se ao launcher ({frente()})")
+    c.aperta(RAPIDO); time.sleep(2.5); foto(f"{API}-botao-casa"); t = " ".join(textos()); vale("Volume" in t and "Adormecer" in t, "na tela inicial, o painel do launcher abriu"); vale(frente() == P, f"e nada passou à frente ({frente()})"); limpa(); vale((f := foco()) == f3, f"fechado o painel, o foco volta a {f3!r} ({f!r})")
+    c.aperta(RAPIDO); time.sleep(1.5); c.aperta(RAPIDO); time.sleep(1.5); t = " ".join(textos()); vale("Adormecer" not in t, "na tela inicial, o botão também fecha")
+    sh("am start -a android.settings.SETTINGS"); time.sleep(4); antes = frente(); base = paineis(); c.aperta(RAPIDO); time.sleep(2.5); foto(f"{API}-botao-fora"); vale(frente() == antes, f"em outro aplicativo, ele continua atrás ({frente()})"); vale(paineis() != base, f"com o painel do launcher por cima ({base} e {paineis()} janelas)")
+    c.aperta(RAPIDO); time.sleep(1.5); vale(paineis() == base, f"e o botão também o fecha ({paineis()})")
+    sh(f"am start -n {P}/.MainActivity"); time.sleep(3); c.aperta(RAPIDO, segura=1.1); time.sleep(3); foto(f"{API}-botao-segurado"); f = frente(); vale(not ABRE or f != P, f"segurar abre o painel da TV, e ele fica ({f})"); time.sleep(3); vale(frente() == f, "três segundos depois, ele continua ali"); limpa(); vale(frente() == P, f"depois dele, volta-se ao launcher ({frente()})"); vale((x := foco()) == f3, f"no mesmo item ({x!r})")
 else: print("este aparelho não tem a tecla no mapa genérico")
 
-# ---- A TV abre o painel dela por conta própria ----
-assistente(True); sh(f"am start -n {P}/.MainActivity"); time.sleep(3); adb("logcat", "-c"); sh("input keyevent 83"); time.sleep(4); foto(f"{API}-painel-da-tv"); print("na frente:", frente(), "|", " / ".join(l[-150:] for l in adb("logcat", "-d", "-s", "FG:*", "ActivityTaskManager:I").splitlines() if "FG" in l or "START" in l)[-900:], flush=True)
-vale(frente() == P, "com o painel da TV aberto por ela mesma, o launcher continua na frente"); time.sleep(3); c.aperta("voltar"); time.sleep(1.5); assistente(False); f = foco(); vale(f == f3, f"e o foco não foi ao primeiro item ({f!r})"); foto(f"{API}-painel-da-tv-depois")
-print("telas do painel:", sh("cmd package query-activities --brief -a com.android.tv.action.OPEN_NOTIFICATIONS_PANEL").strip()[-300:]); q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
+# ---- A TV abre o painel dela por conta própria, sem a tecla passar pelo assistente ----
+sh(f"am start -n {P}/.MainActivity"); time.sleep(3); adb("logcat", "-c"); sh("input keyevent 83"); time.sleep(4); foto(f"{API}-painel-da-tv"); print("na frente:", frente(), "|", " / ".join(l[-170:] for l in adb("logcat", "-d", "-s", "FG:*", "ActivityTaskManager:I").splitlines() if "FG" in l or "START" in l)[-1400:], flush=True)
+if ABRE: vale(frente() == P, "o painel da TV sai, e o launcher continua na frente"); t = " ".join(textos()); vale("Adormecer" in t, "com o painel dele aberto")
+limpa(); vale((f := foco()) == f3, f"e o foco não foi ao primeiro item ({f!r})"); foto(f"{API}-painel-da-tv-depois")
+q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
 print("botão:", len(falhas), "falhas", falhas)
 if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")

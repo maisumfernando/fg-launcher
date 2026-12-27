@@ -82,6 +82,7 @@ import kotlinx.coroutines.launch
  */
 fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section> {
     val tv = hub.tv
+    val dev = hub.device
     val a = tv.access.value
     fun set(change: (Config) -> Config) = hub.store.edit(change)
     fun screen(vararg actions: String): () -> Unit = { if (actions.none { tv.open(Intent(it)) }) tv.openSettings() }
@@ -213,24 +214,24 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
         )),
 
         Section("rede", t("Rede"), Ic.wifi, hub.net.now.value.let { n -> if (n.link == Link.NONE) t("A TV está sem rede.") else t("Conectada por {0}. IP {1}.", n.label, veil(n.ip, c.hideAddresses)) }, items = listOf(
-            Item(t("Redes Wi-Fi"), glyph = Ic.wifi, value = if (hub.net.now.value.link == Link.WIFI) hub.net.now.value.name else null) { if (a.hasShell && Build.VERSION.SDK_INT >= 30) m.open { close -> WifiSheet(hub, close) } else screen(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)() },
+            Item(t("Redes Wi-Fi"), glyph = Ic.wifi, value = if (hub.net.now.value.link == Link.WIFI) hub.net.now.value.name else null, needs = dev.wifi) { if (a.hasShell && Build.VERSION.SDK_INT >= 30) m.open { close -> WifiSheet(hub, close) } else screen(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)() },
             Item(t("Bloquear anúncios pela rede"), t("Troca o DNS da TV por um que filtra propaganda e rastreadores"), Ic.shield, hub.net.privateDns().let { d -> Net.presets.firstOrNull { it.host == d }?.label ?: if (d == "auto" || d == "off") t("Desligado") else d }) { m.open { close -> DnsSheet(hub, close, refresh) } },
             Item(t("Medir a internet"), glyph = Ic.gauge) { hub.events.tryEmit(UiEvent.Open(Place.SPEED)) },
             Item(t("Detalhes da conexão"), glyph = Ic.info) { m.open { close -> NetDetails(hub, close) } },
-            Item(t("Ajustes originais de rede"), glyph = Ic.wrench, run = screen(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)),
+            Item(t("Ajustes originais de rede"), glyph = Ic.wrench, needs = dev.opens(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS), run = screen(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS)),
         )),
 
         Section("bluetooth", t("Bluetooth"), Ic.bluetooth, t("Fones, caixas de som, controles de jogo e teclados."), items = listOf(
-            Item(t("Dispositivos"), t("Parear, conectar e esquecer"), Ic.bluetooth) { m.open { close -> BluetoothSheet(hub, close) } },
-            Item(t("Ajustes originais de Bluetooth"), glyph = Ic.wrench, run = screen("com.google.android.intent.action.CONNECT_INPUT", Settings.ACTION_BLUETOOTH_SETTINGS)),
+            Item(t("Dispositivos"), t("Parear, conectar e esquecer"), Ic.bluetooth, needs = dev.bluetooth) { m.open { close -> BluetoothSheet(hub, close) } },
+            Item(t("Ajustes originais de Bluetooth"), glyph = Ic.wrench, needs = dev.bluetooth && dev.opens("com.google.android.intent.action.CONNECT_INPUT", Settings.ACTION_BLUETOOTH_SETTINGS), run = screen("com.google.android.intent.action.CONNECT_INPUT", Settings.ACTION_BLUETOOTH_SETTINGS)),
         )),
 
         Section("imagem", t("Imagem e som"), Ic.tv, t("Os ajustes de imagem mudam de fabricante para fabricante. Ensine os da sua TV uma vez, e eles viram botões."), items = buildList {
             c.learned.forEach { l -> add(Item(l.title, l.options.joinToString(", ") { it.label }, Ic.faders) { m.open { close -> LearnedSheet(hub, l, close) } }) }
             add(Item(t("Aprender um ajuste da TV"), t("Modo de imagem, luz de fundo, som... você muda uma vez, o launcher aprende"), Ic.graduation) { m.open { close -> LearnSheet(hub, close) } })
-            add(Item(t("Ajustes originais de imagem"), t("Modos de imagem, contraste e luz de fundo da sua TV"), Ic.monitorPlay) { hub.scope.launch { Original.show(hub, Original.Menu.PICTURE) } })
-            add(Item(t("Ajustes originais de som"), t("Modos de som, graves, agudos e surround da sua TV"), Ic.sound) { hub.scope.launch { Original.show(hub, Original.Menu.SOUND) } })
-            add(Item(t("Abriu a tela de som errada?"), t("Mostre a certa uma vez, e o launcher guarda"), Ic.pencil) { m.open { close -> com.fglauncher.app.ui.OriginalSheet(hub, Original.Menu.SOUND, close) } })
+            add(Item(t("Ajustes originais de imagem"), t("Modos de imagem, contraste e luz de fundo da sua TV"), Ic.monitorPlay, needs = dev.picture) { hub.scope.launch { Original.show(hub, Original.Menu.PICTURE) } })
+            add(Item(t("Ajustes originais de som"), t("Modos de som, graves, agudos e surround da sua TV"), Ic.sound, needs = dev.sound) { hub.scope.launch { Original.show(hub, Original.Menu.SOUND) } })
+            add(Item(t("Abriu a tela de som errada?"), t("Mostre a certa uma vez, e o launcher guarda"), Ic.pencil, needs = !dev.box) { m.open { close -> com.fglauncher.app.ui.OriginalSheet(hub, Original.Menu.SOUND, close) } })
             add(Item(t("Estatísticas do vídeo"), t("Resolução, quadros, HDR, som e tela do que está passando"), Ic.chart) { m.open { close -> com.fglauncher.app.ui.StatsSheet(hub, close) } })
             add(Item(t("Luz quente"), t("Menos azul na imagem, para a noite"), Ic.sunrise, slide = Range(c.warmth, 0..100, 5) { v -> set { it.copy(warmth = v) }; if (!a.helper) Actions.needHelper(hub) }))
             add(Item(t("Luz quente só à noite"), t("Começa às 18h e some até as 7h"), Ic.moon, on = c.warmAuto) { set { it.copy(warmAuto = !it.warmAuto) } })
@@ -245,9 +246,11 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
                 if (i.id in c.inputsHidden) add(Item(c.nameOf(i), t("Escondida. Aperte OK para mostrar de novo"), Ic.eyeOff) { set { it.copy(inputsHidden = it.inputsHidden - i.id) }; hub.toast(t("{0} voltou para as entradas", c.nameOf(i))) })
                 else add(Item(c.nameOf(i), c.detailOf(i), if (i.hdmi) Ic.input else Ic.tv) { Actions.run(hub, "input:" + i.id) })
             }
-            add(toggle(t("Controlar aparelhos HDMI juntos"), t("Um controle só para a TV e o que está ligado nela (CEC)"), Ic.link, Space.GLOBAL, "hdmi_control_enabled", "1", "android.settings.HDMI_CEC_SETTINGS"))
-            add(toggle(t("Desligar os aparelhos junto com a TV"), null, Ic.power, Space.GLOBAL, "hdmi_control_auto_device_off_enabled", "1", "android.settings.HDMI_CEC_SETTINGS"))
-            add(toggle(t("Ligar a TV quando um aparelho ligar"), null, Ic.lightning, Space.GLOBAL, "hdmi_control_auto_wakeup_enabled", "1", "android.settings.HDMI_CEC_SETTINGS"))
+            if (dev.cec) {
+                add(toggle(t("Controlar aparelhos HDMI juntos"), t("Um controle só para a TV e o que está ligado nela (CEC)"), Ic.link, Space.GLOBAL, "hdmi_control_enabled", "1", "android.settings.HDMI_CEC_SETTINGS"))
+                add(toggle(t("Desligar os aparelhos junto com a TV"), null, Ic.power, Space.GLOBAL, "hdmi_control_auto_device_off_enabled", "1", "android.settings.HDMI_CEC_SETTINGS"))
+                add(toggle(t("Ligar a TV quando um aparelho ligar"), null, Ic.lightning, Space.GLOBAL, "hdmi_control_auto_wakeup_enabled", "1", "android.settings.HDMI_CEC_SETTINGS"))
+            }
         }),
 
         Section("aplicativos", t("Aplicativos"), Ic.apps, t("Segure OK sobre qualquer aplicativo para ver tudo o que dá para fazer com ele."), items = listOf(
@@ -255,7 +258,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Tempo de tela"), t("Quanto cada aplicativo foi usado"), Ic.gauge) { if (a.usage) m.open { close -> ScreenTime(hub, close) } else { hub.toast(t("Libere o \"Tempo de uso\" para o FG Launcher")); screen(Settings.ACTION_USAGE_ACCESS_SETTINGS)() } },
             Item(t("Liberar memória"), hub.apps.memory().let { (f, tt) -> t("{0} MB livres de {1}", f, tt) }, Ic.broom) { Actions.run(hub, "clean"); refresh() },
             Item(t("Instalar um aplicativo por arquivo"), t("Envie o APK pelo celular ou abra-o no pendrive"), Ic.box) { hub.events.tryEmit(UiEvent.Open(Place.PHONE)) },
-            Item(t("Gerenciador original"), glyph = Ic.wrench, run = screen(Settings.ACTION_APPLICATION_SETTINGS, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)),
+            Item(t("Gerenciador original"), glyph = Ic.wrench, needs = dev.opens(Settings.ACTION_APPLICATION_SETTINGS, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS), run = screen(Settings.ACTION_APPLICATION_SETTINGS, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)),
         )),
 
         Section("energia", t("Energia e horários"), Ic.power, t("Dormir com a TV ligada sem se preocupar."), items = listOf(
@@ -265,7 +268,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Com os vídeos na tela, desligar depois de"), t("Sem música e sem ninguém mexer no controle"), Ic.moonStars, if (c.calmHours == 0) t("Nunca") else t("{0} h", c.calmHours)) { m.pick(t("Com os vídeos na tela, desligar depois de"), listOf(1, 2, 4, 8, 12).map { it to t("{0} h", it) } + (0 to t("Nunca")), c.calmHours) { v -> set { it.copy(calmHours = v) } } },
             Item(t("Desligar a tela agora"), glyph = Ic.power) { Actions.run(hub, "off") },
             Item(t("Reiniciar a TV"), glyph = Ic.refresh) { m.confirm(t("Reiniciar a TV?"), t("Leva cerca de um minuto."), t("Reiniciar")) { Actions.run(hub, "reboot") } },
-            Item(t("Ajustes originais de energia"), glyph = Ic.wrench, run = screen("android.settings.ENERGY_MODES_SETTINGS", Settings.ACTION_BATTERY_SAVER_SETTINGS, "android.settings.DREAM_SETTINGS")),
+            Item(t("Ajustes originais de energia"), glyph = Ic.wrench, needs = dev.opens("android.settings.ENERGY_MODES_SETTINGS", Settings.ACTION_BATTERY_SAVER_SETTINGS, "android.settings.DREAM_SETTINGS"), run = screen("android.settings.ENERGY_MODES_SETTINGS", Settings.ACTION_BATTERY_SAVER_SETTINGS, "android.settings.DREAM_SETTINGS")),
         )),
 
         Section("privacidade", t("Privacidade e código"), Ic.lock, t("O launcher não coleta dados, não tem anúncios e não usa conta."), items = buildList {
@@ -281,7 +284,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             })
             add(Item(t("Permissões do launcher"), t("O que foi liberado e para que serve"), Ic.checkCircle, Permissions.list(hub).let { l -> "${l.count { it.granted }}/${l.size}" }) { m.open { close -> PermissionsSheet(hub, close) } })
             add(Item(t("Apagar o histórico de uso"), t("É o que alimenta \"Abertos recentemente\" e \"Mais usados neste horário\""), Ic.trash) { set { it.copy(uses = emptyMap()) }; hub.toast(t("Histórico apagado")) })
-            add(Item(t("Privacidade da TV"), glyph = Ic.wrench, run = screen(Settings.ACTION_PRIVACY_SETTINGS, Settings.ACTION_SECURITY_SETTINGS)))
+            add(Item(t("Privacidade da TV"), glyph = Ic.wrench, needs = dev.opens(Settings.ACTION_PRIVACY_SETTINGS, Settings.ACTION_SECURITY_SETTINGS), run = screen(Settings.ACTION_PRIVACY_SETTINGS, Settings.ACTION_SECURITY_SETTINGS)))
         }),
 
         Section("acesso", t("Acessibilidade"), Ic.person, t("Para enxergar, ouvir e usar melhor."), items = listOf(
@@ -289,14 +292,14 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             toggle(t("Texto de alto contraste"), null, Ic.textSize, Space.SECURE, "high_text_contrast_enabled", "0", Settings.ACTION_ACCESSIBILITY_SETTINGS),
             toggle(t("Legendas"), null, Ic.captions, Space.SECURE, "accessibility_captioning_enabled", "0", Settings.ACTION_CAPTIONING_SETTINGS),
             Item(t("Corrigir as cores"), t("Para daltonismo"), Ic.palette) { m.pick<String>(t("Corrigir as cores"), listOf("-1" to t("Desligado"), "12" to t("Dificuldade com o verde"), "11" to t("Dificuldade com o vermelho"), "13" to t("Dificuldade com o azul")), null) { v -> if (v != "-1") put(Space.SECURE, "accessibility_display_daltonizer", v, Settings.ACTION_ACCESSIBILITY_SETTINGS); put(Space.SECURE, "accessibility_display_daltonizer_enabled", if (v == "-1") "0" else "1", Settings.ACTION_ACCESSIBILITY_SETTINGS) } },
-            Item(t("Leitor de tela e outros"), glyph = Ic.wrench, run = screen(Settings.ACTION_ACCESSIBILITY_SETTINGS)),
+            Item(t("Leitor de tela e outros"), glyph = Ic.wrench, needs = dev.opens(Settings.ACTION_ACCESSIBILITY_SETTINGS), run = screen(Settings.ACTION_ACCESSIBILITY_SETTINGS)),
         )),
 
         Section("idioma", t("Idioma e hora"), Ic.translate, t("O idioma muda na hora, só no launcher."), items = listOf(
             Item(t("Idioma do launcher"), glyph = Ic.translate, value = I18n.current.name) { m.pick(t("Idioma do launcher"), listOf("" to t("O mesmo da TV")) + I18n.available(hub.app).map { it.tag to it.name }, c.language) { v -> set { it.copy(language = v) }; I18n.load(hub.app, v) } },
             Item(t("Cidade do clima"), glyph = Ic.cloudSun, value = c.city.ifBlank { t("Escolher") }) { askCity(hub, m) },
-            Item(t("Idioma da TV"), glyph = Ic.wrench, run = screen(Settings.ACTION_LOCALE_SETTINGS)),
-            Item(t("Data e hora da TV"), glyph = Ic.calendar, run = screen(Settings.ACTION_DATE_SETTINGS)),
+            Item(t("Idioma da TV"), glyph = Ic.wrench, needs = dev.opens(Settings.ACTION_LOCALE_SETTINGS), run = screen(Settings.ACTION_LOCALE_SETTINGS)),
+            Item(t("Data e hora da TV"), glyph = Ic.calendar, needs = dev.opens(Settings.ACTION_DATE_SETTINGS), run = screen(Settings.ACTION_DATE_SETTINGS)),
         )),
 
         Section("versao", t("Atualizações"), Ic.download, t("Esta é a versão {0}. As configurações continuam iguais quando uma nova entra.", BuildConfig.VERSION_NAME), items = listOf(
@@ -307,10 +310,10 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
         )),
 
         Section("sistema", t("Sistema"), Ic.info, "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}", items = listOf(
-            Item(t("Armazenamento"), glyph = Ic.storage, value = runCatching { android.os.StatFs(hub.app.filesDir.path).let { s -> t("{0} livres de {1}", FilesRepo.size(s.availableBytes), FilesRepo.size(s.totalBytes)) } }.getOrNull(), run = screen(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)),
+            Item(t("Armazenamento"), glyph = Ic.storage, value = runCatching { android.os.StatFs(hub.app.filesDir.path).let { s -> t("{0} livres de {1}", FilesRepo.size(s.availableBytes), FilesRepo.size(s.totalBytes)) } }.getOrNull(), needs = dev.opens(Settings.ACTION_INTERNAL_STORAGE_SETTINGS), run = screen(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)),
             Item(t("Todos os ajustes originais"), glyph = Ic.wrench) { tv.openSettings() },
-            Item(t("Atualização da TV"), glyph = Ic.download, run = screen("android.settings.SYSTEM_UPDATE_SETTINGS", Settings.ACTION_DEVICE_INFO_SETTINGS)),
-            Item(t("Sobre a TV"), glyph = Ic.info, run = screen(Settings.ACTION_DEVICE_INFO_SETTINGS)),
+            Item(t("Atualização da TV"), glyph = Ic.download, needs = dev.opens("android.settings.SYSTEM_UPDATE_SETTINGS", Settings.ACTION_DEVICE_INFO_SETTINGS), run = screen("android.settings.SYSTEM_UPDATE_SETTINGS", Settings.ACTION_DEVICE_INFO_SETTINGS)),
+            Item(t("Sobre a TV"), glyph = Ic.info, needs = dev.opens(Settings.ACTION_DEVICE_INFO_SETTINGS), run = screen(Settings.ACTION_DEVICE_INFO_SETTINGS)),
             Item(t("Copiar ou restaurar as configurações"), t("Pelo celular, em Enviar"), Ic.upload) { hub.events.tryEmit(UiEvent.Open(Place.PHONE)) },
             Item(t("Desfazer tudo o que mudei na TV"), if (c.undo.isEmpty()) t("O launcher não alterou nenhum ajuste da TV") else t("{0} ajustes voltam ao valor original", c.undo.size), Ic.undo) {
                 if (c.undo.isEmpty()) hub.toast(t("Não há nada para desfazer")) else m.confirm(t("Desfazer tudo?"), t("Os ajustes da TV que você mudou por aqui voltam a ser como eram. O visual do launcher não muda."), t("Desfazer")) { hub.scope.launch { val (ok, bad) = tv.undoAll(); hub.toast(if (bad == 0) t("{0} ajustes restaurados", ok) else t("{0} restaurados; {1} a TV não deixou mudar", ok, bad)); refresh() } }
@@ -331,7 +334,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             add(Item(t("Conexão avançada"), t("Para quem já usa as opções do desenvolvedor. Libera a troca de Wi-Fi e outros comandos aqui dentro"), Ic.terminal, if (a.hasShell) t("Ligada") else t("Desligada")) { m.open { close -> AdvancedSheet(hub, close) } })
             if (tv.debugging) add(Item(t("Desligar a depuração"), t("Está ligada na TV. As permissões do launcher continuam valendo sem ela"), Ic.shield) { if (tv.stopDebugging()) hub.toast(t("Depuração desligada. As permissões continuam valendo.")) else screen(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)(); refresh() })
             if (a.hasShell) add(Item(t("Desligar a conexão avançada"), glyph = Ic.x) { tv.disconnect(); java.io.File(hub.app.filesDir, "chave-depuracao").delete(); refresh() })
-            add(Item(t("Opções do desenvolvedor"), glyph = Ic.wrench, run = screen(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)))
+            add(Item(t("Opções do desenvolvedor"), glyph = Ic.wrench, needs = dev.opens(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS), run = screen(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)))
             add(Item(t("Último erro do launcher"), t("Útil para relatar um problema no GitHub"), Ic.warning) { m.info(t("Último erro"), java.io.File(hub.app.filesDir, "ultima-queda.txt").takeIf { it.exists() }?.readText()?.lines()?.take(9)?.joinToString("\n") ?: t("Nenhum erro registrado."), Ic.warning) })
         }),
 
@@ -340,7 +343,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Canal Fernando Godinho no YouTube"), t("Tutoriais de TVs, celulares e impressoras"), Ic.play) { tv.open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=Fernando+Godinho"))) },
             Item(t("Licença Apache 2.0"), t("Você pode usar, copiar, mudar e distribuir"), Ic.newspaper) { m.info(t("Licença Apache 2.0"), t("Copyright 2026 Fernando Godinho. O texto completo está no GitHub do projeto. Também usamos: Jetpack Compose, Media3, Coil e ZXing (Apache 2.0), Phosphor Icons (MIT) e a fonte Red Hat (OFL)."), Ic.newspaper) },
         )),
-    )
+    ).map { s -> if (s.items.all { it.needs }) s else Section(s.id, s.title, s.glyph, s.note, s.head, s.items.filter { it.needs }) }.filter { it.items.isNotEmpty() || it.head != null }
 }
 
 fun askCity(hub: Hub, m: Modals) = m.type(t("Sua cidade"), hint = t("Só o nome já basta")) { name ->

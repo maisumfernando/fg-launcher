@@ -53,7 +53,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class Range(val value: Int, val range: IntRange, val step: Int, val unit: String = "%", val set: (Int) -> Unit)
 
 /** Uma linha de ajuste. Os textos chegam aqui já traduzidos. */
-class Item(val title: String, val detail: String? = null, val glyph: Glyph? = null, val value: String? = null, val on: Boolean? = null, val slide: Range? = null, val run: () -> Unit = {})
+/** [needs]: a peça da TV de que a linha depende existe. Sem ela, a linha não aparece: ver [com.fglauncher.app.system.Device]. */
+class Item(val title: String, val detail: String? = null, val glyph: Glyph? = null, val value: String? = null, val on: Boolean? = null, val slide: Range? = null, val needs: Boolean = true, val run: () -> Unit = {})
 
 class Section(val id: String, val title: String, val glyph: Glyph, val note: String, val head: (@Composable () -> Unit)? = null, val items: List<Item>)
 

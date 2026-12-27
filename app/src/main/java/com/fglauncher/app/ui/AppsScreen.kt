@@ -262,7 +262,7 @@ fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: 
                     }
                     "blocks" -> items(blocks, key = { it }) { b -> val a = Actions.info(hub, b); Line(a.title, t(a.hint), a.glyph) { done(b) } }
                     "tools" -> items(com.fglauncher.app.ui.tools.THINGS, key = { it.id }) { x -> Line(t(x.title), t(x.note), x.glyph) { done(Config.TOOL + x.id) } }
-                    "fixed" -> items(Actions.fixed, key = { it.id }) { a -> Line(t(a.title), t(a.hint), a.glyph) { done(a.id) } }
+                    "fixed" -> items(Actions.fixed.filter { hub.device.offers(it.id) }, key = { it.id }) { a -> Line(t(a.title), t(a.hint), a.glyph) { done(a.id) } }
                     "apps" -> items(apps, key = { it.pkg }) { a -> Line(hub.apps.labelOf(a.pkg), lead = { ActionIcon(hub, "app:" + a.pkg, 26.dp) }) { done("app:" + a.pkg) } }
                     "mine" -> {
                         items(inputs, key = { "i" + it.id }) { x -> Line(conf.nameOf(x), if (x.from.isNotEmpty()) t("Do aplicativo {0}", x.from) else conf.detailOf(x), if (x.hdmi) Ic.input else Ic.tv) { done("input:" + x.id) } }
@@ -306,7 +306,7 @@ fun SearchScreen(hub: Hub, onOpen: (Place) -> Unit) {
         val f = fold(q.trim())
         if (f.isEmpty()) emptyList() else buildList {
             apps.filter { a -> fold(hub.apps.labelOf(a.pkg)).let { it.startsWith(f) || " $f" in it || (f.length > 2 && f in it) } }.sortedBy { !fold(hub.apps.labelOf(it.pkg)).startsWith(f) }.take(8).forEach { add(Hit.App(it.pkg)) }
-            Actions.fixed.filter { f in fold(t(it.title)) }.take(4).forEach { add(Hit.Action(it.copy(title = t(it.title)))) }
+            Actions.fixed.filter { f in fold(t(it.title)) && hub.device.offers(it.id) }.take(4).forEach { add(Hit.Action(it.copy(title = t(it.title)))) }
             index.filter { f in fold(t(it.second)) }.take(6).forEach { add(Hit.Setting(it.first, t(it.second))) }
             if (f.length > 1) {
                 fun search(pkg: String) = Intent(Intent.ACTION_SEARCH).setPackage(pkg).putExtra("query", q)
