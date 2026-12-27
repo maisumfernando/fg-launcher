@@ -115,7 +115,7 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
         if (paint()) {
             if (!told) { told = true; post { onReady?.invoke() } }
             // O ritmo dele se mede com a tela em descanso: durante a navegação, a vez é dela.
-            if (speed < 1f || busy) count = 0 else { if (count == 0) since = now; if (++count > SAMPLE) { val pace = (count - 1) * 1e9f / (now - since); count = 0; post { onPace?.invoke(pace) } } }
+            if (speed < 1f || busy) count = 0 else { if (count == 0) since = now; if (++count > SAMPLE || now - since > 4_000_000_000L && count > 12) { val pace = (count - 1) * 1e9f / (now - since); count = 0; post { onPace?.invoke(pace) } } }
         }
         again(move)
     }
@@ -199,8 +199,8 @@ class Way(val swayX: Float, val swayY: Float, val band: Float, val light: Float,
 }
 
 /**
- * O fundo pode continuar andando enquanto a pessoa navega? Cada TV responde por si, uma vez por versão: nas primeiras navegações ele segue andando,
- * nas seguintes ele para, e os atrasos da interface nos dois casos se comparam. Se andar custa quadros à navegação, ele passa a esperar por ela.
+ * O fundo pode continuar andando enquanto a pessoa navega? Só na TV que já o mostrou fluido em descanso, e uma vez por versão: numa parte da navegação ele segue andando,
+ * na outra ele para, e os atrasos da interface nos dois casos se comparam. Se andar custa quadros à navegação, ele passa a esperar por ela.
  */
 object Truce {
     private const val FRAMES = 260
@@ -213,12 +213,15 @@ object Truce {
         notes = c.applicationContext.getSharedPreferences("fluidez", Context.MODE_PRIVATE).also { n -> keeps = when (n.getInt("fundo", 0)) { com.fglauncher.app.BuildConfig.VERSION_CODE -> true; -com.fglauncher.app.BuildConfig.VERSION_CODE -> false; else -> if (Fluid.weak(c)) false else null } }
     }
     val settled get() = keeps != null
+    @Volatile private var fit = false
+    /** Parado na tela inicial, ele chegou ao ritmo certo. Quem nem assim chega precisa de toda a força para a navegação. */
+    fun fits() { fit = true }
     /** Agora, com alguém navegando, ele deve parar? */
-    fun pauses(): Boolean = keeps?.not() ?: (seen[0] >= FRAMES)
+    fun pauses(): Boolean = keeps?.not() ?: (!fit || seen[0] >= FRAMES)
 
     /** Um quadro da interface durante a navegação, com o tempo desde o anterior e o que ele deveria durar. */
     fun frame(gap: Long, due: Long) {
-        if (keeps != null) return
+        if (keeps != null || !fit) return
         // Entre um caso e outro, ele ainda está desacelerando: esses quadros não contam.
         val i = if (seen[0] < FRAMES) 0 else 1; if (i == 1 && settling++ < 90) return; seen[i]++; if (gap > due * 3 / 2) late[i]++
         if (seen[1] < FRAMES) return

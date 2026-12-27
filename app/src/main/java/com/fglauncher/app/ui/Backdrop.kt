@@ -200,7 +200,7 @@ private val walls = mutableStateOf<((Boolean) -> Unit)?>(null)
 private var slow = 0
 private fun paced(fps: Float) {
     android.util.Log.i("FG", "fundo em movimento a %.1f quadros por segundo".format(java.util.Locale.ROOT, fps))
-    if (fps >= com.fglauncher.app.ui.kit.LiveWall.SMOOTH) { slow = 0; return }
+    if (fps >= com.fglauncher.app.ui.kit.LiveWall.SMOOTH) { slow = 0; com.fglauncher.app.ui.kit.Truce.fits(); return }
     if (++slow < 3 && fps > 0f) return
     // Só na bancada: o emulador desenha no processador, e ali é preciso ver o movimento mesmo lento.
     if (com.fglauncher.app.BuildConfig.DEBUG && android.provider.Settings.Global.getInt(com.fglauncher.app.MainActivity.current?.contentResolver, "fg_fundo_insiste", 0) == 1) return

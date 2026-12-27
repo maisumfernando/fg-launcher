@@ -12,6 +12,9 @@ def mudou(a, b):
 def inteiro(n):
     """O desenho cobre a tela toda? Uma imagem cortada deixa a parte de baixo preta."""
     x = Image.open(OUT / f"{n}.png").convert("RGB").resize((480, 270)).crop((250, 62, 470, 125)); return sum(max(p) for p in x.getdata()) / (x.width * x.height) > 20
+def ritmos(): return [float(l.split("movimento a ")[1].split()[0]) for l in registro() if "movimento a " in l]
+def na_frente(quando):
+    q = [l[:160] for l in adb("logcat", "-d", "-s", "ActivityManager:E").splitlines() if "ANR in" in l]; vale(frente() == P and not q, f"{quando}, o launcher continua na frente ({frente()}) {q[-1:]}")
 def registro(): return [l.split("FG      :")[-1].strip()[:140] for l in adb("logcat", "-d", "-s", "FG:*").splitlines() if "fundo" in l]
 com(wallMoves=False); time.sleep(5); foto("fundo0-parado"); time.sleep(2); foto("fundo0-parado-b"); vale(mudou("fundo0-parado", "fundo0-parado-b") < .3, "desligado, o fundo não se mexe")
 adb("logcat", "-c"); com(wallMoves=True); foto("fundo1"); time.sleep(3); foto("fundo2"); d = mudou("fundo1", "fundo2"); print("em três segundos, mudou", d); vale(d > 1, f"ligado, ele se mexe ({d})"); p = mudou("fundo0-parado", "fundo1"); vale(p < 14, f"e continua sendo o mesmo desenho ({p})")
@@ -23,10 +26,11 @@ if on:
     for vez in (1, 2):
         ate = time.time() + 14
         while time.time() < ate: c.aperta(*(["dir"] * 5 + ["esq"] * 5), gap=.22)
-        foto("fundo9-nav"); time.sleep(3); foto("fundo9-a"); time.sleep(3); foto("fundo9-b"); d = mudou("fundo9-a", "fundo9-b"); vale(d > 1, f"depois de navegar {vez}x, ele volta a se mexer ({d})")
+        foto("fundo9-nav"); time.sleep(3); foto("fundo9-a"); time.sleep(3); foto("fundo9-b"); na_frente(f"depois de navegar {vez}x"); d = mudou("fundo9-a", "fundo9-b"); vale(d > 1, f"depois de navegar {vez}x, ele volta a se mexer ({d})")
     # Com quadros bastantes, o launcher decide se o fundo anda durante a navegação ou espera por ela; nos dois casos, ele volta.
     ate = time.time() + 70
-    while time.time() < ate and not any("durante a navegação" in l for l in registro()): c.aperta(*(["dir"] * 5 + ["esq"] * 5), gap=.2)
+    # O emulador raramente chega a esse ritmo: aí, o certo é ele sempre esperar.
+    while time.time() < ate and any(x > 26.5 for x in ritmos()) and not any("durante a navegação" in l for l in registro()): c.aperta(*(["dir"] * 5 + ["esq"] * 5), gap=.2)
     print([l for l in registro() if "durante a navegação" in l] or "não deu tempo de decidir", flush=True)
     time.sleep(3); foto("fundo9-a"); time.sleep(3); foto("fundo9-b"); d = mudou("fundo9-a", "fundo9-b"); vale(d > 1, f"depois da decisão, ele continua se mexendo ({d})")
     for q in ("brisa", "crema", "fumaca", "dunas", "aurora", "lanternas"):
@@ -45,6 +49,6 @@ sh("settings put global fg_fundo_insiste 0"); com(wallMoves=True)
 for _ in range(12):
     time.sleep(3)
     if not guardado().get("wallMoves"): break
-r = [float(l.split(" a ")[1].split()[0]) for l in registro()]; print("quadros por segundo:", r); foto("fundo8-fim"); off = not guardado().get("wallMoves"); lento = len(r) > 2 and max(r[-3:]) < 26.5; vale(off == lento, f"desliga-se só quando é lento (desligou: {off}, lento: {lento})")
+r = ritmos(); print("quadros por segundo:", r); foto("fundo8-fim"); off = not guardado().get("wallMoves"); lento = len(r) > 2 and max(r[-3:]) < 26.5; vale(off == lento, f"desliga-se só quando é lento (desligou: {off}, lento: {lento})")
 if off: vale(mudou("fundo0-parado", "fundo8-fim") < 1.5, "e a imagem parada volta ao lugar")
 fim("fundo")
