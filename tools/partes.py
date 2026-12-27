@@ -84,7 +84,7 @@ X = "com.fglauncher.app.MelhoriasTelasTest"
 def x(*names): return ",".join(f"{X}#{y}" for y in names)
 MELHORIAS = {
     "setas": (x("x01_papeis_com_as_setas", "x02_teclado"), "", 31), "mover": (x("x03_mover"), "", 31), "arrumar": (x("x04_painel_arrumar"), "", 31), "painelcheio": (x("x05_painel_cheio"), "", 31),
-    "caixa": (x("x06_ferramentas"), "", 31), "emcasa": (x("x07_ferramentas_em_casa"), "", 31), "jogosnovos": (x("x08_jogos"), "", 31), "recomecar": (x("x10_recomecar"), "", 31), "duasfileiras": (x("x11_atalhos_em_duas_fileiras"), "", 31), "capas": (x("x12_trocar_a_capa"), "", 31), "capas14": (x("x12_trocar_a_capa"), ""), "listatarde": (x("x13_a_lista_chega_depois"), "", 31), "listatarde14": (x("x13_a_lista_chega_depois"), ""), "capasfraca": (x("x12_trocar_a_capa"), "", 26, "tv_1080p", 2, 1024), "melhoriasidiomas": (x("x09_idiomas"), "", 31),
+    "caixa": (x("x06_ferramentas"), "", 31), "emcasa": (x("x07_ferramentas_em_casa"), "", 31), "jogosnovos": (x("x08_jogos"), "", 31), "recomecar": (x("x10_recomecar"), "", 31), "duasfileiras": (x("x11_atalhos_em_duas_fileiras"), "", 31), "capas": (x("x12_trocar_a_capa"), "", 31), "capas14": (x("x12_trocar_a_capa"), ""), "fabricante": (x("x14_imagem_e_som_do_fabricante"), "", 31), "fabricante14": (x("x14_imagem_e_som_do_fabricante"), ""), "listatarde": (x("x13_a_lista_chega_depois"), "", 31), "listatarde14": (x("x13_a_lista_chega_depois"), ""), "capasfraca": (x("x12_trocar_a_capa"), "", 26, "tv_1080p", 2, 1024), "melhoriasidiomas": (x("x09_idiomas"), "", 31),
 }
 # A 1.5.1: os avisos, os acervos que não respondem e a medida da fluidez.
 V = "com.fglauncher.app.AvisosTelasTest"
@@ -121,6 +121,7 @@ def sl(*names): return ",".join(f"{L}#{x}" for x in names)
 SLIDES = {"a": ("s01_html_so_com_o_controle", "s02_html_de_ma_fe", "s12_html_como_os_do_canal"), "b": ("s03_powerpoint", "s04_passos_e_passagens", "s13_da_mesa"), "c": ("s05_pdf_que_nasceu_como_slides", "s06_ppt_antigo_e_arquivo_ruim", "s07_abrir_com_e_a_ferramenta"), "d": ("s08_celular_envia_e_comanda", "s09_a_pagina_do_celular_e_a_tv")}
 for k, v in SLIDES.items(): MELHORIAS.update({f"slides{k}": (sl(*v), "", 31), f"slides14{k}": (sl(*v), ""), f"slidesfraca{k}": (sl(*v[:1] if k == "d" else v), "", 26, "tv_1080p", 2, 1024)})  # A página do celular precisa de um navegador de 2020 em diante, que a TV fraca não tem.
 # A amostra que vem com o launcher, na TV comum, na de 4K e na fraca, e em outros idiomas.
+MELHORIAS.update({"passagem": (sl("s16_primeira_passagem"), "", 31), "passagem14": (sl("s16_primeira_passagem"), ""), "passagem4k": (sl("s16_primeira_passagem"), "", 31, "tv_4k"), "passagemfraca": (sl("s16_primeira_passagem"), "", 26, "tv_1080p", 2, 1024)})
 MELHORIAS.update({"amostra": (sl("s14_amostra"), "", 31), "amostra14": (sl("s14_amostra"), ""), "amostra4k": (sl("s14_amostra"), "", 31, "tv_4k"), "amostrafraca": (sl("s14_amostra"), "", 26, "tv_1080p", 2, 1024), "amostralinguas": (sl("s15_amostra_em_outros_idiomas"), "", 31)})
 MELHORIAS.update({"slidesusb": (sl("s10_do_pendrive"), "", 31), "slidespeso": (sl("s11_leveza"), "", 31), "slidespeso4k": (sl("s11_leveza", "s03_powerpoint"), "", 31, "tv_4k"), "slidespesofraca": (sl("s11_leveza"), "", 26, "tv_1080p", 2, 1024)})
 # O mouse de verdade, da 1.7: a velocidade, o custo de cada movimento e o botão direito.

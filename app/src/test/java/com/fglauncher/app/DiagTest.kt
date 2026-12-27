@@ -4,6 +4,7 @@ import com.fglauncher.app.core.Diag
 import com.fglauncher.app.core.Range
 import com.fglauncher.app.core.Stats
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -26,6 +27,13 @@ class DiagTest {
         assertEquals(a, listOf(1920, 1080), listOf(h[0].width, h[0].height)); assertEquals(a, listOf(1280, 720), listOf(v[0].width, v[0].height))
         assertEquals(a, Range.SDR, h[0].range); assertTrue(a, Diag.layers(Sample("$a-h264").flinger, "outro.aplicativo").isEmpty())
         assertEquals("Full HD", Stats.size(h[0].height, h[0].width)); assertEquals("HD", Stats.size(v[0].height, v[0].width))
+    }
+
+    @Test fun `a amostra num quadro da tela de escolha não é um vídeo na tela inteira`() = listOf("28", "31", "34").forEach { a ->
+        val f = Sample("$a-h264").flinger; val l = Diag.layers(f, pkg).first(); assertEquals(a, 1920 to 1080, l.spread); assertTrue(a, Diag.fills(f, l))
+        // A região do vídeo é a primeira depois do nome dele. Um aviso por cima a divide em pedaços, e o alcance é o mesmo.
+        fun with(r: String): Boolean { val at = f.indexOf("[  0,   0, 1920, 1080]", f.indexOf("Region VisibleRegion", f.indexOf(l.name))); val g = f.replaceRange(at, at + 22, r); return Diag.fills(g, Diag.layers(g, pkg).first()) }
+        assertFalse(a, with("[100, 200, 1380, 920]")); assertTrue(a, with("[  0, 138, 1920, 942]")); assertTrue(a, with("[240,   0, 1680, 1080]")); assertTrue(a, with("[  0,   0, 1920, 60]\n    [  0,  60, 700, 120]\n    [1200,  60, 1920, 120]\n    [  0, 120, 1920, 1080]"))
     }
 
     @Test fun `o ritmo é da camada do vídeo, e não da interface`() = listOf("28", "31", "34").forEach { a ->

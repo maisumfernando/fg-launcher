@@ -130,6 +130,10 @@ class HelperService : AccessibilityService() {
     /** As teclas do controle vão para uma janela deste aplicativo. */
     private fun focused(pkg: String?) = pkg != null && runCatching { getWindows().any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused && it.root?.packageName?.toString() == pkg } }.getOrDefault(false)
 
+    /** As janelas à mostra, qual delas recebe as teclas, seja uma tela, seja um painel desenhado por cima, e de quem ela é, quando se deixa ler. */
+    class Seen(val all: Set<Int>, val keys: Int?, val owner: String?)
+    fun seen(): Seen? = runCatching { val l = getWindows(); val k = l.firstOrNull { it.isFocused }; Seen(l.mapTo(HashSet()) { it.id }, k?.id, k?.root?.packageName?.toString()) }.getOrNull()
+
     private var tries = 0
     /** A tela de fábrica ficou na frente mesmo depois do pedido, ou apareceu sem aviso: pede de novo, com calma e poucas vezes. */
     private val regain: Runnable = object : Runnable {
@@ -236,6 +240,7 @@ class HelperService : AccessibilityService() {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
+        Fluid.pressed()
         if (event.action == KeyEvent.ACTION_UP) com.fglauncher.app.ui.kit.Lead.lifted = event.downTime
         if (hub.vigil.mine(event)) return false
         hub.vigil.touched()

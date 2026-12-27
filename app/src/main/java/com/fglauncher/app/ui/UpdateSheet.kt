@@ -122,11 +122,14 @@ fun CopiesSheet(hub: Hub, close: () -> Unit) {
 @Composable
 fun OriginalSheet(hub: Hub, m: Original.Menu, close: () -> Unit) {
     val list = remember { Original.doors(hub, m) }
-    val now = Fg.conf.screens[m.id]
+    val screens = Fg.conf.screens
     Sheet(t(m.title), if (list.isEmpty()) t("Esta TV não deixa nenhuma tela própria à mostra. O launcher abre a do Android.") else t("Abra uma por uma até achar a certa. A última que você abrir por aqui fica guardada."), width = 620.dp, glyph = Ic.wrench) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            if (list.isNotEmpty()) Line(t("Automático"), t("O launcher escolhe"), Ic.magic, on = now == null) { Original.teach(hub, m, null) }
-            list.take(24).forEach { d -> Line(d.label, d.at.className.substringAfterLast('.'), Ic.openOut, on = now == d.at.flattenToString()) { Original.teach(hub, m, d); hub.tv.open(android.content.Intent(android.content.Intent.ACTION_MAIN).setComponent(d.at)) } }
+            if (list.isNotEmpty()) Line(t("Automático"), t("O launcher escolhe"), Ic.magic, on = list.none { Original.taught(screens, m, it) }) { Original.forget(hub, m) }
+            // Apertar de novo a que está marcada a desmarca, e o launcher volta a escolher. Uma que não abre nada não fica marcada.
+            list.take(24).forEach { d -> val on = Original.taught(screens, m, d); Line(d.label, d.at.className.substringAfterLast('.'), Ic.openOut, on = on) {
+                if (on) Original.forget(hub, m) else hub.scope.launch { if (!Original.teach(hub, m, d)) hub.toast(t("Esta tela não abre nesta TV")) }
+            } }
         }
         Row(Modifier.padding(top = 10.dp)) { Button(t("Pronto"), primary = true) { close() } }
     }

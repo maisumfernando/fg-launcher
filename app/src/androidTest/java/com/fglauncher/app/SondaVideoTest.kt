@@ -29,6 +29,7 @@ class SondaVideoTest {
         return text
     }
 
+    private val erros = ArrayList<String>()
     @Test fun v01_o_que_o_android_conta() {
         val out = File(app.getExternalFilesDir(null), "sonda").apply { deleteRecursively(); mkdirs() }
         // Só com a licença: um serviço que recusa uma vez guarda a recusa até reiniciar, e o que se quer aqui é a resposta.
@@ -48,9 +49,16 @@ class SondaVideoTest {
                 fun photo(name: String) { ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot()?.let { b -> File(out, "$name.webp").outputStream().use { b.copy(android.graphics.Bitmap.Config.ARGB_8888, false).compress(@Suppress("DEPRECATION") android.graphics.Bitmap.CompressFormat.WEBP, 55, it) } } }
                 val hub = Hub.get(app); val tag = "${Build.VERSION.SDK_INT}-${f.nameWithoutExtension}"
                 ins.runOnMainSync { hub.nerd.toggle() }; Thread.sleep(6_000); log("PAINEL $tag aberto=${hub.nerd.open} ${hub.nerd.now.value} | ${hub.nerd.now.value.short()}"); photo("$tag-painel"); ins.runOnMainSync { hub.nerd.close() }
-                if (f.name.startsWith("a")) { ins.runOnMainSync { hub.store.edit { it.copy(statsBanner = true) } }; repeat(12) { Thread.sleep(2_000); if (it > 3) photo("$tag-aviso$it") }; ins.runOnMainSync { hub.store.edit { it.copy(statsBanner = false) } } }
-                ins.runOnMainSync { com.fglauncher.app.remote.Front.now?.takeIf { it is PlayerActivity }?.finish() }; Thread.sleep(1_500)
+                fun fecha() { ins.runOnMainSync { com.fglauncher.app.remote.Front.now?.takeIf { it is PlayerActivity }?.finish() }; Thread.sleep(1_500) }; fecha()
+                // O aviso, contado de quando o vídeo foi pedido até ele aparecer; e o que ele diz enquanto fica.
+                ins.runOnMainSync { hub.vigil.hush(); hub.store.edit { it.copy(statsBanner = true) } }; Thread.sleep(600)
+                val t0 = android.os.SystemClock.uptimeMillis(); ins.runOnMainSync { PlayerActivity.play(app, FileKind.VIDEO, listOf(f.path), 0) }; fun passou() = android.os.SystemClock.uptimeMillis() - t0
+                while (!hub.nerd.telling && passou() < 20_000) Thread.sleep(40); val saiu = passou(); val disse = ArrayList<String>(); photo("$tag-aviso")
+                while (hub.nerd.telling && passou() < 40_000) { hub.nerd.now.value.short().joinToString(" ").let { if (it != disse.lastOrNull()) { disse += it } }; Thread.sleep(100) }
+                log("AVISO $tag: em $saiu ms, ficou ${passou() - saiu} ms, e disse $disse"); ins.runOnMainSync { hub.store.edit { it.copy(statsBanner = false) } }; fecha()
+                if (saiu > 5_000) erros += "$tag: o aviso levou $saiu ms"
             }
         }
+        org.junit.Assert.assertEquals("o aviso sai logo", emptyList<String>(), erros)
     }
 }

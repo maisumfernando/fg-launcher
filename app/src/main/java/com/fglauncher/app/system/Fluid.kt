@@ -17,6 +17,12 @@ object Fluid {
     /** A pessoa está navegando agora: nada além da navegação deve gastar a placa de vídeo. */
     fun busy(ms: Long = 650): Boolean = SystemClock.uptimeMillis() - last < ms
 
+    @Volatile private var key = 0L
+    /** Uma tecla em qualquer lugar da TV, vista pelo assistente: não diz que o launcher está ocupado. */
+    fun pressed() { key = SystemClock.uptimeMillis() }
+    /** Houve uma tecla depois deste instante, aqui ou em outro aplicativo? */
+    fun pressedSince(at: Long): Boolean = maxOf(last, key) >= at
+
     private var small: Boolean? = null
     /** Uma TV com pouca memória ou pouco processador. O que muda nela é quanto se guarda e quando se trabalha, nunca o que aparece. */
     fun weak(c: Context): Boolean = small ?: run {

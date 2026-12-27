@@ -17,5 +17,20 @@
         <activity android:name="com.fglauncher.app.OutroAlvo" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
         <!-- Um console na entrada HDMI: o Voltar sai dele, e nada nele se deixa ler. -->
         <activity android:name="com.fglauncher.app.OutroJogo" android:exported="true" android:launchMode="singleTask" android:taskAffinity="com.fglauncher.app.test.jogo" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+        <!-- Os ajustes de imagem e de som de um fabricante. Desligados: só existem no teste que os liga, abrindo o console com "fabricante". -->
+        <activity android:name="com.fglauncher.app.fabricante.PictureActivity" android:label="Imagem do fabricante" android:enabled="false" android:exported="true" android:taskAffinity="com.fglauncher.app.test.ajustes" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.tcl.teste.VER_IMAGEM" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity android:name="com.fglauncher.app.fabricante.SoundActivity" android:label="Som do fabricante" android:enabled="false" android:exported="true" android:taskAffinity="com.fglauncher.app.test.ajustes" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="com.tcl.teste.VER_SOM" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <!-- Esta existe e não abre nunca. -->
+        <activity android:name="com.fglauncher.app.fabricante.SoundEffectActivity" android:label="Efeitos do fabricante" android:enabled="false" android:exported="true" android:taskAffinity="com.fglauncher.app.test.ajustes" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 </manifest>

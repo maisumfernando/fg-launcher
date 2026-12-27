@@ -43,8 +43,8 @@ data class Sound(val format: String, val channels: Int?, val khz: Float?, val pa
     val layout: String? get() = if (pass) null else when (channels) { 1 -> "mono"; 2 -> "2.0"; 6 -> "5.1"; 8 -> "7.1"; null -> null; else -> "$channels" }
 }
 
-/** Uma camada da tela que traz vídeo. */
-data class Layer(val name: String, val width: Int?, val height: Int?, val range: Range?, val fps: Float?, val area: Long, val tunnel: Boolean)
+/** Uma camada da tela que traz vídeo. [spread] é o pedaço da tela que ela alcança, em largura e altura; nulo quando a TV não conta. */
+data class Layer(val name: String, val width: Int?, val height: Int?, val range: Range?, val fps: Float?, val area: Long, val tunnel: Boolean, val spread: Pair<Int, Int>? = null)
 
 /**
  * Lê os relatórios de diagnóstico do Android. O formato muda de versão para versão e de fabricante para fabricante; por isso cada leitura procura
@@ -55,6 +55,20 @@ object Diag {
 
     /** As camadas de vídeo de [pkg], ou de qualquer aplicativo que não seja a interface da TV, da maior para a menor. */
     fun layers(text: String, pkg: String?): List<Layer> = blocks(text).filter { (n, _) -> video(n) && (pkg == null || pkg in n) }.mapNotNull { (n, b) -> layer(n, b) }.sortedByDescending { it.area }
+
+    /**
+     * O vídeo toma a tela, ou é só uma amostra tocando num quadro da tela de escolha? Um filme largo encosta nos lados, e um programa antigo, no alto e
+     * embaixo. Sem a medida, vale como tela cheia.
+     */
+    fun fills(text: String, l: Layer): Boolean {
+        val (w, h) = l.spread ?: return true; val all = REGION.findAll(text).mapNotNull(::reach).toList()
+        val sw = all.maxOfOrNull { it.first } ?: return true; val sh = all.maxOf { it.second }
+        return w >= sw * 0.9f || h >= sh * 0.9f
+    }
+    private val REGION = Regex("""Region VisibleRegion[^\n]*\n((?:\s*\[[^\]\n]*]\n?)+)""")
+    private val BOX = Regex("""\[\s*(-?\d+),\s*(-?\d+),\s*(-?\d+),\s*(-?\d+)]""")
+    /** Largura e altura de uma região, que vem em pedaços quando há algo por cima dela. */
+    private fun reach(m: MatchResult): Pair<Int, Int>? = BOX.findAll(m.groupValues[1]).map { b -> b.groupValues.drop(1).map(String::toInt) }.filter { (l, t, r, b) -> r > l && b > t }.toList().takeIf { it.isNotEmpty() }?.let { l -> l.maxOf { it[2] } - l.minOf { it[0] } to l.maxOf { it[3] } - l.minOf { it[1] } }
 
     fun video(name: String) = "SurfaceView" in name && "Background for" !in name && "Bounds for" !in name && "(BLAST Consumer)" !in name
 
@@ -77,7 +91,7 @@ object Diag {
         val crop = Regex("""\bcrop=\[\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+)]""").find(b)?.groupValues?.drop(1)?.map { it.toInt() }?.let { (l, t, r, d) -> r - l to d - t }?.takeIf { size != null && it.first in 2..size.first && it.second in 2..size.second && it.first > size.first * 0.9 && it.second > size.second * 0.9 }
         val real = crop ?: size?.let { it.first to if (it.second == 1088) 1080 else it.second }
         if (real == null && !tunnel) return null
-        return Layer(name, real?.first, real?.second, Regex("""dataspace=([^,\n]+)""").find(b)?.groupValues?.get(1)?.let(::range), null, (real?.first ?: 0).toLong() * (real?.second ?: 0), tunnel)
+        return Layer(name, real?.first, real?.second, Regex("""dataspace=([^,\n]+)""").find(b)?.groupValues?.get(1)?.let(::range), null, (real?.first ?: 0).toLong() * (real?.second ?: 0), tunnel, REGION.find(b)?.let(::reach))
     }
 
     /** O nome da faixa vem escrito, como "BT2020_ITU_PQ" ou "BT2020 SMPTE 2084 Limited range". Sem um nome conhecido, não se afirma nada. */

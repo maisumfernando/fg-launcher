@@ -338,4 +338,35 @@ class MelhoriasTelasTest {
         key(right); assertTrue("andou: ${foco()}", leitor.espera(4_000) { foco().startsWith("Calculadora") })
         chega(); Thread.sleep(700); chega(musica); Thread.sleep(1_200); assertTrue("depois de alguém mexer, o foco fica onde está: ${foco()}", foco().startsWith("Calculadora"))
     }
+
+    // ---- As telas de imagem e de som da TV ----
+
+    private fun fabricante(modo: Int) { sh("am start -W -n com.fglauncher.app.test/com.fglauncher.app.OutroJogo --ei fabricante $modo"); Thread.sleep(1_500) }
+    /** A tela que está na frente, pelo nome da classe. */
+    private fun ativa(): String = Regex("ResumedActivity[=:].*? ([\\w.]+)/([\\w.$]+)").find(sh("dumpsys activity activities"))?.let { it.groupValues[1] + "/" + it.groupValues[2].substringAfterLast('.') }.orEmpty()
+    private fun ate(what: String, ms: Long = 9_000, ok: () -> Boolean) { val t0 = android.os.SystemClock.uptimeMillis(); while (!ok()) { assertTrue("$what (na frente: ${ativa()}, textos ${leitor.textos().take(12)})", android.os.SystemClock.uptimeMillis() - t0 < ms); Thread.sleep(120) }; log("$what: ${android.os.SystemClock.uptimeMillis() - t0} ms") }
+    private fun volta() { key(back); ate("voltou ao launcher") { "com.fglauncher.app/" in ativa() }; Thread.sleep(700) }
+
+    /** Na TCL do Fernando, nada abria: as telas dela se fecham sozinhas quando chamadas sem a ação que têm no manifesto. */
+    @Test fun x14_imagem_e_som_do_fabricante() {
+        val som = com.fglauncher.app.system.Original.Menu.SOUND; val imagem = com.fglauncher.app.system.Original.Menu.PICTURE; val o = com.fglauncher.app.system.Original
+        fabricante(1); home(); conf { it.copy(screens = mapOf("som" to "com.fglauncher.app.test/com.fglauncher.app.fabricante.SoundEffectActivity")) }
+        val portas = o.doors(hub, som); log("portas de som: " + portas.map { "${it.label} ${it.at.className} ${it.calls}" } + " | de imagem: " + o.doors(hub, imagem).map { "${it.label} ${it.calls}" })
+        assertEquals("a ação vem do manifesto", listOf("com.tcl.teste.VER_SOM"), portas.first { it.at.className.endsWith(".SoundActivity") }.calls)
+        // Pelo botão, pelo controle e pelo painel: as duas abrem, com o assistente e sem ele.
+        for (ligado in listOf(true, false)) {
+            sh(if (ligado) "settings put secure enabled_accessibility_services com.fglauncher.app/com.fglauncher.app.system.HelperService" else "settings delete secure enabled_accessibility_services"); sh("settings put secure accessibility_enabled ${if (ligado) 1 else 0}"); Thread.sleep(3_500); log("assistente: ${HelperService.instance != null}"); assertEquals(ligado, HelperService.instance != null); home()
+            for ((acao, tela) in listOf("tvpicture" to "PictureActivity", "tvsound" to "SoundActivity", "tvsound" to "SoundActivity")) { ins.runOnMainSync { Actions.run(hub, acao) }; ate("$acao abre a tela do fabricante", 15_000) { ativa() == "com.fglauncher.app.test/$tela" }; Thread.sleep(1_800); assertTrue("e ela fica: ${ativa()}", ativa().endsWith("/$tela")); volta() }
+        }
+        log("guardado: ${hub.store.now.screens}")
+        // Nos ajustes, com o controle.
+        open(Place.SETTINGS); toca("Imagem e som"); toca("Ajustes originais de imagem"); ate("imagem, nos ajustes", 12_000) { ativa().endsWith("/PictureActivity") }; shot("x14-imagem", 1_200); volta(); toca("Ajustes originais de som"); ate("som, nos ajustes", 12_000) { ativa().endsWith("/SoundActivity") }; volta()
+        // A lista: marcar abre e guarda; marcar de novo desmarca; a que não abre nada não fica marcada, e avisa.
+        toca("Abriu a tela de som errada?"); assertTrue(leitor.espera { leitor.tem("Automático") }); shot("x14-lista"); toca("Som do fabricante"); ate("a escolhida abre", 12_000) { ativa().endsWith("/SoundActivity") }; Thread.sleep(1_500); volta()
+        fun ensinada(): String = hub.store.now.screens["som"].orEmpty()
+        assertTrue("e fica guardada: ${ensinada()}", ensinada().contains(".SoundActivity|")); shot("x14-marcada"); toca("Som do fabricante"); Thread.sleep(900); assertEquals("apertar de novo desmarca", "", ensinada()); assertTrue("sem sair do launcher: ${ativa()}", "com.fglauncher.app/" in ativa()); shot("x14-desmarcada")
+        toca("Efeitos do fabricante"); assertTrue("avisa que ela não abre: ${leitor.textos().take(30)}", leitor.espera(20_000) { leitor.tem("não abre nesta TV") }); assertEquals("e não a guarda", "", ensinada()); shot("x14-nao-abre", 200); key(back); Thread.sleep(700)
+        // Nenhuma do fabricante abre: entra a do Android, e nunca um clique que não dá em nada.
+        fabricante(2); home(); conf { it.copy(screens = emptyMap()) }; ins.runOnMainSync { Actions.run(hub, "tvsound") }; ate("sem nenhuma, a do Android", 45_000) { ativa().let { "settings" in it && "fabricante" !in it } }; shot("x14-android", 1_500); volta(); fabricante(0)
+    }
 }

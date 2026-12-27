@@ -54,6 +54,8 @@ class Nerd(private val hub: Hub) {
     private var badge: OverlayWindow? = null
     private var reading: Job? = null
     val open: Boolean get() = card != null
+    /** O aviso do vídeo está na tela. */
+    val telling: Boolean get() = badge != null
 
     /** O mesmo botão abre e fecha. */
     fun toggle() {
@@ -100,19 +102,41 @@ class Nerd(private val hub: Hub) {
     }
     private var waiting: Job? = null
 
+    /**
+     * O vídeo aparece antes de a TV saber tudo sobre ele, e os aplicativos começam com uma imagem pequena, que melhora nos primeiros segundos. O aviso
+     * sai assim que há um vídeo na tela inteira, com o que a TV já conta, e se completa e se corrige à vista de quem olha.
+     */
     private suspend fun announce(what: String) {
-        // Os aplicativos começam com uma imagem pequena e melhoram nos primeiros segundos.
-        delay(6_000)
-        val pkg = front() ?: return
-        val id = pkg + what; if (id == told || card != null || MainActivity.visible) return
-        begin(); delay(3_000)
-        val s = try { look() } finally { end() }
-        if (s.width == null && s.video == null || front() != pkg) return
-        told = id; state.value = s; dismiss()
-        badge = Floats.open(hub, place = { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = edge() }) { StatsBadge(hub) }
+        var pkg: String? = null; var s: Stats? = null
+        for (wait in LOOKS) {
+            delay(wait)
+            pkg = front() ?: continue
+            if (pkg + what == told || card != null || MainActivity.visible) return
+            if (onScreen(pkg)) { s = look().takeIf { it.width != null || it.video != null }; if (s != null) break }
+        }
+        if (s == null || pkg == null || front() != pkg || card != null) return
+        told = pkg + what; state.value = s; dismiss()
+        val t0 = SystemClock.elapsedRealtime()
+        badge = Floats.open(hub, place = { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = edge() }) { StatsBadge(hub) } ?: return
+        android.util.Log.i("FG", "aviso do vídeo: ${s.short()}")
         // O vídeo pode mudar ou parar enquanto o aviso está na tela, e isso cancela esta espera: o aviso sai do mesmo jeito.
-        try { delay(6_500) } finally { dismiss() }
+        try {
+            var fresh = t0; var calm = 0
+            while (badge != null) {
+                delay(1_000); val now = SystemClock.elapsedRealtime()
+                if (now - fresh > 5_500 || now - t0 > 15_000 || front() != pkg) break
+                // Quando já não falta nada e nada muda, a TV não é mais perguntada.
+                if (calm >= 2) continue
+                val new = look().let { it.copy(fps = it.fps ?: state.value.fps, video = it.video ?: state.value.video, sound = it.sound ?: state.value.sound, range = it.range ?: state.value.range) }
+                if (new.width == null && state.value.width != null) continue
+                if (new.short() != state.value.short()) { fresh = now; calm = 0 } else if (new.fps != null && new.video != null && new.sound != null) calm++
+                state.value = new
+            }
+        } finally { dismiss() }
     }
+
+    /** Há um vídeo deste aplicativo na tela inteira? As amostras que tocam sozinhas na tela de escolha ficam num quadro, e não contam. */
+    private suspend fun onScreen(pkg: String): Boolean = withContext(Dispatchers.IO) { dump("SurfaceFlinger")?.let { f -> Diag.layers(f, pkg).firstOrNull()?.let { Diag.fills(f, it) } } == true }
 
     // ---- As leituras ----
 
@@ -128,7 +152,7 @@ class Nerd(private val hub: Hub) {
         val pkg = front(); var s = Stats(app = pkg?.let { hub.apps.labelOf(it) }); s = screen(s); s = s.copy(output = route(), mbps = net())
         if (!allowed) return@withContext s
         val flinger = dump("SurfaceFlinger").orEmpty(); val layer = Diag.layers(flinger, pkg ?: hub.app.packageName).firstOrNull() ?: return@withContext s.copy(sound = dump("media.audio_flinger")?.let(Diag::sound))
-        val pace = dump("SurfaceFlinger", "--timestats", "-dump", "-maxlayers", "24")?.let(Diag::pace).orEmpty().filter { Diag.video(it.layer) && Diag.same(it.layer, layer.name) }.maxByOrNull { it.shown }
+        val pace = (if (pacing) dump("SurfaceFlinger", "--timestats", "-dump", "-maxlayers", "24") else null)?.let(Diag::pace).orEmpty().filter { Diag.video(it.layer) && Diag.same(it.layer, layer.name) }.maxByOrNull { it.shown }
         val names = dump("media.resource_manager")?.let(Diag::codecs).orEmpty().filter(::isVideo); val codec = names.singleOrNull() ?: names.takeIf { it.map(::codecOf).distinct().size == 1 }?.first()
         val video = codec?.let(::codecOf)
         s.copy(
@@ -195,6 +219,8 @@ class Nerd(private val hub: Hub) {
     companion object {
         const val DUMP = "android.permission.DUMP"
         private const val EVERY = 1_500L
+        /** Quando olhar, depois de um som começar: logo, e depois cada vez mais devagar, enquanto o vídeo ainda carrega. */
+        private val LOOKS = longArrayOf(350, 650, 800, 1_000, 1_200, 1_500, 2_000, 2_500, 3_000, 4_000)
         private val RANGES = mapOf(Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION to "Dolby Vision", Display.HdrCapabilities.HDR_TYPE_HDR10 to "HDR10", Display.HdrCapabilities.HDR_TYPE_HLG to "HLG", 4 to "HDR10+")
     }
 }

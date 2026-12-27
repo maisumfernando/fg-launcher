@@ -20,8 +20,16 @@ public class OutroJogo extends Activity {
     private MediaPlayer player;
     private void say(String s) { Log.i("JOGO", s); }
 
+    /** Liga ou desliga as telas de ajustes de mentira: 0 sem elas, 1 com elas, 2 com elas e nenhuma abrindo. */
+    private void factory(int how) {
+        getSharedPreferences("fabricante", MODE_PRIVATE).edit().putBoolean("teimoso", how == 2).commit();
+        for (String n : new String[] {"PictureActivity", "SoundActivity", "SoundEffectActivity"}) getPackageManager().setComponentEnabledSetting(new android.content.ComponentName(this, "com.fglauncher.app.fabricante." + n), how > 0 ? android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED : android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP);
+        say("fabricante " + how);
+    }
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (getIntent().hasExtra("fabricante")) { factory(getIntent().getIntExtra("fabricante", 0)); finish(); return; }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         SurfaceView view = new SurfaceView(this);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);

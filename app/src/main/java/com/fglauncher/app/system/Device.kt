@@ -28,7 +28,7 @@ class Device(private val hub: Hub) {
     /** Antena ou TV a cabo dentro do próprio aparelho. */
     val tuner get() = list().any { !it.isPassthroughInput && it.type == TvInputInfo.TYPE_TUNER && runCatching { pm.getApplicationInfo(it.serviceInfo.packageName, 0).flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0 }.getOrDefault(false) }
     /** Uma caixinha ou um pino ligado a uma TV qualquer: os ajustes de imagem e de som são da TV, e ele não os alcança. */
-    val box by lazy { !inputs && !tuner && Original.Menu.entries.all { Original.doors(hub, it).isEmpty() } }
+    val box by lazy { !inputs && !tuner && Original.Menu.entries.all { Original.doors(hub, it, deep = false).isEmpty() } }
     /** Os da Amazon que ainda são Android por baixo. */
     val fire by lazy { has("amazon.hardware.fire_tv") && Build.MANUFACTURER.equals("Amazon", true) }
 
@@ -38,8 +38,8 @@ class Device(private val hub: Hub) {
 
     /** Faz as perguntas demoradas longe da tela, antes de alguém abrir os Ajustes. */
     fun warm() { cec; box; sound; picture; wifi; bluetooth }
-    val sound by lazy { Original.doors(hub, Original.Menu.SOUND).isNotEmpty() || opens(Original.Menu.SOUND.generic) }
-    val picture by lazy { Original.doors(hub, Original.Menu.PICTURE).isNotEmpty() || opens(Original.Menu.PICTURE.generic) }
+    val sound by lazy { Original.doors(hub, Original.Menu.SOUND, deep = false).isNotEmpty() || opens(Original.Menu.SOUND.generic) }
+    val picture by lazy { Original.doors(hub, Original.Menu.PICTURE, deep = false).isNotEmpty() || opens(Original.Menu.PICTURE.generic) }
 
     /** Esta função serve para alguma coisa aqui? */
     fun offers(action: String): Boolean = when (action) { "wifi" -> wifi; "bluetooth", "bt" -> bluetooth; "tvsound" -> sound; "tvpicture" -> picture; else -> true }

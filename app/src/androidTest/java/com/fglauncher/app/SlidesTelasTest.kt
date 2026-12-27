@@ -230,6 +230,23 @@ class SlidesTelasTest {
         ferramenta(); key(ok, gap = 0); until("abre de novo", 30_000) { talk?.let { it !== t && it.show.ready && it.show.count == n } == true }; assertEquals("sempre do começo", 0, main { talk!!.show.at })
     }
 
+    /**
+     * A primeira passagem de cada slide contra a segunda: quanto tempo a imagem ficou parada, somado e no pior momento, da tecla até três segundos
+     * depois. A primeira volta é a de quem abriu a apresentação agora.
+     */
+    @Test fun s16_primeira_passagem() {
+        servicosDePe(); val f = runBlocking { com.fglauncher.app.slides.Sample.ready(hub) }!!; main { StageActivity.open(app, f, 0) }; until("abriu", 40_000) { talk?.show?.let { it.ready && it.count > 9 } == true }; val t = talk!!; val n = main { t.show.count }; Thread.sleep(6_000)
+        val olho = "(()=>{let a=0,p=0;const g=window.__g=[];window.__c=0;const c=document.querySelector('#cortina'),i=performance.now();const f=x=>{if(!a)a=x;else g.push(Math.round(x-p));p=x;if(!window.__c&&x-i>400&&c.style.display==='none')window.__c=Math.round(x-i);if(x-i<3000)requestAnimationFrame(f)};requestAnimationFrame(f)})()"
+        fun numeros(js: String) = ask(t, js).toString().trim('"', '[', ']').split(',').mapNotNull { it.trim().toIntOrNull() }
+        val voltas = List(2) { v ->
+            if (v == 1) { main { t.go(0) }; at(t, 0, "de volta ao começo"); Thread.sleep(6_000) }
+            (1 until n).map { i -> sh("dumpsys gfxinfo com.fglauncher.app reset"); ask(t, olho); key(right, gap = 0); at(t, i, "avança"); Thread.sleep(3_400); val g = numeros("window.__g"); val c = numeros("window.__c").firstOrNull() ?: 0
+                val x = sh("dumpsys gfxinfo com.fglauncher.app"); fun de(k: String) = Regex("$k: (\\d+)").find(x)?.groupValues?.get(1) ?: "?"
+                val parada = g.filter { it > 34 }.sumOf { it - 17 }; log("PASSAGEM ${v + 1} slide ${i + 1}: parada $parada ms, pior ${g.maxOrNull()} ms, cortina $c ms, ${g.size} quadros; interface ${de("Total frames rendered")} quadros, ${de("Janky frames")} atrasados"); Triple(parada, g.maxOrNull() ?: 0, c) } }
+        for ((v, l) in voltas.withIndex()) log("PASSAGEM volta ${v + 1}: parada média ${l.map { it.first }.average().toInt()} ms, pior média ${l.map { it.second }.average().toInt()} ms, pior ${l.maxOf { it.second }} ms, cortina média ${l.map { it.third }.average().toInt()} ms")
+        leave(t)
+    }
+
     private fun quadros(t: Talk): String { ask(t, "(()=>{let n=0,a=0,p=0,m=0;window.__r=0;const f=t=>{if(!a)a=t;else{n++;m=Math.max(m,t-p)}p=t;if(t-a<1500)requestAnimationFrame(f);else window.__r=Math.round(n*1000/(t-a))+' maior espera '+Math.round(m)};requestAnimationFrame(f)})()"); Thread.sleep(2_600); return ask(t, "window.__r+' '+document.visibilityState").toString() }
 
     /** Em alemão, árabe e japonês: o texto da amostra segue o launcher, e o árabe vem da direita para a esquerda. */
