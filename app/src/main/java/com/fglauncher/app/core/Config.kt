@@ -206,6 +206,8 @@ data class Config(
     val panelOpens: Int = 0,
     /** A lista já traz as barras, a música e os avisos, que até a 1.4 o painel mostrava por conta própria. */
     val panelGrid: Boolean = false,
+    /** A lista já recebeu Bluetooth, imagem e som, que chegaram na 1.7. */
+    val panelTrio: Boolean = false,
     val doubleTapMs: Int = 280,
     val longPressMs: Int = 480,
     val pointerSpeed: Int = 100,
@@ -314,10 +316,23 @@ data class Config(
         shortcutsBelow = if (shortcutsTwo || shortcuts == defaultShortcuts) shortcutsBelow else emptyList(),
         shortcutsTwo = true,
         desk = desk.copy(known = true, bare = true, floor = if (desk.bare) desk.floor else desk.floor?.filterNot { it.id == 10 && it.what == "w:clock" }),
-        panel = if (panelGrid || panel == defaultPanel) panel else (listOf("volume", "warm", "dim", "playing") + panel + "notices").distinct(),
-        panelGrid = true,
+        panel = trio(if (panelGrid || panel == defaultPanel || panel == oldPanel) panel else (listOf("volume", "warm", "dim", "playing") + panel + "notices").distinct()),
+        panelGrid = true, panelTrio = true,
         aerialSources = (aerialSources - "pexels").let { if (it == setOf("commons") || it.isEmpty()) setOf("jetson", "fourcade") else it },
     )
+
+    /**
+     * Bluetooth, imagem e som, da 1.7. Quem nunca arrumou o painel recebe a ordem nova; quem arrumou fica com a dele e os recebe uma vez só, no
+     * fim, antes dos avisos. Se os tirar, eles não voltam.
+     */
+    private fun trio(now: List<String>): List<String> {
+        if (panelTrio) return now
+        // O arquivo não escreve a lista de fábrica. Quem só mudou tamanhos também arrumou: vale a ordem que ele via.
+        val before = if (now == defaultPanel) oldPanel else now
+        if (before == oldPanel && panelSizes.isEmpty()) return defaultPanel
+        val new = listOf("bt", "tvpicture", "tvsound") - before.toSet()
+        return if (before.lastOrNull() == "notices") before.dropLast(1) + new + "notices" else before + new
+    }
 
     /** A comunidade de paisagens que saiu na 1.4: o nome dela incomodava. Quem a usava passa às Paisagens. */
     private fun retired(community: String) = community.substringBefore('@').equals("earthporn", ignoreCase = true)
@@ -357,7 +372,10 @@ data class Config(
             RowSpec("continue", RowKind.CONTINUE, k("Continuar assistindo"), visible = false),
         )
         // As listas de fábrica nunca vão para o arquivo (ver encodeDefaults, em Store): quem não mexeu nelas recebe o botão novo ao atualizar, e quem mexeu fica com a sua.
-        val defaultPanel = listOf("volume", "warm", "dim", "playing", "sleep", "mute", "pointer", "last", "screensaver", "ambient", "phone", "cameras", "tools", "games", "off", "notices")
+        /** Em cima, o que se procura no meio de um jogo ou de um filme; embaixo, rolando, o que se usa menos. */
+        val defaultPanel = listOf("bt", "tvpicture", "tvsound", "volume", "warm", "dim", "playing", "sleep", "mute", "last", "pointer", "phone", "cameras", "tools", "games", "screensaver", "ambient", "off", "notices")
+        /** O de fábrica até a 1.6. */
+        internal val oldPanel = listOf("volume", "warm", "dim", "playing", "sleep", "mute", "pointer", "last", "screensaver", "ambient", "phone", "cameras", "tools", "games", "off", "notices")
         val defaultBar = listOf(Bar.PLAYING, "search", "ambient", "phone", "panel", "settings")
         // A busca não está aqui: ela já fica no alto da tela.
         val defaultShortcuts = listOf("tool:football", "tools", "games", "tool:guests", "tool:calendar", "phone", "desktop")

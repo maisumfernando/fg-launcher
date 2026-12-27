@@ -60,4 +60,14 @@ class SeteTelasTest {
     @Test fun s02_alemao() = walk("de-DE")
     @Test fun s03_arabe() = walk("ar")
     @Test fun s04_outros() = listOf("ru-RU", "ja-JP", "tr-TR").forEach(::walk)
+
+    /** O painel de fábrica e o Bluetooth, com aparelhos de mentira: a TV emulada não tem nenhum. */
+    @Test fun s05_painel() = try { for (lang in listOf("pt-BR", "de-DE", "ar", "ja-JP", "ru-RU", "hi-IN")) {
+        val fones = listOf(com.fglauncher.app.system.Gadget("a", "WH-1000XM4", com.fglauncher.app.system.Gadget.Kind.SOUND, true, true, 80), com.fglauncher.app.system.Gadget("b", "Caixa da sala", com.fglauncher.app.system.Gadget.Kind.SOUND, true), com.fglauncher.app.system.Gadget("c", "DualSense Wireless Controller", com.fglauncher.app.system.Gadget.Kind.GAME, true), com.fglauncher.app.system.Gadget("d", "Galaxy Buds2 Pro", com.fglauncher.app.system.Gadget.Kind.SOUND, false))
+        ins.runOnMainSync { I18n.load(app, lang); hub.blue.staged = emptyList() }; conf { start.copy(language = lang) }; home()
+        ins.runOnMainSync { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)) }; shot("73-$lang-painel", 1_800); key(ok); shot("73-$lang-bluetooth-vazio", 2_600); key(back, back, gap = 600)
+        ins.runOnMainSync { hub.blue.staged = fones; hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)) }; shot("73-$lang-painel-fone", 1_800); repeat(7) { key(down, gap = 160) }; shot("73-$lang-painel-fim", 700); repeat(8) { key(KeyEvent.KEYCODE_DPAD_UP, gap = 160) }; key(down, ok); shot("73-$lang-bluetooth", 1_500)
+        key(ok); shot("73-$lang-bluetooth-menu", 900); key(back, down, ok, gap = 500); shot("73-$lang-bluetooth-trocando", 100); Thread.sleep(1_500); shot("73-$lang-bluetooth-trocado", 300); key(back, back)
+        conf { it.copy(glass = 45) }; ins.runOnMainSync { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)) }; shot("73-$lang-painel-vidro", 1_800); key(back)
+    } } finally { ins.runOnMainSync { hub.blue.staged = null } }
 }

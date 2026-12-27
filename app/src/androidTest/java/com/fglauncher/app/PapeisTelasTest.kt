@@ -220,7 +220,7 @@ class PapeisTelasTest {
         for (id in ids) {
             conf { it.copy(panel = if (fabrica) Config().panel else listOf(id), rows = it.rows.filter { r -> r.id == "favorites" }, dim = 0, warmth = 0) }; home(); quieto(); val casa = letreiros()
             if (fora) { sh(if (id == "tvsettings") "am start -W -f 0x10008000 -n com.fglauncher.app.test/com.fglauncher.app.OutroApp" else "am start -W -f 0x10008000 -a android.settings.SETTINGS"); assertTrue("outro aplicativo na frente", leitor.espera(9_000) { !MainActivity.visible }); Thread.sleep(1_200) }
-            parada(); val antes = vista(); val title = Actions.info(hub, id).title
+            parada(); val antes = vista(); val title = com.fglauncher.app.ui.blockTitle(hub, id)
             if (fora) ins.runOnMainSync { HelperService.instance!!.togglePanel() } else open(Place.CENTRAL)
             assertTrue("o painel abre para $id", leitor.espera(9_000) { leitor.foco() != null }); if (id == ids.first()) shot("$nome-painel-$id", 1_200)
             if (!leitor.espera(2_000) { leitor.focarTitulo(title) }) for (n in 1..10) { key(down, gap = 160); if (leitor.focarTitulo(title)) break }
@@ -244,9 +244,9 @@ class PapeisTelasTest {
         // Com os ajustes trancados, a engrenagem do painel também pede o código.
         conf { it.copy(panel = Config().panel, lockSettings = true, pinHash = com.fglauncher.app.core.Store.hash("1234")) }; home(); open(Place.CENTRAL); toca("Ajustes"); assertTrue("pede o código", leitor.espera(6_000) { leitor.tem("Código dos ajustes") }); assertEquals(Place.HOME, MainActivity.current?.where); shot("w09-codigo"); key(back)
         conf { it.copy(lockSettings = false, pinHash = "") }; home(); open(Place.CENTRAL); assertTrue(leitor.espera(9_000) { leitor.foco() != null })
-        val alvo = Actions.info(hub, "ambient").title; val fileira = listOf("screensaver", "ambient", "last").map { Actions.info(hub, it).title }
+        val alvo = Actions.info(hub, "ambient").title; val fileira = listOf("games", "screensaver", "ambient", "off").map { Actions.info(hub, it).title }
         for (n in 1..12) { if (leitor.foco()?.texto in fileira) break; key(down) }
-        for (k in listOf(left, left, right, right)) { if (leitor.foco()?.texto == alvo) break; key(k) }
+        for (k in listOf(left, left, left, right, right, right)) { if (leitor.foco()?.texto == alvo) break; key(k) }
         assertEquals("as setas chegam ao bloco", alvo, leitor.foco()?.texto); shot("w09-foco-papeis"); leitor.encurtados().let { log("encurtados no painel: $it") }; assertEquals("nenhuma letra cortada", emptyList<String>(), leitor.cortados())
         key(ok); assertTrue("abre a galeria e fica nela", fica("ambient", emptySet())); assertTrue("com imagens", galeria()); shot("w09-galeria", 2_500)
         key(back); assertTrue("Voltar traz a tela inicial", leitor.espera { MainActivity.current?.where == Place.HOME })

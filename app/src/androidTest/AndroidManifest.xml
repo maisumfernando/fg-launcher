@@ -15,5 +15,7 @@
         <activity android:name="com.fglauncher.app.OutroCampo" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
         <!-- Alvos feitos dos jeitos que os aplicativos de TV usam, para conferir o clique do ponteiro. -->
         <activity android:name="com.fglauncher.app.OutroAlvo" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
+        <!-- Um console na entrada HDMI: o Voltar sai dele, e nada nele se deixa ler. -->
+        <activity android:name="com.fglauncher.app.OutroJogo" android:exported="true" android:launchMode="singleTask" android:taskAffinity="com.fglauncher.app.test.jogo" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
     </application>
 </manifest>

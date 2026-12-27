@@ -72,6 +72,9 @@ object Original {
 
     /** As telas que são mesmo a inicial da TV, e não um painel do mesmo aplicativo. */
     fun homes(hub: Hub): Set<String> = names(hub, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
+    /** Os aplicativos de ajustes desta TV: o que se abre a partir do painel dela, como a tela de Bluetooth, mora num deles. */
+    fun settings(hub: Hub): Set<String> = (HOMES.filter { p -> runCatching { hub.app.packageManager.getApplicationInfo(p, 0).enabled }.getOrDefault(false) } +
+        listOf(Settings.ACTION_SETTINGS, Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_SOUND_SETTINGS, "com.google.android.intent.action.CONNECT_INPUT").mapNotNull { runCatching { hub.app.packageManager.resolveActivity(Intent(it), 0)?.activityInfo?.packageName }.getOrNull() }).filterTo(HashSet()) { it != "android" && it != hub.app.packageName }
     /** O painel que a TV abre com o botão de configurações rápidas ou de notificações. */
     fun panels(hub: Hub): Set<String> = PANELS.flatMap { names(hub, Intent(it)) }.toSet()
 

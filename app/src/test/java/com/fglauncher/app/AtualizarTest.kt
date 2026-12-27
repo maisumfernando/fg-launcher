@@ -76,7 +76,7 @@ class AtualizarTest {
         val c = Store.parse(old)!!.current()
         assertEquals("vidro", c.theme); assertEquals(70, c.glass); assertEquals(listOf("com.netflix.ninja", "cam:abc"), c.favorites)
         assertEquals("Crianças", c.rows[1].title); assertEquals("app:x.y", c.buttons.single().action); assertEquals("s3gr3d0", c.cameras.single().password)
-        assertEquals(listOf("volume", "warm", "sleep"), c.panel); assertEquals(listOf("tools"), c.shortcuts); assertEquals(listOf("clean"), c.shortcutsBelow)
+        assertEquals(listOf("volume", "warm", "sleep", "bt", "tvpicture", "tvsound"), c.panel); assertEquals(listOf("tools"), c.shortcuts); assertEquals(listOf("clean"), c.shortcutsBelow)
         assertTrue(c.helperOn); assertEquals(160, c.pointerSpeed)
         // O que é novo nasce no de fábrica.
         assertEquals(UpdateMode.NOTICE, c.updates); assertTrue(c.quickKey); assertEquals(100, c.mouseSpeed); assertTrue(c.screens.isEmpty())

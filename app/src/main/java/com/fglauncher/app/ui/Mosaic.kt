@@ -60,6 +60,7 @@ import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.Panel
 import com.fglauncher.app.core.Span
 import com.fglauncher.app.core.Spot
+import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
 import com.fglauncher.app.data.WeatherRepo
 import com.fglauncher.app.remote.SoundShare
@@ -147,6 +148,7 @@ internal fun noteOf(hub: Hub, id: String, beat: Int): Note? {
         "sounds" -> { val now by Sounds.playing.collectAsState(); now?.let { Note(t(it.label)) } }
         "mute" -> { val a = remember { hub.app.getSystemService(AudioManager::class.java) }; val off = remember(beat) { a.isStreamMute(AudioManager.STREAM_MUSIC) }; if (off) Note(t("Sem som")) else null }
         "wifi" -> { val on = remember(beat) { hub.tv.read(Space.GLOBAL, "wifi_on") != "0" }; Note(if (on) t("Ligado") else t("Desligado"), on) }
+        "bt" -> { val by by hub.blue.sounding.collectAsState(); by?.let { Note(it) } ?: Note(t("OK conecta um fone"), false) }
         "bluetooth" -> { val on = remember(beat) { hub.tv.read(Space.GLOBAL, "bluetooth_on") != "0" }; Note(if (on) t("Ligado") else t("Desligado"), on) }
         "light" -> Note(t(conf.light.label), false)
         else -> null
@@ -219,12 +221,16 @@ internal fun fitting(text: String, style: TextStyle, room: Dp, whole: Boolean = 
     }
 }
 
+/** Num bloco, o nome curto basta: o painel já é da TV, e o símbolo diz o resto. */
+private val BRIEF = mapOf("tvpicture" to k("Imagem"), "tvsound" to k("Som"))
+internal fun blockTitle(hub: Hub, id: String): String = BRIEF[id]?.let { t(it) } ?: Actions.info(hub, id).title
+
 /** Um bloco comum: uma ação, um aplicativo, uma ferramenta. */
 @Composable
 internal fun Tile(hub: Hub, id: String, span: Span, bench: Bench, note: Note?, requester: FocusRequester?, onLong: () -> Unit, onClick: () -> Unit) {
     val c = Fg.c; val conf = Fg.conf
     val touch = rememberTouch()
-    val a = remember(id, conf.names, conf.cameras, conf.macros, conf.fives, conf.language) { Actions.info(hub, id) }
+    val a = remember(id, conf.names, conf.cameras, conf.macros, conf.fives, conf.language) { Actions.info(hub, id).copy(title = blockTitle(hub, id)) }
     val on = note?.on == true
     val tiny = Type.small.copy(fontSize = Type.small.fontSize * 0.92f, lineHeight = 1.18.em)
     Box(Modifier.fillMaxSize().plate(touch, on || bench.editing).tv(touch, ROUND, fill = true, requester = requester, onLong = onLong, onClick = onClick)) {

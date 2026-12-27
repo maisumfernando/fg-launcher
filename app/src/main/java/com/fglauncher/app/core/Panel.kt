@@ -30,7 +30,7 @@ object Panel {
     }
 
     /** O tamanho de fábrica. */
-    fun usual(id: String): Span = when (id) { "volume" -> Span.FULL; in live -> Span.FULL; "warm", "dim", "weather", "sleep" -> Span.WIDE; else -> Span.SMALL }
+    fun usual(id: String): Span = when (id) { "volume" -> Span.FULL; in live -> Span.FULL; "warm", "dim", "weather", "sleep", "bt" -> Span.WIDE; else -> Span.SMALL }
 
     fun sizeOf(id: String, sizes: Map<String, String>): Span = sizes[id]?.let { n -> Span.entries.firstOrNull { it.name == n } }?.takeIf { it in sizes(id) } ?: usual(id)
 

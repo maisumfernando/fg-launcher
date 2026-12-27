@@ -63,6 +63,8 @@ class Hub(val app: Context) {
     val sleep = SleepTimer(app, tv, scope)
     /** Quem diz à TV que ela está em uso, com música tocando ou com os vídeos aéreos na tela. */
     val vigil = com.fglauncher.app.system.Vigil(this)
+    /** Os fones, as caixas de som e os controles Bluetooth desta TV. */
+    val blue by lazy { com.fglauncher.app.system.Blue(this) }
     /** O que este aparelho tem: menus de peças que faltam não aparecem. */
     val device by lazy { com.fglauncher.app.system.Device(this) }
     /** O que está passando na tela, em números, para quem gosta deles. */
@@ -118,6 +120,7 @@ class FgApp : Application(), SingletonImageLoader.Factory {
         hub.scope.launch { kotlinx.coroutines.delay(2_500); com.fglauncher.app.system.Upgrade.after(hub, front = false); kotlinx.coroutines.delay(4_000); if (hub.updater.fresh()) hub.toast(com.fglauncher.app.core.t("FG Launcher atualizado para a {0}. O que mudou está em Ajustes, Atualizações.", BuildConfig.VERSION_NAME)) }
         hub.updater.start()
         hub.nerd.watch()
+        hub.blue.listen()
         hub.scope.launch(Dispatchers.IO) { kotlinx.coroutines.delay(4_000); hub.device.warm() }
         // Os avisos de futebol só trabalham para quem os ligou, e nunca atrasam a abertura.
         hub.scope.launch { kotlinx.coroutines.delay(20_000); hub.pitch.start() }

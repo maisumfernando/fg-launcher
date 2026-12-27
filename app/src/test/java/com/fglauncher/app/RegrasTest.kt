@@ -75,10 +75,26 @@ class RegrasTest {
         }
         assertFalse("shortcuts" in Store.json.encodeToString(Config.serializer(), Config(theme = "acai"))); assertFalse("\"panel\"" in Store.json.encodeToString(Config.serializer(), Config(theme = "acai")))
         // Quem mudou as listas à mão fica com as suas, e quem tirar o botão novo não o vê voltar.
-        val own = le("""{"onboarded":true,"desk":{"known":true},"shortcuts":["search","warm"],"panel":["mute","off"]}"""); assertEquals(listOf("search", "warm"), own.shortcuts); assertEquals("uma fileira só, a dela", emptyList<String>(), own.shortcutsBelow); assertEquals("e continua assim na vez seguinte", own, le(Store.json.encodeToString(Config.serializer(), own))); assertEquals("o que o painel já mostrava por fora da lista entra nela, uma vez só", listOf("volume", "warm", "dim", "playing", "mute", "off", "notices"), own.panel)
+        val own = le("""{"onboarded":true,"desk":{"known":true},"shortcuts":["search","warm"],"panel":["mute","off"]}"""); assertEquals(listOf("search", "warm"), own.shortcuts); assertEquals("uma fileira só, a dela", emptyList<String>(), own.shortcutsBelow); assertEquals("e continua assim na vez seguinte", own, le(Store.json.encodeToString(Config.serializer(), own))); assertEquals("o que o painel já mostrava por fora da lista entra nela, uma vez só", listOf("volume", "warm", "dim", "playing", "mute", "off", "bt", "tvpicture", "tvsound", "notices"), own.panel)
         val slim = own.copy(panel = listOf("mute")); assertEquals("tirado depois, não volta", listOf("mute"), le(Store.json.encodeToString(Config.serializer(), slim)).panel)
         val without = Config(shortcutsBelow = Config.defaultBelow - "ambient", shortcutsTwo = true, panel = Config.defaultPanel - "ambient").let { it.copy(desk = it.desk.copy(known = true)) }
         le(Store.json.encodeToString(Config.serializer(), without)).let { assertFalse("ambient" in it.shortcutsBelow); assertFalse("ambient" in it.panel) }
+    }
+
+    @Test fun `bluetooth imagem e som chegam ao painel de quem vem da 1_6 uma vez so`() {
+        fun le(text: String) = Store.json.decodeFromString(Config.serializer(), text).current()
+        fun volta(c: Config) = le(Store.json.encodeToString(Config.serializer(), c))
+        val base = """"onboarded":true,"desk":{"known":true,"bare":true},"panelGrid":true,"shortcutsTwo":true"""
+        // Quem nunca arrumou: a ordem nova, com os três em cima.
+        val novo = le("{$base}"); assertEquals(Config.defaultPanel, novo.panel); assertEquals(listOf("bt", "tvpicture", "tvsound"), novo.panel.take(3)); assertEquals(novo, volta(novo))
+        // Quem arrumou fica com o dele, e os três entram no fim, antes dos avisos.
+        val dele = le("""{$base,"panel":["games","volume","off","notices"]}"""); assertEquals(listOf("games", "volume", "off", "bt", "tvpicture", "tvsound", "notices"), dele.panel)
+        assertEquals("quem já tinha um deles não o ganha de novo", listOf("tvsound", "off", "bt", "tvpicture"), le("""{$base,"panel":["tvsound","off"]}""").panel)
+        // Só mudou um tamanho: a ordem que ele via continua.
+        val medida = le("""{$base,"panelSizes":{"phone":"BIG"}}"""); assertEquals("volume", medida.panel.first()); assertEquals(listOf("bt", "tvpicture", "tvsound", "notices"), medida.panel.takeLast(4)); assertEquals(medida, volta(medida))
+        // Tirados, não voltam.
+        val sem = dele.copy(panel = dele.panel - "bt" - "tvsound"); assertEquals(sem.panel, volta(sem).panel); assertEquals(sem.panel, volta(volta(sem)).panel)
+        val enxuto = novo.copy(panel = novo.panel - "bt"); assertEquals(enxuto.panel, volta(enxuto).panel)
     }
 
     @Test fun `os atalhos vem em duas fileiras sem a busca e cada um esta numa so`() {

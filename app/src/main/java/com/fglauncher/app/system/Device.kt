@@ -42,5 +42,5 @@ class Device(private val hub: Hub) {
     val picture by lazy { Original.doors(hub, Original.Menu.PICTURE).isNotEmpty() || opens(Original.Menu.PICTURE.generic) }
 
     /** Esta função serve para alguma coisa aqui? */
-    fun offers(action: String): Boolean = when (action) { "wifi" -> wifi; "bluetooth" -> bluetooth; "tvsound" -> sound; "tvpicture" -> picture; else -> true }
+    fun offers(action: String): Boolean = when (action) { "wifi" -> wifi; "bluetooth", "bt" -> bluetooth; "tvsound" -> sound; "tvpicture" -> picture; else -> true }
 }

@@ -44,7 +44,8 @@ import kotlin.math.hypot
  * O assistente do controle. Com ele ligado, o launcher ouve os botões em qualquer aplicativo, mostra o painel rápido e a
  * câmera por cima do que estiver aberto, move o ponteiro, escurece a imagem e escreve no campo aberto o que vem do celular.
  * Ele não lê nem guarda o conteúdo das telas: só vê o nome do aplicativo da frente, os botões do controle e, com um celular
- * conectado para digitar, se há um campo de texto aberto.
+ * conectado para digitar, se há um campo de texto aberto. Quando a pessoa pede para conectar um aparelho Bluetooth, procura o nome
+ * dele na tela de Bluetooth da TV.
  */
 class HelperService : AccessibilityService() {
     private val hub by lazy { Hub.get(this) }
@@ -81,6 +82,7 @@ class HelperService : AccessibilityService() {
         // e nenhum aviso novo chegaria: é preciso olhar.
         main.postDelayed(regain, 350)
         hub.scope.launch { delay(6_000); if (instance == this@HelperService) Overs.warm(hub) }
+        hub.scope.launch(Dispatchers.IO) { homes; boards; rooms }
         // Dez minutos de pé: a TV não o está desligando.
         hub.scope.launch { delay(600_000); if (instance == this@HelperService && hub.store.now.helperLost > 0) hub.store.edit { it.copy(helperLost = 0) } }
     }
@@ -89,7 +91,7 @@ class HelperService : AccessibilityService() {
         Overs.closeAll()
         instance = null
         filterJob?.cancel()
-        listOfNotNull(panel, camera, notice, rehearsal).forEach { it.close() }
+        listOfNotNull(panel, camera, notice, rehearsal, sheet).forEach { it.close() }; sheet = null
         listOfNotNull<View>(filter, pointer).forEach { runCatching { windows.removeView(it) } }
         filter = null; pointer = null
         hub.tv.refresh()
@@ -110,7 +112,7 @@ class HelperService : AccessibilityService() {
         val stock = hub.tv.stock(pkg)
         // O painel da TV e a tela inicial dela são do mesmo aplicativo. Tratar o painel como tela inicial fechava o painel e jogava o foco
         // para o primeiro item do launcher.
-        if (!stock) { if (panelOf(event.className?.toString())) { if (!guest) trade(before); return }; guest = false } else if (board(event.className?.toString())) { if (!guest) trade(before); return } else if (guest && homes.isNotEmpty() && event.className?.toString() in homes) guest = false
+        if (!stock) { if (panelOf(event.className?.toString())) { if (!guest) trade(before); return }; if (pkg !in rooms) guest = false } else if (board(event.className?.toString(), before)) { if (!guest) trade(before); return } else if (guest && homes.isNotEmpty() && event.className?.toString() in homes) guest = false
         door.front(pkg, false, hub.apps.all.value.any { it.pkg == pkg })
         if (!hub.tv.stock(pkg) && pkg != before) hub.apps.onFront(pkg)
         // Sem a depuração, o botão Início ainda abre a tela original: o assistente troca de volta na hora.
@@ -139,6 +141,10 @@ class HelperService : AccessibilityService() {
 
     private val homes by lazy { Original.homes(hub) }
     private val boards by lazy { Original.panels(hub) }
+    /** Os ajustes da TV, abertos a partir do painel dela: ao voltar deles, o painel ainda é o que a pessoa pediu. */
+    private val rooms by lazy { Original.settings(hub) }
+    /** O conteúdo dessas telas, quando estão à frente. Só quem conecta um aparelho Bluetooth, a pedido da pessoa, olha: ver [Blue]. */
+    internal fun tvRoots(): List<AccessibilityNodeInfo> = runCatching { getWindows().filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }.mapNotNull { it.root }.filter { it.packageName?.toString() in rooms } }.getOrDefault(emptyList())
     /** O painel da TV está à mostra porque a pessoa o pediu: o launcher não passa à frente dele. */
     private var guest = false
     private var homeAt = -10_000L
@@ -146,12 +152,13 @@ class HelperService : AccessibilityService() {
     /** Em algumas TVs, o painel mora num aplicativo só dele, e não no da tela inicial. */
     private fun panelOf(window: String?) = window != null && window in boards && hub.store.now.let { it.quickKey && it.onboarded }
 
-    /** Esta janela da TV é o painel dela? Pelo nome que a TV anuncia ou, se ela não anuncia nenhum, por ter aparecido por cima do launcher sem ninguém apertar Início. */
-    private fun board(window: String?): Boolean {
+    /** Esta janela da TV é o painel dela? Pelo nome que a TV anuncia ou, se ela não anuncia nenhum, por ter aparecido sem ninguém apertar Início. [behind] é quem estava na frente. */
+    private fun board(window: String?, behind: String?): Boolean {
         if (window == null || window in homes || !hub.store.now.quickKey || !hub.store.now.onboarded) return false
         if (window in boards || BOARD.containsMatchIn(window.substringAfterLast('.'))) return true
         val now = android.os.SystemClock.elapsedRealtime()
-        return homes.isNotEmpty() && window.contains('.') && !window.startsWith("android.") && now - homeAt > 2_500 && (MainActivity.visible || now - MainActivity.leftAt < 1_200)
+        // Por cima de um jogo ou de um aplicativo vale o mesmo: uma tela da TV que não é a inicial dela, sem ninguém apertar Início, é o painel.
+        return homes.isNotEmpty() && window.contains('.') && !window.startsWith("android.") && now - homeAt > 2_500 && (MainActivity.visible || now - MainActivity.leftAt < 1_200 || behind.let { it != null && it != packageName && !hub.tv.stock(it) })
     }
 
     private var tradeAt = -10_000L
@@ -170,10 +177,13 @@ class HelperService : AccessibilityService() {
         // um Voltar a mais sairia do que a pessoa estava vendo.
         fun swap(step: Int) { main.postDelayed({
             val stays = board != behind && ahead() == board
+            // Quem estava atrás voltou à frente, e nem sempre avisa: uma entrada HDMI não avisa. Sem anotar, o launcher ainda se acharia atrás da tela da TV.
+            if (!stays && front == board && behind != null) front = behind
             when { instance == null || panel != null -> Unit; !stays || step >= 5 -> Actions.run(hub, "panel"); else -> { if (step == 3) back(); swap(step + 1) } }
         }, 250) }
         // O aviso chega antes de a janela ouvir as teclas. Numa TV lenta, o Voltar dado nessa hora caía no aplicativo de trás: espera-se o painel estar mesmo na frente.
-        fun push(step: Int) { if (instance == null) return; if (board == behind || step >= 5 || ahead() == board) { back(); swap(0) } else main.postDelayed({ push(step + 1) }, 100) }
+        // Se ele não aparece na frente em mais de um segundo, já se foi: um Voltar às cegas sairia do jogo ou da entrada HDMI.
+        fun push(step: Int) { if (instance == null) return; if (board == behind && step >= 3 || board != behind && ahead() == board) { back(); swap(0) } else if (step >= 12) swap(0) else main.postDelayed({ push(step + 1) }, 100) }
         push(0)
         tries = 0; main.removeCallbacks(regain); main.postDelayed(regain, 2_200)
     }
@@ -192,7 +202,7 @@ class HelperService : AccessibilityService() {
     }
 
     /** O painel de fábrica, para quem quer algo que só ele tem. */
-    fun tvPanel() { closePanel(); guest = true; if (!performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)) { guest = false; hub.tv.openSettings() } }
+    fun tvPanel() { closePanel(); closeSheet(); guest = true; if (!performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)) { guest = false; hub.tv.openSettings() } }
 
     // ---- Botões ----
 
@@ -262,7 +272,7 @@ class HelperService : AccessibilityService() {
     private val homeLong = Runnable { homeHeld = true; Actions.run(hub, "panel") }
 
     private fun goHome() {
-        closePanel(); Overs.closeFive(); Overs.closeStrip()
+        closePanel(); closeSheet(); Overs.closeFive(); Overs.closeStrip()
         MainActivity.current?.takeIf { MainActivity.visible }?.press(KeyEvent.KEYCODE_HOME) ?: Actions.home(this)
     }
 
@@ -593,6 +603,16 @@ class HelperService : AccessibilityService() {
     }
 
     internal val panelOpen: Boolean get() = panel != null
+
+    private var sheet: OverlayWindow? = null
+    /** Há uma janela nossa por cima de outro aplicativo. */
+    internal val floating: Boolean get() = panel != null || sheet != null
+    /** Uma janela do launcher por cima do que estiver aberto, sem tirar a pessoa de onde está. */
+    fun float(content: @androidx.compose.runtime.Composable (close: () -> Unit) -> Unit) {
+        closePanel(); closeSheet()
+        sheet = OverlayWindow(this, windows, params(touch = true, focus = true), onBack = ::closeSheet) { com.fglauncher.app.ui.FloatingSheet(hub, ::closeSheet, content) }
+    }
+    fun closeSheet() { sheet?.close(); sheet = null }
 
     fun closePanel() { panel?.close(); panel = null }
 

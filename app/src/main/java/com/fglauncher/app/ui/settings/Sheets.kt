@@ -1,10 +1,6 @@
 package com.fglauncher.app.ui.settings
 
 import android.annotation.SuppressLint
-import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothClass
-import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -168,52 +164,6 @@ fun DnsSheet(hub: Hub, close: () -> Unit, refresh: () -> Unit) {
         item { Line(t("Outro endereço"), glyph = Ic.pencil) { modals.type(t("Endereço do DNS"), hint = "dns.exemplo.com") { if ('.' in it) use(it, it) } } }
     }
 }
-
-// ---- Bluetooth ----
-
-@SuppressLint("MissingPermission")
-@Composable
-fun BluetoothSheet(hub: Hub, close: () -> Unit) {
-    val adapter = remember { hub.app.getSystemService(BluetoothManager::class.java)?.adapter }
-    val permission = Permissions.list(hub).first { it.id == "bluetooth" }
-    var tick by remember { mutableIntStateOf(0) }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { tick++ }
-    val found = remember { mutableStateListOf<BluetoothDevice>() }
-    val modals = LocalModals.current
-    DisposableEffect(tick, permission.granted) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(c: Context, i: Intent) {
-                @Suppress("DEPRECATION")
-                val d = i.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)
-                when (i.action) { BluetoothDevice.ACTION_FOUND -> if (d != null && runCatching { d.name }.getOrNull() != null && found.none { it.address == d.address }) found += d; else -> tick++ }
-            }
-        }
-        if (permission.granted && adapter != null) {
-            hub.app.registerReceiver(receiver, IntentFilter().apply { addAction(BluetoothDevice.ACTION_FOUND); addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED); addAction(BluetoothDevice.ACTION_ACL_CONNECTED); addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED) })
-            runCatching { adapter.startDiscovery() }
-        }
-        onDispose { runCatching { adapter?.cancelDiscovery() }; runCatching { hub.app.unregisterReceiver(receiver) } }
-    }
-    val bonded = remember(tick, permission.granted) { if (permission.granted) runCatching { adapter?.bondedDevices?.toList() }.getOrNull().orEmpty() else emptyList() }
-    Tall(t("Bluetooth"), when { adapter == null -> t("Esta TV não tem Bluetooth."); !permission.granted -> t("Libere \"Dispositivos por perto\" para procurar aqui dentro."); !adapter.isEnabled -> t("O Bluetooth está desligado."); else -> t("Ponha o fone ou controle em modo de pareamento e espere ele aparecer.") }, foot = {
-        if (!permission.granted) Button(t("Liberar"), primary = true) { permission.ask() }
-        Button(t("Ajustes originais")) { hub.tv.open(Intent("com.google.android.intent.action.CONNECT_INPUT")) || hub.tv.openSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }
-        Button(t("Fechar")) { close() }
-    }) {
-        items(bonded, key = { "b" + it.address }) { d ->
-            val connected = remember(tick) { runCatching { d.javaClass.getMethod("isConnected").invoke(d) as Boolean }.getOrDefault(false) }
-            val battery = remember(tick) { runCatching { d.javaClass.getMethod("getBatteryLevel").invoke(d) as Int }.getOrDefault(-1) }
-            Line(d.name ?: d.address, listOfNotNull(if (connected) t("Conectado") else t("Pareado"), if (battery in 0..100) t("Bateria {0}%", battery) else null).joinToString(". "), glyphOf(d), on = connected) {
-                modals.pick<String>(d.name ?: d.address, listOf("forget" to t("Esquecer este dispositivo")), null) { runCatching { d.javaClass.getMethod("removeBond").invoke(d) }.onFailure { hub.tv.openSettings(Settings.ACTION_BLUETOOTH_SETTINGS) }; tick++ }
-            }
-        }
-        items(found.filter { f -> bonded.none { it.address == f.address } }, key = { "f" + it.address }) { d -> Line(d.name ?: d.address, t("Toque para parear"), glyphOf(d)) { hub.toast(t("Pareando com {0}…", d.name ?: "")); runCatching { adapter?.cancelDiscovery(); d.createBond() } } }
-        if (permission.granted && adapter?.isEnabled == true) item { Row(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Busy(24.dp); Txt(t("Procurando…"), Type.label, Fg.c.muted) } }
-    }
-}
-
-@SuppressLint("MissingPermission")
-private fun glyphOf(d: BluetoothDevice): Glyph = when (runCatching { d.bluetoothClass?.majorDeviceClass }.getOrNull()) { BluetoothClass.Device.Major.AUDIO_VIDEO -> Ic.headphones; BluetoothClass.Device.Major.PERIPHERAL -> Ic.game; BluetoothClass.Device.Major.PHONE -> Ic.phone; else -> Ic.bluetooth }
 
 // ---- Aprender um ajuste ----
 

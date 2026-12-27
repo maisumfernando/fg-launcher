@@ -114,7 +114,7 @@ def por_arquivo(apk):
     gerente = next((p for p in ("com.google.android.documentsui", "com.android.documentsui") if p in sh("pm list packages documentsui")), "com.android.documentsui"); lista = re.findall(r"package:(\S+) uid:(\d+)", sh("pm list packages -U"))
     # Os aplicativos de mídia do Android dividem uma identidade só, e a tela de instalação culpa qualquer um deles: libera todos os que a dividem.
     donos = {u for p, u in lista if p in (gerente, "com.android.providers.media", "com.android.providers.downloads", "com.google.android.providers.media.module")}; [sh(f"appops set {p} REQUEST_INSTALL_PACKAGES allow") for p, u in lista if u in donos]
-    sh("rm -f /sdcard/Download/*.apk"); adb("push", apk, "/sdcard/Download/fgnovo.apk"); sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/fgnovo.apk; content call --uri content://media/ --method scan_volume --arg external_primary"); time.sleep(3)
+    sh("rm -f /sdcard/Download/*.apk"); adb("push", apk, "/sdcard/Download/fgnovo.apk"); sh("(am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/fgnovo.apk; content call --uri content://media/ --method scan_volume --arg external_primary) > /dev/null 2>&1 < /dev/null &"); time.sleep(6)
     for como in ("am start -a android.intent.action.VIEW_DOWNLOADS", "am start -a android.intent.action.VIEW -d content://com.android.externalstorage.documents/root/primary -t vnd.android.document/root"):
         sh(como); time.sleep(4); toca("Close app|Wait", 1)
         if toca(r"fgnovo(\.apk)?", 3): break

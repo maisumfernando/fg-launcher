@@ -89,6 +89,7 @@ object Actions {
         ActionInfo("screenshot", k("Capturar a tela"), Ic.frame, gTv, k("A imagem fica guardada na TV e abre pelo celular")),
         ActionInfo("net", k("Internet e Wi-Fi"), Ic.wifi, gTv, k("Mostra a conexão e abre as redes")),
         ActionInfo("wifi", k("Ligar ou desligar o Wi-Fi"), Ic.wifi, gTv),
+        ActionInfo("bt", k("Bluetooth"), Ic.headphones, gTv, k("Conectar um fone, uma caixa ou um controle, e trocar de um para outro, por cima do que estiver passando")),
         ActionInfo("bluetooth", k("Ligar ou desligar o Bluetooth"), Ic.bluetooth, gTv),
         ActionInfo("clean", k("Liberar memória"), Ic.broom, gTv),
         ActionInfo("speed", k("Medir a internet"), Ic.gauge, gTv),
@@ -185,8 +186,8 @@ object Actions {
             "sleep" -> if (arg.isEmpty()) hub.sleep.cycle().let { m -> hub.toast(if (m == 0) t("Adormecer desligado") else t("A TV desliga em {0} minutos", m)) } else hub.sleep.start(arg.toIntOrNull() ?: 0)
             "warm" -> filter(hub) { c -> c.copy(warmth = arg.toIntOrNull() ?: if (c.warmth > 0) 0 else 45) }
             "dim" -> filter(hub) { c -> c.copy(dim = arg.toIntOrNull() ?: if (c.dim > 0) 0 else 35) }
-            // Na tela inicial, a barra da TV some logo e nem sempre aparece: no painel rápido, o volume é o primeiro item e obedece às setas.
-            "volume" -> if (MainActivity.visible) panel(hub) else audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI)
+            // Na tela inicial, a barra da TV some logo e nem sempre aparece: no painel rápido, a barra do volume já abre em foco e obedece às setas.
+            "volume" -> if (MainActivity.visible) { aim = "volume"; panel(hub) } else audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI)
             "volup" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
             "voldown" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
             "mute" -> audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
@@ -194,6 +195,7 @@ object Actions {
             "wifi" -> (tv.read(Space.GLOBAL, "wifi_on") == "0").let { on -> if (!hub.net.setWifi(on)) needShell(hub) else hub.toast(if (on) t("Wi-Fi ligado") else t("Wi-Fi desligado")) }
             "bluetooth" -> (tv.read(Space.GLOBAL, "bluetooth_on") == "0").let { on -> if (tv.sh("cmd bluetooth_manager ${if (on) "enable" else "disable"}") == null) needShell(hub) else hub.toast(if (on) t("Bluetooth ligado") else t("Bluetooth desligado")) }
             "clean" -> hub.apps.clean().let { mb -> hub.toast(if (mb > 0) t("{0} MB de memória liberados", mb) else t("A memória já estava livre")) }
+            "bt" -> over(hub) { close -> com.fglauncher.app.ui.settings.BluetoothSheet(hub, close, away = close) }
             "tvsettings" -> tv.openSettings()
             "tvpicture" -> Original.show(hub, Original.Menu.PICTURE)
             "tvsound" -> Original.show(hub, Original.Menu.SOUND)
@@ -236,6 +238,17 @@ object Actions {
     fun show(hub: Hub, place: Place) {
         hub.pending.value = place
         if (!MainActivity.visible) home(hub.app, reset = false)
+    }
+
+    /** O bloco do painel rápido que deve começar em foco na próxima vez que ele abrir. */
+    internal var aim: String? = null
+
+    /** Uma janela do launcher onde a pessoa estiver: dentro dele, como as outras; por cima de um jogo ou de um aplicativo, sem sair dali. */
+    private suspend fun over(hub: Hub, content: @androidx.compose.runtime.Composable (close: () -> Unit) -> Unit) {
+        val s = HelperService.instance
+        if (!MainActivity.visible && s != null) return s.float(content)
+        if (!MainActivity.visible) { home(hub.app); delay(700) }
+        hub.events.emit(UiEvent.Show { close -> content(close) })
     }
 
     private suspend fun panel(hub: Hub) {

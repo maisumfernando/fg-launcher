@@ -133,6 +133,8 @@
         </activity>
         <activity android:name=".ui.tools.ToolsActivity" android:taskAffinity="com.fglauncher.tools" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode" android:exported="false" android:launchMode="singleTop" android:screenOrientation="landscape" tools:ignore="DiscouragedApi" />
         <activity android:name=".desk.DesktopActivity" android:taskAffinity="com.fglauncher.desk" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|touchscreen" android:exported="false" android:launchMode="singleTask" android:screenOrientation="landscape" android:windowSoftInputMode="adjustPan" tools:ignore="DiscouragedApi" />
+        <!-- Pergunta por uma permissão por cima do que estiver na tela, e some com a resposta. -->
+        <activity android:name=".system.AskActivity" android:excludeFromRecents="true" android:exported="false" android:taskAffinity="com.fglauncher.ask" android:theme="@style/Fg.Clear" />
         <activity android:name=".remote.ListenActivity" android:excludeFromRecents="true" android:exported="false" android:theme="@style/Fg.Clear" />
 
         <!-- Carrega arquivos de pendrives num processo à parte: se o pendrive for retirado no meio, o launcher continua de pé. -->

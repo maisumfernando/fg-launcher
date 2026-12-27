@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
 import com.fglauncher.app.Place
@@ -132,11 +133,15 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
     LaunchedEffect(Unit) { while (true) { delay(1_000); while (com.fglauncher.app.system.Fluid.busy(500)) delay(150); volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC); beat++ } }
     LocalEntry.current?.let { e -> DisposableEffect(e) { e.back = bench::back; onDispose { e.back = null } } }
 
-    fun shown(id: String) = when (id) { "playing" -> bench.editing || playing != null; "notices" -> bench.editing || notices.isNotEmpty(); else -> true }
+    fun shown(id: String) = when (id) { "playing" -> bench.editing || playing != null; "notices" -> bench.editing || notices.isNotEmpty(); else -> bench.editing || hub.device.offers(id) }
     val items = conf.panel.filter(::shown)
     val spots = remember(items, conf.panelSizes) { Panel.place(items.map { it to Panel.sizeOf(it, conf.panelSizes) }) }
     bench.move = { dx, dy -> bench.held?.let { id -> hub.store.edit { k -> val all = k.panel.filter(::shown); k.copy(panel = Panel.step(all, Panel.place(all.map { it to Panel.sizeOf(it, k.panelSizes) }), id, dx, dy) + (k.panel - all.toSet())) } } }
-    val start = spots.firstOrNull { it.id !in Panel.live || bench.editing }?.id
+    // Quem pediu o volume, por um botão, já o encontra em foco; quem só abriu o painel começa pelo primeiro bloco.
+    val aim = remember { Actions.aim.also { Actions.aim = null } }
+    val start = spots.firstOrNull { it.id == aim }?.id ?: spots.firstOrNull { it.id !in Panel.live || bench.editing }?.id
+    // O painel não cresce com os blocos: o que se usa menos fica embaixo, a um toque de seta.
+    val tall = if (bench.editing) Dp.Unspecified else (if (spots.any { it.id in Panel.live }) 470.dp else 412.dp) * LocalDensity.current.fontScale.coerceIn(1f, 1.15f)
     val ahead = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     fun loud(v: Int) {
         val want = Math.round(v * top / 100f).let { if (it == volume) volume + (if (v * top > volume * 100) 1 else -1) else it }.coerceIn(0, top)
@@ -146,7 +151,7 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
     fun light(change: (com.fglauncher.app.core.Config) -> com.fglauncher.app.core.Config) { hub.store.edit(change); if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) }
 
     // Flutua no canto de cima e tem a altura do que há nele: só vai de ponta a ponta quando a pessoa pôs blocos para isso.
-    Glass(Modifier.padding(vertical = 18.dp, horizontal = 22.dp).occupies("painel").width(BOARD).graphicsLayer { translationX = ahead * x.value * (BOARD + 30.dp).toPx(); alpha = (1.35f - x.value).coerceIn(0f, 1f) }.onPreviewKeyEvent { bench.keys(it.nativeKeyEvent, ahead) }, corner = 26.dp) {
+    Glass(Modifier.padding(vertical = 18.dp, horizontal = 22.dp).occupies("painel").width(BOARD).heightIn(max = tall).graphicsLayer { translationX = ahead * x.value * (BOARD + 30.dp).toPx(); alpha = (1.35f - x.value).coerceIn(0f, 1f) }.onPreviewKeyEvent { bench.keys(it.nativeKeyEvent, ahead) }, corner = 26.dp) {
         Column(Modifier.fillMaxWidth().keepFocus()) {
             var above by remember { mutableStateOf(false) }
             val seat = c.raised.copy(alpha = if (c.dark) 0.85f else 0.95f)
@@ -187,6 +192,7 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
                             "weather" -> WeatherTile(hub, s.span, bench, at, menu) { if (bench.editing) bench.held = id else { onClose(); Actions.run(hub, "weather") } }
                             "playing" -> { val p = playing; if (bench.editing || p == null) Placeholder(id, bench, at, menu) else PlayingCard(p) { onClose(); PlayerActivity.nowPlaying(hub.app) } }
                             "notices" -> if (bench.editing) Placeholder(id, bench, at, menu) else NoticeList(hub, notices, onClose)
+                            "bt" -> Tile(hub, id, s.span, bench, noteOf(hub, id, beat), at, menu) { if (bench.editing) bench.held = id else modals.open { close -> com.fglauncher.app.ui.settings.BluetoothSheet(hub, close, away = onClose) } }
                             else -> Tile(hub, id, s.span, bench, noteOf(hub, id, beat), at, menu) { if (bench.editing) bench.held = id else { if (id !in STAY) onClose(); Actions.run(hub, id) } }
                         } }
                     }
@@ -197,6 +203,25 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
                 val more by remember { derivedStateOf { scroll.canScrollForward } }
                 if (more && conf.glass == 0) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(34.dp).background(Brush.verticalGradient(listOf(c.surface.copy(alpha = 0f), c.surface))), Alignment.BottomCenter) { Icon(Ic.down, 14.dp, c.muted) }
             } }
+            // No vidro não há como esmaecer: uma seta, numa faixa só dela, diz que há mais.
+            if (conf.glass > 0 && scroll.maxValue in 1 until Int.MAX_VALUE) Box(Modifier.fillMaxWidth().height(15.dp), Alignment.TopCenter) { val more by remember { derivedStateOf { scroll.canScrollForward } }; if (more) Icon(Ic.down, 13.dp, c.muted) }
+        }
+    }
+}
+
+/**
+ * Uma janela do launcher por cima de um jogo ou de um aplicativo, sem o painel: abre já com [content] e some junto com ela.
+ */
+@Composable
+fun FloatingSheet(hub: Hub, onClose: () -> Unit, content: @Composable (close: () -> Unit) -> Unit) {
+    val conf by hub.store.config.collectAsState()
+    FgTheme(conf) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides if (I18n.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+            Stage(Modifier.background(Fg.c.deep.copy(alpha = 0.35f))) {
+                val modals = LocalModals.current; val open = remember { booleanArrayOf(false) }
+                LaunchedEffect(Unit) { modals.open { close -> content(close) }; open[0] = true }
+                LaunchedEffect(modals.stack.size) { if (open[0] && modals.stack.isEmpty()) onClose() }
+            }
         }
     }
 }
