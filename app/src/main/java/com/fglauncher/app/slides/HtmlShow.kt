@@ -115,7 +115,10 @@ class HtmlShow private constructor(hub: Hub, activity: Activity, file: File, nam
             if (to == 0 || to == count - 1) { g.type(if (to == 0) KeyEvent.KEYCODE_MOVE_HOME else KeyEvent.KEYCODE_MOVE_END); nudge(); delay(700) }
             // Sem um caminho direto, as setas levam até lá, no ritmo em que a página troca de slide.
             var stuck = 0; var turns = 0
-            while (at != to && stuck < 5 && turns++ < 600) { val a = at; val s = step; g.type(if (to > at) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT); nudge(); var w = 0; while (at == a && step == s && w++ < 14) delay(70); if (at == a && step == s) stuck++ else stuck = 0 }
+            while (at != to && stuck < 5 && turns++ < 600) { val a = at; val s = step; g.type(if (to > at) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT); nudge()
+                // Um passo dentro do slide muda a página sem trocar de slide; já uma passagem demorada muda a página antes de o slide novo contar.
+                var w = 0; var m = 0; while (at == a && w++ < 16) { delay(70); if (step != s && ++m >= 8) break }; if (at == a && step == s) stuck++ else stuck = 0
+            }
         }
     }
 

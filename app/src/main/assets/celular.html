@@ -140,8 +140,8 @@ body.ap{position:fixed;inset:0;height:var(--alto,100%);padding:0;overflow:hidden
     <p>{{Se ela já está na TV, abra por lá em Ferramentas, Apresentações. Os botões aparecem aqui na hora.}}</p>
   </div>
   <div id="mesa" hidden>
-    <div id="alto"><button type="button" id="sai">{{Controle}}</button><button type="button" id="relogio" aria-label="{{Cronômetro}}">00:00</button><button type="button" id="fim">{{Encerrar}}</button></div>
-    <div id="tela"><img id="slide" alt=""><i></i><b id="quantos"></b><p>{{Passe o dedo aqui para apontar na TV}}</p></div>
+    <div id="alto"><button type="button" id="sai">{{Controle}}</button><button type="button" id="relogio" dir="ltr" aria-label="{{Cronômetro}}">00:00</button><button type="button" id="fim">{{Encerrar}}</button></div>
+    <div id="tela"><img id="slide" alt=""><i></i><b id="quantos" dir="ltr"></b><p>{{Passe o dedo aqui para apontar na TV}}</p></div>
     <div id="modos">
       <button type="button" data-aim="dot" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>{{Laser}}</button>
       <button type="button" data-aim="spot" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="3.6"/></svg>{{Holofote}}</button>

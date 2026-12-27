@@ -72,6 +72,8 @@ class SlidesTest {
     }
     @Test fun nada_fora_do_arquivo_e_pedido() {
         open(mended("aula.pptx", "ppt/slides/_rels/slide4.xml.rels") { it.replace(Regex("Target=\"\\.\\./media/[^\"]+\""), "Target=\"http://192.168.0.1/ligar\" TargetMode=\"External\"") }).use { d -> assertFalse("192.168" in html(d, 3)) }
+        // Uma figura de um tipo que a TV não desenha não some calada: o leitor sabe que ela existe e avisa.
+        open(mended("aula.pptx", "ppt/slides/_rels/slide4.xml.rels", mapOf("ppt/media/figura.emf" to "x")) { it.replace(Regex("Target=\"\\.\\./media/[^\"]+\""), "Target=\"../media/figura.emf\"") }).use { d -> html(d, 1); assertFalse(d.lost); html(d, 3); assertTrue(d.lost) }
         assertEquals("ppt/media/a.png", Pack.join("ppt/slides", "../media/a.png")); assertEquals("etc/passwd", Pack.join("ppt/slides", "../../../../etc/passwd")); deck("aula.pptx") { assertNull(it.file("../../etc/passwd")); assertNull(it.file("/etc/passwd")) }
     }
     @Test fun bomba_de_texto_nao_estoura_a_memoria() {

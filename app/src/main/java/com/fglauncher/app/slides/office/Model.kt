@@ -70,6 +70,8 @@ interface Deck : AutoCloseable {
     val fonts: List<Face> get() = emptyList()
     fun file(path: String): java.io.InputStream?
     fun size(path: String): Long
+    /** Já passou por aqui uma figura de um tipo que a TV não desenha, como os EMF e WMF do Windows. */
+    val lost: Boolean get() = false
 }
 class Face(val name: String, val path: String, val bold: Boolean, val italic: Boolean)
 

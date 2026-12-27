@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.I18n
+import com.fglauncher.app.core.t
 import com.fglauncher.app.slides.office.Deck
 import com.fglauncher.app.slides.office.Eot
 import com.fglauncher.app.slides.office.Forms
@@ -42,7 +43,7 @@ import java.util.Locale
 
 /** Uma apresentação do PowerPoint ou do LibreOffice. O launcher lê o arquivo e a página de dentro dele só desenha os slides. */
 class OfficeShow private constructor(hub: Hub, activity: Activity, file: File, name: String, private val deck: Deck, private val from: Int) : WebShow(hub, activity, file, name) {
-    private val notes = HashMap<Int, String>(); private val titles = HashMap<Int, String>()
+    private val warned = java.util.concurrent.atomic.AtomicBoolean(); private val notes = HashMap<Int, String>(); private val titles = HashMap<Int, String>()
     private val light = hub.app.getSystemService(android.app.ActivityManager::class.java).let { m -> android.app.ActivityManager.MemoryInfo().also(m::getMemoryInfo).totalMem < 1_600L shl 20 }
 
     init {
@@ -70,11 +71,12 @@ class OfficeShow private constructor(hub: Hub, activity: Activity, file: File, n
         val path = u.path.orEmpty().trimStart('/')
         return runCatching {
             when {
-                path.isEmpty() -> Vitrine.reply("text/html", asset("palco.html"), charset = "utf-8", extra = mapOf("Content-Security-Policy" to "default-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'none'; object-src 'none'"))
+                // A página das miniaturas é pequena: na largura de um projetor, o Android não a encolheria até o fim, e o slide sairia do quadro.
+                path.isEmpty() -> Vitrine.reply("text/html", if (u.query == "mini") asset("palco.html").use { it.bufferedReader().readText() }.replace("width=1920", "width=960").byteInputStream() else asset("palco.html"), charset = "utf-8", extra = mapOf("Content-Security-Policy" to "default-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'none'; object-src 'none'"))
                 path == "palco.css" || path == "palco.js" -> Vitrine.reply(Vitrine.type(path), asset(path), charset = "utf-8")
                 path.startsWith("f/") -> Vitrine.reply("font/woff2", asset(path.removePrefix("f/").substringAfterLast('/')), extra = KEEP)
                 path == "d" -> json("{\"w\":${deck.wide},\"h\":${deck.high},\"n\":${deck.count},\"fonts\":[${deck.fonts.take(24).joinToString(",") { "[${Html.q(it.name)},${Html.q("m/" + it.path.split('/').joinToString("/") { p -> java.net.URLEncoder.encode(p, "UTF-8").replace("+", "%20") })},${if (it.bold) 1 else 0},${if (it.italic) 1 else 0}]" }}]}")
-                path.startsWith("s/") -> { val i = path.drop(2).toInt(); val s = Html(deck, i).json(); val n = deck.slide(i).notes; if (n.isNotEmpty()) scope.launch { notes[i] = n }; json(s) }
+                path.startsWith("s/") -> { val i = path.drop(2).toInt(); val s = Html(deck, i).json(); val n = deck.slide(i).notes; if (n.isNotEmpty()) scope.launch { notes[i] = n }; if (deck.lost && warned.compareAndSet(false, true)) hub.toast(t("Uma figura desta apresentação é de um tipo que a TV não mostra. Salva em PDF, ela aparece.")); json(s) }
                 path.startsWith("m/") -> media(path.drop(2), r)
                 else -> Vitrine.nothing()
             }
@@ -105,7 +107,7 @@ class OfficeShow private constructor(hub: Hub, activity: Activity, file: File, n
     override suspend fun picture(i: Int, wide: Int): Bitmap? = kept[i] ?: if (light || bad > 2 || i !in 0 until count) null else turn.withLock {
         kept[i]?.let { return it }; if (closed) return null; rest?.cancel()
         try {
-            val v = small ?: Vitrine(activity, true, ::answer).also { n -> val up = CompletableDeferred<Unit>(); n.onReady = { up.complete(Unit) }; n.web.settings.offscreenPreRaster = true; small = n; delay(60); n.web.loadUrl("$HOME#parado"); withTimeoutOrNull(6_000) { up.await() }; n.ask("P.open(0)"); delay(120) }
+            val v = small ?: Vitrine(activity, true, ::answer).also { n -> val up = CompletableDeferred<Unit>(); n.onReady = { up.complete(Unit) }; n.web.settings.offscreenPreRaster = true; small = n; delay(60); n.web.loadUrl("$HOME?mini#parado"); withTimeoutOrNull(6_000) { up.await() }; n.ask("P.open(0)"); delay(120) }
             v.ask("P.shot($i)"); val end = SystemClock.uptimeMillis() + 5_000; while (v.ask("P.shot()")?.toString() != "$i") { if (SystemClock.uptimeMillis() > end || v.gone) { bad++; return null }; delay(40) }
             val seen = CompletableDeferred<Unit>(); v.web.postVisualStateCallback(i.toLong(), object : WebView.VisualStateCallback() { override fun onComplete(id: Long) { seen.complete(Unit) } }); withTimeoutOrNull(900) { seen.await() }; delay(20)
             if (v.web.width < 2) { bad++; return null }
@@ -133,8 +135,15 @@ class OfficeShow private constructor(hub: Hub, activity: Activity, file: File, n
         @Volatile private var forms: Forms? = null
 
         /** Lê o arquivo fora da linha que desenha. Lança quando ele não é uma apresentação que se possa ler. */
+        /** Com senha, o PowerPoint tranca o arquivo inteiro, e o LibreOffice, as partes dele. */
+        internal fun locked(f: File): Boolean {
+            val b = ByteArray(4); f.inputStream().use { it.read(b) }; if (b[0].toInt() and 255 == 0xD0 && b[1].toInt() and 255 == 0xCF) return true
+            return java.util.zip.ZipFile(f).use { z -> z.getEntry("META-INF/manifest.xml")?.takeIf { it.size < 4L shl 20 }?.let { e -> "encryption-data" in z.getInputStream(e).use { i -> String(i.readBytes()) } } == true }
+        }
+
         suspend fun open(hub: Hub, activity: Activity, file: File, name: String, from: Int): OfficeShow {
             val deck = withContext(Dispatchers.IO) {
+                if (locked(file)) throw SecurityException("com senha")
                 Html.locale = Locale.forLanguageTag(I18n.current.tag); val f = forms ?: Forms { hub.app.assets.open("slides/formas.txt").bufferedReader().use { it.readText() } }.also { forms = it }
                 val odf = java.util.zip.ZipFile(file).use { it.getEntry("content.xml") != null && it.getEntry("[Content_Types].xml") == null }; if (odf) Odp(file, f) else Pptx(file, f)
             }

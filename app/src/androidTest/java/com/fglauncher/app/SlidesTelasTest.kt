@@ -122,9 +122,9 @@ class SlidesTelasTest {
         // Ela pediu algo de fora, e o launcher perguntou à pessoa em vez de decidir sozinho.
         assertTrue("pergunta antes de buscar na internet", eyes.espera(3_000) { eyes.tem("Buscar partes na internet") }); lit("Abrir sem internet"); key(ok); Thread.sleep(700); assertFalse(eyes.tem("Buscar partes na internet"))
         // Sair para outro endereço também não: a apresentação continua na tela.
-        for (way in listOf("location.href='https://example.com/'", "location.replace('file:///sdcard/')", "document.body.insertAdjacentHTML('beforeend','<a id=l href=\"intent:#Intent;component=com.fglauncher.app/.ui.SettingsActivity;end\">x</a>');document.getElementById('l').click()")) { ask(t, "$way;1"); Thread.sleep(900); assertEquals(way, "\"Intrusa\"", ask(t, "document.title").toString()); assertTrue(Front.now is StageActivity) }
+        for (way in listOf("location.href='https://example.com/'", "location.replace('file:///sdcard/')", "document.body.insertAdjacentHTML('beforeend','<a id=l href=\"intent:#Intent;component=com.fglauncher.app/.ui.SettingsActivity;end\">x</a>');document.getElementById('l').click()")) { ask(t, "$way;1"); Thread.sleep(900); assertEquals(way, "Intrusa", ask(t, "document.title").toString().trim('"')); assertTrue(Front.now is StageActivity) }
         // Uma pergunta da página não para a apresentação.
-        ask(t, "setTimeout(()=>{alert('a');confirm('b');prompt('c');document.title='passou'},50);1"); Thread.sleep(900); assertEquals("\"passou\"", ask(t, "document.title").toString()); key(right); at(t, 1, "e as teclas seguem"); shot("s02-2-segue", 300)
+        ask(t, "setTimeout(()=>{alert('a');confirm('b');prompt('c');document.title='passou'},50);1"); Thread.sleep(900); assertEquals("passou", ask(t, "document.title").toString().trim('"')); key(right); at(t, 1, "e as teclas seguem"); shot("s02-2-segue", 300)
         // O que ela grava não é visto por outra apresentação.
         ask(t, "localStorage.setItem('segredo','1');1"); leave(t); val u = enter(doc("aula.html")); assertEquals("null", ask(u, "localStorage.getItem('segredo')").toString())
     }
@@ -168,6 +168,7 @@ class SlidesTelasTest {
     @Test fun s06_ppt_antigo_e_arquivo_ruim() {
         main { StageActivity.show(hub, app, doc("Velha.ppt")) }; assertTrue("explica o .ppt", eyes.espera(15_000) { eyes.tem("PowerPoint antigo") }); shot("s06-1-ppt"); assertTrue(eyes.tem(".pptx ou PDF")); key(ok); until("Voltar sai") { Front.now !is StageActivity }; Thread.sleep(500)
         val bad = doc("Cortada.pptx").apply { writeBytes(doc("aula.pptx").readBytes().copyOf(30_000)) }; main { StageActivity.show(hub, app, bad) }; assertTrue("diz que não abriu", eyes.espera(15_000) { eyes.tem("não abriu") }); shot("s06-2-cortada"); main { Front.now?.finish() }; Thread.sleep(500)
+        val shut = doc("Trancada.pptx").apply { writeBytes(doc("Velha.ppt").readBytes()) }; main { StageActivity.show(hub, app, shut) }; assertTrue("diz que tem senha", eyes.espera(15_000) { eyes.tem("pede uma senha") }); main { Front.now?.finish() }; shut.delete(); Thread.sleep(500)
         main { StageActivity.show(hub, app, doc("Sumiu.pptx")) }; assertTrue(eyes.espera(15_000) { eyes.tem("não está mais aqui") }); main { Front.now?.finish() }; bad.delete()
     }
 

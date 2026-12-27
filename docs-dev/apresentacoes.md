@@ -36,6 +36,7 @@ O que sai mais simples:
 - passagens de slide: as mais usadas são iguais; as outras viram uma troca suave
 - SmartArt: aparece pelo desenho que o PowerPoint guarda junto; sem ele, o texto sai em lista
 - texto em arco e 3D saem planos; equações saem como texto
+- figuras EMF, WMF e TIFF, que só o Windows desenha: ficam de fora, e um aviso diz isso uma vez
 - letras que a TV não tem: Calibri e Times New Roman são trocadas por outras de mesma medida, que o launcher leva; as demais, pela mais parecida
 
 O que não abre: `.ppt`, de antes de 2007, com a explicação de como salvar em `.pptx` ou PDF; arquivo com senha; filme de formato que a TV não toca.

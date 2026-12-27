@@ -63,6 +63,9 @@
   const index = l => {
     const marks = l.map((e, i) => e.getAttribute('aria-hidden') === 'false' || e.hasAttribute('data-active') || HERE.test(typeof e.className === 'string' ? e.className : '') ? i : -1).filter(i => i >= 0);
     if (marks.length === 1) return marks[0];
+    // No meio de uma passagem há dois à mostra: vale o que está chegando, e não o que sai.
+    const said = l.filter(e => e.getAttribute('aria-hidden') === 'false'); if (said.length === 1) return l.indexOf(said[0]);
+    const come = marks.filter(i => !/(^|[\s_-])(leaving|leave|exiting|exit|outgoing|out|hiding|previous|prev|past|old|saindo|sai)(?=$|[\s_-])/i.test(l[i].className)); if (come.length === 1) return come[0];
     let best = -1, most = 0; const pool = marks.length ? marks : l.keys();
     for (const i of pool) { const e = l[i]; if (!seen(e)) continue; const r = e.getBoundingClientRect(), w = Math.min(r.right, innerWidth) - Math.max(r.left, 0), h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0); if (w <= 0 || h <= 0) continue; const a = w * h * +getComputedStyle(e).opacity; if (a >= most * 1.02) { most = a; best = i; } }
     if (best >= 0 && !marks.length) { const top = D.elementsFromPoint(innerWidth / 2, innerHeight / 2).map(e => l.findIndex(s => s.contains(e))).find(i => i >= 0); if (top !== undefined && seen(l[top])) return top; }
