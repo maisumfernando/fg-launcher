@@ -47,7 +47,7 @@ if RAPIDO:
     marca(); c.aperta(RAPIDO); time.sleep(2); c.aperta("ok"); time.sleep(2.5); foto(f"{API}-b-bluetooth"); segue("com o Bluetooth aberto"); c.aperta("voltar"); time.sleep(1.2); foto(f"{API}-b-volta"); c.aperta("voltar"); time.sleep(1.2); vale(janelas() == base, "dois Voltar fecham a lista e o painel"); segue("fechado o Bluetooth")
     # ---- A imagem e o som da TV, duas vezes ---- As telas de um fabricante de mentira, que se fecham se não forem chamadas como as da TCL pedem.
     # Primeiro numa TV sem telas próprias, em que só existe a do Android e o painel não mostra o bloco da imagem.
-    def fabrica(n): sh(f"am force-stop {T}; am start -W -n {T}/{P}.OutroJogo --ei fabricante {n}"); time.sleep(2); com(); assistente(True); time.sleep(3)
+    def fabrica(n): sh(f"am force-stop {T}; am start -W -n {T}/{P}.OutroJogo --ei fabricante {n}"); time.sleep(2); assistente(False); com(); assistente(True); time.sleep(3)
     for n, passos, classe in (("som do Android", ["dir"], "DisplaySoundActivity"), ("imagem", ["dir"], "PictureActivity"), ("som", ["dir", "dir"], "SoundActivity"), ("imagem de novo", ["dir"], "PictureActivity"), ("som de novo", ["dir", "dir"], "SoundActivity")):
         if n in ("som do Android", "imagem"): fabrica(int(n == "imagem"))
         joga(); c.aperta(RAPIDO); time.sleep(2); c.aperta(*passos, "ok"); t0 = time.time()
