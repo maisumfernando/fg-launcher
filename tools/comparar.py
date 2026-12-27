@@ -16,6 +16,9 @@ class Controle:
     def __call__(s, *ks, gap=.13, hold=.04):
         for k in ks:
             for v, t in ((1, hold), (0, gap)): s.diz({"id": 1, "command": "inject", "events": [1, s.C[k], v, 0, 0, 0]}); time.sleep(t)
+def tela_de_tv():
+    """As imagens que dão acesso de dono, com que se veste a casa como a de quem usa, são de telefone: ganham o tamanho de uma TV Full HD."""
+    if "leanback" not in sh("pm list features"): sh("wm size 1920x1080; wm density 320; settings put system accelerometer_rotation 0; settings put system user_rotation 0"); time.sleep(4)
 def pid(p): return sh(f"pidof {p}").split()[0]
 def cpu(p):
     """Milésimos de segundo de processador, no total e nas duas linhas que desenham."""

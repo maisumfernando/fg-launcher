@@ -2,14 +2,14 @@
 que importa, em vez de tudo: a abertura e a navegação ficam rápidas, e a memória e o tempo de preparo caem. A lista vai para app/src/main/baseline-prof.txt.
 Uso: receita.py <apk sem encolher>"""
 import base64, gzip, io, re, subprocess, sys, tarfile, time
-from comparar import A, AAPT, Controle, adb, sh, veste
+from comparar import A, AAPT, Controle, adb, sh, tela_de_tv, veste
 APK = sys.argv[1]; P = re.search(r"package: name='([\w.]+)'", subprocess.run([AAPT, "dump", "badging", APK], capture_output=True, text=True).stdout)[1]
 for x in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "svc power stayon true"): sh(x)
 for _ in range(8):
     adb("root"); time.sleep(4); adb("wait-for-device")
     if sh("id -u").strip() == "0": break
 API = int(sh("getprop ro.build.version.sdk") or 31); print(sh("id"), API, flush=True)
-if "leanback" not in sh("pm list features"): sh("wm size 1920x1080; wm density 320; settings put system accelerometer_rotation 0; settings put system user_rotation 0"); time.sleep(4)
+tela_de_tv()
 c = Controle(); print(adb("install", "-r", "-g", APK, limite=240).strip()[-20:]); casa = f"am start -W -n {P}/{A}.MainActivity"; CUR = f"/data/misc/profiles/cur/0/{P}/primary.prof"
 sh(casa); time.sleep(12)
 for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(2)

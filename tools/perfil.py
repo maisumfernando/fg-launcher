@@ -1,7 +1,7 @@
 """Para onde vai o tempo de cada passo na tela inicial: anota de milésimo em milésimo o que a linha principal está fazendo, com e sem o
 assistente do controle, e mostra a árvore do que pesa. Usa a compilação das saídas, que guarda os nomes."""
 import collections, os, pathlib, re, struct, sys, time
-from comparar import A, Controle, adb, sh, veste
+from comparar import A, Controle, adb, sh, veste, tela_de_tv
 APK = "app/build/outputs/apk/completa/saidas/app-completa-saidas.apk"; P = "com.fglauncher.app.v14"; SERV = f"{P}/{A}.system.HelperService"
 def le(arq):
     b = open(arq, "rb").read(); i = b.index(b"*end\n") + 5; cab = b[:i].decode("utf-8", "replace"); d = b[i:]; print("   ", [l for l in cab.splitlines() if "=" in l and "\t" not in l][:8])
@@ -33,7 +33,7 @@ TUDO = {}
 def corre(APK, nome):
     guarda = TUDO.setdefault(nome, {}); print(f"\n################ {nome}", flush=True)
     for x in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "svc power stayon true"): sh(x)
-    adb("root"); time.sleep(4); adb("wait-for-device"); c = Controle(); print(adb("install", "-r", "-g", APK, limite=240).strip()[-20:]); sh(f"cmd package compile -m speed -f {P}", 240)
+    adb("root"); time.sleep(4); adb("wait-for-device"); tela_de_tv(); c = Controle(); print(adb("install", "-r", "-g", APK, limite=240).strip()[-20:]); sh(f"cmd package compile -m speed -f {P}", 240)
     casa = f"am start -W -n {P}/{A}.MainActivity"; sh(casa); time.sleep(9)
     for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(2)
     sh(casa); time.sleep(2); sh(f"am force-stop {P}"); veste(P); vezes = {}

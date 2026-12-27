@@ -1,7 +1,7 @@
 """O que cada versão ocupa de memória, aberta por dentro: a mesma casa cheia, parada na tela inicial, com outro aplicativo na frente e de volta.
 Uso: memoria.py <pasta com as versões>"""
 import collections, os, pathlib, re, subprocess, sys, time
-from comparar import A, AAPT, Controle, adb, compila, sh, veste
+from comparar import A, AAPT, Controle, adb, compila, sh, veste, tela_de_tv
 def conta(p):
     raw = sh(f"dumpsys meminfo -d {p}"); r = collections.OrderedDict()
     for l in raw.splitlines():
@@ -14,7 +14,7 @@ def conta(p):
         c = l.split()
         if len(c) > 8 and c[0].isdigit(): m[re.sub(r"/data/app/[^/]+/|[~=]{2}[^/]+/", "", c[-1])] = m.get(c[-1], 0) + int(c[2])
     return r, vistas, m
-T = {}; adb("root"); time.sleep(4); adb("wait-for-device"); c = Controle()
+T = {}; adb("root"); time.sleep(4); adb("wait-for-device"); tela_de_tv(); c = Controle()
 for x in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "svc power stayon true"): sh(x)
 lista = sorted(pathlib.Path(sys.argv[1]).glob("*.apk"))
 for volta in (1, 2):
