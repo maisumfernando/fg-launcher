@@ -216,11 +216,13 @@ class MouseTelasTest {
     /** No editor de textos, a escolha e o cursor são os do próprio Android. */
     @Test fun r03b_direito_no_editor() {
         val a = enter()
-        val w = main { desk.open("write") }!!; Thread.sleep(1_200); val page = (w.x + w.w * 0.6f) * px(a) to (w.y + w.h * 0.45f) * px(a); tap(a, page); main { a.write("Uma carta") }; Thread.sleep(300)
-        tap(a, page, MouseEvents.RIGHT); until("menu da folha") { desk.brief != null }; shot("r03-3-menu-da-folha", 400); tap(a, at("Selecionar tudo")); shot("r03-4-escolhido", 500); tap(a, page, MouseEvents.RIGHT); shot("r03-5-menu-com-escolha", 300); tap(a, at("Recortar")); assertEquals("Uma carta", main { Clip.read(app) })
-        tap(a, page, MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(1_500); val text = main { Shelf(hub).load(File(w.arg))?.doc?.plain.orEmpty().trim() }; assertEquals("Uma carta", text)
+        val w = main { desk.open("write") }!!; Thread.sleep(1_200); val page = (w.x + w.w * 0.6f) * px(a) to (w.y + w.h * 0.45f) * px(a); tap(a, page); main { a.write("Uma carta") }; Thread.sleep(1_500)
+        // O editor reabre o último texto: o que já havia nele vai junto.
+        fun plain() = main { Shelf(hub).load(File(w.arg))?.doc?.plain.orEmpty().trim() }; val full = plain(); assertTrue(full, "Uma carta" in full)
+        tap(a, page, MouseEvents.RIGHT); until("menu da folha") { desk.brief != null }; shot("r03-3-menu-da-folha", 400); tap(a, at("Selecionar tudo")); shot("r03-4-escolhido", 500); tap(a, page, MouseEvents.RIGHT); shot("r03-5-menu-com-escolha", 300); tap(a, at("Recortar")); assertEquals(full, main { Clip.read(app) })
+        tap(a, page, MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(1_500); assertEquals(full, plain())
         // Pelo celular, os atalhos com Ctrl também chegam.
-        main { a.key(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON); a.key(KeyEvent.KEYCODE_X, KeyEvent.META_CTRL_ON) }; Thread.sleep(1_300); assertEquals("", main { Shelf(hub).load(File(w.arg))?.doc?.plain.orEmpty().trim() })
+        main { a.key(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON); a.key(KeyEvent.KEYCODE_X, KeyEvent.META_CTRL_ON) }; Thread.sleep(1_300); assertEquals("", plain())
     }
 
     @Test fun r04_direito_na_pagina() {
