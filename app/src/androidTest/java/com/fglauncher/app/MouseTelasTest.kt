@@ -90,7 +90,7 @@ class MouseTelasTest {
         fun look() = "foco ${main { a.currentFocus?.javaClass?.simpleName }}"
         fun at() = main { r.spot }
         // Primeiro ao canto, para sobrar espaço; depois 40 passos lentos e 12 rápidos.
-        val t = mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..4).joinToString(NL) { step(6, 14, 40) }, wait(1_800), (1..40).joinToString(NL) { step(4, 0, 30) }, wait(1_800), (1..8).joinToString(NL) { step(30, 0, 12) }, wait(1_800))
+        val rest = if (ui.displayHeight > 1_400) 3_200 else 1_800; val t = mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..4).joinToString(NL) { step(6, 14, 40) }, wait(rest), (1..40).joinToString(NL) { step(4, 0, 30) }, wait(rest), (1..8).joinToString(NL) { step(30, 0, 12) }, wait(rest))
         val seen = ArrayList<Pair<Float, Float>>(); var cpu0 = 0L; var cpu1 = 0L; var since = 0L; var last = -1f to -1f
         var moved = false; val stops = ArrayList<Pair<Float, Float>>()
         while (t.isAlive) {
@@ -102,10 +102,32 @@ class MouseTelasTest {
         // O lugar de partida também conta como parada, se o ponteiro já estava à vista.
         while (stops.size > 3) stops.removeAt(0)
         log("$name: paradas $stops, ponteiro ${if (own) "nosso" else "da TV"}${if (quick) ", na folha rápida" else ""}")
-        if (stops.size < 3 && again) { log("$name: o mouse de teste não chegou a tempo (${look()}), mais uma vez"); return trip(a, name, false) }
+        if ((stops.size < 3 || stops[0].first > ui.displayWidth * 0.4f) && again) { log("$name: o mouse de teste não chegou a tempo (${look()}), mais uma vez"); return trip(a, name, false) }
         assertTrue("$name: três paradas em $stops", stops.size >= 3)
         fun gap(i: Int) = hypot(stops[i].first - stops[i - 1].first, stops[i].second - stops[i - 1].second)
         return Trip(gap(1), gap(2), own, quick, (cpu1 - cpu0) / 1e6f)
+    }
+
+    /** Onde o foco foi parar depois de cada clique: com o mouse de verdade, o Android muda para o modo de toque, e um campo não pode ficar sem o teclado por isso. */
+    @Test fun r00_foco() {
+        val a = enter()
+        runCatching { val c = Class.forName("androidx.compose.ui.ComposeUiFlags"); val o = runCatching { c.getDeclaredField("INSTANCE").get(null) }.getOrNull(); log("chaves: " + c.declaredFields.filter { it.type == Boolean::class.javaPrimitiveType }.joinToString(" ") { it.isAccessible = true; it.name + "=" + it.getBoolean(o) }) }.onFailure { log("chaves: $it") }
+        val seen = android.view.ViewTreeObserver.OnGlobalFocusChangeListener { x, y -> log("foco de ${x?.javaClass?.simpleName} para ${y?.javaClass?.simpleName}: " + Throwable().stackTrace.drop(3).take(22).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName }) }
+        val mode = android.view.ViewTreeObserver.OnTouchModeChangeListener { log("modo de toque $it") }
+        main { a.window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener(seen); a.window.decorView.viewTreeObserver.addOnTouchModeChangeListener(mode) }
+        main { desk.open("devices") }; Thread.sleep(1_400); var n = 0
+        fun field() = leitor.pecas().first { it.texto.startsWith("Escreva aqui: ação") || it.texto.startsWith("letra") }.caixa.center.let { it.x to it.y }
+        fun go(name: String): Boolean { n++; tap(a, field(), wait = 60); val soon = focus(a); Thread.sleep(700); main { a.write("letra$n ") }; Thread.sleep(300); val p = leitor.pecas(); val ok = p.any { "letra$n" in it.texto }; log("$name: $soon; depois ${focus(a)}; com o foco ${p.filter { it.foco }.map { it.texto.take(30) }}; escreveu $ok"); return ok }
+        val out = ArrayList<Boolean>(); out += go("sem mouse"); out += go("de novo")
+        if (Build.VERSION.SDK_INT >= 31) mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..12).joinToString(NL) { step(4, 14, 20) }, wait(300), click(272)).join()
+        Thread.sleep(500); log("depois do clique de verdade: ${focus(a)}"); out += go("depois do clique de verdade"); out += go("de novo")
+        ins.setInTouchMode(false); Thread.sleep(400); out += go("fora do modo de toque"); ins.setInTouchMode(true); Thread.sleep(400); out += go("no modo de toque"); out += go("de novo")
+        // Na planilha, clicar numa casa e escrever, e puxar a borda de uma coluna e usar um atalho.
+        val w = main { desk.open("table", "", fresh = true) }!!; until("planilha de pé") { (w.own as? com.fglauncher.app.desk.Board)?.let { it.slot != null && it.where != null && it.file.name.isNotEmpty() } == true }; Thread.sleep(900); val b = w.own as com.fglauncher.app.desk.Board
+        fun place(x: Float, y: Float) = main { b.where!!.localToRoot(androidx.compose.ui.geometry.Offset(x * px(a), y * px(a))) }.let { it.x to it.y }
+        for (i in 1..3) { tap(a, place(com.fglauncher.app.desk.Board.SIDE + 40f, com.fglauncher.app.desk.Board.HEAD + (i + 0.5f) * b.row), wait = 40); val soon = main { b.slot?.hasFocus() }; Thread.sleep(500); log("casa $i: foco $soon, depois ${main { b.slot?.hasFocus() }}, ${focus(a)}"); main { a.write("casa $i"); a.key(KeyEvent.KEYCODE_ENTER, 0) }; Thread.sleep(200); val got = main { b.shown(i, 0) }; log("casa $i ficou com \"$got\""); out += got == "casa $i" }
+        shot("r00-1-fim", 300); main { a.window.decorView.viewTreeObserver.removeOnGlobalFocusChangeListener(seen); a.window.decorView.viewTreeObserver.removeOnTouchModeChangeListener(mode) }; ins.setInTouchMode(false)
+        assertTrue("todo clique dá o teclado ao campo: $out", out.all { it })
     }
 
     @Test fun r01_velocidade() {
