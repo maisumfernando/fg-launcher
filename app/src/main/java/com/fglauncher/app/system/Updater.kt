@@ -268,6 +268,10 @@ class Updater(private val hub: Hub) {
         val NEWS = listOf(
             k("O launcher se atualiza sozinho: a versão nova chega pela própria TV."),
             k("O botão de configurações rápidas do controle abre o painel do launcher."),
+            k("Segure OK num botão do alto para mudar de lugar, trocar ou pôr outro."),
+            k("Apresentações de PowerPoint, LibreOffice, PDF e HTML abrem na TV."),
+            k("Estatísticas do vídeo: resolução, quadros, HDR e som do que está passando."),
+            k("O modo desktop ganhou botão direito, captura de tela, editor e planilha em português."),
         )
     }
 }

@@ -173,7 +173,6 @@
  "Papéis de parede e vídeos aéreos. Recebem o tema pesquisado, como \"montanhas\". O Wallhaven é sempre consultado com o filtro de conteúdo adulto.": "壁纸和航拍视频。会收到搜索的主题，例如“山”。查询 Wallhaven 时始终启用成人内容过滤。",
  "Os vídeos aéreos da Apple TV, só se você ligar essa coleção. Vêm direto do servidor da Apple.": "Apple TV 的航拍视频，仅在你打开该合集时。直接来自 Apple 的服务器。",
  "Cotação das moedas no conversor, com os valores do Banco Central Europeu. Não recebe nada seu.": "换算工具里的汇率，数据来自欧洲中央银行。不会收到你的任何信息。",
- "Lista de vídeos aéreos de Robin Fourcade, só se você ligar essa coleção.": "Robin Fourcade 的航拍视频列表，仅在你打开该合集时。",
  "Teste de velocidade, só quando você pede para medir a internet.": "网速测试，仅在你要求测量网络时。",
  "Sites que você abre no modo desktop": "你在桌面模式里打开的网站",
  "O navegador da área de trabalho usa o motor de internet do próprio Android e fala direto com cada site, como qualquer navegador. A busca vai para o buscador que você escolher. Contas, cookies e favoritos ficam só na TV, e em Personalizar, Navegador, um botão apaga tudo.": "桌面模式的浏览器使用 Android 自带的网页引擎，和任何浏览器一样直接与各网站通信。搜索会发送到你选择的搜索引擎。账号、Cookie 和收藏只保存在电视上，在“个性化”“浏览器”里，一个按钮就能全部清除。",
@@ -207,7 +206,6 @@
  "A cópia automática começa desligada. Se você a ligar, cada texto copiado no celular segue para a TV pela rede de casa, inclusive senhas que você copie de um aplicativo que não as marque como secretas. O que o aplicativo marca como secreto não é enviado.": "自动复制默认关闭。打开后，你在手机上复制的每段文字都会通过家中网络传到电视，包括从未标记为机密的应用中复制的密码。被应用标记为机密的内容不会发送。",
  "Como apagar tudo": "如何清除全部内容",
  "Ajustes, Sistema, Voltar o launcher ao padrão de fábrica. Desinstalar também apaga tudo o que ele guardou.": "“设置”“系统”“将桌面恢复为初始状态”。卸载也会清除它保存的全部内容。",
- "Dúvidas ou correções: <a1>abra um relato no GitHub</a>. Texto de 24 de dezembro de 2026, versão 1.6.": "疑问或更正：<a1>请在 GitHub 上提交反馈</a>。文本日期为 2026 年 12 月 24 日，版本 1.6。",
  "{0}: {1}.": "{0}：{1}。",
  "Ver no modo escuro": "以深色模式查看",
  "Cine Praça": "广场影院",
@@ -233,5 +231,12 @@
  "Tabela do Brasileirão na TV, com pontos, jogos, vitórias e saldo de gols": "电视上的巴西联赛积分榜，含积分、场次、胜场和净胜球",
  "<b>Já tem a 1.0 ou a 1.1?</b> Desinstale antes de instalar a versão nova: a chave de assinatura mudou, e ela não instala por cima. No launcher, use Ajustes, Sistema, Desinstalar o FG Launcher. Se usa o FG Ponte, desinstale-o do celular também. Os ajustes precisam ser refeitos.": "<b>已经安装了 1.0 或 1.1？</b>安装新版本前请先卸载：签名密钥已更换，新版本无法覆盖安装。在桌面中依次选择“设置”“系统”“卸载 FG Launcher”。如果您使用 FG Ponte，也请从手机上卸载。之后需要重新进行设置。",
  "<b>Já tem o FG Ponte da versão 1.0 ou 1.1?</b> Desinstale antes de instalar o novo: a chave de assinatura mudou, e ele não instala por cima.": "<b>已经安装了 1.0 或 1.1 版本的 FG Ponte？</b>安装新版前请先卸载：签名密钥已更换，无法覆盖安装。",
- "O foco do futebol é o público brasileiro. De fora do Brasil, há só alguns campeonatos e torneios, como a Libertadores, as principais ligas da Europa e a Copa do Mundo.": "足球功能主要面向巴西球迷。巴西以外只收录部分联赛和赛事，例如南美解放者杯、欧洲主要联赛和世界杯。"
+ "O foco do futebol é o público brasileiro. De fora do Brasil, há só alguns campeonatos e torneios, como a Libertadores, as principais ligas da Europa e a Copa do Mundo.": "足球功能主要面向巴西球迷。巴西以外只收录部分联赛和赛事，例如南美解放者杯、欧洲主要联赛和世界杯。",
+ "Dúvidas ou correções: <a1>abra um relato no GitHub</a>. Texto de 27 de dezembro de 2026, versão 1.7.": "疑问或更正：<a1>请在 GitHub 上提交反馈</a>。文本日期为 2026 年 12 月 27 日，版本 1.7。",
+ "downloads, somando todas as versões": "次下载，所有版本合计",
+ "Uma vez por dia, a lista das versões do launcher, que é um arquivo igual para todas as TVs. A versão nova só é baixada quando você aceita, ou sozinha, se você escolher assim. O launcher não diz quem é nem que versão tem. Em Ajustes, Atualizações, você muda isso para \"Só quando eu pedir\". Também vem do GitHub a lista de vídeos aéreos de Robin Fourcade, só se você ligar essa coleção.": "每天一次读取桌面的版本列表，这是一个对所有电视都相同的文件。只有在你同意时才会下载新版本，或者在你选择后自动下载。桌面不会说明自己是谁，也不会说明版本。在“设置”的“更新”中，可以改为“仅在我要求时”。Robin Fourcade 的航拍视频列表也来自 GitHub，仅在你开启该合集时读取。",
+ "Instalar aplicativos": "安装应用",
+ "Instalar a versão nova do próprio launcher e os APKs que você abre pelo gerenciador de arquivos. O Android sempre confere se a versão nova foi assinada pelo mesmo autor.": "安装桌面自身的新版本，以及你在文件管理器中打开的 APK。Android 始终会检查新版本是否由同一作者签名。",
+ "Diagnóstico do Android, opcional": "Android 诊断信息，可选",
+ "Mostrar as estatísticas do vídeo que está passando: resolução, quadros por segundo, HDR e formato do som. Só existe se você a liberar na tela das estatísticas. A leitura acontece com o painel ou o aviso ligado, aparece na tela e é descartada. Se você salvar um relatório, ele fica na TV.": "显示正在播放的视频的统计：分辨率、每秒帧数、HDR 和声音格式。只有你在统计界面允许后才会使用。读取只在面板或提示显示时进行，显示在屏幕上后即丢弃。如果你保存报告，它会留在电视上。"
 }
