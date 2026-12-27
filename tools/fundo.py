@@ -27,6 +27,6 @@ sh("settings put global fg_fundo_insiste 0"); com(wallMoves=True)
 for _ in range(12):
     time.sleep(3)
     if not guardado().get("wallMoves"): break
-r = [float(l.split(" a ")[1].split()[0]) for l in registro()]; print("quadros por segundo:", r); foto("fundo8-fim"); off = not guardado().get("wallMoves"); lento = len(r) > 1 and r[-1] < 26.5 and r[-2] < 26.5; vale(off == lento, f"desliga-se só quando é lento (desligou: {off}, lento: {lento})")
+r = [float(l.split(" a ")[1].split()[0]) for l in registro()]; print("quadros por segundo:", r); foto("fundo8-fim"); off = not guardado().get("wallMoves"); lento = len(r) > 2 and max(r[-3:]) < 26.5; vale(off == lento, f"desliga-se só quando é lento (desligou: {off}, lento: {lento})")
 if off: vale(mudou("fundo0-parado", "fundo8-fim") < 1.5, "e a imagem parada volta ao lugar")
 fim("fundo")

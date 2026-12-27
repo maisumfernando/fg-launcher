@@ -166,12 +166,12 @@ private class Sheet(val image: ImageBitmap, val dim: Boolean, val shown: Mola)
  */
 private val walls = mutableStateOf<((Boolean) -> Unit)?>(null)
 
-/** A TV mostrou o movimento a esta quantidade de quadros por segundo. Se não ficou fluido duas vezes seguidas, ele se desliga e avisa: um fundo que engasga é pior do que um parado. */
+/** A TV mostrou o movimento a esta quantidade de quadros por segundo. Se não ficou fluido três vezes seguidas, ele se desliga e avisa: um fundo que engasga é pior do que um parado. */
 private var slow = 0
 private fun paced(fps: Float) {
     android.util.Log.i("FG", "fundo em movimento a %.1f quadros por segundo".format(java.util.Locale.ROOT, fps))
     if (fps >= com.fglauncher.app.ui.kit.LiveWall.SMOOTH) { slow = 0; return }
-    if (++slow < 2 && fps > 0f) return
+    if (++slow < 3 && fps > 0f) return
     // Só na bancada: o emulador desenha no processador, e ali é preciso ver o movimento mesmo lento.
     if (com.fglauncher.app.BuildConfig.DEBUG && android.provider.Settings.Global.getInt(com.fglauncher.app.MainActivity.current?.contentResolver, "fg_fundo_insiste", 0) == 1) return
     slow = 0
