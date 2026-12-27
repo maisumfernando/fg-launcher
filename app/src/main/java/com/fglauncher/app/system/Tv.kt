@@ -265,6 +265,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
             Step(k("Gerenciar arquivos do pendrive"), "appops set $me MANAGE_EXTERNAL_STORAGE allow"),
             Step(k("Continuar assistindo"), "pm grant $me android.permission.READ_TV_LISTINGS"),
             Step(k("Não ser encerrado em segundo plano"), "dumpsys deviceidle whitelist +$me"),
+            Step(k("Instalar a versão nova do launcher"), "appops set $me REQUEST_INSTALL_PACKAGES allow"),
             // Só existem nas TVs TCL; nas outras o comando não encontra a operação e nada muda.
             Step(k("Iniciar junto com a TV (TCL)"), "appops set $me APP_AUTO_START allow; appops set $me AUTO_START allow"),
         ) + if (stats) listOf(Step(k("Ler os números do vídeo"), "pm grant $me ${Nerd.DUMP}")) else emptyList()
