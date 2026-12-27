@@ -64,7 +64,7 @@ Modo desktop
 - Clicar fora de uma janela do launcher não aciona mais o que está atrás dela
 
 TVs lentas e antigas
-- O launcher deixa pronta só a parte dele que se usa, em vez de tudo: ocupa menos memória e abre depressa
+- O launcher deixa pronta só a parte dele que se usa, em vez de tudo, e devolve na hora a memória das imagens que já não precisa. Com a tela inicial cheia, ocupa menos memória que a 1.6
 - As atualizações feitas por ele mesmo já chegam preparadas para a TV, que não passa mais os primeiros dias mais lenta
 - Capas, ícones e fundos ficam guardados do tamanho em que aparecem, e o que está escondido atrás da imagem de fundo não é desenhado
 - Um toque curto continua curto: com a TV ocupada, ele podia virar um toque longo ou andar duas casas
