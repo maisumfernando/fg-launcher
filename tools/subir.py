@@ -113,6 +113,8 @@ def prepara(apk, protegidos, muda=None):
     sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4); sh(f"am force-stop {P}")
     if muda: pathlib.Path("/tmp/config.json").write_text(json.dumps({**CONF, **muda})); adb("push", "/tmp/config.json", "/data/local/tmp/config.json")
     dono = sh(f"stat -c %u:%g {D}").strip(); sh(f"cp /data/local/tmp/config.json {D}/config.json; rm -f {D}/config.anterior.json; chown {dono} {D}/config.json; restorecon -R {D}; am force-stop com.android.settings")
+    # Sem outra tela inicial, o Android reabre o launcher assim que ele para, e ele já teria lido a configuração de antes.
+    sh(f"p=$(pidof {P}); [ -n \"$p\" ] && kill -9 $p")
     sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow; appops set {P} ACCESS_RESTRICTED_SETTINGS allow; cmd role add-role-holder android.app.role.HOME {P}; pm disable-user --user 0 com.google.android.apps.nexuslauncher; dumpsys deviceidle whitelist +{P}")
     if protegidos: sh(f"pm grant {P} android.permission.WRITE_SECURE_SETTINGS")
     for _ in range(3):
@@ -134,7 +136,11 @@ def por_arquivo(apk):
         sh(como); time.sleep(4); toca("Close app|Wait", 1)
         if toca(r"fgnovo(\.apk)?", 3): break
         if toca("Downloads?", 2) and toca(r"fgnovo(\.apk)?", 3): break
-    else: foto(f"{API}-sem-arquivo"); return False
+    else:
+        foto(f"{API}-sem-arquivo")
+        # O gerenciador do Android 8 emulado não mostra a pasta. O arquivo vai direto à mesma tela de instalação do sistema.
+        if API >= 29: return False
+        sh("settings put secure install_non_market_apps 1"); print("sem o gerenciador:", sh("am start -a android.intent.action.VIEW -t application/vnd.android.package-archive -d file:///sdcard/Download/fgnovo.apk").strip()[-200:], flush=True); time.sleep(4)
     # Quem abre um arquivo solto recebe antes um aviso do Android sobre a origem dele.
     foto(f"{API}-origem"); toca("continue|continuar", 4)
     p = acha("update|install|atualizar|instalar|update anyway", 12)
