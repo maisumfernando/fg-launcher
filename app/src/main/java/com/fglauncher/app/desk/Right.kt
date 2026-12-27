@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -27,6 +28,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
@@ -52,16 +54,22 @@ fun EditMenu(some: Boolean, any: Boolean, edit: Boolean = true, close: () -> Uni
 
 /** Avisa do clique com o botão direito antes de qualquer outro, no lugar em que ele foi, nas medidas da mesa. */
 @Composable
-fun Modifier.onRight(press: () -> Unit = {}, f: (Float, Float) -> Unit): Modifier {
+fun Modifier.onRight(press: (right: Boolean) -> Unit = {}, f: (Float, Float) -> Unit): Modifier {
     val act by rememberUpdatedState(f); val down by rememberUpdatedState(press); val spot = remember { arrayOfNulls<LayoutCoordinates>(1) }; val density = LocalDensity.current.density
     return onGloballyPositioned { spot[0] = it }.pointerInput(density) { awaitPointerEventScope { var on = false; while (true) {
         val e = awaitPointerEvent(PointerEventPass.Initial)
-        if (e.type == PointerEventType.Press) { on = e.buttons.isSecondaryPressed; if (on) down() }
+        if (e.type == PointerEventType.Press) { on = e.buttons.isSecondaryPressed; down(on) }
         if (!on || e.type != PointerEventType.Press && e.type != PointerEventType.Release && e.type != PointerEventType.Move) continue
         e.changes.forEach { it.consume() }
         if (e.type == PointerEventType.Release) { on = false; spot[0]?.takeIf { it.isAttached }?.localToRoot(e.changes.first().position)?.let { act(it.x / density, it.y / density) } }
     } } }
 }
+
+/**
+ * Pede o foco e insiste: a tela sem foco desvia o primeiro pedido para o último item que o teve, e só o repetido chega aqui.
+ * Sem isso, depois de um clique no fundo da mesa, nenhum campo de texto recebia o teclado.
+ */
+fun FocusRequester.grab() = repeat(3) { runCatching { requestFocus() } }
 
 /** Um campo de texto da mesa, com o menu do botão direito. */
 @Composable
@@ -72,9 +80,9 @@ fun Words(value: String, onChange: (String) -> Unit, modifier: Modifier, style: 
     SideEffect { if (now.selection != held.selection || now.composition != held.composition) held = now }
     fun set(v: TextFieldValue) { val was = now.text; held = v; if (v.text != was) onChange(v.text) }
     // Um clique em outro lugar, mesmo num item do menu, tira o foco do campo e desfaz a escolha: ela é guardada no aperto do botão, e o campo volta como estava.
-    val kept = remember { arrayOf(TextRange.Zero) }
-    BasicTextField(now, ::set, modifier.focusRequester(requester).pointerHoverIcon(PointerIcon.Text).onRight({ kept[0] = held.selection }) { x, y ->
-        fun back(text: String, at: TextRange) { runCatching { requester.requestFocus() }; set(TextFieldValue(text, at)) }
+    val kept = remember { arrayOf(TextRange.Zero) }; val mine = remember { BooleanArray(1) }; val view = LocalView.current
+    BasicTextField(now, ::set, modifier.onFocusChanged { mine[0] = it.isFocused }.focusRequester(requester).pointerHoverIcon(PointerIcon.Text).onRight({ right -> if (right) kept[0] = held.selection else view.post { if (!mine[0]) requester.grab() } }) { x, y ->
+        fun back(text: String, at: TextRange) { requester.grab(); set(TextFieldValue(text, at)) }
         val s = held.text; val a = kept[0].min.coerceAtMost(s.length); val b = kept[0].max.coerceAtMost(s.length); val some = s.substring(a, b)
         fun put(new: String) = back(s.replaceRange(a, b, new), TextRange(a + new.length))
         back(s, TextRange(a, b))

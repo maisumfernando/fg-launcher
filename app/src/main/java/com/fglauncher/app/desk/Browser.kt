@@ -107,9 +107,9 @@ fun Browser(hub: Hub, w: Win) {
             if (e.keyCode == KeyEvent.KEYCODE_F5) { tabs.now.web?.reload(); return@keys true }
             if (!e.isCtrlPressed || e.isAltPressed) return@keys false
             when (e.keyCode) {
-                KeyEvent.KEYCODE_T -> { tabs.add(); runCatching { field.requestFocus() } }
+                KeyEvent.KEYCODE_T -> { tabs.add(); field.grab() }
                 KeyEvent.KEYCODE_W -> tabs.close(tabs.at)
-                KeyEvent.KEYCODE_L -> { typed = tabs.now.url.trim(); runCatching { field.requestFocus() } }
+                KeyEvent.KEYCODE_L -> { typed = tabs.now.url.trim(); field.grab() }
                 KeyEvent.KEYCODE_R -> tabs.now.web?.reload()
                 KeyEvent.KEYCODE_F -> finding = true
                 KeyEvent.KEYCODE_TAB -> tabs.pick((tabs.at + if (e.isShiftPressed) tabs.list.size - 1 else 1) % tabs.list.size)
@@ -131,7 +131,7 @@ fun Browser(hub: Hub, w: Win) {
             val saved = Fg.conf.desk.sites.any { it.url == tab.url }
             Input(typed, { typed = it }, Modifier.weight(1f).padding(horizontal = 5.dp).drawBehind { if (tab.progress < 100) drawRect(c.accent, Offset(14.dp.toPx(), size.height - 2.dp.toPx()), Size((size.width - 28.dp.toPx()) * tab.progress / 100f, 2.dp.toPx())) }, t("Endereço ou assunto"), if (tab.url.startsWith("https")) Ic.lock else Ic.search, field, url = true, onFocus = { editing = it; if (!it) typed = tab.url.trim() }, end = {
                 if (!tab.blank) Tap(Ic.star, if (saved) t("Tirar dos favoritos") else t("Guardar nos favoritos"), 24.dp, on = saved) { desk.edit { d -> d.copy(sites = if (saved) d.sites.filter { it.url != tab.url } else d.sites + Site(tab.title.ifEmpty { hostOf(tab.url) }.take(60), tab.url)) } }
-            }) { editing = false; tabs.go(typed); runCatching { w.focus.requestFocus() } }
+            }) { editing = false; tabs.go(typed); w.focus.grab() }
             if (w.zoom != 100) Word("${w.zoom}%") { zoom(0) }
             val busy = desk.downloads.list.count { it.busy }
             if (desk.downloads.list.isNotEmpty()) Tap(Ic.download, t("Downloads"), on = busy > 0) { desk.popup = Popup(w.side(w.w - 330, 340f), w.y + 80) { close -> LoadsPanel(hub, close) } }
@@ -222,7 +222,7 @@ private fun SiteMenu(desk: Desk, l: Link, close: () -> Unit) = Panel(Modifier.wi
 private fun FindBar(tab: Tab, close: () -> Unit) {
     var text by remember { mutableStateOf("") }
     val field = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { field.requestFocus() } }
+    LaunchedEffect(Unit) { field.grab() }
     LaunchedEffect(tab) { snapshotFlow { text }.collect { delay(160); tab.web?.findAllAsync(it) } }
     Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Input(text, { text = it }, Modifier.width(280.dp), t("Procurar na página"), Ic.search, field) { tab.web?.findNext(true) }

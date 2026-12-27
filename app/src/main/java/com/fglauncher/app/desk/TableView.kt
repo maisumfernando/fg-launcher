@@ -227,7 +227,7 @@ private fun Foot(desk: Desk, b: Board) {
         val names by remember(b) { derivedStateOf { b.tick; b.book.tables.map { it.name } } }
         Row(Modifier.weight(1f), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
             names.forEachIndexed { i, n ->
-                if (b.naming == i) { var s by remember { mutableStateOf(n) }; val ask = remember { androidx.compose.ui.focus.FocusRequester() }; LaunchedEffect(Unit) { runCatching { ask.requestFocus() } }; fun done() { b.naming = -1; b.nameSheet(i, s); b.slot?.requestFocus() }
+                if (b.naming == i) { var s by remember { mutableStateOf(n) }; val ask = remember { androidx.compose.ui.focus.FocusRequester() }; LaunchedEffect(Unit) { ask.grab() }; fun done() { b.naming = -1; b.nameSheet(i, s); b.slot?.requestFocus() }
                     Input(s, { s = it }, Modifier.width(150.dp).height(27.dp), requester = ask, style = Type.small, end = { Tap(Ic.check, t("Guardar"), 20.dp) { done() } }) { done() } }
                 else { val over = rememberOver(); val on = i == b.on
                     Box(Modifier.height(25.dp).wash(over, 8.dp, on).mouse(over, n, onDouble = { b.end(); b.naming = i }, onRight = { x, y -> desk.popup = Popup(x, y, Way.ABOVE) { close -> SheetMenu(b, i, close) { b.end(); b.naming = i } } }) { b.turn(i) }.padding(horizontal = 11.dp), Alignment.Center) { Txt(n, Type.small, if (on) c.accent else c.muted, lines = 1) } }
