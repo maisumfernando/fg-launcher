@@ -29,7 +29,7 @@ import kotlin.math.PI
  * Quando a pessoa navega, o movimento desacelera até parar e devolve a placa inteira para a navegação; parado, não gasta nada.
  */
 @SuppressLint("ViewConstructor")
-class LiveWall(context: Context, over: Boolean) : SurfaceView(context), SurfaceHolder.Callback2 {
+class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2 {
     /** O primeiro quadro chegou à tela: a imagem parada, que estava no lugar, pode sair. */
     var onReady: (() -> Unit)? = null
     /** Quantos quadros por segundo a TV entregou de verdade, medidos uma vez a cada poucos segundos de movimento sem interrupção. */
@@ -40,7 +40,7 @@ class LiveWall(context: Context, over: Boolean) : SurfaceView(context), SurfaceH
     private var fresh = false
     private val hand = Handler(thread.looper)
 
-    init { if (over) setZOrderOnTop(true); holder.setFormat(PixelFormat.OPAQUE); holder.setFixedSize(W, H); holder.addCallback(this) }
+    init { holder.setFormat(PixelFormat.OPAQUE); holder.setFixedSize(W, H); holder.addCallback(this) }
 
     fun show(b: Bitmap) { hand.post { image = b; fresh = true; kick() } }
     /** Anda ou para. Parado, o último quadro continua na tela. */

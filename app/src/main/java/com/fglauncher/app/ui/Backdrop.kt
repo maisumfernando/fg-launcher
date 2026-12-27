@@ -172,6 +172,8 @@ private fun paced(fps: Float) {
     android.util.Log.i("FG", "fundo em movimento a %.1f quadros por segundo".format(java.util.Locale.ROOT, fps))
     if (fps >= com.fglauncher.app.ui.kit.LiveWall.SMOOTH) { slow = 0; return }
     if (++slow < 2 && fps > 0f) return
+    // Só na bancada: o emulador desenha no processador, e ali é preciso ver o movimento mesmo lento.
+    if (com.fglauncher.app.BuildConfig.DEBUG && android.provider.Settings.Global.getInt(com.fglauncher.app.MainActivity.current?.contentResolver, "fg_fundo_insiste", 0) == 1) return
     slow = 0
     val hub = com.fglauncher.app.MainActivity.current?.let(Hub::get) ?: return
     if (hub.store.now.wallMoves) { hub.store.edit { it.copy(wallMoves = false) }; hub.toast(com.fglauncher.app.core.t("Nesta TV o movimento não ficou fluido, e o fundo voltou a ficar parado")) }

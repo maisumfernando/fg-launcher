@@ -130,7 +130,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
 
         Section("papel", t("Papel de parede"), Ic.image, t("Fotografias, fundos do tema e vídeos aéreos."), items = listOf(
             Item(t("Escolher o papel de parede"), t(c.ambient.label), Ic.image) { hub.events.tryEmit(UiEvent.Open(Place.AMBIENT)) },
-            Item(t("Fundo em movimento"), t("O desenho do tema se move devagar. Para quando você navega, e some se a TV não o mostrar fluido"), Ic.waves, on = c.wallMoves, needs = c.ambient == AmbientKind.LIVING && c.motion != Motion.REDUCED) { set { it.copy(wallMoves = !it.wallMoves) }; if (!c.wallMoves) hub.toast(t("Volte à tela inicial para ver")) },
+            Item(t("Fundo em movimento"), t("O desenho do tema se move devagar. Para enquanto você navega e se desliga se a TV não o mostrar fluido"), Ic.waves, on = c.wallMoves, needs = c.ambient == AmbientKind.LIVING && c.motion != Motion.REDUCED) { set { it.copy(wallMoves = !it.wallMoves) }; if (!c.wallMoves) hub.toast(t("Volte à tela inicial para ver")) },
             Item(t("Véu sobre a imagem"), t("Mais véu, mais fácil de ler"), Ic.dropHalf, slide = Range(c.veil, 0..90, 5) { v -> set { it.copy(veil = v) } }),
             Item(t("No modo calmo, mostrar"), glyph = Ic.film, value = t(c.calmStyle.label)) { m.pick(t("No modo calmo, mostrar"), listOf(AmbientKind.AERIAL, AmbientKind.PHOTO, AmbientKind.LIVING).map { it to t(it.label) }, c.calmStyle) { v -> set { it.copy(calmStyle = v) } } },
             Item(t("Moldura de galeria"), t("No modo calmo, a foto aparece inteira, como um quadro na parede"), Ic.frame, on = c.artFrame) { set { it.copy(artFrame = !it.artFrame, calmStyle = if (!it.artFrame) AmbientKind.PHOTO else it.calmStyle) } },

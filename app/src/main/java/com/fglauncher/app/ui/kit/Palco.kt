@@ -48,27 +48,22 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
     // ---- O fundo em movimento ----
 
     private var live: LiveWall? = null
-    private var liveNew: ((LiveWall) -> Unit)? = null
     /** A imagem parada que o fundo em movimento usa: entra nas fotos da tela que o vidro pede. */
     private var under: Bitmap? = null
 
     /**
-     * Põe o fundo em movimento atrás da interface, ou o tira ([set] nulo). Ele mora numa superfície só dele: a interface não é repintada a cada quadro.
-     * [set] prepara cada superfície nova, porque ligar ou desligar o palco troca a ordem delas.
+     * Põe o fundo em movimento atrás da interface, ou o tira ([set] nulo). Ele mora numa superfície só dele, atrás da janela, e a interface não é
+     * repintada a cada quadro. Com o palco ligado, a janela fica vazia e a interface vem na frente, transparente onde só há fundo.
      */
     fun wall(picture: Bitmap?, set: ((LiveWall) -> Unit)?) {
-        under = picture; liveNew = set
+        under = picture
         live?.let { removeView(it); live = null }
-        if (set != null) live = LiveWall(context, over = want > 0).also { w -> addView(w, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)); set(w) }
+        if (set != null) live = LiveWall(context).also { w -> addView(w, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)); set(w) }
         val clear = set != null
         if (seeThrough != clear) { seeThrough = clear; if (want > 0) { screen.holder.setFormat(if (clear) PixelFormat.TRANSLUCENT else PixelFormat.OPAQUE); shut() } }
         invalidate(); beat()
     }
     private var seeThrough = false
-
-    /** Com o palco ligado, as duas superfícies ficam na frente da janela: a da interface tem de ficar por cima. */
-    @RequiresApi(29)
-    private fun stack() { if (live != null) runCatching { val c = screen.surfaceControl; if (c.isValid) SurfaceControl.Transaction().setLayer(c, 2).apply() } }
 
     // ---- A imagem em repouso ----
 
@@ -144,7 +139,7 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
         val w = if (Build.VERSION.SDK_INT >= 29 && !failed && width in 960 until (full * 0.92f).toInt()) width else 0
         if (w == want) return
         val turned = (want > 0) != (w > 0); want = w
-        if (turned && liveNew != null) { screen.holder.setFormat(if (seeThrough) PixelFormat.TRANSLUCENT else PixelFormat.OPAQUE); wall(under, liveNew) }
+        if (turned) screen.holder.setFormat(if (seeThrough) PixelFormat.TRANSLUCENT else PixelFormat.OPAQUE)
         if (w == 0) { shut(); screen.visibility = View.GONE }
         else {
             screen.holder.setFixedSize(w, w * resources.displayMetrics.heightPixels / full)
@@ -160,7 +155,7 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
 
     override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, height: Int) {
         if (Build.VERSION.SDK_INT < 29 || want == 0 || w != want) return
-        runCatching { shut(); pen = Pen(h.surface, w, height, seeThrough); stack() }.onFailure(::fail)
+        runCatching { shut(); pen = Pen(h.surface, w, height, seeThrough) }.onFailure(::fail)
         invalidate(); paint()
     }
 

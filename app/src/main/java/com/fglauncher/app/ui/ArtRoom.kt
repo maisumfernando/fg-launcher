@@ -97,23 +97,22 @@ object ArtRoom {
             // Uma faixa de cada vez, com pausas: a interface nunca espera pela pintura.
             GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
             val strips = if (h < 500) 4 else STRIPS
+            // Cada faixa é lida assim que fica pronta: há placas que perdem o começo da pintura quando ela demora, e o fundo saía cortado.
+            val picture = ByteBuffer.allocateDirect(w * h * 4); val row = ByteArray(w * 4); val strip = ByteBuffer.allocateDirect(w * 4 * (h / strips + 1)).order(ByteOrder.nativeOrder())
             for (s in 0 until strips) {
-                val y0 = h * s / strips
-                GLES30.glScissor(0, y0, w, h * (s + 1) / strips - y0)
+                val y0 = h * s / strips; val y1 = h * (s + 1) / strips
+                GLES30.glScissor(0, y0, w, y1 - y0)
                 if (!one(look, w, h, at)) return null
-                GLES30.glFinish()
+                strip.rewind(); GLES30.glReadPixels(0, y0, w, y1 - y0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, strip)
+                // A placa conta as linhas de baixo para cima.
+                for (y in y0 until y1) { strip.position((y - y0) * w * 4); strip.get(row); picture.position((h - 1 - y) * w * 4); picture.put(row) }
                 var waited = 0
                 while (Fluid.busy(260) && waited < 40) { Thread.sleep(50); waited++ }
                 Thread.sleep(3)
             }
             GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
-            val pixels = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder())
-            GLES30.glReadPixels(0, 0, w, h, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, pixels)
-            // A placa conta as linhas de baixo para cima.
-            val row = ByteArray(w * 4); val flipped = ByteBuffer.allocateDirect(w * h * 4)
-            for (y in h - 1 downTo 0) { pixels.position(y * w * 4); pixels.get(row); flipped.put(row) }
-            flipped.rewind()
-            return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(flipped); setHasAlpha(false) }
+            picture.rewind()
+            return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(picture); setHasAlpha(false) }
         } finally {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
             GLES30.glDeleteFramebuffers(1, ids, 0); GLES30.glDeleteTextures(1, ids, 1)
