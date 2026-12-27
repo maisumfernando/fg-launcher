@@ -98,6 +98,7 @@ internal val TOOLS = listOf(
     Tool("timer", k("Timer e cronômetro"), k("Avisa por cima de qualquer aplicativo"), Ic.timer, 0xFFB5543C),
     Tool("rounds", k("Treino e foco"), k("Esforço e pausa, com aviso sonoro"), Ic.barbell, 0xFFBF4A5E),
     Tool("days", k("Contagem de dias"), k("Quanto falta para o que você espera"), Ic.calendarCheck, 0xFF8656B8),
+    Tool("slides", k("Apresentações"), k("PowerPoint, PDF e páginas em HTML na TV"), Ic.slides, 0xFFB4532A),
     Tool("guests", k("Wi-Fi para visitas"), k("Um código na tela, e o celular entra"), Ic.qr, 0xFF2F8F7F),
     Tool("world", k("Relógio mundial"), k("Que horas são do outro lado"), Ic.globe, 0xFF3F6FB5),
     Tool("convert", k("Conversor"), k("Moedas, medidas e temperatura"), Ic.ruler, 0xFF5F7F3A),
@@ -164,6 +165,7 @@ internal fun ToolScreen(hub: Hub, id: String, close: () -> Unit) = when (id) {
     "world" -> WorldTool()
     "days" -> DaysTool()
     "rounds" -> RoundsTool()
+    "slides" -> SlidesTool(hub)
     "guests" -> GuestsTool(hub)
     "breath" -> BreathTool()
     "screen" -> com.fglauncher.app.ui.settings.ScreenTest(close)

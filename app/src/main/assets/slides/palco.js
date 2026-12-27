@@ -104,13 +104,16 @@ const P = (() => {
   /* Um slide inteiro, parado, para uma miniatura. */
   const still = async i => { const old = layer, [l, s] = await make(i, -1); layer = l; now = s; at = i; step = total(s); l.style.visibility = ''; if (old) old.remove(); keep(i); return 1; };
 
+  let done = -1; const shot = i => { if (i === undefined) return done; done = -1; still(i).then(() => done = i, () => done = -2); return -1; };
+
   addEventListener('resize', () => box.querySelectorAll('.l').forEach(place));
   document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { go(+g.dataset.go); e.stopPropagation(); return; } if (e.target.closest('.m')) { const v = e.target.closest('.m'); v.paused ? start(v) : v.pause(); return; } next(); });
+  let spun = 0; addEventListener('wheel', e => { if (Math.abs(e.deltaY) < 4 || performance.now() - spun < 260) return; spun = performance.now(); e.deltaY > 0 ? next() : prev(); }, {passive: true});
   document.addEventListener('contextmenu', e => e.preventDefault());
   const open = async from => {
     deck = await json('d');
     if (deck.fonts.length) { const c = document.createElement('style'); c.textContent = deck.fonts.map(f => `@font-face{font-family:${JSON.stringify(f[0])};src:url(${f[1]});font-weight:${f[2] ? 700 : 400};font-style:${f[3] ? 'italic' : 'normal'}}`).join(''); document.head.append(c); }
     if (!calm) await go(from); return deck.n;
   };
-  return {open, go, next, prev, state, still, stop: () => layer && quiet(layer)};
+  return {open, go, next, prev, state, still, shot, stop: () => layer && quiet(layer)};
 })();

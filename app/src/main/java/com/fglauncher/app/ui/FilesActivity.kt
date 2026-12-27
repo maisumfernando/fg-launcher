@@ -112,7 +112,7 @@ class FilesActivity : ScreenActivity() {
                 FileKind.APP -> modals.confirm(t("Instalar {0}?", e.name), t("Instale só aplicativos de quem você confia. A TV ainda vai pedir a sua confirmação."), t("Instalar")) { hub.files.install(e.file) }
                 FileKind.LIST -> { hub.toast(t("Adicionando a lista…")); hub.scope.launch { hub.toast(hub.iptv.add(e.file.nameWithoutExtension, e.file.path)?.let { t(it) } ?: t("Lista adicionada em Canais")) } }
                 FileKind.TEXT -> modals.info(e.name, runCatching { e.file.bufferedReader().use { r -> CharArray(1_400).let { String(it, 0, r.read(it).coerceAtLeast(0)) } } }.getOrDefault(""), Ic.file)
-                FileKind.PDF -> PdfActivity.open(this, e.file)
+                FileKind.PDF, FileKind.DECK -> StageActivity.show(hub, this, e.file)
                 FileKind.OTHER -> if (!hub.files.openWith(e.file)) hub.toast(t("Nenhum aplicativo abre este arquivo"))
             }
         }
@@ -120,7 +120,7 @@ class FilesActivity : ScreenActivity() {
 
         fun papers(v: Volume) = hub.scope.launch {
             hub.toast(t("Procurando em {0}…", v.name)); val f = hub.files.collect(v.root, FileKind.PDF, 600).sortedBy { it.name.lowercase() }
-            if (f.isEmpty()) hub.toast(t("Nada encontrado")) else modals.open { close -> val go = remember { FocusRequester() }; LaunchedEffect(Unit) { repeat(10) { delay(40); if (runCatching { go.requestFocus() }.isSuccess) return@LaunchedEffect } }; Tall(t("Documentos em {0}", v.name)) { itemsIndexed(f) { i, x -> Line(x.nameWithoutExtension, x.parentFile?.takeIf { it != v.root }?.name, Ic.pdf, value = FilesRepo.size(x.length()), requester = if (i == 0) go else null) { close(); PdfActivity.open(this@FilesActivity, x) } } } }
+            if (f.isEmpty()) hub.toast(t("Nada encontrado")) else modals.open { close -> val go = remember { FocusRequester() }; LaunchedEffect(Unit) { repeat(10) { delay(40); if (runCatching { go.requestFocus() }.isSuccess) return@LaunchedEffect } }; Tall(t("Documentos em {0}", v.name)) { itemsIndexed(f) { i, x -> Line(x.nameWithoutExtension, x.parentFile?.takeIf { it != v.root }?.name, Ic.pdf, value = FilesRepo.size(x.length()), requester = if (i == 0) go else null) { close(); StageActivity.show(hub, this@FilesActivity, x) } } } }
         }
         val reading by produceState<List<com.fglauncher.app.pdf.Reading>>(emptyList(), tick) { value = hub.readings.recent(3) }
 
