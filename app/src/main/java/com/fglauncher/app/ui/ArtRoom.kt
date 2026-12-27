@@ -65,15 +65,34 @@ object ArtRoom {
     fun attach(c: Context) { app = c.applicationContext }
 
     /** O fundo pronto, da memória da TV ou pintado agora. */
-    suspend fun still(look: Look, w: Int, h: Int): Bitmap? {
+    suspend fun still(look: Look, w: Int, h: Int, solid: Boolean = false): Bitmap? {
         val out = CompletableDeferred<Bitmap?>()
-        hand.post { out.complete(runCatching { kept(look, w, h) ?: paintStill(look, w, h, MOMENT)?.also { keep(look, w, h, it) } }.onFailure { Log.w("FG", "fundo", it) }.getOrNull()) }
+        hand.post { out.complete(runCatching { kept(look, w, h, solid) ?: paintStill(look, w, h, MOMENT)?.also { keep(look, w, h, it) }?.let { if (solid) firm(it) else it } }.onFailure { Log.w("FG", "fundo", it) }.getOrNull()); rest() }
         return out.await()
+    }
+
+    /**
+     * A imagem só na memória da placa de vídeo. Uma imagem comum ocupa o dobro: ela mesma e a cópia que a placa faz para mostrá-la. São oito megabytes
+     * numa tela Full HD, parados ali enquanto a TV estivesse ligada.
+     */
+    fun firm(b: Bitmap): Bitmap = runCatching { b.copy(Bitmap.Config.HARDWARE, false) }.getOrNull()?.also { b.recycle() } ?: b
+
+    /** Sem trabalho por alguns segundos, o ateliê fecha: aberto, ele prende memória da placa de vídeo à toa. */
+    private fun rest() { hand.removeCallbacks(close); hand.postDelayed(close, 8_000) }
+    private val close = Runnable {
+        if (context == EGL14.EGL_NO_CONTEXT) return@Runnable
+        EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
+        if (idle != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, idle)
+        EGL14.eglDestroyContext(display, context); EGL14.eglReleaseThread()
+        idle = EGL14.EGL_NO_SURFACE; context = EGL14.EGL_NO_CONTEXT; programs.clear()
     }
 
     private fun file(look: Look, w: Int, h: Int) = java.io.File(java.io.File(app.cacheDir, "fundos").apply { mkdirs() }, "${look.id}-${Integer.toHexString(look.hashCode())}-$w-$h.png")
 
-    private fun kept(look: Look, w: Int, h: Int): Bitmap? = file(look, w, h).takeIf { it.exists() }?.let { f -> android.graphics.BitmapFactory.decodeFile(f.path)?.also { it.setHasAlpha(false); f.setLastModified(System.currentTimeMillis()) } }
+    private fun kept(look: Look, w: Int, h: Int, solid: Boolean): Bitmap? = file(look, w, h).takeIf { it.exists() }?.let { f ->
+        fun read(c: Bitmap.Config) = runCatching { android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inPreferredConfig = c }) }.getOrNull()
+        ((if (solid) read(Bitmap.Config.HARDWARE) else null) ?: read(Bitmap.Config.ARGB_8888))?.also { it.setHasAlpha(false); f.setLastModified(System.currentTimeMillis()) }
+    }
 
     private fun keep(look: Look, w: Int, h: Int, b: Bitmap) {
         val f = file(look, w, h)
@@ -205,7 +224,7 @@ object ArtRoom {
                 GLES30.glDisable(GLES30.GL_BLEND); GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
                 GLES30.glDeleteProgram(p); GLES30.glDeleteFramebuffers(1, ids, 0); GLES30.glDeleteTextures(2, ids, 1)
                 (w * h * 6 / 1e6f / best).also { Log.i("FG", "placa de vídeo: %.2f milhões de pixels por ms".format(it)) }
-            }.getOrNull())
+            }.getOrNull()); rest()
         }
         return out.await()
     }

@@ -30,7 +30,7 @@ def janelas(): return int(sh(f"dumpsys window windows | grep -c 'package={P} '")
 def segue(quando, intocado=True):
     time.sleep(1.5); f = frente(); x = fatos(); vale(f == T, f"{quando}: o jogo está na frente ({f})"); vale(anda(), f"{quando}: o jogo continua andando"); vale("saiu" not in x and "acabou" not in x, f"{quando}: ninguém saiu dele {x}")
     if intocado: vale("pausou" not in x and "parou" not in x, f"{quando}: ele nem pausou {x}")
-joga(); base = janelas(); print("diário do começo:", diario()[:8], "| janelas:", base); vale(anda(), "o jogo está rodando")
+joga(); base = janelas(); print("diário do começo:", diario()[:8], "| janelas:", base); time.sleep(3); vale(anda(), "o jogo está rodando")
 
 if RAPIDO:
     # ---- Um toque: o painel do launcher por cima ----

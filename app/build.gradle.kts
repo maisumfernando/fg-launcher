@@ -70,6 +70,8 @@ android {
         create("ensaio") {
             initWith(getByName("release"))
             applicationIdSuffix = ".teste16"
+            // Para anotar que partes do código são usadas, os nomes e as funções têm de ser os do código: ver tools/receita.py.
+            if (project.hasProperty("semEncolher")) { isMinifyEnabled = false; isShrinkResources = false }
             versionNameSuffix = "-teste"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"

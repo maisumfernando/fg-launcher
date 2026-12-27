@@ -180,15 +180,17 @@ private fun paced(fps: Float) {
 }
 
 @Composable
-fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<Backing?>? = null, moves: (() -> Boolean)? = null) {
+fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<Backing?>? = null, moves: (() -> Boolean)? = null, patience: Long = 0) {
     val (w, h) = wallSize().let { (w, h) -> if (w > 1920) 1920 to 1920 * h / w else w to h }
     val glass = Fg.conf.glass > 0
     val blur = Fg.conf.glassBlur
     val dim = look.dark
     val layers = remember { mutableStateListOf<Sheet>() }
     var last by remember { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(look, w, h) {
-        val b = ArtRoom.still(look, w, h) ?: return@LaunchedEffect
+    // Só o fundo em movimento precisa da imagem fora da placa de vídeo.
+    LaunchedEffect(look, w, h, moves != null) {
+        if (patience > 0) delay(patience)
+        val b = ArtRoom.still(look, w, h, solid = moves == null) ?: return@LaunchedEffect
         last = b
         layers += Sheet(b.asImageBitmap(), dim, Mola(0f, 60f))
         if (layers.size > 1) { delay(900); while (layers.size > 1) layers.removeAt(0) }
@@ -219,8 +221,9 @@ fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<
     }
 }
 
+/** A foto da vez, trocada de tempos em tempos. */
 @Composable
-private fun rememberPhoto(hub: Hub, w: Int = 1920, h: Int = 1080): Pair<Photo, Bitmap>? {
+private fun rememberTurn(hub: Hub): Photo? {
     val conf = Fg.conf
     val photo by hub.photos.now.collectAsState()
     LaunchedEffect(conf.photoSource, conf.photoTopic, conf.photoPinned, conf.photoEvery) {
@@ -230,7 +233,13 @@ private fun rememberPhoto(hub: Hub, w: Int = 1920, h: Int = 1080): Pair<Photo, B
             delay(conf.photoEvery * 60_000L)
         }
     }
-    val shown by produceState<Pair<Photo, Bitmap>?>(null, photo) { photo?.let { p -> hub.photos.bitmap(p, w, h)?.let { value = p to it } } }
+    return photo
+}
+
+@Composable
+private fun rememberPhoto(hub: Hub, w: Int = 1920, h: Int = 1080): Pair<Photo, Bitmap>? {
+    val photo = rememberTurn(hub)
+    val shown by produceState<Pair<Photo, Bitmap>?>(null, photo) { photo?.let { p -> hub.photos.bitmap(p, w, h)?.let { value = p to ArtRoom.firm(it) } } }
     return shown
 }
 
@@ -259,26 +268,33 @@ private suspend fun bake(photo: Bitmap, w: Int, h: Int, deep: Int, veil: Float, 
 private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? = null, darkWall: MutableState<Boolean>? = null) {
     val conf = Fg.conf
     val (w, h) = wallSize()
-    val shown = rememberPhoto(hub, w, h)
+    val photo = rememberTurn(hub)
     val light = LocalPalette.current.deep
     val night = rememberDarkDeep().toArgb()
     val always = Fg.c.dark
     val v = veil / 100f
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // A foto como veio do arquivo. Fica à mão só por um instante, para quem está mexendo no véu: guardada, ela pesaria mais do que a tela inteira.
+    val raw = remember { arrayOfNulls<Pair<String, Bitmap>>(1) }
     // Foto escura ou de meio-tom ganha véu escuro e letra clara; só as bem claras ficam com letra escura.
-    val ready by produceState<Bitmap?>(null, shown, light, night, always, v, rtl) {
-        shown?.let { s ->
-            val shine = withContext(Dispatchers.Default) { AppsRepo.brightness(s.second) }
-            val dim = always || shine < 0.66f
-            // Neve, nuvens e praia pedem mais véu para a letra clara, que vale na tela toda: os nomes ficam em qualquer lugar.
-            value = bake(s.second, w, h, if (dim) night else light, v, rtl, if (dim) ((shine - 0.34f) * 1.15f).coerceIn(0f, 0.44f) else 0f)
-            darkWall?.value = dim
-        }
+    val ready by produceState<Bitmap?>(null, photo, w, h, light, night, always, v, rtl) {
+        val p = photo ?: return@produceState
+        val b = raw[0]?.takeIf { it.first == p.id }?.second ?: hub.photos.bitmap(p, w, h) ?: return@produceState
+        raw[0] = p.id to b
+        val shine = withContext(Dispatchers.Default) { AppsRepo.brightness(b) }
+        val dim = always || shine < 0.66f
+        // Neve, nuvens e praia pedem mais véu para a letra clara, que vale na tela toda: os nomes ficam em qualquer lugar.
+        value = bake(b, w, h, if (dim) night else light, v, rtl, if (dim) ((shine - 0.34f) * 1.15f).coerceIn(0f, 0.44f) else 0f)
+        darkWall?.value = dim
+        // O matiz da foto alimenta o tema "Da foto".
+        val hue = withContext(Dispatchers.Default) { AppsRepo.hueOf(b) }
+        if (hue >= 0 && hue != hub.store.now.photoHue) hub.store.edit { it.copy(photoHue = hue) }
+        delay(6_000); raw[0] = null
     }
     LaunchedEffect(ready, conf.glass > 0, conf.glassBlur) { backing?.value = if (conf.glass > 0) ready?.let { withContext(Dispatchers.Default) { frost(it, conf.glassBlur) } } else null }
-    // O matiz da foto alimenta o tema "Da foto".
-    LaunchedEffect(shown?.first?.id) { shown?.let { s -> val hue = withContext(Dispatchers.Default) { AppsRepo.hueOf(s.second) }; if (hue >= 0 && hue != hub.store.now.photoHue) hub.store.edit { it.copy(photoHue = hue) } } }
-    if (ready == null) LivingWall(rememberLook(conf.living, veil), Modifier.fillMaxSize())
+    // Até a foto chegar, um degradê nas cores do tema. O fundo desenhado só entra se ela demorar: pintá-lo a cada abertura, para ser coberto em
+    // seguida, custava segundos de trabalho a uma TV lenta.
+    if (ready == null) LivingWall(rememberLook(conf.living, veil), Modifier.fillMaxSize(), patience = 2_500)
     // Duas camadas: a nova aparece por cima da antiga.
     val layers = remember { mutableStateListOf<Bitmap>() }
     LaunchedEffect(ready) { ready?.let { b -> layers += b; delay(1_500); while (layers.size > 1 && layers.first() !== b) layers.removeAt(0) } }

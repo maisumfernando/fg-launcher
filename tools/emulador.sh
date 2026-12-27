@@ -81,6 +81,7 @@ if [ "$TESTE" = servicosantes ]; then ANTES=1 timeout 1200 python3 tools/servico
 # Uma versão por cima da outra: o assistente do controle continua respondendo.
 if [ "$TESTE" = porcimafirmeantes ]; then timeout 1200 python3 tools/porcima.py; fim; fi
 if [ "$TESTE" = perfil ]; then timeout 1500 python3 tools/perfil.py; fim; fi
+if [ "$TESTE" = pintura ]; then timeout 900 python3 tools/pintura.py; fim; fi
 if [ "$TESTE" = firmeantes ]; then ANTES=1 MODOS=012 timeout 2400 python3 tools/inicio_firme.py; fim; fi
 # A edição leve, reduzida como a que se publica: abre tudo sozinha e aceita a completa por cima.
 if [ "$TESTE" = edicaoleve ]; then adb install -r app/build/outputs/apk/leve/ensaio/app-leve-ensaio.apk; LEVE=1 PACOTE=com.fglauncher.app.teste16 timeout 1000 python3 tools/publicacao.py; fim; fi
