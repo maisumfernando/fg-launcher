@@ -164,14 +164,17 @@ class HelperService : AccessibilityService() {
         if (now - tradeAt < 1_500) return
         tradeAt = now
         android.util.Log.i("FG", "o painel da TV abriu: entra o do launcher")
-        val board = front; back()
-        // Numa TV lenta, o painel ainda está abrindo e não ouve o primeiro Voltar. Só se pede de novo, uma vez, com ele na frente quase um segundo depois,
-        // e nunca quando o aplicativo de trás é o mesmo que tem o painel: um Voltar a mais sairia do que a pessoa estava vendo.
+        traded = now
+        val board = front
+        // Só se pede de novo, uma vez, com o painel da TV na frente quase um segundo depois, e nunca quando o aplicativo de trás é o mesmo que o tem:
+        // um Voltar a mais sairia do que a pessoa estava vendo.
         fun swap(step: Int) { main.postDelayed({
             val stays = board != behind && ahead() == board
             when { instance == null || panel != null -> Unit; !stays || step >= 5 -> Actions.run(hub, "panel"); else -> { if (step == 3) back(); swap(step + 1) } }
         }, 250) }
-        swap(0)
+        // O aviso chega antes de a janela ouvir as teclas. Numa TV lenta, o Voltar dado nessa hora caía no aplicativo de trás: espera-se o painel estar mesmo na frente.
+        fun push(step: Int) { if (instance == null) return; if (board == behind || step >= 5 || ahead() == board) { back(); swap(0) } else main.postDelayed({ push(step + 1) }, 100) }
+        push(0)
         tries = 0; main.removeCallbacks(regain); main.postDelayed(regain, 2_200)
     }
 
@@ -628,6 +631,9 @@ class HelperService : AccessibilityService() {
     companion object {
         @Volatile var instance: HelperService? = null
             private set
+        @Volatile private var traded = -10_000L
+        /** O painel da TV está dando lugar ao do launcher neste instante. */
+        val trading get() = android.os.SystemClock.elapsedRealtime() - traded < 2_500
         /** Como os painéis de TV costumam se chamar por dentro. */
         private val BOARD = Regex("dashboard|quick.?setting|quick.?panel|notification|side.?panel|control.?center", RegexOption.IGNORE_CASE)
         /** As teclas que andam pela tela de escolha de botões. */

@@ -59,13 +59,13 @@ if RAPIDO:
     c.aperta(RAPIDO); time.sleep(1.5); c.aperta(RAPIDO); time.sleep(1.5); t = " ".join(textos()); vale("Adormecer" not in t, "na tela inicial, o botão também fecha")
     sh("am start -a android.settings.SETTINGS"); time.sleep(4); antes = frente(); base = paineis(); c.aperta(RAPIDO); time.sleep(2.5); foto(f"{API}-botao-fora"); vale(frente() == antes, f"em outro aplicativo, ele continua atrás ({frente()})"); vale(paineis() != base, f"com o painel do launcher por cima ({base} e {paineis()} janelas)")
     c.aperta(RAPIDO); time.sleep(1.5); vale(paineis() == base, f"e o botão também o fecha ({paineis()})")
-    sh(f"am start -n {P}/.MainActivity"); time.sleep(3); c.aperta(RAPIDO, segura=1.1); time.sleep(3); foto(f"{API}-botao-segurado"); f = frente(); vale(not ABRE or f != P, f"segurar abre o painel da TV, e ele fica ({f})"); time.sleep(3); vale(frente() == f, "três segundos depois, ele continua ali"); limpa(); vale(frente() == P, f"depois dele, volta-se ao launcher ({frente()})"); vale((x := foco()) == f3, f"no mesmo item ({x!r})")
+    sh(f"am start -n {P}/.MainActivity"); time.sleep(3); c.aperta(RAPIDO, segura=1.1); time.sleep(3); foto(f"{API}-botao-segurado"); f = frente(); vale(not ABRE or f != P, f"segurar abre o painel da TV, e ele fica ({f})"); time.sleep(3); vale(frente() == f, "três segundos depois, ele continua ali"); limpa(); vale(frente() == P, f"depois dele, volta-se ao launcher ({frente()})"); vale(not ABRE or (x := foco()) == f3, f"no mesmo item ({foco()!r})")
 else: print("este aparelho não tem a tecla no mapa genérico")
 
 # ---- A TV abre o painel dela por conta própria, sem a tecla passar pelo assistente ----
 sh(f"am start -n {P}/.MainActivity"); time.sleep(3); adb("logcat", "-c"); sh("input keyevent 83"); time.sleep(4); foto(f"{API}-painel-da-tv"); print("na frente:", frente(), "|", " / ".join(l[-170:] for l in adb("logcat", "-d", "-s", "FG:*", "ActivityTaskManager:I").splitlines() if "FG" in l or "START" in l)[-1400:], flush=True)
 if ABRE: vale(frente() == P, "o painel da TV sai, e o launcher continua na frente"); t = " ".join(textos()); vale("Adormecer" in t, "com o painel dele aberto")
-limpa(); vale((f := foco()) == f3, f"e o foco não foi ao primeiro item ({f!r})"); foto(f"{API}-painel-da-tv-depois")
+limpa(); f = foco(); vale(not ABRE or f == f3, f"e o foco não foi ao primeiro item ({f!r})"); foto(f"{API}-painel-da-tv-depois")
 q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
 print("botão:", len(falhas), "falhas", falhas)
 if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")

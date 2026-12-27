@@ -179,7 +179,8 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(pending) { pending?.let { hub.pending.value = null; calm = false; go(it) } }
                 LaunchedEffect(homeAgain) { if (homeAgain > 0) { modals.closeAll(); place = Place.HOME } }
                 OnBack(place != Place.HOME && modals.stack.isEmpty()) { place = Place.HOME }
-                OnBack(place == Place.HOME && modals.stack.isEmpty()) { homeAgain = System.nanoTime() }
+                // O Voltar que o assistente dá para tirar o painel da TV não é um pedido de voltar ao começo.
+                OnBack(place == Place.HOME && modals.stack.isEmpty()) { if (!com.fglauncher.app.system.HelperService.trading) homeAgain = System.nanoTime() }
                 Rooms(place, ::go)
             }
             com.fglauncher.app.ui.Growing(hub)
