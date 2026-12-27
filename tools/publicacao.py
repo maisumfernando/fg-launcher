@@ -27,7 +27,7 @@ def mudou(a, b):
 def abre(nome, arquivo, espera=2.5):
     onde = acha(nome)
     # As estantes são mais altas que a tela: o que está embaixo aparece quando a seta desce.
-    for teclas in ("20", "20", "20", "19 19 19 19 19 19"):
+    for teclas in ("20", "20", "20", "20", "20", "20", "19 19 19 19 19 19 19 19 19"):
         if onde: break
         sh(f"input keyevent {teclas}"); time.sleep(1); onde = acha(nome, 1)
     if not onde: falhas.append(f"{nome}: não apareceu"); foto().save(OUT / f"{arquivo}-falta.png"); return False
