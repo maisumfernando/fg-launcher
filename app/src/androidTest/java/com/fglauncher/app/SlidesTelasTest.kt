@@ -61,7 +61,12 @@ class SlidesTelasTest {
     private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); Leitor(ins).confere(name) }
     private fun key(vararg codes: Int, gap: Long = 300) = codes.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
     private fun log(s: String) = android.util.Log.i("FGTESTE", s)
-    private fun <T> main(f: () -> T): T { var r: Result<T>? = null; ins.runOnMainSync { r = runCatching(f) }; return r!!.getOrThrow() }
+    /** Uma tela parada prenderia o teste até o fim do prazo do aparelho. Aqui ela diz onde parou, e o teste acaba. */
+    private fun <T> main(f: () -> T): T {
+        var r: Result<T>? = null; val done = java.util.concurrent.CountDownLatch(1); android.os.Handler(android.os.Looper.getMainLooper()).post { r = runCatching(f); done.countDown() }
+        if (!done.await(45, java.util.concurrent.TimeUnit.SECONDS)) { android.os.Looper.getMainLooper().thread.stackTrace.take(40).chunked(8).forEach { log("PAROU em " + it.joinToString(" < ")) }; Thread.sleep(500); android.os.Process.killProcess(android.os.Process.myPid()) }
+        return r!!.getOrThrow()
+    }
     private fun until(what: String, ms: Long = 12_000, f: () -> Boolean) { val t = SystemClock.uptimeMillis(); while (SystemClock.uptimeMillis() - t < ms) { if (main(f)) return; Thread.sleep(60) }; shot("falha-" + what.take(24).replace(Regex("[^a-zç-ú0-9]+", RegexOption.IGNORE_CASE), "-"), 0); error("não aconteceu: $what") }
 
     private val room = File("/sdcard/Documents"); private fun doc(n: String) = File(room, n)
@@ -195,7 +200,9 @@ class SlidesTelasTest {
         val a = told(u); assertEquals("true", a.s("open")); assertEquals("8", a.s("n")); assertEquals("0", a.s("i")); val (c1, pic) = run { var p = call("${u}deck/pic"); for (i in 0..20) { if (p.first == 200) break; Thread.sleep(400); p = call("${u}deck/pic") }; p }; assertEquals("a imagem do slide", 200, c1); val b = BitmapFactory.decodeByteArray(pic, 0, pic.size); assertTrue("${b.width}x${b.height}", b.width in 380..960)
         for (what in listOf("next", "next", "prev")) assertEquals(what, 200, call("${u}deck/$what", ByteArray(0)).first); at(t, 1, "avançar, avançar, voltar"); val s = told(u); assertEquals("1", s.s("i")); assertTrue("as anotações vão só para o celular: ${s.s("notes")}", "PPA e LOA" in s.s("notes").orEmpty())
         // A resposta que espera chega na hora da mudança, e não no fim do prazo.
-        val v = s.s("v")!!.toInt(); val press = Thread { Thread.sleep(700); key(right) }.apply { start() }; val w0 = SystemClock.uptimeMillis(); var n = told(u, v); while (n.s("i") == "1" && SystemClock.uptimeMillis() - w0 < 9_000) n = told(u, n.s("v")!!.toInt()); val took = SystemClock.uptimeMillis() - w0; assertTrue("avisou em $took ms: ${n.s("i")}", took in 300..6_000); press.join(); at(t, 2, "a seta do controle")
+        val v = s.s("v")!!.toInt(); val turned = java.util.concurrent.atomic.AtomicLong(); val press = Thread { Thread.sleep(700); key(right, gap = 0) }.apply { start() }; Thread { while (turned.get() == 0L) { if (t.show.at == 2) turned.set(SystemClock.uptimeMillis()) else Thread.sleep(15) } }.apply { isDaemon = true; start() }
+        val w0 = SystemClock.uptimeMillis(); var n = told(u, v); while (n.s("i") == "1" && SystemClock.uptimeMillis() - w0 < 20_000) n = told(u, n.s("v")!!.toInt()); val heard = SystemClock.uptimeMillis(); assertEquals("o celular soube do slide novo", "2", n.s("i")); Thread.sleep(60); val late = heard - turned.get(); log("LEVEZA o celular soube em $late ms"); assertTrue("avisou $late ms depois", late < 1_500)
+        press.join(); at(t, 2, "a seta do controle")
         call("${u}deck/go?i=5", ByteArray(0)); at(t, 5, "ir para"); call("${u}deck/spot", ByteArray(0)); until("holofote") { t.aim == Aim.SPOT }; call("${u}deck/dark", ByteArray(0)); until("escureceu") { t.dark }; call("${u}deck/dark", ByteArray(0)); call("${u}deck/off", ByteArray(0)); until("apagou") { t.aim == Aim.OFF && !t.dark }
         val (c2, leaf) = call("${u}deck/pic?i=2"); if (main { (t.show as OfficeShow).light }) assertEquals("com pouca memória, só os títulos", 404, c2) else { assertEquals("miniatura", 200, c2); val small = BitmapFactory.decodeByteArray(leaf, 0, leaf.size); assertTrue(small.width in 200..480); for ((px, py) in listOf(3 to 3, 3 to small.height / 2, small.width / 2 to 3, small.width - 4 to small.height - 4)) assertTrue("a miniatura está inteira em $px,$py", Color.red(small.getPixel(px, py)) > 240) }; assertEquals(200, call("${u}deck/inventado", ByteArray(0)).first); assertEquals("um pedido sem função não muda nada", 5, main { t.show.at })
         // O mesmo arquivo, corrigido e enviado de novo, troca o que está na tela.
