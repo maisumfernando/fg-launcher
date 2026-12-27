@@ -175,4 +175,9 @@ class PlanilhaTest {
         assertTrue(put("E11", "=HOJE()").matches(Regex("\\d\\d/\\d\\d/\\d{4}"))); assertFalse("R$" in put("E12", "=B3/B2")); put("G1", "1.234,5"); put("G2", "R$ 180,90"); assertEquals("R$ 1.415,40", put("G3", "=SOMA(G1:G2)"))
         w.style(t, Block(12, 4, 12, 4)) { Style.shape(it, Shape.NUMBER) }; assertEquals("226", put("E13", "=B4"))
     }
+
+    /** Na 1.6, um texto guardado em docx dizia que tinha falhado: o arquivo era fechado antes de se garantir a gravação. */
+    @Test fun o_arquivo_fica_aberto_para_quem_o_abriu() {
+        val f = java.io.File.createTempFile("folha", ".xlsx"); try { f.outputStream().use { o -> Papers.xlsx(livro(), br, o); o.fd.sync() }; assertEquals(2, Papers.read(f.name, f.readBytes(), br).tables.size) } finally { f.delete() }
+    }
 }
