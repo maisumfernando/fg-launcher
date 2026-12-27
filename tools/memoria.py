@@ -17,8 +17,8 @@ def conta(p):
 T = {}; adb("root"); time.sleep(4); adb("wait-for-device"); tela_de_tv(); c = Controle()
 for x in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "svc power stayon true"): sh(x)
 lista = sorted(pathlib.Path(sys.argv[1]).glob("*.apk"))
-for volta in (1, 2):
-    for a in (lista if volta == 1 else lista[::-1]):
+for volta in (1, 2, 3):
+    for a in (lista if volta % 2 else lista[::-1]):
         p = re.search(r"package: name='([\w.]+)'", subprocess.run([AAPT, "dump", "badging", str(a)], capture_output=True, text=True).stdout)[1]
         adb("install", "-r", "-g", str(a), limite=240); casa = f"am start -W -n {p}/{A}.MainActivity"; compila(p, a.stem, casa); sh(casa); time.sleep(7)
         for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(1.5)
@@ -26,6 +26,8 @@ for volta in (1, 2):
         # A segunda abertura é a de todo dia: o fundo já foi pintado e guardado.
         sh(f"am force-stop {p}"); sh(casa); sh(f"settings put secure enabled_accessibility_services {p}/{A}.system.HelperService; settings put secure accessibility_enabled 1"); time.sleep(14)
         c(*["right"] * 5, *["left"] * 5, *["down"] * 5, *["up"] * 5); time.sleep(12); T.setdefault("na tela inicial", {}).setdefault(a.stem, []).append(conta(p))
+        # Uma imagem já usada conta como memória até o Android passar a limpeza, que vem quando quer: pedida agora, mostra o que cada versão guarda de verdade.
+        sh(f"kill -10 $(pidof {p})"); time.sleep(5); T.setdefault("na tela inicial, depois da limpeza", {}).setdefault(a.stem, []).append(conta(p))
         c("menu", gap=1); c("back", gap=1); time.sleep(2); sh("am start -W -a android.settings.SETTINGS"); time.sleep(12); T.setdefault("com outro na frente", {}).setdefault(a.stem, []).append(conta(p))
         sh(casa); time.sleep(10); T.setdefault("de volta", {}).setdefault(a.stem, []).append(conta(p)); sh(f"am force-stop {p}"); adb("uninstall", p)
 nomes = [a.stem for a in lista]

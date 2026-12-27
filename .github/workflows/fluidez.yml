@@ -47,7 +47,7 @@ jobs:
   # aparelho. Repintar só o pedaço que mudou depende de a placa dizer que idade tem cada quadro, e a do emulador só diz isso pelo Vulkan.
   parcial:
     needs: compilar
-    if: always() && contains(github.event.head_commit.message, '[medir') && !contains(github.event.head_commit.message, '[medir:fraca]') && !contains(github.event.head_commit.message, '[medir:perfil]') && !contains(github.event.head_commit.message, '[medir:memoria]') && !contains(github.event.head_commit.message, '[medir:pedacos]')
+    if: always() && contains(github.event.head_commit.message, '[medir') && !contains(github.event.head_commit.message, '[medir:fraca]') && !contains(github.event.head_commit.message, '[medir:perfil]') && !contains(github.event.head_commit.message, '[medir:memoria]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -162,7 +162,7 @@ jobs:
   # Onde cada versão gasta o tempo da linha principal, no mesmo percurso.
   perfil:
     needs: compilar
-    if: contains(github.event.head_commit.message, '[medir:perfil]') || contains(github.event.head_commit.message, '[medir:memoria]') || contains(github.event.head_commit.message, '[medir:pedacos]')
+    if: contains(github.event.head_commit.message, '[medir:perfil]') || contains(github.event.head_commit.message, '[medir:memoria]')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -183,7 +183,7 @@ jobs:
           ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: cd tools && timeout 2400 python3 ${{ contains(github.event.head_commit.message, '[medir:perfil]') && 'perfil.py' || contains(github.event.head_commit.message, '[medir:pedacos]') && 'pedacos.py' || 'memoria.py' }} /tmp/comparar
+          script: cd tools && timeout 2400 python3 ${{ contains(github.event.head_commit.message, '[medir:perfil]') && 'perfil.py' || 'memoria.py' }} /tmp/comparar
   # A TV fraca: dois núcleos que dividem o tempo de um só, e pouca memória. É a que engasga na casa das pessoas.
   fraca:
     needs: compilar
