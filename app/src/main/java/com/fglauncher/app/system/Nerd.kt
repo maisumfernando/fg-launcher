@@ -135,8 +135,9 @@ class Nerd(private val hub: Hub) {
             if (f != null && Herald.steady(f) != null && Herald.steady(f) == Herald.steady(old.fps)) return
         }
         var layer: String? = null
-        val s = if (pkg == null || !coding()) null else withContext(Dispatchers.IO) { look { layer = it } }.takeIf { layer != null }
-        val say = herald.see(SystemClock.elapsedRealtime(), Herald.Look(pkg, p?.title.orEmpty(), if (p == null) Herald.Voice.SILENT else if (p.playing) Herald.Voice.PLAYING else Herald.Voice.STILL, layer, s))
+        val s = if (pkg == null || !coding()) null else withContext(Dispatchers.IO) { look(herald.from) { layer = it } }.takeIf { layer != null }
+        val say = herald.see(SystemClock.uptimeMillis(), Herald.Look(pkg, p?.title.orEmpty(), if (p == null) Herald.Voice.SILENT else if (p.playing) Herald.Voice.PLAYING else Herald.Voice.STILL, layer, s))
+        if (com.fglauncher.app.BuildConfig.DEBUG) android.util.Log.d("FG", "olhada: ${p?.playing} ${p?.title} camada=${layer?.takeLast(24)} ${s?.short()} fps=${s?.fps}")
         when (say) {
             is Herald.Say.Show -> {
                 state.value = say.stats
@@ -151,7 +152,8 @@ class Nerd(private val hub: Hub) {
     /** Um OK pode ter aberto um vídeo, e Voltar, fechado um. Só quem sabe disso distingue o vídeo escolhido da amostra que toca sozinha na lista. */
     private fun note(e: KeyEvent) {
         if (!on || e.action != KeyEvent.ACTION_DOWN || e.repeatCount != 0 || MainActivity.visible) return
-        val now = SystemClock.elapsedRealtime()
+        // A mesma hora em que o Android anota os quadros.
+        val now = SystemClock.uptimeMillis()
         when (e.keyCode) {
             KeyEvent.KEYCODE_BACK -> { herald.back(now); wake() }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_NEXT -> { herald.chosen(now, front()); wake(3) }
@@ -173,7 +175,7 @@ class Nerd(private val hub: Hub) {
     private fun end() { if (pacing) { pacing = false; thread { dump("SurfaceFlinger", "--timestats", "-disable") } } }
 
     /** [whole] recebe a camada do vídeo, quando ele toma a tela inteira: as amostras que tocam sozinhas na tela de escolha ficam num quadro, e não contam. */
-    private suspend fun look(whole: (String) -> Unit = {}): Stats = withContext(Dispatchers.IO) {
+    private suspend fun look(from: Long = 0, whole: (String) -> Unit = {}): Stats = withContext(Dispatchers.IO) {
         val pkg = front(); var s = Stats(app = pkg?.let { hub.apps.labelOf(it) }); s = screen(s); s = s.copy(output = route(), mbps = net())
         if (!allowed) return@withContext s
         val flinger = dump("SurfaceFlinger").orEmpty(); val layer = Diag.layers(flinger, pkg ?: hub.app.packageName).firstOrNull() ?: return@withContext s.copy(sound = dump("media.audio_flinger")?.let(Diag::sound))
@@ -182,7 +184,7 @@ class Nerd(private val hub: Hub) {
         val names = dump("media.resource_manager")?.let(Diag::codecs).orEmpty().filter(::isVideo); val codec = names.singleOrNull() ?: names.takeIf { it.map(::codecOf).distinct().size == 1 }?.first()
         val video = codec?.let(::codecOf)
         s.copy(
-            width = layer.width, height = layer.height, fps = dump("SurfaceFlinger", "--latency", layer.name)?.let(Diag::fps),
+            width = layer.width, height = layer.height, fps = dump("SurfaceFlinger", "--latency", layer.name)?.let { Diag.fps(it, from * 1_000_000) },
             lost = pace?.lost, shown = pace?.let { it.shown + it.lost }, range = if (video == "Dolby Vision") Range.DOLBY else layer.range,
             video = video, secure = codec?.endsWith(".secure") == true, sound = dump("media.audio_flinger")?.let(Diag::sound),
         )

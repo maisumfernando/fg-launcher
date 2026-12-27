@@ -392,7 +392,7 @@ class NovidadesTest {
                 c.filter { it.first < 3.0 }.forEach { falhas += "$nome $onde: %.1f \"%s\"".format(it.first, it.second.take(30)) }; shot("n23-$nome-$onde", 0)
             }
             leitor.espera(4_000) { leitor.tem("Abertos recentemente") }; mede("inicio")
-            var atras = leitor.textos().toSet(); open(Place.CENTRAL); Thread.sleep(900); mede("painel", atras); key(back); Thread.sleep(700)
+            var atras = leitor.textos().toSet(); open(Place.CENTRAL); leitor.espera(6_000) { leitor.tem("Volume") }; Thread.sleep(900); mede("painel", atras); key(back); Thread.sleep(700)
             atras = leitor.textos().toSet(); sh("input keyevent --longpress $ok"); Thread.sleep(1_300); mede("menu", atras); key(back); Thread.sleep(600)
             ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; leitor.espera(4_000) { !leitor.tem("Abertos recentemente") }; Thread.sleep(700); mede("ajustes")
             ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(600)

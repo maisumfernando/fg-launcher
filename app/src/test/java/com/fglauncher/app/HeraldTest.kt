@@ -71,7 +71,7 @@ class HeraldTest {
 
     @Test fun `ritmo que nao firma ou que a tv nao conta`() {
         Tv().run { stats = s(fps = null); run(4_000); assertEquals("$did", listOf("4K AV1"), shows) }
-        Tv().run { stats = s(fps = 12.8f); run(5_000); assertEquals("$did", 0, did.size); stats = s(fps = 13.3f); run(3_000); assertEquals("$did", listOf("4K 13 fps AV1"), shows) }
+        Tv().run { stats = s(fps = 12.8f); run(900); stats = s(fps = 13.3f); run(900); stats = s(fps = 13f); run(2_700); assertEquals("$did", listOf("4K 13 fps AV1"), shows); assertTrue("$did", did[0].substringBefore(" ").toDouble() <= 3.7) }
         Tv().run { var i = 0; repeat(20) { stats = s(fps = if (i++ % 2 == 0) 11f else 19f); run(450) }; assertEquals("não se inventa: $did", listOf("4K AV1"), shows) }
     }
 
@@ -81,6 +81,13 @@ class HeraldTest {
         assertEquals("os trancos do começo não contam", "30", Stats.rate(Diag.fps(list(listOf(v, v, 5 * v, v, v, v, 3 * v) + List(60) { 2 * v }))!!))
         assertEquals("50", Stats.rate(Diag.fps(list(List(100) { if (it % 5 == 0) 2 * v else v }))!!)); assertEquals("48", Stats.rate(Diag.fps(list(List(100) { if (it % 4 == 0) 2 * v else v }))!!))
         assertEquals("um atraso solto não muda o ritmo", "60", Stats.rate(Diag.fps(list(List(100) { if (it == 80) 2 * v else v }))!!)); assertEquals("24", Stats.rate(Diag.fps(list(List(100) { if (it % 2 == 0) 2 * v else 3 * v }))!!)); assertEquals("25", Stats.rate(Diag.fps(list(List(100) { if (it % 5 in 1..2) 3 * v else 2 * v }))!!))
+        // Um quadro que atrasa uma volta da tela e o seguinte, que vem depressa: era o 33. E os de sempre, com atrasos, faltas e a tela de 50.
+        val r = java.util.Random(7); for ((fps, hz) in listOf(30 to 60, 24 to 60, 25 to 60, 60 to 60, 30 to 50, 25 to 50, 24 to 50, 50 to 50, 24 to 120, 30 to 120, 60 to 120)) { var right = 0; var wrong = 0; repeat(40) { n ->
+            val tick = 1000.0 / hz; val real = if (n % 2 == 0) fps.toDouble() else fps * 1000 / 1001.0
+            val at = (0 until 60).filter { r.nextInt(30) != 0 }.map { k -> kotlin.math.ceil(k * 1000.0 / real / tick) * tick + (if (fps < hz && r.nextInt(6) == 0) tick else 0.0) }.distinct().sorted()
+            val text = "${(tick * 1e6).toLong()}\n" + at.joinToString("\n") { val x = 80_000_000_000L + (it * 1e6).toLong(); "$x\t$x\t$x" }
+            val seen = Herald.steady(Diag.fps(text)); if (seen == fps) right++ else if (seen != null) wrong++
+        }; assertTrue("$fps numa tela de $hz: $right certos e $wrong errados em 40", right >= 26 && wrong <= 2) }
         assertEquals(30, Herald.steady(29.97f)); assertEquals(24, Herald.steady(23.976f)); assertNull(Herald.steady(33f)); assertNull(Herald.steady(27f)); assertNull(Herald.steady(null))
     }
 

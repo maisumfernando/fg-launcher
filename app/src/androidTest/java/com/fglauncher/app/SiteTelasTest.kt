@@ -94,7 +94,7 @@ class SiteTelasTest {
         val tag = j.getString("tag"); val cams = j.getJSONArray("cameras").all()
         val (apps, covers) = TelasTest.named(j.getJSONArray("apps").all())
         main { app.getSystemService(android.app.ActivityManager::class.java).appTasks.forEach { it.finishAndRemoveTask() } }; Thread.sleep(1_500)
-        main { hub.apps.demo(apps, covers, TelasTest.inputs); hub.store.edit { TelasTest.start.copy(language = tag, desk = DeskConf(met = true, known = true, restore = false), cameras = listOf(Camera("a", cams[0], "yoosee", url = "rtsp://10.0.2.2:8554/onvif1", dual = true, lens = Lens.BOTH, transport = "tcp"), Camera("b", cams[1], "tapo", url = "rtsp://10.0.2.2:8554/stream1", transport = "tcp"), Camera("c", cams[2], "intelbras", url = "rtsp://10.0.2.2:8554/stream2", transport = "tcp"), Camera("d", cams[3], "tapo", url = "rtsp://10.0.2.2:8554/stream3", transport = "tcp"))) }; I18n.load(app, tag) }
+        main { hub.apps.demo(apps, covers, TelasTest.inputs); hub.store.edit { TelasTest.start.copy(language = tag, photoPinned = LAGO, desk = DeskConf(met = true, known = true, restore = false), cameras = listOf(Camera("a", cams[0], "yoosee", url = "rtsp://10.0.2.2:8554/onvif1", dual = true, lens = Lens.BOTH, transport = "tcp"), Camera("b", cams[1], "tapo", url = "rtsp://10.0.2.2:8554/stream1", transport = "tcp"), Camera("c", cams[2], "intelbras", url = "rtsp://10.0.2.2:8554/stream2", transport = "tcp"), Camera("d", cams[3], "tapo", url = "rtsp://10.0.2.2:8554/stream3", transport = "tcp"))) }; I18n.load(app, tag) }
         // O modo desktop em uso: um texto, a pasta da escola e a calculadora sobre o lago.
         val d = j.getJSONArray("doc").all(); val doc = Doc(listOf(Par(d[0], Kind.TITLE), Par(d[1], Kind.SUB), Par(d[2]), Par(d[3], Kind.HEAD), Par(d[4], Kind.BULLET), Par(d[5], Kind.BULLET), Par(d[6], Kind.BULLET)))
         val school = File("/sdcard/Documents/${j.getString("pasta")}").apply { deleteRecursively(); mkdirs() }; val files = j.getJSONArray("arquivos").all()
@@ -145,5 +145,10 @@ class SiteTelasTest {
             c.save(); c.clipRect(0f, 0f, 595f, 780f); put(body, 60f, 116f); c.restore(); c.drawText("$i", if (rtl) 290f else 295f, 805f, t); d.finishPage(p)
         }
         f.parentFile!!.mkdirs(); f.outputStream().use(d::writeTo); d.close()
+    }
+
+    private companion object {
+        /** A paisagem que vem com o launcher e abre uma TV nova, sempre a mesma em todos os idiomas. O crédito dela está no pé do site. */
+        val LAGO = listOf("pkungsleden", "Lago na trilha Kungsleden", "Trougnouf (Benoit Brummer)", "CC BY 4.0", "file:///android_asset/paisagens/mini/kungsleden.webp", "file:///android_asset/paisagens/kungsleden.webp").joinToString("\u001f")
     }
 }

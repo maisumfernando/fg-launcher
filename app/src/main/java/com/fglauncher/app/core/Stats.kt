@@ -114,11 +114,15 @@ object Diag {
         Pace(of("layerName").orEmpty(), total, of("droppedFrames")?.toIntOrNull() ?: 0, of("averageFPS")?.toFloatOrNull()?.takeIf { it > 0 })
     }
 
-    /** Os quadros por segundo de verdade, pela hora em que cada um chegou à tela ("--latency"). */
-    fun fps(latency: String): Float? {
+    /**
+     * Os quadros por segundo de verdade, pela hora em que cada um chegou à tela ("--latency"). [after], em nanossegundos desde que a TV ligou: a lista
+     * guarda dois segundos, e os quadros de antes disso são do vídeo anterior.
+     */
+    fun fps(latency: String, after: Long = 0): Float? {
         // Só os últimos: os primeiros quadros de um vídeo saem aos trancos, e davam 33 no lugar de 30.
-        val at = latency.lineSequence().mapNotNull { l -> l.trim().split(Regex("\\s+")).takeIf { it.size == 3 }?.get(1)?.toLongOrNull() }.filter { it in 1 until Long.MAX_VALUE }.toList().sorted().takeLast(LAST + 1)
+        val at = latency.lineSequence().mapNotNull { l -> l.trim().split(Regex("\\s+")).takeIf { it.size == 3 }?.get(1)?.toLongOrNull() }.filter { it in maxOf(1L, after) until Long.MAX_VALUE }.toList().sorted().takeLast(LAST + 1)
         if (at.size < 16) return null
+        beat(at, latency.lineSequence().first().trim().toLongOrNull()?.takeIf { it in 4_000_000L..50_000_000L } ?: 16_666_667L)?.let { return it }
         // O meio da lista de intervalos ignora uma pausa ou um engasgo no caminho; a média dos que se parecem com ele acerta as casas depois da vírgula.
         val gaps = at.zipWithNext { a, b -> b - a }.filter { it > 0 }; val mid = gaps.sorted()[gaps.size / 2]
         // 50 quadros numa tela de 60 repetem um a cada cinco, sempre: aí, os passos dobrados são do vídeo, e contam. Um ou outro solto é atraso, e não conta.
@@ -127,7 +131,26 @@ object Diag {
         return (1e9 / like.average()).toFloat().takeIf { it in 5f..241f }
     }
 
+    /**
+     * O compasso do vídeo. Um quadro que atrasa é seguido de um que vem depressa: a média dos intervalos se engana, e dava 33 no lugar de 30. A hora de
+     * cada quadro, não: ela cai sempre perto de uma batida. Vale o ritmo em que quase toda batida tem um quadro, e nenhum fica longe da sua.
+     */
+    private fun beat(at: List<Long>, vsync: Long): Float? {
+        val t = at.takeLast(BEAT); if (t.size < 24) return null
+        return (if (vsync > 19_000_000) BEATS + 50 else BEATS).mapNotNull { r ->
+            val f = t.map { (it - t[0]) * r / 1e9 }; val turn = 2 * Math.PI
+            val phase = Math.atan2(f.sumOf { Math.sin(it * turn) }, f.sumOf { Math.cos(it * turn) }) / turn
+            val k = f.map { Math.round(it - phase) }; val own = k.distinct().size; val off = f.indices.sumOf { abs(f[it] - phase - k[it]) } / f.size
+            // 50 quadros enchem cinco sextos das batidas de 60, e 25, das de 30: entre dois ritmos que servem, vale o que deixa menos batidas vazias e menos quadros juntos na mesma.
+            val kept = own.toDouble() / t.size; val full = own / (k.last() - k.first() + 1.0); val need = if (r > 30) 0.9 else 0.74
+            if (kept < need || full < need || off > minOf(0.18, 0.45 * vsync * r / 1e9)) null else r to off + (1 - full) * 0.5 + (1 - kept) * 0.5
+        }.minByOrNull { it.second }?.first?.toFloat()
+    }
+
     private const val LAST = 48
+    private const val BEAT = 40
+    /** 48 e 50 numa tela de 60 não têm compasso: ficam para a conta dos passos dobrados. O 50 só tem na tela de 50. */
+    private val BEATS = listOf(24, 25, 30, 60, 100, 120)
 
     // ---- O decodificador (media.resource_manager) ----
 

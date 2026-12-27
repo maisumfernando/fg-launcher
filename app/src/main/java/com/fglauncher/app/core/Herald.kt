@@ -36,6 +36,8 @@ class Herald {
     val reading: Boolean get() = video != null && video?.told == null && offAt < 0 && leftAt < 0
     val left: Boolean get() = leftAt >= 0
     val layer: String? get() = video?.layer
+    /** Desde quando os quadros na tela são deste vídeo: de antes disso, são do anterior ou da amostra que tocava na lista. */
+    var from = 0L; private set
     /** Ainda é o vídeo de que se avisou, pelo que o aplicativo diz. */
     fun follows(pkg: String?, title: String) = leftAt < 0 && video?.let { it.told != null && it.pkg == pkg && (title.isEmpty() || title == it.title) } == true
 
@@ -44,7 +46,7 @@ class Herald {
     /** Andando pela lista, com as setas, a pessoa ainda não escolheu nada. */
     fun wander(now: Long) { if (leftAt >= 0) leftAt = now }
     /** OK ou tocar, em [pkg]: a pessoa escolheu. */
-    fun chosen(now: Long, pkg: String?) { choseAt = now; if (leftAt >= 0) { video = null; last = null; leftAt = -1 }; if (last?.pkg == pkg && video == null) picked = true }
+    fun chosen(now: Long, pkg: String?) { choseAt = now; from = now; if (leftAt >= 0) { video = null; last = null; leftAt = -1 }; if (last?.pkg == pkg && video == null) picked = true }
     /** Dispensado com Voltar, ou outro painel tomou o lugar dele. */
     fun closed() { up = false }
 
@@ -58,7 +60,7 @@ class Herald {
         }
         if (leftAt >= 0) { still(); if (l.stats == null) gone(now); return drop() }
         if (l.stats == null || l.voice == Voice.STILL) {
-            still(); if (offAt < 0) offAt = now
+            still(); if (offAt < 0) offAt = now; from = now
             if (l.stats == null) gone(now)
             return if (now - offAt >= LAPSE) drop() else expire(now)
         }
@@ -90,7 +92,7 @@ class Herald {
     private fun follow(now: Long, pkg: String, l: Look): Video {
         goneAt = -1; val v = video
         val other = v == null || (if (l.title.isEmpty() || v.title.isEmpty()) v.title.isEmpty() && l.title.isEmpty() && v.layer != l.layer else l.title != v.title && (now - v.since > LATE || choseAt > v.since))
-        if (other) { still(); return Video(pkg, l.title, l.layer, now).also { video = it } }
+        if (other) { still(); if (v != null) from = now; return Video(pkg, l.title, l.layer, now).also { video = it } }
         if (l.title.isNotEmpty()) v!!.title = l.title
         return v!!
     }
@@ -105,8 +107,8 @@ class Herald {
         if (steady(s.fps) != null) return s
         // Sem o ritmo, que há TVs que não contam, vale o resto. Com um ritmo que não é de vídeo nenhum, espera-se mais: é o começo, ou a TV não dá conta.
         if (s.fps == null) return if (age >= BLIND) s else null
-        if (age < VAGUE) return null
-        val mean = rates.average().toFloat(); return s.copy(fps = mean.takeIf { rates.size >= 3 && rates.max() - rates.min() <= mean * 0.12f })
+        val mean = rates.average().toFloat(); val still = rates.size >= 3 && rates.max() - rates.min() <= mean * 0.07f
+        return if (age >= BLIND && still) s.copy(fps = mean) else if (age >= VAGUE) s.copy(fps = null) else null
     }
 
     private fun show(now: Long, s: Stats): Say { if (!up) upAt = now; up = true; freshAt = now; return Say.Show(s) }
@@ -120,7 +122,7 @@ class Herald {
         /** O mais cedo que um aviso sai, depois de o vídeo ser visto; sem ritmo nenhum; e com um ritmo que não firma. */
         private const val SOON = 1_400L
         private const val BLIND = 2_800L
-        private const val VAGUE = 6_000L
+        private const val VAGUE = 4_500L
         /** Quanto ele fica, e o máximo quando o vídeo vai mudando à vista. */
         const val STAY = 5_500L
         private const val MOST = 15_000L
