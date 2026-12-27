@@ -1,7 +1,7 @@
-@font-face{font-family:Carlito;src:url(f/carlito-400.woff2)}
-@font-face{font-family:Carlito;font-style:italic;src:url(f/carlito-400i.woff2)}
-@font-face{font-family:Carlito;font-weight:700;src:url(f/carlito-700.woff2)}
-@font-face{font-family:Carlito;font-weight:700;font-style:italic;src:url(f/carlito-700i.woff2)}
+@font-face{font-family:FGSlides;src:url(f/sans-400.woff2)}
+@font-face{font-family:FGSlides;font-style:italic;src:url(f/sans-400i.woff2)}
+@font-face{font-family:FGSlides;font-weight:700;src:url(f/sans-700.woff2)}
+@font-face{font-family:FGSlides;font-weight:700;font-style:italic;src:url(f/sans-700i.woff2)}
 @font-face{font-family:Tinos;src:url(f/tinos-400.woff2)}
 @font-face{font-family:Tinos;font-style:italic;src:url(f/tinos-400i.woff2)}
 @font-face{font-family:Tinos;font-weight:700;src:url(f/tinos-700.woff2)}
@@ -10,7 +10,7 @@
 html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:default;-webkit-user-select:none;user-select:none}
 #p{position:absolute;inset:0;overflow:hidden;perspective:1800px}
 .l{position:absolute;left:50%;top:50%;transform-origin:0 0;overflow:hidden;backface-visibility:hidden}
-.s{--k:1;position:relative;overflow:hidden;font:24px/1.2 Carlito,sans-serif;color:#000}
+.s{--k:1;position:relative;overflow:hidden;font:24px/1.2 FGSlides,sans-serif;color:#000}
 .i,.t{position:absolute}.r{position:absolute;inset:0}
 .g{position:absolute;left:0;top:0;overflow:visible}
 .f{position:absolute;inset:0;width:100%;height:100%;display:block}

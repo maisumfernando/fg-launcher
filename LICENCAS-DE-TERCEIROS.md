@@ -12,6 +12,8 @@ O FG Launcher é distribuído sob a [Licença Apache 2.0](LICENSE). Ele usa os t
 | Phosphor Icons | Ícones, convertidos para Compose por `tools/gerar_icones.py` | MIT |
 | [Wikipédia](https://pt.wikipedia.org), escrita por voluntários | Tabelas, jogos e resultados do futebol, lidos na hora pela TV e reorganizados pelo launcher; cada campeonato mostra o código da página de origem em "Sobre os dados" | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br) |
 | Red Hat Display e Red Hat Text | Fontes do launcher e do site | SIL Open Font License 1.1 |
+| Carlito e Tinos | Letras com a medida da Calibri e da Times New Roman, para as apresentações | SIL Open Font License 1.1 |
+| Definições das formas do Office, por meio do Apache POI | Desenho das setas, balões e outras formas dos slides | Apache 2.0 |
 
 ## Phosphor Icons (MIT)
 
@@ -26,6 +28,18 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ## Red Hat Display e Red Hat Text (OFL 1.1)
 
 Copyright 2021 The Red Hat Project Authors. As fontes podem ser usadas e redistribuídas nos termos da [SIL Open Font License 1.1](https://openfontlicense.org).
+
+## Carlito e Tinos (OFL 1.1)
+
+Copyright 2013 The Carlito Project Authors (https://github.com/googlefonts/carlito), with Reserved Font Name "Carlito".
+
+Copyright 2026 The Tinos Project Authors (https://github.com/googlefonts/tinos).
+
+O leitor de apresentações leva só as letras latinas dessas fontes, em `app/src/main/assets/slides`. A versão reduzida da Carlito se chama FG Slides Sans, porque o nome original é reservado aos autores dela. As fontes podem ser usadas e redistribuídas nos termos da [SIL Open Font License 1.1](https://openfontlicense.org).
+
+## Formas dos slides (Apache 2.0)
+
+As 187 formas prontas do PowerPoint, em `app/src/main/assets/slides/formas.txt`, foram resumidas por `tools/formas.py` do arquivo `presetShapeDefinitions.xml`, da norma ECMA-376, na cópia que acompanha o [Apache POI](https://poi.apache.org), Copyright 2001-2026 The Apache Software Foundation.
 
 ## Paisagens nórdicas do modo desktop
 

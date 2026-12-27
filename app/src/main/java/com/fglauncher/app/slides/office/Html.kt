@@ -157,8 +157,8 @@ class Html(private val deck: Deck, private val index: Int) {
 
         /** A letra do autor, se a TV a tiver, e a mais parecida, se não. A do Office (Calibri) e a dos trabalhos (Times) vêm com o launcher. */
         fun family(font: String): String {
-            val f = font.replace(Regex("""[^\p{L}\p{N} ._-]"""), "").trim(); if (f.isEmpty()) return "Carlito,sans-serif"; val k = f.lowercase()
-            val near = when { k.startsWith("calibri") || k == "carlito" -> "Carlito,sans-serif"; SERIF.any(k::startsWith) -> "Tinos,serif"; MONO.any(k::startsWith) -> "monospace"; THIN.any(k::startsWith) -> "'Roboto Condensed',sans-serif-condensed,sans-serif"; HAND.any(k::startsWith) -> "casual,sans-serif"; "script" in k || "cursive" in k || "handwriting" in k || k.startsWith("pacifico") || k.startsWith("dancing") -> "cursive"; else -> "sans-serif" }
+            val f = font.replace(Regex("""[^\p{L}\p{N} ._-]"""), "").trim(); if (f.isEmpty()) return "FGSlides,sans-serif"; val k = f.lowercase()
+            val near = when { k.startsWith("calibri") || k == "carlito" -> "FGSlides,sans-serif"; SERIF.any(k::startsWith) -> "Tinos,serif"; MONO.any(k::startsWith) -> "monospace"; THIN.any(k::startsWith) -> "'Roboto Condensed',sans-serif-condensed,sans-serif"; HAND.any(k::startsWith) -> "casual,sans-serif"; "script" in k || "cursive" in k || "handwriting" in k || k.startsWith("pacifico") || k.startsWith("dancing") -> "cursive"; else -> "sans-serif" }
             return "'$f',$near"
         }
         private fun exact(font: String): Boolean { val k = font.lowercase(); return k.startsWith("calibri") || k.startsWith("times new roman") || k == "carlito" || k == "liberation serif" || k.startsWith("roboto") }

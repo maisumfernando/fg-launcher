@@ -53,15 +53,22 @@ class SlidesTest {
     // ---- Arquivos de má-fé ou quebrados ----
 
     /** O mesmo arquivo com uma parte trocada. */
-    private fun mended(from: String, part: String, change: (String) -> String): File {
+    private fun mended(from: String, part: String, extra: Map<String, String> = emptyMap(), change: (String) -> String): File {
         val f = File.createTempFile("slides", raw(from).name.substringAfterLast('.').let { ".$it" }).apply { deleteOnExit() }
-        ZipFile(raw(from)).use { z -> ZipOutputStream(f.outputStream()).use { o -> for (e in z.entries()) { o.putNextEntry(ZipEntry(e.name)); val b = z.getInputStream(e).readBytes(); o.write(if (e.name == part) change(String(b)).toByteArray() else b); o.closeEntry() } } }; return f
+        ZipFile(raw(from)).use { z -> ZipOutputStream(f.outputStream()).use { o -> for (e in z.entries()) { o.putNextEntry(ZipEntry(e.name)); val b = z.getInputStream(e).readBytes(); o.write(if (e.name == part) change(String(b)).toByteArray() else b); o.closeEntry() }; for ((k, v) in extra) { o.putNextEntry(ZipEntry(k)); o.write(v.toByteArray()); o.closeEntry() } } }; return f
     }
     @Test fun codigo_escrito_num_slide_continua_sendo_texto() {
         open(mended("passos.pptx", "ppt/slides/slide1.xml") { it.replace("Primeiro ponto", "&lt;img src=x onerror=alert(1)&gt;&quot;&apos;") }).use { d -> val h = html(d, 0); assertFalse(h, "<img src=x" in h); assertTrue("&lt;img src=x" in h) }
         open(mended("passos.odp", "content.xml") { it.replace("Primeiro ponto", "&lt;script&gt;alert(1)&lt;/script&gt;") }).use { d -> val h = html(d, 0); assertFalse("<script" in h); assertTrue("&lt;script&gt;" in h) }
         // Nem pelos nomes de letra, de cor e de peça, que vão parar no estilo da página.
         open(mended("passos.pptx", "ppt/slides/slide1.xml") { it.replace("<a:rPr", "<a:rPr lang=\"pt-BR\"").replace("lang=\"pt-BR\" lang", "lang").replace("</a:rPr>", "<a:latin typeface=\"x&quot;;}&lt;/style&gt;&lt;svg onload=alert(1)&gt;\"/></a:rPr>") }).use { d -> val h = html(d, 0); assertFalse(h, "<svg onload" in h || "</style>" in h) }
+    }
+    @Test fun smartart_sem_desenho_guardado_vira_lista() {
+        val ns = "xmlns:dgm=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\""; fun point(id: Int, s: String) = "<dgm:pt modelId=\"$id\"><dgm:t><a:bodyPr/><a:p><a:r><a:t>$s</a:t></a:r></a:p></dgm:t></dgm:pt>"
+        val data = mapOf("ppt/diagrams/data1.xml" to "<dgm:dataModel $ns><dgm:ptLst><dgm:pt modelId=\"0\" type=\"doc\"/>${point(1, "Planejar")}${point(2, "Executar")}<dgm:pt modelId=\"9\" type=\"sibTrans\"><dgm:t><a:p><a:r><a:t>seta</a:t></a:r></a:p></dgm:t></dgm:pt></dgm:ptLst></dgm:dataModel>")
+        val f = mended("passos.pptx", "ppt/slides/slide1.xml", data) { it.replace("</p:spTree>", "<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id=\"77\" name=\"D\"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x=\"900000\" y=\"900000\"/><a:ext cx=\"5000000\" cy=\"3000000\"/></p:xfrm><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/diagram\"><dgm:relIds $ns r:dm=\"rId77\"/></a:graphicData></a:graphic></p:graphicFrame></p:spTree>") }
+        val g = File.createTempFile("smart", ".pptx").apply { deleteOnExit() }; ZipFile(f).use { z -> ZipOutputStream(g.outputStream()).use { o -> for (e in z.entries()) { o.putNextEntry(ZipEntry(e.name)); val b = z.getInputStream(e).readBytes(); o.write(if (e.name == "ppt/slides/_rels/slide1.xml.rels") String(b).replace("</Relationships>", "<Relationship Id=\"rId77\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramData\" Target=\"../diagrams/data1.xml\"/></Relationships>").toByteArray() else b); o.closeEntry() } } }
+        open(g).use { d -> val h = html(d, 0); assertTrue(h, "Planejar" in h && "Executar" in h); assertFalse("seta" in h) }
     }
     @Test fun nada_fora_do_arquivo_e_pedido() {
         open(mended("aula.pptx", "ppt/slides/_rels/slide4.xml.rels") { it.replace(Regex("Target=\"\\.\\./media/[^\"]+\""), "Target=\"http://192.168.0.1/ligar\" TargetMode=\"External\"") }).use { d -> assertFalse("192.168" in html(d, 3)) }

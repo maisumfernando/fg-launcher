@@ -192,10 +192,17 @@ class Pptx(file: File, private val forms: Forms) : Deck {
         data.kid("tbl")?.let { t -> return Item(g.id(), b.x, b.y, b.w, b.h, grid = Tables(page.paints, page.texts, page.theme, tableLooks, usual).read(t)) }
         data.kid("chart")?.rel("id")?.let { id -> val part = pack.rels(page.here)[id]?.target ?: return null; val c = pack.xml(part) ?: return null; val own = pack.ofType(part, "themeOverride")?.let { Theme(it.let { p -> pack.xml(p) }?.let { o -> Node("theme", emptyMap()).apply { kids += Node("themeElements", emptyMap()).apply { kids += o.kids } } }) }?.takeIf { it.colors.isNotEmpty() }
             return Item(g.id(), b.x, b.y, b.w, b.h, raw = Charts(if (own != null) Paints(own, page.map) { null } else page.paints, page.theme.minor).draw(c, b.w, b.h)) }
-        data.kid("relIds")?.rel("dm")?.let { dm -> val rels = pack.rels(page.here); val d = rels[dm]?.target?.let { pack.xml(it) }; val drawn = (d?.deep("dataModelExt")?.get("relId")?.let { rels[it] } ?: rels.values.singleOrNull { it.type == "diagramDrawing" })?.target ?: return null; val tree = pack.xml(drawn)?.kid("spTree") ?: return null
+        data.kid("relIds")?.rel("dm")?.let { dm -> val rels = pack.rels(page.here); val d = rels[dm]?.target?.let { pack.xml(it) }; val drawn = (d?.deep("dataModelExt")?.get("relId")?.let { rels[it] } ?: rels.values.singleOrNull { it.type == "diagramDrawing" })?.target; val tree = drawn?.let { pack.xml(it) }?.kid("spTree") ?: return listed(d, g, b, page)
             return Item(g.id(), b.x, b.y, b.w, b.h, kids = draw(tree.kids, page.at(drawn), Frame(0.0, 0.0, 1.0, 1.0, 0.0, 0.0, null))) }
         // Uma planilha ou uma equação de outro programa: o que se mostra é a foto que o PowerPoint guardou dela.
         return data.deep("pic")?.let { p -> picture(p, page, null)?.let { Item(g.id(), b.x, b.y, b.w, b.h, shape = Forms.rect(b.ew, b.eh), fill = it.fill) } }
+    }
+
+    /** Um SmartArt de um programa que não guardou o desenho: em vez de um buraco no slide, o texto dele em lista. */
+    private fun listed(d: Node?, g: Node, b: Box, page: Page): Item? {
+        val body = Node("txBody", emptyMap()); body.kids += Node("bodyPr", emptyMap()).apply { kids += Node("normAutofit", mapOf("fontScale" to "40000")) }
+        for (pt in d?.kid("ptLst")?.all("pt").orEmpty()) if ((pt["type"] ?: "node") == "node" && body.kids.size < 80) body.kids += pt.kid("t")?.all("p").orEmpty().filter { p -> p.every("t").any { it.text.isNotBlank() } }
+        return if (body.kids.size < 2) null else Item(g.id(), b.x, b.y, b.w, b.h, shape = Forms.rect(b.ew, b.eh), words = words(body, listOf(null), page, "body", true, null))
     }
 
     // ---- Transições e animações ----
