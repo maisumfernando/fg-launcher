@@ -86,7 +86,7 @@
     if (i >= 0) spot = i;
     const a = D.activeElement, media = q('video,audio').some(v => !v.paused && !v.ended && v.duration > 1 && !v.muted);
     // Muda quando algo entra ou sai dentro do slide: é assim que se sabe que um passo aconteceu.
-    let s = 0; const at = i >= 0 && cards()[i]; if (at) { let k = 0; for (const e of [at, ...at.querySelectorAll('*')]) { if (++k > 500) break; const c = typeof e.className === 'string' ? e.className : ''; for (let j = 0; j < c.length; j += 3) s = s * 31 + c.charCodeAt(j) | 0; s = s * 31 + (e.hidden ? 1 : 0) | 0; } }
+    let s = 0; const at = i >= 0 && cards()[i]; if (at) { let k = 0; for (const e of [at, ...at.querySelectorAll('*')]) { if (++k > 500) break; const c = typeof e.className === 'string' ? e.className : ''; for (let j = 0; j < c.length; j += 3) s = s * 31 + c.charCodeAt(j) | 0; s = s * 31 + (e.hidden ? 1 : 0) | 0; for (const k in e.dataset) s = s * 31 + e.dataset[k].length | 0; } }
     return JSON.stringify({i, n, s, ok: enterKey(), full: !!now(), media, typing: !!(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))), title: clean(D.title, 120)});
   };
 
@@ -104,5 +104,5 @@
   /* O botão de tema da própria página, se houver um. */
   const theme = () => { const b = q('button,[role=button],[role=switch],input[type=checkbox],a').find(e => /tema|theme|dark|light|escuro|claro|noturno|night|modo-|color-?scheme/i.test([e.id, typeof e.className === 'string' ? e.className : '', e.title, e.getAttribute('aria-label'), e.name, e.dataset.action].join(' ')) || /^[☀🌙🌞🌜🌓◐◑☾🌚]/u.test(clean(e.textContent, 8))); if (!b) return false; b.click(); return true; };
 
-  Object.defineProperty(W, '__fgSlides', {value: Object.freeze({state, go, theme, cards: () => JSON.stringify(cards().slice(0, 400).map(e => [title(e), notes(e)]))})});
+  Object.defineProperty(W, '__fgSlides', {value: Object.freeze({state, go, theme, cards: () => JSON.stringify(cards().slice(0, 400).map((e, i) => [title(e), notes(e) || clean(q('.bespoke-marp-note[data-index="' + i + '"]').map(n => n.textContent).join(' '), 4000)]))})});
 })();
