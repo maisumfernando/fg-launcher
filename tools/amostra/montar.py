@@ -138,6 +138,8 @@ def monta():
     # Dentro dos slides: {{ic:nome}} é um ícone do launcher, {{t:chave}} uma frase, {{l:Nome}} um nome de botão, {{s:apps.0}} um exemplo.
     html = re.sub(r"\{\{ic:([\w!]+)\}\}", lambda m: icone(m[1]), html); html = re.sub(r"\{\{t:([\w.]+)\}\}", lambda m: diz(m[1]), html); html = re.sub(r"\{\{((?:l|s):[^}]+)\}\}", lambda m: diz(m[1]), html)
     codigo = "\n".join(js)
+    # O que nasce invisível de todo a TV não desenha, e o trabalho cairia na hora de aparecer: com um fio de opacidade, já fica pronto atrás da cortina.
+    css = [re.sub(r"(@keyframes [\w-]+\{(?:from|0%)\{[^}]*?opacity:)0(?=[;}])", r"\g<1>.002", c) for c in css]
     for m in re.finditer(r"\bt\('([^']+)'\)", codigo): chave(m[1])
     for m in re.finditer(r"\bic\('([\w!]+)'\)", codigo): icone(m[1])
     for m in list(re.finditer(r'data-img="([\w-]+)"', html)) + list(re.finditer(r"\bimagem\('([\w-]+)'\)", codigo)): imgs.add(m[1])
