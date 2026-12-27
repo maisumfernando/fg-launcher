@@ -217,7 +217,8 @@ class PapeisTelasTest {
 
     private fun blocos(ids: List<String>, fora: Boolean, fabrica: Boolean = false) {
         val mudos = ArrayList<String>(); val nome = if (fora) "w10" else "w09"
-        for (id in ids) {
+        // A TV emulada não tem tela de imagem, e o painel não mostra um bloco que ali não serviria para nada.
+        for (id in ids.filter(hub.device::offers)) {
             conf { it.copy(panel = if (fabrica) Config().panel else listOf(id), rows = it.rows.filter { r -> r.id == "favorites" }, dim = 0, warmth = 0) }; home(); quieto(); val casa = letreiros()
             if (fora) { sh(if (id == "tvsettings") "am start -W -f 0x10008000 -n com.fglauncher.app.test/com.fglauncher.app.OutroApp" else "am start -W -f 0x10008000 -a android.settings.SETTINGS"); assertTrue("outro aplicativo na frente", leitor.espera(9_000) { !MainActivity.visible }); Thread.sleep(1_200) }
             parada(); val antes = vista(); val title = com.fglauncher.app.ui.blockTitle(hub, id)
