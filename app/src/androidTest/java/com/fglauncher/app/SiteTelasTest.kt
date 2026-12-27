@@ -28,9 +28,11 @@ import com.fglauncher.app.desk.writeDoc
 import com.fglauncher.app.files.FileKind
 import com.fglauncher.app.football.Cups
 import com.fglauncher.app.remote.Front
+import com.fglauncher.app.slides.Aim
 import com.fglauncher.app.ui.CameraActivity
 import com.fglauncher.app.ui.PdfActivity
 import com.fglauncher.app.ui.PlayerActivity
+import com.fglauncher.app.ui.StageActivity
 import com.fglauncher.app.ui.tools.ToolsActivity
 import com.fglauncher.app.write.Doc
 import com.fglauncher.app.write.Kind
@@ -64,7 +66,7 @@ class SiteTelasTest {
     private fun until(what: String, ms: Long = 25_000, f: () -> Boolean) { val t = SystemClock.uptimeMillis(); while (SystemClock.uptimeMillis() - t < ms) { if (main(f)) return; Thread.sleep(80) }; log("não aconteceu: $what") }
     private fun JSONArray.all() = (0 until length()).map { getString(it) }
 
-    @Before fun ready() { Configurator.getInstance().setWaitForIdleTimeout(0); sh("mkdir -p /data/local/tmp/telas"); sh("settings put global hide_error_dialogs 1"); sh("appops set com.fglauncher.app MANAGE_EXTERNAL_STORAGE allow") }
+    @Before fun ready() { Configurator.getInstance().setWaitForIdleTimeout(0); sh("mkdir -p /data/local/tmp/telas"); sh("settings put global hide_error_dialogs 1"); sh("appops set com.fglauncher.app MANAGE_EXTERNAL_STORAGE allow"); sh("pm grant com.fglauncher.app android.permission.DUMP") }
 
     @Test fun s01_europa() = fotografa("pt-BR", "pt-PT", "en-US")
     @Test fun s02_europa() = fotografa("de-DE", "it-IT", "tr-TR", "ru-RU")
@@ -104,11 +106,25 @@ class SiteTelasTest {
         // As câmeras em mosaico e o reprodutor de músicas.
         main { CameraActivity.open(app) }; shot("$tag+62-mosaico", 10_000); main { Front.now?.finish() }; Thread.sleep(900)
         val music = File("/sdcard/Midia").listFiles().orEmpty().filter { it.extension == "mp3" }.map { it.path }.sorted(); main { PlayerActivity.play(app, FileKind.MUSIC, music, 0) }; shot("$tag+81-musica", 5_000); main { Front.now?.finish() }; Thread.sleep(900)
+        // Uma aula em slides, com o apontador sobre o gráfico, e o painel das estatísticas sobre um vídeo de verdade.
+        val talkFile = File("/sdcard/Documents/${d[0]}.html"); talkFile.writeText(aula(d, tag)); main { StageActivity.open(app, talkFile) }; until("a apresentação") { (Front.now as? StageActivity)?.open?.show?.let { it.ready && it.count > 1 } == true }; Thread.sleep(6_500)
+        main { (Front.now as? StageActivity)?.open?.let { it.go(1) } }; Thread.sleep(1_800); main { (Front.now as? StageActivity)?.open?.let { it.aim(Aim.DOT); it.point(if (tag == "ar") 0.27f else 0.795f, 0.36f) } }; shot("$tag+apresentacao", 500); main { Front.now?.finish() }; Thread.sleep(900)
+        main { PlayerActivity.play(app, FileKind.VIDEO, listOf("/sdcard/Midia/Fiorde.mp4"), 0) }; Thread.sleep(6_000); main { if (!hub.nerd.open) hub.nerd.toggle() }; shot("$tag+estatisticas", 7_000); main { hub.nerd.close(); Front.now?.finish() }; Thread.sleep(900)
         // A tabela do Brasileirão, com os números do dia da captura.
         val repo = hub.football; val cup = Cups.of("serie-a")!!; runBlocking { repo.open(); repo.survey(); repo.current(cup)?.let { repo.load(it) } }; main { repo.heart = null; repo.followed = emptyList(); ToolsActivity.open(app, "football") }; Thread.sleep(3_000)
         for (i in 0..9) { if (leitor.focarTitulo(cup.short)) break; key(KeyEvent.KEYCODE_DPAD_DOWN, gap = 400) }; Thread.sleep(500); key(ok); until("a tabela", 40_000) { repo.current(cup)?.let { repo.season(it)?.tables?.isNotEmpty() } == true }; shot("$tag+futebol", 4_000); main { Front.now?.finish() }; Thread.sleep(900)
         log("$tag: pronto")
     }
+
+    /** Uma apresentação de dois slides num arquivo só, como as que se fazem para uma aula: a capa e um gráfico. */
+    private fun aula(d: List<String>, tag: String) = """<!doctype html><html lang="$tag" dir="${if (tag == "ar") "rtl" else "ltr"}"><meta charset="utf-8"><title>${d[0]}</title><style>
+        *{margin:0;box-sizing:border-box}body{background:#0d2230;color:#f3efe4;font-family:sans-serif;overflow:hidden}
+        section{position:absolute;inset:0;display:none;padding:8vh 7vw;background:radial-gradient(120% 90% at 80% 0,#1f5a6b,#0d2230 65%)}section.active{display:flex;gap:6vw;align-items:center}
+        h1{font-size:7.4vw;line-height:1.04;max-width:62vw}h2{font-size:3.5vw;line-height:1.15;margin-bottom:4vh}li{font-size:2.05vw;line-height:1.35;margin:0 0 2.6vh;list-style:none;padding-inline-start:1.4vw;border-inline-start:.35vw solid #f2b35b}p{font-size:2.3vw;opacity:.8;margin-top:3vh}
+        .t{flex:1.05}.g{flex:1;height:62vh;display:flex;align-items:flex-end;gap:2vw;border-bottom:.25vw solid #ffffff55}.g i{flex:1;border-radius:.9vw .9vw 0 0;background:linear-gradient(#f2b35b,#d9713f)}
+        </style><body><section class="slide active"><div><h1>${d[0]}</h1><p>${d[1]}</p></div></section>
+        <section class="slide"><div class="t"><h2>${d[3]}</h2><ul><li>${d[4]}<li>${d[5]}<li>${d[6]}</ul></div><div class="g"><i style="height:38%"></i><i style="height:57%"></i><i style="height:94%"></i><i style="height:71%"></i><i style="height:49%"></i></div></section>
+        <script>let n=0;const s=[...document.querySelectorAll('.slide')];function go(i){n=Math.max(0,Math.min(s.length-1,i));s.forEach((e,k)=>e.classList.toggle('active',k==n))}addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown'].includes(e.key))go(n+1);if(['ArrowLeft','PageUp'].includes(e.key))go(n-1)})</script></body></html>"""
 
     /** Uma apostila com letra de livro. O texto se acomoda na página em qualquer escrita, também da direita para a esquerda. */
     private fun livro(f: File, chapter: String, text: String, rtl: Boolean) {
