@@ -129,7 +129,7 @@ fun Writer(hub: Hub, w: Win) {
     }
     DisposableEffect(w) {
         w.closing = { paper.flush() }
-        w.keys = { e -> if (e.isCtrlPressed && !e.isAltPressed && e.keyCode == android.view.KeyEvent.KEYCODE_S) { paper.flush(); desk.popup = Popup(w.side(w.w - 330, 320f), w.y + 80) { close -> SavePanel(hub, paper, close) }; true } else if (e.isCtrlPressed && !e.isAltPressed && e.keyCode == android.view.KeyEvent.KEYCODE_O) { side = !side; true } else false }
+        w.keys = { e -> if (e.isCtrlPressed && !e.isAltPressed && e.keyCode == android.view.KeyEvent.KEYCODE_S) { paper.flush(); desk.popup = Popup(w.side(w.w - 330, 320f), w.y + 80) { close -> SaveText(hub, paper, close) }; true } else if (e.isCtrlPressed && !e.isAltPressed && e.keyCode == android.view.KeyEvent.KEYCODE_O) { side = !side; true } else false }
         onDispose { paper.flush(); w.closing = null; w.keys = null; paper.sheet = null }
     }
     Row(Modifier.fillMaxSize()) {
@@ -148,7 +148,7 @@ fun Writer(hub: Hub, w: Win) {
             place.let { Tools(hub, desk, w, paper, { side = !side }) }
             if (paper.source.isNotEmpty()) Row(Modifier.fillMaxWidth().background(c.accent.copy(alpha = 0.12f)).padding(horizontal = 12.dp, vertical = 5.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Txt(if (paper.lost) t("Cópia de {0}. Imagens e tabelas do original não aparecem aqui.", File(paper.source).name) else t("Cópia de {0}, guardada na TV.", File(paper.source).name), Type.small, modifier = Modifier.weight(1f), lines = 2)
-                if (!paper.lost) Word(t("Guardar no arquivo")) { writeBack(hub, paper) }
+                if (!paper.lost) Word(t("Guardar no arquivo")) { paper.sheet?.doc?.let { d -> val f = File(paper.source); writeBack(hub, f) { o -> writeDoc(d, f.extension.lowercase(), o) } } }
             }
             val scroll = rememberScrollState()
             Box(Modifier.weight(1f).fillMaxWidth().thumb(scroll).verticalScroll(scroll), Alignment.TopCenter) {
@@ -183,10 +183,13 @@ private fun Tools(hub: Hub, desk: Desk, w: Win, paper: Paper, list: () -> Unit) 
         if (w.w > 620) { Spacer(Modifier.width(4.dp)); lay(Side.LEFT, t("À esquerda")); lay(Side.CENTER, t("No centro")); lay(Side.RIGHT, t("À direita")) }
         if (w.w > 700 || w.w in 560f..620f) { Spacer(Modifier.width(4.dp)); Tap(Ic.undo, t("Desfazer"), 28.dp) { act { onTextContextMenuItem(android.R.id.undo) } } }
         Spacer(Modifier.weight(1f))
-        val keep = { paper.flush(); desk.popup = Popup(w.side(w.w - 330, 320f), w.y + 80) { close -> SavePanel(hub, paper, close) } }
+        val keep = { paper.flush(); desk.popup = Popup(w.side(w.w - 330, 320f), w.y + 80) { close -> SaveText(hub, paper, close) } }
         if (w.w > 720) Word(t("Guardar cópia"), Ic.download, primary = true, onClick = keep) else Tap(Ic.download, t("Guardar cópia"), tone = c.accent, onClick = keep)
     }
 }
+
+@Composable
+private fun SaveText(hub: Hub, paper: Paper, close: () -> Unit) = SavePanel(hub, paper.name.ifEmpty { paper.sheet?.doc?.name.orEmpty() }.ifEmpty { t("Texto") }, listOf("docx" to "Word", "pdf" to "PDF", "txt" to t("Texto simples")), close, { paper.name = it }) { paper.sheet?.doc?.let { d -> { kind, o -> writeDoc(d, kind, o) } } }
 
 @Composable
 private fun TextMenu(hub: Hub, desk: Desk, paper: Paper, r: Shelf.Row, close: () -> Unit) {
@@ -200,24 +203,27 @@ private fun TextMenu(hub: Hub, desk: Desk, paper: Paper, r: Shelf.Row, close: ()
     @Suppress("UNUSED_EXPRESSION") hub
 }
 
-/** Escolhe o formato e o lugar da cópia. Os pendrives ligados agora aparecem pelo nome. */
+/**
+ * Escolhe o formato e o lugar da cópia. Os pendrives ligados agora aparecem pelo nome. [snap] tira a cópia do que está na tela
+ * e devolve quem a grava, porque a gravação corre à parte enquanto a pessoa continua a escrever.
+ */
 @Composable
-private fun SavePanel(hub: Hub, paper: Paper, close: () -> Unit) {
+fun SavePanel(hub: Hub, called: String, kinds: List<Pair<String, String>>, close: () -> Unit, done: (String) -> Unit, snap: () -> ((String, java.io.OutputStream) -> Unit)?) {
     val desk = LocalDesk.current
-    var kind by remember { mutableStateOf("docx") }
-    var name by remember { mutableStateOf(paper.name.ifEmpty { paper.sheet?.doc?.name.orEmpty() }.ifEmpty { t("Texto") }.replace(Regex("""[/\\:*?"<>|]"""), " ").trim()) }
+    var kind by remember { mutableStateOf(kinds[0].first) }
+    var name by remember { mutableStateOf(called.replace(Regex("""[/\\:*?"<>|]"""), " ").trim()) }
     val drives = desk.drives.list
     fun go(folder: File, where: String) {
-        val d = paper.sheet?.doc ?: return; close()
+        val write = snap() ?: return; close()
         hub.scope.launch {
-            val ok = withContext(Dispatchers.IO) { runCatching { folder.mkdirs(); val to = com.fglauncher.app.files.freeName(folder, "$name.$kind"); to.outputStream().use { o -> writeDoc(d, kind, o); o.fd.sync() }; to }.getOrNull() }
+            val ok = withContext(Dispatchers.IO) { runCatching { folder.mkdirs(); val to = com.fglauncher.app.files.freeName(folder, "$name.$kind"); to.outputStream().use { o -> write(kind, o); o.fd.sync() }; to }.getOrNull() }
             hub.toast(if (ok != null) t("{0} guardado em {1}", ok.name, where) else t("Não foi possível guardar em {0}. Veja se há espaço e se o pendrive aceita gravação.", where))
-            if (ok != null) paper.name = name
+            if (ok != null) done(name)
         }
     }
     Panel(Modifier.width(320.dp), pad = 12.dp) {
         Caption(t("Nome do arquivo")); Input(name, { name = it }, Modifier.fillMaxWidth().padding(horizontal = 6.dp))
-        Caption(t("Formato")); Choice(listOf("docx" to "Word", "pdf" to "PDF", "txt" to t("Texto simples")), kind, Modifier.padding(horizontal = 6.dp)) { kind = it }
+        Caption(t("Formato")); Choice(kinds, kind, Modifier.padding(horizontal = 6.dp)) { kind = it }
         Rule(); Caption(t("Onde guardar"))
         if (!hub.files.allowed) Need(t("Para guardar em pendrives, a TV precisa liberar o acesso aos arquivos."), t("Liberar")) { close(); com.fglauncher.app.system.Permissions.files(hub) }
         drives.forEach { v -> Item(v.name, Ic.usb, t("{0} livres", heft(v.free)), enabled = hub.files.allowed) { go(v.root, v.name) } }
@@ -225,11 +231,11 @@ private fun SavePanel(hub: Hub, paper: Paper, close: () -> Unit) {
     }
 }
 
-private fun writeBack(hub: Hub, paper: Paper) {
-    val d = paper.sheet?.doc ?: return; val f = File(paper.source)
+/** Grava de volta no arquivo de onde a cópia veio. */
+fun writeBack(hub: Hub, f: File, write: (java.io.OutputStream) -> Unit) {
     hub.scope.launch {
         // Grava ao lado e só então troca: se faltar energia no meio, o original continua inteiro.
-        val ok = withContext(Dispatchers.IO) { runCatching { val temp = File(f.path + ".novo"); temp.outputStream().use { o -> writeDoc(d, f.extension.lowercase(), o); o.fd.sync() }; check(temp.renameTo(f) || run { temp.copyTo(f, true); temp.delete() }) }.isSuccess }
+        val ok = withContext(Dispatchers.IO) { runCatching { val temp = File(f.path + ".novo"); temp.outputStream().use { o -> write(o); o.fd.sync() }; check(temp.renameTo(f) || run { temp.copyTo(f, true); temp.delete() }) }.isSuccess }
         hub.toast(if (ok) t("{0} atualizado", f.name) else t("O arquivo não aceitou a gravação. Use Guardar cópia."))
     }
 }
@@ -241,4 +247,6 @@ fun readDoc(f: File): Doc = when (f.extension.lowercase()) {
     "docx", "odt" -> f.inputStream().buffered().use(Doc::zip)
     else -> { check(f.length() < 8_000_000); val b = f.readBytes(); val u = runCatching { Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(b)).toString() }.getOrNull(); Doc.text(u ?: String(b, charset("windows-1252"))) }
 }
-val READABLE = setOf("txt", "md", "csv", "log", "srt", "json", "xml", "ini", "docx", "odt")
+val READABLE = setOf("txt", "md", "log", "srt", "json", "xml", "ini", "docx", "odt")
+/** Os que a planilha da mesa abre. */
+val TABLES = setOf("xlsx", "xlsm", "ods", "csv", "tsv")

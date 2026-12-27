@@ -79,6 +79,7 @@ fun openFile(hub: Hub, desk: Desk, f: File, among: List<File> = emptyList()) {
     when {
         !f.exists() -> hub.toast(t("{0} não existe mais", f.name))
         ext == "pdf" -> desk.open("pdf", f.path)
+        ext in TABLES -> desk.open("table", "file:${f.path}", fresh = true)
         ext in READABLE -> desk.open("write", "file:${f.path}", fresh = true)
         else -> when (hub.files.entry(f).kind) {
             FileKind.FOLDER -> desk.open("files", f.path)
@@ -88,7 +89,7 @@ fun openFile(hub: Hub, desk: Desk, f: File, among: List<File> = emptyList()) {
             FileKind.VIDEO -> { desk.away = true; val l = among.ifEmpty { listOf(f) }.map { it.path }; PlayerActivity.play(hub.app, FileKind.VIDEO, l, l.indexOf(f.path)) }
             FileKind.APP -> hub.files.install(f)
             FileKind.LIST -> if (!hub.files.openWith(f)) hub.toast(t("Nenhum aplicativo abre este arquivo"))
-            else -> if (ext in setOf("doc", "xls", "xlsx", "ppt", "pptx", "ods", "odp")) hub.toast(t("Este formato só abre na internet. Em Estudar e trabalhar, abra uma planilha e importe o arquivo.")) else if (!hub.files.openWith(f)) hub.toast(t("Nenhum aplicativo abre este arquivo"))
+            else -> if (ext == "doc" || ext == "xls") hub.toast(t("Este formato antigo não abre aqui. Num computador, salve como {0} e traga de novo.", if (ext == "doc") "docx" else "xlsx")) else if (!hub.files.openWith(f)) hub.toast(t("Nenhum aplicativo abre este arquivo"))
         }
     }
 }

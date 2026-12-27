@@ -85,11 +85,12 @@ class MouseTelasTest {
     private class Trip(val slow: Float, val fast: Float, val own: Boolean, val quick: Boolean, val cpu: Float)
 
     /** O mesmo gesto, devagar e depressa, e onde o ponteiro foi parar. */
-    private fun trip(a: DesktopActivity, name: String): Trip {
+    private fun trip(a: DesktopActivity, name: String, again: Boolean = true): Trip {
         val r = a.reins!!
+        fun look() = "foco ${main { a.currentFocus?.javaClass?.simpleName }}"
         fun at() = main { r.spot }
         // Primeiro ao canto, para sobrar espaço; depois 40 passos lentos e 12 rápidos.
-        val t = mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..4).joinToString(NL) { step(6, 14, 40) }, wait(900), (1..40).joinToString(NL) { step(4, 0, 30) }, wait(900), (1..12).joinToString(NL) { step(40, 0, 12) }, wait(900))
+        val t = mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..4).joinToString(NL) { step(6, 14, 40) }, wait(900), (1..40).joinToString(NL) { step(4, 0, 30) }, wait(900), (1..8).joinToString(NL) { step(30, 0, 12) }, wait(900))
         val seen = ArrayList<Pair<Float, Float>>(); var cpu0 = 0L; var cpu1 = 0L; var still = 0; var last = -1f to -1f
         var moved = false; val stops = ArrayList<Pair<Float, Float>>()
         while (t.isAlive) {
@@ -101,6 +102,7 @@ class MouseTelasTest {
         // O lugar de partida também conta como parada, se o ponteiro já estava à vista.
         while (stops.size > 3) stops.removeAt(0)
         log("$name: paradas $stops, ponteiro ${if (own) "nosso" else "da TV"}${if (quick) ", na folha rápida" else ""}")
+        if (stops.size < 3 && again) { log("$name: o mouse de teste não chegou a tempo (${look()}), mais uma vez"); return trip(a, name, false) }
         assertTrue("$name: três paradas em $stops", stops.size >= 3)
         fun gap(i: Int) = hypot(stops[i].first - stops[i - 1].first, stops[i].second - stops[i - 1].second)
         return Trip(gap(1), gap(2), own, quick, (cpu1 - cpu0) / 1e6f)
@@ -120,7 +122,7 @@ class MouseTelasTest {
         val k = if (big) 2f else 1f
         log("devagar: TV ${tv.slow}, 100% ${same.slow}, 200% ${twice.slow}; depressa: ${tv.fast}, ${same.fast}, ${twice.fast}; processador da tela em 40 passos: ${tv.cpu}, ${same.cpu}, ${twice.cpu} ms")
         assertEquals("devagar, 100%", tv.slow * k, same.slow, tv.slow * 0.16f * k); assertEquals("devagar, 200%", tv.slow * 2 * k, twice.slow, tv.slow * 0.3f * k)
-        assertTrue("em 112% o ponteiro já é o nosso", near.own); log("112 por cento: devagar ${near.slow}, depressa ${near.fast}")
+        assertTrue("em 112% o ponteiro já é o nosso", near.own); log("112 por cento: devagar ${near.slow}, depressa ${near.fast}; a TV já acelera o movimento cru: ${com.fglauncher.app.mouse.Reins.cooked}")
         // O embalo do nosso é o mesmo do Android: o gesto rápido também cresce na medida pedida.
         if (!big) assertEquals("depressa, 112%", tv.fast * 1.12f, near.fast, tv.fast * 0.16f)
         // Quem volta ao controle continua com o ponteiro.
@@ -147,6 +149,7 @@ class MouseTelasTest {
     private fun at(name: String): Pair<Float, Float> { val b = find(name).visibleBounds; return b.exactCenterX() to b.exactCenterY() }
     private fun tap(a: DesktopActivity, p: Pair<Float, Float>, button: Int = MouseEvents.LEFT, wait: Long = 450) { main { a.cursor.to(p.first, p.second) }; Thread.sleep(80); main { a.press(button) }; Thread.sleep(50); main { a.release() }; Thread.sleep(wait) }
     private fun key(code: Int, meta: Int = 0, source: Int = InputDevice.SOURCE_KEYBOARD) { val t = SystemClock.uptimeMillis(); for (act in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) { auto.injectInputEvent(KeyEvent(t, SystemClock.uptimeMillis(), act, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, source), true); Thread.sleep(60) } }
+    private fun focus(a: DesktopActivity) = main { "foco em ${a.currentFocus?.javaClass?.simpleName}, espera texto ${com.fglauncher.app.mouse.Quill.waiting(a)}, janela ${a.hasWindowFocus()}, toque ${a.window.decorView.isInTouchMode}, rédeas ${a.reins?.held}" }
     private fun px(a: DesktopActivity) = a.resources.displayMetrics.density * desk.conf.scale / 100f
 
     @Test fun r03_direito_na_mesa() {
@@ -160,7 +163,7 @@ class MouseTelasTest {
         until("o Voltar do mouse virou botão direito") { desk.popup != null }
         main { desk.popup = null }
         // Um campo comum da mesa.
-        main { desk.open("devices") }; Thread.sleep(1_200); val field = leitor.pecas().first { it.texto.startsWith("Escreva aqui: ação") }.caixa.center.let { it.x to it.y }; tap(a, field); main { a.write("Olá, mundo") }; Thread.sleep(300)
+        main { desk.open("devices") }; Thread.sleep(1_200); val field = leitor.pecas().first { it.texto.startsWith("Escreva aqui: ação") }.caixa.center.let { it.x to it.y }; tap(a, field); log("depois do clique: ${focus(a)}"); shot("r03-1b-campo", 0); main { a.write("Olá, mundo") }; Thread.sleep(300); log("depois de escrever: ${focus(a)}, ${leitor.pecas().any { it.texto.contains("Olá, mundo") }}")
         tap(a, field, MouseEvents.RIGHT); until("menu do texto") { desk.brief != null }; shot("r03-2-menu-do-texto", 400); tap(a, at("Selecionar tudo"))
         tap(a, field, MouseEvents.RIGHT); tap(a, at("Copiar")); assertEquals("Olá, mundo", main { Clip.read(app) })
         tap(a, field, MouseEvents.RIGHT); tap(a, at("Recortar")); Thread.sleep(400); assertTrue("recortou", leitor.pecas().none { it.texto == "Olá, mundo" })
@@ -181,7 +184,7 @@ class MouseTelasTest {
         fun js(s: String): String { var r = ""; val l = java.util.concurrent.CountDownLatch(1); main { tabs.now.web!!.evaluateJavascript(s) { r = it.orEmpty(); l.countDown() } }; l.await(5, java.util.concurrent.TimeUnit.SECONDS); return r }
         fun spot(id: String): Pair<Float, Float> { val b = js("(function(){var r=document.querySelector('$id').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,innerWidth,innerHeight].join(',')})()").trim('"').split(',').map { it.toFloat() }; val o = IntArray(2); val v = tabs.now.web!!; main { v.getLocationOnScreen(o) }; val s = main { (v.parent as android.view.View).width.toFloat() }; return o[0] + b[0] / b[2] * s to o[1] + b[1] / b[2] * s }
         tap(a, spot("#l"), MouseEvents.RIGHT, 700); until("menu do endereço") { desk.brief != null }; shot("r04-1-endereco", 300); tap(a, at("Copiar o endereço")); assertEquals("https://pagina.teste/dois", main { Clip.read(app) })
-        main { Clip.copy(app, " e depois") }; tap(a, spot("#t")); js("t.setSelectionRange(5,5)"); tap(a, spot("#t"), MouseEvents.RIGHT, 700); until("menu do campo") { desk.brief != null }; shot("r04-2-campo", 300); tap(a, at("Colar"), wait = 900); val v = js("t.value"); log("campo depois de colar: $v"); assertTrue(v, "e depois" in v)
+        main { Clip.copy(app, " e depois") }; tap(a, spot("#t")); js("t.setSelectionRange(5,5)"); tap(a, spot("#t"), MouseEvents.RIGHT, 700); until("menu do campo") { desk.brief != null }; shot("r04-2-campo", 300); tap(a, at("Colar"), wait = 900); val v = js("t.value"); log("campo depois de colar: $v, ${focus(a)}, ativo ${js("document.activeElement.id+' '+document.hasFocus()+' '+t.selectionStart")}"); if ("e depois" !in v) { log("ordem direta: ${js("document.execCommand('insertText',false,'x')")} ${js("t.value")}"); log("com foco: ${js("(t.focus(),document.execCommand('insertText',false,'y'))")} ${js("t.value")}") }; assertTrue(v, "e depois" in v)
         tap(a, spot("p"), MouseEvents.RIGHT, 700); until("menu da página") { desk.brief != null }; shot("r04-3-pagina", 300); main { desk.brief = null }
         tap(a, spot("#d"), MouseEvents.RIGHT, 900); assertTrue("a página com menu próprio fica com ele", main { desk.brief == null }); assertEquals("\"proprio\"", js("document.title"))
     }

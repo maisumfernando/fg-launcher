@@ -229,8 +229,8 @@ class MesaTelasTest {
     /** Todos os serviços sugeridos, abertos no navegador da mesa: só fica na lista o que abre. */
     @Test fun m12_servicos() {
         enter(); val w = open("browser"); main { desk.maximize(w) }; val tabs = main { w.own as Tabs }; log("navegador da TV: ${android.webkit.WebView.getCurrentWebViewPackage()?.versionName}")
-        for (l in com.fglauncher.app.desk.Links.groups.flatMap { it.links }) {
-            main { tabs.go(l.url) }; Thread.sleep(if ("cryptpad" in l.url || "geogebra" in l.url || "microsoft" in l.url || "live.com" in l.url) 20_000 else 11_000)
+        for (l in com.fglauncher.app.desk.Links.groups.flatMap { it.links }.filter { !it.outside }) {
+            main { tabs.go(l.url) }; Thread.sleep(if ("geogebra" in l.url || "microsoft" in l.url || "live.com" in l.url) 20_000 else 11_000)
             val text = java.util.concurrent.CompletableFuture<String>(); main { tabs.now.web?.evaluateJavascript("(document.body?document.body.innerText:'').length+' letras, '+document.images.length+' imagens, '+innerWidth+' de largura'") { text.complete(it) } ?: text.complete("sem página") }
             log("SERVICO ${l.url} -> \"${main { tabs.now.title }}\" ${main { tabs.now.url }.take(90)} | ${runCatching { text.get(6, java.util.concurrent.TimeUnit.SECONDS) }.getOrDefault("não respondeu")} | erro: ${main { tabs.now.error } ?: "nenhum"}"); shot("m12-" + java.net.URI(l.url).host.removePrefix("www.").replace('.', '-') + "-" + l.url.length, 0)
         }

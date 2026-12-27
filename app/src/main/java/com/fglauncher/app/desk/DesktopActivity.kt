@@ -149,6 +149,8 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     private var mouse = false
     /** O ponteiro na tela é o nosso, mas quem o move é o mouse: ver [Reins]. */
     private var driven = false
+    /** Há um mouse de verdade na mão, e não o ponteiro do controle ou do celular. */
+    val held get() = mouse || driven
 
     private fun lead(r: Reins) {
         r.stir = { press -> stir(); driven = true; if (mode != Cursor.Mode.POINT) mode(Cursor.Mode.POINT); if (press) { Lead.keys = false; game = null; ring = null } }
