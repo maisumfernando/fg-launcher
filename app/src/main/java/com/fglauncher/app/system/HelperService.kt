@@ -197,6 +197,7 @@ class HelperService : AccessibilityService() {
         hub.vigil.touched()
         capture?.let { deliver -> if (code !in STEERING) if (MainActivity.visible) { deliver(event); return true } else if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) capture = null }
         if (Overs.darkKey(event)) return true
+        if (hub.nerd.key(event)) return true
         if (code in CHOOSING && event.action == KeyEvent.ACTION_DOWN) door.touched()
         if (Overs.fiveOpen && Overs.fiveKey(event)) return true
         if (pointer != null && !byPhone && pointerKey(event)) return true

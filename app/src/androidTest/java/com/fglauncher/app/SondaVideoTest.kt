@@ -32,7 +32,7 @@ class SondaVideoTest {
     @Test fun v01_o_que_o_android_conta() {
         val out = File(app.getExternalFilesDir(null), "sonda").apply { deleteRecursively(); mkdirs() }
         for (round in listOf("sem", "com")) {
-            sh("pm ${if (round == "com") "grant" else "revoke"} ${app.packageName} android.permission.DUMP"); Thread.sleep(800)
+            log("$round: " + sh("pm ${if (round == "com") "grant" else "revoke"} ${app.packageName} android.permission.DUMP") + " tem=" + (app.checkSelfPermission("android.permission.DUMP") == 0)); Thread.sleep(800)
             for (f in File("/sdcard/Movies/sonda").listFiles().orEmpty().sorted().let { if (round == "sem") it.take(1) else it }) {
                 ins.runOnMainSync { PlayerActivity.play(app, FileKind.VIDEO, listOf(f.path), 0) }; Thread.sleep(3_000)
                 fun keep(name: String, text: String) = File(out, "${Build.VERSION.SDK_INT}-$round-${f.nameWithoutExtension}-$name.txt").writeText(text)

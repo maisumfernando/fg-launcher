@@ -63,6 +63,8 @@ class Hub(val app: Context) {
     val sleep = SleepTimer(app, tv, scope)
     /** Quem diz à TV que ela está em uso, com música tocando ou com os vídeos aéreos na tela. */
     val vigil = com.fglauncher.app.system.Vigil(this)
+    /** O que está passando na tela, em números, para quem gosta deles. */
+    val nerd by lazy { com.fglauncher.app.system.Nerd(this) }
     /** As versões novas do launcher. */
     val updater by lazy { com.fglauncher.app.system.Updater(this) }
     /** Onde a pessoa parou em cada documento. */
@@ -112,6 +114,7 @@ class FgApp : Application(), SingletonImageLoader.Factory {
         // Quando a versão nova entra com o launcher aberto, o Android também avisa; quem chegar primeiro arruma a casa.
         hub.scope.launch { kotlinx.coroutines.delay(2_500); com.fglauncher.app.system.Upgrade.after(hub, front = false); kotlinx.coroutines.delay(4_000); if (hub.updater.fresh()) hub.toast(com.fglauncher.app.core.t("FG Launcher atualizado para a {0}. O que mudou está em Ajustes, Atualizações.", BuildConfig.VERSION_NAME)) }
         hub.updater.start()
+        hub.nerd.watch()
         // Os avisos de futebol só trabalham para quem os ligou, e nunca atrasam a abertura.
         hub.scope.launch { kotlinx.coroutines.delay(20_000); hub.pitch.start() }
         // A espera pelo FG Cine começa depois que a tela inicial já está de pé.

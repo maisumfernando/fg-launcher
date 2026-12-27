@@ -28,6 +28,8 @@
     <!-- Ajustes da TV. O segundo só existe se a pessoa ligar a conexão avançada -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!-- Só para as estatísticas do vídeo, e só se a pessoa a liberar em Ajustes, Imagem e som. Sem ela, nada mais muda. -->
+    <uses-permission android:name="android.permission.DUMP" />
 
     <!-- Arquivos e pendrive -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />

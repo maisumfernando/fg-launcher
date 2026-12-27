@@ -148,6 +148,8 @@ data class Config(
     /** Os atalhos, em duas fileiras: a de cima, com o que mais se usa, e a de baixo. Um atalho está numa ou na outra. */
     val shortcuts: List<String> = defaultShortcuts,
     val shortcutsBelow: List<String> = defaultBelow,
+    /** Um resumo do vídeo (resolução, quadros, HDR e som) aparece por uns segundos quando ele começa. */
+    val statsBanner: Boolean = false,
     /** Os botões do alto, da ponta de fora para o canto. "Apoiar o projeto" não está aqui: ele fica sempre no fim. Ver [Bar]. */
     val bar: List<String> = defaultBar,
     /** A lista já é a de duas fileiras, que chegaram na 1.6. */

@@ -249,7 +249,8 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
 
     data class Step(val title: String, val command: String)
 
-    fun grants(): List<Step> {
+    /** @param stats a licença opcional das estatísticas do vídeo: só entra quando a pessoa a pede. */
+    fun grants(stats: Boolean = false): List<Step> {
         val helper = "$me/${HelperService::class.java.name}"
         val listener = "$me/${NoticeService::class.java.name}"
         return listOf(
@@ -266,7 +267,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
             Step(k("Não ser encerrado em segundo plano"), "dumpsys deviceidle whitelist +$me"),
             // Só existem nas TVs TCL; nas outras o comando não encontra a operação e nada muda.
             Step(k("Iniciar junto com a TV (TCL)"), "appops set $me APP_AUTO_START allow; appops set $me AUTO_START allow"),
-        )
+        ) + if (stats) listOf(Step(k("Ler os números do vídeo"), "pm grant $me ${Nerd.DUMP}")) else emptyList()
     }
 
     /** Soma o serviço do launcher aos que já existem, para não desligar um leitor de tela em uso. */
@@ -275,8 +276,8 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         return (now + helper).joinToString(":")
     }
 
-    suspend fun grantAll(onStep: (Step, Boolean) -> Unit): Boolean {
-        for (step in grants()) {
+    suspend fun grantAll(stats: Boolean = false, onStep: (Step, Boolean) -> Unit): Boolean {
+        for (step in grants(stats)) {
             val out = sh(step.command) ?: return false
             onStep(step, "Exception" !in out && "Error" !in out || step.title.endsWith("(TCL)") || "RESTRICTED" in step.command && Build.VERSION.SDK_INT < 33)
         }

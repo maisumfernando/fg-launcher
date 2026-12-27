@@ -57,16 +57,17 @@ private enum class Stage(val name1: String) { DEVELOPER(k("Mostrar as opções d
  * Libera tudo de uma vez, pela depuração da própria TV. Um passo por vez, cada um com um botão só, que fica sempre no mesmo
  * lugar e com o foco: não há o que errar com as setas. Quando a TV muda, o passo avança sozinho.
  * @param connect a pessoa quer a conexão aberta, e não só as permissões.
+ * @param stats a pessoa quer também a licença opcional das estatísticas do vídeo.
  */
 @Composable
-fun Unlock(hub: Hub, connect: Boolean = false, onDone: () -> Unit) {
+fun Unlock(hub: Hub, connect: Boolean = false, stats: Boolean = false, onDone: () -> Unit) {
     val access by hub.tv.access.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
-    var finished by remember { mutableStateOf(access.secure && if (connect) access.hasShell else access.helper) }
+    var finished by remember { mutableStateOf(if (stats) hub.nerd.allowed else access.secure && if (connect) access.hasShell else access.helper) }
     var problem by remember { mutableStateOf<String?>(null) }
     val done = remember { mutableStateListOf<Pair<String, Boolean>>() }
-    val total = remember { hub.tv.grants().size }
+    val total = remember { hub.tv.grants(stats).size }
     val go = remember { FocusRequester() }
 
     val stage = remember(access, tick, finished) {
@@ -91,7 +92,7 @@ fun Unlock(hub: Hub, connect: Boolean = false, onDone: () -> Unit) {
         if (busy) return
         busy = true; problem = null; done.clear()
         hub.scope.launch {
-            val ok = hub.tv.grantAll { step, fine -> done += step.title to fine }
+            val ok = hub.tv.grantAll(stats) { step, fine -> done += step.title to fine }
             delay(500); hub.tv.refresh(); hub.tv.compile(now = true)
             busy = false
             if (ok) finished = true else problem = k("A conexão caiu no meio. Aperte de novo: o que já foi liberado continua valendo.")
@@ -164,12 +165,12 @@ fun Unlock(hub: Hub, connect: Boolean = false, onDone: () -> Unit) {
 
 /** O mesmo passo a passo, numa janela. */
 @Composable
-fun UnlockSheet(hub: Hub, close: () -> Unit, connect: Boolean = false) = Glass(Modifier.width(860.dp)) {
+fun UnlockSheet(hub: Hub, close: () -> Unit, connect: Boolean = false, stats: Boolean = false) = Glass(Modifier.width(860.dp)) {
     Column(Modifier.padding(30.dp), Arrangement.spacedBy(20.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Txt(t("Liberar tudo de uma vez"), Type.hero)
+            Txt(if (stats) t("Liberar as estatísticas do vídeo") else t("Liberar tudo de uma vez"), Type.hero)
             Txt(t("Sem computador, em uns dois minutos. A conexão é da TV com ela mesma: nada sai do aparelho."), Type.text, Fg.c.muted)
         }
-        Unlock(hub, connect, close)
+        Unlock(hub, connect, stats, close)
     }
 }

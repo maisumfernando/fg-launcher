@@ -291,7 +291,7 @@ class PhonePanel(private val hub: Hub) {
         if (name == null) {
             val list = folder.listFiles().orEmpty().sortedByDescending { it.lastModified() }.take(20).joinToString(",") { "\"${it.name}\"" }
             reply(200, "application/json", "[$list]".toByteArray(), "")
-        } else folder.listFiles().orEmpty().firstOrNull { it.name == name }?.let { reply(200, "image/png", it.readBytes(), "") } ?: reply(404, "text/plain", ByteArray(0), "")
+        } else folder.listFiles().orEmpty().firstOrNull { it.name == name }?.let { reply(200, if (it.extension == "txt") "text/plain; charset=utf-8" else "image/png", it.readBytes(), "") } ?: reply(404, "text/plain", ByteArray(0), "")
     }
 
     companion object {

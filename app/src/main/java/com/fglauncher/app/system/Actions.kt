@@ -62,6 +62,7 @@ object Actions {
         ActionInfo("phone", k("Usar o celular"), Ic.phone, gFg, k("Digitar, enviar fotos e aplicativos")),
         ActionInfo("desktop", k("Modo desktop"), Ic.layout, gFg, k("Janelas, navegador, textos e arquivos, com mouse, teclado ou o próprio controle")),
         ActionInfo("trackpad", k("Celular como trackpad"), Ic.pointer, gFg, k("A tela do celular ou do tablet move o ponteiro da TV")),
+        ActionInfo("stats", k("Estatísticas do vídeo"), Ic.chart, gFg, k("Resolução, quadros, HDR, som e tela, por cima do que estiver passando")),
         ActionInfo("tools", k("Ferramentas"), Ic.wrench, gFg, k("Previsão do tempo, recados, timer, treino, conversor e outras")),
         ActionInfo("games", k("Jogos"), Ic.game, gFg, k("Voo do tucano, 2048, Feira de frutas e outros, sem internet")),
         ActionInfo("weather", k("Previsão do tempo"), Ic.cloudSun, gFg, k("As próximas horas e a semana")),
@@ -147,6 +148,7 @@ object Actions {
             "panel" -> panel(hub)
             "five" -> Overs.five(hub, arg)
             "strip" -> Overs.strip(hub)
+            "stats" -> hub.nerd.toggle()
             "black" -> Overs.black(hub)
             "search" -> show(hub, Place.SEARCH)
             "apps" -> show(hub, Place.APPS)

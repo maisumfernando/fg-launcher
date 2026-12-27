@@ -1,0 +1,141 @@
+package com.fglauncher.app.core
+
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/**
+ * O que está passando na tela agora, em números. Cada campo só existe quando a TV contou: um que faltou fica nulo e some do painel. Nada aqui é
+ * estimado, menos o consumo da internet, que vai escrito como estimativa.
+ */
+data class Stats(
+    /** A imagem que o aplicativo entrega: largura, altura e quadros por segundo medidos. */
+    val width: Int? = null, val height: Int? = null, val fps: Float? = null,
+    /** Quadros que não chegaram à tela na hora, e de quantos. */
+    val lost: Int? = null, val shown: Int? = null,
+    val range: Range? = null, val video: String? = null, val secure: Boolean = false,
+    val sound: Sound? = null,
+    /** O painel: o modo em que a TV está de verdade. */
+    val panelWidth: Int? = null, val panelHeight: Int? = null, val hertz: Float? = null, val panelRanges: List<String> = emptyList(),
+    val output: String? = null, val mbps: Float? = null, val app: String? = null,
+) {
+    /** Um resumo curto, para o aviso: "4K · 24 fps · HDR10 · HEVC · Dolby Atmos". */
+    fun short(): List<String> = listOfNotNull(size(height, width), fps?.let(::rate)?.let { "$it fps" }, range?.short, video, sound?.short)
+
+    companion object {
+        /** O nome que se dá a um tamanho de imagem. Um filme de cinema em 4K tem 1600 linhas, e não 2160: vale também a largura. */
+        fun size(h: Int?, w: Int?): String? = if (h == null || w == null || h <= 0 || w <= 0) null else when {
+            w >= 7000 || h >= 4000 -> "8K"; w >= 3400 || h >= 2000 -> "4K"; w >= 2400 || h >= 1300 -> "1440p"; w >= 1700 || h >= 1000 -> "Full HD"; w >= 1100 || h >= 700 -> "HD"; else -> "SD" }
+        /** 23,976 é escrito 24, e 59,94, 60: é assim que as caixas dos filmes dizem. O resto vai como foi medido. */
+        fun rate(f: Float): String = listOf(24, 25, 30, 48, 50, 60, 100, 120).firstOrNull { abs(f - it) <= it * 0.012f }?.toString() ?: f.roundToInt().toString()
+        fun hertz(f: Float): String = if (abs(f - f.roundToInt()) < 0.02f) "${f.roundToInt()}" else "%.2f".format(java.util.Locale.ROOT, f)
+    }
+}
+
+/** A faixa de brilho e cor da imagem, pelo que o próprio Android diz do sinal. */
+enum class Range(val label: String, val short: String?) {
+    SDR("SDR", null), PQ("HDR (PQ)", "HDR"), HDR10("HDR10", "HDR10"), HDR10P("HDR10+", "HDR10+"), HLG("HLG", "HLG"), DOLBY("Dolby Vision", "Dolby Vision")
+}
+
+/** O som que sai: o formato, quantos canais e a frequência. */
+data class Sound(val format: String, val channels: Int?, val khz: Float?, val pass: Boolean) {
+    val short: String get() = if (format == "PCM") layout?.let { "PCM $it" } ?: "PCM" else format
+    /** Num fluxo que segue inteiro para a soundbar, o Android só vê o embrulho de dois canais: ali o número não diz nada. */
+    val layout: String? get() = if (pass) null else when (channels) { 1 -> "mono"; 2 -> "2.0"; 6 -> "5.1"; 8 -> "7.1"; null -> null; else -> "$channels" }
+}
+
+/** Uma camada da tela que traz vídeo. */
+data class Layer(val name: String, val width: Int?, val height: Int?, val range: Range?, val fps: Float?, val area: Long, val tunnel: Boolean)
+
+/**
+ * Lê os relatórios de diagnóstico do Android. O formato muda de versão para versão e de fabricante para fabricante; por isso cada leitura procura
+ * só um pedaço conhecido e devolve nulo quando não o reconhece, em vez de arriscar.
+ */
+object Diag {
+    // ---- A tela (SurfaceFlinger) ----
+
+    /** As camadas de vídeo de [pkg], ou de qualquer aplicativo que não seja a interface da TV, da maior para a menor. */
+    fun layers(text: String, pkg: String?): List<Layer> = blocks(text).filter { (n, _) -> video(n) && (pkg == null || pkg in n) }.mapNotNull { (n, b) -> layer(n, b) }.sortedByDescending { it.area }
+
+    fun video(name: String) = "SurfaceView" in name && "Background for" !in name && "Bounds for" !in name && "(BLAST Consumer)" !in name
+
+    private val HEAD = Regex("""^\s*\+\s*(?:\S*Layer\w*|Layer)\s*(?:\(|\[)?(.+?)\)?\s*(?:uid=\d+.*)?$""")
+    /** Cada camada começa por "+ BufferStateLayer (nome)" ou, nos mais novos, por "+ Layer (nome)" e vai até a seguinte. */
+    private fun blocks(text: String): List<Pair<String, String>> {
+        val out = ArrayList<Pair<String, String>>(); var name: String? = null; val body = StringBuilder()
+        fun close() { name?.let { out += it to body.toString() }; body.clear() }
+        for (l in text.lineSequence()) {
+            val m = if ('+' in l.take(6)) HEAD.find(l) else null
+            if (m != null) { close(); name = m.groupValues[1].trim() } else if (name != null) { if (l.isNotBlank() && !l[0].isWhitespace()) { close(); name = null } else body.append(l).append('\n') }
+        }
+        close(); return out
+    }
+
+    private fun layer(name: String, b: String): Layer? {
+        val size = Regex("""activeBuffer=\[\s*(\d+)x\s*(\d+)""").find(b)?.let { it.groupValues[1].toInt() to it.groupValues[2].toInt() }?.takeIf { it.first > 1 && it.second > 1 }
+        val tunnel = Regex("""sidebandStream=0x0*[1-9a-f]""").containsMatchIn(b)
+        // O decodificador trabalha em blocos: 1080 linhas ocupam 1088. O recorte diz o tamanho de verdade.
+        val crop = Regex("""\bcrop=\[\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+)]""").find(b)?.groupValues?.drop(1)?.map { it.toInt() }?.let { (l, t, r, d) -> r - l to d - t }?.takeIf { size != null && it.first in 2..size.first && it.second in 2..size.second && it.first > size.first * 0.9 && it.second > size.second * 0.9 }
+        val real = crop ?: size?.let { it.first to if (it.second == 1088) 1080 else it.second }
+        if (real == null && !tunnel) return null
+        return Layer(name, real?.first, real?.second, Regex("""dataspace=([^,\n]+)""").find(b)?.groupValues?.get(1)?.let(::range), null, (real?.first ?: 0).toLong() * (real?.second ?: 0), tunnel)
+    }
+
+    /** O nome da faixa vem escrito, como "BT2020_ITU_PQ" ou "BT2020 SMPTE 2084 Limited range". Sem um nome conhecido, não se afirma nada. */
+    fun range(dataspace: String): Range? = dataspace.uppercase().let { d -> when { "PQ" in d || "2084" in d -> Range.PQ; "HLG" in d -> Range.HLG; "709" in d || "601" in d || "SRGB" in d || "170M" in d || "SMPTE" in d || "GAMMA" in d -> Range.SDR; else -> null } }
+
+    /** As duas descrições são da mesma camada? O número no fim do nome às vezes só aparece numa delas. */
+    fun same(a: String, b: String) = a.trim().substringBeforeLast('#').trimEnd('#', '0', ' ') == b.trim().substringBeforeLast('#').trimEnd('#', '0', ' ')
+
+    class Pace(val layer: String, val shown: Int, val lost: Int, val fps: Float?)
+    /** O relatório de ritmo ("--timestats"): por camada, quantos quadros passaram, quantos se perderam e a média por segundo. */
+    fun pace(text: String): List<Pace> = text.split(Regex("""(?m)^\s*(?=layerName\s*=)""")).drop(1).mapNotNull { b ->
+        fun of(k: String) = Regex("""(?m)^\s*$k\s*=\s*(.+?)\s*$""").find(b)?.groupValues?.get(1)
+        val total = of("totalFrames")?.toIntOrNull() ?: return@mapNotNull null
+        Pace(of("layerName").orEmpty(), total, of("droppedFrames")?.toIntOrNull() ?: 0, of("averageFPS")?.toFloatOrNull()?.takeIf { it > 0 })
+    }
+
+    /** Os quadros por segundo de verdade, pela hora em que cada um chegou à tela ("--latency"). */
+    fun fps(latency: String): Float? {
+        val at = latency.lineSequence().mapNotNull { l -> l.trim().split(Regex("\\s+")).takeIf { it.size == 3 }?.get(1)?.toLongOrNull() }.filter { it in 1 until Long.MAX_VALUE }.toList().sorted()
+        if (at.size < 16) return null
+        // O meio da lista de intervalos ignora uma pausa ou um engasgo no caminho; a média dos que se parecem com ele acerta as casas depois da vírgula.
+        val gaps = at.zipWithNext { a, b -> b - a }.filter { it > 0 }; val mid = gaps.sorted()[gaps.size / 2]
+        val like = gaps.filter { it < mid * 1.9 && it > mid * 0.4 }; if (like.size < 10) return null
+        return (1e9 / like.average()).toFloat().takeIf { it in 5f..241f }
+    }
+
+    // ---- O decodificador (media.resource_manager) ----
+
+    /** Os decodificadores em uso, pelo nome que a TV lhes dá. */
+    fun codecs(text: String): List<String> = Regex("""(?m)Name:\s*(\S+)\s*$""").findAll(text).map { it.groupValues[1] }.filter { it.startsWith("OMX.") || it.startsWith("c2.") }.distinct().toList()
+
+    /** O formato de vídeo de um decodificador, pelo tipo que o Android declara ([mimes]) e, sem ele, pelo nome. */
+    fun codec(name: String, mimes: List<String>): String? {
+        val all = mimes.ifEmpty { listOf(name) }.joinToString(" ").lowercase()
+        return when { "dolby-vision" in all || Regex("""\bdovi|dolby.?vision|\bdvhe|\bdvav""").containsMatchIn(name.lowercase()) -> "Dolby Vision"
+            "hevc" in all || "h265" in all -> "HEVC (H.265)"; "av01" in all || "av1" in all -> "AV1"; "vp9" in all || "vnd.on2.vp9" in all -> "VP9"; "vp8" in all -> "VP8"; "avc" in all || "h264" in all -> "H.264"; "mpeg2" in all -> "MPEG-2"; "mp4v" in all || "mpeg4" in all -> "MPEG-4"; else -> null }
+    }
+
+    // ---- O som (media.audio_flinger) ----
+
+    /** A saída que está tocando agora. Um formato comprimido (Dolby, DTS) só aparece quando segue inteiro para quem o decodifica. */
+    fun sound(text: String): Sound? {
+        val outs = text.split(Regex("""(?m)^\s*(?=Output thread )""")).drop(1).map { it.substringBefore("Input thread ") }
+        val live = outs.filter { b -> Regex("""Standby:\s*(no|0)\b""").containsMatchIn(b) }
+        fun read(b: String): Sound? {
+            val hal = Regex("""HAL format:\s*0x[0-9a-fA-F]+\s*\(([A-Z0-9_]+)\)""").find(b)?.groupValues?.get(1) ?: return null
+            val ch = Regex("""HAL channel count:\s*(\d+)|(?m)^\s*Channel count:\s*(\d+)""").findAll(b).firstNotNullOfOrNull { m -> m.groupValues.drop(1).firstOrNull { it.isNotEmpty() } }?.toInt()
+            val hz = Regex("""Sample rate:\s*(\d+)""").find(b)?.groupValues?.get(1)?.toFloat()
+            return format(hal)?.let { (n, pass) -> Sound(n, ch, hz?.div(1000), pass) }
+        }
+        val all = live.mapNotNull(::read)
+        return all.firstOrNull { it.pass } ?: all.maxByOrNull { it.channels ?: 0 }
+    }
+
+    fun format(hal: String): Pair<String, Boolean>? = hal.removePrefix("AUDIO_FORMAT_").let { f -> when {
+        f.startsWith("PCM") -> "PCM" to false
+        f == "E_AC3_JOC" || f == "MAT_2_1" || f == "MAT_2_0" || f.startsWith("AC4") -> (if (f.startsWith("AC4")) "Dolby AC-4" else "Dolby Atmos") to true
+        f == "E_AC3" -> "Dolby Digital Plus" to true; f == "AC3" -> "Dolby Digital" to true
+        f == "DOLBY_TRUEHD" || f == "MAT" || f == "MAT_1_0" -> "Dolby TrueHD" to true
+        f == "DTS_HD" -> "DTS-HD" to true; f.startsWith("DTS") -> "DTS" to true; f == "IEC61937" -> null; else -> null } }
+}

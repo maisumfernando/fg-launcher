@@ -231,6 +231,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             add(Item(t("Ajustes originais de imagem"), t("Modos de imagem, contraste e luz de fundo da sua TV"), Ic.monitorPlay) { hub.scope.launch { Original.show(hub, Original.Menu.PICTURE) } })
             add(Item(t("Ajustes originais de som"), t("Modos de som, graves, agudos e surround da sua TV"), Ic.sound) { hub.scope.launch { Original.show(hub, Original.Menu.SOUND) } })
             add(Item(t("Abriu a tela de som errada?"), t("Mostre a certa uma vez, e o launcher guarda"), Ic.pencil) { m.open { close -> com.fglauncher.app.ui.OriginalSheet(hub, Original.Menu.SOUND, close) } })
+            add(Item(t("Estatísticas do vídeo"), t("Resolução, quadros, HDR, som e tela do que está passando"), Ic.chart) { m.open { close -> com.fglauncher.app.ui.StatsSheet(hub, close) } })
             add(Item(t("Luz quente"), t("Menos azul na imagem, para a noite"), Ic.sunrise, slide = Range(c.warmth, 0..100, 5) { v -> set { it.copy(warmth = v) }; if (!a.helper) Actions.needHelper(hub) }))
             add(Item(t("Luz quente só à noite"), t("Começa às 18h e some até as 7h"), Ic.moon, on = c.warmAuto) { set { it.copy(warmAuto = !it.warmAuto) } })
             add(Item(t("Escurecer a imagem"), t("Além do mínimo que a TV permite"), Ic.moonStars, slide = Range(c.dim, 0..90, 5) { v -> set { it.copy(dim = v) }; if (!a.helper) Actions.needHelper(hub) }))
