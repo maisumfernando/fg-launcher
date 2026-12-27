@@ -10,7 +10,15 @@ def adb(*a, limite=150): return roda("adb", *a, timeout=limite).stdout
 def sh(c, limite=90):
     # Uma TV emulada sobrecarregada às vezes deixa um comando sem resposta. O que ele devia fazer é conferido depois.
     try: return adb("shell", c, limite=limite)
-    except subprocess.TimeoutExpired: print("sem resposta:", c[:90], flush=True); return ""
+    except subprocess.TimeoutExpired: print("sem resposta:", c[:90], flush=True); retrato() if "am start" in c else None; return ""
+def retrato():
+    """O que a TV estava fazendo quando o launcher não abriu: os processos, a linha principal dele e o fim do registro."""
+    def le(c, n=60, de="tail"):
+        try: r = roda("adb", "shell", c, timeout=20).stdout
+        except subprocess.TimeoutExpired: r = "(sem resposta)"
+        print(f"  -- {c[:70]}\n" + "\n".join("     " + l[:230] for l in (r.splitlines()[-n:] if de == "tail" else r.splitlines()[:n])), flush=True)
+    le(f"ps -A -o PID,STAT,ELAPSED,NAME | grep -E 'fglauncher|dex2oat|profman|zygote|system_server'"); le(f"ls -la {D} /data/data/{P}"); le("dumpsys activity activities | grep -E 'ResumedActivity|Hist|topDisplayFocused|mLastPaused' | head -14")
+    le(f"p=$(pidof {P}); [ -n \"$p\" ] && debuggerd -b $p | grep -vE '^$|BuildId.*libc.so' | head -60", 60, "head"); le("logcat -d -v time | grep -vE 'Finsky|Heterodyne|GnssHAL|WifiHal|goldfish' | tail -90", 90)
 def foto(n): (OUT / f"{n}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
 def vale(ok, o): print(("certo: " if ok else "ERRADO: ") + o, flush=True); ok or falhas.append(o); return ok
 API = int(sh("getprop ro.build.version.sdk").strip() or 0)
@@ -184,19 +192,21 @@ if os.environ.get("CAPA"):
     if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
     raise SystemExit(0)
 
-# ---- 1. Por arquivo, com tudo liberado ----
-print("== por arquivo, com as licenças de quem liberou tudo", flush=True); prepara("/tmp/16.apk", True); a0 = assistente(); r0 = responde(); print("na 1.6:", a0, "responde", r0, flush=True); vale(a0["ligado"], "na 1.6, o assistente está ligado"); foto(f"{API}-a-1.6")
-if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu"):
-    vale(espera(lambda: versao() == "1701", 90), "instalou"); time.sleep(2); logo = assistente(); print("logo depois:", logo, flush=True); foto(f"{API}-a-logo")
-    volta(f"{API}-a", lambda: c.aperta("ok")) if API >= 34 else vale(espera(lambda: assistente()["ligado"], 40), f"sem abrir nada, o assistente voltou: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
-    sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); foto(f"{API}-a-1.7"); print("com o launcher aberto:", assistente(), flush=True); confere("por arquivo", "1701"); compilado("por arquivo, com tudo liberado")
+SO = os.environ.get("SO")
+if not SO:
+    # ---- 1. Por arquivo, com tudo liberado ----
+    print("== por arquivo, com as licenças de quem liberou tudo", flush=True); prepara("/tmp/16.apk", True); a0 = assistente(); r0 = responde(); print("na 1.6:", a0, "responde", r0, flush=True); vale(a0["ligado"], "na 1.6, o assistente está ligado"); foto(f"{API}-a-1.6")
+    if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu"):
+        vale(espera(lambda: versao() == "1701", 90), "instalou"); time.sleep(2); logo = assistente(); print("logo depois:", logo, flush=True); foto(f"{API}-a-logo")
+        volta(f"{API}-a", lambda: c.aperta("ok")) if API >= 34 else vale(espera(lambda: assistente()["ligado"], 40), f"sem abrir nada, o assistente voltou: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
+        sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); foto(f"{API}-a-1.7"); print("com o launcher aberto:", assistente(), flush=True); confere("por arquivo", "1701"); compilado("por arquivo, com tudo liberado")
 
-# ---- 2. Por arquivo, sem a licença dos ajustes protegidos ----
-print("== por arquivo, sem os ajustes protegidos", flush=True); prepara("/tmp/16.apk", False); print("na 1.6:", assistente(), flush=True)
-if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu (2)"):
-    vale(espera(lambda: versao() == "1701", 90), "instalou (2)"); time.sleep(12); a = assistente(); print("depois:", a, flush=True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(14); foto(f"{API}-b-1.7"); pede = acha("Falta ligar o assistente do controle|A TV desligou o assistente de novo", 3) is not None
-    # Do Android 14 em diante, uma instalação por arquivo desmarca o assistente de quem não liberou a depuração. O launcher não tem como impedir: ele avisa e oferece ligar.
-    vale(a["marcado"] or (API >= 34 and pede), f"a troca por arquivo não desmarca o assistente, ou o launcher oferece ligar de novo (oferece: {pede})"); print("com o launcher aberto:", assistente(), flush=True); confere("sem os protegidos", "1701")
+    # ---- 2. Por arquivo, sem a licença dos ajustes protegidos ----
+    print("== por arquivo, sem os ajustes protegidos", flush=True); prepara("/tmp/16.apk", False); print("na 1.6:", assistente(), flush=True)
+    if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu (2)"):
+        vale(espera(lambda: versao() == "1701", 90), "instalou (2)"); time.sleep(12); a = assistente(); print("depois:", a, flush=True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(14); foto(f"{API}-b-1.7"); pede = acha("Falta ligar o assistente do controle|A TV desligou o assistente de novo", 3) is not None
+        # Do Android 14 em diante, uma instalação por arquivo desmarca o assistente de quem não liberou a depuração. O launcher não tem como impedir: ele avisa e oferece ligar.
+        vale(a["marcado"] or (API >= 34 and pede), f"a troca por arquivo não desmarca o assistente, ou o launcher oferece ligar de novo (oferece: {pede})"); print("com o launcher aberto:", assistente(), flush=True); confere("sem os protegidos", "1701")
 
 # ---- 3. Pelo próprio launcher, com a pessoa apertando OK ----
 print("== pelo próprio launcher", flush=True); prepara(NOVAS["1701"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
