@@ -1,5 +1,44 @@
 # Novidades
 
+## 1.7
+
+Instala por cima da 1.6
+- Temas, fileiras, botões, câmeras, macros e o resto continuam como estavam. Antes de qualquer troca de versão, o launcher guarda uma cópia das configurações, e em Ajustes, Atualizações, dá para voltar a ela
+- Uma configuração que uma versão não entende não derruba mais as outras: cada uma é lida por si, e só a estragada volta ao padrão
+- Depois da troca, o launcher confere o assistente do controle, os avisos e o lugar de tela inicial, e refaz sozinho o que a TV tiver desligado, quando ela deixa
+
+Atualizações pela própria TV
+- Uma vez por dia, o launcher lê um arquivo público da página do projeto. Se houver versão nova, um botão discreto aparece no alto da tela inicial. Nenhum aviso se repete, e "Depois" cala aquela versão
+- Um OK baixa, confere a impressão digital e instala. Do Android 12 em diante, sem outra pergunta; antes disso, o sistema pede um OK a mais
+- Em Ajustes, Atualizações: avisar, instalar sozinho com a TV parada ou só quando você pedir. "Verificar atualizações" entrega a versão nova na hora, mesmo que ela ainda esteja saindo aos poucos
+- O arquivo baixado é apagado depois de instalar. Nada sobre você ou a sua TV é enviado
+
+Consertos
+- O botão de configurações rápidas do controle abre o painel do launcher. Antes, o da TV piscava, sumia e levava o foco ao primeiro aplicativo. Segurar o botão abre o da TV, e ele fica
+- Descer dos botões do alto devolve o foco ao aplicativo de onde você subiu
+- "Ajustes originais de som" procura a tela de som da TV, e não a genérica do Android. Se a sua TV abrir outra, mostre a certa uma vez, e o launcher guarda
+- Mouse e ponteiro têm um lugar só em Ajustes, com os três jeitos de ter um cursor: o controle, o celular ou um mouse
+- O fundo do tema não sai mais cortado em algumas TVs
+
+Botões do alto
+- Segure OK num deles para arrumar a barra: mudar de lugar, trocar, tirar ou, no "+", pôr outro. Cabem ferramentas, atalhos, Wi-Fi, ajustes da TV, macros e aplicativos
+- O launcher só aceita o botão que couber com o nome inteiro à mostra
+- "Apoiar o projeto" fica sempre no mesmo lugar
+
+Estatísticas do vídeo
+- Um painel por cima de qualquer aplicativo, aberto por um botão do controle, um atalho ou a barra do alto: resolução, quadros por segundo e quadros perdidos, SDR, HDR10, HLG ou Dolby Vision, formato do vídeo, formato e canais do som, saída e modo da tela
+- O consumo da internet aparece como estimativa, e com esse nome
+- Um aviso curto no começo de cada vídeo, para quem quiser. Vem desligado
+- Resolução, formato e som pedem uma liberação a mais, opcional, que liga a depuração por um minuto e a desliga no fim
+- O que o aplicativo ou a TV esconde não aparece. Nenhum número é inventado
+
+Fundo em movimento
+- O desenho do tema se move devagar, a trinta quadros por segundo, numa camada só dele. Para enquanto você navega e quando outro aplicativo abre
+- Vem desligado. Se a TV não o mostrar fluido, ele se desliga e avisa
+
+Outros aparelhos
+- Sintonizador, HDMI, Bluetooth, Wi-Fi, desligar outros aparelhos da casa e ajustes de imagem só aparecem no aparelho que os tem. Uma caixinha ou um projetor não mostram mais menus que não abrem nada
+
 ## 1.6
 
 Chave de assinatura nova

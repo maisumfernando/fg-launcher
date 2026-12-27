@@ -1,0 +1,38 @@
+O FG Launcher 1.7 instala por cima da 1.6, e tudo o que você configurou continua como estava. Daqui em diante, ele se atualiza pela própria TV.
+
+**Quem tem a 1.0 ou a 1.1:** a chave de assinatura mudou na 1.6. Desinstale o FG Launcher antes, pelo próprio launcher, em Ajustes, Sistema, e depois instale a 1.7.
+
+**Instalar:** na TV, abra [maisumfernando.github.io/fg-launcher](https://maisumfernando.github.io/fg-launcher/) no navegador e aperte OK em "Baixar o FG Launcher".
+
+## O que há de novo
+
+- **Atualizações por dentro:** quando houver uma versão nova, um botão discreto aparece no alto da tela inicial. Um OK baixa, confere e instala. Se quiser, o launcher faz isso sozinho com a TV parada, ou só quando você pedir. Antes de cada troca, ele guarda uma cópia das configurações, e dá para voltar a ela.
+- **Botão de configurações rápidas do controle:** abre o painel do launcher, no lugar do que piscava e sumia. Segurar abre o da TV.
+- **O foco volta ao aplicativo certo:** desça dos botões do alto e você está no mesmo aplicativo de antes.
+- **Ajustes originais de som:** abrem a tela de som da TV. Se a sua abrir outra, mostre a certa uma vez, e o launcher guarda.
+- **Botões do alto do seu jeito:** segure OK num deles para mudar de lugar, trocar, tirar ou pôr outro: ferramentas, atalhos, Wi-Fi e até aplicativos.
+- **Apresentações:** PowerPoint, LibreOffice, PDF e páginas HTML abrem em tela cheia, com o controle, o celular ou um passador de slides, e um ponteiro para mostrar cada parte.
+- **Estatísticas do vídeo:** resolução, quadros por segundo, HDR, formato do vídeo e do som, por cima do que estiver passando. O que o aplicativo ou a TV esconde não aparece: nenhum número é inventado.
+- **Modo desktop:** o mouse responde na hora e tem velocidade ajustável, o botão direito abre um menu, há captura de tela com recorte, um editor de textos e uma planilha simples, em português e sem internet.
+- **Mouse e ponteiro num lugar só,** em Ajustes, com os três jeitos de ter um cursor na TV.
+- **Fundo do tema em movimento, opcional:** só fica ligado na TV que o mostra fluido.
+- **Menos menus que não servem:** sintonizador, HDMI, Bluetooth e outros só aparecem no aparelho que os tem.
+
+A lista completa está em [Novidades](https://github.com/maisumfernando/fg-launcher/blob/main/CHANGELOG.md).
+
+## Qual arquivo baixar
+
+| Arquivo | Para quem |
+|---|---|
+| FG-Launcher.apk | A versão completa |
+| FG-Launcher-Leve.apk | Se a TV disser "App bloqueado para proteger o dispositivo". Não tem o remapeamento de botões, o ponteiro nem os avisos |
+| FG-Ponte.apk | Opcional, no celular Android: leva as notificações para a TV |
+
+Os arquivos com "atualizacao" no nome são os que o launcher baixa sozinho. São iguais aos outros.
+
+## Bom saber
+
+- O launcher consulta uma vez por dia um arquivo público desta página para saber se há versão nova. Ele não envia nada sobre você ou a sua TV.
+- Até o Android 11, o próprio sistema pede um OK a mais para instalar a versão nova.
+- As estatísticas do vídeo pedem uma liberação a mais, opcional. Ela liga a depuração por um minuto e a desliga no fim.
+- Apresentações .ppt, o formato antigo do PowerPoint, não abrem. Salve como .pptx.
