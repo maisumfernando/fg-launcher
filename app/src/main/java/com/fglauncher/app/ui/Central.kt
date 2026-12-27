@@ -122,7 +122,11 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
     val first = remember { FocusRequester() }
     val x = remember { Mola(1f, 520f, 0.92f) }
     val hinting = remember { conf.panelOpens < LESSONS }
-    LaunchedEffect(Unit) { delay(2_500); if (hinting) hub.store.edit { it.copy(panelOpens = it.panelOpens + 1) } }
+    // A conta das vezes em que ele se abriu é feita na saída: no meio, ela redesenhava o painel inteiro na hora em que se aperta o primeiro botão.
+    DisposableEffect(Unit) {
+        val since = android.os.SystemClock.uptimeMillis()
+        onDispose { if (hinting && android.os.SystemClock.uptimeMillis() - since > 2_500) hub.store.edit { it.copy(panelOpens = it.panelOpens + 1) } }
+    }
     // Com a câmera do celular numa janela, é nela que se veio mexer.
     val camera = remember { hub.cine.state.value.where == CineWhere.FLOAT && hub.cine.state.value.phone != null }
     val room = with(LocalDensity.current) { (BOARD + 22.dp).roundToPx() }

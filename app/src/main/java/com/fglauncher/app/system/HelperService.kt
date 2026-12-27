@@ -235,6 +235,7 @@ class HelperService : AccessibilityService() {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
+        if (event.action == KeyEvent.ACTION_UP) com.fglauncher.app.ui.kit.Lead.lifted = event.downTime
         if (hub.vigil.mine(event)) return false
         hub.vigil.touched()
         capture?.let { deliver -> if (code !in STEERING) if (MainActivity.visible) { deliver(event); return true } else if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) capture = null }

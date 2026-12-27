@@ -101,6 +101,8 @@ class MainActivity : ComponentActivity() {
     /** Em que tela o launcher está. */
     val where: Place get() = place
     private var homeAgain by mutableLongStateOf(0L)
+    /** O que a janela pinta por baixo de tudo: nada, enquanto a imagem de fundo cobre a tela. */
+    private var floor: com.fglauncher.app.ui.kit.Floor? = null
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -108,7 +110,7 @@ class MainActivity : ComponentActivity() {
         touched = System.currentTimeMillis()
         val palco = Palco(this).also { it.tag = Palco.TAG; com.fglauncher.app.mouse.Reins.fit(this, it).asleep = { calm } }
         val look = hub.store.now.let { Palette.of(Themes.of(it.theme, it.photoHue), it.isDark()) }
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(look.deep))
+        floor = com.fglauncher.app.ui.kit.Floor(look.deep) { Palco.of(this)?.width1 == 0 }; window.setBackgroundDrawable(floor)
         setContentView(palco)
         palco.content.setContent {
             val conf by hub.store.config.collectAsState()
@@ -148,7 +150,7 @@ class MainActivity : ComponentActivity() {
         /** Há uma janela por cima da tela inicial. */
         val covered = remember { mutableStateOf(false) }
         CompositionLocalProvider(LocalBacking provides backing) { Box(Modifier.fillMaxSize()) {
-            if (!calm) Backdrop(hub, veiled = place != Place.HOME || !conf.onboarded, glow = { glow.takeIf { place == Place.HOME } }, backing = backing, darkWall = darkWall, still = { place != Place.HOME || !conf.onboarded || !seen || covered.value })
+            if (!calm) Backdrop(hub, veiled = place != Place.HOME || !conf.onboarded, glow = { glow.takeIf { place == Place.HOME } }, backing = backing, darkWall = darkWall, still = { place != Place.HOME || !conf.onboarded || !seen || covered.value }, onFull = { floor?.hidden = it })
             if (!conf.onboarded) Stage { Onboarding(hub) }
             else Stage {
                 val modals = LocalModals.current

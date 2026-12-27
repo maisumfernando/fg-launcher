@@ -38,9 +38,9 @@ if RAPIDO:
     for _ in range(3): c.aperta("baixo") if False else None
     # ---- O Bluetooth, dentro do painel ----
     marca(); c.aperta(RAPIDO); time.sleep(2); c.aperta("ok"); time.sleep(2.5); foto(f"{API}-b-bluetooth"); segue("com o Bluetooth aberto"); c.aperta("voltar"); time.sleep(1.2); foto(f"{API}-b-volta"); c.aperta("voltar"); time.sleep(1.2); vale(janelas() == base, "dois Voltar fecham a lista e o painel"); segue("fechado o Bluetooth")
-    # ---- A imagem e o som da TV ----
-    for n, passos in (("imagem", ["dir"]), ("som", ["dir", "dir"])):
-        joga(); c.aperta(RAPIDO); time.sleep(2); c.aperta(*passos, "ok"); time.sleep(4); f = frente(); foto(f"{API}-c-{n}"); print(n, "abriu", f, fatos()); vale(f not in (P, T) or API < 30, f"{n}: a tela da TV abriu ({f})")
+    # ---- O som da TV, duas vezes ---- A TV do teste não tem tela de imagem, e o painel esconde o bloco dela: ao lado do Bluetooth fica o som.
+    for n, passos in (("som", ["dir"]), ("som de novo", ["dir"])):
+        joga(); c.aperta(RAPIDO); time.sleep(2); c.aperta(*passos, "ok"); time.sleep(4); f = frente(); foto(f"{API}-c-{n.replace(' ', '-')}"); print(n, "abriu", f, fatos()); vale(f not in (P, T) or API < 30, f"{n}: a tela da TV abriu ({f})")
         for _ in range(3):
             if frente() == T: break
             c.aperta("voltar"); time.sleep(1.5)

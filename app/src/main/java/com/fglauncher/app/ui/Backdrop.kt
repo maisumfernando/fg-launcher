@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -40,6 +42,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -47,6 +50,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
@@ -96,25 +100,47 @@ fun rememberLook(id: String, veil: Int = 0): Look {
 }
 
 /**
+ * A imagem de fundo cobre a tela inteira? Enquanto cobre, o que fica embaixo dela não é pintado, e o tom que acalma o fundo entra na própria imagem, em
+ * vez de ser outra tela inteira por cima. Lido só ao desenhar.
+ */
+class Cover {
+    internal var test by mutableStateOf<() -> Boolean>({ false })
+    /** O tom por cima do fundo neste quadro. */
+    internal var wash: () -> Color = { Color.Transparent }
+    val full: Boolean get() = test()
+}
+
+/** Uma imagem do tamanho da tela, já com o tom que a acalma. */
+private fun DrawScope.wall(image: ImageBitmap, cover: Cover?) {
+    val w = if (cover != null && cover.full) cover.wash() else Color.Transparent
+    drawImage(image, dstSize = IntSize(ceil(size.width).toInt(), ceil(size.height).toInt()), colorFilter = if (w.alpha > 0.002f) ColorFilter.tint(w, BlendMode.SrcAtop) else null)
+}
+
+/**
  * Tudo o que fica atrás da interface: fundo do tema ou foto, sempre parados e com o véu de leitura já pintado neles, o reflexo do
  * aplicativo em foco e a camada que acalma o fundo nas outras telas. Entrega em [backing] a cópia que o vidro usa.
  * @param still o fundo em movimento deve parar: há outra tela ou uma janela na frente, ou o launcher não está à vista.
+ * @param onFull a imagem passou a cobrir a tela inteira, ou deixou de cobrir.
  */
 @Composable
-fun Backdrop(hub: Hub, veiled: Boolean, glow: () -> Color?, backing: MutableState<Backing?>, darkWall: MutableState<Boolean>, still: () -> Boolean = { false }) {
+fun Backdrop(hub: Hub, veiled: Boolean, glow: () -> Color?, backing: MutableState<Backing?>, darkWall: MutableState<Boolean>, still: () -> Boolean = { false }, onFull: (Boolean) -> Unit = {}) {
+    val cover = remember { Cover() }
+    DisposableEffect(Fg.conf.ambient, Fg.conf.wallMoves) { onDispose { cover.test = { false }; onFull(false) } }
+    LaunchedEffect(Unit) { snapshotFlow { cover.full }.collect(onFull) }
     val moves: () -> Boolean = { !still() }
     val conf = Fg.conf
     val c = Fg.c
     Box(Modifier.fillMaxSize().then(if (conf.ambient == AmbientKind.PLAIN) Modifier.background(c.base) else Modifier)) {
         when (conf.ambient) {
-            AmbientKind.LIVING -> LivingWall(rememberLook(conf.living, conf.veil), Modifier.fillMaxSize(), backing, if (conf.wallMoves && conf.motion != com.fglauncher.app.core.Motion.REDUCED) moves else null)
-            AmbientKind.PHOTO -> PhotoWall(hub, conf.veil, backing, darkWall)
+            AmbientKind.LIVING -> LivingWall(rememberLook(conf.living, conf.veil), Modifier.fillMaxSize(), backing, if (conf.wallMoves && conf.motion != com.fglauncher.app.core.Motion.REDUCED) moves else null, cover = cover)
+            AmbientKind.PHOTO -> PhotoWall(hub, conf.veil, backing, darkWall, cover)
             else -> LaunchedEffect(Unit) { backing.value = null }
         }
-        if (conf.tintFromApp) Reflection(glow)
+        if (conf.tintFromApp) Reflection(glow, cover)
         val calm = rememberMola(if (veiled) 1f else 0f, 420f)
         val wash = c.deep.copy(alpha = if (conf.glass > 0) (backing.value?.let { Tone.cover(it.extreme(0f, 0f, 1f, 1f, c.dark), c.deep, c) } ?: 0.6f).coerceIn(0.42f, 0.88f) else if (c.dark) 0.80f else 0.76f)
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = calm.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.background(wash))
+        cover.wash = { wash.copy(alpha = wash.alpha * calm.value.coerceIn(0f, 1f)) }
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (cover.full) 0f else calm.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.background(wash))
     }
 }
 
@@ -127,7 +153,7 @@ private fun rememberDarkDeep(): Color { val conf = Fg.conf; return remember(conf
  * aplicativos, ele não gasta nada.
  */
 @Composable
-private fun BoxScope.Reflection(glow: () -> Color?) {
+private fun BoxScope.Reflection(glow: () -> Color?, cover: Cover) {
     val dark = Fg.c.dark
     val shown = remember { mutableStateOf(Color.Transparent) }
     val k = remember { Mola(0f, 160f) }
@@ -138,7 +164,7 @@ private fun BoxScope.Reflection(glow: () -> Color?) {
             if (c == null) k.to(0f) else { if (k.goal > 0f && shown.value != c) { k.to(0f); delay(170) }; shown.value = c; k.to(1f) }
         }
     }
-    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.44f).graphicsLayer { alpha = k.value.coerceIn(0f, 1f) * (if (dark) 0.24f else 0.20f); compositingStrategy = CompositingStrategy.ModulateAlpha }.drawBehind {
+    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.44f).graphicsLayer { alpha = k.value.coerceIn(0f, 1f) * (if (dark) 0.24f else 0.20f) * (if (cover.full) 1f - cover.wash().alpha else 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.drawBehind {
         val c = shown.value
         if (c.alpha > 0f) drawImage(Pool, dstSize = IntSize(ceil(size.width).toInt(), ceil(size.height).toInt()), colorFilter = ColorFilter.tint(c))
     })
@@ -180,7 +206,7 @@ private fun paced(fps: Float) {
 }
 
 @Composable
-fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<Backing?>? = null, moves: (() -> Boolean)? = null, patience: Long = 0) {
+fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<Backing?>? = null, moves: (() -> Boolean)? = null, patience: Long = 0, cover: Cover? = null) {
     val (w, h) = wallSize().let { (w, h) -> if (w > 1920) 1920 to 1920 * h / w else w to h }
     val glass = Fg.conf.glass > 0
     val blur = Fg.conf.glassBlur
@@ -195,6 +221,7 @@ fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<
         layers += Sheet(b.asImageBitmap(), dim, Mola(0f, 60f))
         if (layers.size > 1) { delay(900); while (layers.size > 1) layers.removeAt(0) }
     }
+    if (cover != null) SideEffect { cover.test = { moves == null && layers.any { it.dim == dim && it.shown.value >= 1f } } }
     // Em movimento, o desenho mora numa superfície atrás da interface. A imagem parada fica até o primeiro quadro dele chegar, e volta se a TV não der conta.
     val live = remember { mutableStateOf(false) }
     val activity = LocalContext.current as? android.app.Activity
@@ -216,7 +243,7 @@ fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<
     Box(modifier.drawWithCache { val b = Brush.linearGradient(listOf(top, bottom), Offset.Zero, Offset(size.width * 0.5f, size.height)); onDrawBehind { if (layers.none { it.dim == dim && it.shown.value >= 1f }) drawRect(b) } }) {
         layers.forEach { l -> key(l) {
             LaunchedEffect(Unit) { l.shown.to(1f) }
-            Image(l.image, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (l.dim == dim) l.shown.value.coerceIn(0f, 1f) else 0f; compositingStrategy = CompositingStrategy.ModulateAlpha }, contentScale = ContentScale.FillBounds)
+            Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = if (l.dim == dim) l.shown.value.coerceIn(0f, 1f) else 0f; compositingStrategy = CompositingStrategy.ModulateAlpha }.drawBehind { wall(l.image, cover) })
         } }
     }
 }
@@ -265,7 +292,7 @@ private suspend fun bake(photo: Bitmap, w: Int, h: Int, deep: Int, veil: Float, 
 }
 
 @Composable
-private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? = null, darkWall: MutableState<Boolean>? = null) {
+private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? = null, darkWall: MutableState<Boolean>? = null, cover: Cover? = null) {
     val conf = Fg.conf
     val (w, h) = wallSize()
     val photo = rememberTurn(hub)
@@ -296,15 +323,13 @@ private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? 
     // seguida, custava segundos de trabalho a uma TV lenta.
     if (ready == null) LivingWall(rememberLook(conf.living, veil), Modifier.fillMaxSize(), patience = 2_500)
     // Duas camadas: a nova aparece por cima da antiga.
-    val layers = remember { mutableStateListOf<Bitmap>() }
-    LaunchedEffect(ready) { ready?.let { b -> layers += b; delay(1_500); while (layers.size > 1 && layers.first() !== b) layers.removeAt(0) } }
-    layers.forEach { b ->
-        key(b) {
-            val k = remember { Mola(0f, 40f) }
-            LaunchedEffect(Unit) { k.to(1f) }
-            Image(remember(b) { b.asImageBitmap() }, null, Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }, contentScale = ContentScale.FillBounds)
-        }
-    }
+    val layers = remember { mutableStateListOf<Sheet>() }
+    LaunchedEffect(ready) { ready?.let { b -> val s = Sheet(b.asImageBitmap(), true, Mola(0f, 40f)); layers += s; delay(1_500); while (layers.size > 1 && layers.first() !== s) layers.removeAt(0) } }
+    if (cover != null) SideEffect { cover.test = { layers.any { it.shown.value >= 1f } } }
+    layers.forEach { l -> key(l) {
+        LaunchedEffect(Unit) { l.shown.to(1f) }
+        Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = l.shown.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.drawBehind { wall(l.image, cover) })
+    } }
 }
 
 /** O modo calmo: a imagem toma a tela, só com a hora e o lugar. É também a proteção de tela da TV. */

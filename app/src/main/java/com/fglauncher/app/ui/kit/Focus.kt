@@ -189,7 +189,11 @@ val LocalHover = compositionLocalOf { false }
  * No modo desktop, o realce de foco só aparece para quem anda pelas janelas com o Tab ou as setas de um teclado. Com o
  * ponteiro na mão, quem mostra onde se está é ele mesmo.
  */
-object Lead { var keys by mutableStateOf(false) }
+object Lead {
+    var keys by mutableStateOf(false)
+    /** O começo do último toque que o assistente já viu terminar. */
+    @Volatile var lifted = 0L
+}
 
 /**
  * O que está aceso sob o ponteiro. Depois de um clique, o Compose nem sempre avisa que o ponteiro foi embora, e o botão
@@ -364,6 +368,7 @@ fun Modifier.tv(
     val spot = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val own = remember { FocusRequester() }
     val held = remember { booleanArrayOf(false) }
+    val asked = remember { longArrayOf(0L) }
     val nest = LocalNest.current
 
     fun aim() {
@@ -405,7 +410,12 @@ fun Modifier.tv(
             when (n.action) {
                 AndroidKey.ACTION_DOWN -> {
                     if (n.repeatCount == 0) { touch.press(true); held[0] = false }
-                    else if (touch.pressed && !held[0] && long != null) { held[0] = true; touch.press(false); long?.invoke() }
+                    // As teclas passam antes pelo assistente. Se a tela engasga no meio de um toque curto, o Android ainda não soube que o botão subiu e o
+                    // repete, como se estivesse seguro: abria o menu em vez de fazer o que se pediu. A pergunta espera a vez do assistente contar que ele subiu.
+                    else if (touch.pressed && !held[0] && long != null && asked[0] != n.downTime) {
+                        val since = n.downTime; asked[0] = since
+                        view.post { if (touch.pressed && !held[0] && asked[0] == since && Lead.lifted != since) { held[0] = true; touch.press(false); long?.invoke() } }
+                    }
                     true
                 }
                 AndroidKey.ACTION_UP -> { val was = touch.pressed; touch.press(false); if (was && !held[0]) { if (sound) view.playSoundEffect(SoundEffectConstants.CLICK); click() }; true }

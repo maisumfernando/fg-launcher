@@ -5,16 +5,22 @@ import base64, gzip, io, re, subprocess, sys, tarfile, time
 from comparar import A, AAPT, Controle, adb, sh, veste
 APK = sys.argv[1]; P = re.search(r"package: name='([\w.]+)'", subprocess.run([AAPT, "dump", "badging", APK], capture_output=True, text=True).stdout)[1]
 for x in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "svc power stayon true"): sh(x)
-adb("root"); time.sleep(4); adb("wait-for-device"); c = Controle(); print(adb("install", "-r", "-g", APK, limite=240).strip()[-20:]); casa = f"am start -W -n {P}/{A}.MainActivity"; CUR = f"/data/misc/profiles/cur/0/{P}/primary.prof"
+for _ in range(8):
+    adb("root"); time.sleep(4); adb("wait-for-device")
+    if sh("id -u").strip() == "0": break
+API = int(sh("getprop ro.build.version.sdk") or 31); print(sh("id"), API, flush=True); c = Controle(); print(adb("install", "-r", "-g", APK, limite=240).strip()[-20:]); casa = f"am start -W -n {P}/{A}.MainActivity"; CUR = f"/data/misc/profiles/cur/0/{P}/primary.prof"
 sh(casa); time.sleep(12)
 for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(2)
 # O que as bibliotecas já trazem pronto sai da conta: aqui só vale o que foi usado.
 print(sh(f"ls -lZ /data/misc/profiles/cur/0/{P}/ /data/misc/profiles/ref/{P}/ 2>&1; ls -l /apex/com.android.art/bin/profman /system/bin/profman 2>&1; getprop | grep -iE 'usejit|jitprof|dalvik.vm.ps'"), flush=True)
-sh(f"am force-stop {P}; [ -f {CUR} ] && truncate -s 0 {CUR}; [ -f /data/misc/profiles/ref/{P}/primary.prof ] && truncate -s 0 /data/misc/profiles/ref/{P}/primary.prof"); regras = {}
-PROFMAN = sh("ls /apex/com.android.art/bin/profman /system/bin/profman 2>/dev/null").split()[0]
+sh(f"am force-stop {P}; cmd package compile --reset {P}; [ -f {CUR} ] && truncate -s 0 {CUR}; [ -f /data/misc/profiles/ref/{P}/primary.prof ] && truncate -s 0 /data/misc/profiles/ref/{P}/primary.prof"); regras = {}
+PROFMAN = (sh("ls /apex/com.android.art/bin/profman /system/bin/profman 2>/dev/null").split() or ["profman"])[0]
 def guarda(nome):
-    sh(f"kill -10 $(pidof {P})"); time.sleep(4); onde = re.search(r"package:(\S+)", sh(f"pm path {P}"))[1]
-    t = sh(f"{PROFMAN} --dump-classes-and-methods --profile-file={CUR} --apk={onde} --dex-location={onde} 2>&1", 200); n = 0
+    print(sh(f"am broadcast -a androidx.profileinstaller.action.SAVE_PROFILE -n {P}/androidx.profileinstaller.ProfileInstallReceiver 2>&1 | tail -1; kill -10 $(pidof {P}) 2>&1").strip()[-120:]); time.sleep(4); onde = re.search(r"package:(\S+)", sh(f"pm path {P}"))[1]
+    # Do Android 13 em diante, o próprio sistema escreve a lista; antes, só quem é dono da TV do teste.
+    if API >= 33: diz = sh(f"cmd package dump-profiles --dump-classes-and-methods {P} 2>&1", 200); t = sh(f"cat /data/misc/profman/{P}*.txt", 200) or diz
+    else: t = sh(f"{PROFMAN} --dump-classes-and-methods --profile-file={CUR} --apk={onde} --dex-location={onde} 2>&1", 200)
+    n = 0
     for l in t.splitlines():
         if m := re.match(r"([HSP]*)(L\S+)$", l.strip()): regras[m[2]] = "".join(sorted(set(regras.get(m[2], "")) | set(m[1]), key="HSP".index)); n += 1
     print(f"{nome}: {n} linhas, {len(regras)} ao todo", flush=True)
