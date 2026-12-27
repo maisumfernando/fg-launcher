@@ -169,7 +169,7 @@
  "Como em qualquer site, quem recebe a conexão vê o endereço IP da sua casa. Estas são todas as conexões que o launcher faz, e só quando o recurso é usado:": "どのウェブサイトでも同じですが、接続を受ける側にはご自宅の IP アドレスが見えます。ランチャーが行う通信は次のものがすべてで、その機能を使ったときだけ行われます。",
  "Previsão do tempo e busca do nome da cidade. Recebe as coordenadas da cidade que você digitou.": "天気予報と都市名の検索。入力した都市の座標を受け取ります。",
  "Bing, Wallhaven, Lemmy, Wikimedia Commons, NASA, The Met e Cleveland Museum of Art": "Bing、Wallhaven、Lemmy、Wikimedia Commons、NASA、The Met、Cleveland Museum of Art",
- "Papéis de parede e vídeos aéreos. Recebem o tema pesquisado, como \"montanhas\". O Wallhaven é sempre consultado com o filtro de conteúdo adulto.": "壁紙と空撮映像。「山」など、検索したテーマを受け取ります。Wallhaven には、必ず成人向けコンテンツのフィルターをかけて問い合わせます。",
+ "Papéis de parede e vídeos aéreos. Recebem o tema pesquisado, como \"montanhas\". O Wallhaven é sempre consultado com o filtro de conteúdo adulto. Numa instalação nova, as paisagens da Wikimedia Commons já vêm ligadas. Com outro fundo, o launcher não fala com ela.": "壁紙と空撮映像。「山」など、検索したテーマを受け取ります。Wallhaven には、必ず成人向けコンテンツのフィルターをかけて問い合わせます。新しくインストールした場合、Wikimedia Commonsの風景写真は最初からオンになっています。別の背景を選ぶと、ランチャーは接続しません。",
  "Os vídeos aéreos da Apple TV, só se você ligar essa coleção. Vêm direto do servidor da Apple.": "Apple TV の空撮映像。このコレクションをオンにした場合だけです。Apple のサーバーから直接届きます。",
  "Cotação das moedas no conversor, com os valores do Banco Central Europeu. Não recebe nada seu.": "換算ツールの為替レート。欧州中央銀行の値を使います。あなたの情報は受け取りません。",
  "Teste de velocidade, só quando você pede para medir a internet.": "速度テスト。回線の測定を選んだときだけです。",

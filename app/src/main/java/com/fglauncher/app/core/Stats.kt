@@ -44,8 +44,8 @@ data class Sound(val format: String, val channels: Int?, val khz: Float?, val pa
     val layout: String? get() = if (pass) null else when (channels) { 1 -> "mono"; 2 -> "2.0"; 6 -> "5.1"; 8 -> "7.1"; null -> null; else -> "$channels" }
 }
 
-/** Uma camada da tela que traz vídeo. [spread] é o pedaço da tela que ela alcança, em largura e altura; nulo quando a TV não conta. */
-data class Layer(val name: String, val width: Int?, val height: Int?, val range: Range?, val fps: Float?, val area: Long, val tunnel: Boolean, val spread: Pair<Int, Int>? = null)
+/** Uma camada da tela que traz vídeo. [spread] é o pedaço da tela que ela alcança, em largura e altura; nulo quando a TV não conta. [hidden]: ela diz que não alcança pedaço nenhum. */
+data class Layer(val name: String, val width: Int?, val height: Int?, val range: Range?, val fps: Float?, val area: Long, val tunnel: Boolean, val spread: Pair<Int, Int>? = null, val hidden: Boolean = false)
 
 /**
  * Lê os relatórios de diagnóstico do Android. O formato muda de versão para versão e de fabricante para fabricante; por isso cada leitura procura
@@ -55,13 +55,14 @@ object Diag {
     // ---- A tela (SurfaceFlinger) ----
 
     /** As camadas de vídeo de [pkg], ou de qualquer aplicativo que não seja a interface da TV, da maior para a menor. */
-    fun layers(text: String, pkg: String?): List<Layer> = blocks(text).filter { (n, _) -> video(n) && (pkg == null || pkg in n) }.mapNotNull { (n, b) -> layer(n, b) }.sortedByDescending { it.area }
+    fun layers(text: String, pkg: String?): List<Layer> = blocks(text).filter { (n, _) -> video(n) && (pkg == null || pkg in n) }.mapNotNull { (n, b) -> layer(n, b) }.sortedWith(compareBy({ it.hidden }, { -it.area }))
 
     /**
      * O vídeo toma a tela, ou é só uma amostra tocando num quadro da tela de escolha? Um filme largo encosta nos lados, e um programa antigo, no alto e
      * embaixo. Sem a medida, vale como tela cheia.
      */
     fun fills(text: String, l: Layer): Boolean {
+        if (l.hidden) return false
         val (w, h) = l.spread ?: return true; val all = REGION.findAll(text).mapNotNull(::reach).toList()
         val sw = all.maxOfOrNull { it.first } ?: return true; val sh = all.maxOf { it.second }
         return w >= sw * 0.9f || h >= sh * 0.9f
@@ -94,7 +95,7 @@ object Diag {
         if (!tunnel && PAINTED.containsMatchIn(b)) return null
         val real = crop ?: size?.let { it.first to if (it.second == 1088) 1080 else it.second }
         if (real == null && !tunnel) return null
-        return Layer(name, real?.first, real?.second, Regex("""dataspace=([^,\n]+)""").find(b)?.groupValues?.get(1)?.let(::range), null, (real?.first ?: 0).toLong() * (real?.second ?: 0), tunnel, REGION.find(b)?.let(::reach))
+        return Layer(name, real?.first, real?.second, Regex("""dataspace=([^,\n]+)""").find(b)?.groupValues?.get(1)?.let(::range), null, (real?.first ?: 0).toLong() * (real?.second ?: 0), tunnel, REGION.find(b)?.let(::reach), "Region VisibleRegion" in b && REGION.find(b)?.let(::reach) == null)
     }
 
     private val PAINTED = Regex("""activeBuffer=\[[^\]]*,\s*(?:RGB|BGR|RGBA|RGBX|BGRA)\w*\s*]""")

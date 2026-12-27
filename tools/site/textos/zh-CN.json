@@ -169,7 +169,7 @@
  "Como em qualquer site, quem recebe a conexão vê o endereço IP da sua casa. Estas são todas as conexões que o launcher faz, e só quando o recurso é usado:": "与任何网站一样，接收连接的一方能看到你家的 IP 地址。以下是桌面建立的全部连接，并且只在使用相应功能时才会建立：",
  "Previsão do tempo e busca do nome da cidade. Recebe as coordenadas da cidade que você digitou.": "天气预报和城市名称搜索。会收到你输入的城市的坐标。",
  "Bing, Wallhaven, Lemmy, Wikimedia Commons, NASA, The Met e Cleveland Museum of Art": "Bing、Wallhaven、Lemmy、Wikimedia Commons、NASA、The Met 和 Cleveland Museum of Art",
- "Papéis de parede e vídeos aéreos. Recebem o tema pesquisado, como \"montanhas\". O Wallhaven é sempre consultado com o filtro de conteúdo adulto.": "壁纸和航拍视频。会收到搜索的主题，例如“山”。查询 Wallhaven 时始终启用成人内容过滤。",
+ "Papéis de parede e vídeos aéreos. Recebem o tema pesquisado, como \"montanhas\". O Wallhaven é sempre consultado com o filtro de conteúdo adulto. Numa instalação nova, as paisagens da Wikimedia Commons já vêm ligadas. Com outro fundo, o launcher não fala com ela.": "壁纸和航拍视频。会收到搜索的主题，例如“山”。查询 Wallhaven 时始终启用成人内容过滤。全新安装时，Wikimedia Commons 的风景照片默认开启。选择其他背景后，桌面不会与它通信。",
  "Os vídeos aéreos da Apple TV, só se você ligar essa coleção. Vêm direto do servidor da Apple.": "Apple TV 的航拍视频，仅在你打开该合集时。直接来自 Apple 的服务器。",
  "Cotação das moedas no conversor, com os valores do Banco Central Europeu. Não recebe nada seu.": "换算工具里的汇率，数据来自欧洲中央银行。不会收到你的任何信息。",
  "Teste de velocidade, só quando você pede para medir a internet.": "网速测试，仅在你要求测量网络时。",

@@ -34,6 +34,8 @@ class DiagTest {
         // A região do vídeo é a primeira depois do nome dele. Um aviso por cima a divide em pedaços, e o alcance é o mesmo.
         fun with(r: String): Boolean { val at = f.indexOf("[  0,   0, 1920, 1080]", f.indexOf("Region VisibleRegion", f.indexOf(l.name))); val g = f.replaceRange(at, at + 22, r); return Diag.fills(g, Diag.layers(g, pkg).first()) }
         assertFalse(a, with("[100, 200, 1380, 920]")); assertTrue(a, with("[  0, 138, 1920, 942]")); assertTrue(a, with("[240,   0, 1680, 1080]")); assertTrue(a, with("[  0,   0, 1920, 60]\n    [  0,  60, 700, 120]\n    [1200,  60, 1920, 120]\n    [  0, 120, 1920, 1080]"))
+        // Coberto pela lista, que é opaca, ele continua existindo e não alcança pedaço nenhum da tela.
+        assertFalse(a, with("[  0,   0,   0,   0]")); assertFalse(a, with(""))
     }
 
     @Test fun `o ritmo é da camada do vídeo, e não da interface`() = listOf("28", "31", "34").forEach { a ->
