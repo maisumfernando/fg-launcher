@@ -28,6 +28,7 @@ import com.fglauncher.app.core.t
 import com.fglauncher.app.system.Tv
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -68,13 +69,16 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
     private val labels = ConcurrentHashMap<String, String>()
     private val opened = ArrayDeque<String>()
 
+    private var due: kotlinx.coroutines.Job? = null
+
     init {
         scope.launch { load() }
         val filter = IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED); addAction(Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package") }
         app.registerReceiver(object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
                 i.data?.schemeSpecificPart?.let { pkg -> arts.snapshot().keys.filter { it.startsWith(pkg) }.forEach(arts::remove); labels.remove(pkg) }
-                scope.launch { load() }
+                // Uma atualização avisa três vezes, e a loja atualiza vários aplicativos em seguida: uma leitura só serve a todos, e no meio de um filme ela espera mais.
+                if (due?.isActive != true) due = scope.launch { delay(if (com.fglauncher.app.MainActivity.visible) 400 else 2_500); due = null; load() }
             }
         }, filter)
         runCatching {
