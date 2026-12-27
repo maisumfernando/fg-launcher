@@ -135,11 +135,11 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
         // Vindo dos botões do alto, as fileiras desviam o primeiro pedido para o item de antes. O segundo já chega ao começo.
         repeat(20) { if (runCatching { repeat(3) { first.requestFocus() } }.isSuccess) return@LaunchedEffect; delay(30) }
     }
-    // Quando a TV liga, a lista de aplicativos chega um instante depois da tela, e o foco já estava em "Todos", o único item de
-    // então. Se ninguém mexeu no controle ainda, ele vai para o primeiro da fileira.
-    val filled = rows.firstOrNull()?.let { lists[it.id].orEmpty().isNotEmpty() } == true
-    val early = remember { booleanArrayOf(!filled) }
-    LaunchedEffect(filled) { if (filled && early[0]) { early[0] = false; if (active && modals.stack.isEmpty()) runCatching { first.requestFocus() } } }
+    // Quando a TV liga, a lista de aplicativos chega um instante depois da tela, e o foco já estava num dos poucos itens de então: "Todos", uma
+    // ferramenta ou uma câmera. Enquanto ninguém mexe no controle, ele acompanha o primeiro da fileira.
+    val lead = rows.firstOrNull()?.let { lists[it.id].orEmpty().firstOrNull() }
+    val early = remember { booleanArrayOf(true) }
+    LaunchedEffect(lead) { if (lead != null && early[0] && active && modals.stack.isEmpty()) runCatching { first.requestFocus() } }
     // De volta de outra tela, o foco retoma o item em que estava.
     val been = remember { booleanArrayOf(false) }
     LaunchedEffect(active) { if (active && been[0]) runCatching { home.requestFocus() }; been[0] = true }

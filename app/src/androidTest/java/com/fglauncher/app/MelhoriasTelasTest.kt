@@ -326,4 +326,16 @@ class MelhoriasTelasTest {
         assertEquals("só a que ainda tem foto", setOf(pkg), hub.store.now.covers.keys); assertEquals("ganhou a cópia", capas.path, java.io.File(hub.store.now.covers.getValue(pkg)).parent); velha.delete(); hub.store.flush(); assertTrue("e ela fica", perto(aberto(pkg)!!, verde))
         conf { it.copy(covers = emptyMap()) }
     }
+
+    /** Numa TV lenta, os aplicativos chegam depois da tela, e uma ferramenta favorita já estava lá: o foco vai para o primeiro, até alguém mexer no controle. */
+    @Test fun x13_a_lista_chega_depois() {
+        val pkg = "com.fglauncher.app.test"; fun chega(vararg mais: com.fglauncher.app.data.AppEntry) = ins.runOnMainSync { hub.apps.demo(mais.toList(), TelasTest.covers, TelasTest.inputs) }
+        val musica = com.fglauncher.app.data.AppEntry(pkg, "Minha Música", com.fglauncher.app.data.AppKind.MUSIC, true, false, 1)
+        home(); ins.runOnMainSync { MainActivity.current?.finish() }; Thread.sleep(1_500)
+        chega(); conf { it.copy(favorites = listOf(pkg, Config.TOOL + "calc", TelasTest.apps[0].pkg)) }; home()
+        assertTrue("só a ferramenta, e já em foco: ${foco()}", leitor.espera(8_000) { foco().startsWith("Calculadora") }); shot("x13-antes")
+        chega(musica); assertTrue("o primeiro chegou, e o foco foi para ele: ${foco()}", leitor.espera(6_000) { foco().startsWith("Minha Música") }); shot("x13-depois")
+        key(right); assertTrue("andou: ${foco()}", leitor.espera(4_000) { foco().startsWith("Calculadora") })
+        chega(); Thread.sleep(700); chega(musica); Thread.sleep(1_200); assertTrue("depois de alguém mexer, o foco fica onde está: ${foco()}", foco().startsWith("Calculadora"))
+    }
 }

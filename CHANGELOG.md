@@ -68,6 +68,7 @@ TVs lentas e antigas
 - As atualizações feitas por ele mesmo já chegam preparadas para a TV, que não passa mais os primeiros dias mais lenta
 - Capas, ícones e fundos ficam guardados do tamanho em que aparecem, e o que está escondido atrás da imagem de fundo não é desenhado
 - Um toque curto continua curto: com a TV ocupada, ele podia virar um toque longo ou andar duas casas
+- Ao ligar a TV, o foco começa no primeiro aplicativo mesmo quando a lista deles demora a chegar
 - Luz quente e Escurecer mudam sem refazer a tela a cada passo
 
 Outros aparelhos
