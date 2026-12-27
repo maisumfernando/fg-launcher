@@ -96,7 +96,7 @@ class Nerd(private val hub: Hub) {
     /** Quem decide quando ele aparece, muda e sai: ver [Herald]. Aqui só se olha a tela, e só enquanto pode haver novidade. */
     private var herald = Herald()
     private var on = false; private var watching: Job? = null
-    private var tries = 0; private var checks = 0; private var until = 0L
+    private var tries = 0; private var checks = 0; private var doubts = 0; private var until = 0L
     private val nudge = Channel<Unit>(Channel.CONFLATED)
     /** Só para quem ligou, e só com som tocando: sem isso, nada disto roda. */
     fun watch() {
@@ -120,7 +120,8 @@ class Nerd(private val hub: Hub) {
     private fun pace(): Long? = when {
         herald.up -> 700
         herald.reading -> 450
-        herald.told != null && !herald.left -> CHECKS.getOrNull(checks++)
+        herald.doubting && doubts++ < 8 -> 600
+        herald.told != null && !herald.left -> { doubts = 0; CHECKS.getOrNull(checks++) }
         SystemClock.elapsedRealtime() > until -> null
         else -> LOOKS[minOf(tries++, LOOKS.lastIndex)]
     }

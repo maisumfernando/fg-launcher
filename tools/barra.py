@@ -33,7 +33,7 @@ for volta in range(2):
     # Da categoria onde se está, desce-se bastante, volta-se a ela e passa-se à seguinte: a rolagem e o foco de antes não podem ir junto.
     for _ in range(12):
         if "Sugestões" in foco(): break
-        c.aperta("cima", gap=.25)
+        c.aperta("esq" if volta else "cima", gap=.25)
     vistas = []
     for n in range(9):
         aba = foco(); t = tela(); l = itens(t)

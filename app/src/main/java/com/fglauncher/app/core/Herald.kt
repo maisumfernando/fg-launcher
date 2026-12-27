@@ -20,8 +20,8 @@ class Herald {
     /** O aviso está na tela. */
     var up = false; private set
     private var upAt = 0L; private var freshAt = 0L
-    /** A última leitura, quantas vezes ela se repetiu, e os quadros das últimas. */
-    private var key = ""; private var same = 0; private val rates = ArrayDeque<Float>()
+    /** A última leitura, e quantas vezes ela se repetiu. */
+    private var key = ""; private var same = 0
     /** Desde quando não há vídeo tocando na tela inteira. */
     private var offAt = -1L
     private var leftAt = -1L
@@ -38,6 +38,8 @@ class Herald {
     val layer: String? get() = video?.layer
     /** Desde quando os quadros na tela são deste vídeo: de antes disso, são do anterior ou da amostra que tocava na lista. */
     var from = 0L; private set
+    /** Depois do aviso, a tela mostra outra coisa, e ainda não dá para ter certeza: vale olhar de novo logo. */
+    val doubting: Boolean get() = video?.told?.let { leftAt < 0 && offAt < 0 && same in 1 until SURE && steady(seen.fps) != null && key != sign(it) } == true
     /** Ainda é o vídeo de que se avisou, pelo que o aplicativo diz. */
     fun follows(pkg: String?, title: String) = leftAt < 0 && video?.let { it.told != null && it.pkg == pkg && (title.isEmpty() || title == it.title) } == true
 
@@ -80,11 +82,13 @@ class Herald {
         if (sign(old) == sign(firm) || steady(old.fps) != null && steady(firm.fps) == null) return expire(now)
         // À vista, o aviso se corrige no lugar. Depois de sair, só volta pelo que a pessoa nota: os quadros e o brilho, e não uma subida de resolução.
         val real = old.range != firm.range || steady(old.fps) != null && steady(firm.fps) != null && steady(old.fps) != steady(firm.fps)
+        // Um número que troca à toa é pior do que um que demora: para desmentir o que já foi dito, a leitura se repete mais.
+        if (real && same < SURE) return expire(now)
         v.told = firm
         return if (up || real) show(now, firm) else Say.Nothing
     }
 
-    private fun still() { key = ""; same = 0; rates.clear() }
+    private fun still() { key = ""; same = 0 }
     private var goneAt = -1L
     /** Sem camada de vídeo por um tempo, este vídeo acabou: o próximo é outro, mesmo com o mesmo nome. */
     private fun gone(now: Long) { if (goneAt < 0 || now - goneAt > 10_000) goneAt = now; if (now - goneAt >= AWAY) { video = null; goneAt = -1 } }
@@ -92,23 +96,25 @@ class Herald {
     private fun follow(now: Long, pkg: String, l: Look): Video {
         goneAt = -1; val v = video
         val other = v == null || (if (l.title.isEmpty() || v.title.isEmpty()) v.title.isEmpty() && l.title.isEmpty() && v.layer != l.layer else l.title != v.title && (now - v.since > LATE || choseAt > v.since))
-        if (other) { still(); if (v != null) from = now; return Video(pkg, l.title, l.layer, now).also { video = it } }
+        if (other) {
+            // O nome chega depois do vídeo: ele começou quando parou de carregar, logo depois do OK, e não agora.
+            still(); val began = if (v != null && choseAt > v.since && from > choseAt) from else now; if (v != null) from = began
+            return Video(pkg, l.title, l.layer, began).also { video = it }
+        }
         if (l.title.isNotEmpty()) v!!.title = l.title
         return v!!
     }
 
-    private fun read(s: Stats) { val k = sign(s); if (k == key) same++ else { key = k; same = 1; rates.clear() }; seen = s; s.fps?.let { rates += it; if (rates.size > 4) rates.removeFirst() } }
+    private fun read(s: Stats) { val k = sign(s); if (k == key) same++ else { key = k; same = 1 }; seen = s }
     private var seen = Stats()
 
     /** O que se pode dizer agora, com [age] de vídeo; nulo enquanto a leitura não firma. */
     private fun settled(age: Long): Stats? {
         val s = seen
-        if (same < 2 || age < SOON) return null
-        if (steady(s.fps) != null) return s
-        // Sem o ritmo, que há TVs que não contam, vale o resto. Com um ritmo que não é de vídeo nenhum, espera-se mais: é o começo, ou a TV não dá conta.
-        if (s.fps == null) return if (age >= BLIND) s else null
-        val mean = rates.average().toFloat(); val still = rates.size >= 3 && rates.max() - rates.min() <= mean * 0.07f
-        return if (age >= BLIND && still) s.copy(fps = mean) else if (age >= VAGUE) s.copy(fps = null) else null
+        if (age < SOON || same < 2 && age < VAGUE) return null
+        if (same >= 2 && steady(s.fps) != null) return s
+        // Há TVs que não contam os quadros, e outras em que eles saem aos trancos. O aviso sai sem o número, que só entra se firmar.
+        return if (age >= BLIND) s.copy(fps = null) else null
     }
 
     private fun show(now: Long, s: Stats): Say { if (!up) upAt = now; up = true; freshAt = now; return Say.Show(s) }
@@ -119,10 +125,12 @@ class Herald {
         /** O ritmo com o nome dele, ou nulo quando não é o de vídeo nenhum. */
         fun steady(f: Float?): Int? = f?.let { Stats.rate(it).toInt().takeIf { r -> r in Stats.RATES && kotlin.math.abs(it - r) <= r * 0.012f } }
         private fun sign(s: Stats) = listOf(Stats.size(s.height, s.width), s.range, s.video, if (s.fps == null) "-" else steady(s.fps) ?: "~").joinToString("|")
-        /** O mais cedo que um aviso sai, depois de o vídeo ser visto; sem ritmo nenhum; e com um ritmo que não firma. */
+        /** O mais cedo que um aviso sai, depois de o vídeo ser visto; sem ritmo nenhum; e com uma leitura que não se repete. */
         private const val SOON = 1_400L
         private const val BLIND = 2_800L
-        private const val VAGUE = 4_500L
+        private const val VAGUE = 3_600L
+        /** Quantas leituras iguais desmentem o que o aviso já disse. */
+        private const val SURE = 4
         /** Quanto ele fica, e o máximo quando o vídeo vai mudando à vista. */
         const val STAY = 5_500L
         private const val MOST = 15_000L

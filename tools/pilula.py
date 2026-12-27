@@ -18,9 +18,12 @@ def conta(quando, tempo, quantos, valor=None):
     """Quantos avisos saíram, quanto depois de o vídeo tocar, e quantas vezes o texto mudou."""
     time.sleep(tempo); l = linhas()[de:]; t0 = next((t for t, x in l if x == "toca"), None); a = [(t, x.split(": ", 1)[1]) for t, x in l if x.startswith("aviso do vídeo")]
     print(quando, [(round(t - (t0 or l[0][0]), 1), x) for t, x in l], flush=True); abre = [(t, x) for t, x in a if x != "saiu"]
-    vale(len(abre) == quantos, f"{quando}: {quantos} aviso(s) ({[x for _, x in abre]})")
+    # O emulador nem sempre dá conta do vídeo: aí o aviso sai sem os quadros, e o número entra nele, uma vez, quando firma. Número errado, nunca.
+    sem = [re.sub(r"\d+ fps, ", "", x) for _, x in abre]; completa = quantos == 1 and len(abre) == 2 and sem[0] == sem[1] and "fps" not in abre[0][1]
+    if not vale(len(abre) == quantos or completa, f"{quando}: {quantos} aviso(s) ({[x for _, x in abre]})") or not all("fps" in x for _, x in abre):
+        print("   olhadas:", [x[-70:] for x in adb("logcat", "-d", "-v", "raw", "-s", "FG:D").splitlines() if x.startswith("olhada")][-24:])
     if quantos and abre and t0:
-        s = abre[0][0] - t0; vale(1.2 <= s <= 4.5, f"{quando}: saiu {s:.1f} s depois de o vídeo tocar"); vale(valor is None or valor in abre[0][1], f"{quando}: com o valor certo ({abre[0][1]})")
+        s = abre[0][0] - t0; vale(1.2 <= s <= 4.5, f"{quando}: saiu {s:.1f} s depois de o vídeo tocar"); vale(valor is None or all(valor in x or "fps" not in x for _, x in abre), f"{quando}: sem número errado ({[x for _, x in abre]})")
 def abre(n): sh(f"am force-stop {T}; am start -W -n {T}/{P}.OutroTube --ei comeca {n}"); time.sleep(2)
 abre(0); foto(f"{API}-1-lista"); marca(); c.aperta("ok"); time.sleep(3.2); foto(f"{API}-2-aviso"); conta("o primeiro vídeo", 9, 1, "30 fps"); foto(f"{API}-3-depois")
 marca(); c.aperta("voltar"); conta("de volta à lista, com a amostra tocando", 10, 0); foto(f"{API}-4-lista"); marca(); c.aperta("dir"); time.sleep(3); c.aperta("dir"); conta("andando pela lista", 9, 0)

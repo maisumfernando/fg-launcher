@@ -71,8 +71,16 @@ class HeraldTest {
 
     @Test fun `ritmo que nao firma ou que a tv nao conta`() {
         Tv().run { stats = s(fps = null); run(4_000); assertEquals("$did", listOf("4K AV1"), shows) }
-        Tv().run { stats = s(fps = 12.8f); run(900); stats = s(fps = 13.3f); run(900); stats = s(fps = 13f); run(2_700); assertEquals("$did", listOf("4K 13 fps AV1"), shows); assertTrue("$did", did[0].substringBefore(" ").toDouble() <= 3.7) }
+        Tv().run { stats = s(fps = 12.8f); run(900); stats = s(fps = 13.3f); run(900); stats = s(fps = 13f); run(2_700); assertEquals("$did", listOf("4K AV1"), shows); assertTrue("$did", did[0].substringBefore(" ").toDouble() <= 3.7) }
         Tv().run { var i = 0; repeat(20) { stats = s(fps = if (i++ % 2 == 0) 11f else 19f); run(450) }; assertEquals("não se inventa: $did", listOf("4K AV1"), shows) }
+        // Uma TV lenta, que ora mostra 24 quadros, ora 19: o aviso sai logo, sem o número, e ele entra quando firma. Depois, não sai mais.
+        Tv().run { var i = 0; repeat(9) { stats = s(fps = if (i++ % 2 == 0) 24f else 19f); run(450) }; assertEquals("$did", listOf("4K AV1"), shows); assertTrue("$did", did[0].substringBefore(" ").toDouble() <= 4.1)
+            stats = s(fps = 24f); run(900); repeat(4) { stats = s(fps = 21f); run(450); stats = s(fps = 25f); run(900) }; stats = s(fps = 24f); run(9_000); assertEquals("$did", listOf("4K AV1", "4K 24 fps AV1"), shows) }
+    }
+
+    @Test fun `o nome que chega tarde nao atrasa o aviso`() = Tv().run {
+        title = "Amostra"; stats = s(fps = 24f); run(8_000); val before = shows.size; val zero = now; h.chosen(now, yt); voice = Voice.STILL; run(450); voice = Voice.PLAYING; stats = s(fps = 30f); run(1_350); title = "Vídeo A"; run(20_000)
+        assertEquals("$did", before + 1, shows.size); assertEquals("4K 30 fps AV1", shows.last()); assertTrue("$did", did.last { "mostra" in it }.substringBefore(" ").toDouble() - (zero - 100_000) / 1000.0 <= 3.2)
     }
 
     @Test fun `os quadros por segundo no comeco do video, e 50 numa tela de 60`() {

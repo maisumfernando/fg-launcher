@@ -39,6 +39,9 @@ g = guardado(); de = {k: g.get(k) for k in ("onboarded", "theme", "glass", "glas
 sh(f"am start -n {P}/.MainActivity"); time.sleep(6); foto(f"{API}-b-casa"); print("em casa:", textos()[:14], cor(f"{API}-b-casa"))
 q = filma(f"{API}-b-reabre", lambda: sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"), 12); vale(not any(map(marrom, [v for v in q if sum(v) < 60])), f"ao reabrir também não ({[v for v in q if sum(v) < 60 and marrom(v)][:4]})")
 
+# Depois de três minutos parada, a TV entra no modo calmo, com um vídeo aéreo. Aqui se mede só a troca das fotos.
+sh(f"am force-stop {P}"); adb("shell", f"run-as {P} sh -c 'cat > files/config.json'", entra=json.dumps({**guardado(), "calmAfter": 0}).encode()); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(7)
+
 # ---- A troca ----
 t0 = time.time(); vistas = [f"{API}-c-0"]; foto(vistas[0]); antes = fotos(); hist = [(0, len(antes))]; todos = dict(antes); denovo = []
 while time.time() - t0 < (200 if not FRACA else 240):
