@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.I18n
+import com.fglauncher.app.core.t
 import com.fglauncher.app.slides.office.Deck
 import com.fglauncher.app.slides.office.Eot
 import com.fglauncher.app.slides.office.Forms
@@ -42,7 +43,7 @@ import java.util.Locale
 
 /** Uma apresentação do PowerPoint ou do LibreOffice. O launcher lê o arquivo e a página de dentro dele só desenha os slides. */
 class OfficeShow private constructor(hub: Hub, activity: Activity, file: File, name: String, private val deck: Deck, private val from: Int) : WebShow(hub, activity, file, name) {
-    private val notes = HashMap<Int, String>(); private val titles = HashMap<Int, String>()
+    private val warned = java.util.concurrent.atomic.AtomicBoolean(); private val notes = HashMap<Int, String>(); private val titles = HashMap<Int, String>()
     private val light = hub.app.getSystemService(android.app.ActivityManager::class.java).let { m -> android.app.ActivityManager.MemoryInfo().also(m::getMemoryInfo).totalMem < 1_600L shl 20 }
 
     init {
@@ -75,7 +76,7 @@ class OfficeShow private constructor(hub: Hub, activity: Activity, file: File, n
                 path == "palco.css" || path == "palco.js" -> Vitrine.reply(Vitrine.type(path), asset(path), charset = "utf-8")
                 path.startsWith("f/") -> Vitrine.reply("font/woff2", asset(path.removePrefix("f/").substringAfterLast('/')), extra = KEEP)
                 path == "d" -> json("{\"w\":${deck.wide},\"h\":${deck.high},\"n\":${deck.count},\"fonts\":[${deck.fonts.take(24).joinToString(",") { "[${Html.q(it.name)},${Html.q("m/" + it.path.split('/').joinToString("/") { p -> java.net.URLEncoder.encode(p, "UTF-8").replace("+", "%20") })},${if (it.bold) 1 else 0},${if (it.italic) 1 else 0}]" }}]}")
-                path.startsWith("s/") -> { val i = path.drop(2).toInt(); val s = Html(deck, i).json(); val n = deck.slide(i).notes; if (n.isNotEmpty()) scope.launch { notes[i] = n }; json(s) }
+                path.startsWith("s/") -> { val i = path.drop(2).toInt(); val s = Html(deck, i).json(); val n = deck.slide(i).notes; if (n.isNotEmpty()) scope.launch { notes[i] = n }; if (deck.lost && warned.compareAndSet(false, true)) hub.toast(t("Uma figura desta apresentação é de um tipo que a TV não mostra. Salva em PDF, ela aparece.")); json(s) }
                 path.startsWith("m/") -> media(path.drop(2), r)
                 else -> Vitrine.nothing()
             }

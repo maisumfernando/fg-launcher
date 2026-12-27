@@ -33,6 +33,7 @@ class Odp(file: File, private val forms: Forms) : Deck {
     override val count get() = pages.size
     init { check(pages.isNotEmpty()) { "sem slides" } }
 
+    @Volatile override var lost = false; private set
     override fun file(path: String) = pack.open(path)
     override fun size(path: String) = pack.size(path)
     override fun close() = pack.close()
@@ -204,7 +205,7 @@ class Odp(file: File, private val forms: Forms) : Deck {
                 if (!drawn.isNullOrEmpty()) return base(null, Fill.None, null, raw = drawn, glow = null)
                 x?.let { it.takeIf { m -> m.name == "math" } ?: it.deep("math") }?.let { m -> val t = plain(m.kid("semantics")?.kids?.firstOrNull { it.name != "annotation" } ?: m); if (t.isNotEmpty() && n.all("image").all { source(it["xlink:href"]) == null }) return base(line = null, words = Words(listOf(Para(listOf(Bit(t.replace("\n", " "), (h * 0.5).coerceIn(12.0, 40.0), "Cambria", italic = true)), "center")), DoubleArray(4), "middle", fit = "shrink")) }
             }
-            val pic = n.all("image").firstNotNullOfOrNull { source(it["xlink:href"]) } ?: return if (n.kid("image") != null) null else base()
+            val pic = n.all("image").firstNotNullOfOrNull { source(it["xlink:href"]) } ?: return if (n.kid("image") != null) { if (n.all("image").any { pack.has(it["xlink:href"].orEmpty().removePrefix("./")) }) lost = true; null } else base()
             val clip = Regex("rect\\(([^)]*)\\)").find(c["fo:clip"].orEmpty())?.groupValues?.get(1)?.split(Regex("[ ,]+"))?.map { len(it) ?: 0.0 }; val full = if (clip != null && clip.any { it != 0.0 }) natural(pic) else null
             val crop = if (clip != null && clip.size == 4 && full != null) doubleArrayOf(clip[3] / full.first, clip[0] / full.second, clip[1] / full.first, clip[2] / full.second).takeIf { it[0] + it[2] < 0.98 && it[1] + it[3] < 0.98 } else null
             return base(fill = Fill.Photo(pic, crop, percent(c["draw:image-opacity"]) ?: 1.0))

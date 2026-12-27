@@ -44,7 +44,8 @@ class Pptx(file: File, private val forms: Forms) : Deck {
 
     private val sizes = ConcurrentHashMap<String, Pair<Double, Double>>()
     private fun measure(path: String): Pair<Double, Double>? = sizes[path] ?: runCatching { pack.open(path)?.use { Picture.size(it) } }.getOrNull()?.also { sizes[path] = it }
-    private fun image(part: String): (String) -> String? = { id -> pack.rels(part)[id]?.takeIf { !it.outside && drawable(it.target) }?.target }
+    private fun image(part: String): (String) -> String? = { id -> pack.rels(part)[id]?.takeIf { !it.outside }?.target?.takeIf { t -> drawable(t).also { if (!it) lost = true } } }
+    @Volatile override var lost = false; private set
     /** O Android não desenha os formatos de imagem do Windows antigo. */
     private fun drawable(t: String) = t.substringAfterLast('.').lowercase() !in setOf("emf", "wmf", "tif", "tiff", "wdp", "pict") && pack.has(t)
 
@@ -195,7 +196,7 @@ class Pptx(file: File, private val forms: Forms) : Deck {
         data.kid("relIds")?.rel("dm")?.let { dm -> val rels = pack.rels(page.here); val d = rels[dm]?.target?.let { pack.xml(it) }; val drawn = (d?.deep("dataModelExt")?.get("relId")?.let { rels[it] } ?: rels.values.singleOrNull { it.type == "diagramDrawing" })?.target; val tree = drawn?.let { pack.xml(it) }?.kid("spTree") ?: return listed(d, g, b, page)
             return Item(g.id(), b.x, b.y, b.w, b.h, kids = draw(tree.kids, page.at(drawn), Frame(0.0, 0.0, 1.0, 1.0, 0.0, 0.0, null))) }
         // Uma planilha ou uma equação de outro programa: o que se mostra é a foto que o PowerPoint guardou dela.
-        return data.deep("pic")?.let { p -> picture(p, page, null)?.let { Item(g.id(), b.x, b.y, b.w, b.h, shape = Forms.rect(b.ew, b.eh), fill = it.fill) } }
+        return data.deep("pic")?.let { p -> picture(p, page, null)?.let { Item(g.id(), b.x, b.y, b.w, b.h, shape = Forms.rect(b.ew, b.eh), fill = it.fill) } }.also { if (it == null) lost = true }
     }
 
     /** Um SmartArt de um programa que não guardou o desenho: em vez de um buraco no slide, o texto dele em lista. */
