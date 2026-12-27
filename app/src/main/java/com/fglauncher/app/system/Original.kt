@@ -18,7 +18,7 @@ object Original {
     enum class Menu(val id: String, val title: String, val names: Regex, val not: Regex, val actions: List<String>, val generic: String) {
         SOUND("som", k("Ajustes originais de som"), Regex("sound|audio|som", RegexOption.IGNORE_CASE), Regex("record|search|bluetooth|output|delay|sync|description|guid|wizard|test|picker|ringtone|system.?sound|dialog|earc|spdif|passthrough", RegexOption.IGNORE_CASE),
             listOf("com.tcl.settings.SOUND", "com.tcl.settings.action.SOUND", "com.tcl.settings.VIEW_SOUND_SETTINGS", "com.tcl.tv.settings.SOUND", "android.settings.TV_SOUND_SETTINGS", "com.android.tv.settings.SOUND"), Settings.ACTION_SOUND_SETTINGS),
-        PICTURE("imagem", k("Ajustes originais de imagem"), Regex("picture|imagem|image", RegexOption.IGNORE_CASE), Regex("record|search|wizard|test|picker|viewer|crop|wall|dialog|calib|reset", RegexOption.IGNORE_CASE),
+        PICTURE("imagem", k("Ajustes originais de imagem"), Regex("picture|imagem|image", RegexOption.IGNORE_CASE), Regex("record|search|wizard|test|picker|viewer|crop|wall|dialog|calib|reset|picture.?in|access|permission|account|avatar", RegexOption.IGNORE_CASE),
             listOf("com.tcl.settings.PICTURE", "android.settings.TV_PICTURE_SETTINGS", "com.android.tv.settings.PICTURE"), Settings.ACTION_DISPLAY_SETTINGS),
     }
 
@@ -53,7 +53,8 @@ object Original {
         for (d in doors(hub, m)) if (go(hub, d.at)) return true
         // Em alguns modelos da TCL, a tela é uma janela desenhada por um serviço dela, e não uma atividade.
         if (window(hub, m)) return true
-        if (!hub.tv.open(Intent(m.generic))) hub.tv.openSettings()
+        // Do Android 12 em diante, algumas TVs juntam as duas numa tela só, e só respondem pelo nome de uma delas.
+        if (!hub.tv.open(Intent(m.generic)) && !hub.tv.open(Intent(if (m == Menu.SOUND) Settings.ACTION_DISPLAY_SETTINGS else Settings.ACTION_SOUND_SETTINGS))) hub.tv.openSettings()
         return false
     }
 

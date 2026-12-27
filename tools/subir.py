@@ -7,7 +7,10 @@ import hashlib, json, os, pathlib, re, subprocess, time, xml.etree.ElementTree a
 P = "com.fglauncher.app"; OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True); falhas = []; SERV = f"{P}/{P}.system.HelperService"; D = f"/data/data/{P}/files"
 def roda(*a, **k): return subprocess.run(a, capture_output=True, text=True, errors="replace", **k)
 def adb(*a, limite=150): return roda("adb", *a, timeout=limite).stdout
-def sh(c, limite=90): return adb("shell", c, limite=limite)
+def sh(c, limite=90):
+    # Uma TV emulada sobrecarregada às vezes deixa um comando sem resposta. O que ele devia fazer é conferido depois.
+    try: return adb("shell", c, limite=limite)
+    except subprocess.TimeoutExpired: print("sem resposta:", c[:90], flush=True); return ""
 def foto(n): (OUT / f"{n}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
 def vale(ok, o): print(("certo: " if ok else "ERRADO: ") + o, flush=True); ok or falhas.append(o); return ok
 API = int(sh("getprop ro.build.version.sdk").strip() or 0)
@@ -131,7 +134,7 @@ def por_arquivo(apk):
     espera(lambda: assistente()["ligado"], 12); time.sleep(2); sh(f"input tap {p[0]} {p[1]}"); return True
 def confere(nome, codigo, mudou=()):
     vale(versao() == codigo, f"{nome}: a versão é a {codigo} ({versao()})")
-    g = json.loads(sh(f"cat {D}/config.json") or "{}"); ruins = [k for k in CONF if k not in mudou and k != "helperOn" and g.get(k) != CONF[k]]
+    g = json.loads(sh(f"cat {D}/config.json") or "{}"); ruins = [k for k in CONF if k not in mudou and k != "helperOn" and g.get(k) != (CONF[k] + [x for x in ("bt", "tvpicture", "tvsound") if x not in CONF[k]] if k == "panel" else CONF[k])]
     vale(not ruins, f"{nome}: nenhuma configuração mudou {[(k, g.get(k)) for k in ruins][:3]}")
     vale("config-" in sh(f"ls {D}/copias"), f"{nome}: a cópia das configurações está guardada")
 
@@ -151,7 +154,7 @@ if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu"):
 # ---- 2. Por arquivo, sem a licença dos ajustes protegidos ----
 print("== por arquivo, sem os ajustes protegidos", flush=True); prepara("/tmp/16.apk", False); print("na 1.6:", assistente(), flush=True)
 if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu (2)"):
-    vale(espera(lambda: versao() == "1701", 90), "instalou (2)"); time.sleep(12); a = assistente(); print("depois:", a, "responde", responde(), flush=True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(14); foto(f"{API}-b-1.7"); pede = acha("Falta ligar o assistente do controle", 3) is not None
+    vale(espera(lambda: versao() == "1701", 90), "instalou (2)"); time.sleep(12); a = assistente(); print("depois:", a, flush=True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(14); foto(f"{API}-b-1.7"); pede = acha("Falta ligar o assistente do controle", 3) is not None
     # Do Android 14 em diante, uma instalação por arquivo desmarca o assistente de quem não liberou a depuração. O launcher não tem como impedir: ele avisa e oferece ligar.
     vale(a["marcado"] or (API >= 34 and pede), f"a troca por arquivo não desmarca o assistente, ou o launcher oferece ligar de novo (oferece: {pede})"); print("com o launcher aberto:", assistente(), flush=True); confere("sem os protegidos", "1701")
 

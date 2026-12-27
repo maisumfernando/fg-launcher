@@ -126,6 +126,9 @@ class HelperService : AccessibilityService() {
     /** O aplicativo da janela que está na frente agora, perguntado ao Android, e não lembrado. */
     private fun ahead(): String? = runCatching { getWindows().filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }.let { l -> l.firstOrNull { it.isActive } ?: l.maxByOrNull { it.layer } }?.root?.packageName?.toString() }.getOrNull() ?: runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
 
+    /** As teclas do controle vão para uma janela deste aplicativo. */
+    private fun focused(pkg: String?) = pkg != null && runCatching { getWindows().any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused && it.root?.packageName?.toString() == pkg } }.getOrDefault(false)
+
     private var tries = 0
     /** A tela de fábrica ficou na frente mesmo depois do pedido, ou apareceu sem aviso: pede de novo, com calma e poucas vezes. */
     private val regain: Runnable = object : Runnable {
@@ -181,9 +184,19 @@ class HelperService : AccessibilityService() {
             if (!stays && front == board && behind != null) front = behind
             when { instance == null || panel != null -> Unit; !stays || step >= 5 -> Actions.run(hub, "panel"); else -> { if (step == 3) back(); swap(step + 1) } }
         }, 250) }
-        // O aviso chega antes de a janela ouvir as teclas. Numa TV lenta, o Voltar dado nessa hora caía no aplicativo de trás: espera-se o painel estar mesmo na frente.
-        // Se ele não aparece na frente em mais de um segundo, já se foi: um Voltar às cegas sairia do jogo ou da entrada HDMI.
-        fun push(step: Int) { if (instance == null) return; if (board == behind && step >= 3 || board != behind && ahead() == board) { back(); swap(0) } else if (step >= 12) swap(0) else main.postDelayed({ push(step + 1) }, 100) }
+        // O aviso chega antes de a janela ouvir as teclas, e o Voltar dado nessa hora cai no aplicativo de trás: espera-se o painel estar com o foco
+        // das teclas, e por um tempo, maior numa TV que demorou mais a mostrá-lo. Se ele não aparece em mais de um segundo, já se foi: um Voltar às
+        // cegas sairia do jogo ou da entrada HDMI.
+        var since = -1
+        fun push(step: Int) {
+            if (instance == null) return
+            if (board == behind || !focused(board)) since = -1 else if (since < 0) since = step
+            when {
+                board == behind && step >= 3 || since >= 0 && step - since >= maxOf(2, since / 2) -> { back(); swap(0) }
+                since < 0 && step >= 12 -> swap(0)
+                else -> main.postDelayed({ push(step + 1) }, 100)
+            }
+        }
         push(0)
         tries = 0; main.removeCallbacks(regain); main.postDelayed(regain, 2_200)
     }

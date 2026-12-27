@@ -29,7 +29,7 @@ public class OutroJogo extends Activity {
         view.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override public void surfaceCreated(SurfaceHolder h) {
                 say("imagem");
-                try { player = new MediaPlayer(); player.setDataSource("/data/local/tmp/jogo.mp4"); player.setDisplay(h); player.setLooping(true); player.prepare(); player.start(); } catch (Exception e) { say("sem vídeo: " + e); }
+                try { player = new MediaPlayer(); player.setDataSource(getFilesDir() + "/jogo.mp4"); player.setDisplay(h); player.setLooping(true); player.prepare(); player.start(); } catch (Exception e) { say("sem vídeo: " + e); }
             }
             @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int t) { }
             @Override public void surfaceDestroyed(SurfaceHolder h) { say("sem imagem"); if (player != null) { player.release(); player = null; } }

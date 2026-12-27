@@ -8,6 +8,7 @@ def r(*a): return subprocess.run(a, capture_output=True, text=True)
 if r("which", "ffmpeg").returncode: r("sudo", "apt-get", "update", "-qq"); r("sudo", "apt-get", "install", "-y", "-qq", "ffmpeg")
 r("ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=60", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "/tmp/jogo.mp4"); adb("push", "/tmp/jogo.mp4", "/data/local/tmp/jogo.mp4"); sh("chmod 644 /data/local/tmp/jogo.mp4")
 calma(); instala(); print(adb("install", "-r", "-g", "app/build/outputs/apk/androidTest/completa/debug/app-completa-debug-androidTest.apk").strip()); T = f"{P}.test"
+sh(f"cat /data/local/tmp/jogo.mp4 | run-as {T} sh -c 'mkdir -p files; cat > files/jogo.mp4'"); print("vídeo:", sh(f"run-as {T} ls -l files").strip())
 c = Controle(*([RAPIDO] if RAPIDO else [])); com(); assistente(True); time.sleep(3)
 
 # ---- Quem é quem nesta TV ----
@@ -25,11 +26,11 @@ def novo(): return diario()[desde:]
 def fatos(): return [x for x in novo() if not x.startswith("em ")]
 def anda(): p = [int(x.split()[1]) for x in novo() if x.startswith("em ")][-6:]; return len(set(p)) > 2 and p[-1] >= 0
 def joga(): sh(f"am force-stop {T}; am start -W -n {T}/{P}.OutroJogo"); time.sleep(4); marca()
-def janelas(): return int(sh(f"dumpsys window windows | grep -c 'package={P}'").strip() or 0)
+def janelas(): return int(sh(f"dumpsys window windows | grep -c 'package={P} '").strip() or 0)
 def segue(quando, intocado=True):
     time.sleep(1.5); f = frente(); x = fatos(); vale(f == T, f"{quando}: o jogo está na frente ({f})"); vale(anda(), f"{quando}: o jogo continua andando"); vale("saiu" not in x and "acabou" not in x, f"{quando}: ninguém saiu dele {x}")
     if intocado: vale("pausou" not in x and "parou" not in x, f"{quando}: ele nem pausou {x}")
-base = janelas(); joga(); print("diário do começo:", diario()[:8], "| janelas:", base); vale(anda(), "o jogo está rodando")
+joga(); base = janelas(); print("diário do começo:", diario()[:8], "| janelas:", base); vale(anda(), "o jogo está rodando")
 
 if RAPIDO:
     # ---- Um toque: o painel do launcher por cima ----
