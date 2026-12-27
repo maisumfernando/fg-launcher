@@ -155,7 +155,7 @@ class Calc(private val book: Book, private val tongue: Tongue = Tongue.FILE, pri
                 "SWITCH" -> { need(3); val v = arg(0); var i = 1; while (i + 1 < a.size) { if (order(v, arg(i)) == 0) return arg(i + 1); i += 2 }; if (i < a.size) arg(i) else fail("#N/A") }
                 "AND" -> { var k = true; all(a) { if (it != null && it !is String) k = yes(it) && k }; k }
                 "OR" -> { var k = false; all(a) { if (it != null && it !is String) k = yes(it) || k }; k }
-                "NOT" -> !yes(arg(0))
+                "NOT" -> !yes(arg(0)); "TRUE" -> true; "FALSE" -> false
                 "IFERROR" -> { val v = try { arg(0) } catch (e: Stop) { e.err }; if (v is Err) arg(1) ?: "" else v }
                 "IFNA" -> { val v = try { arg(0) } catch (e: Stop) { e.err }; if (v == Err("#N/A")) arg(1) ?: "" else v }
                 "ROUND" -> round(n(0), int(1, 0)) { x -> if (x < 0) -floor(-x + 0.5) else floor(x + 0.5) }

@@ -19,7 +19,7 @@ class Tok(val k: K, val s: String)
 
 /** Os nomes das funções, em inglês e em português. As duas formas são aceitas; na tela aparece a do idioma. */
 object Names {
-    private const val ALL = "SUM SOMA|AVERAGE MÉDIA|MIN MÍNIMO|MAX MÁXIMO|COUNT CONT.NÚM|COUNTA CONT.VALORES|COUNTBLANK CONTAR.VAZIO|COUNTIF CONT.SE|COUNTIFS CONT.SES|SUMIF SOMASE|SUMIFS SOMASES|AVERAGEIF MÉDIASE|AVERAGEIFS MÉDIASES|IF SE|IFS SES|AND E|OR OU|NOT NÃO|IFERROR SEERRO|IFNA SENÃODISP|SWITCH PARÂMETRO|" +
+    private const val ALL = "SUM SOMA|AVERAGE MÉDIA|MIN MÍNIMO|MAX MÁXIMO|COUNT CONT.NÚM|COUNTA CONT.VALORES|COUNTBLANK CONTAR.VAZIO|COUNTIF CONT.SE|COUNTIFS CONT.SES|SUMIF SOMASE|SUMIFS SOMASES|AVERAGEIF MÉDIASE|AVERAGEIFS MÉDIASES|IF SE|IFS SES|AND E|OR OU|NOT NÃO|TRUE VERDADEIRO|FALSE FALSO|IFERROR SEERRO|IFNA SENÃODISP|SWITCH PARÂMETRO|" +
         "ROUND ARRED|ROUNDUP ARREDONDAR.PARA.CIMA|ROUNDDOWN ARREDONDAR.PARA.BAIXO|INT INT|TRUNC TRUNCAR|ABS ABS|SQRT RAIZ|POWER POTÊNCIA|MOD MOD|PRODUCT MULT|SUMPRODUCT SOMARPRODUTO|PI PI|EXP EXP|LN LN|LOG LOG|LOG10 LOG10|SIGN SINAL|CEILING TETO|FLOOR ARREDMULTB|RAND ALEATÓRIO|RANDBETWEEN ALEATÓRIOENTRE|SIN SEN|COS COS|TAN TAN|RADIANS RADIANOS|DEGREES GRAUS|" +
         "MEDIAN MED|MODE MODO|STDEV DESVPAD|STDEV.S DESVPAD.A|STDEV.P DESVPAD.P|VAR VAR|LARGE MAIOR|SMALL MENOR|RANK ORDEM|RANK.EQ ORDEM.EQ|" +
         "TODAY HOJE|NOW AGORA|DAY DIA|MONTH MÊS|YEAR ANO|DATE DATA|WEEKDAY DIA.DA.SEMANA|DAYS DIAS|EDATE DATAM|EOMONTH FIMMÊS|DATEDIF DATADIF|NETWORKDAYS DIATRABALHOTOTAL|HOUR HORA|MINUTE MINUTO|SECOND SEGUNDO|TIME TEMPO|DATEVALUE DATA.VALOR|" +
@@ -31,11 +31,11 @@ object Names {
     private val back = HashMap<String, String>().apply { pt.forEach { (a, b) -> put(bare(b), a) }; pt.keys.forEach { put(it, it) } }
     val known: Set<String> get() = pt.keys
     /** O nome guardado de uma função, venha ela em português ou em inglês, com ou sem acento. */
-    fun file(s: String): String { val u = s.uppercase(Locale.ROOT).removePrefix("_XLFN."); return back[bare(u)] ?: u }
+    fun file(s: String): String { val u = s.uppercase(Locale.ROOT).removePrefix("_XLFN.").removePrefix("_XLWS.").removePrefix("COM.MICROSOFT.").removePrefix("ORG.LIBREOFFICE.").removePrefix("ORG.OPENOFFICE."); return back[bare(u)] ?: u }
     fun show(s: String, tongue: Tongue) = if (tongue.pt) pt[s] ?: s else s
     val errors = listOf("#DIV/0!" to "#DIV/0!", "#VALUE!" to "#VALOR!", "#REF!" to "#REF!", "#NAME?" to "#NOME?", "#N/A" to "#N/D", "#NUM!" to "#NÚM!", "#CYCLE!" to "#CICLO!")
     /** As que começam pela letra ou palavra escrita, para o editor sugerir. */
-    fun like(s: String, tongue: Tongue): List<String> { val b = bare(s); return pt.keys.map { show(it, tongue) }.filter { bare(it).startsWith(b) }.sortedBy { it.length } }
+    fun like(s: String, tongue: Tongue): List<String> { val b = bare(s); return pt.keys.filter { it != "TRUE" && it != "FALSE" }.map { show(it, tongue) }.filter { bare(it).startsWith(b) }.sortedBy { it.length } }
 }
 
 object Formula {
@@ -107,6 +107,9 @@ object Formula {
 
     fun sheetOf(s: String) = s.removeSurrounding("'").replace("''", "'")
     fun quote(name: String) = if (Regex("""[\p{L}_][\p{L}\d_]*""").matches(name) && Spot.of(name) == null) name else "'" + name.replace("'", "''") + "'"
+
+    /** Uma folha mudou de nome. */
+    fun rename(f: String, old: String, new: String): String = join(cut(f, Tongue.FILE).map { x -> if (x.k == K.REF && '!' in x.s && sheetOf(x.s.substringBeforeLast('!')).equals(old, true)) Tok(K.REF, quote(new) + "!" + x.s.substringAfterLast('!')) else x }, Tongue.FILE)
 
     /** A mesma conta em outro lugar: o que não tem cifrão anda junto. */
     fun shift(f: String, dr: Int, dc: Int): String = if (dr == 0 && dc == 0 || f.isEmpty()) f else each(f, null, "") { s -> move(s) { r, c, fr, fc -> (if (fr || r < 0) r else r + dr) to (if (fc || c < 0) c else c + dc) } }

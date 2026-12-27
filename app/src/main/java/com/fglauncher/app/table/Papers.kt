@@ -165,17 +165,19 @@ object Papers {
         val book = Book(ArrayList()); book.lost = "!" in z
         val styles = HashMap<String, Int>(); val shapes = HashMap<String, Look2>()
         for (part in listOf("styles.xml", "content.xml")) walk(z[part], object : DefaultHandler() {
-            var name = ""; var number = ""; var digits = -1; var kind = Shape.AUTO; var hour = false; var day = false
+            var symbol = false; var name = ""; var number = ""; var digits = -1; var kind = Shape.AUTO; var hour = false; var day = false
             override fun startElement(u: String?, l: String?, q: String, a: Attributes) { when (q) {
                 "number:number-style", "number:currency-style", "number:percentage-style", "number:date-style", "number:time-style" -> { number = a.of("name").orEmpty(); digits = -1; hour = false; day = false; kind = when (q) { "number:currency-style" -> Shape.MONEY; "number:percentage-style" -> Shape.PERCENT; "number:date-style" -> Shape.DATE; "number:time-style" -> Shape.TIME; else -> Shape.AUTO } }
                 "number:number" -> { digits = a.of("decimal-places")?.toIntOrNull() ?: digits; if (a.of("grouping") == "true" && kind == Shape.AUTO) kind = Shape.NUMBER }
+                "number:text" -> symbol = kind == Shape.AUTO || kind == Shape.NUMBER
                 "number:hours" -> hour = true; "number:day" -> day = true
                 "style:style" -> if (a.of("family") == "table-cell") { name = a.of("name").orEmpty(); styles[name] = shapes[a.of("data-style-name")]?.let { Style.digits(Style.shape(styles[a.of("parent-style-name")] ?: 0, it.shape), it.digits) } ?: styles[a.of("parent-style-name")] ?: 0 } else name = ""
                 "style:text-properties" -> if (name.isNotEmpty()) { var s = styles[name] ?: 0; if (a.of("font-weight") == "bold") s = s or Style.BOLD; if (a.of("font-style") == "italic") s = s or Style.ITALIC; styles[name] = s }
                 "style:table-cell-properties" -> if (name.isNotEmpty()) a.of("background-color")?.takeIf { it.startsWith("#") }?.let { styles[name] = Style.fill(styles[name] ?: 0, nearest(it.drop(1))) }
                 "style:paragraph-properties" -> if (name.isNotEmpty()) a.of("text-align")?.let { styles[name] = Style.side(styles[name] ?: 0, when (it) { "start", "left" -> 1; "center" -> 2; "end", "right" -> 3; else -> 0 }) }
             } }
-            override fun endElement(u: String?, l: String?, q: String) { if (q.startsWith("number:") && q.endsWith("-style")) { if (kind == Shape.DATE && hour) kind = Shape.BOTH; shapes[number] = Look2(kind, digits) } else if (q == "style:style") name = "" }
+            override fun characters(ch: CharArray, s: Int, n: Int) { if (symbol && String(ch, s, n).any { it in "$€£" }) kind = Shape.MONEY }
+            override fun endElement(u: String?, l: String?, q: String) { if (q == "number:text") symbol = false; if (q.startsWith("number:") && q.endsWith("-style")) { if (kind == Shape.DATE && hour) kind = Shape.BOTH; shapes[number] = Look2(kind, digits) } else if (q == "style:style") name = "" }
         })
         walk(z["content.xml"], object : DefaultHandler() {
             var t: Table? = null; var r = 0; var c = 0; var many = 1; var again = 1; var cell: Cell? = null; val b = StringBuilder(); var on = false; var kind = ""; var note = false; var row = ArrayList<Pair<Int, Cell>>(); var first = true

@@ -14,6 +14,7 @@ import com.fglauncher.app.table.Spot
 import com.fglauncher.app.table.Style
 import com.fglauncher.app.table.Table
 import com.fglauncher.app.table.Tongue
+import com.fglauncher.app.table.Work
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -116,5 +117,50 @@ class PlanilhaTest {
         val t = Papers.csv("Nome;Valor;CPF\r\n\"Silva; Ana\";1.234,50;01234567890\r\n\"diz \"\"oi\"\"\";25/12/2026;\r\n", br); assertEquals("Silva; Ana", t[1, 0]?.t); assertEquals(1234.5, t[1, 1]?.n); assertEquals("01234567890", t[1, 2]?.t); assertEquals("diz \"oi\"", t[2, 0]?.t); assertEquals(Shape.DATE, Style.shape(t[2, 1]!!.s))
         val u = Papers.csv("a,b\n1.5,2\n3,\"x,y\"\n", br); assertEquals(1.5, u[1, 0]?.n); assertEquals("x,y", u[2, 1]?.t); assertEquals("Conceição", Papers.read("x.csv", "Conceição;1".toByteArray(charset("windows-1252")), br).tables[0][0, 0]?.t)
         assertEquals("a;1,5\r\n;\"x;y\"\r\n3\r\n", Papers.csv(folha("A1" to "a", "B1" to "1,5", "B2" to "x;y", "A3" to "=1+2"), 0, br, pt))
+    }
+
+    // ---- O que a pessoa faz ----
+
+    private fun work(vararg rows: String): Pair<Work, Table> { val b = Book(); val t = b.tables[0]; rows.forEachIndexed { r, l -> l.split('|').forEachIndexed { c, s -> if (s.isNotEmpty()) t[r, c] = Look.typed(s, 0, pt, br) } }; return Work(b, pt, br) to t }
+    private fun Work.see(t: Table, at: String): String { val k = Spot.of(at)!!; return shown(t, Spot.row(k), Spot.col(k)) }
+    private fun bl(s: String): Block { val p = s.split(':').map { Spot.of(it)!! }; return Block.of(Spot.row(p[0]), Spot.col(p[0]), Spot.row(p.last()), Spot.col(p.last())) }
+
+    @Test fun desfazer_e_refazer() {
+        val (w, t) = work("1|2"); w.type(t, 2, 0, "=A1+B1"); w.type(t, 0, 0, "10"); assertEquals("12", w.see(t, "A3"))
+        w.undo(); assertEquals("3", w.see(t, "A3")); w.undo(); assertEquals("", w.see(t, "A3")); assertFalse(w.canUndo); w.redo(); w.redo(); assertEquals("12", w.see(t, "A3")); assertFalse(w.canRedo)
+        val i = w.add("Folha"); assertEquals(2, w.book.tables.size); w.undo(); assertEquals(1, w.book.tables.size); w.redo(); assertEquals("Folha", w.book.tables[i].name)
+        w.type(w.book.tables[1], 0, 0, "='1'!A1*2"); w.rename(0, "Casa"); assertEquals("Casa!A1*2", w.book.tables[1][0, 0]!!.f); assertEquals("20", w.see(w.book.tables[1], "A1")); w.undo(); assertEquals("'1'!A1*2", w.book.tables[1][0, 0]!!.f)
+    }
+
+    @Test fun linhas_e_colunas_entram_e_saem() {
+        val (w, t) = work("1|5", "2|6", "3|7", "=SOMA(A1:A3)|=A1+B3"); t.wide[1] = 200
+        w.grow(t, true, 1, 2); assertEquals("6", w.see(t, "A6")); assertEquals("SUM(A1:A5)", t[5, 0]!!.f); assertEquals("8", w.see(t, "B6"))
+        w.grow(t, false, 0, 1); assertEquals("6", w.see(t, "B6")); assertEquals(200, t.wide[2]); w.grow(t, false, 0, -1); w.grow(t, true, 1, -2); assertEquals("6", w.see(t, "A4")); assertEquals("8", w.see(t, "B4"))
+        w.grow(t, true, 2, -1); assertEquals("3", w.see(t, "A3")); assertEquals("#REF!", w.see(t, "B3")); repeat(5) { w.undo() }; assertEquals("SUM(A1:A3)", t[3, 0]!!.f); assertEquals("8", w.see(t, "B4"))
+    }
+
+    @Test fun copiar_e_colar() {
+        val (w, t) = work("1|=A1*2", "2|", "3|"); w.paste(t, bl("B2:B3"), w.copy(t, bl("B1"))); assertEquals("4", w.see(t, "B2")); assertEquals("6", w.see(t, "B3"))
+        assertEquals("1\t2\n2\t4", w.copy(t, bl("A1:B2")).text)
+        w.paste(t, bl("D1"), w.copy(t, bl("B1:B3")), values = true); assertEquals("", t[1, 3]!!.f); assertEquals("4", w.see(t, "D2"))
+        w.paste(t, bl("F1"), w.copy(t, bl("B1:B3"), cut = true)); assertEquals("A1*2", t[0, 5]!!.f); assertNull("saiu de lá", t[0, 1])
+        assertEquals("A10:C11", w.paste(t, bl("A10"), "Nome\tValor\tDia\r\nLuz\tR$ 120,50\t25/12/2026\r\n").name); assertEquals("R$ 120,50", w.see(t, "B11")); assertEquals("25/12/2026", w.see(t, "C11"))
+        w.paste(t, bl("A20"), "\"duas\nlinhas\"\tb"); assertEquals("duas\nlinhas", w.see(t, "A20")); assertEquals("b", w.see(t, "B20"))
+        w.paste(t, bl("A30"), "\"citação\" no texto"); assertEquals("\"citação\" no texto", w.see(t, "A30"))
+    }
+
+    @Test fun continuar_a_sequencia() {
+        val (w, t) = work("1|2|10|Item 1|janeiro|Seg|25/12/2026|=A1*2|x|5", "3|2||||||||", "||||||||")
+        w.fill(t, bl("A1:A2"), bl("A1:A5")); assertEquals("9", w.see(t, "A5")); w.fill(t, bl("C1"), bl("C1:C3")); assertEquals("10", w.see(t, "C3")); w.fill(t, bl("D1"), bl("D1:D3")); assertEquals("Item 3", w.see(t, "D3"))
+        w.fill(t, bl("E1"), bl("E1:E3")); assertEquals("março", w.see(t, "E3")); w.fill(t, bl("G1"), bl("G1:G8")); assertEquals("01/01/2027", w.see(t, "G8")); w.fill(t, bl("H1"), bl("H1:H5")); assertEquals("18", w.see(t, "H5"))
+        w.fill(t, bl("I1"), bl("I1:I3")); assertEquals("x", w.see(t, "I3")); t[10, 0] = Cell(n = 5.0); t[11, 0] = Cell(n = 6.0); w.fill(t, bl("A11:A12"), bl("A9:A12")); assertEquals("3", w.see(t, "A9")); assertEquals("4", w.see(t, "A10"))
+        w.down(t, bl("H6")); assertEquals("A6*2", t[5, 7]!!.f)
+    }
+
+    @Test fun ordenar_e_somar() {
+        val (w, t) = work("Nome|Valor", "Zé|3", "Ana|1", "Ágata|2", "|", "x"); assertEquals("A1:B4", w.around(t, 1, 0).name)
+        w.sort(t, bl("A2"), 0, true); assertEquals("Ágata Ana Zé", listOf("A2", "A3", "A4").joinToString(" ") { w.see(t, it) }); assertEquals("Nome", w.see(t, "A1")); w.sort(t, bl("B2"), 1, false); assertEquals("Zé", w.see(t, "A2"))
+        assertEquals("B5", w.total(t, bl("B5"), "SUM")!!.name); assertEquals("SUM(B2:B4)", t[4, 1]!!.f); assertEquals("6", w.see(t, "B5"))
+        w.undo(); w.total(t, bl("B2:B4"), "AVERAGE"); assertEquals("2", w.see(t, "B5")); assertEquals(Triple(2, 1, 2.0), w.gist(t, bl("A5:B6")).let { it }); assertNull("não há números", w.total(t, bl("D9"), "SUM"))
     }
 }
