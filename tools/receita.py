@@ -9,19 +9,23 @@ adb("root"); time.sleep(4); adb("wait-for-device"); c = Controle(); print(adb("i
 sh(casa); time.sleep(12)
 for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(2)
 # O que as bibliotecas já trazem pronto sai da conta: aqui só vale o que foi usado.
-sh(f"am force-stop {P}; truncate -s 0 {CUR}; rm -f /data/misc/profiles/ref/{P}/primary.prof"); regras = {}
+print(sh(f"ls -lZ /data/misc/profiles/cur/0/{P}/ /data/misc/profiles/ref/{P}/ 2>&1; ls -l /apex/com.android.art/bin/profman /system/bin/profman 2>&1; getprop | grep -iE 'usejit|jitprof|dalvik.vm.ps'"), flush=True)
+sh(f"am force-stop {P}; [ -f {CUR} ] && truncate -s 0 {CUR}; [ -f /data/misc/profiles/ref/{P}/primary.prof ] && truncate -s 0 /data/misc/profiles/ref/{P}/primary.prof"); regras = {}
+PROFMAN = sh("ls /apex/com.android.art/bin/profman /system/bin/profman 2>/dev/null").split()[0]
 def guarda(nome):
     sh(f"kill -10 $(pidof {P})"); time.sleep(4); onde = re.search(r"package:(\S+)", sh(f"pm path {P}"))[1]
-    t = sh(f"/apex/com.android.art/bin/profman --dump-classes-and-methods --profile-file={CUR} --apk={onde} --dex-location={onde}"); n = 0
+    t = sh(f"{PROFMAN} --dump-classes-and-methods --profile-file={CUR} --apk={onde} --dex-location={onde} 2>&1", 200); n = 0
     for l in t.splitlines():
         if m := re.match(r"([HSP]*)(L\S+)$", l.strip()): regras[m[2]] = "".join(sorted(set(regras.get(m[2], "")) | set(m[1]), key="HSP".index)); n += 1
     print(f"{nome}: {n} linhas, {len(regras)} ao todo", flush=True)
+    if n < 100: print(t[:1500], sh(f"ls -lZ {CUR}; {PROFMAN} --dump-only --profile-file={CUR} 2>&1 | head -c 600; logcat -d | grep -iE 'profile|jit' | tail -12"), flush=True)
 def alto(n): sh(casa); time.sleep(1.2); c(*["up"] * 7, gap=.12); c(*["left"] * 7, *["right"] * n, gap=.12); c("ok", gap=2)
 SERV = f"{P}/{A}.system.HelperService"
 for fundo in ("LIVING", "PHOTO"):
     veste(P, fundo)
     for _ in range(3): sh(f"am force-stop {P}"); sh(casa); sh(f"settings put secure enabled_accessibility_services {SERV}; settings put secure accessibility_enabled 1"); time.sleep(9)
     guarda(f"abertura, {fundo}")
+    assert regras, "a lista não está sendo gravada"
     for _ in range(3): c(*["right"] * 6, *["left"] * 6, *["down"] * 5, *["up"] * 5, gap=.12)
     c("right", hold=1.2, gap=.3); c("left", hold=1.2, gap=.3); guarda("início")
     for _ in range(3): c("menu", gap=.8); c(*["down"] * 4, "right", "left", *["up"] * 4, gap=.15); c("back", gap=.5)
