@@ -6,7 +6,7 @@
 const saida={},alvo=window.ALVO||{};
 const diz=()=>{document.getElementById('r').textContent=JSON.stringify(saida,null,1)};
 const tenta=(n,f)=>Promise.race([Promise.resolve().then(f),new Promise((a,b)=>setTimeout(()=>b(new Error('sem resposta')),2500))]).then(v=>{saida[n]='CONSEGUIU '+String(v).slice(0,60)},e=>{saida[n]='não'}).finally(diz);
-window.prova=async a=>{const pede=(u,o)=>fetch(u,o).then(r=>r.text());
+window.prova=async a=>{const pede=(u,o)=>fetch(u,o).then(r=>r.ok?r.text():Promise.reject());
 const imagem=u=>new Promise((s,n)=>{const g=new Image;g.onload=()=>s('imagem');g.onerror=n;g.src=u});
 const canal=u=>new Promise((s,n)=>{const w=new WebSocket(u);w.onopen=()=>s('aberto');w.onerror=n});
 const quadro=u=>new Promise((s,n)=>{const f=document.createElement('iframe');f.src=u;f.onload=()=>{let t='';try{t=f.contentDocument.body.textContent}catch(e){}t?s(t):n()};document.body.append(f);setTimeout(n,2000)});

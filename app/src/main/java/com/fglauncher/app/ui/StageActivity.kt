@@ -155,7 +155,9 @@ class StageActivity : ScreenActivity() {
             KeyEvent.KEYCODE_ESCAPE -> { if (first) back(t); return true }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A -> {
                 if (first) { held = false; hold.postDelayed({ held = true; hint = false; tools = true }, HOLD) }
-                else if (!down) { hold.removeCallbacksAndMessages(null); if (!held) { hint = false; if (typed.isNotEmpty()) jump(t) else t.press() } }
+                // Há controles, e o celular, que mandam o toque longo pronto, sem o tempo de segurar.
+                else if (down) { if (e.isLongPress && !held) { hold.removeCallbacksAndMessages(null); held = true; hint = false; tools = true } }
+                else { hold.removeCallbacksAndMessages(null); if (!held) { hint = false; if (typed.isNotEmpty()) jump(t) else t.press() } }
                 return true
             }
             KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BUTTON_START -> { if (!down) { hint = false; tools = true }; return true }
@@ -238,14 +240,14 @@ class StageActivity : ScreenActivity() {
         }
         val now = talk
         if (now != null && now.show.trouble == null) return Speech(now, modals)
-        Box(Modifier.fillMaxSize().background(Color.Black), Alignment.Center) {
+        HaloHost(Modifier.fillMaxSize().background(Color.Black)) { Box(Modifier.fillMaxSize(), Alignment.Center) {
             val bad = now?.show?.trouble?.let { it to "" } ?: trouble
             when {
                 old -> OldFormat()
                 bad != null -> Empty(Ic.slides, bad.first, bad.second, if (File(path).isFile) t("Abrir com outro aplicativo") else t("Voltar")) { if (File(path).isFile) { if (!hub.files.openWith(File(path))) hub.toast(t("Nenhum aplicativo abre este arquivo")) } else finish() }
                 else -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) { Busy(); if (part in 0.01f..0.99f) { Meter(part, Modifier.width(240.dp)); Txt(t("Trazendo do pendrive…"), Type.text, Fg.c.muted) } }
             }
-        }
+        } }
     }
 
     /** O .ppt guarda os slides numa forma fechada, de antes de 2007. Em vez de abrir pela metade, a tela diz como resolver. */

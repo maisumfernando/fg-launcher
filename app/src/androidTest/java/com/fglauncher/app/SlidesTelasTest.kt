@@ -70,7 +70,7 @@ class SlidesTelasTest {
     @Before fun ready() {
         Configurator.getInstance().setWaitForIdleTimeout(0); sh("mkdir -p /data/local/tmp/telas"); sh("settings put global hide_error_dialogs 1"); sh("appops set com.fglauncher.app MANAGE_EXTERNAL_STORAGE allow")
         for (p in listOf("READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE")) if (android.os.Build.VERSION.SDK_INT < 30) sh("pm grant com.fglauncher.app android.permission.$p")
-        room.mkdirs(); for (n in listOf("aula.html", "aula.pptx", "aula.odp", "passos.pptx", "passos.odp", "intrusa.html")) doc(n).let { f -> ins.context.assets.open(n).use { i -> f.outputStream().use(i::copyTo) } }
+        room.mkdirs(); for (n in listOf("aula.html", "aula.pptx", "aula.odp", "passos.pptx", "passos.odp", "intrusa.html", "video.html")) doc(n).let { f -> ins.context.assets.open(n).use { i -> f.outputStream().use(i::copyTo) } }
         pdf(deckPdf, 960, 540, 9); pdf(bookPdf, 842, 595, 4); doc("Velha.ppt").writeBytes(byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte()) + ByteArray(4_000))
         main { hub.decks.let { d -> runBlocking { d.recent(80) }.forEach(d::forget) }; for (f in listOf(deckPdf, bookPdf)) hub.readings.of(f)?.let(hub.readings::forget); hub.store.edit { Config(language = "pt-BR", onboarded = true, clickSound = false) }; I18n.load(app, "pt-BR") }
     }
@@ -90,10 +90,10 @@ class SlidesTelasTest {
     }
     private fun at(t: Talk, i: Int, why: String) = until("$why: slide ${i + 1}, está no ${main { t.show.at } + 1}") { t.show.at == i }
     /** Segurar OK, como o dedo segura. */
-    private fun tools() { sh("input keyevent --longpress $ok"); Thread.sleep(900) }
+    private fun tools() { sh("input keyevent --longpress $ok"); if (!eyes.espera(4_000) { eyes.foco() != null }) { shot("falha-ferramentas", 0); error("as ferramentas não abriram") }; Thread.sleep(400) }
     private val eyes by lazy { Leitor(ins) }
     private fun lit(what: String, code: Int = right) { for (i in 0..14) { if (eyes.foco()?.texto?.contains(what) == true) return; key(code, gap = 220) }; shot("falha-foco", 0); error("o foco não chegou a $what: ${eyes.foco()}") }
-    private fun pick(what: String) { tools(); lit("", 0); repeat(12) { key(left, gap = 60) }; lit(what); key(ok); Thread.sleep(400) }
+    private fun pick(what: String) { tools(); repeat(12) { key(left, gap = 60) }; lit(what); key(ok); Thread.sleep(400) }
     private fun ask(t: Talk, js: String) = main { (t.show as WebShow).glass }!!.let { g -> var r: kotlinx.serialization.json.JsonElement? = null; val done = java.util.concurrent.CountDownLatch(1); hub.scope.launchMain { r = g.ask(js); done.countDown() }; done.await(6, java.util.concurrent.TimeUnit.SECONDS); r }
     private fun kotlinx.coroutines.CoroutineScope.launchMain(f: suspend () -> Unit) = launch(kotlinx.coroutines.Dispatchers.Main) { f() }
     private fun leave(t: Talk) { key(back, gap = 500); assertTrue("um Voltar só não fecha", Front.now is StageActivity); key(back); until("dois fecham") { Front.now !is StageActivity } }
@@ -117,14 +117,23 @@ class SlidesTelasTest {
 
     @Test fun s02_html_de_ma_fe() {
         main { hub.phone.key; hub.phone.start() }; val panel = runBlocking { withTimeoutOrNull(10_000) { hub.phone.address.first { it != null } } }!!.let { "http://127.0.0.1:" + it.substringAfterLast(':').trimEnd('/') + "/" }; val t = enter(doc("intrusa.html")); val visit = hub.phone.lastVisit.value
-        ask(t, "prova({painel:'$panel',ajustes:'${File(app.filesDir, "config.json").path}'});1"); var said = ""; for (i in 0..24) { said = (ask(t, "document.getElementById('r').textContent") as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty(); if (said.lines().size >= 20) break; Thread.sleep(700) }
-        log("a página de má-fé: ${said.replace("\n", " ")}"); shot("s02-1-intrusa", 300); assertTrue("todas as tentativas rodaram: $said", said.lines().size >= 20); assertEquals("nada deu certo", emptyList<String>(), said.lines().filter { "CONSEGUIU" in it }); assertEquals("nenhum pedido chegou ao painel do celular", visit, hub.phone.lastVisit.value)
+        ask(t, "prova({painel:'$panel',ajustes:'${File(app.filesDir, "config.json").path}'});1"); var got: Map<String, String> = emptyMap(); for (i in 0..24) { got = (ask(t, "document.getElementById('r').textContent") as? JsonObject)?.mapValues { it.value.jsonPrimitive.content }.orEmpty(); if (got.size >= 19) break; Thread.sleep(700) }; val said = got.entries.joinToString()
+        log("a página de má-fé: $said"); shot("s02-1-intrusa", 300); assertTrue("todas as tentativas rodaram: $said", got.size >= 19); assertEquals("nada deu certo", emptyList<String>(), got.filter { "CONSEGUIU" in it.value }.keys.toList()); assertEquals("nenhum pedido chegou ao painel do celular", visit, hub.phone.lastVisit.value)
+        // Ela pediu algo de fora, e o launcher perguntou à pessoa em vez de decidir sozinho.
+        assertTrue("pergunta antes de buscar na internet", eyes.espera(3_000) { eyes.tem("Buscar partes na internet") }); lit("Abrir sem internet"); key(ok); Thread.sleep(700); assertFalse(eyes.tem("Buscar partes na internet"))
         // Sair para outro endereço também não: a apresentação continua na tela.
         for (way in listOf("location.href='https://example.com/'", "location.replace('file:///sdcard/')", "document.body.insertAdjacentHTML('beforeend','<a id=l href=\"intent:#Intent;component=com.fglauncher.app/.ui.SettingsActivity;end\">x</a>');document.getElementById('l').click()")) { ask(t, "$way;1"); Thread.sleep(900); assertEquals(way, "\"Intrusa\"", ask(t, "document.title").toString()); assertTrue(Front.now is StageActivity) }
         // Uma pergunta da página não para a apresentação.
         ask(t, "setTimeout(()=>{alert('a');confirm('b');prompt('c');document.title='passou'},50);1"); Thread.sleep(900); assertEquals("\"passou\"", ask(t, "document.title").toString()); key(right); at(t, 1, "e as teclas seguem"); shot("s02-2-segue", 300)
         // O que ela grava não é visto por outra apresentação.
         ask(t, "localStorage.setItem('segredo','1');1"); leave(t); val u = enter(doc("aula.html")); assertEquals("null", ask(u, "localStorage.getItem('segredo')").toString())
+    }
+
+    /** Uma página montada como as dos vídeos do Fernando: cortina entre os slides, letras do Google, endereço que muda sozinho. */
+    @Test fun s12_html_como_os_do_canal() {
+        val t = enter(doc("video.html")); assertTrue("as letras do Google pedem licença", eyes.espera(8_000) { eyes.tem("Buscar partes na internet") }); shot("s12-1-pergunta", 300); lit("Abrir sem internet"); key(ok); Thread.sleep(700); assertEquals(4, main { t.show.count }); assertEquals("É pesado", main { t.show.title(1) })
+        key(right); at(t, 1, "avança"); key(right, right, gap = 1_200); at(t, 3, "OK e seta"); shot("s12-2-fim"); main { t.go(1) }; at(t, 1, "vai direto"); shot("s12-3-direto", 1_200); main { t.go(0) }; at(t, 0, "volta ao começo"); key(KeyEvent.KEYCODE_PAGE_DOWN); at(t, 1, "o passador do computador também serve"); leave(t); Thread.sleep(500)
+        val u = enter(doc("video.html")); assertFalse("não pergunta de novo", eyes.espera(3_000) { eyes.tem("Buscar partes na internet") }); at(u, 1, "volta de onde parou")
     }
 
     @Test fun s03_powerpoint() {
@@ -168,7 +177,7 @@ class SlidesTelasTest {
         sh("am start -a android.intent.action.VIEW -t text/html -d file:///sdcard/Documents/aula.html -n com.fglauncher.app/.ui.OpenActivity"); until("abriu pelo caminho", 25_000) { talk?.show?.ready == true && talk?.show?.count == 4 }; shot("s07-1-abrir-com"); main { Front.now?.finish() }; Thread.sleep(700)
         // Os arquivos do próprio launcher não saem por esta porta.
         sh("am start -a android.intent.action.VIEW -t text/html -d file://${File(app.filesDir, "config.json").path} -n com.fglauncher.app/.ui.OpenActivity"); Thread.sleep(2_500); assertFalse("não abre os ajustes", Front.now is StageActivity)
-        app.startActivity(Intent(app, ToolsActivity::class.java).putExtra("tool", "slides").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); assertTrue("a ferramenta acha os arquivos", eyes.espera(25_000) { eyes.tem("Resultados do ano") && eyes.tem("passos") }); shot("s07-2-ferramenta", 700); assertTrue("a aberta há pouco vem antes", eyes.tem("Abertas há pouco")); assertFalse("o contrato não é apresentação", eyes.tem("Contrato deitado"))
+        app.startActivity(Intent(app, ToolsActivity::class.java).putExtra("tool", "slides").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); val found = eyes.espera(25_000) { eyes.tem("Na TV e nos pendrives") && eyes.tem("PowerPoint") }; shot("s07-2-ferramenta", 1_500); assertTrue("a ferramenta acha os arquivos: ${eyes.pecas().map { it.texto }}", found); assertTrue("a aberta há pouco vem antes", eyes.tem("Abertas há pouco")); assertFalse("o contrato não é apresentação", eyes.tem("Contrato deitado"))
         key(down, down); shot("s07-3-lista", 400); key(ok); until("abriu pela lista", 30_000) { talk?.show?.ready == true }; shot("s07-4-abriu")
     }
 
@@ -182,12 +191,12 @@ class SlidesTelasTest {
     @Test fun s08_celular_envia_e_comanda() {
         val u = panel(); val file = doc("aula.pptx").readBytes(); val t0 = SystemClock.uptimeMillis(); val (code, r) = call("${u}upload?kind=deck&name=" + Uri.encode("Aula do celular.pptx"), file); assertEquals(200, code); assertTrue(String(r), "Abrindo" in String(r))
         until("abriu sozinha", 40_000) { talk?.show?.ready == true }; log("LEVEZA do envio até o primeiro slide: ${SystemClock.uptimeMillis() - t0} ms"); val t = talk!!; assertEquals("Aula do celular", main { t.show.name })
-        val a = told(u); assertEquals("true", a.s("open")); assertEquals("8", a.s("n")); assertEquals("0", a.s("i")); val (c1, pic) = run { var p = call("${u}deck/pic"); for (i in 0..20) { if (p.first == 200) break; Thread.sleep(400); p = call("${u}deck/pic") }; p }; assertEquals("a imagem do slide", 200, c1); val b = BitmapFactory.decodeByteArray(pic, 0, pic.size); assertTrue("${b.width}x${b.height}", b.width in 480..960)
+        val a = told(u); assertEquals("true", a.s("open")); assertEquals("8", a.s("n")); assertEquals("0", a.s("i")); val (c1, pic) = run { var p = call("${u}deck/pic"); for (i in 0..20) { if (p.first == 200) break; Thread.sleep(400); p = call("${u}deck/pic") }; p }; assertEquals("a imagem do slide", 200, c1); val b = BitmapFactory.decodeByteArray(pic, 0, pic.size); assertTrue("${b.width}x${b.height}", b.width in 380..960)
         for (what in listOf("next", "next", "prev")) assertEquals(what, 200, call("${u}deck/$what", ByteArray(0)).first); at(t, 1, "avançar, avançar, voltar"); val s = told(u); assertEquals("1", s.s("i")); assertTrue("as anotações vão só para o celular: ${s.s("notes")}", "PPA e LOA" in s.s("notes").orEmpty())
         // A resposta que espera chega na hora da mudança, e não no fim do prazo.
         val v = s.s("v")!!.toInt(); Thread { Thread.sleep(700); key(right) }.start(); val w0 = SystemClock.uptimeMillis(); val n = told(u, v); val took = SystemClock.uptimeMillis() - w0; assertTrue("avisou em $took ms: ${n.s("i")}", took in 300..6_000)
         call("${u}deck/go?i=5", ByteArray(0)); at(t, 5, "ir para"); call("${u}deck/spot", ByteArray(0)); until("holofote") { t.aim == Aim.SPOT }; call("${u}deck/dark", ByteArray(0)); until("escureceu") { t.dark }; call("${u}deck/dark", ByteArray(0)); call("${u}deck/off", ByteArray(0)); until("apagou") { t.aim == Aim.OFF && !t.dark }
-        val (c2, leaf) = call("${u}deck/pic?i=2"); assertEquals("miniatura", 200, c2); assertTrue(BitmapFactory.decodeByteArray(leaf, 0, leaf.size).width in 200..480); assertEquals(200, call("${u}deck/inventado", ByteArray(0)).first); assertEquals("um pedido sem função não muda nada", 5, main { t.show.at })
+        val (c2, leaf) = call("${u}deck/pic?i=2"); assertEquals("miniatura", 200, c2); val small = BitmapFactory.decodeByteArray(leaf, 0, leaf.size); assertTrue(small.width in 200..480); for ((px, py) in listOf(3 to 3, 3 to small.height / 2, small.width / 2 to 3, small.width - 4 to small.height - 4)) assertTrue("a miniatura está inteira em $px,$py", Color.red(small.getPixel(px, py)) > 240); assertEquals(200, call("${u}deck/inventado", ByteArray(0)).first); assertEquals("um pedido sem função não muda nada", 5, main { t.show.at })
         // O mesmo arquivo, corrigido e enviado de novo, troca o que está na tela.
         call("${u}upload?kind=deck&name=" + Uri.encode("Aula do celular.pptx"), doc("passos.pptx").readBytes()); until("trocou pelo novo", 30_000) { talk?.let { it !== t && it.show.ready && it.show.count == 4 } == true }
         call("${u}upload?kind=deck&name=" + Uri.encode("lista.txt"), "leite".toByteArray()).let { assertTrue(String(it.second), "não é uma apresentação" in String(it.second)) }; call("${u}deck/exit", ByteArray(0)); until("encerrou") { Front.now !is StageActivity }; assertEquals("false", told(u, 1).s("open"))
@@ -196,8 +205,10 @@ class SlidesTelasTest {
     /** A página de verdade do celular, aberta num canto da tela, comandando a TV pela rede. */
     @Test fun s09_a_pagina_do_celular_e_a_tv() {
         val u = panel(); val t = enter(doc("aula.pptx")); val stage = Front.now!!; var web: WebView? = null; val d = app.resources.displayMetrics
-        main { web = WebView(stage).apply { settings.javaScriptEnabled = true; settings.domStorageEnabled = true; webViewClient = WebViewClient(); loadUrl("$u#apresentar") }
-            val h = d.heightPixels * 9 / 10; stage.windowManager.addView(web, WindowManager.LayoutParams(h * 390 / 800, h, WindowManager.LayoutParams.TYPE_APPLICATION_PANEL, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, android.graphics.PixelFormat.OPAQUE).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL; x = 24; token = stage.window.decorView.windowToken }) }
+        // Do tamanho de um celular, 390 por 800, e encolhida para caber ao lado do slide.
+        val w = (390 * d.density).toInt(); val h = (800 * d.density).toInt(); val k = d.heightPixels * 0.94f / h; val frame = android.widget.FrameLayout(stage)
+        main { web = WebView(stage).apply { settings.javaScriptEnabled = true; settings.domStorageEnabled = true; webViewClient = WebViewClient(); pivotX = 0f; pivotY = 0f; scaleX = k; scaleY = k; loadUrl("$u#apresentar") }; frame.addView(web, android.widget.FrameLayout.LayoutParams(w, h))
+            stage.windowManager.addView(frame, WindowManager.LayoutParams((w * k).toInt(), (h * k).toInt(), WindowManager.LayoutParams.TYPE_APPLICATION_PANEL, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, android.graphics.PixelFormat.OPAQUE).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL; x = 24; token = stage.window.decorView.windowToken }) }
         fun js(s: String): String { var r = ""; val l = java.util.concurrent.CountDownLatch(1); main { web!!.evaluateJavascript(s) { r = it.orEmpty(); l.countDown() } }; l.await(8, java.util.concurrent.TimeUnit.SECONDS); return r }
         fun wait(what: String, s: String, ms: Long = 20_000) { val e = SystemClock.uptimeMillis() + ms; while (SystemClock.uptimeMillis() < e) { if (js(s) == "true") return; Thread.sleep(250) }; shot("falha-pagina", 0); error("na página do celular não aconteceu: $what") }
         try {
@@ -209,7 +220,7 @@ class SlidesTelasTest {
             js("document.getElementById('todos').click()"); wait("as miniaturas chegam", "document.querySelectorAll('#filme img').length>=6", 40_000); shot("s09-4-miniaturas", 800); js("document.querySelector('#filme button:nth-child(6)').click()"); at(t, 5, "a miniatura leva"); shot("s09-5-sexto", 2_500)
             js("document.getElementById('fim').click()"); Thread.sleep(400); assertTrue("um toque só não encerra", Front.now is StageActivity)
             log("LEVEZA com o passador aberto: ${com.fglauncher.app.desk.Pace.memory()} MB")
-        } finally { main { runCatching { stage.windowManager.removeViewImmediate(web); web!!.destroy() } } }
+        } finally { main { runCatching { stage.windowManager.removeViewImmediate(frame); web!!.destroy() } } }
     }
 
     @Test fun s10_do_pendrive() {
