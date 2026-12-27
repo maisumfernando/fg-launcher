@@ -26,8 +26,10 @@ const P = (() => {
       for (const k of [.95, .9, .85, .8]) { t.style.setProperty('--k', k); if (i.offsetTop + t.offsetHeight <= Math.max(deck.h, i.offsetTop + i.offsetHeight)) break; }
     }
   };
+  // Uma TV antiga ainda não sabe esperar pelo desenho pronto; esperar pelo arquivo já basta.
+  const load = g => g.decode ? g.decode().catch(() => {}) : g.complete ? 0 : new Promise(r => g.onload = g.onerror = r);
   const ready = async l => {
-    const pics = [...l.querySelectorAll('img')].map(m => m.decode().catch(() => {})), arts = [...l.querySelectorAll('image')].map(m => { const g = new Image; g.src = m.getAttribute('href'); return g.decode().catch(() => {}); });
+    const pics = [...l.querySelectorAll('img')].map(m => load(m)), arts = [...l.querySelectorAll('image')].map(m => { const g = new Image; g.src = m.getAttribute('href'); return load(g); });
     await Promise.race([Promise.all([...pics, ...arts, document.fonts ? document.fonts.ready : 0]), wait(1600)]);
   };
 
@@ -59,7 +61,7 @@ const P = (() => {
   const start = v => { v.dataset.seen = 1; v.play().catch(() => {}); };
   const quiet = l => l.querySelectorAll('.m').forEach(v => v.pause());
   /* Um vídeo ou som que nenhum passo toca ainda conta como um passo: com o controle, não há como clicar nele. */
-  const media = () => { const own = new Set(now.steps.flat().filter(m => m[2] === 'play').map(m => m[0])); return [...layer.querySelectorAll('.m')].find(v => !v.dataset.seen && !own.has(v.parentElement.id)); };
+  const media = () => { const own = new Set([].concat(...now.steps).filter(m => m[2] === 'play').map(m => m[0])); return [...layer.querySelectorAll('.m')].find(v => !v.dataset.seen && !own.has(v.parentElement.id)); };
 
   // ---- De um slide para o outro ----
 

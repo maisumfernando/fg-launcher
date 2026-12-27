@@ -69,7 +69,7 @@
     let best = -1, most = 0; const pool = marks.length ? marks : l.keys();
     for (const i of pool) { const e = l[i]; if (!seen(e)) continue; const r = e.getBoundingClientRect(), w = Math.min(r.right, innerWidth) - Math.max(r.left, 0), h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0); if (w <= 0 || h <= 0) continue; const a = w * h * +getComputedStyle(e).opacity; if (a >= most * 1.02) { most = a; best = i; } }
     if (best >= 0 && !marks.length) { const top = D.elementsFromPoint(innerWidth / 2, innerHeight / 2).map(e => l.findIndex(s => s.contains(e))).find(i => i >= 0); if (top !== undefined && seen(l[top])) return top; }
-    return best >= 0 ? best : marks[0] ?? spot;
+    return best >= 0 ? best : marks.length ? marks[0] : spot;
   };
   /* Se a página responde a uma tecla, o texto dos programas dela diz qual. */
   let word = '';
