@@ -117,10 +117,6 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
         runCatching { p.paint(p.w / width.toFloat(), System.nanoTime(), { main.post { if (fineOn) lift(true) } }) { c -> drawChild(c, content, drawingTime) } }.onFailure { Log.w("FG", "sem imagem em repouso", it); fineOn = false; crisp = false }
     }
 
-    /** Quem quiser ver uma tecla antes do teclado da tela. Verdadeiro fica com ela. */
-    var early: ((android.view.KeyEvent) -> Boolean)? = null
-    override fun dispatchKeyEventPreIme(e: android.view.KeyEvent) = early?.invoke(e) == true || super.dispatchKeyEventPreIme(e)
-
     /** Largura do desenho em pontos, ou 0 quando o palco está desligado. */
     val width1: Int get() = if (pen != null) want else 0
 
@@ -246,6 +242,19 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
                     val soft = if (back.config == Bitmap.Config.HARDWARE) back.copy(Bitmap.Config.ARGB_8888, false) else back
                     Canvas(o).run { drawBitmap(soft, null, android.graphics.Rect(0, 0, w, h), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)); drawBitmap(b, 0f, 0f, null) } } }.getOrDefault(b)) }
                 if (palco != null && palco.width1 > 0) PixelCopy.request(palco.fine?.takeIf { palco.fineOn } ?: palco.screen, b, done, main) else PixelCopy.request(activity.window, b, done, main)
+            }.onFailure { out.complete(null) }
+            out.await()
+        }
+
+        /** A tela toda, na largura em que o launcher a desenha. É a captura do modo desktop: só o que é do launcher aparece nela. */
+        suspend fun photo(activity: Activity): Bitmap? = withTimeoutOrNull(3_000) {
+            val out = CompletableDeferred<Bitmap?>()
+            runCatching {
+                val m = activity.resources.displayMetrics; val palco = of(activity); val on = palco != null && palco.width1 > 0
+                val w = if (on) palco!!.width1 else m.widthPixels
+                val b = Bitmap.createBitmap(w, w * m.heightPixels / m.widthPixels, Bitmap.Config.ARGB_8888)
+                val done = PixelCopy.OnPixelCopyFinishedListener { r -> out.complete(if (r == PixelCopy.SUCCESS) b else null) }
+                if (on) PixelCopy.request(palco!!.fine?.takeIf { palco.fineOn } ?: palco.screen, b, done, main) else PixelCopy.request(activity.window, b, done, main)
             }.onFailure { out.complete(null) }
             out.await()
         }

@@ -2,6 +2,7 @@ package com.fglauncher.app.system
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import com.fglauncher.app.Hub
 import com.fglauncher.app.MainActivity
 import com.fglauncher.app.core.t
@@ -30,6 +31,11 @@ object Clip {
     }
 
     fun forget() { state.value = emptyList() }
+
+    /** Copia um texto da própria TV. */
+    fun copy(c: Context, text: String) { if (text.isNotEmpty()) runCatching { c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("FG Launcher", text.take(200_000))) } }
+    /** O que o Ctrl+V colaria agora, ou nulo se não há nada copiado. */
+    fun read(c: Context): String? = runCatching { c.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(c)?.toString() }.getOrNull()?.takeIf { it.isNotEmpty() } ?: state.value.firstOrNull()
 
     /** O texto mais novo. Sem nenhum do celular, o que a própria TV copiou, se o launcher estiver na tela: fora dela, o Android não deixa ler. */
     fun latest(hub: Hub): String? = state.value.firstOrNull() ?: runCatching { hub.app.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(hub.app)?.toString() }.getOrNull()?.takeIf { it.isNotBlank() }

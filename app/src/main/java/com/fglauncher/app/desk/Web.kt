@@ -39,6 +39,7 @@ import androidx.webkit.WebViewFeature
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.t
 import com.fglauncher.app.remote.Front
+import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -60,13 +61,14 @@ class Tab(start: String) {
     internal var state: Bundle? = null
     internal var script: ScriptHandler? = null
     internal var scripted = 0
+    internal var menued = false
     internal var used = 0L
     val blank get() = url.isEmpty()
 }
 
 /**
  * O motor de internet da TV. Ele é do Android, e não do launcher, e se atualiza pela loja. Nos muito antigos, sites como o
- * WhatsApp e as planilhas do CryptPad se recusam a abrir, e a pessoa precisa saber por quê.
+ * WhatsApp se recusam a abrir, e a pessoa precisa saber por quê.
  */
 object Engine {
     private const val ENOUGH = 110
@@ -139,7 +141,7 @@ class Tabs(private val hub: Hub, private val desk: Desk, private val win: Win, s
     private fun drop(tab: Tab) {
         val w = tab.web ?: return
         tab.leaveCustom?.let { runCatching { it.onCustomViewHidden() } }; tab.leaveCustom = null; tab.custom = null
-        tab.web = null; tab.script = null; tab.scripted = 0
+        tab.web = null; tab.script = null; tab.scripted = 0; tab.menued = false
         (w.parent as? ViewGroup)?.removeView(w)
         w.stopLoading(); w.webChromeClient = null; w.destroy()
     }
@@ -159,6 +161,8 @@ class Tabs(private val hub: Hub, private val desk: Desk, private val win: Win, s
         if (wide == 0) return
         if (tab.scripted != wide && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) runCatching { tab.script?.remove(); tab.script = WebViewCompat.addDocumentStartJavaScript(w, viewport(wide), setOf("*")); tab.scripted = wide }
         w.evaluateJavascript(viewport(wide), null)
+        if (!tab.menued && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) runCatching { WebViewCompat.addDocumentStartJavaScript(w, MENU, setOf("*")); tab.menued = true }
+        w.evaluateJavascript(MENU, null)
     }
 
     private fun viewport(n: Int) = "(function(){if(window.top!==window)return;var f=function(){var h=document.head||document.documentElement;if(!h)return;var a=document.querySelectorAll('meta[name=viewport]'),m=a[a.length-1];if(!m){m=document.createElement('meta');m.name='viewport';h.appendChild(m)}if(m.content!=='width=$n')m.content='width=$n'};f();document.addEventListener('DOMContentLoaded',f)})()"
@@ -236,11 +240,22 @@ class Tabs(private val hub: Hub, private val desk: Desk, private val win: Win, s
 
     /** Recebe, em pedaços, um arquivo que a própria página montou, como um texto exportado por um editor. */
     private inner class Keeper(private val tab: Tab) {
+        /** O botão direito numa página que não tem um menu dela. O que chega são só palavras para mostrar: quem decide é a pessoa. */
+        @JavascriptInterface fun menu(link: String, image: String, text: String, edit: Boolean) = hub.scope.launch {
+            val (x, y) = (Front.now as? DesktopActivity)?.spot() ?: return@launch
+            if (now !== tab || desk.active !== win) return@launch
+            fun web(s: String) = s.takeIf { it.startsWith("http://") || it.startsWith("https://") }.orEmpty().take(4_000)
+            val u = Under(web(link), web(image), text.take(100_000), edit)
+            desk.brief = Popup(x, y) { close -> WebMenu(hub, desk, this@Tabs, tab, u, close) }
+        }.let { }
         @JavascriptInterface fun parte(id: String, name: String, data: String, last: Boolean) = desk.downloads.piece(id, name, data, last)
     }
 
     companion object {
         private var clock = 0L
+
+        /** Avisa do botão direito por último, e só se a página não o usou: quem tem menu próprio, como o Google Docs, continua com ele. */
+        private const val MENU = "(function(){if(window.__fgm)return;window.__fgm=1;window.addEventListener('contextmenu',function(e){if(e.defaultPrevented||!window.FGGuardar)return;var n=e.target;if(n&&n.nodeType!==1)n=n.parentElement;if(!n)return;var a=n.closest('a[href]'),i=n.tagName==='IMG'?(n.currentSrc||n.src||''):'',f=/^(INPUT|TEXTAREA)$/.test(n.tagName)&&!/^(button|submit|checkbox|radio|range|color|file|image|reset)$/.test(n.type||''),d=(f&&!n.readOnly&&!n.disabled)||n.isContentEditable,s='';try{s=f?(n.type==='password'?'':n.value.substring(n.selectionStart,n.selectionEnd)):String(getSelection()||'')}catch(x){}e.preventDefault();FGGuardar.menu(a?a.href:'',i,s,!!d)},false)})()"
 
         /** Apaga o que os sites guardaram: entradas em contas, preferências e arquivos temporários. */
         fun forget(web: WebView?) { CookieManager.getInstance().removeAllCookies(null); WebStorage.getInstance().deleteAllData(); web?.clearCache(true); web?.clearHistory() }

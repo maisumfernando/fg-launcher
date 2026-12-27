@@ -179,6 +179,7 @@ private fun FloorMenu(hub: Hub, desk: Desk, leave: () -> Unit, close: () -> Unit
     Rule()
     Item(t("Organizar janelas"), Ic.layout, enabled = desk.wins.any { !it.small }) { close(); desk.arrange() }
     Item(t("Mostrar ou esconder todas"), Ic.copy, hint = "Ctrl+Alt+D") { close(); desk.bare() }
+    Item(t("Capturar a tela"), Ic.frame, hint = "Ctrl+Alt+S") { close(); Snip.begin(hub, desk) }
     Item(t("Alternar claro e escuro"), Ic.sun) { close(); Actions.run(hub, "light") }
     Item(t("Personalizar"), Ic.sliders) { close(); desk.open("prefs") }
     Rule()

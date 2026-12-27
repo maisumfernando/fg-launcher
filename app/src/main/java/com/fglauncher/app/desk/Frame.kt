@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.fglauncher.app.Hub
 import com.fglauncher.app.core.t
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
@@ -300,13 +301,14 @@ private fun nameOf(z: Zone) = when (z) {
 
 @Composable
 fun WindowMenu(w: Win, close: () -> Unit) {
-    val desk = LocalDesk.current
+    val desk = LocalDesk.current; val hub = Hub.get(LocalContext.current)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Panel(Modifier.width(272.dp)) {
             Item(t("Tela cheia, sem barras"), Ic.monitorPlay, hint = "F11") { close(); desk.toggleCinema(w) }
             Item(if (w.pinned) t("Soltar da frente") else t("Manter na frente das outras"), Ic.bookmark, on = w.pinned) { close(); w.pinned = !w.pinned; desk.show(w) }
             if (Catalog.of(w.app)?.many == true) Item(t("Nova janela"), Ic.plus) { close(); desk.open(w.app, fresh = true) }
             Zoomer(w)
+            Item(t("Capturar esta janela"), Ic.frame) { close(); Snip.begin(hub, desk, w) }
             Rule()
             Item(t("Minimizar"), Ic.minus) { close(); desk.minimize(w) }
             Item(t("Fechar"), Ic.x, hint = "Alt+F4", danger = true) { close(); desk.close(w) }

@@ -121,6 +121,13 @@ def sl(*names): return ",".join(f"{L}#{x}" for x in names)
 SLIDES = {"a": ("s01_html_so_com_o_controle", "s02_html_de_ma_fe"), "b": ("s03_powerpoint", "s04_passos_e_passagens"), "c": ("s05_pdf_que_nasceu_como_slides", "s06_ppt_antigo_e_arquivo_ruim", "s07_abrir_com_e_a_ferramenta"), "d": ("s08_celular_envia_e_comanda", "s09_a_pagina_do_celular_e_a_tv")}
 for k, v in SLIDES.items(): MELHORIAS.update({f"slides{k}": (sl(*v), "", 31), f"slides14{k}": (sl(*v), ""), f"slidesfraca{k}": (sl(*v), "", 26, "tv_1080p", 2, 1024)})
 MELHORIAS.update({"slidesusb": (sl("s10_do_pendrive"), "", 31), "slidespeso": (sl("s11_leveza"), "", 31), "slidespeso4k": (sl("s11_leveza", "s03_powerpoint"), "", 31, "tv_4k"), "slidespesofraca": (sl("s11_leveza"), "", 26, "tv_1080p", 2, 1024)})
+# O mouse de verdade, da 1.7: a velocidade, o custo de cada movimento e o botão direito.
+Y = "com.fglauncher.app.MouseTelasTest"
+def y(*names): return ",".join(f"{Y}#{x}" for x in names)
+MESA.update({
+    "mesamouse": (y("r01_velocidade", "r02_custo_do_movimento"), "", 31), "mesamouse4k": (y("r01_velocidade", "r02_custo_do_movimento"), "", 31),
+    "mesadireito": (y("r03_direito_na_mesa", "r06_direito_nas_telas"), "", 31), "mesadireitoweb": (y("r04_direito_na_pagina"), "", 31), "mesacaptura": (y("r05_captura"), "", 31), "mesadireitofraca": (y("r02_custo_do_movimento", "r03_direito_na_mesa", "r05_captura", "r06_direito_nas_telas"), "", 26, "tv_1080p", 2, 1024),
+})
 T = "com.fglauncher.app.TelasTest"
 def t(*names): return ",".join(f"{T}#{x}" for x in names)
 TUDO = {
@@ -152,7 +159,7 @@ else:
 # Na tela do reprodutor de músicas, e passando depressa por muitas telas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
 OUTRO = dict.fromkeys(("musica", "realceescuro", "realceclaro", "realcetelasescuro", "realcetelasclaro", "atalhos14", "atalhosoutros", "painelcasa", "painelcasa14", "painelfora", "painelfora14", "firme14", "firme14b", "firmegoogle", "firmegoogleb", "antesfirme14", "antesfirmegoogle", "mortes14", "antesmortes14", "sozinho14", "antessozinho14", "sonho14", "sonhogoogle", "servicosgoogle", "antesservicosgoogle", "porcima14", "atualizar14", "janelas14", "parou14", "site1", "site2", "site3", "site4"), "swangle_indirect")
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
-    phone = name in FONE or name in ("quatrok", "sondamouse", "servicos", "antesservicos", "mesaweb14", "mesalinks14", "atualizar", "atualizar14", "subir", "subir8", "subir13", "subir14", "ladoalado", "sobreprevia")
-    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "google-tv" if "google" in name else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14", "subir", "subir8", "subir13", "subir14", "ladoalado", "sobreprevia") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
+    phone = name in FONE or name in ("quatrok", "sondamouse", "servicos", "antesservicos", "mesaweb14", "mesalinks14", "atualizar", "atualizar14", "subir", "subir8", "subir13", "subir14", "ladoalado", "sobreprevia", "mesamouse4k")
+    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "google-tv" if "google" in name else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "3840x2160 640" if name == "mesamouse4k" else "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14", "subir", "subir8", "subir13", "subir14", "ladoalado", "sobreprevia") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))

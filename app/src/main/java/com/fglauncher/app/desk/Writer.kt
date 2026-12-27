@@ -154,7 +154,7 @@ fun Writer(hub: Hub, w: Win) {
             Box(Modifier.weight(1f).fillMaxWidth().thumb(scroll).verticalScroll(scroll), Alignment.TopCenter) {
                 val ink = c.text.toArgb(); val soft = c.muted.toArgb(); val mark = c.accent.copy(alpha = 0.35f).toArgb(); val edge = c.accent.toArgb()
                 val px = with(LocalDensity.current) { 16.sp.toPx() } * w.zoom.let { 1f }; val pad = with(LocalDensity.current) { 34.dp.roundToPx() }
-                AndroidView({ ctx -> Sheet(ctx).also { s -> s.typeface = Typeface.SANS_SERIF; paper.sheet = s; s.doc = paper.start; s.onEdit = { paper.edited() }; s.onPlace = { place++ } } }, Modifier.widthIn(max = 780.dp).fillMaxWidth().heightIn(min = 320.dp)) { s ->
+                AndroidView({ ctx -> Sheet(ctx).also { s -> s.typeface = Typeface.SANS_SERIF; paper.sheet = s; s.doc = paper.start; s.onEdit = { paper.edited() }; s.onPlace = { place++ }; s.onMenu = { (ctx as? DesktopActivity)?.spot()?.let { (x, y) -> desk.brief = Popup(x, y) { close -> fun act(id: Int) { s.requestFocus(); s.onTextContextMenuItem(id) }; EditMenu(s.selectionStart != s.selectionEnd, s.length() > 0, close = close, cut = { act(android.R.id.cut) }, copy = { act(android.R.id.copy) }, paste = { act(android.R.id.paste) }, all = { act(android.R.id.selectAll) }) } } } } }, Modifier.widthIn(max = 780.dp).fillMaxWidth().heightIn(min = 320.dp)) { s ->
                     s.setTextColor(ink); s.setHintTextColor(soft); s.highlightColor = mark; s.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px); s.setPadding(pad, pad * 3 / 4, pad, pad * 2); s.hint = t("Escreva aqui")
                     if (Build.VERSION.SDK_INT >= 29) s.textCursorDrawable?.mutate()?.let { it.setTint(edge); s.textCursorDrawable = it }
                 }

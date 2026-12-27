@@ -1,0 +1,111 @@
+package com.fglauncher.app.desk
+
+import android.view.KeyEvent
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import com.fglauncher.app.Hub
+import com.fglauncher.app.core.t
+import com.fglauncher.app.mouse.Quill
+import com.fglauncher.app.system.Clip
+import com.fglauncher.app.ui.kit.Ic
+
+// O botão direito nos textos e nas páginas.
+
+/** O que se pode fazer com um texto. [some] diz se há algo selecionado e [any], se há texto. */
+@Composable
+fun EditMenu(some: Boolean, any: Boolean, edit: Boolean = true, close: () -> Unit, cut: () -> Unit = {}, copy: () -> Unit, paste: () -> Unit = {}, all: () -> Unit) = Panel(Modifier.width(236.dp)) {
+    val app = LocalContext.current; val ready = remember { Clip.read(app) != null }
+    if (edit) Item(t("Recortar"), Ic.scissors, hint = "Ctrl+X", enabled = some) { close(); cut() }
+    Item(t("Copiar"), Ic.copy, hint = "Ctrl+C", enabled = some) { close(); copy() }
+    if (edit) Item(t("Colar"), Ic.clipboard, hint = "Ctrl+V", enabled = ready) { close(); paste() }
+    Rule()
+    Item(t("Selecionar tudo"), Ic.checkSquare, hint = "Ctrl+A", enabled = any) { close(); all() }
+}
+
+/** Avisa do clique com o botão direito antes de qualquer outro, no lugar em que ele foi, nas medidas da mesa. */
+@Composable
+fun Modifier.onRight(f: (Float, Float) -> Unit): Modifier {
+    val act by rememberUpdatedState(f); val spot = remember { arrayOfNulls<LayoutCoordinates>(1) }; val density = LocalDensity.current.density
+    return onGloballyPositioned { spot[0] = it }.pointerInput(density) { awaitPointerEventScope { var on = false; while (true) {
+        val e = awaitPointerEvent(PointerEventPass.Initial)
+        if (e.type == PointerEventType.Press) on = e.buttons.isSecondaryPressed
+        if (!on || e.type != PointerEventType.Press && e.type != PointerEventType.Release && e.type != PointerEventType.Move) continue
+        e.changes.forEach { it.consume() }
+        if (e.type == PointerEventType.Release) { on = false; spot[0]?.takeIf { it.isAttached }?.localToRoot(e.changes.first().position)?.let { act(it.x / density, it.y / density) } }
+    } } }
+}
+
+/** Um campo de texto da mesa, com o menu do botão direito. */
+@Composable
+fun Words(value: String, onChange: (String) -> Unit, modifier: Modifier, style: TextStyle, tint: Color, single: Boolean = true, requester: FocusRequester = remember { FocusRequester() }, options: KeyboardOptions = KeyboardOptions.Default, actions: KeyboardActions = KeyboardActions.Default) {
+    val desk = LocalDesk.current; val app = LocalContext.current
+    var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val now = if (held.text == value) held else held.copy(text = value, selection = if (held.selection.end >= held.text.length) TextRange(value.length) else held.selection)
+    SideEffect { if (now.selection != held.selection || now.composition != held.composition) held = now }
+    fun set(v: TextFieldValue) { val was = now.text; held = v; if (v.text != was) onChange(v.text) }
+    fun put(s: String) { val a = held.selection.min; val b = held.selection.max; set(TextFieldValue(held.text.replaceRange(a, b, s), TextRange(a + s.length))) }
+    fun picked() = held.text.substring(held.selection.min.coerceAtMost(held.text.length), held.selection.max.coerceAtMost(held.text.length))
+    BasicTextField(now, ::set, modifier.focusRequester(requester).pointerHoverIcon(PointerIcon.Text).onRight { x, y ->
+        runCatching { requester.requestFocus() }
+        desk.brief = Popup(x, y) { close -> EditMenu(!held.selection.collapsed, held.text.isNotEmpty(), close = close, cut = { Clip.copy(app, picked()); put("") }, copy = { Clip.copy(app, picked()) }, paste = { Clip.read(app)?.let { put(if (single) it.replace('\n', ' ').trim() else it) } }, all = { held = held.copy(selection = TextRange(0, held.text.length)) }) }
+    }, textStyle = style, singleLine = single, cursorBrush = SolidColor(tint), keyboardOptions = options, keyboardActions = actions)
+}
+
+/** O que está sob o clique com o botão direito numa página. */
+class Under(val link: String, val image: String, val text: String, val edit: Boolean)
+
+/** O menu do botão direito numa página da internet. */
+@Composable
+fun WebMenu(hub: Hub, desk: Desk, tabs: Tabs, tab: Tab, u: Under, close: () -> Unit) = Panel(Modifier.width(272.dp)) {
+    val app = LocalContext.current; val web = tab.web
+    // A própria página cumpre a ordem. Num quadro de outro site dentro dela, isso não alcança, e vai a tecla.
+    fun ask(order: String, text: String, code: Int) { close(); val v = web ?: return; v.requestFocus(); v.evaluateJavascript("document.execCommand('$order',false,${org.json.JSONObject.quote(text)})") { if (it != "true") Quill.ctrl(v, code) } }
+    if (u.link.isNotEmpty()) {
+        Item(t("Abrir em outra aba"), Ic.openOut) { close(); tabs.add(u.link) }
+        Item(t("Copiar o endereço"), Ic.link) { close(); Clip.copy(app, u.link); hub.toast(t("Copiado")) }
+        Rule()
+    }
+    if (u.image.isNotEmpty()) { Item(t("Baixar a imagem"), Ic.image) { close(); web?.let { desk.downloads.web(tab, it, u.image, it.settings.userAgentString, null, null, -1) } }; Rule() }
+    if (u.edit || u.text.isNotEmpty()) {
+        if (u.edit) Item(t("Recortar"), Ic.scissors, hint = "Ctrl+X", enabled = u.text.isNotEmpty()) { Clip.copy(app, u.text); ask("delete", "", KeyEvent.KEYCODE_X) }
+        Item(t("Copiar"), Ic.copy, hint = "Ctrl+C", enabled = u.text.isNotEmpty()) { close(); Clip.copy(app, u.text) }
+        if (u.edit) Item(t("Colar"), Ic.clipboard, hint = "Ctrl+V", enabled = remember { Clip.read(app) != null }) { ask("insertText", Clip.read(app).orEmpty(), KeyEvent.KEYCODE_V) }
+        if (!u.edit) Item(t("Pesquisar este texto"), Ic.search) { close(); tabs.go(u.text.replace('\n', ' ').take(200), tabs.add()) }
+        Rule()
+    }
+    if (u.link.isEmpty() && !u.edit) {
+        Item(t("Voltar"), Ic.arrowLeft, hint = "Alt+←", enabled = tab.back) { close(); web?.goBack() }
+        Item(t("Avançar"), Ic.arrowRight, hint = "Alt+→", enabled = tab.next) { close(); web?.goForward() }
+        Item(t("Recarregar"), Ic.refresh, hint = "F5") { close(); web?.reload() }
+        Rule()
+    }
+    Item(t("Selecionar tudo"), Ic.checkSquare, hint = "Ctrl+A") { ask("selectAll", "", KeyEvent.KEYCODE_A) }
+}

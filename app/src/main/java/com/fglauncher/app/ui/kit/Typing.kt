@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.t
+import com.fglauncher.app.system.Clip
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
 import kotlinx.coroutines.delay
@@ -121,7 +122,7 @@ private fun BoxScope.TypeWindow(title: String, start: String, hint: String, kind
     var show by remember { mutableStateOf(!private || Peek.on) }
     // Com o teclado da TV, a janela sobe: ele ocupa a metade de baixo da tela.
     Box(Modifier.fillMaxSize().padding(vertical = 18.dp), if (system) Alignment.TopCenter else Alignment.Center) {
-        Glass(Modifier.width(872.dp).onPreviewKeyEvent { e -> !system && hard(e.nativeKeyEvent, ask) }) {
+        Glass(Modifier.width(872.dp).onPreviewKeyEvent { e -> !system && hard(hub, e.nativeKeyEvent, ask) }) {
             Column(Modifier.padding(horizontal = 26.dp, vertical = 20.dp), Arrangement.spacedBy(14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(26.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), Arrangement.spacedBy(9.dp)) {
@@ -149,7 +150,14 @@ private fun BoxScope.TypeWindow(title: String, start: String, hint: String, kind
 }
 
 /** Um teclado de verdade, ou os números do controle, escrevem direto, sem passar pelas teclas da tela. */
-private fun hard(e: KeyEvent, ask: Ask): Boolean {
+private fun hard(hub: Hub, e: KeyEvent, ask: Ask): Boolean {
+    if (e.isCtrlPressed && !e.isAltPressed && (e.keyCode == KeyEvent.KEYCODE_V || e.keyCode == KeyEvent.KEYCODE_C || e.keyCode == KeyEvent.KEYCODE_X)) {
+        if (e.action != KeyEvent.ACTION_DOWN || e.repeatCount > 0) return true
+        if (e.keyCode == KeyEvent.KEYCODE_V) Clip.read(hub.app)?.let { ask.put(it.replace('\n', ' ').trim()) }
+        // Aqui não há trecho escolhido: vale o texto todo. Uma senha não sai da caixa.
+        else if (ask.kind != Typing.SECRET && ask.text.isNotEmpty()) { Clip.copy(hub.app, ask.text); if (e.keyCode == KeyEvent.KEYCODE_X) ask.set("") }
+        return true
+    }
     if (e.keyCode == KeyEvent.KEYCODE_DEL) { if (e.action == KeyEvent.ACTION_DOWN) ask.back(); return true }
     if (e.keyCode in setOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_ESCAPE)) return false
     val c = e.unicodeChar

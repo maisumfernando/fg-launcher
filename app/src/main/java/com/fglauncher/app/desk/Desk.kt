@@ -47,6 +47,8 @@ data class DeskConf(
     /** Páginas vivas ao mesmo tempo; 0 deixa pela memória da TV. */
     val pages: Int = 0,
     val phoneSpeed: Int = 100,
+    /** Deixa o mouse sempre com o ponteiro da própria TV, na velocidade dela. */
+    val tvPointer: Boolean = false,
 
     // Área de trabalho
     /** Ícones, pastas e widgets; nula, vale a de fábrica. */
@@ -163,6 +165,12 @@ class Desk(private val hub: Hub) {
     /** O lugar de cada janela na visão geral. */
     val thumbs = mutableStateMapOf<Int, Area>()
     var popup by mutableStateOf<Popup?>(null)
+    /** A foto da tela, enquanto a pessoa escolhe o que levar dela. */
+    var snip by mutableStateOf<android.graphics.Bitmap?>(null)
+    /** A última captura guardada e a hora dela, para o aviso no canto. */
+    var snapped by mutableStateOf<Pair<File, Long>?>(null)
+    /** O menu do botão direito num texto: abre também por cima de outro painel, sem fechá-lo. */
+    var brief by mutableStateOf<Popup?>(null)
     /** A janela que ocupa a tela toda, sem barra nenhuma. */
     var cinema by mutableStateOf<Win?>(null)
     /** Encaixe que a janela arrastada vai tomar se for solta agora. */
@@ -244,7 +252,7 @@ class Desk(private val hub: Hub) {
     fun end() {
         store()
         wins.forEach { w -> runCatching { w.closing?.invoke() }; (w.own as? AutoCloseable)?.let { runCatching { it.close() } }; w.own = null }
-        wins.clear(); active = null; cinema = null; popup = null; layer = Layer.NONE; hint = null; ghost = null; thumbs.clear(); spots.clear()
+        wins.clear(); active = null; cinema = null; popup = null; brief = null; snip = null; snapped = null; layer = Layer.NONE; hint = null; ghost = null; thumbs.clear(); spots.clear()
         drives.stop(); Thumbs.clear(); restored = false; away = false
     }
 

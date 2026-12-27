@@ -27,7 +27,15 @@ object Quill {
     fun key(a: Activity, code: Int, meta: Int = 0): Boolean {
         val now = SystemClock.uptimeMillis()
         fun make(action: Int) = KeyEvent(now, SystemClock.uptimeMillis(), action, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, KeyEvent.FLAG_SOFT_KEYBOARD, InputDevice.SOURCE_KEYBOARD)
-        val used = a.dispatchKeyEvent(make(KeyEvent.ACTION_DOWN))
+        val down = make(KeyEvent.ACTION_DOWN)
+        // Ctrl com uma letra é um atalho, e o Android só o oferece ao campo por outra porta.
+        val used = a.dispatchKeyEvent(down) || meta and KeyEvent.META_CTRL_ON != 0 && a.window.decorView.dispatchKeyShortcutEvent(down)
         return a.dispatchKeyEvent(make(KeyEvent.ACTION_UP)) || used
+    }
+
+    /** Ctrl com uma tecla, direto a quem mostra a página: copiar, colar, recortar, selecionar tudo. */
+    fun ctrl(v: View, code: Int) {
+        val now = SystemClock.uptimeMillis(); val meta = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
+        for (act in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) { val e = KeyEvent(now, SystemClock.uptimeMillis(), act, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD); if (!v.dispatchKeyEvent(e) && act == KeyEvent.ACTION_DOWN) v.dispatchKeyShortcutEvent(e) }
     }
 }

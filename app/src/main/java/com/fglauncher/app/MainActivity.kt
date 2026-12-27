@@ -69,6 +69,7 @@ import com.fglauncher.app.ui.Onboarding
 import com.fglauncher.app.ui.PhoneSheet
 import com.fglauncher.app.ui.SearchScreen
 import com.fglauncher.app.ui.SpeedSheet
+import com.fglauncher.app.ui.MouseMenu
 import com.fglauncher.app.ui.kit.Backing
 import com.fglauncher.app.ui.kit.Glass
 import com.fglauncher.app.ui.kit.HaloHost
@@ -105,7 +106,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(state)
         com.fglauncher.app.system.Reader.check(this)
         touched = System.currentTimeMillis()
-        val palco = Palco(this).also { it.tag = Palco.TAG }
+        val palco = Palco(this).also { it.tag = Palco.TAG; com.fglauncher.app.mouse.Reins.fit(this, it).asleep = { calm } }
         val look = hub.store.now.let { Palette.of(Themes.of(it.theme, it.photoHue), it.isDark()) }
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(look.deep))
         setContentView(palco)
@@ -182,6 +183,7 @@ class MainActivity : ComponentActivity() {
                 // O Voltar que o assistente dá para tirar o painel da TV não é um pedido de voltar ao começo.
                 OnBack(place == Place.HOME && modals.stack.isEmpty()) { if (!com.fglauncher.app.system.HelperService.trading) homeAgain = System.nanoTime() }
                 Rooms(place, ::go)
+                Palco.of(this@MainActivity)?.let { MouseMenu(hub, it) { place == Place.HOME } }
             }
             com.fglauncher.app.ui.Growing(hub)
             AnimatedVisibility(calm, enter = fadeIn(tween(1_200)), exit = fadeOut(tween(260))) { CalmScreen(hub, conf.calmStyle) }
@@ -266,6 +268,7 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (calm && hub.vigil.mine(event)) return true
+        if (Palco.of(this)?.reins?.key(event) == true) return true
         Fluid.touch(); hub.vigil.touched()
         // Uma câmera está abrindo: as setas não mexem mais aqui atrás, e o Voltar desiste dela.
         if (eaten != 0 && eaten == event.keyCode) { if (event.action == KeyEvent.ACTION_UP) eaten = 0; return true }

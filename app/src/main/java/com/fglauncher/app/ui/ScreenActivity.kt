@@ -50,7 +50,7 @@ abstract class ScreenActivity : ComponentActivity() {
     /** Efeitos que precisam das janelas da tela, mas não desenham nada. */
     @Composable protected open fun Over() {}
 
-    override fun dispatchKeyEvent(event: android.view.KeyEvent) = hub.vigil.touched().let { false } || com.fglauncher.app.system.HelperService.instance?.owns(event) == true || super.dispatchKeyEvent(event)
+    override fun dispatchKeyEvent(event: android.view.KeyEvent) = frame?.reins?.key(event) == true || hub.vigil.touched().let { false } || com.fglauncher.app.system.HelperService.instance?.owns(event) == true || super.dispatchKeyEvent(event)
 
     /** Quem abriu esta tela estava no launcher, e não num aplicativo por baixo do painel rápido. */
     private var fromHome = true
@@ -67,6 +67,9 @@ abstract class ScreenActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); came() }
 
+    /** A moldura desta tela, por onde o mouse passa. */
+    private var frame: com.fglauncher.app.ui.kit.Firm? = null
+
     override fun onCreate(state: Bundle?) {
         came()
         super.onCreate(state)
@@ -79,14 +82,14 @@ abstract class ScreenActivity : ComponentActivity() {
                     LaunchedEffect(Unit) { hub.events.collect { if (it is UiEvent.Toast) toast = it.text } }
                     LaunchedEffect(toast) { if (toast != null) { delay(3_600); toast = null } }
                     Box(Modifier.fillMaxSize().background(Fg.c.base)) {
-                        Stage { Content(); Over() }
+                        Stage { Content(); Over(); frame?.let { f -> if (this@ScreenActivity !is com.fglauncher.app.desk.DesktopActivity) MouseMenu(hub, f) } }
                         toast?.let { Glass(Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp), corner = 40.dp) { Txt(it, Type.label, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp), lines = 2) } }
                     }
                 }
             }
         }
-        if (!staged) return setContentView(com.fglauncher.app.ui.kit.Firm(this).apply { addView(ComposeView(this@ScreenActivity).apply { setContent(screen) }) })
-        val palco = Palco(this).also { it.tag = Palco.TAG }
+        if (!staged) return setContentView(com.fglauncher.app.ui.kit.Firm(this).apply { com.fglauncher.app.mouse.Reins.fit(this@ScreenActivity, this); frame = this; addView(ComposeView(this@ScreenActivity).apply { setContent(screen) }) })
+        val palco = Palco(this).also { it.tag = Palco.TAG; frame = it; if (this !is com.fglauncher.app.desk.DesktopActivity) com.fglauncher.app.mouse.Reins.fit(this, it) }
         setContentView(palco)
         palco.content.setContent(screen)
         palco.draw(Sharpness.saved(this))

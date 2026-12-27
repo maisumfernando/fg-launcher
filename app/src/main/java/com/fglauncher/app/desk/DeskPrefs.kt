@@ -213,6 +213,10 @@ private fun ColumnScope.WindowPrefs(hub: Hub, desk: Desk) {
 @Composable
 private fun ColumnScope.PointerPrefs(desk: Desk) {
     val conf = Fg.conf.desk
+    val hub = Hub.get(LocalContext.current)
+    Dial(t("Velocidade com o mouse"), Fg.conf.mouseSpeed, 40..300, t("Vale também nas outras telas do launcher")) { v -> hub.store.edit { it.copy(mouseSpeed = v) } }
+    Switch(conf.tvPointer, t("Usar o ponteiro da TV"), t("O mouse anda na velocidade da própria TV"), Ic.pointer) { v -> desk.edit { it.copy(tvPointer = v) } }
+    Rule()
     Dial(t("Velocidade com o controle"), conf.speed, 40..220) { v -> desk.edit { it.copy(speed = v) } }
     Dial(t("Velocidade com o celular"), conf.phoneSpeed, 40..220) { v -> desk.edit { it.copy(phoneSpeed = v) } }
     Switch(conf.natural, t("Rolagem invertida no celular"), t("Dois dedos para cima sobem a página"), Ic.swap) { v -> desk.edit { it.copy(natural = v) } }

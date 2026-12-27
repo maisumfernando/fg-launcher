@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,7 +35,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -177,7 +175,7 @@ private fun Note(desk: Desk, p: Piece) {
     val paper = listOf(Color(0xFFF6E3B4), Color(0xFFCFE6C4), Color(0xFFC6DDF0), Color(0xFFF3CFD2))[p.look.coerceIn(0, 3)]; val ink = Color(0xFF2B2016)
     var text by remember(p.id) { mutableStateOf(p.data) }
     LaunchedEffect(text) { delay(700); if (text != p.data) desk.floor.edit(p.id) { it.copy(data = text.take(1_500)) } }
-    Slab(paper) { Box(Modifier.fillMaxSize()) { if (text.isEmpty()) Txt(t("Escreva um lembrete"), Type.text, ink.copy(alpha = 0.5f)); BasicTextField(text, { text = it }, Modifier.fillMaxSize(), textStyle = Type.text.copy(color = ink, fontWeight = FontWeight(500)), cursorBrush = SolidColor(ink)) } }
+    Slab(paper) { Box(Modifier.fillMaxSize()) { if (text.isEmpty()) Txt(t("Escreva um lembrete"), Type.text, ink.copy(alpha = 0.5f)); Words(text, { text = it }, Modifier.fillMaxSize(), Type.text.copy(color = ink, fontWeight = FontWeight(500)), ink, single = false) } }
 }
 
 @Composable

@@ -120,10 +120,13 @@ fun DeskShell(hub: Hub, desk: Desk, devices: Devices, leave: () -> Unit) {
                 Overview(desk)
                 if (desk.layer == Layer.MENU) Menu(hub, desk, leave)
                 desk.popup?.let { p -> key(p) { Loose(p) { if (desk.popup === p) desk.popup = null } } }
+                desk.brief?.let { p -> key(p) { Loose(p, 22f) { if (desk.brief === p) desk.brief = null } } }
                 if (desk.cinema != null) Curtain(desk)
                 if (!conf.met) Welcome(desk, devices)
                 desk.choosing?.let { x -> Box(Modifier.fillMaxSize().zIndex(14f)) { Chooser(hub, desk, x) } }
                 Arrived(desk)
+                Snapped(hub, desk)
+                desk.snip?.let { b -> SnipView(hub, desk, b) }
                 Tip(tips)
             }
         }
@@ -156,9 +159,9 @@ private fun BoxScope.Marks(desk: Desk) {
 
 /** Põe um menu perto do clique, sempre inteiro dentro da tela. */
 @Composable
-private fun Loose(p: Popup, close: () -> Unit) {
+private fun Loose(p: Popup, z: Float = 20f, close: () -> Unit) {
     val k = remember { Mola(0f, 1_300f) }; LaunchedEffect(Unit) { k.to(1f) }
-    Box(Modifier.fillMaxSize().zIndex(20f).pointerInput(p) { awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); if (e.type == PointerEventType.Press && e.changes.none { it.isConsumed }) { e.changes.forEach { it.consume() }; close() } } } }) {
+    Box(Modifier.fillMaxSize().zIndex(z).pointerInput(p) { awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); if (e.type == PointerEventType.Press && e.changes.none { it.isConsumed }) { e.changes.forEach { it.consume() }; close() } } } }) {
         Layout({ p.content(close) }, Modifier.fillMaxSize()) { m, box ->
             val pad = 8.dp.roundToPx()
             val i = m.map { it.measure(Constraints(maxWidth = (box.maxWidth - 2 * pad).coerceAtLeast(0), maxHeight = (box.maxHeight - 2 * pad).coerceAtLeast(0))) }.firstOrNull()
