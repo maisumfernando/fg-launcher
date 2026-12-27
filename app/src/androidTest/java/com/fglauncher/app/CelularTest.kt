@@ -51,6 +51,8 @@ class CelularTest {
         ui.findObjects(By.text("Tela cheia")).lastOrNull()?.click(); val foi = acha("Sair da tela cheia") != null; shot("c01-2-cheia", 1_500); if (!foi) falhas += "não entrou na tela cheia"
         log("barra do Chrome à vista: ${ui.hasObject(By.res("com.android.chrome:id/url_bar"))}"); if (ui.hasObject(By.res("com.android.chrome:id/url_bar"))) falhas += "a barra continua"
         // O teclado, dentro da tela cheia: o campo precisa ficar à vista.
+        // O Chrome em inglês às vezes oferece traduzir, numa barra que tapa os botões de baixo da página.
+        repeat(3) { if (ui.hasObject(By.text("Portuguese"))) { ui.findObject(By.desc("Close"))?.click(); log("fechou a oferta de tradução"); Thread.sleep(900) } }
         acha("Digitar")?.click(); Thread.sleep(700); shot("c01-3-digitar", 300); for (vez in 1..4) if (runCatching { ui.findObject(By.clazz("android.widget.EditText"))!!.click() }.isSuccess) break else Thread.sleep(600); Thread.sleep(2_000); val aberto = teclado(); shot("c01-4-teclado", 0)
         val altura = sh("dumpsys window InputMethod").let { d -> Regex("mGivenContentInsets=\\[\\d+,(\\d+)\\]").find(d)?.groupValues?.get(1) ?: "?" }
         log("teclado aberto=$aberto, campo em ${runCatching { ui.findObject(By.clazz("android.widget.EditText"))?.visibleBounds }.getOrNull()}, tela ${ui.displayWidth}x${ui.displayHeight}, teclado a partir de $altura, tela cheia ainda: ${ui.hasObject(By.textContains("Sair da tela cheia"))}"); if (!aberto) falhas += "teclado não abriu"
