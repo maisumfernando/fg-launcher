@@ -144,9 +144,13 @@ class StageActivity : ScreenActivity() {
     private var hint by mutableStateOf(true)
     private val hold = Handler(Looper.getMainLooper())
     private var held = false
+    /** A tecla que abriu as ferramentas ainda está apertada: soltá-la não pode apertar o botão que acabou de aparecer. */
+    private var eaten = 0
+    private fun reach(c: Int) { hold.removeCallbacksAndMessages(null); held = true; eaten = c; hint = false; tools = true }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val t = talk
+        if (eaten != 0 && event.keyCode == eaten) { val fresh = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0; if (event.action == KeyEvent.ACTION_UP || fresh) eaten = 0; if (!fresh) return true }
         if (t == null || !t.show.ready || busy || tools || overview || com.fglauncher.app.system.HelperService.instance?.owns(event) == true) return super.dispatchKeyEvent(event)
         hub.vigil.touched(); return key(t, event) || super.dispatchKeyEvent(event)
     }
@@ -157,9 +161,9 @@ class StageActivity : ScreenActivity() {
             KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_HOME, KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_POWER -> return false
             KeyEvent.KEYCODE_ESCAPE -> { if (first) back(t); return true }
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A -> {
-                if (first) { held = false; hold.postDelayed({ held = true; hint = false; tools = true }, HOLD) }
+                if (first) { held = false; hold.postDelayed({ reach(c) }, HOLD) }
                 // Há controles, e o celular, que mandam o toque longo pronto, sem o tempo de segurar.
-                else if (down) { if (e.isLongPress && !held) { hold.removeCallbacksAndMessages(null); held = true; hint = false; tools = true } }
+                else if (down) { if (e.isLongPress && !held) reach(c) }
                 else { hold.removeCallbacksAndMessages(null); if (!held) { hint = false; if (typed.isNotEmpty()) jump(t) else t.press() } }
                 return true
             }

@@ -168,6 +168,7 @@ class SlidesTelasTest {
     @Test fun s06_ppt_antigo_e_arquivo_ruim() {
         main { StageActivity.show(hub, app, doc("Velha.ppt")) }; assertTrue("explica o .ppt", eyes.espera(15_000) { eyes.tem("PowerPoint antigo") }); shot("s06-1-ppt"); assertTrue(eyes.tem(".pptx ou PDF")); key(ok); until("Voltar sai") { Front.now !is StageActivity }; Thread.sleep(500)
         val bad = doc("Cortada.pptx").apply { writeBytes(doc("aula.pptx").readBytes().copyOf(30_000)) }; main { StageActivity.show(hub, app, bad) }; assertTrue("diz que não abriu", eyes.espera(15_000) { eyes.tem("não abriu") }); shot("s06-2-cortada"); main { Front.now?.finish() }; Thread.sleep(500)
+        val shut = doc("Trancada.pptx").apply { writeBytes(doc("Velha.ppt").readBytes()) }; main { StageActivity.show(hub, app, shut) }; assertTrue("diz que tem senha", eyes.espera(15_000) { eyes.tem("pede uma senha") }); main { Front.now?.finish() }; shut.delete(); Thread.sleep(500)
         main { StageActivity.show(hub, app, doc("Sumiu.pptx")) }; assertTrue(eyes.espera(15_000) { eyes.tem("não está mais aqui") }); main { Front.now?.finish() }; bad.delete()
     }
 

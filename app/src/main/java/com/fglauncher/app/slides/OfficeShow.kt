@@ -70,7 +70,8 @@ class OfficeShow private constructor(hub: Hub, activity: Activity, file: File, n
         val path = u.path.orEmpty().trimStart('/')
         return runCatching {
             when {
-                path.isEmpty() -> Vitrine.reply("text/html", asset("palco.html"), charset = "utf-8", extra = mapOf("Content-Security-Policy" to "default-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'none'; object-src 'none'"))
+                // A página das miniaturas é pequena: na largura de um projetor, o Android não a encolheria até o fim, e o slide sairia do quadro.
+                path.isEmpty() -> Vitrine.reply("text/html", if (u.query == "mini") asset("palco.html").use { it.bufferedReader().readText() }.replace("width=1920", "width=960").byteInputStream() else asset("palco.html"), charset = "utf-8", extra = mapOf("Content-Security-Policy" to "default-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'none'; object-src 'none'"))
                 path == "palco.css" || path == "palco.js" -> Vitrine.reply(Vitrine.type(path), asset(path), charset = "utf-8")
                 path.startsWith("f/") -> Vitrine.reply("font/woff2", asset(path.removePrefix("f/").substringAfterLast('/')), extra = KEEP)
                 path == "d" -> json("{\"w\":${deck.wide},\"h\":${deck.high},\"n\":${deck.count},\"fonts\":[${deck.fonts.take(24).joinToString(",") { "[${Html.q(it.name)},${Html.q("m/" + it.path.split('/').joinToString("/") { p -> java.net.URLEncoder.encode(p, "UTF-8").replace("+", "%20") })},${if (it.bold) 1 else 0},${if (it.italic) 1 else 0}]" }}]}")
@@ -105,7 +106,7 @@ class OfficeShow private constructor(hub: Hub, activity: Activity, file: File, n
     override suspend fun picture(i: Int, wide: Int): Bitmap? = kept[i] ?: if (light || bad > 2 || i !in 0 until count) null else turn.withLock {
         kept[i]?.let { return it }; if (closed) return null; rest?.cancel()
         try {
-            val v = small ?: Vitrine(activity, true, ::answer).also { n -> val up = CompletableDeferred<Unit>(); n.onReady = { up.complete(Unit) }; n.web.settings.offscreenPreRaster = true; small = n; delay(60); n.web.loadUrl("$HOME#parado"); withTimeoutOrNull(6_000) { up.await() }; n.ask("P.open(0)"); delay(120) }
+            val v = small ?: Vitrine(activity, true, ::answer).also { n -> val up = CompletableDeferred<Unit>(); n.onReady = { up.complete(Unit) }; n.web.settings.offscreenPreRaster = true; small = n; delay(60); n.web.loadUrl("$HOME?mini#parado"); withTimeoutOrNull(6_000) { up.await() }; n.ask("P.open(0)"); delay(120) }
             v.ask("P.shot($i)"); val end = SystemClock.uptimeMillis() + 5_000; while (v.ask("P.shot()")?.toString() != "$i") { if (SystemClock.uptimeMillis() > end || v.gone) { bad++; return null }; delay(40) }
             val seen = CompletableDeferred<Unit>(); v.web.postVisualStateCallback(i.toLong(), object : WebView.VisualStateCallback() { override fun onComplete(id: Long) { seen.complete(Unit) } }); withTimeoutOrNull(900) { seen.await() }; delay(20)
             if (v.web.width < 2) { bad++; return null }
