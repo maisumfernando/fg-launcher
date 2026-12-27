@@ -10,13 +10,13 @@ const molde = fs.readFileSync('app/src/main/assets/celular.html', 'utf8')
 // Os textos entram na página do mesmo jeito que no launcher (PhonePanel.fill), cada um com o escape do lugar onde cai.
 const corte = molde.indexOf('<script>'), poe = (h, t, f) => h.replace(/\{\{([^]+?)\}\}/g, (_, s) => f(texto(t)(s)))
 const celular = t => (poe(molde.slice(0, corte), t, x => x.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')) + poe(molde.slice(corte), t, x => x.replace(/[\\'"]/g, '\\$&'))).replaceAll('%BASE%', '/').replaceAll('%LANG%', t).replaceAll('%DIR%', rtl(t) ? 'rtl' : 'ltr')
-const tons = { base: '#1c0f08', surface: '#291a11', raised: '#3b291f', text: '#f9eee4', muted: '#c1afa1', accent: '#e4ab6b', onAccent: '#211203', line: '#55402f' }
+const tons = { base: '#0f1318', surface: '#1a1e24', raised: '#292e35', text: '#edf0f9', muted: '#aeb3bb', accent: '#9ed3f2', onAccent: '#0a1820', line: '#40464d' }
 const frase = 'Sua TV abre no que você usa.', titulo = t => ler(`tools/site/textos/${t}.json`)[frase] || frase
 const previa = t => `<!doctype html><html lang="${t}" dir="${rtl(t) ? 'rtl' : 'ltr'}"><meta charset="utf-8"><style>
 @font-face{font-family:D;src:url(/docs/assets/fontes/red-hat-display.woff2);font-weight:300 900}@font-face{font-family:D;src:url(/docs/assets/fontes/red-hat-display-ext.woff2);font-weight:300 900;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA}
-body{margin:0;width:1200px;height:630px;overflow:hidden;background:radial-gradient(900px 520px at 72% 4%,#3b2413,#1c0f08 68%);color:#f9eee4;font-family:D,system-ui,sans-serif;position:relative}
+body{margin:0;width:1200px;height:630px;overflow:hidden;background:radial-gradient(900px 520px at 72% 4%,#25323e,#0f1318 68%);color:#edf0f9;font-family:D,system-ui,sans-serif;position:relative}
 h1{position:absolute;inset-inline-start:64px;top:0;height:250px;display:flex;align-items:center;width:800px;margin:0;font-weight:500;font-size:var(--t,86px);line-height:${/ar|hi/.test(t) ? 1.26 : /ja|zh/.test(t) ? 1.2 : 1};letter-spacing:${/ar|hi|ja|zh/.test(t) ? 0 : '-.045em'};text-wrap:balance}
-p{position:absolute;inset-inline-end:64px;top:66px;margin:0;color:#e4ab6b;font-size:26px;line-height:1.32;text-align:end}
+p{position:absolute;inset-inline-end:64px;top:66px;margin:0;color:#9ed3f2;font-size:26px;line-height:1.32;text-align:end}
 img{position:absolute;left:64px;top:262px;width:1072px;border-radius:26px;box-shadow:0 0 0 9px #0a0807,0 30px 90px #000}</style>
 <h1><span>${titulo(t)}</span></h1><p>FG Launcher<br><span dir="ltr">Google TV<br>Android TV</span></p><img src="/docs/assets/telas/${t === 'pt-BR' ? '' : t + '/'}02-inicio-foco.webp"></html>`
 const casa = http.createServer((q, r) => {
