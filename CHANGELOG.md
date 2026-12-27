@@ -20,6 +20,13 @@ Consertos
 - Mouse e ponteiro têm um lugar só em Ajustes, com os três jeitos de ter um cursor: o controle, o celular ou um mouse
 - O fundo do tema não sai mais cortado em algumas TVs
 
+Apresentações
+- PowerPoint (.pptx), LibreOffice (.odp), PDF e páginas HTML abrem na TV, um slide de cada vez, com as animações. As setas trocam de slide, OK avança e, segurado, mostra as ferramentas: todos os slides, ir para um número, apontador laser, holofote, tela preta e tema claro ou escuro
+- O celular vira o passador: a imagem do slide, o próximo, as anotações, miniaturas, cronômetro e o dedo como laser. Também dá para escolher um arquivo nele e abri-lo na TV na hora
+- As do pendrive e da TV aparecem sozinhas em Ferramentas, Apresentações, e o launcher entra no "Abrir com" do Android. Um PDF com forma de slides já abre como apresentação
+- Uma página HTML roda isolada: não alcança seus arquivos, seus ajustes nem a sua rede, e só busca algo na internet se você deixar
+- O .ppt, de antes de 2007, não abre, e o launcher explica como salvar em outro formato. Algumas animações do PowerPoint saem mais simples
+
 Botões do alto
 - Segure OK num deles para arrumar a barra: mudar de lugar, trocar, tirar ou, no "+", pôr outro. Cabem ferramentas, atalhos, Wi-Fi, ajustes da TV, macros e aplicativos
 - O launcher só aceita o botão que couber com o nome inteiro à mostra
