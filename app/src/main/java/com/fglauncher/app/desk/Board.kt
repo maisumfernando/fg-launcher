@@ -69,6 +69,8 @@ class Board(val hub: Hub, private val desk: Desk, private val w: Win) {
     var saved by mutableStateOf(true)
     var turn by mutableIntStateOf(0)
     var name = ""
+    /** A folha que está ganhando outro nome no rodapé, ou -1. */
+    var naming by mutableIntStateOf(-1)
     private var job: Job? = null
 
     /** O nome que a pessoa deu ou o primeiro texto da primeira folha. */
@@ -286,7 +288,7 @@ class Board(val hub: Hub, private val desk: Desk, private val w: Win) {
             code == KeyEvent.KEYCODE_ESCAPE -> if (held != null) { held = null; tick++ } else return false
             ctrl -> when (code) {
                 KeyEvent.KEYCODE_C, KeyEvent.KEYCODE_INSERT -> copy(); KeyEvent.KEYCODE_X -> copy(true); KeyEvent.KEYCODE_V -> paste(shift); KeyEvent.KEYCODE_Z -> if (shift) redo() else undo(); KeyEvent.KEYCODE_Y -> redo()
-                KeyEvent.KEYCODE_B -> toggle(Style.BOLD); KeyEvent.KEYCODE_I -> toggle(Style.ITALIC); KeyEvent.KEYCODE_D -> { work.down(table, sel); changed() }
+                KeyEvent.KEYCODE_B, KeyEvent.KEYCODE_N -> toggle(Style.BOLD); KeyEvent.KEYCODE_I -> toggle(Style.ITALIC); KeyEvent.KEYCODE_D -> { work.down(table, sel); changed() }
                 KeyEvent.KEYCODE_A -> { val b = work.around(t, r, c); pick(if (b.one || b == sel) Block(0, 0, Spot.ROWS - 1, Spot.COLS - 1) else b, false) }
                 else -> return false
             }

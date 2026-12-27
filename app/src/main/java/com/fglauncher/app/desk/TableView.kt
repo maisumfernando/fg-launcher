@@ -106,7 +106,7 @@ fun TableView(hub: Hub, w: Win) {
         onDispose { b.flush(); w.closing = null; w.keys = null; w.backwards = null; b.slot = null }
     }
     // O campo escondido segura o foco enquanto a janela está na frente, para a primeira letra já cair na casa escolhida.
-    val calm = desk.active === w && desk.layer == Layer.NONE && desk.popup == null && desk.brief == null && desk.choosing == null
+    val calm = desk.active === w && desk.layer == Layer.NONE && desk.popup == null && desk.brief == null && desk.choosing == null && b.naming < 0
     LaunchedEffect(calm, b.file) { if (calm) { delay(60); b.slot?.requestFocus() } else if (desk.layer != Layer.NONE) b.slot?.clearFocus() }
     Row(Modifier.fillMaxSize()) {
         if (side && w.w > 560) Column(Modifier.width(184.dp).fillMaxHeight().background(c.deep.copy(alpha = if (c.dark) 0.35f else 0.05f)).padding(8.dp)) {
@@ -222,15 +222,15 @@ private enum class Doing { NOTHING, CELLS, COLUMNS, ROWS, WIDTH, PULL, AIM }
 /** O rodapé: as folhas, a soma do que está escolhido e o que deu errado numa conta, em palavras. */
 @Composable
 private fun Foot(desk: Desk, b: Board) {
-    val c = Fg.c; var naming by remember { mutableStateOf(-1) }
+    val c = Fg.c
     Row(Modifier.fillMaxWidth().height(32.dp).padding(start = 8.dp, end = 18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         val names by remember(b) { derivedStateOf { b.tick; b.book.tables.map { it.name } } }
         Row(Modifier.weight(1f), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
             names.forEachIndexed { i, n ->
-                if (naming == i) { var s by remember { mutableStateOf(n) }; val ask = remember { androidx.compose.ui.focus.FocusRequester() }; LaunchedEffect(Unit) { runCatching { ask.requestFocus() } }; fun done() { naming = -1; b.nameSheet(i, s); b.slot?.requestFocus() }
+                if (b.naming == i) { var s by remember { mutableStateOf(n) }; val ask = remember { androidx.compose.ui.focus.FocusRequester() }; LaunchedEffect(Unit) { runCatching { ask.requestFocus() } }; fun done() { b.naming = -1; b.nameSheet(i, s); b.slot?.requestFocus() }
                     Input(s, { s = it }, Modifier.width(150.dp).height(27.dp), requester = ask, style = Type.small, end = { Tap(Ic.check, t("Guardar"), 20.dp) { done() } }) { done() } }
                 else { val over = rememberOver(); val on = i == b.on
-                    Box(Modifier.height(25.dp).wash(over, 8.dp, on).mouse(over, n, onDouble = { naming = i }, onRight = { x, y -> desk.popup = Popup(x, y, Way.ABOVE) { close -> SheetMenu(b, i, close) { naming = i } } }) { b.turn(i) }.padding(horizontal = 11.dp), Alignment.Center) { Txt(n, Type.small, if (on) c.accent else c.muted, lines = 1) } }
+                    Box(Modifier.height(25.dp).wash(over, 8.dp, on).mouse(over, n, onDouble = { b.end(); b.naming = i }, onRight = { x, y -> desk.popup = Popup(x, y, Way.ABOVE) { close -> SheetMenu(b, i, close) { b.end(); b.naming = i } } }) { b.turn(i) }.padding(horizontal = 11.dp), Alignment.Center) { Txt(n, Type.small, if (on) c.accent else c.muted, lines = 1) } }
             }
         }
         Tap(Ic.plus, t("Folha nova"), 25.dp) { b.addSheet() } }
