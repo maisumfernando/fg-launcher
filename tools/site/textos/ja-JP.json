@@ -70,7 +70,6 @@
  "Yoosee, Intelbras, Tapo, iCSee, V380, EZVIZ, Hikvision, Dahua, Reolink, Tuya e qualquer câmera com RTSP ou ONVIF.": "Yoosee、Intelbras、Tapo、iCSee、V380、EZVIZ、Hikvision、Dahua、Reolink、Tuya、そして RTSP または ONVIF 対応のすべてのカメラ。",
  "Modo desktop na TV: um texto, a calculadora e os arquivos abertos em janelas sobre um lago da Noruega": "テレビのデスクトップモード：ノルウェーの湖を背景に、文書、電卓、ファイルがウィンドウで開いている",
  "Sem computador? A TV quebra o galho": "パソコンがなくても、テレビが代わりに",
- "Um botão abre o modo desktop: janelas que mudam de tamanho, barra de aplicativos, navegador com abas e um editor de textos que abre e salva Word e PDF, sem conta e sem internet. Os arquivos do pendrive, do cartão ou de um hub USB ficam à mão.": "ボタン一つでデスクトップモードに。大きさを変えられるウィンドウ、アプリバー、タブ付きブラウザ、Word と PDF を開いて保存できるテキストエディター。アカウントもインターネットも要りません。USB メモリー、カード、USB ハブのファイルもすぐ手元に。",
  "Ligue um mouse e um teclado, use o celular como trackpad ou vá só com o controle da TV. Tudo é feito para funcionar também em TVs modestas.": "マウスとキーボードをつなぐ、スマホをトラックパッドにする、テレビのリモコンだけで使う。どれでも大丈夫です。控えめな性能のテレビでも動くように作っています。",
  "Os aplicativos da TV continuam abrindo em tela cheia, porque o Android TV não os deixa em janelas.": "テレビのアプリは、これまでどおり全画面で開きます。Android TV がウィンドウ表示を認めていないためです。",
  "Uma apostila de biologia aberta na TV, com a barra de ferramentas do leitor embaixo": "テレビに開いた生物の教科書。下にリーダーのツールバー",
@@ -238,5 +237,18 @@
  "Instalar aplicativos": "アプリのインストール",
  "Instalar a versão nova do próprio launcher e os APKs que você abre pelo gerenciador de arquivos. O Android sempre confere se a versão nova foi assinada pelo mesmo autor.": "ランチャー自身の新しいバージョンと、ファイルマネージャーで開いた APK をインストールします。新しいバージョンが同じ作者の署名かどうかは、Android が必ず確認します。",
  "Diagnóstico do Android, opcional": "Android の診断情報（任意）",
- "Mostrar as estatísticas do vídeo que está passando: resolução, quadros por segundo, HDR e formato do som. Só existe se você a liberar na tela das estatísticas. A leitura acontece com o painel ou o aviso ligado, aparece na tela e é descartada. Se você salvar um relatório, ele fica na TV.": "再生中の動画の統計（解像度、1 秒あたりのフレーム数、HDR、音声の形式）を表示します。統計の画面で許可した場合だけ使います。読み取りはパネルやお知らせが出ている間だけで、画面に表示したあと破棄します。レポートを保存した場合は、テレビの中に残ります。"
+ "Mostrar as estatísticas do vídeo que está passando: resolução, quadros por segundo, HDR e formato do som. Só existe se você a liberar na tela das estatísticas. A leitura acontece com o painel ou o aviso ligado, aparece na tela e é descartada. Se você salvar um relatório, ele fica na TV.": "再生中の動画の統計（解像度、1 秒あたりのフレーム数、HDR、音声の形式）を表示します。統計の画面で許可した場合だけ使います。読み取りはパネルやお知らせが出ている間だけで、画面に表示したあと破棄します。レポートを保存した場合は、テレビの中に残ります。",
+ "Os botões do alto também são seus: segure OK para trocar, mudar de lugar ou pôr ali uma ferramenta, o Wi-Fi ou um aplicativo.": "上のボタンも自由に変えられます。OK を長押しすると、入れ替えや移動ができ、ツール、Wi-Fi、アプリも置けます。",
+ "Um botão abre o modo desktop: janelas que mudam de tamanho, barra de aplicativos, navegador com abas, um editor de textos que abre e salva Word e PDF e uma planilha simples, sem conta e sem internet. Os arquivos do pendrive, do cartão ou de um hub USB ficam à mão.": "ボタン 1 つでデスクトップモードが開きます。大きさを変えられるウィンドウ、アプリバー、タブ付きブラウザー、Word と PDF を開いて保存できる文書エディター、かんたんな表計算が、アカウントもインターネットもなしで使えます。USB メモリ、カード、USB ハブのファイルもすぐ開けます。",
+ "O botão direito do mouse abre as opções de cada coisa, e dá para capturar a tela inteira, uma janela ou só um pedaço.": "マウスの右ボタンで、それぞれのメニューが開きます。画面全体、ウィンドウ 1 つ、または一部だけを撮ることもできます。",
+ "Um slide em tela cheia na TV, com o ponto do apontador sobre um gráfico": "テレビに全画面で映したスライド。グラフの上にポインターの点",
+ "A aula do pendrive, sem levar o computador": "USB メモリの教材を、パソコンなしで",
+ "Apresentações do PowerPoint, do LibreOffice, em PDF e em HTML abrem na TV, um slide de cada vez. As setas trocam de slide, e os passadores de slides também funcionam.": "PowerPoint、LibreOffice、PDF、HTML のプレゼンテーションを、テレビで 1 枚ずつ開けます。矢印でスライドが切り替わり、プレゼン用リモコンも使えます。",
+ "O celular vira o controle de quem apresenta, com a imagem do slide, o apontador e o cronômetro. Nada para instalar nele.": "スマホが発表者のリモコンになります。スライドの画像、ポインター、ストップウォッチ付き。スマホへのインストールは不要です。",
+ "Arquivos do PowerPoint antigo, em .ppt, precisam ser salvos de novo como .pptx ou PDF.": "古い PowerPoint の .ppt ファイルは、.pptx か PDF で保存し直す必要があります。",
+ "Painel sobre um vídeo com a resolução, os quadros por segundo, o formato do vídeo e o do som": "動画の上に、解像度、1 秒あたりのフレーム数、映像と音声の形式を示すパネル",
+ "O filme veio mesmo em 4K?": "その映画、本当に 4K ですか？",
+ "Um painel mostra, na hora, o que a TV está recebendo: resolução, quadros por segundo, HDR e formato do som. Abra quando quiser, ou deixe um aviso discreto aparecer no começo de cada vídeo.": "テレビが今受け取っている内容を、パネルがその場で示します。解像度、1 秒あたりのフレーム数、HDR、音声の形式です。好きなときに開くか、動画の始まりに小さなお知らせを出せます。",
+ "O que a TV ou o aplicativo não informa fica de fora. O painel nunca mostra um número estimado.": "テレビやアプリが伝えない項目は表示しません。パネルが推定の数字を出すことはありません。",
+ "<b>Já tem a 1.6?</b> Instale a nova por cima, sem desinstalar: seus aplicativos, câmeras, botões e ajustes continuam como estão. A partir da 1.7, o próprio launcher avisa quando há versão nova e se atualiza com um OK.": "<b>1.6 をお使いですか？</b> アンインストールせずに、そのまま上から入れてください。アプリ、カメラ、ボタン、設定はそのまま残ります。1.7 からは、新しいバージョンが出るとランチャー自身が知らせ、OK 1 回で更新できます。"
 }

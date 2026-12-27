@@ -70,7 +70,6 @@
  "Yoosee, Intelbras, Tapo, iCSee, V380, EZVIZ, Hikvision, Dahua, Reolink, Tuya e qualquer câmera com RTSP ou ONVIF.": "Yoosee、Intelbras、Tapo、iCSee、V380、EZVIZ、Hikvision、Dahua、Reolink、Tuya，以及任何支持 RTSP 或 ONVIF 的摄像头。",
  "Modo desktop na TV: um texto, a calculadora e os arquivos abertos em janelas sobre um lago da Noruega": "电视上的桌面模式：文档、计算器和文件以窗口打开，背景是挪威的湖泊",
  "Sem computador? A TV quebra o galho": "没有电脑？电视来帮忙",
- "Um botão abre o modo desktop: janelas que mudam de tamanho, barra de aplicativos, navegador com abas e um editor de textos que abre e salva Word e PDF, sem conta e sem internet. Os arquivos do pendrive, do cartão ou de um hub USB ficam à mão.": "一个按键打开桌面模式：可调整大小的窗口、应用栏、带标签页的浏览器，以及能打开和保存 Word 与 PDF 的文本编辑器，无需账号，也无需联网。U 盘、存储卡或 USB 集线器里的文件触手可及。",
  "Ligue um mouse e um teclado, use o celular como trackpad ou vá só com o controle da TV. Tudo é feito para funcionar também em TVs modestas.": "可以接上鼠标和键盘，把手机当触控板，或者只用电视遥控器。一切都考虑到了配置普通的电视。",
  "Os aplicativos da TV continuam abrindo em tela cheia, porque o Android TV não os deixa em janelas.": "电视应用仍然以全屏打开，因为 Android TV 不允许它们在窗口里运行。",
  "Uma apostila de biologia aberta na TV, com a barra de ferramentas do leitor embaixo": "电视上打开的生物课本，下方是阅读器的工具栏",
@@ -238,5 +237,18 @@
  "Instalar aplicativos": "安装应用",
  "Instalar a versão nova do próprio launcher e os APKs que você abre pelo gerenciador de arquivos. O Android sempre confere se a versão nova foi assinada pelo mesmo autor.": "安装桌面自身的新版本，以及你在文件管理器中打开的 APK。Android 始终会检查新版本是否由同一作者签名。",
  "Diagnóstico do Android, opcional": "Android 诊断信息，可选",
- "Mostrar as estatísticas do vídeo que está passando: resolução, quadros por segundo, HDR e formato do som. Só existe se você a liberar na tela das estatísticas. A leitura acontece com o painel ou o aviso ligado, aparece na tela e é descartada. Se você salvar um relatório, ele fica na TV.": "显示正在播放的视频的统计：分辨率、每秒帧数、HDR 和声音格式。只有你在统计界面允许后才会使用。读取只在面板或提示显示时进行，显示在屏幕上后即丢弃。如果你保存报告，它会留在电视上。"
+ "Mostrar as estatísticas do vídeo que está passando: resolução, quadros por segundo, HDR e formato do som. Só existe se você a liberar na tela das estatísticas. A leitura acontece com o painel ou o aviso ligado, aparece na tela e é descartada. Se você salvar um relatório, ele fica na TV.": "显示正在播放的视频的统计：分辨率、每秒帧数、HDR 和声音格式。只有你在统计界面允许后才会使用。读取只在面板或提示显示时进行，显示在屏幕上后即丢弃。如果你保存报告，它会留在电视上。",
+ "Os botões do alto também são seus: segure OK para trocar, mudar de lugar ou pôr ali uma ferramenta, o Wi-Fi ou um aplicativo.": "顶部的按钮也由你决定：长按 OK 可以更换、移动，或在那里放一个工具、Wi-Fi 或应用。",
+ "Um botão abre o modo desktop: janelas que mudam de tamanho, barra de aplicativos, navegador com abas, um editor de textos que abre e salva Word e PDF e uma planilha simples, sem conta e sem internet. Os arquivos do pendrive, do cartão ou de um hub USB ficam à mão.": "一个按钮即可打开桌面模式：可调整大小的窗口、应用栏、带标签页的浏览器、能打开并保存 Word 和 PDF 的文字编辑器，以及简单的表格，无需账号，也无需联网。U 盘、存储卡或 USB 集线器上的文件触手可及。",
+ "O botão direito do mouse abre as opções de cada coisa, e dá para capturar a tela inteira, uma janela ou só um pedaço.": "鼠标右键可打开每个项目的选项，还可以截取整个屏幕、一个窗口或其中一部分。",
+ "Um slide em tela cheia na TV, com o ponto do apontador sobre um gráfico": "电视上全屏显示的幻灯片，指示点落在图表上",
+ "A aula do pendrive, sem levar o computador": "课件放在 U 盘里，不用带电脑",
+ "Apresentações do PowerPoint, do LibreOffice, em PDF e em HTML abrem na TV, um slide de cada vez. As setas trocam de slide, e os passadores de slides também funcionam.": "PowerPoint、LibreOffice、PDF 和 HTML 演示文稿都能在电视上逐页打开。方向键切换幻灯片，翻页笔也能使用。",
+ "O celular vira o controle de quem apresenta, com a imagem do slide, o apontador e o cronômetro. Nada para instalar nele.": "手机会变成演讲者的遥控器，带有幻灯片画面、指示点和计时器。手机上无需安装任何东西。",
+ "Arquivos do PowerPoint antigo, em .ppt, precisam ser salvos de novo como .pptx ou PDF.": "旧版 PowerPoint 的 .ppt 文件需要重新保存为 .pptx 或 PDF。",
+ "Painel sobre um vídeo com a resolução, os quadros por segundo, o formato do vídeo e o do som": "视频上方的面板，显示分辨率、每秒帧数、视频格式和声音格式",
+ "O filme veio mesmo em 4K?": "这部电影真的是 4K 吗？",
+ "Um painel mostra, na hora, o que a TV está recebendo: resolução, quadros por segundo, HDR e formato do som. Abra quando quiser, ou deixe um aviso discreto aparecer no começo de cada vídeo.": "面板会实时显示电视正在接收的内容：分辨率、每秒帧数、HDR 和声音格式。你可以随时打开，也可以让一条小提示在每个视频开始时出现。",
+ "O que a TV ou o aplicativo não informa fica de fora. O painel nunca mostra um número estimado.": "电视或应用没有提供的信息不会显示。面板绝不会显示估算的数字。",
+ "<b>Já tem a 1.6?</b> Instale a nova por cima, sem desinstalar: seus aplicativos, câmeras, botões e ajustes continuam como estão. A partir da 1.7, o próprio launcher avisa quando há versão nova e se atualiza com um OK.": "<b>已经装了 1.6？</b> 无需卸载，直接覆盖安装新版：你的应用、摄像头、按钮和设置都保持原样。从 1.7 开始，桌面会自己提示有新版本，按一次 OK 即可更新。"
 }
