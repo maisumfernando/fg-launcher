@@ -271,8 +271,10 @@ class StageActivity : ScreenActivity() {
         LaunchedEffect(t.bound, s.at) { if (t.bound >= 0) { if (t.bound == s.at) t.bound = -1 else { delay(12_000); t.bound = -1 } } }
         // A cada mudança, o celular é avisado; e, com um celular por perto, a TV manda a imagem do slide.
         LaunchedEffect(s) { snapshotFlow { listOf(s.at, s.step, s.count, s.ready, s.playing, s.title(s.at), s.notes(s.at)) }.collect { t.bump() } }
-        LaunchedEffect(s, s.at, s.step, s.ready) {
+        LaunchedEffect(s, s.at, s.step, s.ready, t.guests) {
             if (!s.ready) return@LaunchedEffect
+            // Com a dica na tela, a foto sairia com ela: até lá, o celular recebe o slide inteiro.
+            if (t.live && hint && s !is HtmlShow) s.picture(s.at, 640)?.let { t.see(it) }
             for (wait in longArrayOf(420, 900, 2_600)) { delay(wait); while (tools || overview || busy || hint || t.dark) delay(300); if (s !is HtmlShow && !t.live) continue; val b = Palco.shot(this@StageActivity, 640, 360) ?: continue; if (s is HtmlShow) s.keep(s.at, b); if (t.live) t.see(b) }
         }
         LaunchedEffect(t) { snapshotFlow { t.dark }.collect { t.bump() } }

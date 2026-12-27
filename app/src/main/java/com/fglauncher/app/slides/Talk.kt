@@ -52,8 +52,11 @@ class Talk(val show: Show, /** Fecha a apresentação. */ val leave: () -> Unit)
     @Volatile private var sight: ByteArray? = null
     @Volatile private var sightOf = 0
     /** Há um celular com esta tela aberta? Só então a TV fotografa os slides para ele. */
-    @Volatile var watched = 0L; private set
-    val live get() = android.os.SystemClock.elapsedRealtime() - watched < 40_000
+    @Volatile private var watched = 0L
+    /** Muda quando um celular chega: a TV fotografa o slide em que já estava, sem esperar o próximo. */
+    var guests by mutableIntStateOf(0); private set
+    private fun watch() { val fresh = !live; watched = android.os.SystemClock.elapsedRealtime(); if (fresh) guests++ }
+    val live get() = watched > 0 && android.os.SystemClock.elapsedRealtime() - watched < 40_000
 
     suspend fun see(b: Bitmap) { val bytes = withContext(Dispatchers.Default) { jpeg(b, 72) }; sight = bytes; sightOf++; bump() }
     fun sight(): ByteArray? = sight
@@ -74,7 +77,7 @@ class Talk(val show: Show, /** Fecha a apresentação. */ val leave: () -> Unit)
 
         /** Responde ao celular assim que algo muda; sem novidade, em vinte segundos. */
         suspend fun wait(had: Int): JsonElement {
-            val t = now.value; t?.watched = android.os.SystemClock.elapsedRealtime()
+            val t = now.value; t?.watch()
             if (t == null) { if (had == 0) withTimeoutOrNull(20_000) { now.first { it != null } } } else if (t.tick.value == had) withTimeoutOrNull(20_000) { kotlinx.coroutines.flow.combine(t.tick, now) { a, b -> a != had || b !== t }.first { it } }
             return withContext(Dispatchers.Main) { now.value?.told() ?: buildJsonObject { put("v", 0); put("open", false) } }
         }
