@@ -32,6 +32,7 @@ Os arquivos com "atualizacao" no nome são os que o launcher baixa sozinho. São
 
 ## Bom saber
 
+- No Android 14, instalar por um arquivo faz a TV desligar o assistente do controle. O launcher vem para a frente e o religa com um OK: abre a depuração por alguns segundos e a fecha em seguida. Quando ele se atualiza por dentro, isso não acontece.
 - O launcher consulta uma vez por dia um arquivo público desta página para saber se há versão nova. Ele não envia nada sobre você ou a sua TV.
 - Até o Android 11, o próprio sistema pede um OK a mais para instalar a versão nova.
 - As estatísticas do vídeo pedem uma liberação a mais, opcional. Ela liga a depuração por um minuto e a desliga no fim.
