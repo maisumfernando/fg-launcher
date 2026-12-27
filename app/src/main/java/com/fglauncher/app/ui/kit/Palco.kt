@@ -1,5 +1,6 @@
 package com.fglauncher.app.ui.kit
 
+import com.fglauncher.app.core.soft
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -239,8 +240,7 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
                 // Com o fundo em movimento, a interface é transparente: a foto dela precisa do fundo por baixo.
                 val back = palco?.under?.takeIf { palco.live != null }
                 val done = PixelCopy.OnPixelCopyFinishedListener { r -> out.complete(if (r != PixelCopy.SUCCESS) null else if (back == null) b else runCatching { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { o ->
-                    val soft = if (back.config == Bitmap.Config.HARDWARE) back.copy(Bitmap.Config.ARGB_8888, false) else back
-                    Canvas(o).run { drawBitmap(soft, null, android.graphics.Rect(0, 0, w, h), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)); drawBitmap(b, 0f, 0f, null) } } }.getOrDefault(b)) }
+                    Canvas(o).run { back.soft { drawBitmap(it, null, android.graphics.Rect(0, 0, w, h), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)) }; drawBitmap(b, 0f, 0f, null) } } }.getOrDefault(b)) }
                 if (palco != null && palco.width1 > 0) PixelCopy.request(palco.fine?.takeIf { palco.fineOn } ?: palco.screen, b, done, main) else PixelCopy.request(activity.window, b, done, main)
             }.onFailure { out.complete(null) }
             out.await()

@@ -316,7 +316,8 @@ private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? 
         // O matiz da foto alimenta o tema "Da foto".
         val hue = withContext(Dispatchers.Default) { AppsRepo.hueOf(b) }
         if (hue >= 0 && hue != hub.store.now.photoHue) hub.store.edit { it.copy(photoHue = hue) }
-        delay(6_000); raw[0] = null
+        // Devolvida na hora: parada à espera da limpeza do Android, ela ocupava por minutos o mesmo que uma tela inteira.
+        delay(6_000); if (raw[0]?.second === b) { raw[0] = null; b.recycle() }
     }
     LaunchedEffect(ready, conf.glass > 0, conf.glassBlur) { backing?.value = if (conf.glass > 0) ready?.let { withContext(Dispatchers.Default) { frost(it, conf.glassBlur) } } else null }
     // Até a foto chegar, um degradê nas cores do tema. O fundo desenhado só entra se ela demorar: pintá-lo a cada abertura, para ser coberto em

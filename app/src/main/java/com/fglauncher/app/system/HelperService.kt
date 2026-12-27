@@ -28,6 +28,7 @@ import com.fglauncher.app.core.Keymap
 import com.fglauncher.app.core.Press
 import com.fglauncher.app.core.RemoteButton
 import com.fglauncher.app.core.Taps
+import com.fglauncher.app.core.soft
 import com.fglauncher.app.ui.CentralPanel
 import com.fglauncher.app.ui.FloatingCamera
 import com.fglauncher.app.ui.NoticeToast
@@ -366,7 +367,7 @@ class HelperService : AccessibilityService() {
         takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
             override fun onSuccess(result: ScreenshotResult) {
                 val bitmap = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace) ?: return
-                hub.scope.launch(Dispatchers.IO) { runCatching { file.outputStream().use { bitmap.copy(Bitmap.Config.ARGB_8888, false).compress(Bitmap.CompressFormat.PNG, 100, it) } } }
+                hub.scope.launch(Dispatchers.IO) { runCatching { file.outputStream().use { bitmap.soft { b -> b.compress(Bitmap.CompressFormat.PNG, 100, it) } } } }
             }
             override fun onFailure(error: Int) = Unit
         })

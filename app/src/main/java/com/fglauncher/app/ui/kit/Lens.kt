@@ -208,6 +208,8 @@ fun frost(source: Bitmap, blur: Int = 60): Backing {
     val soft = if (Build.VERSION.SDK_INT >= 26 && source.config == Bitmap.Config.HARDWARE) source.copy(Bitmap.Config.ARGB_8888, false) else source
     val small = Bitmap.createScaledBitmap(soft, w, h, true)
     val px = IntArray(w * h).also { small.getPixels(it, 0, w, 0, 0, w, h) }
+    // A cópia da tela inteira é devolvida já: até a limpeza do Android, ela ficaria ali sem uso.
+    if (soft !== source) soft.recycle(); if (small !== soft && small !== source) small.recycle()
     val other = IntArray(px.size)
     if (soften > 0) repeat(2) { blur(px, other, w, h, soften); blur(other, px, h, w, soften) }
     val lows = FloatArray(Backing.COLS * Backing.ROWS) { 1f }; val highs = FloatArray(lows.size)
@@ -223,7 +225,7 @@ fun frost(source: Bitmap, blur: Int = 60): Backing {
     }
     for (i in lows.indices) { lows[i] = lows[i].pow(1 / 2.2f); highs[i] = highs[i].pow(1 / 2.2f) }
     val out = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
-    return Backing(if (Build.VERSION.SDK_INT >= 26) out.copy(Bitmap.Config.HARDWARE, false) ?: out else out, lows, highs)
+    return Backing(out.copy(Bitmap.Config.HARDWARE, false)?.also { out.recycle() } ?: out, lows, highs)
 }
 
 /** Média corrida numa direção, devolvendo a imagem transposta: duas passadas cobrem as duas direções. */

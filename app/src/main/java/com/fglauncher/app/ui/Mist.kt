@@ -1,5 +1,6 @@
 package com.fglauncher.app.ui
 
+import com.fglauncher.app.core.soft
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
@@ -127,7 +128,7 @@ private class Light {
 
         /** Até quatro cores de uma capa: as mais vivas e presentes, trazidas para um tom que serve de fundo. */
         fun colors(b: Bitmap): List<Int> {
-            val s = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), 24, 24, true)
+            val s = b.soft { Bitmap.createScaledBitmap(it, 24, 24, true) }
             val weight = FloatArray(12); val sum = Array(12) { FloatArray(3) }
             val hsv = FloatArray(3)
             for (y in 0 until 24) for (x in 0 until 24) {

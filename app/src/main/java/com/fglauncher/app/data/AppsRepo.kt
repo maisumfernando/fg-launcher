@@ -24,6 +24,7 @@ import com.fglauncher.app.core.AppUse
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.Store
 import com.fglauncher.app.core.k
+import com.fglauncher.app.core.soft
 import com.fglauncher.app.core.t
 import com.fglauncher.app.system.Tv
 import kotlinx.coroutines.CoroutineScope
@@ -288,7 +289,8 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
             val banner = own?.let { Covers.cut(it, f.wide, f.wide * 9 / 16) }
                 ?: (runCatching { pm.getLeanbackLaunchIntentForPackage(pkg)?.component?.let(pm::getActivityBanner) }.getOrNull() ?: pm.getApplicationBanner(info))?.let { bitmap(it, f.wide, f.wide * 9 / 16) }
             val icon = own?.takeIf { square }?.let { Covers.cut(it, f.icon, f.icon) } ?: info.loadIcon(pm)?.let { bitmap(it, f.icon, f.icon) }
-            AppArt(banner?.let(::fast), icon?.let(::fast), dominant(icon ?: banner)).also { arts.put(key, it) }
+            own?.recycle(); val color = dominant(icon ?: banner)
+            AppArt(banner?.let(::fast), icon?.let(::fast), color).also { arts.put(key, it) }
         }.getOrNull()
     }
 
@@ -303,8 +305,8 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
         return out
     }
 
-    /** Deixa a capa já na memória da placa de vídeo: sem isso, a primeira vez que ela aparece na tela custa um tranco. */
-    private fun fast(b: Bitmap): Bitmap = runCatching { b.copy(Bitmap.Config.HARDWARE, false) }.getOrNull() ?: b.also { it.prepareToDraw() }
+    /** Deixa a capa já na memória da placa de vídeo: sem isso, a primeira vez que ela aparece na tela custa um tranco. O rascunho é devolvido na hora, e não quando o Android fizer a limpeza. */
+    private fun fast(b: Bitmap): Bitmap = runCatching { b.copy(Bitmap.Config.HARDWARE, false) }.getOrNull()?.also { b.recycle() } ?: b.also { it.prepareToDraw() }
 
     private fun dominant(b: Bitmap?): Int {
         if (b == null) return 0xFF5A4636.toInt()
@@ -340,8 +342,7 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
     companion object {
         /** O matiz que mais aparece numa imagem, de 0 a 359, ou -1 se ela quase não tem cor. */
         fun hueOf(b: Bitmap): Int = runCatching {
-            val soft = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
-            val small = Bitmap.createScaledBitmap(soft, 40, 24, true)
+            val small = b.soft { Bitmap.createScaledBitmap(it, 40, 24, true) }
             val sum = DoubleArray(36)
             for (y in 0 until 24) for (x in 0 until 40) { val (l, c, h) = com.fglauncher.app.theme.Oklch.of(small.getPixel(x, y)); if (l in 0.15..0.95 && c > 0.025) sum[(h / 10).toInt().coerceIn(0, 35)] += c }
             val at = sum.indices.maxBy { sum[it] + 0.6 * (sum[(it + 1) % 36] + sum[(it + 35) % 36]) }
@@ -350,8 +351,7 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
 
         /** Claridade média, de 0 a 1, da parte da foto onde ficam a hora e os aplicativos. */
         fun brightness(b: Bitmap): Float = runCatching {
-            val soft = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
-            val small = Bitmap.createScaledBitmap(soft, 32, 18, true)
+            val small = b.soft { Bitmap.createScaledBitmap(it, 32, 18, true) }
             var sum = 0f; var n = 0
             for (y in 3 until 18) for (x in 0 until 22) { val p = small.getPixel(x, y); sum += (android.graphics.Color.red(p) * 0.30f + android.graphics.Color.green(p) * 0.59f + android.graphics.Color.blue(p) * 0.11f) / 255f; n++ }
             sum / n
