@@ -44,13 +44,27 @@ data class ProgramCard(val id: Long, val title: String, val detail: String, val 
 /** A capa de um aplicativo: a arte larga de TV quando existe; senão, o ícone sobre a cor dele. */
 class AppArt(val banner: Bitmap?, val icon: Bitmap?, val color: Int)
 
+/**
+ * De que tamanho a capa e o ícone são guardados: o maior em que aparecem, com o cartão crescido, e não um só para todas as TVs. Numa Full HD isso é
+ * menos da metade da memória, e a imagem fica até mais nítida, porque a placa de vídeo não precisa reduzi-la a cada quadro.
+ */
+internal data class Fit(val wide: Int, val icon: Int) {
+    companion object {
+        fun of(screen: Int, size: Int, banner: Boolean): Fit {
+            fun up(dp: Float) = ((dp * size / 100f * 1.12f * screen / 960f).toInt() + 31) / 32 * 32
+            // Os ícones também aparecem fora dos cartões: na mesa, nas listas e nos avisos.
+            return Fit(up(138f).coerceIn(256, 480), maxOf(up(if (banner) 39f else 86f), (54f * screen / 960f).toInt() / 16 * 16 + 16).coerceIn(96, 192))
+        }
+    }
+}
+
 class AppsRepo(private val app: Context, private val store: Store, private val scope: CoroutineScope) {
     private val pm: PackageManager get() = app.packageManager
     private val state = MutableStateFlow<List<AppEntry>>(emptyList())
     val all: StateFlow<List<AppEntry>> = state
     private val inputState = MutableStateFlow<List<InputEntry>>(emptyList())
     val inputs: StateFlow<List<InputEntry>> = inputState
-    private val arts = LruCache<String, AppArt>(120)
+    private val arts = LruCache<String, AppArt>(if (com.fglauncher.app.system.Fluid.weak(app)) 60 else 120)
     private val labels = ConcurrentHashMap<String, String>()
     private val opened = ArrayDeque<String>()
 
@@ -76,11 +90,12 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
     internal fun demo(list: List<AppEntry>, covers: Map<String, AppArt>, inputs: List<InputEntry>) {
         frozen = true
         list.forEach { labels[it.pkg] = it.label }
-        covers.forEach { (p, a) -> arts.put(p, a) }
+        staged = covers
         state.value = list
         inputState.value = inputs
     }
     private var frozen = false
+    private var staged: Map<String, AppArt> = emptyMap()
 
     suspend fun load() {
         if (frozen) return
@@ -251,16 +266,20 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
 
     // ---- Capas ----
 
-    fun cached(pkg: String): AppArt? = arts.get(pkg + store.now.covers[pkg].orEmpty())
+    /** O tamanho em que as capas aparecem agora, com o cartão já crescido. */
+    private fun fit(): Fit { val m = app.resources.displayMetrics; val c = store.now; return Fit.of(maxOf(m.widthPixels, m.heightPixels), c.cardSize, c.cardShape == com.fglauncher.app.core.CardShape.BANNER) }
+    private fun key(pkg: String, f: Fit) = "$pkg${store.now.covers[pkg].orEmpty()}@${f.wide}.${f.icon}"
+
+    fun cached(pkg: String): AppArt? = staged[pkg] ?: arts.get(key(pkg, fit()))
 
     suspend fun art(pkg: String): AppArt? = cached(pkg) ?: withContext(Dispatchers.IO) {
         runCatching {
-            val custom = store.now.covers[pkg]
+            val custom = store.now.covers[pkg]; val f = fit(); val key = key(pkg, f)
             val info = pm.getApplicationInfo(pkg, 0)
             val banner = custom?.let { android.graphics.BitmapFactory.decodeFile(it) }
-                ?: (runCatching { pm.getLeanbackLaunchIntentForPackage(pkg)?.component?.let(pm::getActivityBanner) }.getOrNull() ?: pm.getApplicationBanner(info))?.let { bitmap(it, 480, 270) }
-            val icon = info.loadIcon(pm)?.let { bitmap(it, 192, 192) }
-            AppArt(banner?.let(::fast), icon?.let(::fast), dominant(icon ?: banner)).also { arts.put(pkg + custom.orEmpty(), it) }
+                ?: (runCatching { pm.getLeanbackLaunchIntentForPackage(pkg)?.component?.let(pm::getActivityBanner) }.getOrNull() ?: pm.getApplicationBanner(info))?.let { bitmap(it, f.wide, f.wide * 9 / 16) }
+            val icon = info.loadIcon(pm)?.let { bitmap(it, f.icon, f.icon) }
+            AppArt(banner?.let(::fast), icon?.let(::fast), dominant(icon ?: banner)).also { arts.put(key, it) }
         }.getOrNull()
     }
 

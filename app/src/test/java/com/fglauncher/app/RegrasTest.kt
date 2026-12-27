@@ -244,4 +244,12 @@ class RegrasTest {
         assertEquals(256, m.getInt(16))
         assertEquals(DebugShell.CNXN.inv(), m.getInt(20))
     }
+
+    @Test fun `a capa e guardada no tamanho em que aparece`() {
+        assertEquals(com.fglauncher.app.data.Fit(320, 112), com.fglauncher.app.data.Fit.of(1920, 100, true)); assertEquals("em 4K, a de sempre", 480, com.fglauncher.app.data.Fit.of(3840, 100, true).wide)
+        for (tela in listOf(1280, 1920, 2560, 3840)) for (t in 70..150 step 10) for (larga in listOf(true, false)) {
+            val f = com.fglauncher.app.data.Fit.of(tela, t, larga); val cartao = (if (larga) 138f else 86f) * t / 100 * 1.08f * tela / 960
+            if (larga) assertTrue("$tela $t: ${f.wide}", f.wide >= minOf(cartao, 480f)) else assertTrue("$tela $t: ${f.icon}", f.icon >= minOf(cartao, 192f))
+        }
+    }
 }

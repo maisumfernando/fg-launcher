@@ -95,7 +95,8 @@ fun rememberDay(): String {
 @Composable
 fun rememberArt(hub: Hub, pkg: String): AppArt? {
     val cover = Fg.conf.covers[pkg]
-    val v by produceState(hub.apps.cached(pkg), pkg, cover) { value = hub.apps.art(pkg) }
+    val conf = Fg.conf
+    val v by produceState(hub.apps.cached(pkg), pkg, cover, conf.cardSize, conf.cardShape) { value = hub.apps.art(pkg) }
     return v
 }
 

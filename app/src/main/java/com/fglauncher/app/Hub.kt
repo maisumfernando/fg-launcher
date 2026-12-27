@@ -104,6 +104,8 @@ class FgApp : Application(), SingletonImageLoader.Factory {
     /** Os acervos abertos pedem que cada programa se identifique; sem isso, recusam as miniaturas. */
     override fun newImageLoader(context: coil3.PlatformContext): ImageLoader = ImageLoader.Builder(context)
         .components { add(OkHttpNetworkFetcherFactory(callFactory = { Http.client })) }
+        // As miniaturas da galeria e dos canais. O padrão da biblioteca é um quinto de tudo o que o aplicativo pode usar, e numa TV isso faz falta aos outros.
+        .memoryCache { coil3.memory.MemoryCache.Builder().maxSizeBytes((if (com.fglauncher.app.system.Fluid.weak(this)) 24L else 64L) * 1_048_576).build() }
         .crossfade(260).build()
 
     override fun onCreate() {
