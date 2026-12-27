@@ -11,6 +11,7 @@ import android.os.Build
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.view.ActionMode
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
@@ -164,6 +165,8 @@ class Slot(c: Context, private val b: Board) : EditText(c) {
     /** Abre o teclado da tela, para quem está só com o controle. Com um teclado de verdade ligado, ele não aparece. */
     fun ask() { requestFocus(); post { context.getSystemService(InputMethodManager::class.java).showSoftInput(this, 0) } }
 
+    /** A barrinha do Android, de recortar e copiar, apareceria por cima do texto e do menu daqui, que já faz o mesmo. A escolha continua à vista. */
+    override fun startActionMode(f: ActionMode.Callback?, type: Int): ActionMode? = if (type == ActionMode.TYPE_FLOATING) null else super.startActionMode(f, type)
     override fun showContextMenu(): Boolean { (onMenu ?: return super.showContextMenu())(); return true }
     override fun showContextMenu(x: Float, y: Float): Boolean { val f = onMenu ?: return super.showContextMenu(x, y); val at = getOffsetForPosition(x, y); if (whole && at >= 0 && at !in selectionStart..selectionEnd) setSelection(at); f(); return true }
 }

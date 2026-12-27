@@ -184,7 +184,7 @@ class MouseTelasTest {
     // ---- O botão direito ----
 
     private fun find(name: String, ms: Long = 5_000) = ui.wait(Until.findObject(By.desc(name)), ms) ?: ui.wait(Until.findObject(By.text(name)), 1_500) ?: run { shot("falha-" + name.take(12).replace(' ', '-'), 0); error("não achei \"$name\"") }
-    private fun at(name: String): Pair<Float, Float> { for (i in 0 until 6) try { val b = find(name).visibleBounds; return b.exactCenterX() to b.exactCenterY() } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(250) }; error("\"$name\" não para quieto") }
+    private fun at(name: String): Pair<Float, Float> { for (i in 0 until 12) { leitor.pecas().lastOrNull { it.botao && it.texto.startsWith(name) }?.let { return it.caixa.center.x to it.caixa.center.y }; Thread.sleep(120) }; for (i in 0 until 6) try { val b = find(name).visibleBounds; return b.exactCenterX() to b.exactCenterY() } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(250) }; error("\"$name\" não para quieto") }
     private fun tap(a: DesktopActivity, p: Pair<Float, Float>, button: Int = MouseEvents.LEFT, wait: Long = 450) { main { a.cursor.show(); a.cursor.to(p.first, p.second) }; Thread.sleep(80); main { a.press(button) }; Thread.sleep(50); main { a.release() }; Thread.sleep(wait) }
     private fun key(code: Int, meta: Int = 0, source: Int = InputDevice.SOURCE_KEYBOARD) { val t = SystemClock.uptimeMillis(); for (act in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) { auto.injectInputEvent(KeyEvent(t, SystemClock.uptimeMillis(), act, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, source), true); Thread.sleep(60) } }
     private fun focus(a: DesktopActivity): String = main { "foco em ${a.currentFocus?.javaClass?.simpleName}, espera texto ${com.fglauncher.app.mouse.Quill.waiting(a)}, janela ${a.hasWindowFocus()}, toque ${a.window.decorView.isInTouchMode}, rédeas ${a.reins?.held}" }
@@ -217,7 +217,7 @@ class MouseTelasTest {
     @Test fun r03b_direito_no_editor() {
         val a = enter()
         val w = main { desk.open("write") }!!; Thread.sleep(1_200); val page = (w.x + w.w * 0.6f) * px(a) to (w.y + w.h * 0.45f) * px(a); tap(a, page); main { a.write("Uma carta") }; Thread.sleep(300)
-        tap(a, page, MouseEvents.RIGHT); until("menu da folha") { desk.brief != null }; shot("r03-3-menu-da-folha", 400); tap(a, at("Selecionar tudo")); tap(a, page, MouseEvents.RIGHT); tap(a, at("Recortar")); assertEquals("Uma carta", main { Clip.read(app) })
+        tap(a, page, MouseEvents.RIGHT); until("menu da folha") { desk.brief != null }; shot("r03-3-menu-da-folha", 400); tap(a, at("Selecionar tudo")); shot("r03-4-escolhido", 500); tap(a, page, MouseEvents.RIGHT); shot("r03-5-menu-com-escolha", 300); tap(a, at("Recortar")); assertEquals("Uma carta", main { Clip.read(app) })
         tap(a, page, MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(1_500); val text = main { Shelf(hub).load(File(w.arg))?.doc?.plain.orEmpty().trim() }; assertEquals("Uma carta", text)
         // Pelo celular, os atalhos com Ctrl também chegam.
         main { a.key(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON); a.key(KeyEvent.KEYCODE_X, KeyEvent.META_CTRL_ON) }; Thread.sleep(1_300); assertEquals("", main { Shelf(hub).load(File(w.arg))?.doc?.plain.orEmpty().trim() })
