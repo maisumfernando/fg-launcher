@@ -7,8 +7,11 @@ package com.fglauncher.app.core
  * 2. O vídeo que muda de verdade, de 30 para 60 quadros ou de SDR para HDR, avisa de novo.
  * 3. Quem apertou Voltar está saindo: dali em diante, o que se mexer na tela é amostra da lista, até a pessoa escolher outro vídeo.
  * 4. O nome que chega atrasado, a pausa e a espera pela internet não fazem um vídeo novo.
+ * 5. O vídeo que ninguém escolheu com um OK pode ser a amostra que toca sozinha na lista: esse espera [SELF], sem nenhuma seta apertada.
+ *
+ * [own] é o próprio launcher, onde só toca o que se escolheu. Com [blind], as teclas não chegam até aqui, e não há como saber quem escolheu.
  */
-class Herald {
+class Herald(private val own: String? = null, private val blind: Boolean = false) {
     /** O que o aplicativo conta de si: não conta, está tocando ou está parado. */
     enum class Voice { SILENT, PLAYING, STILL }
     /** Uma olhada. [stats] é nulo quando não há vídeo tomando a tela, e [layer] é a camada em que ele está. */
@@ -29,12 +32,16 @@ class Herald {
     private var broke = false
     /** O último aviso dado, para não o repetir quando a pessoa só abriu e fechou um painel por cima do mesmo vídeo. */
     private var last: Video? = null; private var picked = false; private var choseAt = -1L
+    /** O que está na tela foi escolhido pela pessoa, com um OK dado neste aplicativo, e não numa volta pela lista. */
+    private var free = blind; private var freeIn: String? = null; private var here: String? = null; private var walkAt = -1L
 
     /** Já avisou deste vídeo: daqui para a frente, basta olhar de vez em quando. */
     val told: Stats? get() = video?.told
     /** Há um vídeo na tela, e ainda não se avisou dele. */
     val reading: Boolean get() = video != null && video?.told == null && offAt < 0 && leftAt < 0
     val left: Boolean get() = leftAt >= 0
+    /** Ninguém escolheu este vídeo: não há pressa. */
+    val calm: Boolean get() = !free
     val layer: String? get() = video?.layer
     /** Desde quando os quadros na tela são deste vídeo: de antes disso, são do anterior ou da amostra que tocava na lista. */
     var from = 0L; private set
@@ -46,19 +53,22 @@ class Herald {
     /** Voltar chegou ao aplicativo. */
     fun back(now: Long) { if (video != null || last != null) { if (leftAt < 0) broke = video == null; leftAt = now } }
     /** Andando pela lista, com as setas, a pessoa ainda não escolheu nada. */
-    fun wander(now: Long) { if (leftAt >= 0) leftAt = now }
+    fun wander(now: Long) { walkAt = now; if (leftAt >= 0) leftAt = now }
+    /** De volta à tela inicial: o próximo aplicativo começa do zero. */
+    fun away() { free = blind; freeIn = null; here = null }
     /** OK ou tocar, em [pkg]: a pessoa escolheu. */
-    fun chosen(now: Long, pkg: String?) { choseAt = now; from = now; if (leftAt >= 0) { video = null; last = null; leftAt = -1 }; if (last?.pkg == pkg && video == null) picked = true }
+    fun chosen(now: Long, pkg: String?) { choseAt = now; from = now; free = true; freeIn = pkg; if (leftAt >= 0) { video = null; last = null; leftAt = -1 }; if (last?.pkg == pkg && video == null) picked = true }
     /** Dispensado com Voltar, ou outro painel tomou o lugar dele. */
     fun closed() { up = false }
 
     fun see(now: Long, l: Look): Say {
         val pkg = l.pkg
+        if (pkg != null && pkg != here) { here = pkg; free = blind || pkg == own || free && freeIn == pkg }
         if (pkg == null || video?.let { it.pkg != pkg } == true) { video = null; still(); offAt = -1; leftAt = -1; if (pkg == null || up) return drop() }
         if (leftAt >= 0) {
             val v = video; if (v == null || l.stats == null || l.voice == Voice.STILL || l.layer != v.layer || l.title != v.title) broke = true
             // O Voltar que só fechou os botões do vídeo não é uma saída: ele continua o mesmo, na mesma camada.
-            if (now - leftAt > if (broke) QUIET else STAYED) leftAt = -1
+            if (now - leftAt > if (broke) QUIET else STAYED) { leftAt = -1; if (broke && !blind && pkg != own) free = false }
         }
         if (leftAt >= 0) { still(); if (l.stats == null) gone(now); return drop() }
         if (l.stats == null || l.voice == Voice.STILL) {
@@ -69,7 +79,8 @@ class Herald {
         offAt = -1
         val v = follow(now, pkg, l)
         read(l.stats)
-        val firm = settled(now - v.since) ?: return expire(now)
+        if (!free && v.told == null && now - maxOf(v.since, walkAt) < SELF) return expire(now)
+        val firm = settled(now, v) ?: return expire(now)
         val old = v.told
         if (old == null) {
             v.told = firm
@@ -98,7 +109,8 @@ class Herald {
         val other = v == null || (if (l.title.isEmpty() || v.title.isEmpty()) v.title.isEmpty() && l.title.isEmpty() && v.layer != l.layer else l.title != v.title && (now - v.since > LATE || choseAt > v.since))
         if (other) {
             // O nome chega depois do vídeo: ele começou quando parou de carregar, logo depois do OK, e não agora.
-            still(); val began = if (v != null && choseAt > v.since && from > choseAt) from else now; if (v != null) from = began
+            still(); val began = if (v != null && choseAt > v.since) maxOf(choseAt, from) else now
+            if (v != null) { if (from <= choseAt) from = now; if (walkAt > choseAt && now - walkAt < BROWSE) free = blind || pkg == own }
             return Video(pkg, l.title, l.layer, began).also { video = it }
         }
         if (l.title.isNotEmpty()) v!!.title = l.title
@@ -108,13 +120,13 @@ class Herald {
     private fun read(s: Stats) { val k = sign(s); if (k == key) same++ else { key = k; same = 1 }; seen = s }
     private var seen = Stats()
 
-    /** O que se pode dizer agora, com [age] de vídeo; nulo enquanto a leitura não firma. */
-    private fun settled(age: Long): Stats? {
-        val s = seen
-        if (age < SOON || same < 2 && age < VAGUE) return null
-        if (same >= 2 && steady(s.fps) != null) return s
+    /** O que se pode dizer agora; nulo enquanto a leitura não firma. */
+    private fun settled(now: Long, v: Video): Stats? {
+        val s = seen; val known = steady(s.fps) != null; val sight = now - maxOf(v.since, from)
+        if (now - v.since < SOON) return null
+        if (same >= 3 && known) return s
         // Há TVs que não contam os quadros, e outras em que eles saem aos trancos. O aviso sai sem o número, que só entra se firmar.
-        return if (age >= BLIND) s.copy(fps = null) else null
+        return if (sight < BLIND || sight < VAGUE && (same < 2 || known)) null else s.copy(fps = null)
     }
 
     private fun show(now: Long, s: Stats): Say { if (!up) upAt = now; up = true; freshAt = now; return Say.Show(s) }
@@ -127,8 +139,8 @@ class Herald {
         private fun sign(s: Stats) = listOf(Stats.size(s.height, s.width), s.range, s.video, if (s.fps == null) "-" else steady(s.fps) ?: "~").joinToString("|")
         /** O mais cedo que um aviso sai, depois de o vídeo ser visto; sem ritmo nenhum; e com uma leitura que não se repete. */
         private const val SOON = 1_400L
-        private const val BLIND = 2_800L
-        private const val VAGUE = 3_600L
+        private const val BLIND = 2_600L
+        private const val VAGUE = 3_400L
         /** Quantas leituras iguais desmentem o que o aviso já disse. */
         private const val SURE = 4
         /** Quanto ele fica, e o máximo quando o vídeo vai mudando à vista. */
@@ -141,5 +153,8 @@ class Herald {
         private const val LATE = 6_000L
         private const val QUIET = 600_000L
         private const val STAYED = 4_000L
+        private const val SELF = 20_000L
+        /** Uma seta seguida de outro vídeo, neste tempo, é um passeio pela lista. */
+        private const val BROWSE = 6_000L
     }
 }

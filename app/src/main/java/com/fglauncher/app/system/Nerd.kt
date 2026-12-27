@@ -96,14 +96,17 @@ class Nerd(private val hub: Hub) {
     /** Quem decide quando ele aparece, muda e sai: ver [Herald]. Aqui só se olha a tela, e só enquanto pode haver novidade. */
     private var herald = Herald()
     private var on = false; private var watching: Job? = null
+    /** O último OK, e em que aplicativo: ele costuma vir antes do som, quando ainda não se olha nada. */
+    private var pick = -1L; private var pickIn: String? = null
     private var tries = 0; private var checks = 0; private var doubts = 0; private var until = 0L
     private val nudge = Channel<Unit>(Channel.CONFLATED)
     /** Só para quem ligou, e só com som tocando: sem isso, nada disto roda. */
     fun watch() {
         hub.scope.launch {
             combine(hub.vigil.music, Notices.playing, hub.store.config) { m, p, c -> Triple(c.statsBanner && (m || p?.playing == true), p?.let { it.pkg + "|" + it.title + "|" + it.playing }.orEmpty(), c.statsBanner) }.distinctUntilChanged().collect { (go, _, _) ->
+                if (go && !on) herald = Herald(hub.app.packageName, HelperService.instance == null).also { if (pick >= 0) it.chosen(pick, pickIn) }
                 on = go
-                if (go) wake() else { watching?.cancel(); watching = null; herald = Herald() }
+                if (go) wake() else { watching?.cancel(); watching = null }
             }
         }
     }
@@ -119,7 +122,7 @@ class Nerd(private val hub: Hub) {
     /** Daqui a quanto olhar de novo. Nulo: nada a esperar, até algo mudar. */
     private fun pace(): Long? = when {
         herald.up -> 700
-        herald.reading -> 450
+        herald.reading -> if (herald.calm) 1_500 else 450
         herald.doubting && doubts++ < 8 -> 600
         herald.told != null && !herald.left -> { doubts = 0; CHECKS.getOrNull(checks++) }
         SystemClock.elapsedRealtime() > until -> null
@@ -138,7 +141,7 @@ class Nerd(private val hub: Hub) {
         var layer: String? = null
         val s = if (pkg == null || !coding()) null else withContext(Dispatchers.IO) { look(herald.from) { layer = it } }.takeIf { layer != null }
         val say = herald.see(SystemClock.uptimeMillis(), Herald.Look(pkg, p?.title.orEmpty(), if (p == null) Herald.Voice.SILENT else if (p.playing) Herald.Voice.PLAYING else Herald.Voice.STILL, layer, s))
-        if (com.fglauncher.app.BuildConfig.DEBUG) android.util.Log.d("FG", "olhada: ${p?.playing} ${p?.title} camada=${layer?.takeLast(24)} ${s?.short()} fps=${s?.fps}")
+        if (com.fglauncher.app.BuildConfig.DEBUG) android.util.Log.d("FG", "olhada: ${SystemClock.uptimeMillis() % 100_000} ${if (herald.calm) "sozinho" else "escolhido"} ${p?.playing} ${p?.title} camada=${layer?.takeLast(24)} ${s?.short()} fps=${s?.fps}")
         when (say) {
             is Herald.Say.Show -> {
                 state.value = say.stats
@@ -152,12 +155,17 @@ class Nerd(private val hub: Hub) {
 
     /** Um OK pode ter aberto um vídeo, e Voltar, fechado um. Só quem sabe disso distingue o vídeo escolhido da amostra que toca sozinha na lista. */
     private fun note(e: KeyEvent) {
-        if (!on || e.action != KeyEvent.ACTION_DOWN || e.repeatCount != 0 || MainActivity.visible) return
+        if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) pressed(e.keyCode)
+    }
+
+    /** O mesmo, com a tecla que veio do celular ou com o clique do ponteiro, que faz o papel do OK. */
+    fun pressed(code: Int) {
+        if (MainActivity.visible) { pick = -1; herald.away(); return }
         // A mesma hora em que o Android anota os quadros.
         val now = SystemClock.uptimeMillis()
-        when (e.keyCode) {
-            KeyEvent.KEYCODE_BACK -> { herald.back(now); wake() }
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_NEXT -> { herald.chosen(now, front()); wake(3) }
+        when (code) {
+            KeyEvent.KEYCODE_BACK -> { pick = -1; if (on) { herald.back(now); wake() } }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_NEXT -> { pick = now; pickIn = front(); if (on) { herald.chosen(now, pickIn); wake(3) } }
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> herald.wander(now)
         }
     }

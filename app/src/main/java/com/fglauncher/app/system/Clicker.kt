@@ -64,6 +64,7 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
      */
     suspend fun click(x: Float, y: Float): Way? = withContext(Dispatchers.Default) {
         if (own(x, y, 0)) { before = null; last = Way.OWN; return@withContext last }
+        withContext(Dispatchers.Main) { hub.nerd.pressed(android.view.KeyEvent.KEYCODE_DPAD_CENTER) }
         val spot = look(x.toInt(), y.toInt())
         val (order, again) = plan(spot, x, y)
         var done: Way? = null

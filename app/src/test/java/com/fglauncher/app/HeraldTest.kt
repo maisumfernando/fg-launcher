@@ -18,7 +18,7 @@ class HeraldTest {
     private fun s(h: Int = 2160, w: Int = 3840, fps: Float? = 30f, video: String? = "AV1", range: Range? = Range.SDR) = Stats(width = w, height = h, fps = fps, video = video, range = range)
 
     /** Uma tela de mentira: anda de 450 em 450 ms, como o launcher, e anota o que o aviso fez. */
-    private inner class Tv { val h = Herald(); var now = 100_000L; val did = ArrayList<String>(); private val t0 = now
+    private inner class Tv(blind: Boolean = true) { val h = Herald(blind = blind); var now = 100_000L; val did = ArrayList<String>(); private val t0 = now
         var title = "Vídeo A"; var voice = Voice.PLAYING; var stats: Stats? = null; var pkg: String? = yt; var layer = "SurfaceView#1"
         fun run(ms: Long) { val to = now + ms; while (now < to) { now += 450; when (val x = h.see(now, Herald.Look(pkg, title, voice, if (stats == null) null else layer, stats))) { is Say.Show -> did += "${(now - t0) / 1000.0} mostra ${x.stats.short().joinToString(" ")}"; is Say.Drop -> did += "${(now - t0) / 1000.0} some"; else -> Unit } } }
         val shows get() = did.filter { "mostra" in it }.map { it.substringAfter("mostra ") }
@@ -76,6 +76,19 @@ class HeraldTest {
         // Uma TV lenta, que ora mostra 24 quadros, ora 19: o aviso sai logo, sem o número, e ele entra quando firma. Depois, não sai mais.
         Tv().run { var i = 0; repeat(9) { stats = s(fps = if (i++ % 2 == 0) 24f else 19f); run(450) }; assertEquals("$did", listOf("4K AV1"), shows); assertTrue("$did", did[0].substringBefore(" ").toDouble() <= 4.1)
             stats = s(fps = 24f); run(900); repeat(4) { stats = s(fps = 21f); run(450); stats = s(fps = 25f); run(900) }; stats = s(fps = 24f); run(9_000); assertEquals("$did", listOf("4K AV1", "4K 24 fps AV1"), shows) }
+    }
+
+    @Test fun `a amostra que toca sozinha na lista nao avisa`() {
+        // O YouTube acaba de abrir, e as amostras tocam conforme se anda. Um OK abre o vídeo, e aí, sim.
+        Tv(false).run { stats = s(1080, 1920, 30f, "VP9"); repeat(6) { title = "Amostra $it"; h.wander(now); run(7_000) }; assertEquals("$did", 0, did.size); h.chosen(now, yt); title = "Vídeo A"; stats = s(); run(3_200); assertEquals("$did", listOf("4K 30 fps AV1"), shows)
+            run(8_000); title = "Vídeo B"; run(3_200); assertEquals("o seguinte, sozinho, avisa: $did", 2, shows.size) }
+        // O OK foi no perfil, e depois só se andou.
+        Tv(false).run { h.chosen(now, yt); stats = null; run(4_000); stats = s(1080, 1920, 30f, "VP9"); repeat(6) { h.wander(now); run(900); title = "Amostra $it"; run(7_000) }; assertTrue("$did", shows.size <= 1) }
+        // Um canal ao vivo, que já abre tocando: ninguém deu OK, mas ele fica.
+        Tv(false).run { stats = s(); run(15_000); assertEquals("$did", 0, shows.size); run(15_000); assertEquals("$did", 1, shows.size) }
+        // De volta à tela inicial, o que se escolheu antes não vale mais; o OK dado antes do som, sim.
+        Tv(false).run { h.chosen(now, yt); stats = s(); run(10_000); assertEquals(1, shows.size); pkg = null; stats = null; h.away(); run(3_000); pkg = yt; title = "Amostra"; stats = s(); run(9_000); assertEquals("$did", 1, shows.size) }
+        Tv(false).run { h.chosen(now, "com.google.android.apps.tv.launcherx"); stats = s(); run(9_000); assertEquals("$did", 0, shows.size) }
     }
 
     @Test fun `o nome que chega tarde nao atrasa o aviso`() = Tv().run {

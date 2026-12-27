@@ -70,6 +70,7 @@ object Keys {
     /** Faz o papel da tecla no aplicativo que estiver aberto. Devolve falso se a TV não deixou. */
     suspend fun send(hub: Hub, code: Int): Boolean {
         val h = HelperService.instance
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { hub.nerd.pressed(code) }
         when (code) {
             KeyEvent.KEYCODE_HOME -> { Actions.home(hub.app); return true }
             KeyEvent.KEYCODE_VOLUME_UP -> { Actions.run(hub, "volup"); return true }
