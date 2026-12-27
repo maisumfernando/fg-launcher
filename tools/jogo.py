@@ -24,7 +24,13 @@ def diario(): return [l.split("JOGO    :", 1)[-1].split(": ", 1)[-1].strip() for
 def marca(): global desde; desde = len(diario())
 def novo(): return diario()[desde:]
 def fatos(): return [x for x in novo() if not x.startswith("em ")]
-def anda(): p = [int(x.split()[1]) for x in novo() if x.startswith("em ")][-6:]; return len(set(p)) > 2 and p[-1] >= 0
+def anda():
+    # O vídeo do teste recomeça de tempos em tempos, e a TV emulada demora um instante para voltar a mostrá-lo.
+    for _ in range(4):
+        p = [int(x.split()[1]) for x in diario() if x.startswith("em ")][-6:]
+        if len(set(p)) > 2 and p[-1] >= 0: return True
+        time.sleep(1.5)
+    return False
 def joga(): sh(f"am force-stop {T}; am start -W -n {T}/{P}.OutroJogo"); time.sleep(4); marca()
 def janelas(): return int(sh(f"dumpsys window windows | grep -c 'package={P} '").strip() or 0)
 def segue(quando, intocado=True):
