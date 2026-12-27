@@ -105,9 +105,11 @@ class HelperService : AccessibilityService() {
         if (pointer != null) clicker.stir(event)
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        if (pkg == "com.android.systemui") arrived(pkg)
         if (pkg == "android" || pkg == "com.android.systemui" || "inputmethod" in pkg) return
         // Uma janela do launcher por cima de outro aplicativo não é o launcher na frente. Quando é uma tela dele, ela mesma avisa.
         if (pkg == packageName) { if (com.fglauncher.app.remote.Front.now != null) entered(); return }
+        arrived(pkg)
         val before = front
         front = pkg
         val stock = hub.tv.stock(pkg)
@@ -206,6 +208,11 @@ class HelperService : AccessibilityService() {
         tries = 0; main.removeCallbacks(regain); main.postDelayed(regain, 2_200)
     }
 
+    /** De quem é o painel da TV que a pessoa pediu, e quando ela pediu: a primeira janela que aparece depois disso é ele. */
+    private var board: String? = null
+    private var askedAt = -10_000L
+    private fun arrived(pkg: String) { if (guest && board == null && android.os.SystemClock.elapsedRealtime() - askedAt < 3_000) board = pkg }
+
     private var quickHeld = false
     private val quickLong = Runnable { quickHeld = true; tvPanel() }
 
@@ -214,13 +221,46 @@ class HelperService : AccessibilityService() {
         if (e.keyCode != KeyEvent.KEYCODE_NOTIFICATION && e.keyCode != KeyEvent.KEYCODE_SETTINGS || !hub.store.now.let { it.quickKey && it.onboarded }) return false
         when (e.action) {
             KeyEvent.ACTION_DOWN -> if (e.repeatCount == 0) { quickHeld = false; main.removeCallbacks(quickLong); main.postDelayed(quickLong, 650) }
-            KeyEvent.ACTION_UP -> { main.removeCallbacks(quickLong); if (!quickHeld) Actions.run(hub, "panel") }
+            KeyEvent.ACTION_UP -> { main.removeCallbacks(quickLong); if (!quickHeld) ourPanel() }
         }
         return true
     }
 
     /** O painel de fábrica, para quem quer algo que só ele tem. */
-    fun tvPanel() { closePanel(); closeSheet(); guest = true; if (!performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)) { guest = false; hub.tv.openSettings() } }
+    fun tvPanel() {
+        // O nosso se recolhe primeiro. Na tela inicial ele não é uma janela à parte, e ficava aberto atrás do da TV.
+        val ours = panel != null || sheet != null || MainActivity.visible
+        closePanel(); closeSheet(); Overs.closeFive(); Overs.closeStrip(); hub.events.tryEmit(com.fglauncher.app.UiEvent.Fold)
+        turns++; main.postDelayed({
+            guest = true; board = null; askedAt = android.os.SystemClock.elapsedRealtime()
+            if (!performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)) { guest = false; hub.tv.openSettings() }
+        }, if (ours) 220 else 0)
+    }
+
+    private var turns = 0
+    /**
+     * O painel do launcher. Com o da TV aberto, ele sai antes: um Voltar só, dado quando as teclas são mesmo dele, e o nosso entra depois de ele
+     * largar a tela, com quem estava atrás de novo na frente.
+     */
+    private fun ourPanel() {
+        val theirs = board?.takeIf { guest && focused(it) }; val mine = ++turns
+        if (theirs == null) { Actions.run(hub, "panel"); return }
+        android.util.Log.i("FG", "o painel da TV dá lugar ao do launcher")
+        traded = android.os.SystemClock.elapsedRealtime(); guest = false; board = null; back()
+        fun wait(step: Int) { main.postDelayed({
+            if (instance == null || mine != turns) return@postDelayed
+            val stays = focused(theirs)
+            when {
+                // Ele tem páginas de dentro, e o Voltar sai de uma de cada vez.
+                stays && step in listOf(10, 20) -> { back(); wait(step + 1) }
+                stays && step < 30 -> wait(step + 1)
+                // O launcher ainda está voltando à frente: aberto agora, o painel iria para uma janela à parte.
+                !stays && step < 30 && !MainActivity.visible && (ahead() ?: packageName) == packageName && com.fglauncher.app.remote.Front.now == null -> wait(step + 1)
+                else -> { if (front == theirs) front = ahead() ?: front; Actions.run(hub, "panel") }
+            }
+        }, 60) }
+        wait(0)
+    }
 
     // ---- Botões ----
 

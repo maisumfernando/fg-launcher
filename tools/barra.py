@@ -24,6 +24,29 @@ vai("Apoiar o projeto", "dir"); c.aperta("ok"); time.sleep(1); foto("barra9-fixo
 c.aperta("voltar"); time.sleep(1); t = textos(); vale("Adicionar" not in " ".join(t), "Voltar termina"); vale(frente() == P, "sem sair da tela inicial")
 c.aperta("ok", segura=1.1); time.sleep(.8); vale("Adicionar" in " ".join(textos()), "segurar em Apoiar o projeto também entra"); c.aperta("baixo"); time.sleep(1.5); t = " ".join(textos()); vale("Adicionar" not in t, "descer para os aplicativos também termina"); print("foco:", foco()); foto("barra10-fim")
 
+# ---- O catálogo: ao trocar de categoria, descer cai sempre no primeiro item dela ----
+def itens(t):
+    """O que está na lista do catálogo, de cima para baixo: tudo o que recebe foco abaixo das categorias."""
+    a = lado(focado(t)); return [nome(x) for x in sorted((x for x in t if x.get("focusable") == "true" and lado(x)[1] > a[1] + 10 and lado(x)[3] - lado(x)[1] < 200 and nome(x)), key=lambda x: (lado(x)[1], lado(x)[0]))]
+com(); c.aperta("cima"); c.aperta("ok", segura=1.1); time.sleep(.8); vai("Adicionar"); c.aperta("ok"); time.sleep(1.2)
+for volta in range(2):
+    # Da categoria onde se está, desce-se bastante, volta-se a ela e passa-se à seguinte: a rolagem e o foco de antes não podem ir junto.
+    for _ in range(12):
+        if "Sugestões" in foco(): break
+        c.aperta("cima", gap=.25)
+    vistas = []
+    for n in range(9):
+        aba = foco(); t = tela(); l = itens(t)
+        if not l or aba in vistas: break
+        vistas.append(aba); primeiro = l[0]; c.aperta("baixo"); f = foco(); foto(f"catalogo-{volta}-{n}") if volta == 0 else None; vale(f == primeiro, f"em {aba!r}, descer cai no primeiro ({f!r}, a lista começa em {primeiro!r})")
+        c.aperta(*["baixo"] * (4 + 3 * volta), gap=.25)
+        for _ in range(24):
+            if foco() == aba: break
+            c.aperta("cima", gap=.25)
+        vale(foco() == aba, f"e subir volta à categoria ({foco()!r})"); c.aperta("dir"); time.sleep(.5)
+    print("categorias:", vistas); vale(len(vistas) >= 3, f"passou por {len(vistas)} categorias")
+c.aperta("voltar", "voltar", "voltar"); time.sleep(1)
+
 # ---- Cheia: cada nome aberto por inteiro, sem passar das beiradas nem do vizinho ----
 def percorre(rotulo, n):
     c.aperta("cima"); time.sleep(.5); c.aperta(*["dir"] * n, gap=.2); largo = int(re.findall(r"(\d+)x\d+", sh("wm size"))[-1]); visto = []

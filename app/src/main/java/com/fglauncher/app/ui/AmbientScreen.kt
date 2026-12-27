@@ -164,6 +164,9 @@ private fun PhotoTab(hub: Hub) {
     }
     // De onde vêm as fotos, sempre à vista: "Mais votados", sozinho, não diz por quem nem onde.
     if (!(source == "best" && shelf.state == Shelf.State.READY && detour != null)) Txt(if (source == "best" && topic.isNotEmpty()) t("Os papéis de parede deste tema com mais favoritos no Wallhaven, um site aberto onde as pessoas publicam e votam.") else t(s.note), Type.label, Fg.c.muted, Modifier.padding(start = 60.dp, end = 52.dp, top = 6.dp, bottom = 2.dp), lines = 1)
+    // O autor e a licença da que está no fundo: as fotos livres pedem o crédito.
+    val showing by hub.photos.now.collectAsState()
+    if (conf.ambient == AmbientKind.PHOTO) showing?.takeIf { it.author.isNotBlank() }?.let { p -> Txt(t("Na tela agora: {0}", listOf(p.title, p.author, p.license).filter { it.isNotBlank() }.joinToString(", ")), Type.small, Fg.c.muted, Modifier.padding(start = 60.dp, end = 52.dp, bottom = 3.dp), lines = 1) }
     if (source == "best" && shelf.state == Shelf.State.READY) detour?.let { e ->
         Row(Modifier.padding(horizontal = 52.dp, vertical = 5.dp).lane(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Txt((if (topic.isEmpty()) t("Estas são as finalistas da Foto do Ano da Wikipédia, escolhidas por voto.") else t("Estas são as fotos em destaque da Wikipédia, escolhidas por voto.")) + " " + PhotoRepo.why(e, s.who), Type.label, Fg.c.muted, Modifier.weight(1f, false), lines = 2)

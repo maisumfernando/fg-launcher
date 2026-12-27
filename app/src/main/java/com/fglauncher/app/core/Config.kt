@@ -114,12 +114,18 @@ data class Config(
     val language: String = "",
 
     // Aparência
-    val theme: String = "cafe",
+    /*
+     * Os marcados com [EncodeDefault] mudaram de valor de fábrica na 1.7, e por isso vão sempre escritos. Num arquivo que não os traz, valem os de
+     * antes: é o que a pessoa via. Ver [Store.parse].
+     */
+    @EncodeDefault val theme: String = "vidro",
     val light: LightMode = LightMode.DARK,
     /** Intensidade do vidro líquido nas janelas e nos blocos; 0 é a superfície comum. */
-    val glass: Int = 0,
+    @EncodeDefault val glass: Int = GLASS,
     /** Quanto o vidro borra o que está atrás dele. */
-    val glassBlur: Int = 60,
+    @EncodeDefault val glassBlur: Int = GLASS_BLUR,
+    /** A intensidade e o desfoque do outro lado: os do vidro líquido, enquanto se usa outro tema, e os de antes, enquanto se usa ele. Vazia, valem os de fábrica. */
+    val glassKept: List<Int> = emptyList(),
     /** Matiz que predomina na foto de fundo, para o tema "Da foto"; -1 enquanto não houve foto. */
     val photoHue: Int = -1,
     val motion: Motion = Motion.FLUID,
@@ -167,19 +173,19 @@ data class Config(
     val startApp: String = "",
 
     // Papel de parede e vídeos
-    val ambient: AmbientKind = AmbientKind.LIVING,
-    /** Vai sempre escrito: até a 1.6 o de fábrica era o Crema, e é por faltar no arquivo que se sabe que a pessoa via esse. Ver [Store.parse]. */
+    @EncodeDefault val ambient: AmbientKind = AmbientKind.PHOTO,
+    /** O fundo desenhado. Com uma fotografia, ele é o que aparece enquanto não há foto nenhuma. */
     @EncodeDefault val living: String = "brisa",
     /** O fundo de antes do tema de vidro, que volta quando ela sai dele. */
     val livingKept: String = "",
     /** O fundo do tema se move devagar. Só fica ligado na TV que o mostra sem engasgo: ver [com.fglauncher.app.ui.kit.LiveWall]. */
     val wallMoves: Boolean = false,
-    val photoSource: String = "bing",
+    @EncodeDefault val photoSource: String = "lands",
     val photoTopic: String = "",
     /** De quantos em quantos minutos a foto troca. */
     val photoEvery: Int = 30,
     /** Trocas de menos de um minuto, em segundos. Zero: valem os minutos. */
-    val photoSeconds: Int = 0,
+    @EncodeDefault val photoSeconds: Int = 30,
     val photoPinned: String = "",
     val photoFavorites: List<String> = emptyList(),
     val veil: Int = 35,
@@ -313,8 +319,7 @@ data class Config(
     fun current(): Config = copy(
         ambient = if (ambient == AmbientKind.AERIAL) AmbientKind.LIVING else ambient,
         photoSource = when { photoSource in setOf("pexels", "unsplash", "picsum") -> "bing"; photoSource == "community" && retired(photoTopic) -> "lands"
-            // Até a 1.1, a fotografia de fábrica era a da Wikipédia, e o arquivo não dizia isso: só a falta do modo desktop mostra que ele é daquele tempo.
-            !desk.known && ambient == AmbientKind.PHOTO && photoSource == "bing" -> "commons"; else -> photoSource },
+            else -> photoSource },
         photoTopic = if (photoSource in setOf("pexels", "unsplash", "picsum") || retired(photoTopic)) "" else photoTopic,
         communities = communities.filterNot(::retired),
         photoFavorites = photoFavorites.map(::unnamed),
@@ -375,6 +380,11 @@ data class Config(
         /** Começo do nome de uma ferramenta ou de um jogo, nos favoritos, nos atalhos, no painel e nos botões. */
         const val TOOL = "tool:"
 
+        /** A intensidade e o desfoque com que o tema de vidro líquido vem de fábrica. */
+        const val GLASS = 95
+        const val GLASS_BLUR = 10
+        /** O desfoque do vidro nos outros temas, para quem aumentar a intensidade neles. */
+        const val PLAIN_BLUR = 60
         val defaultRows = listOf(
             RowSpec("favorites", RowKind.FAVORITES, k("Favoritos")),
             RowSpec("recents", RowKind.RECENTS, k("Abertos recentemente")),

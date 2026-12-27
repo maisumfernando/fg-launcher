@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -193,10 +194,10 @@ private fun Shelf(hub: Hub, games: Boolean, onGames: (Boolean) -> Unit, last: St
         val app = LocalContext.current; val marks = remember(games) { GameBook.open(app); GAMES.any { GameBook.number(it.id) > 0 } }
         val hold: (String) -> Unit = { id -> modals.open { close -> ToolMenu(hub, id, close, null) } }
         Pivot(0.30f) {
-            LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxSize().keepFocus(), rememberLazyGridState((here / 4 * 4 - 4).coerceAtLeast(0)), PaddingValues(4.dp, 4.dp, 4.dp, 40.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            key(games) { LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxSize().keepFocus(), rememberLazyGridState((here / 4 * 4 - 4).coerceAtLeast(0)), PaddingValues(4.dp, 4.dp, 4.dp, 40.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (games) { itemsIndexed(GAMES, key = { _, g -> g.id }) { i, g -> GameCard(g, if (i == here) start else null, { hold(g.id) }) { onOpen(g.id) } }; if (marks) item(key = "recordes") { RecordsCard() } }
                 else itemsIndexed(TOOLS, key = { _, x -> x.id }) { i, x -> ToolCard(hub, x, if (i == here) start else null, { hold(x.id) }) { onOpen(x.id) } }
-            }
+            } }
         }
     }
 }

@@ -66,7 +66,7 @@ class PhotoRepo(private val app: Context, private val store: Store) {
      * hoje costuma ser a mesma em que não vai responder amanhã, e ninguém deve pagar essa espera a cada vez.
      */
     fun leave(why: Throwable) { detour.value = why; notes.edit().putLong("wallhaven", System.currentTimeMillis() + 12 * 3_600_000L).putString("motivo", if (why is UnknownHostException) "nome" else if (why is Refused) "recusa" else "demora").apply() }
-    fun comeBack() { detour.value = null; notes.edit().clear().apply() }
+    fun comeBack() { detour.value = null; notes.edit().remove("wallhaven").remove("motivo").apply() }
     private fun resting(): Boolean {
         if (System.currentTimeMillis() >= notes.getLong("wallhaven", 0L)) return false
         if (detour.value == null) detour.value = if (notes.getString("motivo", "") == "nome") UnknownHostException("wallhaven.cc") else SocketTimeoutException()
@@ -221,6 +221,8 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         if (page > 1) return emptyList()
         val place = com.fglauncher.app.core.I18n.current.tag.let { if ('-' in it && it != "es-419") it else if (it == "es-419") "es-MX" else "en-US" }
         return Http.json("https://www.bing.com/HPImageArchive.aspx?format=js&idx=${page * 7}&n=8&mkt=$place")["images"].list.mapNotNull { r ->
+            // O próprio Bing diz quais podem ser baixadas como papel de parede.
+            if (r["wp"].str == "false") return@mapNotNull null
             val base = r["urlbase"].str ?: return@mapNotNull null
             val note = r["copyright"].str.orEmpty()
             Photo("b" + r["hsh"].str, note.substringBefore(" (©").ifBlank { r["title"].str.orEmpty() }, note.substringAfter("(©", "").trim(' ', ')'), "Bing", "https://www.bing.com${base}_1920x1080.jpg&w=480&h=270", "https://www.bing.com${base}_UHD.jpg")
@@ -257,34 +259,59 @@ class PhotoRepo(private val app: Context, private val store: Store) {
 
     // ---- Troca e arquivo local ----
 
-    /** O acervo que se reveza agora, e quando a lista dele veio. As do Bing mudam uma vez por dia: não há por que pedi-las a cada volta. */
+    /**
+     * As paisagens que acompanham o aplicativo, as mesmas do modo desktop: todas de licença livre, com o autor. São o que se vê na primeira vez que o
+     * launcher abre e enquanto não há internet.
+     */
+    private val own by lazy {
+        runCatching { app.assets.open("paisagens/lista.json").bufferedReader().use { com.fglauncher.app.core.Store.json.decodeFromString(kotlinx.serialization.builtins.ListSerializer(com.fglauncher.app.desk.Picture.serializer()), it.readText()) } }.getOrDefault(emptyList())
+            .sortedByDescending { it.id == FIRST }.map { Photo("p" + it.id, t(it.name) + ", " + t(it.place), it.author, it.license, OWN + "mini/" + it.id + ".webp", OWN + it.id + ".webp") }
+    }
+    /** A foto na tela é das que vieram com o aplicativo, e não do acervo escolhido. */
+    val lent: Boolean get() = current.value?.full?.startsWith(OWN) == true
+
+    /** O acervo que se reveza agora, e a partir de quando pedir outra lista. */
     private var pool = emptyList<Photo>()
-    private var poolAt = 0L
+    private var due = 0L; private var misses = 0
     private var fetched = -FRESH
+    /** A internet voltou: vale pedir de novo já. */
+    fun stir() { if (misses > 0 || pool.firstOrNull()?.full?.startsWith(OWN) == true) { due = 0; misses = 0; if (ahead?.second?.full?.startsWith(OWN) == true) ahead = null } }
+    private fun now() = SystemClock.elapsedRealtime()
 
     private suspend fun fill(c: com.fglauncher.app.core.Config) {
-        val key = c.photoSource + "|" + c.photoTopic; val old = SystemClock.elapsedRealtime() - poolAt > 6 * 3_600_000L
-        if (key == queueKey && queue.isNotEmpty() && !old) return
-        if (key != queueKey || pool.isEmpty() || old || c.photoSource in setOf("mine", "liked") || c.photoSource !in setOf("bing") && c.photoTurn >= 300) {
+        val key = c.photoSource + "|" + c.photoTopic; val mine = c.photoSource in setOf("mine", "liked"); val quick = c.photoTurn in 1 until 300
+        if (key != queueKey) {
+            pool = emptyList(); queue.clear(); queueKey = key; due = 0; misses = 0
+            // Ao ligar a TV, a internet costuma chegar depois do launcher. As fotos da última vez já estão aqui, e a lista delas vale por um dia.
+            if (!mine && notes.getString("lista", "") == key) {
+                val (here, away) = notes.getString("fotos", "").orEmpty().split('\u001e').mapNotNull(::decodePhoto).partition(::kept); val age = System.currentTimeMillis() - notes.getLong("listaDe", 0L)
+                if (here.isNotEmpty()) { pool = here + away; queue = ArrayDeque(here.shuffled() + away.shuffled()); due = now() + if (age in 0 until lasts(c.photoSource)) lasts(c.photoSource) - age else AGAIN; return }
+            }
+        }
+        if (queue.isNotEmpty() && now() < due) return
+        if (pool.isEmpty() || now() >= due || mine || c.photoSource != "bing" && !quick) {
             suspend fun leaf(n: Int) = runCatching { page(c.photoSource, c.photoTopic, n) }.getOrDefault(emptyList())
             val new = when (c.photoSource) {
                 "bing" -> (leaf(0) + leaf(1)).distinctBy { it.id }
                 "mine", "liked", "community" -> leaf(0)
                 else -> leaf((0..2).random()).ifEmpty { leaf(0) }
-            }
-            // Sem internet, ou com o acervo mudo, as que já se conhecem continuam se revezando.
-            if (new.isNotEmpty() || key != queueKey) { pool = new; poolAt = SystemClock.elapsedRealtime() }
-            queueKey = key
+                // Trocando a toda hora, a lista não passa do que cabe guardado: senão, a mesma foto seria baixada de novo a cada volta.
+            }.let { l -> if (quick && !mine) l.shuffled().take(if (wide in 1..1920) 30 else 18) else l }
+            // Sem internet, ou com o acervo mudo, as que já se conhecem continuam se revezando. Quem não tem nenhuma vê as que vieram com o aplicativo.
+            if (new.isNotEmpty()) { pool = new; due = now() + lasts(c.photoSource); misses = 0 } else { if (pool.isEmpty() && !mine) pool = own; due = now() + minOf(AGAIN shl misses.coerceAtMost(5), 600_000L); misses++ }
+            if (new.isNotEmpty() && !mine) notes.edit().putString("lista", key).putLong("listaDe", System.currentTimeMillis()).putString("fotos", new.take(40).joinToString("\u001e", transform = ::encodePhoto)).apply()
         }
         val on = current.value?.id; queue = ArrayDeque(pool.shuffled().sortedBy { it.id == on })
     }
+    /** As do Bing mudam uma vez por dia; os outros acervos quase não mudam. */
+    private fun lasts(source: String) = if (source == "bing") 6 * 3_600_000L else 24 * 3_600_000L
 
     /** A próxima da fila que pode aparecer já. Numa troca de poucos minutos, só de vez em quando se baixa uma nova: as outras vezes são das que já estão na TV. */
     private suspend fun pull(c: com.fglauncher.app.core.Config, turn: Int): Photo? {
         fill(c)
-        val rare = turn in 1 until 300 && SystemClock.elapsedRealtime() - fetched < FRESH
+        val rare = turn in 1 until 300 && now() - fetched < FRESH
         if (rare) { val here = queue.filter { kept(it) }; if (here.isNotEmpty() || pool.count(::kept) >= FEW) { val p = here.firstOrNull() ?: pool.filter { kept(it) && it.id != current.value?.id }.randomOrNull(); if (p != null) { queue.remove(p); file(p); return p } } }
-        repeat(6) { val p = queue.removeFirstOrNull() ?: return null; if (!kept(p)) fetched = SystemClock.elapsedRealtime(); if (runCatching { file(p) }.getOrNull() != null) return p }
+        repeat(6) { val p = queue.removeFirstOrNull() ?: return null; if (!kept(p)) fetched = now(); if (runCatching { file(p) }.getOrNull() != null) return p }
         return null
     }
 
@@ -299,6 +326,8 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         if (c.photoPinned.isNotEmpty()) {
             decodePhoto(c.photoPinned)?.let { p -> if (file(p) != null) { current.value = p; return@withLock p } }
         }
+        // Na primeira vez que o launcher abre, a primeira foto não espera pela internet: é uma das que vieram com ele, e a seguinte já é do acervo.
+        if (current.value == null && c.photoPinned.isEmpty() && turn in 1 until 300 && c.photoSource !in setOf("mine", "liked") && notes.getString("lista", "") != c.photoSource + "|" + c.photoTopic) own.firstOrNull()?.let { p -> if (file(p) != null) { current.value = p; return@withLock p } }
         val p = ahead?.takeIf { it.first == sign(c) }?.second?.takeIf { file(it) != null } ?: pull(c, turn); ahead = null
         if (p != null) current.value = p
         current.value
@@ -306,17 +335,22 @@ class PhotoRepo(private val app: Context, private val store: Store) {
 
     fun show(p: Photo) { current.value = p }
 
-    private fun place(p: Photo) = File(folder, MessageDigest.getInstance("MD5").digest(p.full.toByteArray()).joinToString("") { "%02x".format(it) } + ".jpg")
-    private fun kept(p: Photo) = if (p.full.startsWith("/")) File(p.full).exists() else place(p).let { it.exists() && it.length() > 0 }
+    /** A largura em que a tela inteira é desenhada nesta TV. */
+    @Volatile var wide = 0
+    /** O endereço do tamanho que a TV usa: numa tela Full HD, uma foto de 4K custava muito mais internet e tempo para abrir, e era reduzida em seguida. */
+    private fun url(p: Photo) = fit(p, wide)
+    private fun place(p: Photo) = File(folder, MessageDigest.getInstance("MD5").digest(url(p).toByteArray()).joinToString("") { "%02x".format(it) } + ".jpg")
+    private fun kept(p: Photo) = if (p.full.startsWith(OWN)) true else if (p.full.startsWith("/")) File(p.full).exists() else place(p).let { it.exists() && it.length() > 0 }
 
     suspend fun file(p: Photo): File? = withContext(Dispatchers.IO) {
         if (p.full.startsWith("/")) return@withContext File(p.full).takeIf { it.exists() }
         val f = place(p)
+        if (p.full.startsWith(OWN)) { if (f.length() == 0L) runCatching { val new = File(f.path + ".parte"); app.assets.open(p.full.removePrefix("file:///android_asset/")).use { i -> new.outputStream().use(i::copyTo) }; new.renameTo(f) }; return@withContext f.takeIf { it.length() > 0 } }
         // A que está em uso conta como recente, e não é apagada para dar lugar a outra.
         if (f.exists()) f.setLastModified(System.currentTimeMillis()) else {
-            runCatching { Http.download(p.full, f) }.onFailure { if (p.full != p.thumb) runCatching { Http.download(p.thumb, f) } }
-            // Guarda as 24 mais recentes: papel de parede não pode encher a memória da TV.
-            folder.listFiles().orEmpty().sortedByDescending { it.lastModified() }.drop(24).forEach { it.delete() }
+            runCatching { Http.download(url(p), f) }.onFailure { if (p.full != p.thumb) runCatching { Http.download(p.thumb, f) } }
+            // Guarda as mais recentes, até quarenta ou cem megabytes: papel de parede não pode encher a memória da TV.
+            var sum = 0L; folder.listFiles().orEmpty().sortedByDescending { it.lastModified() }.forEachIndexed { i, x -> sum += x.length(); if (i > 0 && (i >= 40 || sum > 100_000_000L)) x.delete() }
         }
         f.takeIf { it.exists() && it.length() > 0 }
     }
@@ -339,8 +373,23 @@ class PhotoRepo(private val app: Context, private val store: Store) {
     fun pin(p: Photo) { store.edit { it.copy(photoPinned = encodePhoto(p), ambient = com.fglauncher.app.core.AmbientKind.PHOTO) }; current.value = p }
 
     companion object {
+        /** Onde moram as paisagens do aplicativo, e a que abre: um lago calmo, em que a letra se lê bem. */
+        private const val OWN = "file:///android_asset/paisagens/"
+        private const val FIRST = "kungsleden"
+
+        private val step = Regex("""/\d+px-""")
+        /** O endereço da foto no tamanho que esta tela usa. Os da Wikipédia só existem em larguras certas, e 1920 é uma delas. */
+        fun fit(p: Photo, wide: Int): String = when {
+            wide !in 1..1920 -> p.full
+            p.full.startsWith("https://www.bing.com/") && p.full.endsWith("_UHD.jpg") -> p.full.removeSuffix("_UHD.jpg") + "_1920x1080.jpg"
+            p.full.startsWith("https://upload.wikimedia.org/") && step.containsMatchIn(p.thumb) -> p.thumb.replace(step, "/1920px-")
+            else -> p.full
+        }
+
         /** Numa troca de poucos minutos, de quanto em quanto tempo entra uma foto que ainda não está na TV; e quantas bastam para se revezarem. */
         private const val FRESH = 240_000L
+        /** Sem a lista nova na mão, daqui a quanto pedi-la outra vez; a cada recusa, o dobro. */
+        private const val AGAIN = 20_000L
         private const val FEW = 6
 
         /** O campo de autor do Commons às vezes traz um parágrafo inteiro; aqui fica só o nome. */

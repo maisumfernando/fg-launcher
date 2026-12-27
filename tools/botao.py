@@ -62,6 +62,18 @@ if RAPIDO:
     sh(f"am start -n {P}/.MainActivity"); time.sleep(3); c.aperta(RAPIDO, segura=1.1); time.sleep(3); foto(f"{API}-botao-segurado"); f = frente(); vale(not ABRE or f != P, f"segurar abre o painel da TV, e ele fica ({f})"); time.sleep(3); vale(frente() == f, "três segundos depois, ele continua ali"); limpa(); vale(frente() == P, f"depois dele, volta-se ao launcher ({frente()})"); vale(not ABRE or (x := foco()) == f3, f"no mesmo item ({foco()!r})")
 else: print("este aparelho não tem a tecla no mapa genérico")
 
+# ---- Os dois painéis se revezam: um recolhe e o outro aparece, e nunca ficam um em cima do outro ----
+def nosso(): return "Adormecer" in " ".join(textos())
+if RAPIDO and ABRE:
+    print("como veste a tela inicial:", sh(f"dumpsys window windows | grep -E 'Window #|mHasSurface|isVisible' | grep -A2 -E '{P}|launcherx' | head -12"))
+    for onde, chega in (("na tela inicial", f"am start -n {P}/.MainActivity"), ("sobre os Ajustes", "am start -a android.settings.SETTINGS")):
+        sh(chega); time.sleep(4); atras = frente(); base = paineis(); casa = atras == P; k = "casa" if casa else "fora"; print(onde, "->", atras, base)
+        c.aperta(RAPIDO); time.sleep(1.8); foto(f"{API}-vez-{k}-1-nosso"); c.aperta(RAPIDO, segura=1.1); time.sleep(3); foto(f"{API}-vez-{k}-2-da-tv"); f = frente(); vale(f not in (P, atras), f"{onde}, com o nosso aberto, segurar abre o da TV ({f})"); vale(casa or paineis() == base, f"{onde}, e o nosso se recolheu ({paineis()}, antes {base})")
+        c.aperta(RAPIDO); time.sleep(3); foto(f"{API}-vez-{k}-3-nosso"); f = frente(); vale(f == atras, f"{onde}, com o da TV aberto, um toque o recolhe ({f})"); vale(nosso() if casa else paineis() != base, f"{onde}, e o nosso aparece")
+        c.aperta(RAPIDO, segura=1.1); time.sleep(3); f = frente(); vale(f not in (P, atras), f"{onde}, e de novo o da TV ({f})"); limpa(); time.sleep(1); foto(f"{API}-vez-{k}-4-fim"); vale(frente() == atras, f"{onde}, Voltar fecha o da TV ({frente()})"); vale(not nosso() if casa else paineis() == base, f"{onde}, e não sobrou nenhum atrás"); limpa() if casa and nosso() else None
+        for _ in range(2): c.aperta(RAPIDO, segura=1.1); time.sleep(2.2); c.aperta(RAPIDO); time.sleep(2.2)
+        foto(f"{API}-vez-{k}-5-varias"); vale(frente() == atras and (nosso() if casa else paineis() != base), f"{onde}, várias vezes seguidas, termina com o nosso ({frente()})"); c.aperta(RAPIDO); time.sleep(1.5); vale(frente() == atras and (not nosso() if casa else paineis() == base), f"{onde}, e um toque o fecha")
+
 # ---- A TV abre o painel dela por conta própria, sem a tecla passar pelo assistente ----
 sh(f"am start -n {P}/.MainActivity"); time.sleep(3); adb("logcat", "-c"); sh("input keyevent 83"); time.sleep(4); foto(f"{API}-painel-da-tv"); print("na frente:", frente(), "|", " / ".join(l[-170:] for l in adb("logcat", "-d", "-s", "FG:*", "ActivityTaskManager:I").splitlines() if "FG" in l or "START" in l)[-1400:], flush=True)
 if ABRE: vale(frente() == P, "o painel da TV sai, e o launcher continua na frente"); t = " ".join(textos()); vale("Adormecer" in t, "com o painel dele aberto")

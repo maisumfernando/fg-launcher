@@ -3,6 +3,7 @@ package com.fglauncher.app
 import com.fglauncher.app.camera.Brands
 import com.fglauncher.app.camera.Onvif
 import com.fglauncher.app.camera.Rtsp
+import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.Panel
 import com.fglauncher.app.core.Span
@@ -55,7 +56,7 @@ class RegrasTest {
     @Test fun `a configuracao vai e volta sem perder nada`() {
         val c = Config(theme = "acai", favorites = listOf("a", "b"), pinHash = Store.hash("1234"))
         assertEquals(c, Store.json.decodeFromString(Config.serializer(), Store.json.encodeToString(Config.serializer(), c)))
-        assertEquals("cafe", Store.json.decodeFromString(Config.serializer(), """{"campoNovo":1}""").theme)
+        assertEquals("cafe", Store.parse("""{"campoNovo":1}""")!!.theme)
     }
 
     @Test fun `quem vem da versao anterior nao perde as fileiras nem o fundo`() {
@@ -67,7 +68,7 @@ class RegrasTest {
     }
 
     @Test fun `quem nao mexeu nos atalhos recebe o botao de papeis de parede ao atualizar`() {
-        fun le(text: String) = Store.json.decodeFromString(Config.serializer(), text).current()
+        fun le(text: String) = Store.parse(text)!!.current()
         // O arquivo de quem deixou as listas de fábrica, da 1.1 e da 1.3: elas não estão escritas nele.
         for (old in listOf("""{"onboarded":true,"favorites":["a"]}""", """{"onboarded":true,"desk":{"known":true}}""")) {
             val c = le(old); assertEquals(Config.defaultShortcuts, c.shortcuts); assertEquals(Config.defaultPanel, c.panel); assertEquals(Config.defaultBelow, c.shortcutsBelow); assertTrue("ambient" in c.shortcutsBelow && "ambient" in c.panel)
@@ -82,7 +83,7 @@ class RegrasTest {
     }
 
     @Test fun `bluetooth imagem e som chegam ao painel de quem vem da 1_6 uma vez so`() {
-        fun le(text: String) = Store.json.decodeFromString(Config.serializer(), text).current()
+        fun le(text: String) = Store.parse(text)!!.current()
         fun volta(c: Config) = le(Store.json.encodeToString(Config.serializer(), c))
         val base = """"onboarded":true,"desk":{"known":true,"bare":true},"panelGrid":true,"shortcutsTwo":true"""
         // Quem nunca arrumou: a ordem nova, com os três em cima.
@@ -151,30 +152,49 @@ class RegrasTest {
         }
     }
 
-    @Test fun `o tema de vidro liga o efeito e desliga ao sair`() {
-        val glass = Config().withTheme("vidro")
-        assertEquals(70, glass.glass)
-        assertEquals("fumaca", glass.living)
-        assertEquals(Config(), glass.withTheme("cafe"))
+    // ---- O que vem de fábrica na 1.7: vidro líquido, a 95% e com 10% de desfoque, sobre as Paisagens da Wikipédia, trocadas a cada 30 segundos ----
+
+    @Test fun `de fabrica, vidro liquido sobre as Paisagens`() {
+        val c = Config(); assertEquals(listOf("vidro", 95, 10, AmbientKind.PHOTO, "lands", "", "", 30, false), listOf(c.theme, c.glass, c.glassBlur, c.ambient, c.photoSource, c.photoTopic, c.photoPinned, c.photoTurn, c.wallMoves))
+        assertEquals("o primeiro da lista, com o Café logo depois", listOf("vidro", "cafe", "papel"), Themes.all.take(3).map { it.id })
+        // Uma TV nova grava, desliga e liga: continua igual. E "Voltar ao padrão" é o mesmo começo.
+        val again = Store.parse(Store.json.encodeToString(Config.serializer(), c.copy(onboarded = true)))!!.current()
+        assertEquals(listOf("vidro", 95, 10, AmbientKind.PHOTO, "lands", "", "", 30, false), listOf(again.theme, again.glass, again.glassBlur, again.ambient, again.photoSource, again.photoTopic, again.photoPinned, again.photoTurn, again.wallMoves))
+        val bing = Store.parse(Store.json.encodeToString(Config.serializer(), c.copy(onboarded = true, photoSource = "bing")))!!.current(); assertEquals("quem escolhe a do Bing logo no começo continua nela", "bing", bing.photoSource)
+        assertEquals(again, Store.parse(Store.json.encodeToString(Config.serializer(), again))!!.current())
     }
 
-    @Test fun `o Brisa e o fundo de fabrica, e quem ja usava o launcher fica com o que via`() {
-        assertEquals("brisa", Config().living)
-        // Um arquivo da 1.6 não diz o fundo quando a pessoa nunca o trocou: ela via o Crema.
-        assertEquals("crema", Store.parse("""{"onboarded":true,"theme":"cafe"}""")!!.living)
+    @Test fun `quem ja usava o launcher fica com o que via`() {
+        // Um arquivo antigo não diz o que a pessoa nunca trocou: ela via o Café, sem vidro, sobre o Crema.
+        val velho = Store.parse("""{"onboarded":true}""")!!.current()
+        fun look(c: Config) = listOf(c.theme, c.glass, c.glassBlur, c.ambient, c.living, c.photoTurn)
+        assertEquals(listOf("cafe", 0, 60, AmbientKind.LIVING, "crema", 1_800), look(velho))
+        assertEquals("gravado por esta versão e lido de novo", look(velho), look(Store.parse(Store.json.encodeToString(Config.serializer(), velho))!!.current()))
+        // Os dois APKs de teste já diziam o fundo, e só ele.
+        assertEquals(listOf("cafe", 0, 60, AmbientKind.LIVING, "brisa", 1_800), look(Store.parse("""{"onboarded":true,"living":"brisa","desk":{"known":true}}""")!!.current()))
+        assertEquals("o vidro com os ajustes da pessoa", listOf("vidro", 70, 60, AmbientKind.LIVING, "fumaca", 1_800), look(Store.parse("""{"onboarded":true,"theme":"vidro","glass":70,"living":"fumaca","livingKept":"crema"}""")!!.current()))
+        val foto = Store.parse("""{"onboarded":true,"ambient":"PHOTO","photoEvery":180,"desk":{"known":true}}""")!!.current(); assertEquals("bing" to 10_800, foto.photoSource to foto.photoTurn); assertEquals("cafe", foto.theme)
         assertEquals("dunas", Store.parse("""{"onboarded":true,"living":"dunas"}""")!!.living)
-        // O que esta versão escreve diz sempre, e volta igual.
-        val novo = Store.json.encodeToString(Config.serializer(), Config(onboarded = true)); assertTrue(novo, Regex("\"living\":\\s*\"brisa\"").containsMatchIn(novo))
-        assertEquals("brisa", Store.parse(novo)!!.living)
-        val velho = Store.parse("""{"onboarded":true}""")!!; assertEquals("crema", Store.parse(Store.json.encodeToString(Config.serializer(), velho))!!.living)
+        assertEquals("um valor estranho não leva os outros", listOf("cafe", 0), Store.parse("""{"onboarded":true,"cardSize":"grande"}""")!!.let { listOf(it.theme, it.glass) })
+    }
+
+    @Test fun `trocar de tema liga e desliga o vidro, e cada um guarda os seus ajustes`() {
+        val velho = Store.parse("""{"onboarded":true}""")!!
+        fun glass(c: Config) = c.glass to c.glassBlur
+        assertEquals("quem escolhe o vidro na lista recebe os de fábrica", 95 to 10, glass(velho.withTheme("vidro"))); assertEquals(0 to 60, glass(velho.withTheme("vidro").withTheme("ipe")))
+        assertEquals("quem já o usa fica com os seus", 70 to 60, glass(velho.copy(theme = "vidro", glass = 70).withTheme("vidro"))); assertEquals(70 to 60, glass(velho.copy(theme = "vidro", glass = 70).withTheme("ipe").withTheme("caju").withTheme("vidro")))
+        assertEquals("e quem pôs vidro em outro tema também", 40 to 80, glass(velho.copy(glass = 40, glassBlur = 80).withTheme("vidro").withTheme("cafe")))
+        assertEquals("de fábrica, sair do vidro o desliga", 0 to 60, glass(Config().withTheme("cafe"))); assertEquals(95 to 10, glass(Config().withTheme("cafe").withTheme("mata").withTheme("vidro")))
+        // O rodízio dos temas passa por todos e volta ao começo.
+        var c = Config(); repeat(Themes.all.size) { val i = Themes.all.indexOfFirst { t -> t.id == c.theme }; c = c.withTheme(Themes.all[(i + 1) % Themes.all.size].id) }; assertEquals("vidro", c.theme); assertEquals(95 to 10, glass(c))
         // O vidro pede um fundo com contraste, e devolve o de antes; o que a pessoa escolheu à mão fica.
-        assertEquals("crema", velho.withTheme("vidro").withTheme("ipe").living); assertEquals("aurora", velho.copy(living = "aurora").withTheme("vidro").withTheme("ipe").living)
-        assertEquals("fumaca", velho.copy(living = "fumaca").withTheme("vidro").withTheme("ipe").living); assertEquals("brisa", Config().withTheme("vidro").withTheme("vidro").withTheme("cafe").living)
+        assertEquals("fumaca", velho.withTheme("vidro").living); assertEquals("crema", velho.withTheme("vidro").withTheme("ipe").living); assertEquals("aurora", velho.copy(living = "aurora").withTheme("vidro").withTheme("ipe").living)
+        assertEquals("fumaca", velho.copy(living = "fumaca").withTheme("vidro").withTheme("ipe").living); assertEquals("brisa", Config().withTheme("vidro").withTheme("cafe").living)
     }
 
     @Test fun `a foto troca de meio minuto a um dia, e o que ja estava escolhido vale igual`() {
         for (s in listOf(30, 60, 180, 300, 900, 1_800, 3_600, 10_800, 86_400)) { val c = Config().turning(s); assertEquals(s, c.photoTurn); assertEquals(s, Store.parse(Store.json.encodeToString(Config.serializer(), c))!!.photoTurn) }
-        assertEquals(900, Store.parse("""{"photoEvery":15}""")!!.photoTurn); assertEquals(0, Config(photoEvery = 0).photoTurn)
+        assertEquals(900, Store.parse("""{"photoEvery":15}""")!!.photoTurn); assertEquals(0, Config(photoEvery = 0, photoSeconds = 0).photoTurn)
         assertEquals("de meio minuto para uma hora", 3_600, Config().turning(30).turning(3_600).photoTurn)
     }
 

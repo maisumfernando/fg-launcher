@@ -70,7 +70,7 @@ class AvisosTest {
 
     // ---- A hora na área de trabalho ----
 
-    private fun read(text: String) = Store.json.decodeFromString(Config.serializer(), text).current()
+    private fun read(text: String) = Store.parse(text)!!.current()
 
     @Test fun aHoraDeFabricaSaiUmaVezSo() {
         val old = Config(desk = DeskConf(known = true, floor = listOf(Piece(1, "write", 0, 0), Piece(10, "w:clock", 9, 0, 3, 2), Piece(11, "browser", 0, 1))))

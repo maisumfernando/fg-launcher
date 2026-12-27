@@ -43,7 +43,7 @@ object Inputs {
                 r.id, r.label.ifBlank { r.app }, r.type == TvInputInfo.TYPE_HDMI,
                 // Fora do HDMI e dos parentes dele, a TV responde "ligado" mesmo sem nada no conector.
                 connected = cable && r.connected, antenna = antenna,
-                from = if (cable || antenna || r.app.equals(r.label, ignoreCase = true)) "" else r.app, facts = listOf(r.label, r.id, r.type.toString(), r.target).filter { it.isNotEmpty() },
+                from = if (cable || antenna || !tells(r.label, r.app)) "" else r.app, facts = listOf(r.label, r.id, r.type.toString(), r.target).filter { it.isNotEmpty() },
             )
         }.distinctBy { it.label to it.from }
         // Duas entradas de canais que nada distingue e que abrem a mesma tela parecem repetidas, e na prática são. Sabendo qual é a da antena, ficam as duas.
@@ -51,6 +51,22 @@ object Inputs {
         val same = if (tuners.none { it.antenna }) tuners.groupBy { x -> kept.first { it.id == x.id }.target }.values.filter { it.size > 1 } else emptyList()
         val one = same.map { l -> InputEntry(CHANNELS, "TV", hdmi = false, connected = false, facts = l.flatMap { it.facts }, joined = l) }.take(1)
         return (list.filter { x -> one.none { o -> x in o.joined } } + one).sortedWith(compareBy({ !it.hdmi }, { !it.antenna }, { it.joined.isEmpty() }, { it.label.lowercase() }))
+    }
+
+    /** Palavras que só dizem que aquilo é um programa. Quem as escreveu foi a fábrica, para ela mesma. */
+    private val JARGON = setOf("apk", "app", "application", "aplicativo", "service", "servico", "serviço", "input", "tvinput", "receiver", "server", "client", "module", "plugin", "impl", "system", "android", "tv", "sdk", "lib", "demo", "release", "debug")
+    private fun words(s: String) = s.replace(Regex("(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])"), " ").lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+
+    /**
+     * O nome do aplicativo acrescenta algo ao da entrada? "AirplayAPK" embaixo de "AirPlay" só repete, e "com.marca.tvinput" não é nome para se ler:
+     * a segunda linha fica para quando ela ajuda a saber de onde a entrada vem.
+     */
+    fun tells(label: String, app: String): Boolean {
+        val a = app.trim(); if (a.isEmpty()) return false
+        // Nome de pacote, ou com sublinhado: é de dentro do sistema.
+        if (Regex("""[a-z][\w]*(\.[\w]+){1,}|\S*_\S*""", RegexOption.IGNORE_CASE).matches(a)) return false
+        val said = words(label).joinToString(""); val news = words(a).filter { it !in JARGON }
+        return news.isNotEmpty() && news.joinToString("").let { it !in said && said !in it || said.isEmpty() }
     }
 
     private fun own(r: RawInput, streaming: (String) -> Boolean): Boolean = when {

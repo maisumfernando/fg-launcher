@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -152,7 +153,7 @@ class FilesActivity : ScreenActivity() {
                     !allowed && folder != received -> Box(Modifier.fillMaxSize(), Alignment.Center) { Empty(Ic.folder, t("Libere os arquivos"), t("O Android pede a sua confirmação para o launcher ver o pendrive e as pastas da TV."), t("Liberar")) { Permissions.list(hub).first { it.id == "files" }.ask() } }
                     list?.isEmpty() == true -> Box(Modifier.fillMaxSize(), Alignment.Center) { Empty(Ic.folder, t("Pasta vazia"), if (folder == received) t("O que você enviar pelo celular aparece aqui.") else t("Não há nada nesta pasta.")) }
                     else -> Pivot(0.38f) {
-                        LazyColumn(Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(end = 40.dp, top = 6.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        key(folder) { LazyColumn(Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(end = 40.dp, top = 6.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             itemsIndexed(list.orEmpty(), key = { _, e -> e.file.path }) { i, e ->
                                 val on = e.file in chosen
                                 Line(e.name, glyph = if (on) Ic.checkSquare else e.kind.glyph, requester = if (i == 0) first else null, onFocus = { focused = e }, onLong = { modals.open { close -> FileMenu(e, chosen.ifEmpty { setOf(e.file) }, close, { chosen = if (on) chosen - e.file else chosen + e.file }, { move -> clip = chosen.ifEmpty { setOf(e.file) } to move; chosen = emptySet(); hub.toast(t("Agora abra a pasta de destino e escolha \"para cá\" no alto")) }, { tick++; chosen = emptySet() }) } }, end = { heat ->
@@ -160,7 +161,7 @@ class FilesActivity : ScreenActivity() {
                                     Txt(DateFormat.getDateInstance(DateFormat.SHORT, I18n.locale).format(Date(e.modified)), Type.small, Fg.c.muted, Modifier.width(74.dp), heat = heat, hot = Fg.c.onAccent)
                                 }) { if (chosen.isNotEmpty()) chosen = if (on) chosen - e.file else chosen + e.file else play(e) }
                             }
-                        }
+                        } }
                     }
                 }
             }

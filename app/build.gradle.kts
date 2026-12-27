@@ -28,7 +28,7 @@ android {
         targetSdk = 36
         // O número interno só cresce: 17 é a 1.7, e os dois últimos dizem qual das compilações dela. As de teste vão até 89; a que vai ao
         // público é a 1790, e por isso entra por cima de qualquer uma delas.
-        versionCode = (project.findProperty("codigo") as String?)?.toInt() ?: 1702
+        versionCode = (project.findProperty("codigo") as String?)?.toInt() ?: 1703
         versionName = "1.7"
         // De onde o launcher fica sabendo de uma versão nova, e de onde ele aceita baixá-la. Só os testes no emulador mudam isso.
         buildConfigField("String", "FONTE", "\"${project.findProperty("fonte") ?: "https://maisumfernando.github.io/fg-launcher/versao.json"}\"")

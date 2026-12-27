@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Fg" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/roast</item>
-        <item name="android:colorBackground">@color/roast</item>
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:colorBackground">@color/night</item>
         <item name="android:colorAccent">@color/crema</item>
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowAnimationStyle">@null</item>
@@ -18,6 +18,7 @@
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowIsTranslucent">true</item>
     </style>
-    <color name="roast">#1C0F08</color>
+    <!-- O fundo do tema de fábrica, para a primeira imagem do launcher já ser dele. -->
+    <color name="night">#0F1318</color>
     <color name="crema">#E4AB6B</color>
 </resources>

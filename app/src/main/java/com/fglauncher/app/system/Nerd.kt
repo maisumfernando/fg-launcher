@@ -19,6 +19,7 @@ import com.fglauncher.app.Hub
 import com.fglauncher.app.MainActivity
 import com.fglauncher.app.UiEvent
 import com.fglauncher.app.core.Diag
+import com.fglauncher.app.core.Herald
 import com.fglauncher.app.core.Range
 import com.fglauncher.app.core.Stats
 import com.fglauncher.app.core.t
@@ -29,6 +30,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +39,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * As estatísticas do que está passando. O painel e a saída de som qualquer aplicativo pode ver. O tamanho do vídeo, o formato dele e o do som moram
@@ -79,67 +82,85 @@ class Nerd(private val hub: Hub) {
     }
 
     fun close() { reading?.cancel(); reading = null; card?.close(); card = null }
-    private fun dismiss() { badge?.close(); badge = null }
+    private fun dismiss() { if (badge != null) android.util.Log.i("FG", "aviso do vídeo: saiu"); badge?.close(); badge = null; herald.closed() }
 
     /** Voltar fecha o painel ou o aviso, antes de chegar ao vídeo. */
     fun key(e: KeyEvent): Boolean {
-        if (card == null && badge == null || e.keyCode != KeyEvent.KEYCODE_BACK) return false
+        if (card == null && badge == null || e.keyCode != KeyEvent.KEYCODE_BACK) { note(e); return false }
         if (e.action == KeyEvent.ACTION_UP) { if (badge != null) dismiss() else close() }
         return true
     }
 
     // ---- O aviso ao começar um vídeo ----
 
-    private var told = ""; private var nameless = false
-    /** Só para quem ligou, e só quando há mesmo um vídeo na tela: música não abre aviso nenhum. */
+    /** Quem decide quando ele aparece, muda e sai: ver [Herald]. Aqui só se olha a tela, e só enquanto pode haver novidade. */
+    private var herald = Herald()
+    private var on = false; private var watching: Job? = null
+    private var tries = 0; private var checks = 0; private var until = 0L
+    private val nudge = Channel<Unit>(Channel.CONFLATED)
+    /** Só para quem ligou, e só com som tocando: sem isso, nada disto roda. */
     fun watch() {
         hub.scope.launch {
-            combine(hub.vigil.music, Notices.playing, hub.store.config) { on, p, c -> Triple(on && c.statsBanner, p?.takeIf { it.playing }?.let { it.pkg + it.title }.orEmpty(), c.statsBanner) }.distinctUntilChanged().collect { (on, what, _) ->
-                waiting?.cancel()
-                // O aplicativo que não diz o nome do vídeo só se distingue pelo silêncio entre um e outro.
-                if (!on && nameless) told = ""
-                if (on && allowed) waiting = launch { announce(what) }
+            combine(hub.vigil.music, Notices.playing, hub.store.config) { m, p, c -> Triple(c.statsBanner && (m || p?.playing == true), p?.let { it.pkg + "|" + it.title + "|" + it.playing }.orEmpty(), c.statsBanner) }.distinctUntilChanged().collect { (go, _, _) ->
+                on = go
+                if (go) wake() else { watching?.cancel(); watching = null; herald = Herald() }
             }
         }
     }
-    private var waiting: Job? = null
 
-    /**
-     * O vídeo aparece antes de a TV saber tudo sobre ele, e os aplicativos começam com uma imagem pequena, que melhora nos primeiros segundos. O aviso
-     * sai assim que há um vídeo na tela inteira, com o que a TV já conta, e se completa e se corrige à vista de quem olha.
-     */
-    private suspend fun announce(what: String) {
-        var pkg: String? = null; var s: Stats? = null
-        for (wait in LOOKS) {
-            delay(wait)
-            pkg = front() ?: continue
-            if (pkg + what == told || card != null || MainActivity.visible) return
-            if (onScreen(pkg)) { s = look().takeIf { it.width != null || it.video != null }; if (s != null) break }
-        }
-        if (s == null || pkg == null || front() != pkg || card != null) return
-        told = pkg + what; nameless = what.isEmpty(); state.value = s; dismiss()
-        val t0 = SystemClock.elapsedRealtime()
-        badge = Floats.open(hub, place = { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = edge() }) { StatsBadge(hub) } ?: return
-        android.util.Log.i("FG", "aviso do vídeo: ${s.short()}")
-        // O vídeo pode mudar ou parar enquanto o aviso está na tela, e isso cancela esta espera: o aviso sai do mesmo jeito.
-        try {
-            var fresh = t0; var calm = 0
-            while (badge != null) {
-                delay(1_000); val now = SystemClock.elapsedRealtime()
-                if (now - fresh > 5_500 || now - t0 > 15_000 || front() != pkg) break
-                // Quando já não falta nada e nada muda, a TV não é mais perguntada.
-                if (calm >= 2) continue
-                val new = look().let { it.copy(fps = it.fps ?: state.value.fps, video = it.video ?: state.value.video, sound = it.sound ?: state.value.sound, range = it.range ?: state.value.range) }
-                if (new.width == null && state.value.width != null) continue
-                // A conta de quadros oscila sozinha, e não é novidade que prenda o aviso na tela.
-                if (new.copy(fps = null).short() != state.value.copy(fps = null).short() || (new.fps == null) != (state.value.fps == null)) { fresh = now; calm = 0 } else if (new.fps != null && new.video != null && new.sound != null) calm++
-                state.value = new
-            }
-        } finally { dismiss() }
+    /** Algo mudou: um som, um nome, um OK. Olha-se de novo, primeiro depressa e depois cada vez menos. */
+    private fun wake(from: Int = 0) {
+        if (!on || !allowed) return
+        tries = minOf(tries, from); checks = 0; until = SystemClock.elapsedRealtime() + SEEK
+        if (watching?.isActive == true) { nudge.trySend(Unit); return }
+        watching = hub.scope.launch { try { while (true) { val rest = pace() ?: break; withTimeoutOrNull(rest) { nudge.receive() }; step() } } finally { dismiss() } }
     }
 
-    /** Há um vídeo deste aplicativo na tela inteira? As amostras que tocam sozinhas na tela de escolha ficam num quadro, e não contam. */
-    private suspend fun onScreen(pkg: String): Boolean = withContext(Dispatchers.IO) { dump("SurfaceFlinger")?.let { f -> Diag.layers(f, pkg).firstOrNull()?.let { Diag.fills(f, it) } } == true }
+    /** Daqui a quanto olhar de novo. Nulo: nada a esperar, até algo mudar. */
+    private fun pace(): Long? = when {
+        herald.up -> 700
+        herald.reading -> 450
+        herald.told != null && !herald.left -> CHECKS.getOrNull(checks++)
+        SystemClock.elapsedRealtime() > until -> null
+        else -> LOOKS[minOf(tries++, LOOKS.lastIndex)]
+    }
+
+    private suspend fun step() {
+        if (card != null) { dismiss(); return }
+        val pkg = if (MainActivity.visible) null else front(); val p = Notices.playing.value?.takeIf { it.pkg == pkg }
+        // Depois do aviso dado, basta conferir se os quadros ainda são os mesmos: uma pergunta leve, no lugar de quatro.
+        val old = herald.told
+        if (!herald.up && old != null && p?.playing != false && herald.follows(pkg, p?.title.orEmpty())) {
+            val f = withContext(Dispatchers.IO) { herald.layer?.let { dump("SurfaceFlinger", "--latency", it)?.let(Diag::fps) } }
+            if (f != null && Herald.steady(f) != null && Herald.steady(f) == Herald.steady(old.fps)) return
+        }
+        var layer: String? = null
+        val s = if (pkg == null || !coding()) null else withContext(Dispatchers.IO) { look { layer = it } }.takeIf { layer != null }
+        val say = herald.see(SystemClock.elapsedRealtime(), Herald.Look(pkg, p?.title.orEmpty(), if (p == null) Herald.Voice.SILENT else if (p.playing) Herald.Voice.PLAYING else Herald.Voice.STILL, layer, s))
+        when (say) {
+            is Herald.Say.Show -> {
+                state.value = say.stats
+                if (badge == null) badge = Floats.open(hub, place = { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = edge() }) { StatsBadge(hub) }
+                android.util.Log.i("FG", "aviso do vídeo: ${say.stats.short()}")
+            }
+            is Herald.Say.Drop -> dismiss()
+            is Herald.Say.Nothing -> Unit
+        }
+    }
+
+    /** Um OK pode ter aberto um vídeo, e Voltar, fechado um. Só quem sabe disso distingue o vídeo escolhido da amostra que toca sozinha na lista. */
+    private fun note(e: KeyEvent) {
+        if (!on || e.action != KeyEvent.ACTION_DOWN || e.repeatCount != 0 || MainActivity.visible) return
+        val now = SystemClock.elapsedRealtime()
+        when (e.keyCode) {
+            KeyEvent.KEYCODE_BACK -> { herald.back(now); wake() }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_NEXT -> { herald.chosen(now, front()); wake(3) }
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> herald.wander(now)
+        }
+    }
+
+    /** Há um decodificador de vídeo trabalhando? É a pergunta mais barata, e num jogo ou numa música a resposta poupa as outras. */
+    private suspend fun coding(): Boolean = withContext(Dispatchers.IO) { dump("media.resource_manager")?.let { t -> Diag.codecs(t).let { l -> l.isEmpty() && "Name:" !in t || l.any(::isVideo) } } ?: true }
 
     // ---- As leituras ----
 
@@ -151,10 +172,12 @@ class Nerd(private val hub: Hub) {
     private suspend fun begin() = withContext(Dispatchers.IO) { flow.clear(); if (allowed) { dump("SurfaceFlinger", "--timestats", "-clear", "-enable"); pacing = true } }
     private fun end() { if (pacing) { pacing = false; thread { dump("SurfaceFlinger", "--timestats", "-disable") } } }
 
-    private suspend fun look(): Stats = withContext(Dispatchers.IO) {
+    /** [whole] recebe a camada do vídeo, quando ele toma a tela inteira: as amostras que tocam sozinhas na tela de escolha ficam num quadro, e não contam. */
+    private suspend fun look(whole: (String) -> Unit = {}): Stats = withContext(Dispatchers.IO) {
         val pkg = front(); var s = Stats(app = pkg?.let { hub.apps.labelOf(it) }); s = screen(s); s = s.copy(output = route(), mbps = net())
         if (!allowed) return@withContext s
         val flinger = dump("SurfaceFlinger").orEmpty(); val layer = Diag.layers(flinger, pkg ?: hub.app.packageName).firstOrNull() ?: return@withContext s.copy(sound = dump("media.audio_flinger")?.let(Diag::sound))
+        if (Diag.fills(flinger, layer)) whole(layer.name)
         val pace = (if (pacing) dump("SurfaceFlinger", "--timestats", "-dump", "-maxlayers", "24") else null)?.let(Diag::pace).orEmpty().filter { Diag.video(it.layer) && Diag.same(it.layer, layer.name) }.maxByOrNull { it.shown }
         val names = dump("media.resource_manager")?.let(Diag::codecs).orEmpty().filter(::isVideo); val codec = names.singleOrNull() ?: names.takeIf { it.map(::codecOf).distinct().size == 1 }?.first()
         val video = codec?.let(::codecOf)
@@ -222,8 +245,11 @@ class Nerd(private val hub: Hub) {
     companion object {
         const val DUMP = "android.permission.DUMP"
         private const val EVERY = 1_500L
-        /** Quando olhar, depois de um som começar: logo, e depois cada vez mais devagar, enquanto o vídeo ainda carrega. */
-        private val LOOKS = longArrayOf(350, 650, 800, 1_000, 1_200, 1_500, 2_000, 2_500, 3_000, 4_000)
+        /** Quando olhar, enquanto não há vídeo: logo, e depois cada vez mais devagar, enquanto ele ainda carrega. E até quando insistir. */
+        private val LOOKS = longArrayOf(250, 400, 500, 700, 900, 1_200, 1_500, 2_000)
+        private const val SEEK = 18_000L
+        /** Depois do aviso, o vídeo ainda pode mudar de 30 para 60 quadros, quase sempre no primeiro minuto. */
+        private val CHECKS = longArrayOf(4_000, 6_000, 10_000, 20_000, 30_000, 60_000)
         private val RANGES = mapOf(Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION to "Dolby Vision", Display.HdrCapabilities.HDR_TYPE_HDR10 to "HDR10", Display.HdrCapabilities.HDR_TYPE_HLG to "HLG", 4 to "HDR10+")
     }
 }

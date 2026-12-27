@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -251,7 +252,8 @@ fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: 
                 if (inputs.isNotEmpty() || conf.cameras.isNotEmpty() || conf.macros.isNotEmpty() || conf.learned.isNotEmpty()) item(key = "mine") { Tab("mine", t("Meus itens")) }
                 item(key = "more") { Tab("more", t("Mais opções")) }
             }
-            LazyColumn(Modifier.fillMaxWidth().keepFocus(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            // Uma lista para cada aba. Numa lista só, a que entrava continuava de onde a outra estava: com um item em comum, ele puxava a rolagem e o foco.
+            key(tab) { LazyColumn(Modifier.fillMaxWidth().keepFocus(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (none != null) item(key = "none") { Line(none, glyph = Ic.undo) { close(); onNone() } }
                 when (tab) {
                     "five" -> {
@@ -282,7 +284,7 @@ fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: 
                         item { Line(t("Comando"), t("Para quem conhece. Precisa da conexão avançada"), Ic.terminal) { modals.type(t("Comando")) { if (it.isNotEmpty()) done("sh:$it") } } }
                     }
                 }
-            }
+            } }
         }
     }
 }

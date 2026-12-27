@@ -356,13 +356,19 @@ fun askCity(hub: Hub, m: Modals) = m.type(t("Sua cidade"), hint = t("Só o nome 
     }
 }
 
+
 /** Os fundos lisos demais para aparecerem através do vidro. */
 private val CALM = setOf("brisa", "crema")
 
-/** Troca o tema. O de vidro liga o efeito e pede um fundo que apareça através dele; ao sair dele, tudo volta. */
+/**
+ * Troca o tema. O de vidro liga o efeito, com a intensidade e o desfoque de fábrica ou os que a pessoa já tinha escolhido para ele, e pede um fundo que
+ * apareça através dele. Ao sair dele, tudo volta.
+ */
 fun Config.withTheme(id: String): Config = copy(
     theme = id,
-    glass = if (id == "vidro") (if (glass > 0) glass else 70) else if (theme == "vidro") 0 else glass,
+    glass = if ((id == "vidro") == (theme == "vidro")) glass else glassKept.getOrNull(0) ?: if (id == "vidro") Config.GLASS else 0,
+    glassBlur = if ((id == "vidro") == (theme == "vidro")) glassBlur else glassKept.getOrNull(1) ?: if (id == "vidro") Config.GLASS_BLUR else Config.PLAIN_BLUR,
+    glassKept = if ((id == "vidro") == (theme == "vidro")) glassKept else listOf(glass, glassBlur),
     living = if (id == "vidro" && theme != "vidro" && living in CALM) "fumaca" else if (theme == "vidro" && id != "vidro" && living == "fumaca" && livingKept.isNotEmpty()) livingKept else living,
     livingKept = if (id == "vidro") (if (theme != "vidro" && living in CALM) living else livingKept) else "",
 )

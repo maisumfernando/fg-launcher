@@ -35,6 +35,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -164,12 +165,12 @@ class ChannelsActivity : ScreenActivity() {
             if (all.isEmpty()) Box(Modifier.fillMaxSize(), Alignment.Center) { Busy() }
             else if (shown.isEmpty()) Box(Modifier.fillMaxSize(), Alignment.Center) { Empty(Ic.star, t("Nada aqui"), if (group == "*") t("Segure OK sobre um canal para guardá-lo nos favoritos.") else t("Nenhum canal com esse nome.")) }
             else Pivot(0.36f) {
-                LazyColumn(Modifier.weight(1f).fillMaxHeight().keepFocus(), contentPadding = PaddingValues(start = 18.dp, end = 12.dp, top = 30.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                key(group, query) { LazyColumn(Modifier.weight(1f).fillMaxHeight().keepFocus(), contentPadding = PaddingValues(start = 18.dp, end = 12.dp, top = 30.dp, bottom = 60.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     itemsIndexed(shown, key = { i, c -> c.id + i }) { i, c ->
                         val now = guide[c.guideId.lowercase()]?.firstOrNull { System.currentTimeMillis() in it.start..it.end }
                         Line(c.name, now?.title ?: if (group == "" || query.isNotBlank()) nameOf(c.group) else null, requester = if (i == 0) first else null, onFocus = { focused = c }, onLong = { modals.open { close -> ChannelMenu(c, close) } }, end = { heat -> if (c.id in conf.channelFavorites) Icon(Ic.star, 15.dp, Fg.c.accent, true, heat = heat, hot = Fg.c.onAccent); if (c.kind == ChannelKind.LIVE) Txt("${c.number}", Type.small, Fg.c.muted, heat = heat, hot = Fg.c.onAccent) }) { watching = c to shown }
                     }
-                }
+                } }
             }
             Column(Modifier.width(290.dp).fillMaxHeight().padding(start = 10.dp, end = 40.dp, top = 40.dp), Arrangement.spacedBy(10.dp)) {
                 focused?.let { c ->

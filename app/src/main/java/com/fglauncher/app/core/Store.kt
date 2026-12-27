@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.security.MessageDigest
 
@@ -37,7 +38,7 @@ class Store(context: Context, private val scope: CoroutineScope = CoroutineScope
 
     fun export(): String = json.encodeToString(Config.serializer(), now)
 
-    fun import(text: String): Boolean = parse(text)?.takeIf { it != Config() }?.also { new -> state.update { new.current().copy(onboarded = true) } } != null
+    fun import(text: String): Boolean = parse(text)?.takeIf { it != Config() && it != parse("{}") }?.also { new -> state.update { new.current().copy(onboarded = true) } } != null
 
     @Synchronized
     private fun write(value: Config) {
@@ -56,14 +57,24 @@ class Store(context: Context, private val scope: CoroutineScope = CoroutineScope
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; coerceInputValues = true; prettyPrint = true }
 
         /**
-         * Lê uma configuração escrita por qualquer versão. Se um ajuste veio de um jeito que esta não entende, só ele volta ao de fábrica:
+         * Lê uma configuração escrita por qualquer versão. Se um ajuste veio de um jeito que esta não entende, só ele volta ao que era antes:
          * antes, um único valor estranho fazia a pessoa perder tudo. Nulo quando o texto nem é uma configuração.
          */
-        fun parse(text: String): Config? = runCatching { json.parseToJsonElement(text) as? JsonObject }.getOrNull()?.let { all -> read(all)?.let { if ("living" in all) it else it.copy(living = "crema") } }
+        fun parse(text: String): Config? = runCatching { json.parseToJsonElement(text) as? JsonObject }.getOrNull()?.let { all -> read(all)?.let { c ->
+            // Até a 1.1, a fotografia de fábrica era a da Wikipédia, e o arquivo não dizia isso: só a falta do modo desktop mostra que ele é daquele tempo.
+            if ("photoSource" !in all && c.ambient == AmbientKind.PHOTO && !c.desk.known) c.copy(photoSource = "commons") else c
+        } }
 
-        private fun read(all: JsonObject): Config? = runCatching { json.decodeFromJsonElement(Config.serializer(), all) }.getOrNull() ?: runCatching {
+        /**
+         * O que era de fábrica até a 1.6. O arquivo só guarda o que é diferente do de fábrica: um ajuste que falta nele estava assim. Quando o de
+         * fábrica muda, quem já usa o launcher continua vendo o que via.
+         */
+        private val BEFORE = mapOf("theme" to JsonPrimitive("cafe"), "glass" to JsonPrimitive(0), "glassBlur" to JsonPrimitive(Config.PLAIN_BLUR), "living" to JsonPrimitive("crema"),
+            "ambient" to JsonPrimitive("LIVING"), "photoSource" to JsonPrimitive("bing"), "photoSeconds" to JsonPrimitive(0))
+
+        private fun read(all: JsonObject): Config? = runCatching { json.decodeFromJsonElement(Config.serializer(), JsonObject(BEFORE + all)) }.getOrNull() ?: runCatching {
             val good = all.filter { (k, v) -> runCatching { json.decodeFromJsonElement(Config.serializer(), JsonObject(mapOf(k to v))) }.isSuccess }
-            if (good.isEmpty()) null else json.decodeFromJsonElement(Config.serializer(), JsonObject(good))
+            if (good.isEmpty()) null else json.decodeFromJsonElement(Config.serializer(), JsonObject(BEFORE + good))
         }.getOrNull()
 
         fun hash(pin: String): String = MessageDigest.getInstance("SHA-256").digest("fg-launcher:$pin".toByteArray()).joinToString("") { "%02x".format(it) }

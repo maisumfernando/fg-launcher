@@ -26,7 +26,8 @@ data class Stats(
         fun size(h: Int?, w: Int?): String? = if (h == null || w == null || h <= 0 || w <= 0) null else when {
             w >= 7000 || h >= 4000 -> "8K"; w >= 3400 || h >= 2000 -> "4K"; w >= 2400 || h >= 1300 -> "1440p"; w >= 1700 || h >= 1000 -> "Full HD"; w >= 1100 || h >= 700 -> "HD"; else -> "SD" }
         /** 23,976 é escrito 24, e 59,94, 60: é assim que as caixas dos filmes dizem. O resto vai como foi medido. */
-        fun rate(f: Float): String = listOf(24, 25, 30, 48, 50, 60, 100, 120).firstOrNull { abs(f - it) <= it * 0.012f }?.toString() ?: f.roundToInt().toString()
+        val RATES = listOf(24, 25, 30, 48, 50, 60, 100, 120)
+        fun rate(f: Float): String = RATES.firstOrNull { abs(f - it) <= it * 0.012f }?.toString() ?: f.roundToInt().toString()
         fun hertz(f: Float): String = if (abs(f - f.roundToInt()) < 0.02f) "${f.roundToInt()}" else "%.2f".format(java.util.Locale.ROOT, f)
     }
 }
@@ -89,10 +90,14 @@ object Diag {
         val tunnel = Regex("""sidebandStream=0x0*[1-9a-f]""").containsMatchIn(b)
         // O decodificador trabalha em blocos: 1080 linhas ocupam 1088. O recorte diz o tamanho de verdade.
         val crop = Regex("""\bcrop=\[\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+)]""").find(b)?.groupValues?.drop(1)?.map { it.toInt() }?.let { (l, t, r, d) -> r - l to d - t }?.takeIf { size != null && it.first in 2..size.first && it.second in 2..size.second && it.first > size.first * 0.9 && it.second > size.second * 0.9 }
+        // Um decodificador entrega a imagem em luz e cor separadas. Em vermelho, verde e azul, é um desenho do aplicativo: a lista de vídeos, e não um vídeo.
+        if (!tunnel && PAINTED.containsMatchIn(b)) return null
         val real = crop ?: size?.let { it.first to if (it.second == 1088) 1080 else it.second }
         if (real == null && !tunnel) return null
         return Layer(name, real?.first, real?.second, Regex("""dataspace=([^,\n]+)""").find(b)?.groupValues?.get(1)?.let(::range), null, (real?.first ?: 0).toLong() * (real?.second ?: 0), tunnel, REGION.find(b)?.let(::reach))
     }
+
+    private val PAINTED = Regex("""activeBuffer=\[[^\]]*,\s*(?:RGB|BGR|RGBA|RGBX|BGRA)\w*\s*]""")
 
     /** O nome da faixa vem escrito, como "BT2020_ITU_PQ" ou "BT2020 SMPTE 2084 Limited range". Sem um nome conhecido, não se afirma nada. */
     fun range(dataspace: String): Range? = dataspace.uppercase().let { d -> when { "PQ" in d || "2084" in d -> Range.PQ; "HLG" in d -> Range.HLG; "709" in d || "601" in d || "SRGB" in d || "170M" in d || "SMPTE" in d || "GAMMA" in d -> Range.SDR; else -> null } }
@@ -110,13 +115,18 @@ object Diag {
 
     /** Os quadros por segundo de verdade, pela hora em que cada um chegou à tela ("--latency"). */
     fun fps(latency: String): Float? {
-        val at = latency.lineSequence().mapNotNull { l -> l.trim().split(Regex("\\s+")).takeIf { it.size == 3 }?.get(1)?.toLongOrNull() }.filter { it in 1 until Long.MAX_VALUE }.toList().sorted()
+        // Só os últimos: os primeiros quadros de um vídeo saem aos trancos, e davam 33 no lugar de 30.
+        val at = latency.lineSequence().mapNotNull { l -> l.trim().split(Regex("\\s+")).takeIf { it.size == 3 }?.get(1)?.toLongOrNull() }.filter { it in 1 until Long.MAX_VALUE }.toList().sorted().takeLast(LAST + 1)
         if (at.size < 16) return null
         // O meio da lista de intervalos ignora uma pausa ou um engasgo no caminho; a média dos que se parecem com ele acerta as casas depois da vírgula.
         val gaps = at.zipWithNext { a, b -> b - a }.filter { it > 0 }; val mid = gaps.sorted()[gaps.size / 2]
-        val like = gaps.filter { it < mid * 1.9 && it > mid * 0.4 }; if (like.size < 10) return null
+        // 50 quadros numa tela de 60 repetem um a cada cinco, sempre: aí, os passos dobrados são do vídeo, e contam. Um ou outro solto é atraso, e não conta.
+        val double = gaps.count { it >= mid * 1.9 && it <= mid * 2.1 } >= gaps.size * 0.12
+        val like = gaps.filter { it < mid * (if (double) 2.1 else 1.9) && it > mid * 0.4 }; if (like.size < 10) return null
         return (1e9 / like.average()).toFloat().takeIf { it in 5f..241f }
     }
+
+    private const val LAST = 48
 
     // ---- O decodificador (media.resource_manager) ----
 

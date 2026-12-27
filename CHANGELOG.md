@@ -17,6 +17,9 @@ Atualizações pela própria TV
 Consertos
 - O botão de configurações rápidas do controle abre o painel do launcher. Antes, o da TV piscava, sumia e levava o foco ao primeiro aplicativo. Segurar o botão abre o da TV, e ele fica
 - A engrenagem do controle não tira mais ninguém do jogo: no meio de um HDMI, de um filme ou de um aplicativo, o painel abre por cima, e ao fechar a pessoa está no mesmo lugar. Vale também para o painel da TV e para o que se abre a partir dele, como a tela de Bluetooth
+- O painel do launcher e o da TV nunca ficam um em cima do outro: abrir um recolhe o outro, na tela inicial e por cima de qualquer aplicativo
+- No catálogo de atalhos e botões, trocar de categoria começa sempre do primeiro item. Vale também nos canais, nos arquivos, nas ferramentas e no futebol
+- Nas entradas da TV, a segunda linha some quando só repete o nome ou é o nome interno do aplicativo, como em "AirPlay"
 - Descer dos botões do alto devolve o foco ao aplicativo de onde você subiu
 - "Ajustes originais de som" e "de imagem" procuram a tela do próprio fabricante, e não a genérica do Android. O launcher descobre por onde a TV chama cada uma e confere se a tela abriu mesmo; se nenhuma abrir, entra a do Android, e o clique nunca termina em nada. Se a sua TV abrir outra, escolha a certa na lista, e marque-a de novo para voltar ao automático
 - Mouse e ponteiro têm um lugar só em Ajustes, com os três jeitos de ter um cursor: o controle, o celular ou um mouse
@@ -44,7 +47,7 @@ Botões do alto
 Estatísticas do vídeo
 - Um painel por cima de qualquer aplicativo, aberto por um botão do controle, um atalho ou a barra do alto: resolução, quadros por segundo e quadros perdidos, SDR, HDR10, HLG ou Dolby Vision, formato do vídeo, formato e canais do som, saída e modo da tela
 - O consumo da internet aparece como estimativa, e com esse nome
-- Um aviso curto no começo de cada vídeo, para quem quiser. Sai assim que o vídeo toma a tela, com o que a TV já conta, e se completa à vista. Vem desligado
+- Um aviso curto no começo de cada vídeo, para quem quiser. Aparece uma vez, de dois a três segundos depois do começo, com o valor já firme, e volta se o vídeo passar de 30 para 60 quadros ou de SDR para HDR. Nas listas, com as amostras tocando sozinhas, ele não aparece. Vem desligado
 - Resolução, formato e som pedem uma liberação a mais, opcional, que liga a depuração por um minuto e a desliga no fim
 - O que o aplicativo ou a TV esconde não aparece. Nenhum número é inventado
 
@@ -53,10 +56,13 @@ Fundo em movimento
 - Durante a navegação, ele continua nas TVs que dão conta dos dois; nas outras, espera você parar e volta sozinho. O launcher mede isso nas primeiras vezes. Com outro aplicativo na frente, ele para
 - Vem desligado. Se a TV não o mostrar fluido, ele se desliga e avisa
 
-Papel de parede
+Tema e papel de parede
+- De fábrica, o launcher agora vem com o tema Vidro líquido, o primeiro da lista, sobre as Paisagens da Wikipédia, que trocam a cada 30 segundos. Quem já usa continua com o tema e o fundo que tinha
+- Sem internet, e na primeira vez que ele abre, aparecem as doze paisagens que vêm com o aplicativo
+- Cada tema guarda a sua intensidade e o seu desfoque do vidro: sair do Vidro líquido e voltar não perde o ajuste
+- Cada foto é baixada uma vez só, no tamanho da tela, e a galeria diz o nome, o autor e a licença da que está no fundo
 - As fotos também trocam sozinhas a cada 30 segundos, 1 minuto ou 3 minutos, além dos tempos que já havia. A seguinte já vem pronta, e a troca espera você parar de navegar
 - A foto do dia do Bing alterna entre as últimas duas semanas, ou fica numa só, se você a fixar
-- O fundo de fábrica agora é o Brisa. Quem já usa o launcher continua com o que tinha
 
 Modo desktop
 - O mouse responde na hora, sem refazer a janela a cada movimento, e tem velocidade ajustável em Ajustes, Mouse e ponteiro

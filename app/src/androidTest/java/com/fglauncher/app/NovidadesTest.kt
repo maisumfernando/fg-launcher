@@ -380,6 +380,28 @@ class NovidadesTest {
         assertEquals("todo texto se lê", emptyList<String>(), falhas.take(8))
     }
 
+    /** Como vem de fábrica, com 95% de intensidade e 10% de desfoque: cada texto se lê sobre fotos claras, escuras e cheias de detalhe, e sobre as que vêm com o aplicativo. */
+    @Test fun n23_de_fabrica_se_le() {
+        home(); val falhas = ArrayList<String>(); var medidos = 0
+        val fotos = paredes().filter { it.first in setOf("branco", "xadrez", "listras") } + listOf("geiranger", "svalbard", "reine", "kungsleden", "skaralid").map { it to "file:///android_asset/paisagens/$it.webp" }
+        for ((nome, caminho) in fotos) {
+            ins.runOnMainSync { hub.photos.pin(com.fglauncher.app.data.Photo(caminho, "", "", "", caminho, caminho)) }
+            val d = Config(); conf { it.copy(theme = d.theme, glass = d.glass, glassBlur = d.glassBlur, veil = d.veil, light = d.light, ambient = AmbientKind.PHOTO) }; Thread.sleep(4_200)
+            fun mede(onde: String, menos: Set<String> = emptySet()) {
+                val c = contrastes(menos); medidos += c.size; log("fábrica $nome $onde: ${c.size} textos, piores ${c.take(4).joinToString { "%.1f \"%s\"".format(it.first, it.second.take(24)) }}")
+                c.filter { it.first < 3.0 }.forEach { falhas += "$nome $onde: %.1f \"%s\"".format(it.first, it.second.take(30)) }; shot("n23-$nome-$onde", 0)
+            }
+            leitor.espera(4_000) { leitor.tem("Abertos recentemente") }; mede("inicio")
+            var atras = leitor.textos().toSet(); open(Place.CENTRAL); Thread.sleep(900); mede("painel", atras); key(back); Thread.sleep(700)
+            atras = leitor.textos().toSet(); sh("input keyevent --longpress $ok"); Thread.sleep(1_300); mede("menu", atras); key(back); Thread.sleep(600)
+            ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; leitor.espera(4_000) { !leitor.tem("Abertos recentemente") }; Thread.sleep(700); mede("ajustes")
+            ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(600)
+        }
+        hub.photos.mine.listFiles().orEmpty().filter { it.name.startsWith("teste-") }.forEach { it.delete() }; conf { it.copy(photoPinned = "") }
+        log("de fábrica: $medidos textos medidos, ${falhas.size} abaixo do mínimo"); falhas.take(40).forEach { log(it) }
+        assertTrue("mediu: $medidos", medidos > 150); assertEquals("todo texto se lê", emptyList<String>(), falhas.take(8))
+    }
+
     /** Guarda, numa imagem só, os itens medidos, ampliados, para olhar de perto. */
     private fun folha(nome: String, cortes: List<android.graphics.Bitmap>) {
         if (cortes.isEmpty()) return; val z = 3; val w = 1800; val at = ArrayList<Pair<Int, Int>>(); var x = 12; var y = 12; var tall = 0

@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -487,10 +488,10 @@ private fun CrossList(repo: FootballRepo, s: Season) {
     Row(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp)) {
         val open = remember { FocusRequester() }
         LazyColumn(Modifier.width(236.dp).fillMaxHeight().enterOn { open }, rememberLazyListState((rows.indexOf(who) - 2).coerceAtLeast(0)), PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) { items(rows, key = { it.id }) { r -> PickRow(r, r.id == who.id, requester = if (r.id == who.id) open else null) { club = r } } }
-        LazyColumn(Modifier.weight(1f).fillMaxHeight().keepFocus(), contentPadding = PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        key(who.id) { LazyColumn(Modifier.weight(1f).fillMaxHeight().keepFocus(), contentPadding = PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             item(key = "cabeca") { Row(Modifier.fillMaxWidth().height(26.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) { Txt(t("Adversário"), Type.small, c.muted, Modifier.weight(1f)); Txt(t("Em casa"), Type.small, c.muted, Modifier.width(110.dp), align = TextAlign.Center); Txt(t("Fora"), Type.small, c.muted, Modifier.width(110.dp), align = TextAlign.Center) } }
             items(rows.filter { it.id != who.id && (it.id in home || it.id in away) }, key = { it.id }) { r -> ResultRow(r, home[r.id]?.let { it.homeGoals to it.awayGoals }, away[r.id]?.let { it.awayGoals to it.homeGoals }) }
-        }
+        } }
     }
 }
 
@@ -556,7 +557,7 @@ private fun TiesTab(hub: Hub, cup: Cup, s: Season, games: List<Game>) {
         val here = remember { FocusRequester() }
         if (views.size > 1) LazyRow(Modifier.fillMaxWidth().enterOn { here }, contentPadding = PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { items(views, key = { it }) { v -> Chip(if (v == "#") t("Chave final") else if (v.startsWith("#")) phaseText(v.drop(1)) else phaseText(v), v == at, requester = if (v == at) here else null) { pick = v } } }
         if (at.startsWith("#")) Bracket(bracket(s.ties, at.drop(1)), mine, open)
-        else LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { items(s.ties.filter { it.phase == at }) { x -> TieCard(x, mine, Modifier.fillMaxWidth().height(62.dp)) { open(x) } } }
+        else key(at) { LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { items(s.ties.filter { it.phase == at }) { x -> TieCard(x, mine, Modifier.fillMaxWidth().height(62.dp)) { open(x) } } } }
     }
 }
 
@@ -833,7 +834,7 @@ private fun PickTeam(hub: Hub, heart: Boolean, done: () -> Unit) {
         }
         if (list.isEmpty()) Empty(Ic.search, t("Nenhum time com esse nome"), t("Abra o campeonato em que ele joga e procure de novo: os times dele passam a aparecer aqui."))
         else Pivot(0.35f) {
-            LazyVerticalGrid(GridCells.Fixed(5), Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(4.dp, 4.dp, 4.dp, 40.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            key(find) { LazyVerticalGrid(GridCells.Fixed(5), Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(4.dp, 4.dp, 4.dp, 40.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(list.size, key = { list[it].id }) { i ->
                     val x = list[i]; val touch = rememberTouch(); val on = if (heart) repo.heart?.id == x.id else repo.teams.any { it.id == x.id }
                     Column(Modifier.fillMaxWidth().height(116.dp).body(touch, 20.dp, if (on) lerp(c.surface, c.accent, 0.20f) else c.surface, sink = 0.03f).tv(touch, 20.dp, fill = true, requester = if (i == 0) start else null) {
@@ -844,7 +845,7 @@ private fun PickTeam(hub: Hub, heart: Boolean, done: () -> Unit) {
                         Crest(x.name, 58.dp); Txt(x.name, Type.label, lines = 1, slide = touch.rested, align = TextAlign.Center, heat = touch.heat, hot = c.onAccent)
                     }
                 }
-            }
+            } }
         }
     }
 }

@@ -174,6 +174,7 @@ class MainActivity : ComponentActivity() {
                             is UiEvent.Open -> go(e.place)
                             is UiEvent.Toast -> toast = e.text
                             is UiEvent.Calm -> calm = true
+                            is UiEvent.Fold -> board[0]?.invoke()
                             is UiEvent.Text -> Unit
                             is UiEvent.Show -> { calm = false; modals.open { close -> e.content(close) } }
                         }

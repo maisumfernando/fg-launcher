@@ -20,6 +20,7 @@ O FG Launcher 1.7 instala por cima da 1.6, e tudo o que você configurou continu
 - **Mouse e ponteiro num lugar só,** em Ajustes, com os três jeitos de ter um cursor na TV.
 - **Mais leve nas TVs lentas e antigas:** com a tela inicial cheia, o launcher ocupa menos memória, e um toque curto continua curto mesmo com a TV ocupada. Nenhum recurso saiu.
 - **Fundo do tema em movimento, opcional:** seis fundos, cada um com o seu movimento; só fica ligado na TV que o mostra fluido.
+- **Cara nova de fábrica:** o tema Vidro líquido sobre paisagens da Wikipédia, que trocam a cada 30 segundos. Quem já usa o launcher continua com o tema e o fundo que tinha.
 - **Papel de parede:** as fotos trocam sozinhas de 30 em 30 segundos, de minuto em minuto ou de 3 em 3, além dos tempos de antes.
 - **Menos menus que não servem:** sintonizador, HDMI, Bluetooth e outros só aparecem no aparelho que os tem.
 
@@ -39,6 +40,7 @@ Os arquivos com "atualizacao" no nome são os que o launcher baixa sozinho. São
 
 - No Android 14, instalar por um arquivo faz a TV desligar o assistente do controle. O launcher vem para a frente e o religa com um OK: abre a depuração por alguns segundos e a fecha em seguida. Quando ele se atualiza por dentro, isso não acontece.
 - O launcher consulta uma vez por dia um arquivo público desta página para saber se há versão nova. Ele não envia nada sobre você ou a sua TV.
+- Numa instalação nova, as paisagens vêm da Wikimedia Commons, o acervo de fotos da Wikipédia. Para o launcher não falar com ela, escolha outro fundo em Papel de parede. Sem internet, ele usa as paisagens que já traz.
 - Até o Android 11, o próprio sistema pede um OK a mais para instalar a versão nova.
 - As estatísticas do vídeo pedem uma liberação a mais, opcional. Ela liga a depuração por um minuto e a desliga no fim.
 - Apresentações .ppt, o formato antigo do PowerPoint, não abrem. Salve como .pptx.

@@ -33,7 +33,7 @@ import java.net.UnknownHostException
 
 /** Os papéis de parede e as entradas da TV, nas regras que não precisam de aparelho. */
 class PapeisTest {
-    private fun old(json: String) = Store.json.decodeFromString(Config.serializer(), json).current()
+    private fun old(json: String) = Store.parse(json)!!.current()
     private fun photo(id: String) = Photo(id, id, "", "", "t$id", "f$id")
 
     // ---- A categoria que saiu ----
@@ -55,6 +55,17 @@ class PapeisTest {
         assertEquals("commons" to "mountain", old("""{"onboarded":true,"ambient":"PHOTO","photoTopic":"mountain"}""").let { it.photoSource to it.photoTopic })
         assertEquals("sem fotografia no fundo, vale o de fábrica de agora", "bing", old("""{"onboarded":true}""").photoSource)
         val new = old("""{"onboarded":true}""").copy(ambient = com.fglauncher.app.core.AmbientKind.PHOTO); assertEquals("quem escolhe a do Bing depois continua nela", "bing", new.current().photoSource)
+    }
+
+    @Test fun `a foto vem no tamanho da tela`() {
+        fun p(thumb: String, full: String) = Photo("x", "", "", "", thumb, full)
+        val bing = p("https://www.bing.com/th?id=OHR.Neve_PT-BR123_1920x1080.jpg&w=480&h=270", "https://www.bing.com/th?id=OHR.Neve_PT-BR123_UHD.jpg"); val small = "https://www.bing.com/th?id=OHR.Neve_PT-BR123_1920x1080.jpg"
+        assertEquals(small, PhotoRepo.fit(bing, 1920)); assertEquals(small, PhotoRepo.fit(bing, 1280)); assertEquals(bing.full, PhotoRepo.fit(bing, 2560)); assertEquals("sem saber a tela, a maior", bing.full, PhotoRepo.fit(bing, 0))
+        val w = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Lago.jpg/"
+        // A Wikipédia só guarda certas larguras: 1920 é uma delas, também quando o original não chega a 3840.
+        assertEquals(w + "1920px-Lago.jpg", PhotoRepo.fit(p(w + "500px-Lago.jpg", w + "3840px-Lago.jpg"), 1920)); assertEquals(w + "1920px-Lago.jpg", PhotoRepo.fit(p(w + "500px-Lago.jpg", "https://upload.wikimedia.org/wikipedia/commons/a/ab/Lago.jpg"), 1920))
+        assertEquals(w + "3840px-Lago.jpg", PhotoRepo.fit(p(w + "500px-Lago.jpg", w + "3840px-Lago.jpg"), 2560))
+        for (other in listOf("https://images-assets.nasa.gov/a~orig.jpg", "/data/user/0/minha.jpg", "file:///android_asset/paisagens/reine.webp")) assertEquals(other, PhotoRepo.fit(p(other, other), 1920))
     }
 
     @Test fun `a palavra nao aparece em lugar nenhum da tela`() {
@@ -119,6 +130,12 @@ class PapeisTest {
         assertEquals("ligado só no cabo com aparelho", listOf("HDMI 1"), l.filter { it.connected }.map { it.label })
         assertEquals("Canais", Config().detailOf(l.first { it.label == "Live TV" })); assertEquals("diz de que aplicativo vem", "Canais", l.first { it.label == "Live TV" }.from); assertEquals("não repete o nome", "", l.first { it.label == "AirPlay" }.from)
         assertEquals("a que a pessoa escondeu na TV não volta", emptyList<InputEntry>(), pick(hdmi1.copy(hidden = true)))
+    }
+
+    @Test fun `a segunda linha so aparece quando diz algo`() {
+        for (app in listOf("AirplayAPK", "AirPlay", "Airplay App", "com.tcl.airplay", "airplay_service", "AirPlayService", "TvInput", "")) assertEquals(app, "", pick(airplay.copy(app = app)).first().from)
+        for ((label, app) in listOf("Live TV" to "Canais", "Live TV" to "TCL Channel", "Miracast" to "Tela sem fio", "Rádio" to "Sintonia FM")) assertEquals(app, pick(airplay.copy(label = label, app = app)).first().from)
+        assertEquals("o nome dado pela pessoa vence, e o aparelho ligado continua dito", "Videogame" to "Ligado", Config(names = mapOf("input:" + hdmi1.id to "Videogame")).let { c -> pick(hdmi1).first().let { c.nameOf(it) to c.detailOf(it) } })
     }
 
     @Test fun `duas entradas de canais iguais viram uma, e a da antena nunca se perde`() {

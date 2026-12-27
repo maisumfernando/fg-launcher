@@ -83,7 +83,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** As medidas, em pontos, em que o fundo é desenhado: as mesmas da interface. */
 @Composable
@@ -270,13 +274,20 @@ private fun rememberTurn(hub: Hub): Photo? {
     val conf = Fg.conf
     val photo by hub.photos.now.collectAsState()
     val life = LocalLifecycleOwner.current.lifecycle; val turn = conf.photoTurn
+    LaunchedEffect(Unit) { hub.net.now.map { it.link }.distinctUntilChanged().drop(1).collect { if (it != com.fglauncher.app.system.Link.NONE) hub.photos.stir() } }
     LaunchedEffect(conf.photoSource, conf.photoTopic, conf.photoPinned, turn) {
+        val quick = turn in 1 until 300; var misses = 0
         while (true) {
-            runCatching { hub.photos.next(turn) }
-            if (conf.photoPinned.isNotEmpty() || turn <= 0) break
-            // A seguinte chega antes da hora dela, sem pressa: a troca não espera pela internet.
-            val from = SystemClock.elapsedRealtime(); delay(minOf(5_000L, turn * 200L)); life.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }; runCatching { hub.photos.ready(turn) }
-            delay((turn * 1_000L - (SystemClock.elapsedRealtime() - from)).coerceAtLeast(0))
+            val got = runCatching { hub.photos.next(turn) }.getOrNull(); val from = SystemClock.elapsedRealtime()
+            // Sem nenhuma foto do acervo escolhido, a volta da internet vale mais do que o relógio.
+            val lent = got == null || conf.photoPinned.isEmpty() && hub.photos.lent; if (!lent) misses = 0
+            if (!lent && (conf.photoPinned.isNotEmpty() || turn <= 0)) break
+            if (lent && !quick) { val was = hub.net.now.value.link; withTimeoutOrNull(minOf(60_000L * ++misses, 600_000L)) { hub.net.now.first { it.link != was && it.link != com.fglauncher.app.system.Link.NONE } } }
+            else {
+                // A seguinte chega antes da hora dela, sem pressa: a troca não espera pela internet.
+                delay(minOf(5_000L, turn * 200L)); life.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }; runCatching { hub.photos.ready(turn) }
+                delay((turn * 1_000L - (SystemClock.elapsedRealtime() - from)).coerceAtLeast(0))
+            }
             // Só troca à vista de alguém, e nunca no meio da navegação. Com outro aplicativo na frente, nada se baixa nem se desenha.
             life.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }
             var waited = 0; while (Fluid.busy(1_200) && waited++ < 100) delay(300)
@@ -317,6 +328,7 @@ private suspend fun bake(photo: Bitmap, w: Int, h: Int, deep: Int, veil: Float, 
 private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? = null, darkWall: MutableState<Boolean>? = null, cover: Cover? = null) {
     val conf = Fg.conf
     val (w, h) = wallSize()
+    hub.photos.wide = w
     val photo = rememberTurn(hub)
     val light = LocalPalette.current.deep
     val night = rememberDarkDeep().toArgb()
@@ -336,16 +348,15 @@ private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? 
         value = bake(b, w, h, if (dim) night else light, v, rtl, if (dim) ((shine - 0.34f) * 1.15f).coerceIn(0f, 0.44f) else 0f)
         darkWall?.value = dim
         // O matiz da foto alimenta o tema "Da foto".
-        val hue = withContext(Dispatchers.Default) { AppsRepo.hueOf(b) }
-        // Com a foto trocando a toda hora, o matiz só é gravado para quem o usa: seria uma escrita no armazenamento da TV a cada troca.
-        if (hue >= 0 && hub.store.now.let { hue != it.photoHue && (it.theme == "papel" || it.photoPinned.isNotEmpty() || it.photoTurn >= 900) }) hub.store.edit { it.copy(photoHue = hue) }
+        // Com a foto trocando a toda hora, ele só é procurado para quem o usa: seriam uma conta e uma escrita no armazenamento da TV a cada troca.
+        if (hub.store.now.let { it.theme == "papel" || it.photoPinned.isNotEmpty() || it.photoTurn >= 900 }) { val hue = withContext(Dispatchers.Default) { AppsRepo.hueOf(b) }; if (hue >= 0 && hue != hub.store.now.photoHue) hub.store.edit { it.copy(photoHue = hue) } }
         // Devolvida na hora: parada à espera da limpeza do Android, ela ocupava por minutos o mesmo que uma tela inteira.
         delay(6_000); if (raw[0]?.second === b) { raw[0] = null; b.recycle() }
     }
-    LaunchedEffect(ready, conf.glass > 0, conf.glassBlur) { backing?.value = if (conf.glass > 0) ready?.let { withContext(Dispatchers.Default) { frost(it, conf.glassBlur) } } else null }
+    LaunchedEffect(ready, conf.glass > 0, conf.glassBlur) { ready?.let { r -> backing?.value = if (conf.glass > 0) withContext(Dispatchers.Default) { frost(r, conf.glassBlur) } else null } }
     // Até a foto chegar, um degradê nas cores do tema. O fundo desenhado só entra se ela demorar: pintá-lo a cada abertura, para ser coberto em
     // seguida, custava segundos de trabalho a uma TV lenta.
-    if (ready == null) LivingWall(rememberLook(conf.living, veil), Modifier.fillMaxSize(), patience = 2_500)
+    if (ready == null) LivingWall(rememberLook(conf.living, veil), Modifier.fillMaxSize(), backing, patience = if (conf.photoSource in setOf("mine", "liked")) 2_500 else 10_000)
     // Duas camadas: a nova aparece por cima da antiga.
     val layers = remember { mutableStateListOf<Sheet>() }
     LaunchedEffect(ready) { ready?.let { b -> val s = Sheet(b.asImageBitmap(), true, Mola(0f, 40f)); layers += s; delay(1_500); while (layers.size > 1 && layers.first() !== s) layers.removeAt(0) } }
