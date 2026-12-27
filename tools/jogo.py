@@ -46,9 +46,10 @@ if RAPIDO:
     # ---- O Bluetooth, dentro do painel ----
     marca(); c.aperta(RAPIDO); time.sleep(2); c.aperta("ok"); time.sleep(2.5); foto(f"{API}-b-bluetooth"); segue("com o Bluetooth aberto"); c.aperta("voltar"); time.sleep(1.2); foto(f"{API}-b-volta"); c.aperta("voltar"); time.sleep(1.2); vale(janelas() == base, "dois Voltar fecham a lista e o painel"); segue("fechado o Bluetooth")
     # ---- A imagem e o som da TV, duas vezes ---- As telas de um fabricante de mentira, que se fecham se não forem chamadas como as da TCL pedem.
-    # Primeiro numa TV sem telas próprias, em que as duas são a do Android.
-    for n, passos, classe in (("imagem do Android", ["dir"], "DisplaySoundActivity"), ("som do Android", ["dir", "dir"], "DisplaySoundActivity"), ("imagem", ["dir"], "PictureActivity"), ("som", ["dir", "dir"], "SoundActivity"), ("imagem de novo", ["dir"], "PictureActivity"), ("som de novo", ["dir", "dir"], "SoundActivity")):
-        if n == "imagem": sh(f"am start -W -n {T}/{P}.OutroJogo --ei fabricante 1"); time.sleep(2)
+    # Primeiro numa TV sem telas próprias, em que só existe a do Android e o painel não mostra o bloco da imagem.
+    def fabrica(n): sh(f"am force-stop {T}; am start -W -n {T}/{P}.OutroJogo --ei fabricante {n}"); time.sleep(2); com(); assistente(True); time.sleep(3)
+    for n, passos, classe in (("som do Android", ["dir"], "DisplaySoundActivity"), ("imagem", ["dir"], "PictureActivity"), ("som", ["dir", "dir"], "SoundActivity"), ("imagem de novo", ["dir"], "PictureActivity"), ("som de novo", ["dir", "dir"], "SoundActivity")):
+        if n in ("som do Android", "imagem"): fabrica(int(n == "imagem"))
         joga(); c.aperta(RAPIDO); time.sleep(2); c.aperta(*passos, "ok"); t0 = time.time()
         while ativa() != classe and time.time() - t0 < 14: time.sleep(.4)
         print(n, "levou", round(time.time() - t0, 1), "s"); time.sleep(2); f = ativa(); foto(f"{API}-c-{n.replace(' ', '-')}"); print(n, "abriu", f, fatos()); vale(f == classe or API < 30, f"{n}: a tela da TV abriu ({f})"); vale("saiu" not in fatos() and "acabou" not in fatos(), f"{n}: e o jogo continua atrás {fatos()}")
