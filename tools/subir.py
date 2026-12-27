@@ -222,20 +222,38 @@ def estado(quando):
     print("   janela que recebe:", " ".join(sh("dumpsys input | sed -n '/FocusedWindows/,/TouchStates/p' | head -6").split())[:400])
     for l in [l for l in adb("logcat", "-d", "-b", "all", "-v", "time").splitlines() if re.search(r"(?i)InputDispatcher|ANR in|Dropp|not responding|Skipped \d+ frames|Slow (?:main|dispatch|delivery)", l)][-18:]: print("    ", l[6:230], flush=True)
 
+CRONO = """i=0; while [ $i -lt 170 ]; do i=$((i+1)); echo "$(date +%s%N | cut -c1-13) pid=$(pidof com.fglauncher.app | tr ' ' ,) $(pm list packages --show-versioncode com.fglauncher.app | head -1 | sed 's/.*versionCode://') tela=$(screencap -p | wc -c) $(dumpsys window | grep -m1 mCurrentFocus | sed 's/.* //; s/}//')"; sleep 0.2; done > /data/local/tmp/crono.txt"""
+def cronometro():
+    """Anota, da própria TV, quem está vivo e o que há na tela durante a troca."""
+    pathlib.Path("/tmp/crono.sh").write_text(CRONO); adb("push", "/tmp/crono.sh", "/data/local/tmp/crono.sh"); sh("pkill -f crono.sh; rm -f /data/local/tmp/crono.txt; setsid nohup sh /data/local/tmp/crono.sh > /dev/null 2>&1 < /dev/null &")
+def demora(nome):
+    """Quanto tempo a TV fica sem o launcher na tela, da última imagem dele à primeira da versão nova. Uma tela preta pesa quase nada em PNG."""
+    q = []
+    for l in sh("pkill -f crono.sh; cat /data/local/tmp/crono.txt").splitlines():
+        m = re.match(r"(\d+) pid=([\d,]*) (\d*) tela=(\d+) ?(.*)", l)
+        if m: q.append((int(m[1]), m[2], m[3], int(m[4]), m[5]))
+    if not q: print("   sem medida"); return
+    nova = next((x[0] for x in q if x[2] == "1702"), None); viva = next((x[0] for x in q if x[2] == "1702" and x[1]), None); cheia = max(x[3] for x in q); volta = next((x[0] for x in q if nova and x[0] >= nova and x[3] > cheia * .35 and P in x[4]), None)
+    saiu = max((x[0] for x in q if nova and x[0] <= (volta or nova) and x[2] != "1702" and x[3] > cheia * .35 and P in x[4]), default=None); dif = lambda a, b: "?" if a is None or b is None else f"{(b - a) / 1000:.1f} s"
+    print(f"   {nome}: da última imagem à versão nova {dif(saiu, nova)}, até o processo novo {dif(nova, viva)}, até a tela dele {dif(nova, volta)}; sem o launcher na tela {dif(saiu, volta)}", flush=True); antes = None
+    for x in q:
+        if x[1:3] + (x[3] > cheia * .35, x[4]) != antes and nova and x[0] > nova - 12_000: antes = x[1:3] + (x[3] > cheia * .35, x[4]); print("     ", f"{(x[0] - nova) / 1000:+.1f}", x[1] or "sem processo", x[2], x[3], x[4][-60:])
+    for l in [l for l in adb("logcat", "-d", "-b", "events,system,main", "-v", "time").splitlines() if re.search(r"am_proc_start|am_proc_died|am_kill|am_proc_bound|Start proc|frozen|Background start|broadcast.*(?:timeout|slow)|a versão mudou|respondeu", l) and P in l or "a versão mudou" in l][-14:]: print("       ", l[6:210], flush=True)
+
 def dentro(nome, volta_de="o launcher voltou sozinho para a tela"):
     pedidos = lambda: open("/tmp/pagina.log").read().count("GET /versao.json"); n = pedidos(); prepara(NOVAS["1701"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
     vale(espera(lambda: pedidos() > n, 60), "o launcher perguntou à página"); time.sleep(4)
-    c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{nome}-aviso"); c.aperta("ok"); time.sleep(3); foto(f"{nome}-janela"); antes = versao(); c.aperta("ok"); time.sleep(4); foto(f"{nome}-baixando")
+    c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{nome}-aviso"); c.aperta("ok"); time.sleep(3); foto(f"{nome}-janela"); antes = versao(); cronometro(); c.aperta("ok"); time.sleep(4); foto(f"{nome}-baixando")
     if API < 31: vale(toca("update|install|atualizar|instalar", 12), "o Android pede um OK"); foto(f"{nome}-pergunta")
     if not vale(espera(lambda: versao() == "1702", 90), f"passou da {antes} para a {versao()}, {'sem perguntar nada' if API >= 31 else 'com um OK'}"): estado("não atualizou"); foto(f"{nome}-parado")
     if not vale(espera(lambda: frente() == P, 25), f"{volta_de} ({frente()})"): estado("não voltou")
-    time.sleep(4); foto(f"{nome}-depois"); return versao() == "1702"
+    time.sleep(4); foto(f"{nome}-depois"); time.sleep(16); demora(nome); foto(f"{nome}-pronto"); return versao() == "1702"
 
 def sem_aviso(nome):
     """O recado do Android sobre a troca nunca chega, como o caso extremo de uma TV lenta, em que o assistente acorda o launcher antes dele."""
-    print("== sem o aviso do Android", flush=True); pagina(); prepara(NOVAS["1701"], True, {"updates": "AUTO"}, f"pm disable {P}/.system.UpgradeReceiver"); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
+    print("== sem o aviso do Android", flush=True); pagina(); prepara(NOVAS["1701"], True, {"updates": "AUTO"}, f"pm disable {P}/.system.UpgradeReceiver"); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); cronometro()
     vale(espera(lambda: versao() == "1702", 150), f"sem o aviso, atualizou ({versao()})"); vale("UpgradeReceiver" in sh(f"dumpsys package {P} | grep -A3 disabledComponents:"), "o aviso estava mesmo desligado")
-    vale(espera(lambda: frente() == P, 40), f"mesmo assim, o launcher voltou para a tela ({frente()})"); time.sleep(5); vale(assistente()["ligado"], f"com o assistente: {assistente()}"); foto(nome)
+    vale(espera(lambda: frente() == P, 40), f"mesmo assim, o launcher voltou para a tela ({frente()})"); vale(espera(lambda: assistente()["ligado"], 40), f"com o assistente: {assistente()}"); time.sleep(6); demora(nome); foto(nome)
 
 if os.environ.get("DENTRO"):
     # Só a atualização por dentro, várias vezes seguidas: é onde uma corrida entre o Android e o launcher aparece.
