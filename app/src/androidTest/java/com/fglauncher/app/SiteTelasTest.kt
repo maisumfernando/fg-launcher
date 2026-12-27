@@ -73,6 +73,16 @@ class SiteTelasTest {
     @Test fun s03_asia() = fotografa("hi-IN", "id-ID", "ja-JP", "zh-CN")
     @Test fun s04_europa() = fotografa("ar", "es-419", "fr-FR")
 
+    /** O painel das estatísticas sobre um vídeo de verdade. À parte, porque as câmeras de mentira dos outros testes tiram o vídeo do ritmo. */
+    @Test fun s05_estatisticas() {
+        main { hub.store.edit { TelasTest.start } }; main { PlayerActivity.play(app, FileKind.VIDEO, listOf("/sdcard/Movies/Fiorde.mp4"), 0) }; Thread.sleep(6_000)
+        for (tag in I18n.available(app).filter { it.base == null }.map { it.tag } + "pt-PT") {
+            main { hub.store.edit { it.copy(language = tag) }; if (hub.nerd.open) hub.nerd.close() }; Thread.sleep(700); main { hub.nerd.toggle() }
+            Thread.sleep(4_000); until("o vídeo no ritmo dele em $tag", 12_000) { (hub.nerd.now.value.fps ?: 0f) > 23.4f }; log("$tag: ${main { hub.nerd.now.value }}"); shot("$tag+estatisticas", 0)
+        }
+        main { hub.nerd.close(); Front.now?.finish() }
+    }
+
     private fun fotografa(vararg tags: String) {
         val all = JSONArray(ins.context.assets.open("site.json").bufferedReader().readText()).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
         val langs = I18n.available(app).filter { it.base == null }.map { it.tag }; if (langs.any { l -> all.none { it.getString("tag") == l } }) error("falta um idioma em site.json: $langs")
@@ -106,10 +116,9 @@ class SiteTelasTest {
         // As câmeras em mosaico e o reprodutor de músicas.
         main { CameraActivity.open(app) }; shot("$tag+62-mosaico", 10_000); main { Front.now?.finish() }; Thread.sleep(900)
         val music = File("/sdcard/Midia").listFiles().orEmpty().filter { it.extension == "mp3" }.map { it.path }.sorted(); main { PlayerActivity.play(app, FileKind.MUSIC, music, 0) }; shot("$tag+81-musica", 5_000); main { Front.now?.finish() }; Thread.sleep(900)
-        // Uma aula em slides, com o apontador sobre o gráfico, e o painel das estatísticas sobre um vídeo de verdade.
+        // Uma aula em slides, com o apontador sobre o gráfico.
         val talkFile = File("/sdcard/Documents/${d[0]}.html"); talkFile.writeText(aula(d, tag)); main { StageActivity.open(app, talkFile) }; until("a apresentação") { (Front.now as? StageActivity)?.open?.show?.let { it.ready && it.count > 1 } == true }; Thread.sleep(6_500)
         main { (Front.now as? StageActivity)?.open?.let { it.go(1) } }; Thread.sleep(1_800); main { (Front.now as? StageActivity)?.open?.let { it.aim(Aim.DOT); it.point(if (tag == "ar") 0.27f else 0.795f, 0.36f) } }; shot("$tag+apresentacao", 500); main { Front.now?.finish() }; Thread.sleep(900)
-        main { PlayerActivity.play(app, FileKind.VIDEO, listOf("/sdcard/Midia/Fiorde.mp4"), 0) }; Thread.sleep(6_000); main { if (!hub.nerd.open) hub.nerd.toggle() }; until("o vídeo no ritmo dele", 24_000) { (hub.nerd.now.value.fps ?: 0f) > 23f }; shot("$tag+estatisticas", 200); main { hub.nerd.close(); Front.now?.finish() }; Thread.sleep(900)
         // A tabela do Brasileirão, com os números do dia da captura.
         val repo = hub.football; val cup = Cups.of("serie-a")!!; runBlocking { repo.open(); repo.survey(); repo.current(cup)?.let { repo.load(it) } }; main { repo.heart = null; repo.followed = emptyList(); ToolsActivity.open(app, "football") }; Thread.sleep(3_000)
         for (i in 0..9) { if (leitor.focarTitulo(cup.short)) break; key(KeyEvent.KEYCODE_DPAD_DOWN, gap = 400) }; Thread.sleep(500); key(ok); until("a tabela", 40_000) { repo.current(cup)?.let { repo.season(it)?.tables?.isNotEmpty() } == true }; shot("$tag+futebol", 4_000); main { Front.now?.finish() }; Thread.sleep(900)

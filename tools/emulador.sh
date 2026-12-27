@@ -39,11 +39,13 @@ case "$TESTE" in *CamerasTelasTest*) bash "$GITHUB_WORKSPACE/tools/cameras.sh";;
 mkdir -p midia; for i in 1 2 3; do cp $C/capa$i.jpg .; done
 t=("Estrada de Terra" "Café Coado" "Fim de Tarde"); for i in 1 2 3; do ffmpeg -y -loglevel error -f lavfi -i "sine=frequency=$((180*i)):duration=60" -i capa$i.jpg -map 0 -map 1 -c:a libmp3lame -b:a 96k -id3v2_version 3 -metadata title="${t[$((i-1))]}" -metadata artist="Trio Buriti" -metadata album="Caminhos" "midia/0$i ${t[$((i-1))]}.mp3"; cp capa$i.jpg midia/viagem-$i.jpg; done
 cp simples.mp4 "midia/Passeio no parque.mp4"; mkdir -p "midia/Viagem 2026" && cp midia/viagem-1.jpg "midia/Viagem 2026/"
-# Um vídeo de verdade para o painel das estatísticas: uma paisagem do launcher, com a câmera chegando devagar.
-case "$TESTE" in *SiteTelasTest*) ffmpeg -y -loglevel error -loop 1 -framerate 24 -i "$GITHUB_WORKSPACE/app/src/main/assets/paisagens/geiranger.webp" -f lavfi -i "anoisesrc=color=brown:amplitude=0.05:r=48000" -vf "scale=2304:1296,crop=1920:1080:'(in_w-1920)*t/60':'(in_h-1080)*t/60'" -t 45 -c:v libx264 -preset veryfast -tune fastdecode -b:v 3M -pix_fmt yuv420p -c:a aac -ac 2 midia/Fiorde.mp4;; esac
 adb push midia /sdcard/Midia > /dev/null
 cd "$GITHUB_WORKSPACE"
 fi
+# Um vídeo de verdade para o painel das estatísticas: uma paisagem do launcher, com a câmera chegando devagar.
+case "$TESTE" in *s05_estatisticas*) which ffmpeg > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null; }
+  ffmpeg -y -loglevel error -loop 1 -framerate 24 -i app/src/main/assets/paisagens/geiranger.webp -f lavfi -i "anoisesrc=color=brown:amplitude=0.05:r=48000" -vf "scale=2304:1296,crop=1920:1080:'(in_w-1920)*t/240':'(in_h-1080)*t/240'" -t 230 -c:v libx264 -preset veryfast -tune fastdecode -b:v 3M -pix_fmt yuv420p -c:a aac -ac 2 /tmp/Fiorde.mp4
+  adb shell mkdir -p /sdcard/Movies; adb push /tmp/Fiorde.mp4 /sdcard/Movies/Fiorde.mp4 > /dev/null;; esac
 fim() {
   touch /tmp/acabou
   mkdir -p telas; timeout 90 adb pull /data/local/tmp/telas/. telas > /dev/null

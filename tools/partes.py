@@ -144,7 +144,7 @@ TUDO.update({"firme": ("firme01", "", 31), "firmeb": ("firme23", "", 31), "firme
 ANTES = {"antesfirme": ("firmeantes", "", 31), "antesfirme14": ("firmeantes", ""), "antesfirmegoogle": ("firmeantes", "", 34), "perfil": ("perfil", "", 31), "mortes": ("mortes", "", 31), "mortes14": ("mortes", ""), "antesmortes": ("mortesantes", "", 31), "antesmortes14": ("mortesantes", ""), "sozinho": ("sozinho", "", 31), "sozinho14": ("sozinho", ""), "antessozinho": ("sozinhoantes", "", 31), "antessozinho14": ("sozinhoantes", ""), "sonho": ("sonho", "", 31), "sonho14": ("sonho", ""), "sonhogoogle": ("sonho", "", 34), "porcima": ("porcimafirmeantes", "", 31), "porcima14": ("porcimafirmeantes", ""), "servicos": ("servicos", ""), "antesservicos": ("servicosantes", ""), "servicosgoogle": ("servicos", "", 34), "antesservicosgoogle": ("servicosantes", "", 34)}  # A 1.5, para comparar. Só quando pedido.
 # As telas do site, em cada idioma. Não entram na rodada completa: só quando se pede.
 S = "com.fglauncher.app.SiteTelasTest"
-ANTES.update({"site1": (f"{S}#s01_europa", "1", 31), "site2": (f"{S}#s02_europa", "1", 31), "site3": (f"{S}#s03_asia", "1", 31), "site4": (f"{S}#s04_europa", "1", 31)})
+ANTES.update({"site1": (f"{S}#s01_europa", "1", 31), "site2": (f"{S}#s02_europa", "1", 31), "site3": (f"{S}#s03_asia", "1", 31), "site4": (f"{S}#s04_europa", "1", 31), "site5": (f"{S}#s05_estatisticas", "", 31)})
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
 DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "sobre", "original", "cameras")}
