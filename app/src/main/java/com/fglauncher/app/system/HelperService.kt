@@ -165,10 +165,14 @@ class HelperService : AccessibilityService() {
         tradeAt = now
         android.util.Log.i("FG", "o painel da TV abriu: entra o do launcher")
         val board = front; back()
-        // Numa TV lenta, o painel ainda está abrindo e não ouve o primeiro Voltar. Só se pede de novo com ele à vista, e nunca quando o aplicativo de trás é o mesmo que tem o painel.
-        fun swap(left: Int) { main.postDelayed({ when { instance == null || panel != null -> Unit; left > 0 && board != behind && ahead() == board -> { back(); swap(left - 1) }; else -> Actions.run(hub, "panel") } }, 260) }
-        swap(3)
-        tries = 0; main.removeCallbacks(regain); main.postDelayed(regain, 1_400)
+        // Numa TV lenta, o painel ainda está abrindo e não ouve o primeiro Voltar. Só se pede de novo, uma vez, com ele na frente quase um segundo depois,
+        // e nunca quando o aplicativo de trás é o mesmo que tem o painel: um Voltar a mais sairia do que a pessoa estava vendo.
+        fun swap(step: Int) { main.postDelayed({
+            val stays = board != behind && ahead() == board
+            when { instance == null || panel != null -> Unit; !stays || step >= 5 -> Actions.run(hub, "panel"); else -> { if (step == 3) back(); swap(step + 1) } }
+        }, 250) }
+        swap(0)
+        tries = 0; main.removeCallbacks(regain); main.postDelayed(regain, 2_200)
     }
 
     private var quickHeld = false
