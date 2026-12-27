@@ -142,6 +142,7 @@ def compilado(nome):
     """Como o Android deixou o launcher pronto, e o que ele disse ao receber a lista do que se usa."""
     d = sh("dumpsys package dexopt"); i = d.find(f"[{P}]"); print(f"compilado, {nome}:", " | ".join(x.strip()[-130:] for x in d[i:i + 900].splitlines()[:7]), flush=True)
     for l in [l for l in adb("logcat", "-d", "-v", "time").splitlines() if re.search(r"(?i)profman|installd|dex2oat|DexOpt|DexMetadata|ArtManager|ArtService|receita", l) and re.search(re.escape(P) + "|profman|receita|etadata", l)][-9:]: print("     ", l[6:260], flush=True)
+    return " ".join(re.findall(r"status=[\w-]+", d[i:i + 900].split("\n  [")[0])[:1])
 def volta(nome, aperta):
     """Do Android 14 em diante, a instalação por arquivo guarda o assistente, e nem os ajustes protegidos o ligam. O launcher vem para a frente e o religa com um OK."""
     vale(espera(lambda: frente() == P, 45), "sem o assistente, o launcher veio sozinho para a frente"); time.sleep(9); vale(acha("Religar o assistente", 5) is not None, "ele explica e oferece religar"); foto(f"{nome}-guardado")
@@ -168,7 +169,7 @@ vale(espera(lambda: "GET /versao.json" in open("/tmp/pagina.log").read(), 60), "
 c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{API}-c-aviso"); c.aperta("ok"); time.sleep(3); foto(f"{API}-c-janela"); antes = versao(); c.aperta("ok"); time.sleep(4); foto(f"{API}-c-baixando")
 if API < 31: vale(toca("update|install|atualizar|instalar", 12), "o Android pede um OK"); foto(f"{API}-c-pergunta")
 vale(espera(lambda: versao() == "1702", 90), f"passou da {antes} para a {versao()}, {'sem perguntar nada' if API >= 31 else 'com um OK'}"); vale(espera(lambda: frente() == P, 25), f"o launcher voltou sozinho para a tela ({frente()})"); time.sleep(4); foto(f"{API}-c-depois")
-vale(espera(lambda: assistente()["ligado"], 40), f"o assistente continua: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher (3): {r}"); confere("pelo launcher", "1702"); compilado("pelo launcher"); vale("apk" not in sh(f"ls /data/data/{P}/cache/atualizacao 2>&1"), "o arquivo baixado foi apagado")
+vale(espera(lambda: assistente()["ligado"], 40), f"o assistente continua: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher (3): {r}"); confere("pelo launcher", "1702"); como = compilado("pelo launcher"); vale(API < 28 or como == "status=speed-profile", f"a versão nova já chega compilada, pela lista que ela traz ({como})"); vale("apk" not in sh(f"ls /data/data/{P}/cache/atualizacao 2>&1"), "o arquivo baixado foi apagado")
 
 # ---- 4. Um arquivo trocado no caminho não entra ----
 print("== arquivo trocado", flush=True); pagina(arquivos={"completa": {"url": "http://10.0.2.2:8099/nova.apk", "sha256": "0" * 64, "tamanho": 10}}); prepara(NOVAS["1701"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(16)
