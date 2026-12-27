@@ -134,6 +134,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.emoji2)
+    // Já vinha com o Compose. Declarada porque o launcher pergunta a ela se a lista do que compilar foi aceita.
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)
     implementation(libs.compose.animation)

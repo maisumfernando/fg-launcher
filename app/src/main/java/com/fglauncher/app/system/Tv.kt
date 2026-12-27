@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -131,7 +132,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
             refresh()
             // Recém-instalado, o launcher ainda não foi compilado, e o Android só faria isso depois de horas parado. O pedido fica com o sistema: não é
             // preciso esperar por ele com a depuração aberta.
-            sh("(cmd package compile -m speed-profile -f $me >/dev/null 2>&1 &)")
+            sh("(cmd package compile -m ${recipe()} -f $me >/dev/null 2>&1 &)")
             HelperService.instance != null || state.value.helper
         } finally {
             if (!was) shut(dev)
@@ -191,10 +192,25 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         state.update { it.copy(shell = DebugShell.State.Off) }
     }
 
-    /** Executa um comando pela depuração local. Devolve nulo se não houver conexão. */
     /**
-     * Pede ao Android que compile o launcher por inteiro, uma vez por versão. Sem isso ele faz o mesmo sozinho, mas só depois
-     * de algumas horas com a TV parada.
+     * Quanto compilar: só o que a pessoa usa, pela lista que vem com o launcher. Compilar tudo deixava a abertura igual e prendia uns vinte megabytes a mais de
+     * memória, porque o Android carrega o código compilado inteiro. Se a TV não aceita a lista, vale tudo, como antes.
+     */
+    private suspend fun recipe(): String = withContext(Dispatchers.IO) {
+        val got = kotlinx.coroutines.CompletableDeferred<Int>()
+        runCatching {
+            androidx.profileinstaller.ProfileInstaller.writeProfile(app, { it.run() }, object : androidx.profileinstaller.ProfileInstaller.DiagnosticsCallback {
+                override fun onDiagnosticReceived(code: Int, data: Any?) = Unit
+                override fun onResultReceived(code: Int, data: Any?) { got.complete(code) }
+            })
+        }.onFailure { got.complete(-1) }
+        val code = kotlinx.coroutines.withTimeoutOrNull(8_000) { got.await() }
+        if (code == androidx.profileinstaller.ProfileInstaller.RESULT_INSTALL_SUCCESS || code == androidx.profileinstaller.ProfileInstaller.RESULT_ALREADY_INSTALLED) "speed-profile" else "speed".also { android.util.Log.i("FG", "sem a receita: $code") }
+    }
+
+    /**
+     * Pede ao Android que compile o launcher, uma vez por versão. Sem isso ele faz o mesmo sozinho, mas só depois de algumas horas com a
+     * TV parada.
      */
     fun compile(now: Boolean = false) = scope.launch {
         val notes = app.getSharedPreferences("placa", Context.MODE_PRIVATE)
@@ -203,7 +219,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         if (!now) delay(20_000)
         // Ocupa todos os núcleos por um bom tempo. Com um vídeo de fundo abrindo ou tocando, espera ele sair.
         while (com.fglauncher.app.ui.Turn.busy) delay(5_000)
-        if (sh("cmd package compile -m speed -f $me")?.contains("Success") == true) notes.edit().putLong("compilado", mark).apply()
+        if (sh("cmd package compile -m ${recipe()} -f $me")?.contains("Success") == true) notes.edit().putLong("compilado", mark).apply()
     }
 
     /** Só nos testes: faz de conta que as opções do desenvolvedor e a depuração estão assim, porque desligá-las de verdade derrubaria o teste. */

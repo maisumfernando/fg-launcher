@@ -1,7 +1,7 @@
 """O que cada versão ocupa de memória, aberta por dentro: a mesma casa cheia, parada na tela inicial, com outro aplicativo na frente e de volta.
 Uso: memoria.py <pasta com as versões>"""
 import collections, os, pathlib, re, subprocess, sys, time
-from comparar import A, AAPT, Controle, adb, sh, veste
+from comparar import A, AAPT, Controle, adb, compila, sh, veste
 def conta(p):
     raw = sh(f"dumpsys meminfo -d {p}"); r = collections.OrderedDict()
     for l in raw.splitlines():
@@ -20,7 +20,7 @@ lista = sorted(pathlib.Path(sys.argv[1]).glob("*.apk"))
 for volta in (1, 2):
     for a in (lista if volta == 1 else lista[::-1]):
         p = re.search(r"package: name='([\w.]+)'", subprocess.run([AAPT, "dump", "badging", str(a)], capture_output=True, text=True).stdout)[1]
-        adb("install", "-r", "-g", str(a), limite=240); sh(f"cmd package compile -m speed -f {p}", 240); casa = f"am start -W -n {p}/{A}.MainActivity"; sh(casa); time.sleep(7)
+        adb("install", "-r", "-g", str(a), limite=240); casa = f"am start -W -n {p}/{A}.MainActivity"; compila(p, a.stem, casa); sh(casa); time.sleep(7)
         for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(1.5)
         sh(casa); time.sleep(2); sh(f"am force-stop {p}"); veste(p); sh(casa); time.sleep(8)
         # A segunda abertura é a de todo dia: o fundo já foi pintado e guardado.

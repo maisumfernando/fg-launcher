@@ -66,12 +66,19 @@ def renasce(p, casa):
     tempos = []
     for _ in range(4):
         sh("am start -W -a android.settings.SETTINGS"); time.sleep(4); sh(f"kill -9 $(pidof {p}); sync; echo 3 > /proc/sys/vm/drop_caches"); time.sleep(3)
-        s = sh(casa); tempos.append(int((re.search(r"TotalTime: (\d+)", s) or [0, 0])[1])); time.sleep(6)
+        s = sh(casa); tempos.append(int((re.search(r"WaitTime: (\d+)", s) or [0, 0])[1])); time.sleep(6)
     return sorted(tempos)
+def compila(p, nome, casa):
+    """Como cada versão pede à TV: até a 1.6, tudo; daqui em diante, só o que está na lista. COMPILA=nada é a TV que acabou de receber o arquivo."""
+    como = os.environ.get("COMPILA") or ("speed" if nome <= "1.6" else "speed-profile"); t = time.time()
+    # A lista chega ao Android pelas mãos do launcher, alguns segundos depois da primeira abertura.
+    if como != "speed": sh(casa); time.sleep(14); sh(f"am force-stop {p}")
+    if como != "nada": print("   compilação:", como, sh(f"cmd package compile -m {como} -f {p}", 400).strip(), f"{time.time() - t:.0f} s", flush=True)
+    print("   compilado:", re.findall(r"arm\S*: .*|x86\S*: .*", (re.search(rf"\[{re.escape(p)}\]\n(?:.*\n){{0,6}}", sh("dumpsys package dexopt") + "\n") or [""])[0])[:2], "| no disco:", sh(f"ls -l $(dirname $(pm path {p} | cut -d: -f2))/oat/*/").split()[-20:], flush=True)
 def mede(nome, apk, volta):
     p = re.search(r"package: name='([\w.]+)'", subprocess.run([AAPT, "dump", "badging", apk], capture_output=True, text=True).stdout)[1]
-    print("==", nome, p, adb("install", "-r", "-g", apk, limite=240).strip()[-20:], flush=True); sh(f"cmd package compile -m speed -f {p}", 240); r = {}
-    casa = f"am start -W -n {p}/{A}.MainActivity"; sh(casa); time.sleep(9)
+    print("==", nome, p, adb("install", "-r", "-g", apk, limite=240).strip()[-20:], flush=True); r = {}
+    casa = f"am start -W -n {p}/{A}.MainActivity"; compila(p, nome, casa); sh(casa); time.sleep(9)
     for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(2)
     if COM: sh(f"settings put secure enabled_accessibility_services {p}/{A}.system.HelperService; settings put secure accessibility_enabled 1"); time.sleep(2)
     sh(casa); time.sleep(2); sh(f"am force-stop {p}"); veste(p); time.sleep(1); s = sh(casa); r["abertura"] = int((re.search(r"TotalTime: (\d+)", s) or [0, 0])[1])
