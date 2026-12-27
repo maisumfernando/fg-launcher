@@ -258,9 +258,14 @@ class PhonePanel(private val hub: Hub) {
             "list" -> File(hub.app.filesDir, "listas")
             else -> File(hub.app.getExternalFilesDir(null) ?: hub.app.filesDir, "recebidos")
         }.apply { mkdirs() }
-        val file = File(folder, name)
-        file.outputStream().use { o -> val b = ByteArray(128 * 1024); var left = r.length; while (left > 0) { val n = r.body.read(b, 0, minOf(b.size.toLong(), left).toInt()); if (n < 0) break; o.write(b, 0, n); left -= n } }
-        if (file.length() < r.length) { file.delete(); return ok(false, t("O envio foi interrompido")) }
+        // O arquivo chega à parte e só depois toma o lugar do antigo: escrever por cima do que está aberto na tela derrubaria a apresentação.
+        val file = File(folder, name); val inside = folder.path.startsWith(hub.app.filesDir.path) || folder.path.startsWith(hub.app.cacheDir.path)
+        val part = File.createTempFile("chegando", null, hub.app.externalCacheDir?.takeIf { !inside } ?: hub.app.cacheDir)
+        try {
+            part.outputStream().use { o -> val b = ByteArray(128 * 1024); var left = r.length; while (left > 0) { val n = r.body.read(b, 0, minOf(b.size.toLong(), left).toInt()); if (n < 0) break; o.write(b, 0, n); left -= n } }
+            if (part.length() < r.length) return ok(false, t("O envio foi interrompido"))
+            if (!part.renameTo(file)) { file.delete(); part.copyTo(file, true) }
+        } finally { part.delete() }
         when (kind) {
             "photo" -> withContext(Dispatchers.Main) {
                 hub.store.edit { it.copy(photoSource = "mine", photoPinned = "", ambient = com.fglauncher.app.core.AmbientKind.PHOTO) }
