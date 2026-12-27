@@ -95,12 +95,12 @@ fun TableView(hub: Hub, w: Win) {
         when {
             a.isEmpty() -> withContext(Dispatchers.IO) { b.trays.list().firstOrNull() }?.let { b.open(it.file) } ?: b.fresh()
             f.parentFile == b.trays.folder && f.exists() -> b.open(f)
-            f.exists() -> { val x = withContext(Dispatchers.IO) { runCatching { check(f.length() < 24L shl 20); Papers.read(f.name, f.readBytes(), b.locale) }.getOrNull() }; if (x == null) { hub.toast(t("Este arquivo não pôde ser lido")); b.fresh() } else b.fresh(x, f.nameWithoutExtension, f.path) }
+            f.exists() -> { val x = withContext(Dispatchers.IO) { runCatching { check(f.length() < 24L shl 20); Papers.read(f.name, f.readBytes(), b.locale).also(b::fit) }.getOrNull() }; if (x == null) { hub.toast(t("Este arquivo não pôde ser lido")); b.fresh() } else b.fresh(x, f.nameWithoutExtension, f.path) }
             else -> b.fresh()
         }
     }
     DisposableEffect(w) {
-        w.closing = { b.flush() }
+        w.closing = { b.flush().also { if (it && Board.held?.table in b.book.tables) Board.held = null } }
         w.backwards = { if (b.edit != null) { b.end(); true } else false }
         w.keys = { e -> val ctrl = e.isCtrlPressed && !e.isAltPressed; if (ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_S) { keep(); true } else if (ctrl && e.keyCode == android.view.KeyEvent.KEYCODE_O) { side = !side; true } else b.key(e) }
         onDispose { b.flush(); w.closing = null; w.keys = null; w.backwards = null; b.slot = null }
@@ -151,7 +151,7 @@ private fun Sheets(hub: Hub, desk: Desk, w: Win, b: Board, modifier: Modifier) {
     val host = androidx.activity.compose.LocalActivity.current as? DesktopActivity
     val icon = remember(edge) { if (edge) PointerIcon(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW) else PointerIcon.Default }
     Box(modifier.clipToBounds().onGloballyPositioned { b.where = it }.onSizeChanged { b.vw = (it.width / d.density - Board.SIDE).coerceAtLeast(40f); b.vh = (it.height / d.density - Board.HEAD).coerceAtLeast(30f); b.redraw() }) {
-        Box(Modifier.fillMaxSize().pointerHoverIcon(icon).drawBehind { b.tick; drawIntoCanvas { grid.draw(it.nativeCanvas, size.width, size.height, density, 13f * font * density, inks, pull) } }
+        Box(Modifier.fillMaxSize().pointerHoverIcon(icon).drawBehind { b.tick; b.roll; drawIntoCanvas { grid.draw(it.nativeCanvas, size.width, size.height, density, 13f * font * density, inks, pull) } }
             .pointerInput(b) {
                 var act = Doing.NOTHING; var last = 0L; var spotted = -1; var col = 0; var wide = 0f; var from = Offset.Zero; var again = false; var from2: Block? = null; var push: Job? = null; var right = false
                 // Onde o ponteiro está, em pontos da folha, sem a rolagem.
@@ -178,7 +178,7 @@ private fun Sheets(hub: Hub, desk: Desk, w: Win, b: Board, modifier: Modifier) {
                             val shift = e.keyboardModifiers.isShiftPressed; val r = row(y); val q = column(x); val k = Spot.key(r, q); val twice = p.uptimeMillis - last < 420 && spotted == k; last = p.uptimeMillis; spotted = k; from = Offset(x, y); again = false
                             val line = border(x, y)
                             when {
-                                line >= 0 -> { b.end(); if (twice) { b.fit(b.table, line); b.changed() } else { act = Doing.WIDTH; col = line; wide = b.width(line) } }
+                                line >= 0 -> { b.end(); if (twice) { b.fit(line); b.changed() } else { act = Doing.WIDTH; col = line; wide = b.width(line) } }
                                 x < Board.SIDE && y < Board.HEAD -> { b.end(); b.pick(Block(0, 0, Spot.ROWS - 1, Spot.COLS - 1), false) }
                                 y < Board.HEAD -> if (b.aims()) b.aim(0, q, false, Spot.ROWS - 1 to q) else { b.end(); if (shift) b.reach(Spot.ROWS - 1, q) else b.pick(Block(0, q, Spot.ROWS - 1, q), false); act = Doing.COLUMNS }
                                 x < Board.SIDE -> if (b.aims()) b.aim(r, 0, false, r to Spot.COLS - 1) else { b.end(); if (shift) b.reach(r, Spot.COLS - 1) else b.pick(Block(r, 0, r, Spot.COLS - 1), false); act = Doing.ROWS }
@@ -205,12 +205,12 @@ private fun Sheets(hub: Hub, desk: Desk, w: Win, b: Board, modifier: Modifier) {
             AndroidView({ ctx -> Slot(ctx, b).also { s -> b.slot = s; if (b.edit != null) s.put(b.text); if (desk.active === w) s.requestFocus()
                 s.onMenu = { host?.spot()?.let { (x, y) -> desk.brief = Popup(x, y) { close -> fun act(id: Int) { s.requestFocus(); s.onTextContextMenuItem(id) }; EditMenu(s.selectionStart != s.selectionEnd, s.length() > 0, close = close, cut = { act(android.R.id.cut) }, copy = { act(android.R.id.copy) }, paste = { act(android.R.id.paste) }, all = { act(android.R.id.selectAll) }) } } } } },
                 Modifier.graphicsLayer { alpha = if (b.edit != null && b.edit?.sheet == b.on) 1f else 0f }.layout { m, box ->
-                    b.tick; val e = b.edit; val shown = e != null && e.sheet == b.on
+                    val e = b.edit; if (e != null) { b.tick; b.roll }; val shown = e != null && e.sheet == b.on
                     val i = m.measure(if (shown) Constraints.fixed((b.slotWide * density - 2 * density).toInt().coerceAtLeast(1), (b.row * density - 2 * density).toInt()) else Constraints.fixed(2, 2))
                     layout(box.maxWidth, box.maxHeight) { if (e != null && shown) i.place(((b.left(e.c) - b.sx + 1) * density).toInt(), ((e.r * b.row - b.sy + 1) * density).toInt()) else i.place(0, 0) }
                 }) { s -> s.setTextColor(ink); s.setBackgroundColor(back); s.highlightColor = light; s.setTextSize(TypedValue.COMPLEX_UNIT_PX, 13f * font * d.density); val pad = (5 * d.density).toInt(); s.setPadding(pad, 0, pad, 0); if (android.os.Build.VERSION.SDK_INT >= 29) s.textCursorDrawable?.mutate()?.let { it.setTint(tint); s.textCursorDrawable = it } }
             // Os nomes das contas, enquanto se escreve um deles.
-            if (b.words.isNotEmpty()) Box(Modifier.layout { m, box -> b.tick; val i = m.measure(Constraints(maxWidth = box.maxWidth, maxHeight = box.maxHeight)); layout(box.maxWidth, box.maxHeight) { val e = b.edit ?: return@layout; val x = ((b.left(e.c) - b.sx) * density).toInt().coerceIn(0, (box.maxWidth - i.width).coerceAtLeast(0)); val y = ((e.r + 1) * b.row - b.sy + 4) * density; i.place(x, if (y + i.height <= box.maxHeight) y.toInt() else ((e.r * b.row - b.sy - 4) * density - i.height).toInt().coerceAtLeast(0)) } }) {
+            if (b.words.isNotEmpty()) Box(Modifier.layout { m, box -> b.tick; b.roll; val i = m.measure(Constraints(maxWidth = box.maxWidth, maxHeight = box.maxHeight)); layout(box.maxWidth, box.maxHeight) { val e = b.edit ?: return@layout; val x = ((b.left(e.c) - b.sx) * density).toInt().coerceIn(0, (box.maxWidth - i.width).coerceAtLeast(0)); val y = ((e.r + 1) * b.row - b.sy + 4) * density; i.place(x, if (y + i.height <= box.maxHeight) y.toInt() else ((e.r * b.row - b.sy - 4) * density - i.height).toInt().coerceAtLeast(0)) } }) {
                 Panel(Modifier.width(210.dp), corner = 12.dp, pad = 5.dp) { b.words.forEachIndexed { i, n -> Item(n, hint = if (i == 0) "Tab" else null) { b.take(n) } } }
             }
         }
@@ -223,9 +223,9 @@ private enum class Doing { NOTHING, CELLS, COLUMNS, ROWS, WIDTH, PULL, AIM }
 @Composable
 private fun Foot(desk: Desk, b: Board) {
     val c = Fg.c; var naming by remember { mutableStateOf(-1) }
-    Row(Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 8.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(32.dp).padding(start = 8.dp, end = 18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         val names by remember(b) { derivedStateOf { b.tick; b.book.tables.map { it.name } } }
-        Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
+        Row(Modifier.weight(1f), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) {
             names.forEachIndexed { i, n ->
                 if (naming == i) { var s by remember { mutableStateOf(n) }; val ask = remember { androidx.compose.ui.focus.FocusRequester() }; LaunchedEffect(Unit) { runCatching { ask.requestFocus() } }; fun done() { naming = -1; b.nameSheet(i, s); b.slot?.requestFocus() }
                     Input(s, { s = it }, Modifier.width(150.dp).height(27.dp), requester = ask, style = Type.small, end = { Tap(Ic.check, t("Guardar"), 20.dp) { done() } }) { done() } }
@@ -233,8 +233,7 @@ private fun Foot(desk: Desk, b: Board) {
                     Box(Modifier.height(25.dp).wash(over, 8.dp, on).mouse(over, n, onDouble = { naming = i }, onRight = { x, y -> desk.popup = Popup(x, y, Way.ABOVE) { close -> SheetMenu(b, i, close) { naming = i } } }) { b.turn(i) }.padding(horizontal = 11.dp), Alignment.Center) { Txt(n, Type.small, if (on) c.accent else c.muted, lines = 1) } }
             }
         }
-        Tap(Ic.plus, t("Folha nova"), 25.dp) { b.addSheet() }
-        Spacer(Modifier.weight(1f))
+        Tap(Ic.plus, t("Folha nova"), 25.dp) { b.addSheet() } }
         val wrong by remember(b) { derivedStateOf { b.tick; if (b.edit == null) (b.value(b.r, b.c) as? Err)?.s else null } }
         val gist by remember(b) { derivedStateOf { b.tick; if (b.edit != null || b.sel.one) null else b.work.gist(b.table, b.sel) } }
         val g = gist
@@ -303,9 +302,9 @@ private fun CellMenu(b: Board, close: () -> Unit) {
         Item(t("Colar"), Ic.clipboard, hint = "Ctrl+V") { go { b.paste() } }
         if (Board.held != null) Item(t("Colar só os valores"), Ic.clipboard, hint = "Ctrl+Shift+V") { go { b.paste(true) } }
         if (!all) Rule()
-        if (!cols) { Item(t("Pôr linha acima"), Ic.plus) { go { b.grow(true, true) } }; Item(if (s.rows == 1) t("Tirar a linha") else t("Tirar {0} linhas", s.rows), Ic.minus) { go { b.grow(true, false) } } }
-        if (!rows) { Item(t("Pôr coluna antes"), Ic.plus) { go { b.grow(false, true) } }; Item(if (s.cols == 1) t("Tirar a coluna") else t("Tirar {0} colunas", s.cols), Ic.minus) { go { b.grow(false, false) } } }
-        if (cols && !all) Item(t("Ajustar a largura"), Ic.swap) { go { for (i in s.c1..s.c2) b.fit(b.table, i); b.changed() } }
+        if (!cols) { Item(if (s.rows == 1) t("Pôr linha acima") else t("Pôr {0} linhas acima", s.rows), Ic.plus) { go { b.grow(true, true) } }; Item(if (s.rows == 1) t("Tirar a linha") else t("Tirar {0} linhas", s.rows), Ic.minus) { go { b.grow(true, false) } } }
+        if (!rows) { Item(if (s.cols == 1) t("Pôr coluna antes") else t("Pôr {0} colunas antes", s.cols), Ic.plus) { go { b.grow(false, true) } }; Item(if (s.cols == 1) t("Tirar a coluna") else t("Tirar {0} colunas", s.cols), Ic.minus) { go { b.grow(false, false) } } }
+        if (cols && !all) Item(t("Ajustar a largura"), Ic.swap) { go { for (i in s.c1..s.c2) b.fit(i); b.changed() } }
         Rule()
         Item(t("Ordenar por esta coluna"), Ic.sort, enabled = !rows) { go { b.sort(true) } }
         Item(t("Limpar"), Ic.trash, hint = "Delete") { go { b.wipe() } }

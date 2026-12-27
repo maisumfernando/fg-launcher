@@ -11,13 +11,16 @@ A TV faz as vezes de um computador para quem não tem um. O ponto de partida é 
 Respostas de TVs emuladas com Android 12 e 14, em 1080p e 4K (`SondaDesktopTest`).
 
 - **Janelas de outros aplicativos:** não. O Android 12 aceita o pedido de "janela livre" com os ajustes de desenvolvedor ligados, mas ignora o tamanho e abre em tela cheia. Por isso, os aplicativos da TV abrem sempre em tela cheia, e o botão Início volta para a mesa (`Desk.away`).
-- **Navegador:** o Android exige o WebView em TVs. Ele funciona dentro das janelas, também em 4K. As TVs trazem versões de 2021 (91) a 2023 (113). O `addDocumentStartJavaScript` não existe na 91; trocar a largura do `viewport` depois de a página abrir funciona em todas. Dos 14 serviços sugeridos, 11 abrem na 91; WhatsApp, Khan Academy e a planilha do CryptPad pedem uma versão mais nova, e `Engine` avisa e leva à atualização, que é gratuita.
+- **Navegador:** o Android exige o WebView em TVs. Ele funciona dentro das janelas, também em 4K. As TVs trazem versões de 2021 (91) a 2023 (113). O `addDocumentStartJavaScript` não existe na 91; trocar a largura do `viewport` depois de a página abrir funciona em todas. Dos serviços sugeridos, WhatsApp e Khan Academy pedem uma versão mais nova que a 91, e `Engine` avisa e leva à atualização, que é gratuita.
 - **Mouse feito pelo launcher:** entregar `MotionEvent` de mouse às próprias telas não precisa de licença. Páginas só aceitam um clique que diga qual botão mudou, e esse campo é escrito pelo pacote do evento (`MouseEvents`).
 - **Teclado:** a TV trata todo teclado como americano e não oferece onde trocar. A tradução para o ABNT2 é feita aqui, pelo número de varredura (`Abnt`). Alt+Tab e a tecla Windows não abrem nada do sistema. O teclado da tela lê as teclas antes do aplicativo e fica com parte delas: `Palco.early` as lê antes dele, e, enquanto a pessoa usa um teclado de verdade ou o celular, a janela nem o chama (`FLAG_ALT_FOCUSABLE_IM`).
 - **Ponteiro parado por cima:** quando a tela muda embaixo do ponteiro, o Compose não avisa que ele saiu. `Glow` guarda o que está aceso e apaga o que já não está sob o ponteiro.
 - **Arrastar:** um passo do ponteiro que atravessa a borda do item chega ao Compose como entrada ou saída, e não como movimento. Quem arrasta ouve os três (`GOING`); senão perde passos, e o encaixe na borda da tela falha em TV lenta.
 - **Escrita da direita para a esquerda:** as medidas da mesa contam sempre a partir da esquerda (`AbsoluteAlignment`), e só o conteúdo das janelas se espelha. Menus que abrem junto de um botão usam `Win.side`.
-- **Contas do Google:** o Google recusa a entrada em conta dentro de WebView. Docs e Keep não entram na lista de serviços por isso.
+- **Contas do Google:** o Google recusa a entrada em conta dentro de WebView. Google Docs e Google Planilhas abrem no navegador que a TV tiver (`Outside`). O Android TV tem um substituto que se oferece para abrir páginas e só diz que não dá; ele não conta como navegador.
+- **Velocidade do mouse:** o Android conta pontos da tela, e não o tamanho dela: em 4K, o mesmo gesto anda metade do caminho. Nenhum aplicativo pode mudar essa velocidade, e os botões de DPI agem dentro do mouse. `Reins` pede o movimento cru (captura de ponteiro, como nos jogos) e anda com o ponteiro da mesa. Só faz isso quando a velocidade pedida é outra que não a da TV, e devolve o ponteiro ao abrir o teclado da tela. Fora do launcher, o ponteiro é o da TV.
+- **Botão direito:** muitas TVs o transformam em Voltar antes de qualquer aplicativo. A tecla que chega diz que veio de um mouse, e `Reins.key` faz dela um clique. O botão lateral continua voltando nos mouses que mostraram ter os dois.
+- **Captura:** cada janela pode fotografar a si mesma (`PixelCopy`), sem licença. A mesa mostra tudo o que é dela; um aplicativo da TV fica de fora.
 
 ## Peças
 
@@ -28,7 +31,9 @@ Respostas de TVs emuladas com Android 12 e 14, em 1080p e 4K (`SondaDesktopTest`
 - `write/`: o editor. Lê e escreve .docx, lê .odt, gera PDF. Guarda sozinho em `files/textos`.
 - `Drives`: pendrives e cartões. Copia para um nome provisório, força a gravação e só então dá o nome certo.
 - `DesktopActivity`: de quem é cada tecla. O controle move o ponteiro; um teclado de verdade (que já mostrou ter letras) escreve; num jogo, as setas são do jogo.
-- `Cursor`: o ponteiro mora numa janelinha do tamanho dele. Andar é mudar a janelinha de lugar, sem redesenhar a mesa.
+- `Cursor`: o ponteiro mora numa janelinha do tamanho dele. Andar é mudar a janelinha de lugar, sem redesenhar a mesa. Com as rédeas do mouse na mão, ele passa a uma folha só dele (`Sheet`, um `SurfaceView` pequeno), que anda sem o Android arrumar janela nenhuma.
+- `table/`: a planilha, em Kotlin puro. `Cells` guarda, `Formula` lê e traduz as contas (o arquivo guarda os nomes em inglês, a tela mostra no idioma), `Calc` calcula, `Look` entende o que se digita e formata, `Papers` lê .xlsx, .ods e .csv e grava .xlsx e .csv, `Acts` copia, ordena, preenche e desfaz. Os estilos, as fórmulas e as larguras ficam; gráficos, imagens e casas mescladas, não, e a janela avisa.
+- `Board`, `Ruled`, `TableView`: a janela da planilha. O desenho é um só, e só das casas à vista. Escreve-se num único campo do Android, escondido até a primeira letra. Guarda sozinha em `files/planilhas`.
 - `Pad`: a linha direta do celular (WebSocket), só na rede da casa, com a chave sorteada do código QR e recusando pedidos que não venham da própria página.
 
 ## Leitor de PDF
@@ -67,6 +72,8 @@ Vale para o launcher inteiro. Muitas TVs têm um só decodificador de 4K, então
 Nas medidas de `m10_leveza`, os quadros por segundo do emulador são piores que os de uma TV, porque ali o processador também pinta. O que se compara entre versões é o custo de cada quadro para a interface, em milésimos de segundo, e a memória.
 
 `mesaidiomas` abre cada janela, o leitor e as telas de ajuste em todos os idiomas, reprova letra cortada e botão fora da janela, e anota o que terminou em reticências.
+
+`mesamouse`, `mesamouse4k`, `mesadireito`, `mesadireitoweb` e `mesacaptura` cuidam do mouse, com um USB simulado; `mesaplanilha`, `mesaplanilha2` e `mesaplanilhafraca`, da planilha. `PlanilhaTest` confere as contas e os arquivos sem emulador.
 
 As partes do leitor são `pdf`, `pdfusb` (pendrive puxado no meio), `pdf4k` e `pdffraca`. `PdfTest` confere a leitura do arquivo sem emulador.
 

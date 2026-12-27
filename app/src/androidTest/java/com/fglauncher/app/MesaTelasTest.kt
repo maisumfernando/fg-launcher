@@ -156,7 +156,7 @@ class MesaTelasTest {
         }
         for (l in I18n.available(app).filter { it.base == null && it.tag != "pt-BR" }) {
             val a = enter(tag = l.tag)
-            for (x in listOf("write", "files", "browser", "study", "calc", "devices", "help")) {
+            for (x in listOf("write", "table", "files", "browser", "study", "calc", "devices", "help")) {
                 val w = open(x); look(l.tag, x, 500)
                 // Os botões da janela têm de estar dentro dela, também nos idiomas que se escrevem da direita para a esquerda.
                 val b = main { w.box }; val k = px(a); val low = reads.pecas().firstOrNull { it.botao && t("Minimizar") in it.texto }

@@ -86,8 +86,8 @@ class Under(val link: String, val image: String, val text: String, val edit: Boo
 @Composable
 fun WebMenu(hub: Hub, desk: Desk, tabs: Tabs, tab: Tab, u: Under, close: () -> Unit) = Panel(Modifier.width(272.dp)) {
     val app = LocalContext.current; val web = tab.web
-    // A própria página cumpre a ordem. Num quadro de outro site dentro dela, isso não alcança, e vai a tecla.
-    fun ask(order: String, text: String, code: Int) { close(); val v = web ?: return; v.requestFocus(); v.evaluateJavascript("document.execCommand('$order',false,${org.json.JSONObject.quote(text)})") { if (it != "true") Quill.ctrl(v, code) } }
+    // A própria página cumpre a ordem, no campo clicado: ao receber o foco de volta, ela o daria ao primeiro item. Num quadro de outro site dentro dela, isso não alcança, e vai a tecla.
+    fun ask(order: String, text: String, code: Int) { close(); val v = web ?: return; if (!v.hasFocus()) v.requestFocus(); v.evaluateJavascript("(function(){var e=window.__fge;if(e&&document.activeElement!==e)e.focus();return document.execCommand('$order',false,${org.json.JSONObject.quote(text)})})()") { if (it != "true") Quill.ctrl(v, code) } }
     if (u.link.isNotEmpty()) {
         Item(t("Abrir em outra aba"), Ic.openOut) { close(); tabs.add(u.link) }
         Item(t("Copiar o endereço"), Ic.link) { close(); Clip.copy(app, u.link); hub.toast(t("Copiado")) }

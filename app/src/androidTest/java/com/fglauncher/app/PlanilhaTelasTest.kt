@@ -71,7 +71,7 @@ class PlanilhaTelasTest {
     /** O meio de uma casa, em pontos da tela; [fx] e [fy] dizem que parte dela. */
     private fun cell(a: DesktopActivity, b: Board, name: String, fx: Float = 0.5f, fy: Float = 0.5f): Pair<Float, Float> { val k = Spot.of(name)!!; val r = Spot.row(k); val c = Spot.col(k); return at(a, b, Board.SIDE + b.left(c) - b.sx + b.width(c) * fx, Board.HEAD + (r + fy) * b.row - b.sy) }
     private fun at(a: DesktopActivity, b: Board, x: Float, y: Float): Pair<Float, Float> = main { b.where!!.localToRoot(Offset(x * px(a), y * px(a))) }.let { it.x to it.y }
-    private fun tap(a: DesktopActivity, p: Pair<Float, Float>, button: Int = MouseEvents.LEFT, wait: Long = 350) { main { a.cursor.to(p.first, p.second) }; Thread.sleep(60); main { a.press(button) }; Thread.sleep(40); main { a.release() }; Thread.sleep(wait) }
+    private fun tap(a: DesktopActivity, p: Pair<Float, Float>, button: Int = MouseEvents.LEFT, wait: Long = 350) { main { a.cursor.show(); a.cursor.to(p.first, p.second) }; Thread.sleep(60); main { a.press(button) }; Thread.sleep(40); main { a.release() }; Thread.sleep(wait) }
     private fun drag(a: DesktopActivity, p: Pair<Float, Float>, q: Pair<Float, Float>) { main { a.cursor.to(p.first, p.second); a.press(MouseEvents.LEFT) }; for (i in 1..12) { main { a.cursor.by((q.first - p.first) / 12, (q.second - p.second) / 12) }; Thread.sleep(24) }; main { a.release() }; Thread.sleep(350) }
     private fun item(name: String): Pair<Float, Float> { for (i in 0 until 40) { leitor.pecas().lastOrNull { it.botao && it.texto.startsWith(name) }?.let { return it.caixa.center.x to it.caixa.center.y }; Thread.sleep(120) }; shot("falha-" + name.take(12).replace(' ', '-'), 0); error("não achei \"$name\" entre ${leitor.pecas().map { it.texto }.take(60)}") }
     private fun DesktopActivity.type(s: String, code: Int = KeyEvent.KEYCODE_ENTER, meta: Int = 0) { main { write(s) }; Thread.sleep(40); if (code != 0) { main { key(code, meta) }; Thread.sleep(40) } }
@@ -134,7 +134,7 @@ class PlanilhaTelasTest {
         // Pelo botão, nos três formatos.
         for (kind in listOf("Excel", "PDF", "CSV")) { tap(a, item("Guardar cópia")); if (kind == "Excel") shot("p03-1-guardar", 500); tap(a, item(kind)); tap(a, item("Downloads, na TV"), wait = 1_200) }
         until("três arquivos") { dir.listFiles().orEmpty().count { it.name.startsWith("Conta") } == 3 }; val l = dir.listFiles()!!.filter { it.name.startsWith("Conta") }; log("guardados: ${l.map { "${it.name} ${it.length()}" }}"); sh("cp ${l.joinToString(" ") { "'" + it.path + "'" }} /data/local/tmp/telas/")
-        val csv = l.first { it.extension == "csv" }.readText(); assertTrue(csv, "Água;45,10;10/01/2027" in csv || "Água;R$ 45,10;10/01/2027" in csv)
+        val csv = l.first { it.extension == "csv" }.readText(); assertTrue(csv, "Água;45,1;10/01/2027" in csv)
         val back = Papers.read("x.xlsx", l.first { it.extension == "xlsx" }.readBytes(), I18n.locale); assertEquals("SUM(B2:B3)", back.tables[0][3, 1]!!.f)
         // Dos Arquivos, o Excel e o csv abrem na planilha, e o PDF, no leitor.
         main { desk.closeAll(); openFile(hub, desk, l.first { it.extension == "xlsx" }) }; until("Excel aberto") { (desk.active?.own as? Board)?.source?.endsWith("xlsx") == true && (desk.active?.own as? Board)?.shown(3, 1) == "R$ 226,00" }; shot("p03-2-excel", 900)
