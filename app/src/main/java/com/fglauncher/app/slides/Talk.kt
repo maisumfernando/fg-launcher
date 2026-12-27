@@ -45,7 +45,8 @@ class Talk(val show: Show, /** Fecha a apresentação. */ val leave: () -> Unit)
 
     // ---- O que o celular mostra ----
 
-    private val tick = MutableStateFlow(1)
+    // Cada apresentação conta a partir do seu próprio milhar: o celular nunca confunde a que abriu com a que fechou.
+    private val tick = MutableStateFlow(++born % 20_000 * 100_000 + 1)
     internal fun bump() { tick.value++ }
     /** A imagem do slide como a TV o mostra agora. */
     @Volatile private var sight: ByteArray? = null
@@ -67,6 +68,7 @@ class Talk(val show: Show, /** Fecha a apresentação. */ val leave: () -> Unit)
     companion object {
         /** A que está na tela agora; nulo quando não há nenhuma. */
         val now = MutableStateFlow<Talk?>(null)
+        private var born = 0
 
         private fun jpeg(b: Bitmap, q: Int): ByteArray { val soft = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b; return ByteArrayOutputStream(48 * 1_024).also { soft.compress(Bitmap.CompressFormat.JPEG, q, it) }.toByteArray().also { if (soft !== b) soft.recycle() } }
 

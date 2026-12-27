@@ -77,6 +77,7 @@ import com.fglauncher.app.slides.OfficeShow
 import com.fglauncher.app.slides.PdfShow
 import com.fglauncher.app.slides.Show
 import com.fglauncher.app.slides.Talk
+import com.fglauncher.app.theme.isDark
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Bud

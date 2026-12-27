@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -91,7 +92,8 @@ class HtmlShow private constructor(hub: Hub, activity: Activity, file: File, nam
         // Volta ao slide em que a pessoa parou, assim que a página souber contar.
         if (!landed && n > 0) { landed = true; if (goal in 1 until n && at != goal) go(goal) }
     }
-    private suspend fun learn() { val a = glass?.ask("__fgSlides.cards()") as? JsonArray ?: return; val l = a.map { c -> fun s(k: Int) = runCatching { (c as JsonArray)[k].jsonPrimitive.contentOrNull }.getOrNull().orEmpty(); s(0).take(90) to s(1).take(4_000) }; cards.clear(); cards.addAll(l) }
+    private suspend fun learn() { val a = glass?.ask("__fgSlides.cards()") as? JsonArray ?: return; fun said(c: JsonElement, k: Int): String { return runCatching { (c as JsonArray)[k].jsonPrimitive.contentOrNull }.getOrNull().orEmpty() }
+        val l = a.map { said(it, 0).take(90) to said(it, 1).take(4_000) }; cards.clear(); cards.addAll(l) }
     override fun title(i: Int) = cards.getOrNull(i)?.first.orEmpty()
     override fun notes(i: Int) = cards.getOrNull(i)?.second.orEmpty()
 
