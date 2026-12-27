@@ -26,8 +26,8 @@ def mudou(a, b):
     d = ImageChops.difference(a.resize((192, 108)), b.resize((192, 108))).convert("L"); return sum(1 for v in d.getdata() if v > 14) / (192 * 108)
 def abre(nome, arquivo, espera=2.5):
     onde = acha(nome)
-    # As estantes são mais altas que a tela: o que está embaixo aparece quando a seta desce.
-    for teclas in ("20", "20", "20", "20", "20", "20", "19 19 19 19 19 19 19 19 19"):
+    # As estantes são mais altas que a tela: o que está embaixo aparece quando a seta desce. Nos Ajustes, a lista das seções fica à esquerda.
+    for teclas in ("20", "20", "20", "19 19 19 19 19 19", "21", "20 20 20 20", "20 20 20 20", "20 20 20 20"):
         if onde: break
         sh(f"input keyevent {teclas}"); time.sleep(1); onde = acha(nome, 1)
     if not onde: falhas.append(f"{nome}: não apareceu"); foto().save(OUT / f"{arquivo}-falta.png"); return False
