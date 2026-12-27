@@ -7,6 +7,10 @@ import androidx.compose.runtime.Composable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.Configurator
+import com.fglauncher.app.TelasTest.Companion.apps
+import com.fglauncher.app.TelasTest.Companion.covers
+import com.fglauncher.app.TelasTest.Companion.inputs
+import com.fglauncher.app.TelasTest.Companion.start
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.I18n
 import com.fglauncher.app.system.Original
