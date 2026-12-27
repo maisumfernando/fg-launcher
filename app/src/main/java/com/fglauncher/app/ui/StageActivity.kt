@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -289,7 +290,7 @@ class StageActivity : ScreenActivity() {
             if (!s.ready) return@LaunchedEffect
             // Com a dica na tela, a foto sairia com ela: até lá, o celular recebe o slide inteiro.
             if (t.live && hint && s !is HtmlShow) s.picture(s.at, 640)?.let { t.see(it) }
-            for (wait in longArrayOf(420, 900, 2_600)) { delay(wait); while (tools || overview || busy || hint || saying || t.dark) delay(300); if (s !is HtmlShow && !t.live) continue; val b = Palco.shot(this@StageActivity, 640, 360) ?: continue; if (s is HtmlShow && t.aim == Aim.OFF) s.keep(s.at, b); if (t.live) t.see(b) }
+            for (wait in longArrayOf(420, 900, 2_600)) { delay(wait); while (tools || overview || busy || hint || t.dark) delay(300); for (i in 0..9) if (saying) delay(300); if (s !is HtmlShow && !t.live) continue; val b = Palco.shot(this@StageActivity, 640, 360) ?: continue; if (s is HtmlShow && t.aim == Aim.OFF) s.keep(s.at, b); if (t.live) t.see(b) }
         }
         LaunchedEffect(t) { snapshotFlow { t.dark }.collect { t.bump() } }
         if (s is HtmlShow) LaunchedEffect(s.wants) { if (s.wants) modals.net { yes -> s.allow(yes); note { it.copy(online = if (yes) 1 else 2) } } }
@@ -303,10 +304,10 @@ class StageActivity : ScreenActivity() {
             var shown by remember { mutableStateOf(false) }; LaunchedEffect(s.at) { shown = true; delay(1_700); shown = false }
             var over by remember { mutableStateOf(false) }; LaunchedEffect(s.ends) { if (s.ends > 0) { over = true; delay(2_600); over = false } }
             val pill = when { typed.isNotEmpty() -> t("Ir para o slide {0}", typed); t.bound >= 0 -> t("Indo para o slide {0}…", t.bound + 1); armed -> t("Aperte Voltar de novo para sair"); over -> t("Fim da apresentação"); else -> null }
-            SideEffect { saying = pill != null }
+            val how by remember(t) { derivedStateOf { t.aim != Aim.OFF && t.moved <= 2 } }; SideEffect { saying = pill != null || how }
             if (!tools && !overview) {
                 if (pill != null) Pill { Txt(pill, Type.label, Color.White, lines = 1) }
-                else if (t.aim != Aim.OFF && t.moved <= 2) Pill { Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) { Say("▲ ▼ ◀ ▶", t("mover")); Say("OK", if (t.aim == Aim.HAND) t("tocar") else t("avançar")); Say(t("Voltar"), t("guardar")) } }
+                else if (how) Pill { Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) { Say("▲ ▼ ◀ ▶", t("mover")); Say("OK", if (t.aim == Aim.HAND) t("tocar") else t("avançar")); Say(t("Voltar"), t("guardar")) } }
                 else if (hint && s.ready) Pill { Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) { Say("◀ ▶", t("trocar de slide")); Say(t("Segure OK"), t("ferramentas")); Say(t("Voltar"), t("sair")) } }
                 else AnimatedVisibility(shown && s.count > 1 && s !is HtmlShow, Modifier.align(Alignment.BottomEnd).padding(24.dp), enter = fadeIn(tween(120)), exit = fadeOut(tween(300))) { Box(Modifier.background(INK, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 7.dp)) { Txt("\u2066${s.at + 1} / ${s.count}\u2069", Type.label, Color.White, lines = 1) } }
             }
