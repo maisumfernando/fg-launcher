@@ -190,11 +190,32 @@ class Updater(private val hub: Hub) {
                 val id = installer.createSession(how)
                 installer.openSession(id).use { s ->
                     s.openWrite("fg", 0, f.length()).use { o -> f.inputStream().use { it.copyTo(o, 1 shl 16) }; s.fsync(o) }
+                    recipe(r, f)?.let { d -> s.openWrite("fg.dm", 0, d.size.toLong()).use { o -> o.write(d); s.fsync(o) } }
                     val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
                     s.commit(PendingIntent.getBroadcast(app, id, Intent(app, InstallReceiver::class.java), flags).intentSender)
                 }
             }
-        }.onFailure { e -> Log.w("FG", "o instalador recusou", e); fail(r, k("A TV não aceitou instalar a versão nova. Baixe pela página do projeto.")) }
+        }.onFailure { e -> Log.w("FG", "o instalador recusou", e); if (!plainer(r)) fail(r, k("A TV não aceitou instalar a versão nova. Baixe pela página do projeto.")) }
+    }
+
+    /**
+     * A lista do que o Android deve deixar compilado, que a versão nova traz dentro dela. Entregue junto, o launcher já entra pronto, em vez de passar os
+     * primeiros dias mais lento. Se uma TV recusar a instalação com ela, a próxima tentativa vai sem.
+     */
+    private fun recipe(r: Release, f: File): ByteArray? {
+        val from = if (Build.VERSION.SDK_INT >= 31) 31 else if (Build.VERSION.SDK_INT >= 28) 28 else return null
+        if (notes.getInt("semreceita", 0) == r.code) return null
+        return runCatching { java.util.zip.ZipFile(f).use { z -> z.getEntry("assets/receita/$from.dm")?.takeIf { it.size in 1..4_000_000 }?.let { e -> z.getInputStream(e).use { it.readBytes() } } } }.getOrNull()
+            ?.also { notes.edit().putInt("comreceita", r.code).commit() }
+    }
+
+    /** A instalação com a lista falhou: tenta de novo sem ela, uma vez. */
+    private fun plainer(r: Release): Boolean {
+        if (notes.getInt("comreceita", 0) != r.code || notes.getInt("semreceita", 0) == r.code) return false
+        notes.edit().putInt("semreceita", r.code).commit(); Log.w("FG", "de novo, sem a receita")
+        val f = File(shelf, "${r.code}.apk").takeIf { it.exists() } ?: return false
+        work = hub.scope.launch { place(r, f) }
+        return true
     }
 
     /** O que o instalador do Android respondeu. Quando dá certo, quase nunca chega aqui: o launcher já foi fechado e trocado. */
@@ -213,6 +234,7 @@ class Updater(private val hub: Hub) {
             PackageInstaller.STATUS_FAILURE_ABORTED -> r?.let { flow.value = State.Found(it) }
             else -> {
                 Log.w("FG", "a instalação falhou: $status ${i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+                if (r != null && status != PackageInstaller.STATUS_FAILURE_STORAGE && plainer(r)) return
                 if (r != null) fail(r, if (status == PackageInstaller.STATUS_FAILURE_STORAGE) k("Falta espaço na TV. Libere uns 100 MB e tente de novo.") else k("A TV não aceitou instalar a versão nova. Baixe pela página do projeto."))
             }
         }

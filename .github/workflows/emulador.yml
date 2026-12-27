@@ -67,6 +67,7 @@ jobs:
             faz() { ./gradlew --no-daemon -Pemulador -Pcodigo=$n -Pfonte=http://10.0.2.2:8099/versao.json -Porigem=http://10.0.2.2:8099/ :app:assembleCompletaRelease; }
             faz || { sleep 45; faz; }
             cp app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk app/build/outputs/apk/subir/$n.apk
+            python3 tools/receita_no_apk.py app/build/outputs/apk/subir/$n.apk app/build/outputs/apk/completa/release/baselineProfiles
           done
       # Ela é sempre a mesma: compilada uma vez, fica guardada, e a rodada não espera dez minutos por ela.
       - name: A prévia da 1.5.1, se já foi compilada antes
