@@ -176,7 +176,7 @@ class StageActivity : ScreenActivity() {
             KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BUTTON_START -> { if (!down) { hint = false; tools = true }; return true }
         }
         val way = when (c) { KeyEvent.KEYCODE_DPAD_LEFT -> -1 to 0; KeyEvent.KEYCODE_DPAD_RIGHT -> 1 to 0; KeyEvent.KEYCODE_DPAD_UP -> 0 to -1; KeyEvent.KEYCODE_DPAD_DOWN -> 0 to 1; else -> null }
-        if (way != null && t.aim != Aim.OFF) { if (down) { if (steer != way) { steer = way; if (first && !gliding) { pace = 0f; gliding = true; Choreographer.getInstance().postFrameCallback(glide) } } } else if (steer == way) steer = null; return true }
+        if (way != null && t.aim != Aim.OFF) { if (down) { if (steer != way) { steer = way; if (first) nudge(t, way); if (first && !gliding) { pace = 0f; gliding = true; Choreographer.getInstance().postFrameCallback(glide) } } } else if (steer == way) steer = null; return true }
         if (down) hint = false
         when (c) {
             KeyEvent.KEYCODE_DPAD_RIGHT -> { if (first || down && e.repeatCount % 6 == 0) t.next(); return true }
@@ -214,6 +214,8 @@ class StageActivity : ScreenActivity() {
             val v = (0.10f + 0.62f * pace * pace) * dt; t.point(t.x + s.first * v, t.y + s.second * v * 16 / 9); Choreographer.getInstance().postFrameCallback(this)
         }
     }
+    /** Um toque curto também anda um pouco, mesmo numa TV lenta, em que ele acaba antes do quadro seguinte. */
+    private fun nudge(t: Talk, way: Pair<Int, Int>) = t.point(t.x + way.first * 0.004f, t.y + way.second * 0.004f * 16 / 9)
     private fun stopMoving() { steer = null }
 
     /** Voltar desfaz uma coisa de cada vez, e só na segunda vez seguida fecha: um toque sem querer não acaba com a aula. */
