@@ -38,7 +38,7 @@ sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4); sh(f"am force-stop {P}")
 # O assistente fica ligado o tempo todo, como na casa das pessoas. Ler a tela o tira de cena por um instante: por isso a espera depois de cada leitura.
 _tela = tela
 def tela(): t = _tela(); time.sleep(1.6); return t
-def paineis(): return sh("dumpsys window windows | grep -c 'ty=ACCESSIBILITY_OVERLAY'").strip()
+def paineis(): return sh(f"dumpsys window windows | grep -c 'package={P}'").strip()
 def limpa(): c.aperta("voltar"); time.sleep(1.5)
 
 # ---- O painel da TV, sem o assistente: este aparelho abre um? ----
@@ -46,7 +46,7 @@ assistente(False); sh("am start -a android.settings.SETTINGS"); time.sleep(4); s
 assistente(True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(5)
 
 # ---- O foco, descendo do alto ----
-f0 = foco(); print("foco ao abrir:", f0); foto(f"{API}-foco1"); c.aperta("dir", "dir", "dir"); f1 = foco(); print("andou até:", f1); vale(f1 and f1 != f0, "as setas andam pelos favoritos")
+f0 = foco(); print("foco ao abrir:", f0); foto(f"{API}-foco1"); c.aperta("dir", "dir", "cima", "baixo"); f = foco(); vale(f == "Placar", f"sem leitura no caminho, sobe e desce para o mesmo ({f!r})"); c.aperta("dir"); f1 = foco(); print("andou até:", f1); vale(f1 and f1 != f0, "as setas andam pelos favoritos")
 c.aperta("cima"); alto = foco(); print("no alto:", alto); vale(alto not in ("", f1), "subiu para os botões do alto"); foto(f"{API}-foco2"); c.aperta("baixo"); vale((f := foco()) == f1, f"desceu para {f!r}, de onde tinha saído ({f1!r})")
 c.aperta("cima", "esq", "esq"); outro = foco(); c.aperta("baixo"); vale((f := foco()) == f1, f"de outro botão ({outro!r}) também volta a {f1!r} ({f!r})"); c.aperta("cima", "dir", "dir", "dir", "dir"); outro = foco(); c.aperta("baixo"); vale((f := foco()) == f1, f"e do último ({outro!r}) também ({f!r})"); foto(f"{API}-foco3")
 c.aperta("baixo"); f2 = foco(); c.aperta("cima"); vale((f := foco()) == f1, f"da fileira de baixo ({f2!r}) volta-se ao mesmo favorito ({f!r})"); c.aperta("cima", "baixo"); vale((f := foco()) == f1, f"e depois do alto, a ele de novo ({f!r})")

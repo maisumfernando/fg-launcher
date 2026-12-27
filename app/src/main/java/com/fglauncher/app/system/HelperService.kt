@@ -110,7 +110,7 @@ class HelperService : AccessibilityService() {
         val stock = hub.tv.stock(pkg)
         // O painel da TV e a tela inicial dela são do mesmo aplicativo. Tratar o painel como tela inicial fechava o painel e jogava o foco
         // para o primeiro item do launcher.
-        if (!stock) { if (panelOf(event.className?.toString())) { if (!guest) trade(); return }; guest = false } else if (board(event.className?.toString())) { if (!guest) trade(); return } else if (guest && homes.isNotEmpty() && event.className?.toString() in homes) guest = false
+        if (!stock) { if (panelOf(event.className?.toString())) { if (!guest) trade(before); return }; guest = false } else if (board(event.className?.toString())) { if (!guest) trade(before); return } else if (guest && homes.isNotEmpty() && event.className?.toString() in homes) guest = false
         door.front(pkg, false, hub.apps.all.value.any { it.pkg == pkg })
         if (!hub.tv.stock(pkg) && pkg != before) hub.apps.onFront(pkg)
         // Sem a depuração, o botão Início ainda abre a tela original: o assistente troca de volta na hora.
@@ -154,11 +154,20 @@ class HelperService : AccessibilityService() {
         return homes.isNotEmpty() && window.contains('.') && !window.startsWith("android.") && now - homeAt > 2_500 && (MainActivity.visible || now - MainActivity.leftAt < 1_200)
     }
 
-    /** O painel da TV abriu no lugar do nosso: sai um, entra o outro, e quem estava atrás continua onde estava. */
-    private fun trade() {
+    private var tradeAt = -10_000L
+    /**
+     * O painel da TV abriu no lugar do nosso: sai um, entra o outro, e quem estava atrás continua onde estava. A TV avisa duas vezes da mesma
+     * janela, e um segundo Voltar fecharia o aplicativo de trás: por isso só o primeiro aviso conta.
+     */
+    private fun trade(behind: String?) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - tradeAt < 1_500) return
+        tradeAt = now
         android.util.Log.i("FG", "o painel da TV abriu: entra o do launcher")
-        back()
-        main.postDelayed({ if (panel == null && instance != null) Actions.run(hub, "panel") }, 260)
+        val board = front; back()
+        // Numa TV lenta, o painel ainda está abrindo e não ouve o primeiro Voltar. Só se pede de novo com ele à vista, e nunca quando o aplicativo de trás é o mesmo que tem o painel.
+        fun swap(left: Int) { main.postDelayed({ when { instance == null || panel != null -> Unit; left > 0 && board != behind && ahead() == board -> { back(); swap(left - 1) }; else -> Actions.run(hub, "panel") } }, 260) }
+        swap(3)
         tries = 0; main.removeCallbacks(regain); main.postDelayed(regain, 1_400)
     }
 

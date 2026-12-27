@@ -1,0 +1,432 @@
+Build configuration: x
++ Layer (e7ec85b ActivityRecordInputSink com.fglauncher.app/.ui.PlayerActivity#90) uid=1000
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=-2147483648, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=BT709 sRGB Full range, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=ActivityRecord{e6938f8 u0 com.fglauncher.app/.ui.PlayerActivity#82
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0 metadata={9:4bytes}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ Layer (ActivityRecord{e6938f8 u0 com.fglauncher.app/.ui.PlayerActivity#82) uid=1000
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=BT709 sRGB Full range, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=Task=6#81
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0 metadata={9:4bytes}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ Layer (d2b7c40 com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#83) uid=1000
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,   0,   0], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=BT709 sRGB Full range, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=ActivityRecord{e6938f8 u0 com.fglauncher.app/.ui.PlayerActivity#82
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0 metadata={5:4bytes, 9:4bytes}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ Layer (Background for SurfaceView[com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity]#88) uid=10122
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=-2147483648, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=1, invalidate=0, dataspace=BT709 sRGB Full range, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(0.000,0.000,0.000,1.000), flags=0x00000002, tr=[0.00, 0.00][0.00, 0.00]
+      parent=SurfaceView[com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity]#86
+      zOrderRelativeOf=com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#84
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0 metadata={9:4bytes}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ Layer (SurfaceView[com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity]#86) uid=10122
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=       -2, pos=(0,0), size=(   0,   0), crop=[  0,   0, 1920, 1080], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=BT709 sRGB Full range, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=Bounds for - com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#85
+      zOrderRelativeOf=com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#84
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0 metadata={9:4bytes}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ Layer (SurfaceView[com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity](BLAST)#87) uid=10122
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=1)
+    [  0,   0, 1920, 1080]
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=1, invalidate=0, dataspace=BT709 SMPTE_170M Limited range, defaultPixelFormat=Unknown 0x000023, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000102, tr=[0.00, 0.00][0.00, 0.00]
+      parent=SurfaceView[com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity]#86
+      zOrderRelativeOf=none
+      activeBuffer=[1920x1080:4196659,Unknown 0x000023], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0 metadata={9:4bytes, dequeueTime:74929534802}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ Layer (com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#84) uid=10122
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=1)
+    [  0,   0, 1920, 1080]
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0,  -1,  -1], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=0, dataspace=BT709 sRGB Full range, defaultPixelFormat=RGBA_8888, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000100, tr=[0.00, 0.00][0.00, 0.00]
+      parent=d2b7c40 com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#83
+      zOrderRelativeOf=none
+      activeBuffer=[1920x1080:2816,RGBA_8888], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0 metadata={9:4bytes, ownerPID:4394, ownerUID:10122, dequeueTime:74400865702, windowType:1}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
++ Layer (Bounds for - com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#85) uid=10122
+  Region TransparentRegion (this=0 count=0)
+  Region VisibleRegion (this=0 count=0)
+  Region SurfaceDamageRegion (this=0 count=0)
+      layerStack=   0, z=        0, pos=(0,0), size=(   0,   0), crop=[  0,   0, 1920, 1080], cornerRadius=0.000000, isProtected=0, isTrustedOverlay=0, isOpaque=0, invalidate=1, dataspace=BT709 sRGB Full range, defaultPixelFormat=Unknown/None, backgroundBlurRadius=0, color=(-1.000,-1.000,-1.000,1.000), flags=0x00000000, tr=[0.00, 0.00][0.00, 0.00]
+      parent=com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#84
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], tr=[0.00, 0.00][0.00, 0.00] queued-frames=0 metadata={9:4bytes}, cornerRadiusCrop=[0.00, 0.00, 0.00, 0.00],  shadowRadius=0.000, 
+§§§
+SurfaceFlinger TimeStats:
+Legacy stats are as follows:
+statsStart = 1798376254
+statsEnd = 1798376258
+totalFrames = 114
+missedFrames = 71
+clientCompositionFrames = 0
+clientCompositionReusedFrames = 0
+refreshRateSwitches = 0
+compositionStrategyChanges = 0
+compositionStrategyPredicted = 0
+compositionStrategyPredictionSucceeded = 0
+compositionStrategyPredictionFailed = 0
+displayOnTime = 4083 ms
+displayConfigStats is as below:
+60fps = 66116ms
+totalP2PTime = 4034 ms
+presentToPresent histogram is as below:
+averageFrameDuration = 17.825 ms
+frameDuration histogram is as below:
+averageRenderEngineTiming = 0.000 ms
+renderEngineTiming histogram is as below:
+
+Global aggregated jank payload (Timeline stats):
+displayRefreshRate = 60 fps
+renderRate = 60 fps
+totalTimelineFrames = 57
+jankyFrames = 56
+sfLongCpuJankyFrames = 40
+sfLongGpuJankyFrames = 0
+sfUnattributedJankyFrames = 0
+appUnattributedJankyFrames = 52
+sfSchedulingJankyFrames = 0
+sfPredictionErrorJankyFrames = 4
+appBufferStuffingJankyFrames = 55
+sfDeadlineMisses histogram is as below:
+sfPredictionErrors histogram is as below:
+
+displayRefreshRate = 60 fps
+renderRate = 60 fps
+uid = 10122
+layerName = com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#84
+packageName = 
+gameMode = Unsupported
+totalFrames = 55
+droppedFrames = 0
+lateAcquireFrames = 0
+badDesiredPresentFrames = 0
+Jank payload for this layer:
+totalTimelineFrames = 54
+jankyFrames = 53
+sfLongCpuJankyFrames = 37
+sfLongGpuJankyFrames = 0
+sfUnattributedJankyFrames = 0
+appUnattributedJankyFrames = 50
+sfSchedulingJankyFrames = 0
+sfPredictionErrorJankyFrames = 4
+appBufferStuffingJankyFrames = 52
+SetFrateRate vote for this layer:
+frameRate = 0.00
+frameRateCompatibility = Undefined
+seamlessness = Undefined
+averageFPS = 18.933
+present2present histogram is as below:
+desired2present histogram is as below:
+latch2present histogram is as below:
+acquire2present histogram is as below:
+post2present histogram is as below:
+present2presentDelta histogram is as below:
+appDeadlineDeltas histogram is as below:
+post2acquire histogram is as below:
+
+displayRefreshRate = 60 fps
+renderRate = 60 fps
+uid = 10122
+layerName = SurfaceView[com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity](BLAST)#87
+packageName = 
+gameMode = Unsupported
+totalFrames = 28
+droppedFrames = 0
+lateAcquireFrames = 0
+badDesiredPresentFrames = 0
+Jank payload for this layer:
+totalTimelineFrames = 0
+jankyFrames = 0
+sfLongCpuJankyFrames = 0
+sfLongGpuJankyFrames = 0
+sfUnattributedJankyFrames = 0
+appUnattributedJankyFrames = 0
+sfSchedulingJankyFrames = 0
+sfPredictionErrorJankyFrames = 0
+appBufferStuffingJankyFrames = 0
+SetFrateRate vote for this layer:
+frameRate = 24.00
+frameRateCompatibility = ExactOrMultiple
+seamlessness = ShouldBeSeamless
+averageFPS = 23.669
+present2present histogram is as below:
+desired2present histogram is as below:
+latch2present histogram is as below:
+acquire2present histogram is as below:
+post2present histogram is as below:
+present2presentDelta histogram is as below:
+post2acquire histogram is as below:
+
+displayRefreshRate = 60 fps
+renderRate = 60 fps
+uid = 10122
+layerName = none
+packageName = 
+gameMode = Unsupported
+totalFrames = 0
+droppedFrames = 0
+lateAcquireFrames = 0
+badDesiredPresentFrames = 0
+Jank payload for this layer:
+totalTimelineFrames = 3
+jankyFrames = 3
+sfLongCpuJankyFrames = 3
+sfLongGpuJankyFrames = 0
+sfUnattributedJankyFrames = 0
+appUnattributedJankyFrames = 2
+sfSchedulingJankyFrames = 0
+sfPredictionErrorJankyFrames = 0
+appBufferStuffingJankyFrames = 3
+SetFrateRate vote for this layer:
+frameRate = 0.00
+frameRateCompatibility = Undefined
+seamlessness = Undefined
+appDeadlineDeltas histogram is as below:
+
+
+§§§
+SurfaceView[com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity](BLAST)#87
+16666666
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+69934685650	70117757283	69934685650
+0	70174927575	0
+70205222959	70281786653	70205222959
+70255222954	70344686807	70255222954
+70321889614	70399760416	70321889614
+70371889609	70414812878	70371889609
+70405222939	70473671667	70405222939
+70455222934	70477711979	70455222934
+70488556264	70511741735	70488556264
+70538556259	70554014187	70538556259
+70571889589	70643801562	70571889589
+70621889584	70700339897	70621889584
+70655222914	70719199397	70655222914
+70705222943	70729219387	70705222943
+70738556273	70767782515	70738556273
+70821889598	70843638081	70821889598
+70905222923	70951747186	70905222923
+70955222918	71027103017	70955222918
+71038556243	71082988713	71038556243
+71071889573	71117734538	71071889573
+71121889568	71144370937	71121889568
+71155222898	71188737892	71155222898
+71238556254	71303293115	71238556254
+71288556249	71321857764	71288556249
+71321889579	71384900716	71321889579
+71371889574	71437806737	71371889574
+71405222904	71472779360	71405222904
+71488556229	71503924209	71488556229
+71538556224	71551187924	71538556224
+71571889554	71654289635	71571889554
+71621889549	71673168473	71621889549
+71655222879	71755785248	71655222879
+71738556235	71818304459	71738556235
+71788556230	71847714871	71788556230
+71821889560	71856108150	71821889560
+71871889555	71897983879	71871889555
+71905222885	71949120316	71905222885
+71988556210	72026356767	71988556210
+72038556205	72074640754	72038556205
+72071889535	72076430659	72071889535
+72121889530	72198610545	72121889530
+72155222860	72255491084	72155222860
+72205222855	72262222494	72205222855
+72288556211	72313380699	72288556211
+72321889541	72351492093	72321889541
+72371889536	72393679407	72371889536
+72405222866	72428295468	72405222866
+72455222861	72474643513	72455222861
+72488556191	72526799135	72488556191
+72538556186	72552710634	72538556186
+72571889516	72578528362	72571889516
+72621889511	72641902506	72621889511
+72655222841	72734751854	72655222841
+72705222836	72771615909	72705222836
+72788556192	72839761591	72788556192
+72838556187	72883821417	72838556187
+72871889517	72900987812	72871889517
+72921889512	72943034576	72921889512
+72955222842	73001090219	72955222842
+73005222837	73076868785	73005222837
+73038556167	73082762446	73038556167
+73088556162	73133735273	73088556162
+73121889492	73151709153	73121889492
+73171889487	73200910097	73171889487
+73205222817	73252114181	73205222817
+73255222812	73324739815	73255222812
+73288567272	73336502825	73288567272
+73371900597	73391676122	73371900597
+73421900592	73452885755	73421900592
+73455233922	73492031005	73455233922
+73505233917	73534846832	73505233917
+73538567247	73542495295	73538567247
+73588567242	73606136528	73588567242
+73621900572	73657820376	73621900572
+73671900567	73685816223	73671900567
+73705233897	73724612850	73705233897
+73755233892	73791424869	73755233892
+73788556154	73798123841	73788556154
+73838556149	73856640805	73838556149
+73871889479	73895832290	73871889479
+73921889474	73955769535	73921889474
+73955222804	74003209514	73955222804
+74005222799	74035020100	74005222799
+74038556129	74074668978	74038556129
+74088556124	74118738219	74088556124
+74121889454	74131611460	74121889454
+74171889449	74244734652	74171889449
+74205222779	74268369705	74205222779
+74255222774	74304718180	74255222774
+74288556135	74317807402	74288556135
+74338556130	74403832953	74338556130
+74371889460	74429556821	74371889460
+74421889455	74441659222	74421889455
+74455222785	74478770806	74455222785
+74505222780	74510639679	74505222780
+74538556110	74538674240	74538556110
+74588556105	74590641401	74588556105
+74621889435	74621871741	74621889435
+74671889430	74675873197	74671889430
+74705222760	74706661529	74705222760
+74755222755	74755648224	74755222755
+74788556085	74786834345	74788556085
+74838556111	74840635541	74838556111
+74871889441	74872701795	74871889441
+74921889436	74922644520	74921889436
+74955222766	74957595627	74955222766
+75005222761	75009618591	75005222761
+75038556091	75038655094	75038556091
+75088556086	75088641531	75088556086
+75121889416	75130541767	75121889416
+75171889411	75173680195	75171889411
+75205222741	75207668985	75205222741
+75255222736	75253517666	75255222736
+75288556066	75291062730	75288556066
+75338556092	75337591420	75338556092
+75371889422	75374719378	75371889422
+75421889417	75423877473	75421889417
+75455222747	75457597373	75455222747
+75505222742	75508871380	75505222742
+75538556072	75541643841	75538556072
+75588556067	75589589524	75588556067
+75621889397	75626096902	75621889397
+
+
+§§§
+Standby Time mSec: 3000
+Output thread 0xeb470e20, name AudioOut_D, tid 477, type 0 (MIXER):
+  Standby: no
+  Sample rate: 48000 Hz
+  HAL frame count: 1088
+  HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+  HAL buffer size: 4352 bytes
+  Channel count: 2
+  Channel mask: 0x00000003 (front-left, front-right)
+  Processing format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+  Processing frame size: 4 bytes
+  Output devices: 0x2 (AUDIO_DEVICE_OUT_SPEAKER)
+  Mixer channel Mask: 0x3 (front-left, front-right)
+  Standby delay ns=3000000000
+  Master balance: 0.000000 (balance 0 channelCount 2 volumes: 1 1)
+HAL does not support Bluetooth latency modes
+Output thread 0xeb02be20, name AudioOut_15, tid 489, type 0 (MIXER):
+  Standby: yes
+  Sample rate: 48000 Hz
+  HAL frame count: 1088
+  HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+  HAL buffer size: 4352 bytes
+  Channel count: 2
+  Channel mask: 0x00000003 (front-left, front-right)
+  Processing format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+  Processing frame size: 4 bytes
+  Output devices: 0x10000 (AUDIO_DEVICE_OUT_TELEPHONY_TX)
+  Mixer channel Mask: 0x3 (front-left, front-right)
+  Standby delay ns=3000000000
+  Master balance: 0.000000 (balance 0 channelCount 2 volumes: 1 1)
+HAL does not support Bluetooth latency modes
+- Input thread 0xeaf64ed0, name AudioIn_E, tid 490, type 3 (RECORD):
+-   Standby: no
+-   Sample rate: 48000 Hz
+-   HAL frame count: 768
+-   HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+-   HAL buffer size: 3072 bytes
+-   Channel count: 2
+-   Channel mask: 0x0000000c (left, right)
+-   Processing format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+-   Processing frame size: 4 bytes
+-   Output devices:  (Empty device types)
+- Input thread 0xeabb3ed0, name AudioIn_16, tid 492, type 3 (RECORD):
+-   Standby: no
+-   Sample rate: 48000 Hz
+-   HAL frame count: 768
+-   HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+-   HAL buffer size: 3072 bytes
+-   Channel count: 2
+-   Channel mask: 0x0000000c (left, right)
+-   Processing format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+-   Processing frame size: 4 bytes
+-   Output devices:  (Empty device types)
+- Input thread 0xeaf64ed0, name AudioIn_1E, tid 494, type 3 (RECORD):
+-   Standby: no
+-   Sample rate: 48000 Hz
+-   HAL frame count: 768
+-   HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+-   HAL buffer size: 3072 bytes
+-   Channel count: 2
+-   Channel mask: 0x0000000c (left, right)
+-   Processing format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+-   Processing frame size: 4 bytes
+-   Output devices:  (Empty device types)
+- Input thread 0xeaf64ed0, name AudioIn_26, tid 496, type 3 (RECORD):
+-   Standby: no
+-   Sample rate: 48000 Hz
+-   HAL frame count: 1024
+-   HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+-   HAL buffer size: 4096 bytes
+-   Channel count: 2
+-   Channel mask: 0x0000000c (left, right)
+-   Processing format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+-   Processing frame size: 4 bytes
+-   Output devices:  (Empty device types)
+§§§
+ResourceManagerService: 0xf6981090
+  Policies:
+    SupportsMultipleSecureCodecs: 1
+    SupportsSecureWithNonSecureCodec: 1
+  Processes:
+    Pid: 507
+    Priority: -900
+    Pid: 1351
+    Priority: -700
+    Pid: 4394
+    Priority: 0
+      Client:
+        Id: 1595695248
+        Name: c2.android.aac.decoder
+        Resources:
+          non-secure-codec/audio-codec:[]:1
+      Client:
+        Id: 3907236560
+        Name: c2.goldfish.h264.decoder
+        Resources:
+          non-secure-codec/video-codec:[]:1
+          battery/video-codec:[]:1
+  

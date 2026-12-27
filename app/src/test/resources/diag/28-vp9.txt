@@ -1,0 +1,267 @@
+Build configuration: x
++ BufferLayer (AppWindowToken{bc8aa2e token=Token{61904a9 ActivityRecord{7bea030 u0 com.fglauncher.app/.ui.PlayerActivity t8}}}#0)
+  Region TransparentRegion (this=ef934150 count=1)
+    [  0,   0,   0,   0]
+  Region VisibleRegion (this=ef934008 count=1)
+    [  0,   0,   0,   0]
+  Region SurfaceDamageRegion (this=ef934044 count=1)
+    [  0,   0,   0,   0]
+      layerStack=   0, z=        0, pos=(0,0), size=(3840,3840), crop=[  0,   0,  -1,  -1], finalCrop=[  0,   0,  -1,  -1], isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=RGBx_8888, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[1.00, 0.00][0.00, 1.00]
+      parent=Task=8#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], queued-frames=0, mRefreshPending=0, windowType=-1, appId=-1
++ BufferLayer (95f6a19 com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#0)
+  Region TransparentRegion (this=ef78b150 count=1)
+    [  0,   0,   0,   0]
+  Region VisibleRegion (this=ef78b008 count=1)
+    [  0,   0,   0,   0]
+  Region SurfaceDamageRegion (this=ef78b044 count=1)
+    [  0,   0,   0,   0]
+      layerStack=   0, z=        0, pos=(0,0), size=(3840,3840), crop=[  0,   0,  -1,  -1], finalCrop=[  0,   0,  -1,  -1], isOpaque=0, invalidate=1, dataspace=Default, defaultPixelFormat=RGBx_8888, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[1.00, 0.00][0.00, 1.00]
+      parent=AppWindowToken{bc8aa2e token=Token{61904a9 ActivityRecord{7bea030 u0 com.fglauncher.app/.ui.PlayerActivity t8}}}#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], queued-frames=0, mRefreshPending=0, windowType=-1, appId=-1
++ BufferLayer (SurfaceView - com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#0)
+  Region TransparentRegion (this=ef85d150 count=1)
+    [  0,   0,   0,   0]
+  Region VisibleRegion (this=ef85d008 count=1)
+    [  0,   0, 1920, 1080]
+  Region SurfaceDamageRegion (this=ef85d044 count=1)
+    [  0,   0,  -1,  -1]
+      layerStack=   0, z=       -2, pos=(0,0), size=(1920,1080), crop=[  0,   0,  -1,  -1], finalCrop=[  0,   0,  -1,  -1], isOpaque=1, invalidate=0, dataspace=(deprecated) BT709 SMPTE_170M Limited range, defaultPixelFormat=RGB_565, color=(0.000,0.000,0.000,1.000), flags=0x00000002, tr=[1.00, 0.00][0.00, 1.00]
+      parent=com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#0
+      zOrderRelativeOf=none
+      activeBuffer=[1280x 720:1280,Unknown 0x32315659], queued-frames=1, mRefreshPending=0, windowType=-1, appId=-1
++ ColorLayer (Background for -SurfaceView - com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#0)
+  Region TransparentRegion (this=ef81f150 count=1)
+    [  0,   0,   0,   0]
+  Region VisibleRegion (this=ef81f008 count=1)
+    [  0,   0,   0,   0]
+  Region SurfaceDamageRegion (this=ef81f044 count=1)
+    [  0,   0,   0,   0]
+      layerStack=   0, z=       -3, pos=(0,0), size=(1920,1080), crop=[  0,   0,  -1,  -1], finalCrop=[  0,   0,  -1,  -1], isOpaque=0, invalidate=0, dataspace=Default, defaultPixelFormat=Unknown/None, color=(0.000,0.000,0.000,1.000), flags=0x00000002, tr=[1.00, 0.00][0.00, 1.00]
+      parent=com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#0
+      zOrderRelativeOf=none
+      activeBuffer=[   0x   0:   0,Unknown/None], queued-frames=0, mRefreshPending=0, windowType=-1, appId=-1
++ BufferLayer (com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#0)
+  Region TransparentRegion (this=ef92a150 count=1)
+    [  0,   0,   0,   0]
+  Region VisibleRegion (this=ef92a008 count=1)
+    [  0,   0, 1920, 1080]
+  Region SurfaceDamageRegion (this=ef92a044 count=1)
+    [  0,   0,   0,   0]
+      layerStack=   0, z=        0, pos=(0,0), size=(1920,1080), crop=[  0,   0, 1920, 1080], finalCrop=[  0,   0,  -1,  -1], isOpaque=0, invalidate=0, dataspace=Default, defaultPixelFormat=RGBA_8888, color=(0.000,0.000,0.000,1.000), flags=0x00000000, tr=[1.00, 0.00][0.00, 1.00]
+      parent=95f6a19 com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#0
+      zOrderRelativeOf=none
+      activeBuffer=[1920x1080:1920,RGBA_8888], queued-frames=0, mRefreshPending=0, windowType=1, appId=10051
+§§§
+SurfaceFlinger TimeStats:
+statsStart = 1798376242
+statsEnd = 1798376246
+totalFrames= 90
+missedFrames= 0
+clientCompositionFrames= 90
+TimeStats for each layer is as below:
+layerName = com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#0
+packageName = com.fglauncher.app
+statsStart = 1798376242
+statsEnd = 1798376245
+totalFrames= 47
+averageFPS = 14.408
+present2present histogram is as below:
+desired2present histogram is as below:
+latch2present histogram is as below:
+acquire2present histogram is as below:
+post2present histogram is as below:
+
+
+§§§
+SurfaceView - com.fglauncher.app/com.fglauncher.app.ui.PlayerActivity#0
+16666666
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+0	0	0
+81609052676	81736573525	81609052676
+81913109927	82086573511	81913109927
+81963109922	82219906839	81963109922
+82063109912	82253240171	82063109912
+82262710376	82353240167	82262710376
+82312710371	82386573499	82312710371
+82346043701	82419906831	82346043701
+82379377031	82453240163	82379377031
+82412710361	82486573495	82412710361
+82580850298	82669906821	82580850298
+82783615681	82869906813	82783615681
+82980702848	83086573471	82980702848
+83274245297	83336573461	83274245297
+83405692101	83503240121	83405692101
+83554253738	83636573449	83554253738
+83687469086	83736573445	83687469086
+83906911866	83936573437	83906911866
+84055354249	84103240097	84055354249
+84174112709	84286573423	84174112709
+84367917489	84419906751	84367917489
+84525168759	84586573411	84525168759
+84838553044	84886573399	84838553044
+84977111586	85069906725	84977111586
+85111668982	85186573387	85111668982
+85229517848	85303240049	85229517848
+85372042330	85453240043	85372042330
+85489981803	85536573373	85489981803
+85617676137	85703240033	85617676137
+85749727320	85836573361	85749727320
+85893322079	86003240021	85893322079
+86087658456	86203240013	86087658456
+86238380808	86253240011	86238380808
+86311993562	86369906673	86311993562
+86328660227	86403240005	86328660227
+86361559151	86436573337	86361559151
+86411559146	86469906669	86411559146
+86428225811	86503240001	86428225811
+86544892466	86569906665	86544892466
+86561559131	86603239997	86561559131
+86611559126	86669906661	86611559126
+86644892456	86703239993	86644892456
+86661559121	86736573325	86661559121
+86678225786	86769906657	86678225786
+86744892446	86803239989	86744892446
+86761559111	86836573321	86761559111
+86828225771	86886573319	86828225771
+86861559101	86919906651	86861559101
+86927866202	86969906649	86927866202
+86961199532	87053239979	86961199532
+86977866197	87086573311	86977866197
+87044532857	87119906643	87044532857
+87144532847	87169906641	87144532847
+87177866177	87219906639	87177866177
+87194532842	87253239971	87194532842
+87211199507	87286573303	87211199507
+87327866162	87369906633	87327866162
+87361199492	87386573299	87361199492
+87377866157	87436573297	87377866157
+87410651148	87469906629	87410651148
+87443984478	87486573295	87443984478
+87510651138	87569906625	87510651138
+87543984468	87603239957	87543984468
+87560651133	87636573289	87560651133
+87577317798	87669906621	87577317798
+87627317793	87719906619	87627317793
+87743984448	87769906617	87743984448
+87777317778	87819906615	87777317778
+87793984443	87853239947	87793984443
+87810651108	87869906613	87810651108
+87860651103	87903239945	87860651103
+87877317768	87936573277	87877317768
+
+
+§§§
+Standby Time mSec: 3000
+Output thread 0xea2830c0, name AudioOut_D, tid 1686, type 0 (MIXER):
+  Standby: no
+  Sample rate: 48000 Hz
+  HAL frame count: 720
+  HAL format: 0x1 (AUDIO_FORMAT_PCM_16_BIT)
+  HAL buffer size: 2880 bytes
+  Channel count: 2
+  Channel mask: 0x00000003 (front-left, front-right)
+  Processing format: 0x5 (AUDIO_FORMAT_PCM_FLOAT)
+  Processing frame size: 8 bytes
+  Output device: 0x2 (AUDIO_DEVICE_OUT_SPEAKER)
+  Standby delay ns=3000000000
+§§§
+ResourceManagerService: 0xf04c7880
+  Policies:
+    SupportsMultipleSecureCodecs: 1
+    SupportsSecureWithNonSecureCodec: 1
+  Processes:
+    Pid: 4108
+      Client:
+        Id: 3513439872
+        Name: OMX.google.vp9.decoder
+        Resources:
+          non-secure-codec/video-codec:1
+          graphic-memory/unspecified:0
+  Events logs (most recent at top):
+    12-27 12:57:20 addResource(pid 4108, clientId 3513439872, resources graphic-memory/unspecified:0 )
+    12-27 12:57:20 addResource(pid 4108, clientId 3513439872, resources non-secure-codec/video-codec:1 )
+    12-27 12:57:18 removeResource(pid 4108, clientId 3513770656)
+    12-27 12:57:18 removeResource(pid 4108, clientId 3513770656)
+    12-27 12:57:12 addResource(pid 4108, clientId 3513770656, resources graphic-memory/unspecified:0 )
+    12-27 12:57:11 addResource(pid 4108, clientId 3513770656, resources non-secure-codec/video-codec:1 )
+    12-27 12:57:11 removeResource(pid 4108, clientId 3418676128)
+    12-27 12:57:11 removeResource(pid 4108, clientId 3418676128)
+    12-27 12:57:11 removeResource(pid 4108, clientId 3418673920)
+    12-27 12:57:11 removeResource(pid 4108, clientId 3418673920)
+    12-27 12:57:02 addResource(pid 4108, clientId 3418673920, resources graphic-memory/unspecified:0 )
+    12-27 12:57:02 addResource(pid 4108, clientId 3418673920, resources non-secure-codec/video-codec:1 )
+    12-27 12:56:12 removeResource(pid 2651, clientId 3816883328)
+    12-27 12:56:12 removeResource(pid 2651, clientId 3816883328)
+    12-27 12:56:12 removeResource(pid 2530, clientId 3816883456)
+    12-27 12:56:12 removeResource(pid 2530, clientId 3816883456)
+    12-27 12:56:12 removeResource(pid 1894, clientId 3512065088)
+    12-27 12:56:12 removeResource(pid 1894, clientId 3512065088)
+    12-27 12:56:12 removeResource(pid 1894, clientId 3512064960)
+    12-27 12:56:12 removeResource(pid 1894, clientId 3512064960)
+    12-27 12:56:11 removeResource(pid 1894, clientId 3512064928)
+    12-27 12:56:11 removeResource(pid 1894, clientId 3512064928)
+    12-27 12:56:11 removeResource(pid 1894, clientId 3512064448)
+    12-27 12:56:11 removeResource(pid 1894, clientId 3512064448)
+    12-27 12:56:11 removeResource(pid 1894, clientId 3512064448)
+    12-27 12:56:11 removeResource(pid 1894, clientId 3512064448)
+    12-27 12:56:11 removeResource(pid 1894, clientId 3512064352)
+    12-27 12:56:11 removeResource(pid 1894, clientId 3512064352)
+    12-27 12:56:11 removeResource(pid 1894, clientId 3512063776)
+    12-27 12:56:11 removeResource(pid 1894, clientId 3512063776)

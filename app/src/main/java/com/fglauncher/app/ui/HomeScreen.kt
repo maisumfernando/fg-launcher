@@ -26,6 +26,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,7 +44,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -107,6 +108,8 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     val track = remember { FocusRequester() }
     var follow by remember { mutableStateOf<String?>(null) }
     val nest = com.fglauncher.app.ui.kit.LocalNest.current
+    /** Lembra o item das fileiras em que a pessoa estava. */
+    val below = remember(nest) { com.fglauncher.app.ui.kit.Nest(nest) }
     val continueList by produceState(emptyList<ProgramCard>(), conf.rows) { if (conf.rows.any { it.kind == RowKind.CONTINUE && it.visible }) value = hub.apps.continueWatching() }
 
     val installed = remember(apps) { apps.map { it.pkg }.toSet() }
@@ -128,7 +131,8 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     }
     LaunchedEffect(again) {
         if (again > 0) scroll.animateScrollTo(0)
-        repeat(20) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(30) }
+        // Vindo dos botões do alto, as fileiras desviam o primeiro pedido para o item de antes. O segundo já chega ao começo.
+        repeat(20) { if (runCatching { repeat(3) { first.requestFocus() } }.isSuccess) return@LaunchedEffect; delay(30) }
     }
     // Quando a TV liga, a lista de aplicativos chega um instante depois da tela, e o foco já estava em "Todos", o único item de
     // então. Se ninguém mexeu no controle ainda, ele vai para o primeiro da fileira.
@@ -162,7 +166,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                 Hero(hub, onOpen, { tip = it }, Modifier.graphicsLayer { val gone = (scroll.value / (size.height * 0.7f)).coerceIn(0f, 1f); alpha = 1 - gone; translationY = gone * 40f; compositingStrategy = CompositingStrategy.ModulateAlpha })
                 // As fileiras formam um grupo só. Quem sobe para os botões do alto e desce volta ao item em que estava, e não ao que calhou de ficar
                 // mais perto do botão; o primeiro só vale quando ainda não houve nenhum.
-                Column(Modifier.fillMaxWidth().focusRestorer(first).focusGroup(), Arrangement.spacedBy(18.dp)) { rows.take(ready).forEachIndexed { i, row -> key(row.id) {
+                CompositionLocalProvider(com.fglauncher.app.ui.kit.LocalNest provides below) { Column(Modifier.fillMaxWidth().focusProperties { onEnter = { if (requestedFocusDirection != FocusDirection.Enter && !below.back()) runCatching { first.requestFocus() } } }.focusGroup(), Arrangement.spacedBy(18.dp)) { rows.take(ready).forEachIndexed { i, row -> key(row.id) {
                     HomeRow(row, showTitle = i > 0 && row.kind != RowKind.FAVORITES, busy = moving?.first == row.id, pieces = when (row.kind) {
                         RowKind.FAVORITES, RowKind.NOW, RowKind.RECENTS, RowKind.GROUP -> {
                             val list = lists[row.id].orEmpty()
@@ -201,7 +205,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                         } }
                         RowKind.CONTINUE -> continueList.map { p -> Piece(p.id) { ProgramTile(p, onFocus = { onGlow(null) }) { hub.apps.openProgram(p) } } }
                     }, below = if (row.kind == RowKind.SHORTCUTS && conf.shortcuts.isNotEmpty() && conf.shortcutsBelow.isNotEmpty()) shortcuts(row, below = true) else null)
-                } } }
+                } } } }
             }
         }
         (if (moving != null) t("Setas para mover, OK para soltar") else tip)?.let { say -> CompositionLocalProvider(com.fglauncher.app.ui.kit.LocalSolid provides true) { Glass(Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp), corner = 40.dp) { Txt(say, Type.label, c.accent, Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) } } }
