@@ -89,6 +89,8 @@ internal class Vitrine(activity: Activity, private val night: Boolean, private v
             if (WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)) runCatching { WebSettingsCompat.setUserAgentMetadata(this, UserAgentMetadata.Builder(WebSettingsCompat.getUserAgentMetadata(this)).setMobile(false).setPlatform("Linux").setModel("").build()) }
         }
         isVerticalScrollBarEnabled = false; isHorizontalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; isLongClickable = false; isHapticFeedbackEnabled = false
+        // As teclas chegam à página pelas mãos do launcher. Com o foco nela, as ferramentas por cima ficariam sem ele.
+        isFocusable = false; isFocusableInTouchMode = false
         // Nenhuma função do launcher é oferecida à página: ele pergunta, ela responde, e nunca o contrário.
         setDownloadListener { _, _, _, _, _ -> }
         webViewClient = Client(); webChromeClient = Chrome()
@@ -134,6 +136,8 @@ internal class Vitrine(activity: Activity, private val night: Boolean, private v
     fun type(code: Int) { val now = SystemClock.uptimeMillis(); web.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0)); web.dispatchKeyEvent(KeyEvent(now, now + 10, KeyEvent.ACTION_UP, code, 0)) }
 
     fun tap(x: Float, y: Float) {
+        // Um toque pode cair num campo de texto, e o teclado só abre para quem pode ter o foco.
+        web.isFocusable = true; web.isFocusableInTouchMode = true
         val v = cover ?: web; val now = SystemClock.uptimeMillis(); val px = x * v.width; val py = y * v.height
         for ((a, d) in listOf(MotionEvent.ACTION_DOWN to 0L, MotionEvent.ACTION_UP to 40L)) MotionEvent.obtain(now, now + d, a, px, py, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN; v.dispatchTouchEvent(this); recycle() }
     }

@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -126,7 +127,9 @@ class StageActivity : ScreenActivity() {
     override fun onPause() { stopMoving(); super.onPause() }
     override fun onStop() { if (Talk.now.value === talk) Talk.now.value = null; super.onStop() }
     override fun onDestroy() { hold.removeCallbacksAndMessages(null); drop(); super.onDestroy() }
-    private fun drop() { val t = talk ?: return; keep(t.show, opened); if (Talk.now.value === t) Talk.now.value = null; talk = null; t.show.close() }
+    private fun drop() { val t = talk ?: return; keep(t.show, opened); if (Talk.now.value === t) Talk.now.value = null; talk = null; t.show.close(); brought?.let { Passage.drop(it, this) }; brought = null }
+    /** A cópia de passagem do que está num pendrive. */
+    private var brought: File? = null
 
     /** Guarda onde a pessoa parou, para a próxima vez. */
     private var opened = ""
@@ -232,7 +235,7 @@ class StageActivity : ScreenActivity() {
                 val from = Passage.take(hub, f) { part = it }.also { copy = it }; val name = f.nameWithoutExtension
                 val night = when (note.tone) { 1 -> false; 2 -> true; else -> hub.store.now.isDark() }; val start = intent.getIntExtra("slide", -1).takeIf { it >= 0 } ?: note.at
                 val show = when (kind) { DeckKind.HTML -> HtmlShow.open(hub, this@StageActivity, from, name, start, note.online, night); DeckKind.OFFICE -> OfficeShow.open(hub, this@StageActivity, from, name, start); DeckKind.PDF -> withContext(Dispatchers.IO) { PdfShow(hub, from, name) }.also { if (start in 1 until it.count) it.go(start) }; else -> throw IllegalStateException() }
-                val t = Talk(show, ::finish); talk = t; opened = path; Talk.now.value = t; copy = null
+                val t = Talk(show, ::finish); talk = t; opened = path; Talk.now.value = t; brought = copy?.takeIf { it != f }; copy = null
             } catch (e: CancellationException) { copy?.let { if (it != f) Passage.drop(it, this@StageActivity) }; throw e } catch (e: Throwable) {
                 android.util.Log.w("FG", "apresentação não abriu", e); copy?.let { if (it != f) Passage.drop(it, this@StageActivity) }
                 trouble = t("Esta apresentação não abriu") to if (e is SecurityException) t("Ela pede uma senha, e o leitor ainda não abre arquivos com senha.") else t("O arquivo pode estar incompleto ou ser de um tipo que o leitor não conhece.")
@@ -344,12 +347,13 @@ class StageActivity : ScreenActivity() {
 
     @Composable
     private fun Tools(t: Talk, modals: Modals) {
-        val s = t.show; val first = remember { FocusRequester() }
-        LaunchedEffect(Unit) { repeat(12) { delay(30); if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect } }
+        val s = t.show; val first = remember { FocusRequester() }; val got = remember { booleanArrayOf(false) }
+        // Pedir o foco não garante recebê-lo: a página de trás também o disputa.
+        LaunchedEffect(Unit) { repeat(40) { delay(30); if (got[0]) return@LaunchedEffect; runCatching { first.requestFocus() } } }
         val shut = { tools = false }; fun at(id: String) = if (id == lastTool) first else null
         HaloHost(Modifier.padding(bottom = 24.dp).background(Fg.c.raised, RoundedCornerShape(32.dp)).border(1.dp, Fg.c.line, RoundedCornerShape(32.dp))) { Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
             Row(Modifier.widthIn(max = 700.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Txt(s.name, Type.label, modifier = Modifier.weight(1f, fill = false), lines = 1); if (s.count > 0) Txt(t("Slide {0} de {1}", s.at + 1, s.count), Type.text, Fg.c.muted, lines = 1) }
-            Row(Modifier.keepFocus(), Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.onFocusChanged { got[0] = it.hasFocus }.keepFocus(), Arrangement.spacedBy(8.dp)) {
                 @Composable fun tool(id: String, glyph: com.fglauncher.app.ui.kit.Glyph, label: String, on: Boolean = false, act: () -> Unit) = Bud(glyph, label, on = on, requester = at(id)) { lastTool = id; shut(); act() }
                 if (s.count > 1) tool("slides", Ic.grid, t("Ver todos os slides")) { overview = true }
                 tool("laser", Ic.laser, if (t.aim == Aim.DOT) t("Apagar o apontador") else t("Apontador laser"), t.aim == Aim.DOT) { t.aim(if (t.aim == Aim.DOT) Aim.OFF else Aim.DOT) }

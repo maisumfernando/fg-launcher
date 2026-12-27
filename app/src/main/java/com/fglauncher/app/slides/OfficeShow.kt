@@ -133,8 +133,15 @@ class OfficeShow private constructor(hub: Hub, activity: Activity, file: File, n
         @Volatile private var forms: Forms? = null
 
         /** Lê o arquivo fora da linha que desenha. Lança quando ele não é uma apresentação que se possa ler. */
+        /** Com senha, o PowerPoint tranca o arquivo inteiro, e o LibreOffice, as partes dele. */
+        internal fun locked(f: File): Boolean {
+            val b = ByteArray(4); f.inputStream().use { it.read(b) }; if (b[0].toInt() and 255 == 0xD0 && b[1].toInt() and 255 == 0xCF) return true
+            return java.util.zip.ZipFile(f).use { z -> z.getEntry("META-INF/manifest.xml")?.takeIf { it.size < 4L shl 20 }?.let { e -> "encryption-data" in z.getInputStream(e).use { i -> String(i.readBytes()) } } == true }
+        }
+
         suspend fun open(hub: Hub, activity: Activity, file: File, name: String, from: Int): OfficeShow {
             val deck = withContext(Dispatchers.IO) {
+                if (locked(file)) throw SecurityException("com senha")
                 Html.locale = Locale.forLanguageTag(I18n.current.tag); val f = forms ?: Forms { hub.app.assets.open("slides/formas.txt").bufferedReader().use { it.readText() } }.also { forms = it }
                 val odf = java.util.zip.ZipFile(file).use { it.getEntry("content.xml") != null && it.getEntry("[Content_Types].xml") == null }; if (odf) Odp(file, f) else Pptx(file, f)
             }

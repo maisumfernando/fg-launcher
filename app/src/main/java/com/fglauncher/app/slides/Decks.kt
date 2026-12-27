@@ -37,7 +37,8 @@ object Decks {
     fun kindOf(head: ByteArray, name: String): DeckKind? {
         fun starts(vararg b: Int) = head.size >= b.size && b.indices.all { head[it].toInt() and 255 == b[it] }
         return when {
-            starts(0x25, 0x50, 0x44, 0x46) -> DeckKind.PDF; starts(0xD0, 0xCF, 0x11, 0xE0) -> DeckKind.OLD
+            starts(0x25, 0x50, 0x44, 0x46) -> DeckKind.PDF; // Um .pptx com senha vem na mesma embalagem do .ppt antigo.
+            starts(0xD0, 0xCF, 0x11, 0xE0) -> if (kindOf(name) == DeckKind.OFFICE) DeckKind.OFFICE else DeckKind.OLD
             starts(0x50, 0x4B, 3, 4) -> DeckKind.OFFICE.takeIf { kindOf(name).let { k -> k == null || k == DeckKind.OFFICE } }
             Regex("<(!doctype\\s+html|html|head|body|section|div)", RegexOption.IGNORE_CASE).containsMatchIn(String(head, Charsets.ISO_8859_1).trimStart('\uFEFF', 'ï', '»', '¿', ' ', '\n', '\r', '\t').take(1_500)) -> DeckKind.HTML
             else -> null
