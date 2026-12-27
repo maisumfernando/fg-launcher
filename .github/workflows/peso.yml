@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: pesar-${{ github.ref }}
+  group: pesar-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   pesar:
