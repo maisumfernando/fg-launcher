@@ -60,7 +60,8 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
         live?.let { removeView(it); live = null }
         if (set != null) live = LiveWall(context).also { w -> addView(w, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)); set(w) }
         val clear = set != null
-        if (seeThrough != clear) { seeThrough = clear; if (want > 0) { screen.holder.setFormat(if (clear) PixelFormat.TRANSLUCENT else PixelFormat.OPAQUE); shut() } }
+        // A troca de formato refaz a superfície na hora, já com outro desenhista: o antigo sai antes.
+        if (seeThrough != clear) { seeThrough = clear; if (want > 0) { shut(); screen.holder.setFormat(if (clear) PixelFormat.TRANSLUCENT else PixelFormat.OPAQUE) } }
         invalidate(); beat()
     }
     private var seeThrough = false
