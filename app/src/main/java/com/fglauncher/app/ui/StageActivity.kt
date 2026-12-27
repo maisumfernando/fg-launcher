@@ -296,7 +296,7 @@ class StageActivity : ScreenActivity() {
                 delay(wait); var calm = 0; var said = 0
                 // O que está por cima do slide ainda leva um instante para sair depois de fechado.
                 while (calm < 2) { calm = if (tools || overview || busy || hint || t.dark || saying && said++ < 20) 0 else calm + 1; delay(150) }
-                if (s !is HtmlShow && !t.live) continue; val b = Palco.shot(this@StageActivity, 640, 360) ?: continue; if (tools || overview || busy) continue
+                if (s !is HtmlShow && !t.live) continue; val b = Palco.shot(this@StageActivity, 640, 360) ?: continue; if (tools || overview || busy || saying && said < 20) continue
                 if (s is HtmlShow && t.aim == Aim.OFF) s.keep(s.at, b); if (t.live) t.see(b)
             }
         }
