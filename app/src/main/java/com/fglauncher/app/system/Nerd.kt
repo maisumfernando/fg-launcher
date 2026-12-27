@@ -110,7 +110,8 @@ class Nerd(private val hub: Hub) {
         if (s.width == null && s.video == null || front() != pkg) return
         told = id; state.value = s; dismiss()
         badge = Floats.open(hub, place = { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = edge() }) { StatsBadge(hub) }
-        delay(6_500); dismiss()
+        // O vídeo pode mudar ou parar enquanto o aviso está na tela, e isso cancela esta espera: o aviso sai do mesmo jeito.
+        try { delay(6_500) } finally { dismiss() }
     }
 
     // ---- As leituras ----

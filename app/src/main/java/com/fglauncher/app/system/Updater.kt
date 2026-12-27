@@ -271,7 +271,7 @@ class Updater(private val hub: Hub) {
             k("Segure OK num botão do alto para mudar de lugar, trocar ou pôr outro."),
             k("Apresentações de PowerPoint, LibreOffice, PDF e HTML abrem na TV."),
             k("Estatísticas do vídeo: resolução, quadros, HDR e som do que está passando."),
-            k("O modo desktop ganhou botão direito, captura de tela, editor e planilha em português."),
+            k("O modo desktop ganhou botão direito, captura de tela e planilha."),
         )
     }
 }
