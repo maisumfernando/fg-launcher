@@ -48,7 +48,7 @@ class SondaVideoTest {
                 fun photo(name: String) { ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot()?.let { b -> File(out, "$name.webp").outputStream().use { b.copy(android.graphics.Bitmap.Config.ARGB_8888, false).compress(@Suppress("DEPRECATION") android.graphics.Bitmap.CompressFormat.WEBP, 55, it) } } }
                 val hub = Hub.get(app); val tag = "${Build.VERSION.SDK_INT}-${f.nameWithoutExtension}"
                 ins.runOnMainSync { hub.nerd.toggle() }; Thread.sleep(6_000); log("PAINEL $tag aberto=${hub.nerd.open} ${hub.nerd.now.value} | ${hub.nerd.now.value.short()}"); photo("$tag-painel"); ins.runOnMainSync { hub.nerd.close() }
-                if (f.name.startsWith("a")) { ins.runOnMainSync { hub.store.edit { it.copy(statsBanner = true) } }; repeat(6) { Thread.sleep(2_000); if (it > 2) photo("$tag-aviso$it") }; ins.runOnMainSync { hub.store.edit { it.copy(statsBanner = false) } } }
+                if (f.name.startsWith("a")) { ins.runOnMainSync { hub.store.edit { it.copy(statsBanner = true) } }; repeat(9) { Thread.sleep(2_000); if (it > 3) photo("$tag-aviso$it") }; ins.runOnMainSync { hub.store.edit { it.copy(statsBanner = false) } } }
                 ins.runOnMainSync { com.fglauncher.app.remote.Front.now?.takeIf { it is PlayerActivity }?.finish() }; Thread.sleep(1_500)
             }
         }

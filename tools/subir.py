@@ -109,7 +109,7 @@ def prepara(apk, protegidos, muda=None):
     time.sleep(3)
 def por_arquivo(apk):
     """Baixado, achado no gerenciador de arquivos e aberto: a tela de instalação é a do Android."""
-    gerente = next((p for p in ("com.google.android.documentsui", "com.android.documentsui") if p in sh("pm list packages documentsui")), "com.android.documentsui"); sh(f"appops set {gerente} REQUEST_INSTALL_PACKAGES allow")
+    gerente = next((p for p in ("com.google.android.documentsui", "com.android.documentsui") if p in sh("pm list packages documentsui")), "com.android.documentsui"); [sh(f"appops set {x} REQUEST_INSTALL_PACKAGES allow") for x in (gerente, "com.android.soundpicker", "com.android.providers.media", "com.android.providers.downloads", "com.google.android.providers.media.module")]
     sh("rm -f /sdcard/Download/*.apk"); adb("push", apk, "/sdcard/Download/fgnovo.apk"); sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/fgnovo.apk; content call --uri content://media/ --method scan_volume --arg external_primary"); time.sleep(3)
     for como in ("am start -a android.intent.action.VIEW_DOWNLOADS", "am start -a android.intent.action.VIEW -d content://com.android.externalstorage.documents/root/primary -t vnd.android.document/root"):
         sh(como); time.sleep(4); toca("Close app|Wait", 1)

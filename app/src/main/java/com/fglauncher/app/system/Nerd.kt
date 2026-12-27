@@ -115,7 +115,7 @@ class Nerd(private val hub: Hub) {
 
     // ---- As leituras ----
 
-    private fun front(): String? = HelperService.instance?.front?.takeIf { it != hub.app.packageName } ?: Notices.playing.value?.pkg.takeIf { !MainActivity.visible }
+    private fun front(): String? = HelperService.instance?.front?.takeIf { it != hub.app.packageName } ?: Notices.playing.value?.pkg.takeIf { !MainActivity.visible } ?: hub.app.packageName.takeIf { com.fglauncher.app.remote.Front.now is com.fglauncher.app.ui.PlayerActivity }
 
     private var bytes = -1L; private var bytesAt = 0L; private val flow = ArrayDeque<Pair<Long, Long>>()
     private var pacing = false

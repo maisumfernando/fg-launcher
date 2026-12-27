@@ -34,7 +34,7 @@ fun rowsOf(s: Stats): List<Pair<String, String>> = listOfNotNull(
     if (s.lost != null && s.shown != null && s.shown > 48) t("Quadros perdidos") to t("{0} de {1}", s.lost, s.shown) else null,
     s.range?.let { t("Cor e brilho") to it.label },
     s.video?.let { t("Formato do vídeo") to if (s.secure) t("{0}, protegido", it) else it },
-    s.sound?.let { a -> t("Som") to listOfNotNull(a.format + if (a.pass) "" else a.layout?.let { " $it" }.orEmpty(), a.khz?.takeIf { !a.pass }?.let { "%.4g kHz".format(java.util.Locale.ROOT, it) }).joinToString(", ") },
+    s.sound?.let { a -> t("Som") to listOfNotNull(a.format + if (a.pass) "" else a.layout?.let { " $it" }.orEmpty(), a.khz?.takeIf { !a.pass }?.let { Stats.hertz(it).let { h -> if ('.' in h) h.trimEnd('0') else h } + " kHz" }).joinToString(", ") },
     s.output?.let { t("Saída de som") to it },
     if (s.panelWidth != null && s.panelHeight != null) t("Tela") to "${s.panelWidth} × ${s.panelHeight}" + (s.hertz?.let { ", ${Stats.hertz(it)} Hz" } ?: "") else null,
     s.panelRanges.takeIf { it.isNotEmpty() }?.let { t("A tela aceita") to it.joinToString(", ") },
