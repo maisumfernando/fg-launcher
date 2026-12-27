@@ -8,7 +8,9 @@ for x in ("settings put secure immersive_mode_confirmations confirmed", "setting
 for _ in range(8):
     adb("root"); time.sleep(4); adb("wait-for-device")
     if sh("id -u").strip() == "0": break
-API = int(sh("getprop ro.build.version.sdk") or 31); print(sh("id"), API, flush=True); c = Controle(); print(adb("install", "-r", "-g", APK, limite=240).strip()[-20:]); casa = f"am start -W -n {P}/{A}.MainActivity"; CUR = f"/data/misc/profiles/cur/0/{P}/primary.prof"
+API = int(sh("getprop ro.build.version.sdk") or 31); print(sh("id"), API, flush=True)
+if "leanback" not in sh("pm list features"): sh("wm size 1920x1080; wm density 320; settings put system accelerometer_rotation 0; settings put system user_rotation 0"); time.sleep(4)
+c = Controle(); print(adb("install", "-r", "-g", APK, limite=240).strip()[-20:]); casa = f"am start -W -n {P}/{A}.MainActivity"; CUR = f"/data/misc/profiles/cur/0/{P}/primary.prof"
 sh(casa); time.sleep(12)
 for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(2)
 # O que as bibliotecas já trazem pronto sai da conta: aqui só vale o que foi usado.
