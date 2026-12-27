@@ -163,4 +163,16 @@ class PlanilhaTest {
         assertEquals("B5", w.total(t, bl("B5"), "SUM")!!.name); assertEquals("SUM(B2:B4)", t[4, 1]!!.f); assertEquals("6", w.see(t, "B5"))
         w.undo(); w.total(t, bl("B2:B4"), "AVERAGE"); assertEquals("2", w.see(t, "B5")); assertEquals(Triple(2, 1, 2.0), w.gist(t, bl("A5:B6")).let { it }); assertNull("não há números", w.total(t, bl("D9"), "SUM"))
     }
+
+    /** Uma conta nasce com o formato das casas que usa, e uma casa que já tinha formato fica com o dela. */
+    @Test fun conta_herda_o_formato() {
+        val b = Book(arrayListOf(Table("Folha 1"))); val w = Work(b, Tongue.of(br), br); val t = b.tables[0]
+        w.paste(t, Block(0, 0, 0, 0), "Conta\tValor\tVence\tDesconto\nÁgua\tR$ 45,10\t10/01/2027\t10%\nLuz\tR$ 180,90\t12/01/2027\t5%\nTotal\t=SOMA(B1:B3)")
+        fun put(name: String, raw: String): String { val k = Spot.of(name)!!; w.type(t, Spot.row(k), Spot.col(k), raw); return w.shown(t, Spot.row(k), Spot.col(k)).replace('\u00a0', ' ') }
+        assertEquals("R$ 226,00", w.shown(t, 3, 1).replace('\u00a0', ' '))
+        assertEquals("R$ 4,51", put("E2", "=B2*D2")); assertEquals("R$ 40,59", put("E3", "=B2-B2*D2")); assertEquals("R$ 113,00", put("E4", "=MÉDIA(B2:B3)")); assertEquals("2", put("E5", "=C3-C2"))
+        assertEquals("09/02/2027", put("E6", "=C2+30")); assertEquals("2", put("E7", "=CONT.NÚM(B2:B3)")); assertEquals("0,25", put("E8", "=1/4")); assertEquals("10%", put("E9", "=10%")); assertEquals("R$ 180,90", put("E10", "=PROCV(\"Luz\";A1:C3;2;FALSO)"))
+        assertTrue(put("E11", "=HOJE()").matches(Regex("\\d\\d/\\d\\d/\\d{4}"))); assertFalse("R$" in put("E12", "=B3/B2"))
+        w.style(t, Block(12, 4, 12, 4)) { Style.shape(it, Shape.NUMBER) }; assertEquals("226", put("E13", "=B4"))
+    }
 }

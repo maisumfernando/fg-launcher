@@ -123,7 +123,7 @@ def y(*names): return ",".join(f"{Y}#{x}" for x in names)
 MESA.update({
     "mesaplanilha": (z("p01_escrever", "p02_mouse", "p06_controle"), "", 31), "mesaplanilha2": (z("p03_arquivos", "p04_grande", "p05_google_e_claro"), "", 31), "mesaplanilhafraca": (z("p01_escrever", "p04_grande", "p06_controle"), "", 26, "tv_1080p", 2, 1536),
     "mesamouse": (y("r01_velocidade", "r02_custo_do_movimento"), "", 31), "mesamouse4k": (y("r01_velocidade", "r02_custo_do_movimento"), "", 31),
-    "mesadireito": (y("r03_direito_na_mesa", "r06_direito_nas_telas"), "", 31), "mesadireitoweb": (y("r04_direito_na_pagina"), "", 31), "mesacaptura": (y("r05_captura"), "", 31), "mesadireitofraca": (y("r02_custo_do_movimento", "r03_direito_na_mesa", "r05_captura", "r06_direito_nas_telas"), "", 26, "tv_1080p", 2, 1024),
+    "mesadireito": (y("r03_direito_na_mesa", "r06_direito_nas_telas"), "", 31), "mesafoco": (y("r00_foco"), "", 31), "mesadireitoweb": (y("r04_direito_na_pagina"), "", 31), "mesacaptura": (y("r05_captura"), "", 31), "mesadireitofraca": (y("r00_foco", "r02_custo_do_movimento", "r03_direito_na_mesa", "r05_captura", "r06_direito_nas_telas"), "", 26, "tv_1080p", 2, 1024),
 })
 T = "com.fglauncher.app.TelasTest"
 def t(*names): return ",".join(f"{T}#{x}" for x in names)

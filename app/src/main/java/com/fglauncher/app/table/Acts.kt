@@ -46,7 +46,42 @@ class Work(val book: Book, private val tongue: Tongue, private val locale: Local
 
     // ---- Casas ----
 
-    fun type(t: Table, r: Int, c: Int, raw: String) = act { put(t, Spot.key(r, c), Look.typed(raw, t[r, c]?.s ?: 0, tongue, locale)) }
+    fun type(t: Table, r: Int, c: Int, raw: String) = act { put(t, Spot.key(r, c), typed(t, raw, t[r, c]?.s ?: 0)) }
+    private fun typed(t: Table, raw: String, was: Int) = dress(t, Look.typed(raw, was, tongue, locale))
+
+    /** Uma conta numa casa sem formato nasce com o das casas que ela usa: a soma de reais sai em reais, e o dia de hoje, em data. */
+    private fun dress(t: Table, x: Cell): Cell {
+        if (x.f.isEmpty() || Style.shape(x.s) != Shape.AUTO || Style.digits(x.s) >= 0) return x
+        val k = try { kin(t, Formula.parse(x.f)) } catch (_: Formula.Odd) { 0 }
+        return if (k == 0) x else x.copy(s = Style.digits(Style.shape(x.s, Style.shape(k)), Style.digits(k)))
+    }
+    private fun only(shape: Shape, digits: Int = -1) = Style.digits(Style.shape(0, shape), digits)
+    private fun kin(t: Table, n: Formula.Node): Int {
+        fun at(sheet: String?, r: Int, c: Int): Int { val s = (if (sheet == null) t else book.find(sheet))?.get(r, c)?.s ?: 0; return if (Style.shape(s) == Shape.AUTO && Style.digits(s) < 0 || Style.shape(s) == Shape.TEXT) 0 else only(Style.shape(s), Style.digits(s)) }
+        fun arg(a: List<Formula.Node>, vararg i: Int): Int = i.toList().firstNotNullOfOrNull { a.getOrNull(it)?.let { x -> kin(t, x) }?.takeIf { x -> x != 0 } } ?: 0
+        fun day(s: Int) = Style.shape(s).let { it == Shape.DATE || it == Shape.BOTH }
+        return when (n) {
+            is Formula.At -> at(n.sheet, n.r, n.c)
+            is Formula.Span -> { for (r in n.r1..minOf(n.r2, n.r1 + 30)) for (c in n.c1..minOf(n.c2, n.c1 + 30)) at(n.sheet, r, c).let { if (it != 0) return it }; 0 }
+            is Formula.Neg -> kin(t, n.a); is Formula.Part -> only(Shape.PERCENT)
+            is Formula.Bin -> { val a = kin(t, n.a); val b = kin(t, n.b); val x = Style.shape(a); val y = Style.shape(b)
+                when (n.op) {
+                    // Uma data menos outra é uma quantidade de dias.
+                    "+", "-" -> if (day(a) && day(b)) 0 else if (day(a)) a else if (day(b)) b else if (x == Shape.MONEY) a else if (y == Shape.MONEY) b else if (x == Shape.PERCENT && y != x || y == Shape.PERCENT && x != y) (if (x == Shape.PERCENT) b else a) else if (a != 0) a else b
+                    "*" -> if (x == Shape.MONEY) a else if (y == Shape.MONEY) b else if (x == Shape.NUMBER) a else if (y == Shape.NUMBER) b else 0
+                    "/" -> if (x == Shape.MONEY && y != Shape.MONEY || x == Shape.NUMBER && y != Shape.MONEY) a else 0
+                    else -> 0
+                } }
+            is Formula.Call -> when (n.name) {
+                "TODAY", "DATE", "EDATE", "EOMONTH", "DATEVALUE" -> only(Shape.DATE); "NOW" -> only(Shape.BOTH); "TIME" -> only(Shape.TIME); "PMT", "PV", "FV" -> only(Shape.MONEY)
+                "SUM", "AVERAGE", "MIN", "MAX", "MEDIAN", "ABS", "ROUND", "ROUNDUP", "ROUNDDOWN", "LARGE", "SMALL", "IFERROR", "SUMIFS", "AVERAGEIFS", "MINIFS", "MAXIFS", "INDEX" -> arg(n.args, 0)
+                "IF" -> arg(n.args, 1, 2); "SUBTOTAL" -> arg(n.args, 1); "SUMIF", "AVERAGEIF" -> if (n.args.size > 2) arg(n.args, 2) else arg(n.args, 0); "XLOOKUP" -> arg(n.args, 2)
+                "VLOOKUP" -> { val z = n.args.getOrNull(1) as? Formula.Span; val k = ((n.args.getOrNull(2) as? Formula.Lit)?.v as? Double)?.toInt() ?: 0; if (z == null || k < 1 || z.c1 + k - 1 > z.c2) 0 else kin(t, Formula.Span(z.sheet, z.r1, z.c1 + k - 1, z.r2, z.c1 + k - 1)) }
+                else -> 0
+            }
+            else -> 0
+        }
+    }
 
     /** Uma coluna inteira tem milhares de casas vazias: o que se faz com ela alcança as preenchidas e um tanto além. */
     fun clip(t: Table, b: Block) = Block(b.r1, b.c1, if (b.rows > 2_000) maxOf(t.rows - 1, 199, b.r1) else b.r2, if (b.cols > 200) maxOf(t.cols - 1, 25, b.c1) else b.c2)
@@ -102,8 +137,8 @@ class Work(val book: Book, private val tongue: Tongue, private val locale: Local
     /** Cola um texto de qualquer outro lugar: uma tabela copiada de uma página vem separada por tabulações. */
     fun paste(t: Table, b: Block, text: String): Block = act {
         val rows = table(text); if (rows.isEmpty()) return@act b
-        if (rows.size == 1 && rows[0].size == 1) { each(t, b) { k, x -> put(t, k, Look.typed(rows[0][0], x?.s ?: 0, tongue, locale)) }; return@act b }
-        rows.forEachIndexed { r, l -> l.forEachIndexed { c, s -> val k = Spot.key(b.r1 + r, b.c1 + c); if (b.c1 + c < Spot.COLS) put(t, k, Look.typed(s, t.cells[k]?.s ?: 0, tongue, locale)) } }
+        if (rows.size == 1 && rows[0].size == 1) { each(t, b) { k, x -> put(t, k, typed(t, rows[0][0], x?.s ?: 0)) }; return@act b }
+        rows.forEachIndexed { r, l -> l.forEachIndexed { c, s -> val k = Spot.key(b.r1 + r, b.c1 + c); if (b.c1 + c < Spot.COLS) put(t, k, typed(t, s, t.cells[k]?.s ?: 0)) } }
         Block(b.r1, b.c1, (b.r1 + rows.size - 1).coerceAtMost(Spot.ROWS - 1), (b.c1 + rows.maxOf { it.size } - 1).coerceAtMost(Spot.COLS - 1))
     }
 
@@ -198,7 +233,7 @@ class Work(val book: Book, private val tongue: Tongue, private val locale: Local
         for (c in b.c1..b.c2) if ((b.r1..last).any { calc.value(i, it, c) is Double }) sum(t, to, c, name, Block(b.r1, c, last, c))
         Block(to, b.c1, to, b.c2)
     }
-    private fun sum(t: Table, r: Int, c: Int, name: String, z: Block) { val was = t[r, c]?.s ?: 0; val s = if (Style.shape(was) == Shape.AUTO && name != "COUNT") t[z.r1, z.c1]?.s?.let { x -> Style.digits(Style.shape(was, Style.shape(x).takeIf { it != Shape.TEXT } ?: Shape.AUTO), Style.digits(x)) } ?: was else was; put(t, Spot.key(r, c), Cell(f = "$name(${z.name})", s = s)) }
+    private fun sum(t: Table, r: Int, c: Int, name: String, z: Block) = put(t, Spot.key(r, c), dress(t, Cell(f = "$name(${z.name})", s = t[r, c]?.s ?: 0)))
 
     /** Soma, média e quantidade do que está escolhido, para o rodapé: quantas preenchidas, quantos números e a soma deles. */
     fun gist(t: Table, sel: Block): Triple<Int, Int, Double> {
