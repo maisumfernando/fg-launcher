@@ -19,6 +19,8 @@ Para abrir de qualquer lugar do launcher: `StageActivity.show(hub, context, arqu
 
 A página recebe teclas de verdade: as setas, Enter, Espaço e Esc chegam a ela como de um teclado. O launcher não troca as teclas dela nem adivinha animações: a seta para a direita faz o que o autor programou. `assets/slides/ajuda.js` entra no começo da página só para responder quantos slides há, qual está à mostra, quais são os títulos e as anotações, e para encontrar o botão de tema. Quando a página não tem slides reconhecíveis, as teclas continuam valendo, e só ficam de fora as miniaturas e a contagem.
 
+A página é montada com 1920 pontos de largura, como num projetor, e a escala vai escrita na etiqueta `viewport`. Sem a escala, o navegador do Android encolhe tudo para caber também o slide que espera ao lado, fora da tela. Para conferir no computador, abra a página no Chrome com a tela de um aparelho móvel: `visualViewport.width` tem de dar 1920.
+
 O que ela não alcança, provado em `SlidesTelasTest#s02_html_de_ma_fe`:
 
 - cada arquivo tem um endereço inventado só dele, e só o próprio arquivo é entregue ali: nada do disco, dos ajustes ou de outra apresentação

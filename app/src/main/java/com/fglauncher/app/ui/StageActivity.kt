@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -124,7 +125,7 @@ class StageActivity : ScreenActivity() {
     override fun onCreate(state: Bundle?) { path = intent.getStringExtra("arquivo").orEmpty(); take = sign(path); super.onCreate(state) }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); val p = intent.getStringExtra("arquivo").orEmpty(); val s = sign(p); if (s != take || talk?.show?.trouble != null) { path = p; take = s } }
     override fun onResume() { super.onResume(); talk?.let { Talk.now.value = it } }
-    override fun onPause() { stopMoving(); super.onPause() }
+    override fun onPause() { stopMoving(); if (isFinishing && Talk.now.value === talk) Talk.now.value = null; super.onPause() }
     override fun onStop() { if (Talk.now.value === talk) Talk.now.value = null; super.onStop() }
     override fun onDestroy() { hold.removeCallbacksAndMessages(null); drop(); super.onDestroy() }
     private fun drop() { val t = talk ?: return; keep(t.show, opened); if (Talk.now.value === t) Talk.now.value = null; talk = null; t.show.close(); brought?.let { Passage.drop(it, this) }; brought = null }
@@ -141,6 +142,8 @@ class StageActivity : ScreenActivity() {
     private var overview by mutableStateOf(false)
     private var busy = false
     private var typed by mutableStateOf("")
+    /** Um aviso está por cima do slide: a foto da miniatura espera ele sair. */
+    private var saying = false
     private var hint by mutableStateOf(true)
     private val hold = Handler(Looper.getMainLooper())
     private var held = false
@@ -151,6 +154,8 @@ class StageActivity : ScreenActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val t = talk
         if (eaten != 0 && event.keyCode == eaten) { val fresh = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0; if (event.action == KeyEvent.ACTION_UP || fresh) eaten = 0; if (!fresh) return true }
+        // Com as ferramentas ou os slides todos na tela, Voltar os fecha aqui: mais adiante, o primeiro toque só levaria o foco para o slide de trás.
+        if ((tools || overview) && !busy && (event.keyCode == KeyEvent.KEYCODE_BACK || event.keyCode == KeyEvent.KEYCODE_ESCAPE)) { if (event.action == KeyEvent.ACTION_UP) { if (tools) tools = false else overview = false }; return true }
         if (t == null || !t.show.ready || busy || tools || overview || com.fglauncher.app.system.HelperService.instance?.owns(event) == true) return super.dispatchKeyEvent(event)
         hub.vigil.touched(); return key(t, event) || super.dispatchKeyEvent(event)
     }
@@ -284,7 +289,7 @@ class StageActivity : ScreenActivity() {
             if (!s.ready) return@LaunchedEffect
             // Com a dica na tela, a foto sairia com ela: até lá, o celular recebe o slide inteiro.
             if (t.live && hint && s !is HtmlShow) s.picture(s.at, 640)?.let { t.see(it) }
-            for (wait in longArrayOf(420, 900, 2_600)) { delay(wait); while (tools || overview || busy || hint || t.dark) delay(300); if (s !is HtmlShow && !t.live) continue; val b = Palco.shot(this@StageActivity, 640, 360) ?: continue; if (s is HtmlShow) s.keep(s.at, b); if (t.live) t.see(b) }
+            for (wait in longArrayOf(420, 900, 2_600)) { delay(wait); while (tools || overview || busy || hint || saying || t.dark) delay(300); if (s !is HtmlShow && !t.live) continue; val b = Palco.shot(this@StageActivity, 640, 360) ?: continue; if (s is HtmlShow && t.aim == Aim.OFF) s.keep(s.at, b); if (t.live) t.see(b) }
         }
         LaunchedEffect(t) { snapshotFlow { t.dark }.collect { t.bump() } }
         if (s is HtmlShow) LaunchedEffect(s.wants) { if (s.wants) modals.net { yes -> s.allow(yes); note { it.copy(online = if (yes) 1 else 2) } } }
@@ -298,6 +303,7 @@ class StageActivity : ScreenActivity() {
             var shown by remember { mutableStateOf(false) }; LaunchedEffect(s.at) { shown = true; delay(1_700); shown = false }
             var over by remember { mutableStateOf(false) }; LaunchedEffect(s.ends) { if (s.ends > 0) { over = true; delay(2_600); over = false } }
             val pill = when { typed.isNotEmpty() -> t("Ir para o slide {0}", typed); t.bound >= 0 -> t("Indo para o slide {0}…", t.bound + 1); armed -> t("Aperte Voltar de novo para sair"); over -> t("Fim da apresentação"); else -> null }
+            SideEffect { saying = pill != null }
             if (!tools && !overview) {
                 if (pill != null) Pill { Txt(pill, Type.label, Color.White, lines = 1) }
                 else if (t.aim != Aim.OFF && t.moved <= 2) Pill { Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) { Say("▲ ▼ ◀ ▶", t("mover")); Say("OK", if (t.aim == Aim.HAND) t("tocar") else t("avançar")); Say(t("Voltar"), t("guardar")) } }

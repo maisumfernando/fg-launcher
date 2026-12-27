@@ -7,7 +7,15 @@
   const num = v => Number.isFinite(+v) ? Math.trunc(+v) : -1, clean = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 
   // A TV se apresenta como um celular enorme; aqui a página é montada na largura de um projetor.
-  const wide = () => { const h = D.head || D.documentElement; if (!h) return; const a = q('meta[name=viewport]'); let m = a[a.length - 1]; if (!m) { m = D.createElement('meta'); m.name = 'viewport'; h.append(m); } if (m.content !== 'width=1920') m.content = 'width=1920'; };
+  // A escala vai escrita: sem ela, o navegador encolhe a página inteira para caber também o slide que espera fora da tela, ao lado.
+  let span = 0;
+  const wide = () => {
+    const h = D.head || D.documentElement; if (!h) return; const a = q('meta[name=viewport]'), v = W.visualViewport, is = v ? v.width * v.scale : 0;
+    if (is > 0 && Math.abs(is - span) > 1) span = Math.round(is * 10) / 10;
+    let m = a[a.length - 1]; if (!m) { m = D.createElement('meta'); m.name = 'viewport'; h.append(m); }
+    const k = (span / 1920).toFixed(5), how = 'width=1920' + (span ? `, initial-scale=${k}, minimum-scale=${k}, maximum-scale=${k}` : ''); if (m.content !== how) m.content = how;
+  };
+  if (W.visualViewport) W.visualViewport.addEventListener('resize', wide); W.addEventListener('load', wide);
   const eye = new MutationObserver(wide); eye.observe(D, {childList: true, subtree: true});
   D.addEventListener('DOMContentLoaded', () => { wide(); eye.disconnect(); });
 
@@ -69,7 +77,7 @@
     let best = -1, most = 0; const pool = marks.length ? marks : l.keys();
     for (const i of pool) { const e = l[i]; if (!seen(e)) continue; const r = e.getBoundingClientRect(), w = Math.min(r.right, innerWidth) - Math.max(r.left, 0), h = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0); if (w <= 0 || h <= 0) continue; const a = w * h * +getComputedStyle(e).opacity; if (a >= most * 1.02) { most = a; best = i; } }
     if (best >= 0 && !marks.length) { const top = D.elementsFromPoint(innerWidth / 2, innerHeight / 2).map(e => l.findIndex(s => s.contains(e))).find(i => i >= 0); if (top !== undefined && seen(l[top])) return top; }
-    return best >= 0 ? best : marks[0] ?? spot;
+    return best >= 0 ? best : marks.length ? marks[0] : spot;
   };
   /* Se a página responde a uma tecla, o texto dos programas dela diz qual. */
   let word = '';
@@ -86,7 +94,7 @@
     if (i >= 0) spot = i;
     const a = D.activeElement, media = q('video,audio').some(v => !v.paused && !v.ended && v.duration > 1 && !v.muted);
     // Muda quando algo entra ou sai dentro do slide: é assim que se sabe que um passo aconteceu.
-    let s = 0; const at = i >= 0 && cards()[i]; if (at) { let k = 0; for (const e of [at, ...at.querySelectorAll('*')]) { if (++k > 500) break; const c = typeof e.className === 'string' ? e.className : ''; for (let j = 0; j < c.length; j += 3) s = s * 31 + c.charCodeAt(j) | 0; s = s * 31 + (e.hidden ? 1 : 0) | 0; } }
+    let s = 0; const at = i >= 0 && cards()[i]; if (at) { let k = 0; for (const e of [at, ...at.querySelectorAll('*')]) { if (++k > 500) break; const c = typeof e.className === 'string' ? e.className : ''; for (let j = 0; j < c.length; j += 3) s = s * 31 + c.charCodeAt(j) | 0; s = s * 31 + (e.hidden ? 1 : 0) | 0; for (const k in e.dataset) s = s * 31 + e.dataset[k].length | 0; } }
     return JSON.stringify({i, n, s, ok: enterKey(), full: !!now(), media, typing: !!(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))), title: clean(D.title, 120)});
   };
 
@@ -104,5 +112,5 @@
   /* O botão de tema da própria página, se houver um. */
   const theme = () => { const b = q('button,[role=button],[role=switch],input[type=checkbox],a').find(e => /tema|theme|dark|light|escuro|claro|noturno|night|modo-|color-?scheme/i.test([e.id, typeof e.className === 'string' ? e.className : '', e.title, e.getAttribute('aria-label'), e.name, e.dataset.action].join(' ')) || /^[☀🌙🌞🌜🌓◐◑☾🌚]/u.test(clean(e.textContent, 8))); if (!b) return false; b.click(); return true; };
 
-  Object.defineProperty(W, '__fgSlides', {value: Object.freeze({state, go, theme, cards: () => JSON.stringify(cards().slice(0, 400).map(e => [title(e), notes(e)]))})});
+  Object.defineProperty(W, '__fgSlides', {value: Object.freeze({state, go, theme, cards: () => JSON.stringify(cards().slice(0, 400).map((e, i) => [title(e), notes(e) || clean(q('.bespoke-marp-note[data-index="' + i + '"]').map(n => n.textContent).join(' '), 4000)]))})});
 })();

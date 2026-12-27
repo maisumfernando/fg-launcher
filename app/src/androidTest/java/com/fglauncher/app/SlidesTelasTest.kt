@@ -99,7 +99,7 @@ class SlidesTelasTest {
     private fun leave(t: Talk) { key(back, gap = 500); assertTrue("um Voltar só não fecha", Front.now is StageActivity); key(back); until("dois fecham") { Front.now !is StageActivity } }
 
     @Test fun s01_html_so_com_o_controle() {
-        val t = enter(doc("aula.html")); assertTrue(t.show is HtmlShow); assertEquals(4, main { t.show.count }); shot("s01-1-abriu", 1_200); shot("s01-2-sem-a-dica", 6_500)
+        val t = enter(doc("aula.html")); assertTrue(t.show is HtmlShow); assertEquals(4, main { t.show.count }); shot("s01-1-abriu", 1_200); assertEquals("a página ocupa a tela inteira, mesmo com slides esperando ao lado", "1920", ask(t, "Math.round((window.visualViewport||{width:1920}).width)").toString()); shot("s01-2-sem-a-dica", 6_500)
         key(right); at(t, 1, "a seta avança"); shot("s01-3-segundo"); assertEquals("nenhum item ainda", "0", ask(t, "document.querySelectorAll('.frag.on').length").toString())
         key(right, ok); Thread.sleep(500); assertEquals("seta e OK disparam os itens do slide", "2", ask(t, "document.querySelectorAll('.frag.on').length").toString()); assertEquals("sem trocar de slide", 1, main { t.show.at }); shot("s01-4-itens")
         key(right, right); at(t, 2, "acabaram os itens"); key(left); at(t, 1, "a seta volta")
@@ -158,7 +158,7 @@ class SlidesTelasTest {
 
     @Test fun s05_pdf_que_nasceu_como_slides() {
         val t = enter(deckPdf); assertTrue("um PDF de 16:9 abre como apresentação", t.show is PdfShow); assertEquals(9, main { t.show.count }); shot("s05-1-abriu", 1_000); key(right); at(t, 1, "avança"); shot("s05-2-segundo", 7_000); key(right, right, right, gap = 90); at(t, 4, "toques seguidos não se perdem"); key(left); at(t, 3, "volta"); shot("s05-3-quarto")
-        pick("Ver todos"); shot("s05-4-todos", 1_800); key(back); Thread.sleep(300); pick("Ler como documento"); until("vai para o leitor", 20_000) { (Front.now as? PdfActivity)?.open?.origin?.path == deckPdf.path }; shot("s05-5-leitor", 1_200)
+        pick("Ver todos"); shot("s05-4-todos", 1_800); key(back, gap = 500); assertTrue("um Voltar fecha os slides todos", eyes.espera(2_000) { eyes.foco() == null }); tools(); key(back, gap = 500); assertTrue("um Voltar fecha as ferramentas", eyes.espera(2_000) { eyes.foco() == null } && Front.now is StageActivity); pick("Ler como documento"); until("vai para o leitor", 20_000) { (Front.now as? PdfActivity)?.open?.origin?.path == deckPdf.path }; shot("s05-5-leitor", 1_200)
         // A escolha fica guardada, e o leitor leva de volta à apresentação.
         main { Front.now?.finish() }; Thread.sleep(800); main { StageActivity.show(hub, app, deckPdf) }; until("agora abre para ler", 20_000) { (Front.now as? PdfActivity)?.open?.origin?.path == deckPdf.path }; Thread.sleep(800); key(ok); Thread.sleep(700); lit("Apresentar"); shot("s05-6-botao", 300); key(ok); until("e apresenta", 20_000) { talk?.show?.ready == true }; shot("s05-7-de-volta"); main { Front.now?.finish() }; Thread.sleep(700)
         // A folha A4 deitada, de contrato, continua abrindo no leitor de sempre.
@@ -179,7 +179,7 @@ class SlidesTelasTest {
         // Os arquivos do próprio launcher não saem por esta porta.
         sh("am start -a android.intent.action.VIEW -t text/html -d file://${File(app.filesDir, "config.json").path} -n com.fglauncher.app/.ui.OpenActivity"); Thread.sleep(2_500); assertFalse("não abre os ajustes", Front.now is StageActivity)
         app.startActivity(Intent(app, ToolsActivity::class.java).putExtra("tool", "slides").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); val found = eyes.espera(25_000) { eyes.tem("Na TV e nos pendrives") && eyes.tem("PowerPoint") }; shot("s07-2-ferramenta", 1_500); assertTrue("a ferramenta acha os arquivos: ${eyes.pecas().map { it.texto }}", found); assertTrue("a aberta há pouco vem antes", eyes.tem("Abertas há pouco")); assertFalse("o contrato não é apresentação", eyes.tem("Contrato deitado"))
-        key(down, down); shot("s07-3-lista", 400); key(ok); until("abriu pela lista", 30_000) { talk?.show?.ready == true }; shot("s07-4-abriu")
+        for (i in 0..14) { val on = eyes.foco()?.texto.orEmpty(); if ("PowerPoint" in on && "antigo" !in on) break; key(down) }; shot("s07-3-lista", 400); key(ok); until("abriu pela lista", 30_000) { talk?.show?.ready == true }; shot("s07-4-abriu")
     }
 
     // ---- O celular ----
@@ -195,7 +195,7 @@ class SlidesTelasTest {
         val a = told(u); assertEquals("true", a.s("open")); assertEquals("8", a.s("n")); assertEquals("0", a.s("i")); val (c1, pic) = run { var p = call("${u}deck/pic"); for (i in 0..20) { if (p.first == 200) break; Thread.sleep(400); p = call("${u}deck/pic") }; p }; assertEquals("a imagem do slide", 200, c1); val b = BitmapFactory.decodeByteArray(pic, 0, pic.size); assertTrue("${b.width}x${b.height}", b.width in 380..960)
         for (what in listOf("next", "next", "prev")) assertEquals(what, 200, call("${u}deck/$what", ByteArray(0)).first); at(t, 1, "avançar, avançar, voltar"); val s = told(u); assertEquals("1", s.s("i")); assertTrue("as anotações vão só para o celular: ${s.s("notes")}", "PPA e LOA" in s.s("notes").orEmpty())
         // A resposta que espera chega na hora da mudança, e não no fim do prazo.
-        val v = s.s("v")!!.toInt(); Thread { Thread.sleep(700); key(right) }.start(); val w0 = SystemClock.uptimeMillis(); val n = told(u, v); val took = SystemClock.uptimeMillis() - w0; assertTrue("avisou em $took ms: ${n.s("i")}", took in 300..6_000)
+        val v = s.s("v")!!.toInt(); val press = Thread { Thread.sleep(700); key(right) }.apply { start() }; val w0 = SystemClock.uptimeMillis(); val n = told(u, v); val took = SystemClock.uptimeMillis() - w0; assertTrue("avisou em $took ms: ${n.s("i")}", took in 300..6_000); press.join(); at(t, 2, "a seta do controle")
         call("${u}deck/go?i=5", ByteArray(0)); at(t, 5, "ir para"); call("${u}deck/spot", ByteArray(0)); until("holofote") { t.aim == Aim.SPOT }; call("${u}deck/dark", ByteArray(0)); until("escureceu") { t.dark }; call("${u}deck/dark", ByteArray(0)); call("${u}deck/off", ByteArray(0)); until("apagou") { t.aim == Aim.OFF && !t.dark }
         val (c2, leaf) = call("${u}deck/pic?i=2"); assertEquals("miniatura", 200, c2); val small = BitmapFactory.decodeByteArray(leaf, 0, leaf.size); assertTrue(small.width in 200..480); for ((px, py) in listOf(3 to 3, 3 to small.height / 2, small.width / 2 to 3, small.width - 4 to small.height - 4)) assertTrue("a miniatura está inteira em $px,$py", Color.red(small.getPixel(px, py)) > 240); assertEquals(200, call("${u}deck/inventado", ByteArray(0)).first); assertEquals("um pedido sem função não muda nada", 5, main { t.show.at })
         // O mesmo arquivo, corrigido e enviado de novo, troca o que está na tela.
