@@ -59,7 +59,7 @@ def aperta_o_passo():
     if not FRACA: return
     q = os.environ["FRACA"]; r = subprocess.run(["sudo", "bash", "-c", f"mkdir -p /sys/fs/cgroup/fraca; echo '{q}' > /sys/fs/cgroup/fraca/cpu.max; for p in $(pgrep -f 'qemu-system|emulator/'); do echo $p > /sys/fs/cgroup/fraca/cgroup.procs; done; cat /sys/fs/cgroup/fraca/cpu.max; wc -l < /sys/fs/cgroup/fraca/cgroup.procs"], capture_output=True, text=True); print("velocidade da TV fraca:", r.stdout.split(), r.stderr[-200:], "|", sh("free -m | head -2; nproc").split(), flush=True)
 def memoria(p):
-    raw = sh(f"dumpsys meminfo {p}"); f = lambda r: int((re.search(r, raw) or [0, 0])[1]) // 1024
+    raw = sh(f"dumpsys meminfo -d {p}"); print("\n".join(l for l in raw.splitlines() if re.search(r"\d", l) and re.search(r"Heap|Stack|mmap|Dalvik|TOTAL|\.(Large|Zygote|NonMoving|LOS|App|Boot|LinearAlloc|JITCache)|Ashmem|dev|Unknown|Views|ViewRootImpl|Activities|ViewRoot", l))[:3800], flush=True); f = lambda r: int((re.search(r, raw) or [0, 0])[1]) // 1024
     return {"total": f(r"TOTAL(?: PSS)?:?\s+(\d+)"), "java": f(r"Java Heap:\s+(\d+)"), "nativa": f(r"Native Heap:\s+(\d+)"), "codigo": f(r"Code:\s+(\d+)"), "graficos": f(r"Graphics:\s+(\d+)"), "outras": f(r"Private Other:\s+(\d+)")}
 def renasce(p, casa):
     """O sistema encerrou o launcher para dar memória a outro aplicativo, e a pessoa aperta Início."""
