@@ -157,7 +157,9 @@ private fun PhotoTab(hub: Hub) {
         if (s.topics.size > 1) item { Chip(t("Outro tema"), topic.isNotEmpty() && s.topics.none { it.second == topic }, Ic.search) { modals.type(t("Que imagens você quer?"), hint = t("Em inglês há mais resultados")) { topic = it } } }
         if (photos.isNotEmpty()) item { Chip(t("Surpresa"), false, Ic.magic) { hub.scope.launch { val p = photos.random(); hub.toast(t("Aplicando…")); if (hub.photos.file(p) != null) hub.photos.pin(p) else hub.toast(t("Esta imagem não pôde ser baixada")) } } }
         item { Chip(t("Trocar sozinho"), conf.photoEvery > 0 && conf.photoPinned.isEmpty() && conf.photoSource == source && conf.ambient == AmbientKind.PHOTO, Ic.shuffle) {
-            modals.pick(t("Trocar a cada"), listOf(5 to t("5 minutos"), 15 to t("15 minutos"), 30 to t("30 minutos"), 60 to t("1 hora"), 180 to t("3 horas"), 1440 to t("1 dia")), conf.photoEvery) { m -> hub.store.edit { it.copy(photoEvery = m, photoSource = source, photoTopic = topic, photoPinned = "", ambient = AmbientKind.PHOTO) }; hub.toast(t("Pronto. As imagens deste acervo vão se revezar.")) }
+            // Quem liga agora começa em três minutos; quem já trocava vê o tempo que escolheu.
+            val turning = conf.ambient == AmbientKind.PHOTO && conf.photoPinned.isEmpty()
+            modals.pick(t("Trocar a cada"), listOf(30 to t("30 segundos"), 60 to t("1 minuto"), 180 to t("3 minutos"), 300 to t("5 minutos"), 900 to t("15 minutos"), 1_800 to t("30 minutos"), 3_600 to t("1 hora"), 10_800 to t("3 horas"), 86_400 to t("1 dia")), if (turning) conf.photoTurn else 180) { m -> hub.store.edit { it.turning(m).copy(photoSource = source, photoTopic = topic, photoPinned = "", ambient = AmbientKind.PHOTO) }; hub.toast(t("Pronto. As imagens deste acervo vão se revezar.")) }
         } }
     }
     // De onde vêm as fotos, sempre à vista: "Mais votados", sozinho, não diz por quem nem onde.

@@ -11,6 +11,7 @@ import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -48,7 +49,8 @@ object Original {
     }
 
     private val BOTH = Regex("display.*sound|sound.*display|screen.*sound", RegexOption.IGNORE_CASE)
-    private fun open(a: ActivityInfo) = a.exported && a.enabled && a.applicationInfo.enabled && a.permission.isNullOrEmpty()
+    /** O Android só entrega as telas ligadas. O campo que diz isso conta como ela nasceu, e não como está: há fabricantes que as ligam depois. */
+    private fun open(a: ActivityInfo) = a.exported && a.applicationInfo.enabled && a.permission.isNullOrEmpty()
 
     /** Todas as telas que podem ser a procurada, da mais provável para a menos. Sem [deep], só diz quais existem, sem ler por onde se abrem. */
     fun doors(hub: Hub, m: Menu, deep: Boolean = true): List<Door> {
@@ -103,24 +105,29 @@ object Original {
         val mine = ++turn
         val doors = withContext(Dispatchers.IO) { doors(hub, m) }; val screens = hub.store.now.screens; val good = "${m.id}!"
         val ways = (listOfNotNull(Way.of(screens[m.id]), Way.of(screens[good])) + doors.filter { !it.both }.take(5).flatMap { it.ways }).distinct()
-        for (w in ways) {
-            val f = land(hub) { hub.tv.open(w.intent()) }
+        warm.clear(); late?.cancel(); late = hub.scope.launch { delay(1_400); hub.toast(t("Abrindo a tela da TV…")) }
+        val t0 = SystemClock.uptimeMillis()
+        try { for (w in ways) {
+            // Uma TV que recusa todas não pode deixar a pessoa esperando: depois de um tempo, vai-se direto à tela do Android.
+            if (SystemClock.uptimeMillis() - t0 > 12_000) break
+            val f = land(hub, w.at.packageName) { hub.tv.open(w.intent()) }
             if (f == Fate.SHOWN && w.text != screens[m.id] && w.text != screens[good]) hub.store.edit { it.copy(screens = it.screens + (good to w.text)) }
             if (f != Fate.NOTHING || mine != turn) return true
             android.util.Log.i("FG", "${w.at.flattenToShortString()} ${w.action.orEmpty()}: não apareceu")
         }
         // Em alguns modelos da TCL, a tela é um painel desenhado por um serviço dela, e não uma atividade.
-        for (i in drawn(hub)) if (land(hub) { runCatching { hub.app.startService(i) }.getOrNull() != null } != Fate.NOTHING || mine != turn) return true
+        for (i in drawn(hub)) if (land(hub, i.component!!.packageName) { runCatching { hub.app.startService(i) }.getOrNull() != null } != Fate.NOTHING || mine != turn) return true
         // Do Android 12 em diante, algumas TVs juntam as duas numa tela só, e só respondem pelo nome de uma delas.
-        for (a in listOf(m.generic, if (m == Menu.SOUND) Settings.ACTION_DISPLAY_SETTINGS else Settings.ACTION_SOUND_SETTINGS, Settings.ACTION_SETTINGS)) if (land(hub) { hub.tv.open(Intent(a)) } != Fate.NOTHING || mine != turn) return false
+        for (a in listOf(m.generic, if (m == Menu.SOUND) Settings.ACTION_DISPLAY_SETTINGS else Settings.ACTION_SOUND_SETTINGS, Settings.ACTION_SETTINGS)) if (land(hub, Intent(a).resolveActivity(hub.app.packageManager)?.packageName ?: a) { hub.tv.open(Intent(a)) } != Fate.NOTHING || mine != turn) return false
+        } finally { if (mine == turn) late?.cancel() }
         hub.toast(t("Esta TV não deixou abrir a tela. Procure por ela nas configurações da TV"))
         return false
     }
 
     /** Abre só esta tela, por qualquer jeito que sirva, e guarda o que serviu. Falso quando nada apareceu. */
     suspend fun teach(hub: Hub, m: Menu, d: Door): Boolean {
-        val mine = ++turn
-        for (w in d.ways) { if (land(hub) { hub.tv.open(w.intent()) } != Fate.NOTHING) { hub.store.edit { it.copy(screens = it.screens + (m.id to w.text)) }; return true }; if (mine != turn) return true }
+        val mine = ++turn; warm.clear()
+        for (w in d.ways) { if (land(hub, d.at.packageName) { hub.tv.open(w.intent()) } != Fate.NOTHING) { hub.store.edit { it.copy(screens = it.screens + (m.id to w.text)) }; return true }; if (mine != turn) return true }
         return false
     }
     fun forget(hub: Hub, m: Menu) = hub.store.edit { it.copy(screens = it.screens - m.id) }
@@ -135,11 +142,14 @@ object Original {
     private const val PANEL = "com.tcl.settings.SHOW_WINDOW"
 
     private enum class Fate { NOTHING, PERHAPS, SHOWN }
+    private val warm = HashSet<String>()
+    private var late: kotlinx.coroutines.Job? = null
     /**
      * Pede uma tela e espera para ver se ela apareceu e ficou. Uma que se fecha sozinha tira o launcher da frente por um instante, ou por alguns
-     * segundos se o aplicativo dela ainda ia começar, e devolve: só conta a que continua ali ou a que a pessoa já está usando.
+     * segundos se o aplicativo dela ainda ia começar, e devolve: só conta a que continua ali ou a que a pessoa já está usando. O primeiro pedido a um
+     * aplicativo espera mais, porque ele ainda vai começar; pedir a tela seguinte cedo demais punha uma por cima da outra.
      */
-    private suspend fun land(hub: Hub, ask: () -> Boolean): Fate {
+    private suspend fun land(hub: Hub, pkg: String, ask: () -> Boolean): Fate {
         val me = hub.app.packageName; val old = HelperService.instance?.seen()?.takeIf { it.all.isNotEmpty() }; val screen = com.fglauncher.app.remote.Front.now
         // Sem nenhuma tela do launcher à vista e sem o assistente, não há como olhar: vale a palavra do Android.
         if (screen == null && old == null) return if (ask()) Fate.PERHAPS else Fate.NOTHING
@@ -150,17 +160,18 @@ object Original {
             return if (now.keys in old!!.all || now.owner == me) null else now.owner != null
         }
         val t0 = SystemClock.uptimeMillis(); if (!ask()) return Fate.NOTHING
-        val patience = if (Fluid.weak(hub.app)) 2_600L else 1_600L; var since = 0L
+        val weak = Fluid.weak(hub.app); val patience = if (warm.add(pkg)) (if (weak) 5_500L else 3_600L) else if (weak) 2_800L else 1_800L; var since = 0L; var gone = 0L
         while (true) {
             delay(80); val now = SystemClock.uptimeMillis(); val out = away()
             if (out != null) {
-                if (since == 0L) since = now
+                if (since == 0L) since = now; gone = 0L; late?.cancel()
                 if (out && now - since > 700 || now - since > 4_500) return Fate.SHOWN
             } else {
                 // Alguém apertou uma tecla depois de a tela aparecer: foi a pessoa que voltou. Sem o assistente, as teclas dadas lá fora não se veem.
                 if (since > 0L && (now - since > 350 && Fluid.pressedSince(since + 200) || old == null && now - since > 1_500)) return Fate.PERHAPS
-                since = 0L
-                if (now - t0 > patience) return Fate.NOTHING
+                // Apareceu e se fechou sozinha: esta não quis abrir, e não adianta esperar por ela.
+                if (since > 0L) gone = now; since = 0L
+                if (now - t0 > patience || gone > 0L && now - gone > 600) return Fate.NOTHING
             }
         }
     }

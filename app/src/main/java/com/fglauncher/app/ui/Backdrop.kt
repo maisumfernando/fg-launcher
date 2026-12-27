@@ -59,6 +59,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import android.os.SystemClock
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.data.AppsRepo
@@ -79,6 +82,7 @@ import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /** As medidas, em pontos, em que o fundo é desenhado: as mesmas da interface. */
@@ -229,11 +233,19 @@ fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<
         val palco = remember(activity) { activity?.let(com.fglauncher.app.ui.kit.Palco::of) }
         DisposableEffect(palco, last) {
             val b = last; var wall: com.fglauncher.app.ui.kit.LiveWall? = null
-            if (palco != null && b != null) palco.wall(b) { w -> wall = w; w.onReady = { live.value = true }; w.onPace = ::paced; w.show(b); w.run(moves()) }
+            if (palco != null && b != null) palco.wall(b) { w -> wall = w; w.onReady = { live.value = true }; w.onPace = ::paced; w.show(b, look.id, look.accent, look.dark); w.run(moves()) }
             walls.value = { on -> wall?.run(on) }
             onDispose { walls.value = null; live.value = false; palco?.wall(null, null) }
         }
         LaunchedEffect(last) { snapshotFlow { moves() }.collect { walls.value?.invoke(it) } }
+        val screen = LocalContext.current
+        LaunchedEffect(Unit) {
+            com.fglauncher.app.ui.kit.Truce.attach(screen); val due = (1e9f / (runCatching { @Suppress("DEPRECATION") activity?.windowManager?.defaultDisplay?.refreshRate }.getOrNull()?.takeIf { it > 20f } ?: 60f)).toLong()
+            while (!com.fglauncher.app.ui.kit.Truce.settled) {
+                if (!live.value || !moves() || !Fluid.busy(250)) { delay(120); continue }
+                var a = 0L; while (Fluid.busy(250) && moves()) { val n = androidx.compose.runtime.withFrameNanos { it }; if (a > 0) com.fglauncher.app.ui.kit.Truce.frame(n - a, due); a = n }
+            }
+        }
     }
     if (backing != null) LaunchedEffect(last, glass, blur) { backing.value = if (glass) last?.let { withContext(Dispatchers.Default) { frost(it, blur) } } else null }
     // Enquanto a primeira não chega, um degradê simples nas mesmas cores.
@@ -253,11 +265,17 @@ fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<
 private fun rememberTurn(hub: Hub): Photo? {
     val conf = Fg.conf
     val photo by hub.photos.now.collectAsState()
-    LaunchedEffect(conf.photoSource, conf.photoTopic, conf.photoPinned, conf.photoEvery) {
+    val life = LocalLifecycleOwner.current.lifecycle; val turn = conf.photoTurn
+    LaunchedEffect(conf.photoSource, conf.photoTopic, conf.photoPinned, turn) {
         while (true) {
-            runCatching { hub.photos.next() }
-            if (conf.photoPinned.isNotEmpty() || conf.photoEvery <= 0) break
-            delay(conf.photoEvery * 60_000L)
+            runCatching { hub.photos.next(turn) }
+            if (conf.photoPinned.isNotEmpty() || turn <= 0) break
+            // A seguinte chega antes da hora dela, sem pressa: a troca não espera pela internet.
+            val from = SystemClock.elapsedRealtime(); delay(minOf(5_000L, turn * 200L)); life.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }; runCatching { hub.photos.ready(turn) }
+            delay((turn * 1_000L - (SystemClock.elapsedRealtime() - from)).coerceAtLeast(0))
+            // Só troca à vista de alguém, e nunca no meio da navegação. Com outro aplicativo na frente, nada se baixa nem se desenha.
+            life.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }
+            var waited = 0; while (Fluid.busy(1_200) && waited++ < 100) delay(300)
         }
     }
     return photo
@@ -315,7 +333,8 @@ private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? 
         darkWall?.value = dim
         // O matiz da foto alimenta o tema "Da foto".
         val hue = withContext(Dispatchers.Default) { AppsRepo.hueOf(b) }
-        if (hue >= 0 && hue != hub.store.now.photoHue) hub.store.edit { it.copy(photoHue = hue) }
+        // Com a foto trocando a toda hora, o matiz só é gravado para quem o usa: seria uma escrita no armazenamento da TV a cada troca.
+        if (hue >= 0 && hub.store.now.let { hue != it.photoHue && (it.theme == "papel" || it.photoPinned.isNotEmpty() || it.photoTurn >= 900) }) hub.store.edit { it.copy(photoHue = hue) }
         // Devolvida na hora: parada à espera da limpeza do Android, ela ocupava por minutos o mesmo que uma tela inteira.
         delay(6_000); if (raw[0]?.second === b) { raw[0] = null; b.recycle() }
     }

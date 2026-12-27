@@ -48,7 +48,7 @@ class SondaVideoTest {
                 // O painel e o aviso, como a pessoa os vê.
                 fun photo(name: String) { ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot()?.let { b -> File(out, "$name.webp").outputStream().use { b.copy(android.graphics.Bitmap.Config.ARGB_8888, false).compress(@Suppress("DEPRECATION") android.graphics.Bitmap.CompressFormat.WEBP, 55, it) } } }
                 val hub = Hub.get(app); val tag = "${Build.VERSION.SDK_INT}-${f.nameWithoutExtension}"
-                ins.runOnMainSync { hub.nerd.toggle() }; Thread.sleep(6_000); log("PAINEL $tag aberto=${hub.nerd.open} ${hub.nerd.now.value} | ${hub.nerd.now.value.short()}"); photo("$tag-painel"); ins.runOnMainSync { hub.nerd.close() }
+                ins.runOnMainSync { hub.nerd.toggle() }; Thread.sleep(6_000); val toca = hub.nerd.now.value.video != null; log("PAINEL $tag aberto=${hub.nerd.open} ${hub.nerd.now.value} | ${hub.nerd.now.value.short()}"); photo("$tag-painel"); ins.runOnMainSync { hub.nerd.close() }
                 fun fecha() { ins.runOnMainSync { com.fglauncher.app.remote.Front.now?.takeIf { it is PlayerActivity }?.finish() }; Thread.sleep(1_500) }; fecha()
                 // O aviso, contado de quando o vídeo foi pedido até ele aparecer; e o que ele diz enquanto fica.
                 ins.runOnMainSync { hub.vigil.hush(); hub.store.edit { it.copy(statsBanner = true) } }; Thread.sleep(600)
@@ -56,7 +56,8 @@ class SondaVideoTest {
                 while (!hub.nerd.telling && passou() < 20_000) Thread.sleep(40); val saiu = passou(); val disse = ArrayList<String>(); photo("$tag-aviso")
                 while (hub.nerd.telling && passou() < 40_000) { hub.nerd.now.value.short().joinToString(" ").let { if (it != disse.lastOrNull()) { disse += it } }; Thread.sleep(100) }
                 log("AVISO $tag: em $saiu ms, ficou ${passou() - saiu} ms, e disse $disse"); ins.runOnMainSync { hub.store.edit { it.copy(statsBanner = false) } }; fecha()
-                if (saiu > 5_000) erros += "$tag: o aviso levou $saiu ms"
+                // O emulador não abre todos os formatos: sem vídeo na tela, o certo é não haver aviso.
+                if (!toca) { if (disse.isNotEmpty()) erros += "$tag: aviso sem vídeo" } else if (saiu > 5_000) erros += "$tag: o aviso levou $saiu ms"
             }
         }
         org.junit.Assert.assertEquals("o aviso sai logo", emptyList<String>(), erros)

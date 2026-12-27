@@ -59,8 +59,9 @@ class Store(context: Context, private val scope: CoroutineScope = CoroutineScope
          * Lê uma configuração escrita por qualquer versão. Se um ajuste veio de um jeito que esta não entende, só ele volta ao de fábrica:
          * antes, um único valor estranho fazia a pessoa perder tudo. Nulo quando o texto nem é uma configuração.
          */
-        fun parse(text: String): Config? = runCatching { json.decodeFromString(Config.serializer(), text) }.getOrNull() ?: runCatching {
-            val all = json.parseToJsonElement(text) as? JsonObject ?: return null
+        fun parse(text: String): Config? = runCatching { json.parseToJsonElement(text) as? JsonObject }.getOrNull()?.let { all -> read(all)?.let { if ("living" in all) it else it.copy(living = "crema") } }
+
+        private fun read(all: JsonObject): Config? = runCatching { json.decodeFromJsonElement(Config.serializer(), all) }.getOrNull() ?: runCatching {
             val good = all.filter { (k, v) -> runCatching { json.decodeFromJsonElement(Config.serializer(), JsonObject(mapOf(k to v))) }.isSuccess }
             if (good.isEmpty()) null else json.decodeFromJsonElement(Config.serializer(), JsonObject(good))
         }.getOrNull()

@@ -61,14 +61,19 @@ function veste(s){
   return Promise.race([Promise.all(l),new Promise(function(r){setTimeout(r,1500)})]);
 }
 
-/* ---- O que uma cena recebe. Tudo o que ela liga aqui se desliga sozinho quando o slide sai ---- */
-function Conta(el){var c=this;c.el=el;c.vivo=true;c.tempos=[];c.leve=LEVE;c.rtl=RTL;c.moves=[]}
+/* O tamanho das letras do próximo slide se calcula enquanto este está parado na tela: na hora da passagem, já está pronto. */
+function adianta(s){if(s.coube||s===visto)return;s.classList.add('espia');cabe(s);s.classList.remove('espia')}
+
+/* ---- O que uma cena recebe. Tudo o que ela liga aqui se desliga sozinho quando o slide sai ----
+   Com a cortina fechada, a cena nasce presa: monta tudo, desenha o primeiro quadro e só começa a andar quando a cortina abre. */
+function Conta(el,presa){var c=this;c.el=el;c.vivo=true;c.presa=!!presa;c.fila=[];c.tempos=[];c.leve=LEVE;c.rtl=RTL;c.moves=[]}
 Conta.prototype={
-  t:function(ms,f){var c=this,id=setTimeout(function(){if(c.vivo)f()},ms);c.tempos.push(id);return id},
+  solta:function(){if(!this.presa)return;this.presa=false;var l=this.fila;this.fila=[];if(this.vivo)l.forEach(function(f){f()})},
+  t:function(ms,f){var c=this;if(c.presa){c.fila.push(function(){c.t(ms,f)});return 0}var id=setTimeout(function(){if(c.vivo)f()},ms);c.tempos.push(id);return id},
   /* Passos com hora marcada, que recomeçam a cada volta: ciclo(9000,[[0,f],[1200,g]]). */
   ciclo:function(volta,passos){var c=this;(function de(){passos.forEach(function(p){c.t(p[0],p[1])});if(volta)c.t(volta,de)})()},
   cada:function(ms,f){var c=this;(function de(){c.t(ms,function(){f();de()})})()},
-  quadro:function(f){var c=this,a=0;(function de(n){if(!c.vivo)return;if(n)f(n,a?Math.min(50,n-a):16);a=n;requestAnimationFrame(de)})()},
+  quadro:function(f){var c=this,a=0,um=false;(function de(n){if(!c.vivo)return;if(n&&c.presa&&um){a=0;requestAnimationFrame(de);return}um=!!n;if(n)f(n,a?Math.min(50,n-a):16);a=n;requestAnimationFrame(de)})()},
   /* Move um elemento e o deixa onde parou. */
   move:function(e,quadros,o){
     if(!e)return null;o=typeof o==='number'?{duration:o}:o;var p={duration:o.duration||600,delay:o.delay||0,easing:o.easing||'cubic-bezier(.3,.7,.2,1)',iterations:o.iterations||1,direction:o.direction||'normal',fill:o.fill||'both'};
@@ -76,7 +81,7 @@ Conta.prototype={
     // O navegador do Android 8 só aceita quadros completos: quando falta uma propriedade em algum, cada uma ganha a sua animação.
     var n=quadros.length,tem=function(k){return quadros.filter(function(q){return k in q}).length},pt=['transform','opacity'].filter(tem);
     if(pt.some(function(k){return tem(k)<n})){var ult=null;pt.forEach(function(k){ult=this.move(e,quadros.map(function(q,i){var r={offset:q.offset==null?i/(n-1):q.offset};if(k in q)r[k]=q[k];if(q.easing)r.easing=q.easing;return r}).filter(function(r){return k in r}),o)},this);return ult}
-    var a=e.animate(quadros,p);this.moves.push(a);if(this.moves.length>260)this.moves=this.moves.filter(function(m){return m.playState!=='finished'||m===a});return a},
+    var a=e.animate(quadros,p);if(this.presa){a.pause();this.fila.push(function(){a.play()})}this.moves.push(a);if(this.moves.length>260)this.moves=this.moves.filter(function(m){return m.playState!=='finished'||m===a});return a},
   fim:function(){this.vivo=false;this.tempos.forEach(clearTimeout);this.moves.forEach(function(m){try{m.cancel()}catch(x){}});this.moves=[]}
 };
 
@@ -183,17 +188,23 @@ var COBRE={
 /* As leves mexem só uma ou duas peças grandes: são as da TV fraca. */
 var LEVES=['diagonal','portas','cinema','carga'];
 var at=-1,vez=0,visto=null,conta=null,luzAgora=0,medindo=0;
-function mostra(s){
+function mostra(s,presa){
   // A troca para o modo leve só aparece aqui, com a cortina fechada.
   if(LEVE)R.classList.add('leve');
-  if(conta){conta.fim();conta=null}if(visto&&visto!==s)visto.classList.remove('na');visto=s;s.classList.remove('na');void s.offsetWidth;s.classList.add('na');cabe(s);
+  if(conta){conta.fim();conta=null}if(visto){visto.classList.remove('presa');if(visto!==s)visto.classList.remove('na')}visto=s;s.classList.remove('na');void s.offsetWidth;if(presa)s.classList.add('presa');s.classList.add('na');cabe(s);
   D.body.className=s.getAttribute('data-slide')==='capa'?'capa-on':'';
-  var c=conta=new Conta(s),f=CENAS[s.getAttribute('data-slide')];if(f)try{f(s,c)}catch(x){if(W.console)console.error(x)}
+  var c=conta=new Conta(s,presa),f=CENAS[s.getAttribute('data-slide')];if(f)try{f(s,c)}catch(x){if(W.console)console.error(x)}
 }
-function acende(s){
+function solta(){if(conta&&conta.presa){visto.classList.remove('presa');conta.solta()}}
+/* A TV já desenhou o slide novo? Os quadros voltam ao ritmo quando não falta mais nada. Quem é muito lenta não espera para sempre. */
+function calma(meu,f){
+  var ini=0,ant=0,bons=0;requestAnimationFrame(function de(n){
+    if(meu!==vez)return;if(!ini)ini=n;else bons=n-ant<40?bons+1:0;ant=n;if(bons>=3||n-ini>450)f();else requestAnimationFrame(de)});
+}
+function acende(s,atras){
   var l=qq('.luz'),n=l[luzAgora^=1],v=l[luzAgora^1],c=s.getAttribute('data-luz').split(' ');
   qq('i',n).forEach(function(i,k){i.style.background='radial-gradient(circle,'+c[k]+' 0,transparent 68%)'});
-  n.style.transition=v.style.transition='opacity 1.1s';n.style.opacity=1;v.style.opacity=0;
+  n.style.transition=v.style.transition=atras?'none':'opacity 1.1s';n.style.opacity=1;v.style.opacity=0;
 }
 function marca(){
   slides.forEach(function(s,i){s.setAttribute('aria-hidden',i===at?'false':'true')});
@@ -201,18 +212,21 @@ function marca(){
   qq('#trilha b').forEach(function(b,i){b.style.transform=i<=at?'none':''});
 }
 function vai(i){
-  i=Math.max(0,Math.min(N-1,i));if(i===at)return;var de=at,meu=++vez,s=slides[i],v=(i>de?1:-1)*(RTL?-1:1),corrido=correndo.length>0;at=i;marca();limpaCortina();acende(s);
+  i=Math.max(0,Math.min(N-1,i));if(i===at)return;var de=at,meu=++vez,s=slides[i],v=(i>de?1:-1)*(RTL?-1:1),corrido=correndo.length>0,direto=de<0||corrido||!palco.animate;at=i;marca();limpaCortina();if(direto)acende(s);
   function pronto(){return veste(s)}
   function depois(){
-    if(meu!==vez)return;if(at+1<N)setTimeout(function(){if(meu===vez)veste(slides[at+1])},500);mede(meu)}
+    if(meu!==vez)return;if(at+1<N){setTimeout(function(){if(meu===vez)veste(slides[at+1])},500);setTimeout(function(){if(meu===vez)adianta(slides[at+1])},2600)}mede(meu)}
   // O primeiro slide só surge. Quem passa vários de uma vez vê a troca na hora, sem esperar a cortina.
-  if(de<0||corrido||!palco.animate){pronto().then(function(){if(meu!==vez)return;mostra(s);if(palco.animate){cortina.style.display='block';anda(peca('','left:0;top:0;width:1920px;height:1080px;background:#0d0401'),[{opacity:1},{opacity:0}],de<0?700:180,0,'ease-out').then(function(){if(meu===vez)limpaCortina();depois()})}else depois()});return}
+  if(direto){pronto().then(function(){if(meu!==vez)return;mostra(s);if(palco.animate){cortina.style.display='block';anda(peca('','left:0;top:0;width:1920px;height:1080px;background:#0d0401'),[{opacity:1},{opacity:0}],de<0?700:180,0,'ease-out').then(function(){if(meu===vez)limpaCortina();depois()})}else depois()});return}
   // Se a TV perder o fim de uma animação, o slide novo aparece assim mesmo.
-  setTimeout(function(){if(meu!==vez||visto===s&&cortina.style.display==='none')return;limpaCortina();if(visto!==s)mostra(s);depois()},5200);
+  setTimeout(function(){if(meu!==vez||visto===s&&cortina.style.display==='none')return;limpaCortina();if(visto!==s)mostra(s);solta();depois()},5200);
   cortina.style.display='block';var qual=(i>de?s:slides[de]).getAttribute('data-passa');if(LEVE&&LEVES.indexOf(qual)<0)qual=LEVES[i%4];var p=COBRE[qual](s,v),ja=pronto();
   Promise.all([p.entra,ja]).then(function(){
-    if(meu!==vez)return;mostra(s);
-    requestAnimationFrame(function(){requestAnimationFrame(function(){if(meu!==vez)return;p.sai().then(function(){if(meu!==vez)return;limpaCortina();depois()})})})});
+    if(meu!==vez)return;var t0=performance.now();acende(s,true);mostra(s,true);
+    calma(meu,function(){
+      W.__coberta=[t0,performance.now()];p.sai().then(function(){if(meu!==vez)return;limpaCortina();depois()});
+      // As animações do slide começam um instante depois da cortina, para as duas não disputarem o mesmo quadro.
+      setTimeout(function(){if(meu===vez)solta()},90)})});
 }
 
 /* ---- Modo leve: o launcher avisa quando a TV tem pouca memória, e a página também se mede enquanto passa ---- */

@@ -100,7 +100,7 @@ class HtmlShow private constructor(hub: Hub, activity: Activity, file: File, nam
     // ---- Comandos: teclas de verdade, como as de um teclado ----
 
     private fun type(code: Int) { walk?.cancel(); glass?.type(code); nudge() }
-    private fun watchEnd() { val a = at; val s = step; if (count > 0 && a == count - 1) scope.launch { delay(900); if (at == a && step == s && !closed) ends++ } }
+    private fun watchEnd() { val a = at; val s = step; if (count > 0 && a == count - 1) scope.launch { hunting = true; try { delay(900) } finally { hunting = false }; if (at == a && step == s && !closed) ends++ } }
     override fun next() { type(KeyEvent.KEYCODE_DPAD_RIGHT); watchEnd() }
     override fun prev() = type(KeyEvent.KEYCODE_DPAD_LEFT)
     override fun press() { type(if (typing || ok == "Enter") KeyEvent.KEYCODE_ENTER else if (ok == " ") KeyEvent.KEYCODE_SPACE else KeyEvent.KEYCODE_DPAD_RIGHT); watchEnd() }
@@ -114,11 +114,11 @@ class HtmlShow private constructor(hub: Hub, activity: Activity, file: File, nam
             if (g.ask("__fgSlides.go($to)")?.toString() == "true") { nudge(); return@launch }
             if (to == 0 || to == count - 1) { g.type(if (to == 0) KeyEvent.KEYCODE_MOVE_HOME else KeyEvent.KEYCODE_MOVE_END); nudge(); delay(700) }
             // Sem um caminho direto, as setas levam até lá, no ritmo em que a página troca de slide.
-            var stuck = 0; var turns = 0
-            while (at != to && stuck < 5 && turns++ < 600) { val a = at; val s = step; g.type(if (to > at) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT); nudge()
+            var stuck = 0; var turns = 0; hunting = true
+            try { while (at != to && stuck < 5 && turns++ < 600) { val a = at; val s = step; g.type(if (to > at) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT); nudge()
                 // Um passo dentro do slide muda a página sem trocar de slide; já uma passagem demorada muda a página antes de o slide novo contar.
                 var w = 0; var m = 0; while (at == a && w++ < 16) { delay(70); if (step != s && ++m >= 8) break }; if (at == a && step == s) stuck++ else stuck = 0
-            }
+            } } finally { hunting = false }
         }
     }
 

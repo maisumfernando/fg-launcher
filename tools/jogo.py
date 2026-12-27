@@ -9,7 +9,7 @@ if r("which", "ffmpeg").returncode: r("sudo", "apt-get", "update", "-qq"); r("su
 r("ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=60", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "/tmp/jogo.mp4"); adb("push", "/tmp/jogo.mp4", "/data/local/tmp/jogo.mp4"); sh("chmod 644 /data/local/tmp/jogo.mp4")
 calma(); instala(); print(adb("install", "-r", "-g", "app/build/outputs/apk/androidTest/completa/debug/app-completa-debug-androidTest.apk").strip()); T = f"{P}.test"
 sh(f"cat /data/local/tmp/jogo.mp4 | run-as {T} sh -c 'mkdir -p files; cat > files/jogo.mp4'"); print("vídeo:", sh(f"run-as {T} ls -l files").strip())
-sh(f"am start -W -n {T}/{P}.OutroJogo --ei fabricante 1"); time.sleep(2); c = Controle(*([RAPIDO] if RAPIDO else [])); com(); assistente(True); time.sleep(3)
+sh(f"am start -W -n {T}/{P}.OutroJogo --ei fabricante 0"); time.sleep(2); c = Controle(*([RAPIDO] if RAPIDO else [])); com(); assistente(True); time.sleep(3)
 def ativa(): m = re.search(r"ResumedActivity[=:].*?u0 ([\w.]+)/([\w.$]+)", sh("dumpsys activity activities | grep -E 'ResumedActivity' | head -2")); return m[2].split(".")[-1] if m else "?"
 
 # ---- Quem é quem nesta TV ----
@@ -46,12 +46,17 @@ if RAPIDO:
     # ---- O Bluetooth, dentro do painel ----
     marca(); c.aperta(RAPIDO); time.sleep(2); c.aperta("ok"); time.sleep(2.5); foto(f"{API}-b-bluetooth"); segue("com o Bluetooth aberto"); c.aperta("voltar"); time.sleep(1.2); foto(f"{API}-b-volta"); c.aperta("voltar"); time.sleep(1.2); vale(janelas() == base, "dois Voltar fecham a lista e o painel"); segue("fechado o Bluetooth")
     # ---- A imagem e o som da TV, duas vezes ---- As telas de um fabricante de mentira, que se fecham se não forem chamadas como as da TCL pedem.
-    for n, passos, classe in (("imagem", ["dir"], "PictureActivity"), ("som", ["dir", "dir"], "SoundActivity"), ("imagem de novo", ["dir"], "PictureActivity"), ("som de novo", ["dir", "dir"], "SoundActivity")):
-        joga(); c.aperta(RAPIDO); time.sleep(2); c.aperta(*passos, "ok"); time.sleep(4); f = ativa(); foto(f"{API}-c-{n.replace(' ', '-')}"); print(n, "abriu", f, fatos()); vale(f == classe or API < 30, f"{n}: a tela da TV abriu ({f})"); vale("saiu" not in fatos() and "acabou" not in fatos(), f"{n}: e o jogo continua atrás {fatos()}")
+    # Primeiro numa TV sem telas próprias, em que as duas são a do Android.
+    for n, passos, classe in (("imagem do Android", ["dir"], "DisplaySoundActivity"), ("som do Android", ["dir", "dir"], "DisplaySoundActivity"), ("imagem", ["dir"], "PictureActivity"), ("som", ["dir", "dir"], "SoundActivity"), ("imagem de novo", ["dir"], "PictureActivity"), ("som de novo", ["dir", "dir"], "SoundActivity")):
+        if n == "imagem": sh(f"am start -W -n {T}/{P}.OutroJogo --ei fabricante 1"); time.sleep(2)
+        joga(); c.aperta(RAPIDO); time.sleep(2); c.aperta(*passos, "ok"); t0 = time.time()
+        while ativa() != classe and time.time() - t0 < 14: time.sleep(.4)
+        print(n, "levou", round(time.time() - t0, 1), "s"); time.sleep(2); f = ativa(); foto(f"{API}-c-{n.replace(' ', '-')}"); print(n, "abriu", f, fatos()); vale(f == classe or API < 30, f"{n}: a tela da TV abriu ({f})"); vale("saiu" not in fatos() and "acabou" not in fatos(), f"{n}: e o jogo continua atrás {fatos()}")
         for _ in range(3):
             if ativa() == "OutroJogo": break
             c.aperta("voltar"); time.sleep(1.5)
         vale(ativa() == "OutroJogo", f"{n}: de volta ao jogo ({ativa()})"); segue(f"de volta de {n}", intocado=False)
+    print("o que não abriu:", [l[-140:].strip() for l in adb("logcat", "-d", "-s", "FG:I").splitlines() if "não apareceu" in l])
     print("como as telas foram chamadas:", [l[-90:].strip() for l in adb("logcat", "-d", "-s", "FABRICANTE:I").splitlines() if "Activity" in l])
     # ---- Segurar: o painel da TV ----
     joga(); c.aperta(RAPIDO, segura=1.1); time.sleep(3); f = frente(); foto(f"{API}-d-da-tv"); print("segurar abriu", f, fatos()); ABRE = f not in (T, P)

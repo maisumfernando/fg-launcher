@@ -90,12 +90,14 @@ class Nerd(private val hub: Hub) {
 
     // ---- O aviso ao começar um vídeo ----
 
-    private var told = ""
+    private var told = ""; private var nameless = false
     /** Só para quem ligou, e só quando há mesmo um vídeo na tela: música não abre aviso nenhum. */
     fun watch() {
         hub.scope.launch {
             combine(hub.vigil.music, Notices.playing, hub.store.config) { on, p, c -> Triple(on && c.statsBanner, p?.takeIf { it.playing }?.let { it.pkg + it.title }.orEmpty(), c.statsBanner) }.distinctUntilChanged().collect { (on, what, _) ->
                 waiting?.cancel()
+                // O aplicativo que não diz o nome do vídeo só se distingue pelo silêncio entre um e outro.
+                if (!on && nameless) told = ""
                 if (on && allowed) waiting = launch { announce(what) }
             }
         }
@@ -115,7 +117,7 @@ class Nerd(private val hub: Hub) {
             if (onScreen(pkg)) { s = look().takeIf { it.width != null || it.video != null }; if (s != null) break }
         }
         if (s == null || pkg == null || front() != pkg || card != null) return
-        told = pkg + what; state.value = s; dismiss()
+        told = pkg + what; nameless = what.isEmpty(); state.value = s; dismiss()
         val t0 = SystemClock.elapsedRealtime()
         badge = Floats.open(hub, place = { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = edge() }) { StatsBadge(hub) } ?: return
         android.util.Log.i("FG", "aviso do vídeo: ${s.short()}")

@@ -19,7 +19,8 @@ O FG Launcher 1.7 instala por cima da 1.6, e tudo o que você configurou continu
 - **Modo desktop:** o mouse responde na hora e tem velocidade ajustável, o botão direito abre um menu, há captura de tela com recorte, um editor de textos e uma planilha simples, em português e sem internet.
 - **Mouse e ponteiro num lugar só,** em Ajustes, com os três jeitos de ter um cursor na TV.
 - **Mais leve nas TVs lentas e antigas:** com a tela inicial cheia, o launcher ocupa menos memória, e um toque curto continua curto mesmo com a TV ocupada. Nenhum recurso saiu.
-- **Fundo do tema em movimento, opcional:** só fica ligado na TV que o mostra fluido.
+- **Fundo do tema em movimento, opcional:** seis fundos, cada um com o seu movimento; só fica ligado na TV que o mostra fluido.
+- **Papel de parede:** as fotos trocam sozinhas de 30 em 30 segundos, de minuto em minuto ou de 3 em 3, além dos tempos de antes.
 - **Menos menus que não servem:** sintonizador, HDMI, Bluetooth e outros só aparecem no aparelho que os tem.
 
 A lista completa está em [Novidades](https://github.com/maisumfernando/fg-launcher/blob/main/CHANGELOG.md).

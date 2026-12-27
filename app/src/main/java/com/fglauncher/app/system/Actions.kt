@@ -180,7 +180,7 @@ object Actions {
             "theme" -> hub.store.edit { c -> val i = Themes.all.indexOfFirst { it.id == c.theme }; c.withTheme(Themes.all[(i + 1) % Themes.all.size].id) }
             "light" -> hub.store.edit { c -> c.copy(light = if (c.light == LightMode.LIGHT) LightMode.DARK else LightMode.LIGHT) }
             "nextphoto" -> if (hub.store.now.ambient == AmbientKind.LIVING) hub.store.edit { c -> val i = com.fglauncher.app.ui.livings.indexOfFirst { it.id == c.living }; c.copy(living = com.fglauncher.app.ui.livings[(i + 1) % com.fglauncher.app.ui.livings.size].id) }
-                else { hub.store.edit { it.copy(ambient = AmbientKind.PHOTO, photoPinned = "") }; val before = hub.photos.now.value; val new = hub.photos.next(); if (new == null || new == before) hub.toast(t("A foto não pôde ser baixada. Confira a internet da TV.")) }
+                else { hub.store.edit { (if (it.ambient == AmbientKind.PHOTO) it else it.turning(180)).copy(ambient = AmbientKind.PHOTO, photoPinned = "") }; val before = hub.photos.now.value; val new = hub.photos.next(); if (new == null || new == before) hub.toast(t("A foto não pôde ser baixada. Confira a internet da TV.")) }
             "off" -> if (!tv.screenOff()) needHelper(hub)
             "reboot" -> if (!tv.reboot()) helper?.powerDialog() ?: needShell(hub)
             "sleep" -> if (arg.isEmpty()) hub.sleep.cycle().let { m -> hub.toast(if (m == 0) t("Adormecer desligado") else t("A TV desliga em {0} minutos", m)) } else hub.sleep.start(arg.toIntOrNull() ?: 0)

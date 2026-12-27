@@ -63,7 +63,8 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
         val clear = set != null
         // A troca de formato refaz a superfície na hora, já com outro desenhista: o antigo sai antes.
         if (seeThrough != clear) { seeThrough = clear; if (want > 0) { shut(); screen.holder.setFormat(if (clear) PixelFormat.TRANSLUCENT else PixelFormat.OPAQUE) } }
-        invalidate(); beat()
+        // A imagem em repouso é opaca e esconderia o fundo que anda por trás dela.
+        plan(); invalidate(); beat()
     }
     private var seeThrough = false
 
@@ -98,7 +99,7 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
     val planned: Int get() = want
 
     private fun plan() {
-        val use = crisp && want > 0 && Build.VERSION.SDK_INT >= 29
+        val use = crisp && live == null && want > 0 && Build.VERSION.SDK_INT >= 29
         if (use && fine == null) fine = SurfaceView(context).apply { setZOrderOnTop(true); holder.setFormat(PixelFormat.OPAQUE); holder.addCallback(fineLife) }.also { addView(it, 1, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
         if (!use) { main.removeCallbacks(settle); whole.value = false; fine?.let { removeView(it) }; fine = null }
     }

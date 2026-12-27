@@ -3,6 +3,7 @@ package com.fglauncher.app.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.SystemClock
 import com.fglauncher.app.core.Http
 import com.fglauncher.app.core.Refused
 import com.fglauncher.app.core.Store
@@ -256,30 +257,63 @@ class PhotoRepo(private val app: Context, private val store: Store) {
 
     // ---- Troca e arquivo local ----
 
-    /** Escolhe a próxima imagem do acervo atual, já baixada. Sem internet, usa o que já está guardado. */
-    suspend fun next(): Photo? = lock.withLock {
+    /** O acervo que se reveza agora, e quando a lista dele veio. As do Bing mudam uma vez por dia: não há por que pedi-las a cada volta. */
+    private var pool = emptyList<Photo>()
+    private var poolAt = 0L
+    private var fetched = -FRESH
+
+    private suspend fun fill(c: com.fglauncher.app.core.Config) {
+        val key = c.photoSource + "|" + c.photoTopic; val old = SystemClock.elapsedRealtime() - poolAt > 6 * 3_600_000L
+        if (key == queueKey && queue.isNotEmpty() && !old) return
+        if (key != queueKey || pool.isEmpty() || old || c.photoSource in setOf("mine", "liked") || c.photoSource !in setOf("bing") && c.photoTurn >= 300) {
+            suspend fun leaf(n: Int) = runCatching { page(c.photoSource, c.photoTopic, n) }.getOrDefault(emptyList())
+            val new = when (c.photoSource) {
+                "bing" -> (leaf(0) + leaf(1)).distinctBy { it.id }
+                "mine", "liked", "community" -> leaf(0)
+                else -> leaf((0..2).random()).ifEmpty { leaf(0) }
+            }
+            // Sem internet, ou com o acervo mudo, as que já se conhecem continuam se revezando.
+            if (new.isNotEmpty() || key != queueKey) { pool = new; poolAt = SystemClock.elapsedRealtime() }
+            queueKey = key
+        }
+        val on = current.value?.id; queue = ArrayDeque(pool.shuffled().sortedBy { it.id == on })
+    }
+
+    /** A próxima da fila que pode aparecer já. Numa troca de poucos minutos, só de vez em quando se baixa uma nova: as outras vezes são das que já estão na TV. */
+    private suspend fun pull(c: com.fglauncher.app.core.Config, turn: Int): Photo? {
+        fill(c)
+        val rare = turn in 1 until 300 && SystemClock.elapsedRealtime() - fetched < FRESH
+        if (rare) { val here = queue.filter { kept(it) }; if (here.isNotEmpty() || pool.count(::kept) >= FEW) { val p = here.firstOrNull() ?: pool.filter { kept(it) && it.id != current.value?.id }.randomOrNull(); if (p != null) { queue.remove(p); file(p); return p } } }
+        repeat(6) { val p = queue.removeFirstOrNull() ?: return null; if (!kept(p)) fetched = SystemClock.elapsedRealtime(); if (runCatching { file(p) }.getOrNull() != null) return p }
+        return null
+    }
+
+    private var ahead: Pair<String, Photo>? = null
+    private fun sign(c: com.fglauncher.app.core.Config) = c.photoSource + "|" + c.photoTopic + "|" + c.photoPinned
+    /** Deixa a próxima já na TV. */
+    suspend fun ready(turn: Int): Unit = lock.withLock { val c = store.now; if (c.photoPinned.isEmpty() && ahead?.first != sign(c)) pull(c, turn)?.let { ahead = sign(c) to it } }
+
+    /** Escolhe a próxima imagem do acervo atual, já baixada. Sem internet, usa o que já está guardado. [turn] é de quantos em quantos segundos elas trocam. */
+    suspend fun next(turn: Int = 0): Photo? = lock.withLock {
         val c = store.now
         if (c.photoPinned.isNotEmpty()) {
             decodePhoto(c.photoPinned)?.let { p -> if (file(p) != null) { current.value = p; return@withLock p } }
         }
-        val key = c.photoSource + "|" + c.photoTopic
-        if (key != queueKey || queue.isEmpty()) {
-            queueKey = key
-            queue = ArrayDeque(runCatching { page(c.photoSource, c.photoTopic, (0..2).random().takeIf { c.photoSource !in setOf("mine", "liked", "bing", "community") } ?: 0) }.getOrDefault(emptyList()).ifEmpty { runCatching { page(c.photoSource, c.photoTopic, 0) }.getOrDefault(emptyList()) }.shuffled())
-        }
-        repeat(6) {
-            val p = queue.removeFirstOrNull() ?: return@withLock current.value
-            if (runCatching { file(p) }.getOrNull() != null) { current.value = p; return@withLock p }
-        }
+        val p = ahead?.takeIf { it.first == sign(c) }?.second?.takeIf { file(it) != null } ?: pull(c, turn); ahead = null
+        if (p != null) current.value = p
         current.value
     }
 
     fun show(p: Photo) { current.value = p }
 
+    private fun place(p: Photo) = File(folder, MessageDigest.getInstance("MD5").digest(p.full.toByteArray()).joinToString("") { "%02x".format(it) } + ".jpg")
+    private fun kept(p: Photo) = if (p.full.startsWith("/")) File(p.full).exists() else place(p).let { it.exists() && it.length() > 0 }
+
     suspend fun file(p: Photo): File? = withContext(Dispatchers.IO) {
         if (p.full.startsWith("/")) return@withContext File(p.full).takeIf { it.exists() }
-        val f = File(folder, MessageDigest.getInstance("MD5").digest(p.full.toByteArray()).joinToString("") { "%02x".format(it) } + ".jpg")
-        if (!f.exists()) {
+        val f = place(p)
+        // A que está em uso conta como recente, e não é apagada para dar lugar a outra.
+        if (f.exists()) f.setLastModified(System.currentTimeMillis()) else {
             runCatching { Http.download(p.full, f) }.onFailure { if (p.full != p.thumb) runCatching { Http.download(p.thumb, f) } }
             // Guarda as 24 mais recentes: papel de parede não pode encher a memória da TV.
             folder.listFiles().orEmpty().sortedByDescending { it.lastModified() }.drop(24).forEach { it.delete() }
@@ -305,6 +339,10 @@ class PhotoRepo(private val app: Context, private val store: Store) {
     fun pin(p: Photo) { store.edit { it.copy(photoPinned = encodePhoto(p), ambient = com.fglauncher.app.core.AmbientKind.PHOTO) }; current.value = p }
 
     companion object {
+        /** Numa troca de poucos minutos, de quanto em quanto tempo entra uma foto que ainda não está na TV; e quantas bastam para se revezarem. */
+        private const val FRESH = 240_000L
+        private const val FEW = 6
+
         /** O campo de autor do Commons às vezes traz um parágrafo inteiro; aqui fica só o nome. */
         fun credit(html: String): String {
             val s = html.replace(Regex("<br ?/?>|</(p|div|li|tr|td)>"), ". ").replace(Regex("<[^>]+>"), "").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&nbsp;", " ").replace(Regex("\\s+"), " ").trim(' ', '.', ',')

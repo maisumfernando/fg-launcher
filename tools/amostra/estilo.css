@@ -19,6 +19,8 @@ i,em,b{font-style:normal}ul{list-style:none}
 /* ---- Slide ---- */
 .slide{position:absolute;left:0;top:0;width:1920px;height:1080px;display:none;overflow:hidden}
 .slide.na{display:block}
+.slide.espia{display:block;visibility:hidden}
+.presa,.presa *,.presa *::before,.presa *::after{animation-play-state:paused!important}
 .txt{position:absolute;left:110px;top:60px;width:790px;height:960px;display:flex;flex-direction:column;justify-content:center;z-index:5}
 .cena{position:absolute;left:930px;top:0;width:990px;height:1080px;direction:ltr}
 .meio>.txt{width:660px}.meio>.cena{left:780px;width:1140px}

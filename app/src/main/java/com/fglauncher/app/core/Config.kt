@@ -1,5 +1,7 @@
 package com.fglauncher.app.core
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 enum class LightMode(val label: String) { DARK(k("Escuro")), LIGHT(k("Claro")), AUTO(k("Automático, pelo horário")) }
@@ -104,6 +106,7 @@ data class Playlist(
 @Serializable
 data class AppUse(val count: Int = 0, val last: Long = 0, val hours: List<Int> = List(24) { 0 })
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Config(
     val version: Int = 1,
@@ -165,12 +168,18 @@ data class Config(
 
     // Papel de parede e vídeos
     val ambient: AmbientKind = AmbientKind.LIVING,
-    val living: String = "crema",
+    /** Vai sempre escrito: até a 1.6 o de fábrica era o Crema, e é por faltar no arquivo que se sabe que a pessoa via esse. Ver [Store.parse]. */
+    @EncodeDefault val living: String = "brisa",
+    /** O fundo de antes do tema de vidro, que volta quando ela sai dele. */
+    val livingKept: String = "",
     /** O fundo do tema se move devagar. Só fica ligado na TV que o mostra sem engasgo: ver [com.fglauncher.app.ui.kit.LiveWall]. */
     val wallMoves: Boolean = false,
     val photoSource: String = "bing",
     val photoTopic: String = "",
+    /** De quantos em quantos minutos a foto troca. */
     val photoEvery: Int = 30,
+    /** Trocas de menos de um minuto, em segundos. Zero: valem os minutos. */
+    val photoSeconds: Int = 0,
     val photoPinned: String = "",
     val photoFavorites: List<String> = emptyList(),
     val veil: Int = 35,
@@ -351,6 +360,10 @@ data class Config(
         if (now >= 0 && recent >= 0 && l[now].visible && !l[recent].visible) { val a = l[now].copy(visible = false); l[now] = l[recent].copy(visible = true); l[recent] = a }
         return l
     }
+
+    /** De quantos em quantos segundos a foto troca. Zero: não troca. */
+    val photoTurn: Int get() = if (photoSeconds > 0) photoSeconds else photoEvery * 60
+    fun turning(seconds: Int): Config = copy(photoEvery = maxOf(1, seconds / 60), photoSeconds = if (seconds < 60) seconds else 0)
 
     /** O atalho [id] passa a existir numa das fileiras, e só nela. */
     fun withShortcut(id: String, below: Boolean): Config = if (below) copy(shortcuts = shortcuts - id, shortcutsBelow = if (id in shortcutsBelow) shortcutsBelow else shortcutsBelow + id) else copy(shortcuts = if (id in shortcuts) shortcuts else shortcuts + id, shortcutsBelow = shortcutsBelow - id)

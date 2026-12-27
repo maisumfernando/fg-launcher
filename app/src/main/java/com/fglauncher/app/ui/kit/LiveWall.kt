@@ -23,10 +23,11 @@ import java.nio.ByteOrder
 import kotlin.math.PI
 
 /**
- * O fundo do tema em movimento. O desenho é o mesmo de sempre, pintado uma vez pelo ateliê; aqui ele só se dobra devagar, como tecido na água.
- * A placa de vídeo copia uma imagem pronta, numa superfície de 1280 por 720 que o circuito da TV amplia, trinta vezes por segundo: é menos trabalho
- * do que pintar a tela inicial uma única vez. Tudo roda numa linha própria, e a interface, que mora em outra superfície, nem é repintada.
- * Quando a pessoa navega, o movimento desacelera até parar e devolve a placa inteira para a navegação; parado, não gasta nada.
+ * O fundo do tema em movimento. O desenho é o mesmo de sempre, pintado uma vez pelo ateliê; aqui ele se dobra, escorre e recebe uma luz que passa,
+ * cada fundo do seu jeito: ver [Way]. A placa de vídeo copia uma imagem pronta, uma ou duas vezes, numa superfície de 1280 por 720 que o circuito da
+ * TV amplia, trinta vezes por segundo: é menos trabalho do que pintar a tela inicial uma única vez. Tudo roda numa linha própria, e a interface, que
+ * mora em outra superfície, nem é repintada. Enquanto a pessoa navega, ele só continua na TV que provou dar conta dos dois: ver [Truce]. Nas outras,
+ * desacelera até parar, devolve a placa inteira para a navegação e retoma quando ela descansa.
  */
 @SuppressLint("ViewConstructor")
 class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2 {
@@ -37,12 +38,14 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
 
     @Volatile private var going = false
     @Volatile private var image: Bitmap? = null
+    private var way = Way.of(""); private var ink = 0; private var dark = true
     private var fresh = false
     private val hand = Handler(thread.looper)
 
     init { holder.setFormat(PixelFormat.OPAQUE); holder.setFixedSize(W, H); holder.addCallback(this) }
 
-    fun show(b: Bitmap) { hand.post { image = b; fresh = true; kick() } }
+    /** [id] diz de que fundo é a imagem, e [accent] é a cor da luz que passa por ele. */
+    fun show(b: Bitmap, id: String, accent: Int, night: Boolean) { hand.post { image = b; way = Way.of(id); ink = accent; dark = night; fresh = true; kick() } }
     /** Anda ou para. Parado, o último quadro continua na tela. */
     fun run(on: Boolean) { if (going == on) return; going = on; hand.post { kick() } }
 
@@ -59,7 +62,7 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
     // ---- Na linha de desenho ----
 
     private var display: EGLDisplay = EGL14.EGL_NO_DISPLAY; private var ctx: EGLContext = EGL14.EGL_NO_CONTEXT; private var out: EGLSurface = EGL14.EGL_NO_SURFACE
-    private var program = 0; private var texture = 0; private var grid = 0; private var phases = -1
+    private var program = 0; private var texture = 0; private var grid = 0; private val at = HashMap<String, Int>()
     private var time = 0.0; private var speed = 0f; private var last = 0L; private var drawn = 0L; private var queued = false; private var told = false
     private var count = 0; private var since = 0L
 
@@ -75,7 +78,7 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
             program = GLES30.glCreateProgram()
             for ((kind, code) in listOf(GLES30.GL_VERTEX_SHADER to VERTEX, GLES30.GL_FRAGMENT_SHADER to FRAGMENT)) { val s = GLES30.glCreateShader(kind); GLES30.glShaderSource(s, code); GLES30.glCompileShader(s); GLES30.glAttachShader(program, s) }
             GLES30.glLinkProgram(program); val ok = IntArray(1); GLES30.glGetProgramiv(program, GLES30.GL_LINK_STATUS, ok, 0); check(ok[0] == 1) { GLES30.glGetProgramInfoLog(program) }
-            phases = GLES30.glGetUniformLocation(program, "p")
+            for (n in listOf("p", "k", "f", "m", "ink", "dark")) at[n] = GLES30.glGetUniformLocation(program, n)
             val ids = IntArray(1); GLES30.glGenTextures(1, ids, 0); texture = ids[0]; GLES30.glGenBuffers(1, ids, 0); grid = ids[0]
             val mesh = ByteBuffer.allocateDirect(COLS * ROWS * 6 * 8).order(ByteOrder.nativeOrder()).asFloatBuffer()
             for (y in 0 until ROWS) for (x in 0 until COLS) for ((a, b) in CORNERS) { mesh.put((x + a) / COLS.toFloat()); mesh.put((y + b) / ROWS.toFloat()) }
@@ -93,26 +96,30 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
         out = EGL14.EGL_NO_SURFACE; ctx = EGL14.EGL_NO_CONTEXT; display = EGL14.EGL_NO_DISPLAY; told = false; count = 0
     }
 
+    /** Parado porque a pessoa navega: volta a olhar daqui a pouco. Sem isto, quem navegasse por mais de um segundo o parava para sempre. */
+    private val wake = Runnable { kick() }
+    private fun nap() { hand.removeCallbacks(wake); if (going) hand.postDelayed(wake, 300) }
     private fun kick() { if (!queued && out != EGL14.EGL_NO_SURFACE) { queued = true; Choreographer.getInstance().postFrameCallback(beat) } }
 
     private val beat = Choreographer.FrameCallback { now ->
         queued = false
-        val move = going && !Fluid.busy(REST)
+        val busy = Fluid.busy(REST); val move = going && !(busy && Truce.pauses())
         // Trinta por segundo bastam para algo tão lento, e deixam metade dos quadros livres para a TV.
         if (!fresh && now - drawn < 28_000_000L) { again(move); return@FrameCallback }
         val dt = ((now - last) / 1e9f).coerceIn(0f, 0.1f); last = now
         // Acelera e desacelera em pouco mais de um segundo: nunca começa nem para de repente.
         speed = (speed + (if (move) dt else -dt) / 1.3f).coerceIn(0f, 1f)
-        if (speed <= 0f && !fresh) { count = 0; if (move) again(true); return@FrameCallback }
+        if (speed <= 0f && !fresh) { count = 0; if (move) again(true) else nap(); return@FrameCallback }
         time += dt * speed * speed * (3 - 2 * speed)
         drawn = now
         if (paint()) {
             if (!told) { told = true; post { onReady?.invoke() } }
-            if (speed < 1f) count = 0 else { if (count == 0) since = now; if (++count > SAMPLE) { val pace = (count - 1) * 1e9f / (now - since); count = 0; post { onPace?.invoke(pace) } } }
+            // O ritmo dele se mede com a tela em descanso: durante a navegação, a vez é dela.
+            if (speed < 1f || busy) count = 0 else { if (count == 0) since = now; if (++count > SAMPLE) { val pace = (count - 1) * 1e9f / (now - since); count = 0; post { onPace?.invoke(pace) } } }
         }
         again(move)
     }
-    private fun again(move: Boolean) { if (move || speed > 0f || fresh) kick() }
+    private fun again(move: Boolean) { if (move || speed > 0f || fresh) kick() else nap() }
 
     private fun paint(): Boolean {
         val b = image ?: return false
@@ -124,8 +131,13 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
             GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, plain, 0); if (plain !== b) plain.recycle(); fresh = false
         }
         GLES30.glViewport(0, 0, W, H)
-        val turn = 2 * PI; val w = FloatArray(WAVES.size) { ((time * WAVES[it]) % 1.0 * turn).toFloat() }
-        GLES30.glUniform1fv(phases, w.size, w, 0); GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, COLS * ROWS * 6)
+        val turn = 2 * PI; val w = FloatArray(WAVES.size) { ((time * WAVES[it]) % 1.0 * turn).toFloat() }; val y = way
+        // Duas cópias do desenho escorrem com meia volta de diferença, e uma some enquanto a outra recomeça: o caminho não tem fim nem emenda.
+        val a = if (y.cycle > 0) (time / y.cycle % 1.0).toFloat() else 0.5f; val b2 = (a + 0.5f) % 1f
+        GLES30.glUniform1fv(at.getValue("p"), w.size, w, 0); GLES30.glUniform4f(at.getValue("k"), y.swayX, y.swayY, y.band, y.light); GLES30.glUniform4f(at.getValue("f"), y.flowX, y.flowY, y.spin, y.roam)
+        GLES30.glUniform3f(at.getValue("m"), a - 0.5f, b2 - 0.5f, if (y.cycle > 0) kotlin.math.abs(2 * a - 1) else 0f)
+        GLES30.glUniform3f(at.getValue("ink"), (ink shr 16 and 255) / 255f, (ink shr 8 and 255) / 255f, (ink and 255) / 255f); GLES30.glUniform1f(at.getValue("dark"), if (dark) 1f else 0f)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, COLS * ROWS * 6)
         return EGL14.eglSwapBuffers(display, out)
     }
 
@@ -139,20 +151,79 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
         private const val COLS = 40; private const val ROWS = 24
         private val CORNERS = listOf(0 to 0, 1 to 0, 0 to 1, 1 to 0, 1 to 1, 0 to 1)
         /** Voltas por segundo de cada onda. Nenhuma é múltipla da outra: o desenho não se repete por muitas horas. */
-        private val WAVES = doubleArrayOf(0.031, 0.0233, 0.0271, 0.0193, 0.0127)
+        private val WAVES = doubleArrayOf(0.041, 0.0333, 0.0371, 0.0293, 0.0227, 0.071, 0.047)
 
-        /** O deslocamento e a luz são contas feitas em mil cantos de uma malha, e não em cada ponto da tela. */
+        /** O deslocamento e a luz são contas feitas em mil cantos de uma malha, e não em cada ponto da tela. Rascunho e medida em tools/fundos.py. */
         private const val VERTEX = """#version 300 es
-layout(location = 0) in vec2 a; uniform float p[5]; out vec2 uv; out float glow;
+layout(location = 0) in vec2 a; uniform float p[7]; uniform vec4 k; uniform vec4 f; out vec2 uv; out vec2 to; out float light;
+const float T = 6.2831853;
 void main() {
-  const float T = 6.2831853;
+  vec2 q = vec2(a.x, 1.0 - a.y);
   vec2 d = vec2(sin(T * (a.y * 0.85) + p[0]) + 0.6 * sin(T * (a.x * 1.2 + a.y * 0.3) - p[1] + 1.7), cos(T * (a.x * 0.75) + p[2]) + 0.6 * sin(T * (a.y * 1.05 - a.x * 0.4) + p[3] + 0.6));
-  uv = (vec2(a.x, 1.0 - a.y) - 0.5) * 0.95 + 0.5 + d * vec2(0.017, 0.026);
-  glow = 1.0 + 0.09 * sin(T * (a.x * 0.6 - a.y * 0.35) - p[4]);
+  uv = (q - 0.5) * (1.0 - 2.2 * max(k.x, k.y)) + 0.5 + d * k.xy;
+  vec2 c = (q - vec2(0.725, 0.40)) * vec2(1.7778, 1.0);
+  to = f.xy + f.z * vec2(-c.y / 1.7778, c.x) * exp(-1.6 * length(c)) + f.w * vec2(0.3 * sin(T * q.y * 1.3 + p[2]), 0.3 * cos(T * q.x * 0.9 + p[3]));
+  float b = a.x * k.z + a.y * 0.55 + 0.16 * sin(T * a.y * 0.8 + p[1]) + 0.10 * sin(T * a.x * 1.3 - p[3]);
+  light = pow(0.5 + 0.5 * sin(T * b - p[5]), 3.0) * 0.7 + pow(0.5 + 0.5 * sin(T * b * 0.61 + p[6] + 2.0), 4.0) * 0.5;
+  light *= k.w * mix(0.55, 1.0, smoothstep(0.0, 0.7, a.x));
   gl_Position = vec4(a * 2.0 - 1.0, 0.0, 1.0);
 }"""
+        /** Um grão menor que um tom de cor desfaz as faixas que uma luz lenta mostraria num degradê. */
         private const val FRAGMENT = """#version 300 es
-precision mediump float; in highp vec2 uv; in float glow; uniform sampler2D t; out vec4 c;
-void main() { c = vec4(texture(t, uv).rgb * glow, 1.0); }"""
+precision mediump float; in highp vec2 uv; in highp vec2 to; in float light; uniform sampler2D t; uniform highp vec3 m; uniform vec3 ink; uniform float dark; out vec4 c;
+void main() {
+  vec3 x = m.z < 0.002 ? texture(t, uv + to * m.x).rgb : mix(texture(t, uv + to * m.x).rgb, texture(t, uv + to * m.y).rgb, m.z);
+  x = mix(mix(x, ink, light * 0.55), x + ink * light, dark);
+  highp float g = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  c = vec4(x + (g - 0.5) / 255.0, 1.0);
+}"""
+    }
+}
+
+/**
+ * Como um fundo se mexe: o quanto balança; a largura e a força da luz que passa; e para onde o desenho escorre, gira e vagueia, dando a volta em
+ * [cycle] segundos. Um degradê liso, como o Brisa, só se vê andar pela luz; a fumaça e o leite escorrem; as lanternas sobem.
+ */
+class Way(val swayX: Float, val swayY: Float, val band: Float, val light: Float, val flowX: Float, val flowY: Float, val spin: Float, val roam: Float, val cycle: Double) {
+    companion object {
+        private val all = mapOf(
+            "brisa" to Way(0.03f, 0.055f, 0.9f, 0.15f, 0f, 0f, 0f, 0f, 0.0),
+            "crema" to Way(0.012f, 0.016f, 0.7f, 0.05f, 0f, 0f, 0.46f, 0.06f, 18.0),
+            "fumaca" to Way(0.02f, 0.03f, 0.8f, 0.075f, 0.1f, -0.07f, 0f, 0.16f, 15.0),
+            "dunas" to Way(0.03f, 0.0035f, 1.1f, 0.085f, 0f, 0f, 0f, 0f, 0.0),
+            "aurora" to Way(0.026f, 0.026f, 2.2f, 0.06f, 0f, 0f, 0f, 0f, 0.0),
+            "lanternas" to Way(0.012f, 0.012f, 0.7f, 0.04f, 0.015f, 0.16f, 0f, 0.05f, 21.0),
+        )
+        fun of(id: String) = all[id] ?: all.getValue("brisa")
+    }
+}
+
+/**
+ * O fundo pode continuar andando enquanto a pessoa navega? Cada TV responde por si, uma vez por versão: nas primeiras navegações ele segue andando,
+ * nas seguintes ele para, e os atrasos da interface nos dois casos se comparam. Se andar custa quadros à navegação, ele passa a esperar por ela.
+ */
+object Truce {
+    private const val FRAMES = 260
+    private val seen = IntArray(2); private val late = IntArray(2); private var settling = 0
+    @Volatile private var keeps: Boolean? = null
+    private var notes: android.content.SharedPreferences? = null
+
+    fun attach(c: Context) {
+        if (notes != null) return
+        notes = c.applicationContext.getSharedPreferences("fluidez", Context.MODE_PRIVATE).also { n -> keeps = when (n.getInt("fundo", 0)) { com.fglauncher.app.BuildConfig.VERSION_CODE -> true; -com.fglauncher.app.BuildConfig.VERSION_CODE -> false; else -> if (Fluid.weak(c)) false else null } }
+    }
+    val settled get() = keeps != null
+    /** Agora, com alguém navegando, ele deve parar? */
+    fun pauses(): Boolean = keeps?.not() ?: (seen[0] >= FRAMES)
+
+    /** Um quadro da interface durante a navegação, com o tempo desde o anterior e o que ele deveria durar. */
+    fun frame(gap: Long, due: Long) {
+        if (keeps != null) return
+        // Entre um caso e outro, ele ainda está desacelerando: esses quadros não contam.
+        val i = if (seen[0] < FRAMES) 0 else 1; if (i == 1 && settling++ < 90) return; seen[i]++; if (gap > due * 3 / 2) late[i]++
+        if (seen[1] < FRAMES) return
+        val ok = late[0] <= late[1] + FRAMES * 3 / 100; keeps = ok
+        Log.i("FG", "fundo durante a navegação: atrasos ${late[0]} andando e ${late[1]} parado, de $FRAMES: ${if (ok) "continua" else "espera"}")
+        notes?.edit()?.putInt("fundo", com.fglauncher.app.BuildConfig.VERSION_CODE * if (ok) 1 else -1)?.apply()
     }
 }

@@ -293,7 +293,8 @@ class StageActivity : ScreenActivity() {
             if (!s.ready) return@LaunchedEffect
             // Com a dica na tela, a foto sairia com ela: até lá, o celular recebe o slide inteiro.
             if (t.live && hint && s !is HtmlShow) s.picture(s.at, 640)?.let { t.see(it) }
-            for (wait in longArrayOf(150, 700, 2_400)) {
+            // Fotografar a tela interrompe o desenho dela. Uma página em HTML ainda está na passagem nessa hora: espera-se que ela pare, e sem celular por perto basta uma foto, para a visão geral.
+            for (wait in if (s !is HtmlShow) longArrayOf(150, 700, 2_400) else if (t.live) longArrayOf(1_100, 2_000) else longArrayOf(2_600)) {
                 delay(wait); var calm = 0; var said = 0
                 // O que está por cima do slide ainda leva um instante para sair depois de fechado.
                 while (calm < 2) { calm = if (tools || overview || busy || hint || t.dark || saying && said++ < 20) 0 else calm + 1; delay(150) }

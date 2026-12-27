@@ -110,7 +110,7 @@ class Updater(private val hub: Hub) {
         val now = System.currentTimeMillis()
         val feed = runCatching { Http.within(15_000) { Releases.read(Http.text(BuildConfig.FONTE, mapOf("User-Agent" to "FGLauncher"))) ?: throw IOException("arquivo estranho") } }
         notes.edit().putLong("tentado", now).putBoolean("falhou", feed.isFailure).apply()
-        val f = feed.getOrElse { e -> Log.i("FG", "a página das versões não respondeu: $e"); flow.value = if (asked) State.Trouble(before.about, k("A página do projeto não respondeu. Confira a internet da TV e tente de novo.")) else before; return }
+        val f = feed.getOrElse { e -> Log.i("FG", "a página das versões não respondeu: $e"); flow.value = if (asked) State.Trouble(before.about, if (e is com.fglauncher.app.core.Refused && e.code == 404) k("A internet está boa. A lista de versões entra na página do projeto junto com a próxima versão publicada, e não há nada a fazer agora.") else k("A página do projeto não respondeu. Confira a internet da TV e tente de novo.")) else before; return }
         val r = Releases.pick(f, BuildConfig.VERSION_CODE, Build.VERSION.SDK_INT, edition, slot, asked, BuildConfig.ORIGEM)
         notes.edit().putLong("visto", now).putString("achada", r?.let { Store.json.encodeToString(Release.serializer(), it) }).apply { if (asked) remove("depois") }.apply()
         if (flow.value is State.Fetching || flow.value is State.Placing) return

@@ -66,7 +66,7 @@ fun UpdateSheet(hub: Hub, close: () -> Unit) {
     Sheet(title, when (val x = s) {
         is Updater.State.Fresh -> t("Esta é a {0}.", BuildConfig.VERSION_NAME)
         is Updater.State.Trouble -> t(x.why)
-        is Updater.State.Placing -> t("Instalando. A tela pode piscar, e o launcher volta sozinho com tudo como você deixou.")
+        is Updater.State.Placing -> t("Instalando. A tela pode ficar preta por alguns segundos, e o launcher volta sozinho com tudo como você deixou.")
         else -> null
     }, width = 620.dp, glyph = Ic.download) {
         if (r != null && s !is Updater.State.Checking && s !is Updater.State.Fresh) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { News(Releases.news(r, I18n.current.tag)) }

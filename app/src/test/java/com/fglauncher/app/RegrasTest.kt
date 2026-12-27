@@ -158,6 +158,26 @@ class RegrasTest {
         assertEquals(Config(), glass.withTheme("cafe"))
     }
 
+    @Test fun `o Brisa e o fundo de fabrica, e quem ja usava o launcher fica com o que via`() {
+        assertEquals("brisa", Config().living)
+        // Um arquivo da 1.6 não diz o fundo quando a pessoa nunca o trocou: ela via o Crema.
+        assertEquals("crema", Store.parse("""{"onboarded":true,"theme":"cafe"}""")!!.living)
+        assertEquals("dunas", Store.parse("""{"onboarded":true,"living":"dunas"}""")!!.living)
+        // O que esta versão escreve diz sempre, e volta igual.
+        val novo = Store.json.encodeToString(Config.serializer(), Config(onboarded = true)); assertTrue(novo, "\"living\":\"brisa\"" in novo)
+        assertEquals("brisa", Store.parse(novo)!!.living)
+        val velho = Store.parse("""{"onboarded":true}""")!!; assertEquals("crema", Store.parse(Store.json.encodeToString(Config.serializer(), velho))!!.living)
+        // O vidro pede um fundo com contraste, e devolve o de antes; o que a pessoa escolheu à mão fica.
+        assertEquals("crema", velho.withTheme("vidro").withTheme("ipe").living); assertEquals("aurora", velho.copy(living = "aurora").withTheme("vidro").withTheme("ipe").living)
+        assertEquals("fumaca", velho.copy(living = "fumaca").withTheme("vidro").withTheme("ipe").living); assertEquals("brisa", Config().withTheme("vidro").withTheme("vidro").withTheme("cafe").living)
+    }
+
+    @Test fun `a foto troca de meio minuto a um dia, e o que ja estava escolhido vale igual`() {
+        for (s in listOf(30, 60, 180, 300, 900, 1_800, 3_600, 10_800, 86_400)) { val c = Config().turning(s); assertEquals(s, c.photoTurn); assertEquals(s, Store.parse(Store.json.encodeToString(Config.serializer(), c))!!.photoTurn) }
+        assertEquals(900, Store.parse("""{"photoEvery":15}""")!!.photoTurn); assertEquals(0, Config(photoEvery = 0).photoTurn)
+        assertEquals("de meio minuto para uma hora", 3_600, Config().turning(30).turning(3_600).photoTurn)
+    }
+
     @Test fun `a lista M3U real e lida com grupos, numeros e cabecalhos`() {
         val text = """
             #EXTM3U url-tvg="https://exemplo.com/guia.xml.gz"

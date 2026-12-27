@@ -18,7 +18,7 @@ Consertos
 - O botão de configurações rápidas do controle abre o painel do launcher. Antes, o da TV piscava, sumia e levava o foco ao primeiro aplicativo. Segurar o botão abre o da TV, e ele fica
 - A engrenagem do controle não tira mais ninguém do jogo: no meio de um HDMI, de um filme ou de um aplicativo, o painel abre por cima, e ao fechar a pessoa está no mesmo lugar. Vale também para o painel da TV e para o que se abre a partir dele, como a tela de Bluetooth
 - Descer dos botões do alto devolve o foco ao aplicativo de onde você subiu
-- "Ajustes originais de som" procura a tela de som da TV, e não a genérica do Android. Se a sua TV abrir outra, mostre a certa uma vez, e o launcher guarda
+- "Ajustes originais de som" e "de imagem" procuram a tela do próprio fabricante, e não a genérica do Android. O launcher descobre por onde a TV chama cada uma e confere se a tela abriu mesmo; se nenhuma abrir, entra a do Android, e o clique nunca termina em nada. Se a sua TV abrir outra, escolha a certa na lista, e marque-a de novo para voltar ao automático
 - Mouse e ponteiro têm um lugar só em Ajustes, com os três jeitos de ter um cursor: o controle, o celular ou um mouse
 - A capa escolhida em "Trocar a capa" não some mais ao reiniciar. O launcher guardava só o lugar da foto: apagada a foto, ou enviada outra com o mesmo nome, a capa se perdia. Agora ele guarda uma cópia pequena, que vale também nos formatos quadrado e redondo. Quem vem da 1.6 ganha a cópia sozinho, se a foto ainda estiver na TV
 - O fundo do tema não sai mais cortado em algumas TVs
@@ -44,13 +44,19 @@ Botões do alto
 Estatísticas do vídeo
 - Um painel por cima de qualquer aplicativo, aberto por um botão do controle, um atalho ou a barra do alto: resolução, quadros por segundo e quadros perdidos, SDR, HDR10, HLG ou Dolby Vision, formato do vídeo, formato e canais do som, saída e modo da tela
 - O consumo da internet aparece como estimativa, e com esse nome
-- Um aviso curto no começo de cada vídeo, para quem quiser. Vem desligado
+- Um aviso curto no começo de cada vídeo, para quem quiser. Sai assim que o vídeo toma a tela, com o que a TV já conta, e se completa à vista. Vem desligado
 - Resolução, formato e som pedem uma liberação a mais, opcional, que liga a depuração por um minuto e a desliga no fim
 - O que o aplicativo ou a TV esconde não aparece. Nenhum número é inventado
 
 Fundo em movimento
-- O desenho do tema se move devagar, a trinta quadros por segundo, numa camada só dele. Para enquanto você navega e quando outro aplicativo abre
+- Os seis fundos do tema se movem devagar, cada um do seu jeito: no Brisa passam ondas largas de luz, o Crema gira, a fumaça escorre, as lanternas sobem. São trinta quadros por segundo, numa camada só deles
+- Durante a navegação, ele continua nas TVs que dão conta dos dois; nas outras, espera você parar e volta sozinho. O launcher mede isso nas primeiras vezes. Com outro aplicativo na frente, ele para
 - Vem desligado. Se a TV não o mostrar fluido, ele se desliga e avisa
+
+Papel de parede
+- As fotos também trocam sozinhas a cada 30 segundos, 1 minuto ou 3 minutos, além dos tempos que já havia. A seguinte já vem pronta, e a troca espera você parar de navegar
+- A foto do dia do Bing alterna entre as últimas duas semanas, ou fica numa só, se você a fixar
+- O fundo de fábrica agora é o Brisa. Quem já usa o launcher continua com o que tinha
 
 Modo desktop
 - O mouse responde na hora, sem refazer a janela a cada movimento, e tem velocidade ajustável em Ajustes, Mouse e ponteiro

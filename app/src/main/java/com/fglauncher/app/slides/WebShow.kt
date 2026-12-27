@@ -174,8 +174,13 @@ abstract class WebShow(protected val hub: Hub, protected val activity: Activity,
 
     internal fun set(g: Vitrine?) { watch?.cancel(); glass?.close(); glass = g; if (g != null) watch = scope.launch { while (true) { look(g); delay(pace()) } } }
     private var quick = 0L
-    /** Logo depois de um comando a página é olhada de perto; parada, só de vez em quando. */
-    private fun pace(): Long { val d = SystemClock.uptimeMillis() - quick; return if (d < 1_600) 110 else if (!ready) 200 else 900 }
+    /** O launcher está procurando um slide de passo em passo, e a cada um precisa saber onde a página chegou. */
+    protected var hunting = false
+    /**
+     * Cada olhada interrompe a página por alguns milésimos, e no meio de uma passagem isso vira um engasgo. Por isso, depois de um comando, ela é
+     * olhada logo, para saber em que slide se está, e outra vez quando a passagem costuma ter acabado; de perto, só à procura de um slide.
+     */
+    private fun pace(): Long { val d = SystemClock.uptimeMillis() - quick; return if (hunting && d < 1_600) 110 else if (!ready) 200 else if (d < 300) 330 else if (d < 1_500) 1_000 else 900 }
     protected fun nudge() { quick = SystemClock.uptimeMillis(); val g = glass ?: return; watch?.cancel(); watch = scope.launch { delay(24); while (true) { look(g); delay(pace()) } } }
     private suspend fun look(g: Vitrine) { if (g.gone) { trouble = t("Faltou memória e a apresentação foi fechada. Você pode abrir de novo."); return }; (g.ask(question) as? JsonObject)?.let(::told) }
     protected abstract val question: String
