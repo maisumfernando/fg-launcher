@@ -392,7 +392,7 @@ class StageActivity : ScreenActivity() {
                 items(s.count, key = { it }) { i -> val touch = rememberTouch(); val here = i == s.at
                     Column(Modifier.tv(touch, corner = 14.dp, requester = if (here) at else null) { overview = false; t.go(i) }.padding(7.dp), Arrangement.spacedBy(6.dp)) {
                         val pic by produceState<ImageBitmap?>(null, i) { delay(60); value = s.picture(i, 384)?.asImageBitmap() }
-                        Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(8.dp)).background(if (pic != null) Color.Black else Fg.c.raised).border(if (here) 2.dp else 1.dp, if (here) Fg.c.accent else Fg.c.line, RoundedCornerShape(8.dp)), Alignment.Center) { pic?.let { Image(it, null, Modifier.fillMaxSize()) } ?: Txt(s.title(i).ifEmpty { "${i + 1}" }, if (s.title(i).isEmpty()) Type.hero else Type.label, Fg.c.muted, Modifier.padding(12.dp), lines = 3, align = TextAlign.Center) }
+                        Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(8.dp)).background(if (pic != null) Color.Black else Fg.c.raised).border(if (here && pic != null) 2.dp else 1.dp, if (here && pic != null) Fg.c.accent else Fg.c.line, RoundedCornerShape(8.dp)), Alignment.Center) { pic?.let { Image(it, null, Modifier.fillMaxSize()) } ?: Txt(s.title(i).ifEmpty { "${i + 1}" }, if (s.title(i).isEmpty()) Type.hero else Type.label, if (here) Fg.c.accent else Fg.c.muted, Modifier.padding(12.dp), lines = 3, align = TextAlign.Center) }
                         Txt("${i + 1}" + s.title(i).takeIf { it.isNotEmpty() }?.let { "  $it" }.orEmpty(), Type.small, if (here) Fg.c.accent else Fg.c.muted, lines = 1)
                     } }
             }
