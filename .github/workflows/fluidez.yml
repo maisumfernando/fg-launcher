@@ -141,6 +141,9 @@ jobs:
           rm app/src/main/baseline-prof.txt
           for v in 1 2 3; do ./gradlew --no-daemon -PsemEncolher :app:assembleCompletaEnsaio -q && break; sleep 40; done
           cp app/build/outputs/apk/completa/ensaio/*.apk /tmp/inteiro.apk
+          # A lista que as bibliotecas trazem sai: aqui só vale o que foi usado de verdade.
+          zip -qd /tmp/inteiro.apk 'assets/dexopt/*'; "$ANDROID_HOME/build-tools/37.0.0/zipalign" -P 16 -f 4 /tmp/inteiro.apk /tmp/alinhado.apk && mv /tmp/alinhado.apk /tmp/inteiro.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android /tmp/inteiro.apk
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Anotar
@@ -154,7 +157,7 @@ jobs:
           ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: cd tools && timeout 2000 python3 receita.py /tmp/inteiro.apk
+          script: cd tools && timeout 1500 python3 receita.py /tmp/inteiro.apk ${{ matrix.api == 34 && '&& timeout 1500 python3 receitas_medidas.py /tmp/inteiro.apk /tmp/receita.txt' || '' }}
   # Onde cada versão gasta o tempo da linha principal, no mesmo percurso.
   perfil:
     needs: compilar

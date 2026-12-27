@@ -50,5 +50,5 @@ soltas = set(); saida = {}
 for k, f in regras.items():
     k2 = re.sub(r"(\$\$(?:ExternalSynthetic\w*?|InternalSynthetic\w*?))\d+;", r"\1**;", k); saida[k2] = "".join(sorted(set(saida.get(k2, "")) | set(f), key="HSP".index))
 meu = sum(k.startswith("Lcom/fglauncher") for k in saida); print(len(saida), "regras;", meu, "do launcher;", collections_ := {f: sum(v == f for v in saida.values()) for f in set(saida.values())})
-b = "\n".join(f + k for k, f in sorted(saida.items())).encode(); o = io.BytesIO(); t = tarfile.open(fileobj=o, mode="w:gz"); i = tarfile.TarInfo("receita.txt"); i.size = len(b); t.addfile(i, io.BytesIO(b)); t.close()
+b = "\n".join(f + k for k, f in sorted(saida.items())).encode(); open("/tmp/receita.txt", "w").write("\n".join(f + k for k, f in sorted(regras.items()))); o = io.BytesIO(); t = tarfile.open(fileobj=o, mode="w:gz"); i = tarfile.TarInfo("receita.txt"); i.size = len(b); t.addfile(i, io.BytesIO(b)); t.close()
 z = base64.b64encode(o.getvalue()).decode(); print("===SONDA==="); print("\n".join(z[i:i + 8000] for i in range(0, len(z), 8000))); print("===FIM===")
