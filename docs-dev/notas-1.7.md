@@ -8,6 +8,8 @@ O FG Launcher 1.7 instala por cima da 1.6, e tudo o que você configurou continu
 
 - **Atualizações por dentro:** quando houver uma versão nova, um botão discreto aparece no alto da tela inicial. Um OK baixa, confere e instala. Se quiser, o launcher faz isso sozinho com a TV parada, ou só quando você pedir. Antes de cada troca, ele guarda uma cópia das configurações, e dá para voltar a ela.
 - **Botão de configurações rápidas do controle:** abre o painel do launcher, no lugar do que piscava e sumia. Segurar abre o da TV.
+- **A engrenagem não tira mais você do jogo:** no HDMI, num filme ou num aplicativo, o painel abre por cima, e ao fechar você está no mesmo lugar.
+- **Bluetooth, imagem e som no painel rápido:** conecte um fone ou troque de um para outro sem sair do que está na tela.
 - **O foco volta ao aplicativo certo:** desça dos botões do alto e você está no mesmo aplicativo de antes.
 - **Ajustes originais de som:** abrem a tela de som da TV. Se a sua abrir outra, mostre a certa uma vez, e o launcher guarda.
 - **Botões do alto do seu jeito:** segure OK num deles para mudar de lugar, trocar, tirar ou pôr outro: ferramentas, atalhos, Wi-Fi e até aplicativos.

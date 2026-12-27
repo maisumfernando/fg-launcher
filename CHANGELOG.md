@@ -16,10 +16,16 @@ Atualizações pela própria TV
 
 Consertos
 - O botão de configurações rápidas do controle abre o painel do launcher. Antes, o da TV piscava, sumia e levava o foco ao primeiro aplicativo. Segurar o botão abre o da TV, e ele fica
+- A engrenagem do controle não tira mais ninguém do jogo: no meio de um HDMI, de um filme ou de um aplicativo, o painel abre por cima, e ao fechar a pessoa está no mesmo lugar. Vale também para o painel da TV e para o que se abre a partir dele, como a tela de Bluetooth
 - Descer dos botões do alto devolve o foco ao aplicativo de onde você subiu
 - "Ajustes originais de som" procura a tela de som da TV, e não a genérica do Android. Se a sua TV abrir outra, mostre a certa uma vez, e o launcher guarda
 - Mouse e ponteiro têm um lugar só em Ajustes, com os três jeitos de ter um cursor: o controle, o celular ou um mouse
 - O fundo do tema não sai mais cortado em algumas TVs
+
+Painel rápido
+- Bluetooth, imagem e som da TV vêm no alto do painel; o que se usa menos fica embaixo, a uma rolagem. Quem nunca arrumou o painel recebe a ordem nova; quem arrumou fica com a sua e ganha os três blocos no fim
+- O bloco do Bluetooth mostra por onde o som está saindo. OK abre a lista por cima do jogo: OK num aparelho conecta ou troca, e um novo pareia dali mesmo
+- Do Android 12 em diante, só o próprio sistema pode conectar um fone já pareado: o launcher abre a tela de Bluetooth da TV, e o assistente do controle aperta Conectar por você
 
 Apresentações
 - PowerPoint (.pptx), LibreOffice (.odp), PDF e páginas HTML abrem na TV, um slide de cada vez, com as animações. As setas trocam de slide, OK avança e, segurado, mostra as ferramentas: todos os slides, ir para um número, apontador laser, holofote, tela preta e tema claro ou escuro

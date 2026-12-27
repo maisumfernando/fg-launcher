@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">FG Launcher</string>
     <string name="helper_name">Remote helper, FG Launcher</string>
-    <string name="helper_text">Opens FG Launcher with the Home button, remaps remote buttons and shows the quick panel and cameras over other apps. It only uses the focused text field, when you type from the phone. Nothing on the screen is stored.</string>
+    <string name="helper_text">Opens FG Launcher with the Home button, remaps remote buttons and shows the quick panel and cameras over other apps. It only uses the focused text field, when you type from the phone. When you ask it to connect a Bluetooth device, it finds that device on the TV\'s Bluetooth screen. Nothing on the screen is stored.</string>
     <string name="screensaver_name">FG Launcher: aerial videos</string>
 </resources>
