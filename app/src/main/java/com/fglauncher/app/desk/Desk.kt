@@ -205,6 +205,8 @@ class Desk(private val hub: Hub) {
 
     /** Um aplicativo foi aberto daqui e está por cima do launcher: o botão Início volta para a mesa, e não para a tela da TV. */
     var away = false
+    /** A tela cheia do próprio launcher que a mesa abriu, como o reprodutor ou uma apresentação: ao se fechar, a volta é para cá. */
+    var lent = ""
 
     // ---- Abrir e fechar ----
 

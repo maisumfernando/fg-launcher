@@ -95,7 +95,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     override fun onResume() {
         super.onResume()
         main.removeCallbacks(nap)
-        desk.away = false; Lead.keys = false; desk.drives.start()
+        desk.away = false; desk.lent = ""; Lead.keys = false; desk.drives.start()
         desk.wins.forEach { (it.own as? Tabs)?.let { t -> if (!it.small) t.resume() } }
         stir()
     }

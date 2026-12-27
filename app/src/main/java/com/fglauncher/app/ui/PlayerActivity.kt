@@ -104,6 +104,7 @@ import java.io.File
 
 /** O reprodutor: o que toca em outros aplicativos, em tela cheia, e as fotos, músicas e vídeos da pessoa. */
 class PlayerActivity : ScreenActivity() {
+    override fun finish() { hub.backToDesk("filme"); super.finish() }
     override val keepOn = true
     private var kind by mutableStateOf<FileKind?>(null)
     private var files by mutableStateOf<List<String>>(emptyList())

@@ -165,7 +165,10 @@ class SlidesTelasTest {
     @Test fun s13_da_mesa() {
         main { com.fglauncher.app.desk.Desk.enter(hub) }; until("a mesa abriu") { Front.now is com.fglauncher.app.desk.DesktopActivity }; Thread.sleep(1_500)
         main { com.fglauncher.app.desk.openFile(hub, hub.desk, doc("aula.pptx")) }; until("abriu da mesa", 40_000) { talk?.show?.let { it.ready && it.count > 0 } == true }
-        val t = talk!!; shot("s13-da-mesa"); main { t.go(0) }; key(right); at(t, 1, "a seta avança"); leave(t); until("volta à mesa") { Front.now is com.fglauncher.app.desk.DesktopActivity }; shot("s13-de-volta"); main { Front.now?.finish() }
+        val t = talk!!; shot("s13-da-mesa"); main { t.go(0) }; key(right); at(t, 1, "a seta avança"); leave(t); until("volta à mesa") { Front.now is com.fglauncher.app.desk.DesktopActivity }; shot("s13-de-volta")
+        // Um vídeo aberto pela mesa volta para ela do mesmo jeito.
+        doc("Filme.mp4").writeBytes(ByteArray(900)); main { com.fglauncher.app.desk.openFile(hub, hub.desk, doc("Filme.mp4")) }; until("o reprodutor abriu") { Front.now is com.fglauncher.app.ui.PlayerActivity }; Thread.sleep(1_200)
+        main { Front.now?.takeIf { it is com.fglauncher.app.ui.PlayerActivity }?.finish() }; until("volta do vídeo à mesa") { Front.now is com.fglauncher.app.desk.DesktopActivity }; doc("Filme.mp4").delete(); main { Front.now?.finish() }
     }
 
     @Test fun s05_pdf_que_nasceu_como_slides() {
