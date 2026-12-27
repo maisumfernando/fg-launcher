@@ -85,8 +85,8 @@ abstract class ScreenActivity : ComponentActivity() {
                 }
             }
         }
-        if (!staged) return setContentView(com.fglauncher.app.ui.kit.Firm(this).apply { addView(ComposeView(this@ScreenActivity).apply { setContent(screen) }) })
-        val palco = Palco(this).also { it.tag = Palco.TAG }
+        if (!staged) return setContentView(com.fglauncher.app.ui.kit.Firm(this).apply { com.fglauncher.app.mouse.Reins.fit(this@ScreenActivity, this); addView(ComposeView(this@ScreenActivity).apply { setContent(screen) }) })
+        val palco = Palco(this).also { it.tag = Palco.TAG; if (this !is com.fglauncher.app.desk.DesktopActivity) com.fglauncher.app.mouse.Reins.fit(this, it) }
         setContentView(palco)
         palco.content.setContent(screen)
         palco.draw(Sharpness.saved(this))

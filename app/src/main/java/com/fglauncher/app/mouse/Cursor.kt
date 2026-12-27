@@ -9,11 +9,21 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
+import android.graphics.PorterDuff
+import android.graphics.Rect
+import android.os.Build
 import android.view.Choreographer
 import android.view.Gravity
 import android.view.PointerIcon
+import android.view.Surface
+import android.view.SurfaceControl
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.FrameLayout
+import androidx.annotation.RequiresApi
 import kotlin.math.hypot
 
 /**
@@ -31,31 +41,73 @@ class Cursor(private val activity: Activity, val hand: OwnHand) {
     var y = -1f; private set
     val on: Boolean get() = arrow != null
 
-    fun show() {
-        if (arrow != null || activity.isFinishing || activity.window.decorView.windowToken == null) return
-        if (x < 0) { x = wide * 0.5f; y = tall * 0.5f }
-        val v = Arrow(activity)
+    /**
+     * Mostra o ponteiro. Com [quick], ele passa a morar numa folha do circuito de vídeo, assim que ela fica pronta: andar vira uma ordem
+     * só, dada na hora, sem esperar o próximo quadro nem o gerente de janelas. É o que um mouse de verdade pede.
+     */
+    fun show(quick: Boolean = false) {
+        if (activity.isFinishing || activity.window.decorView.windowToken == null) return
+        if (arrow == null) {
+            if (x < 0) { x = wide * 0.5f; y = tall * 0.5f }
+            val v = Arrow(activity)
+            arrow = v; window(true)
+            if (lp == null) { arrow = null; return }
+            hand.move(x, y)
+        }
+        if (quick && sheet == null && !weak && Build.VERSION.SDK_INT >= 29) arrow?.let { v -> sheet = Sheet(activity, v) { seat() }.also { if (!it.attach()) { weak = true; sheet = null } } }
+    }
+
+    fun hide() { window(false); if (Build.VERSION.SDK_INT >= 29) sheet?.detach(); sheet = null; arrow = null; hand.leave() }
+
+    /** A janelinha: serve sempre, e é ela que passa por cima de uma lista ou de um aviso aberto noutra janela. */
+    private fun window(on: Boolean) {
+        val v = arrow ?: return
+        if (on == (lp != null)) return
+        if (!on) { runCatching { manager.removeViewImmediate(v) }; lp = null; hand.ignore = emptySet(); return }
         val p = WindowManager.LayoutParams(
             v.side, v.side, WindowManager.LayoutParams.TYPE_APPLICATION_SUB_PANEL,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.TOP or Gravity.LEFT; windowAnimations = 0; title = "ponteiro" }
-        lp = p; put(p, v)
-        runCatching { manager.addView(v, p) }.onSuccess { arrow = v; hand.ignore = setOf(v); hand.move(x, y) }.onFailure { lp = null }
+        put(p, v)
+        runCatching { manager.addView(v, p) }.onSuccess { lp = p; hand.ignore = setOf(v) }
     }
 
-    fun hide() { arrow?.let { runCatching { manager.removeViewImmediate(it) } }; arrow = null; lp = null; hand.ignore = emptySet(); hand.leave() }
+    /** Escolhe onde o ponteiro mora agora: na folha, se ela está pronta e nada da tela a cobre; se não, na janelinha. */
+    private fun seat() {
+        val s = sheet ?: return
+        if (Build.VERSION.SDK_INT < 29) return
+        val over = hand.beneath; val free = s.ready && (over == null || over === activity.window.decorView)
+        if (free == (lp == null)) return
+        if (free) { s.move(x, y); window(false) } else { window(true); s.move(-9_999f, -9_999f) }
+    }
+    private var sheet: Sheet? = null
+    /** Esta TV não deu a folha: não se pede de novo. */
+    private var weak = false
+    /** Mora na folha do circuito de vídeo. Só os testes perguntam. */
+    internal val quick: Boolean get() = sheet != null && lp == null
 
     private fun put(p: WindowManager.LayoutParams, v: Arrow) { p.x = (x - v.spot).toInt(); p.y = (y - v.spot).toInt() }
+
+    private fun draw() {
+        val v = arrow ?: return; val p = lp
+        if (p != null) { put(p, v); runCatching { manager.updateViewLayout(v, p) } } else if (Build.VERSION.SDK_INT >= 29) sheet?.move(x, y)
+    }
+
+    /** Só o ponteiro anda. Quem está embaixo é avisado depois, por [to]. */
+    fun slide(dx: Float, dy: Float, draw: Boolean = true) {
+        x = (x + dx).coerceIn(0f, (wide - 1f).coerceAtLeast(0f)); y = (y + dy).coerceIn(0f, (tall - 1f).coerceAtLeast(0f))
+        if (draw) draw()
+    }
 
     /** Leva o ponteiro a um ponto da tela. Devolve quanto dele ficou para fora, em cada direção. */
     fun to(nx: Float, ny: Float): Pair<Float, Float> {
         val cx = nx.coerceIn(0f, (wide - 1f).coerceAtLeast(0f)); val cy = ny.coerceIn(0f, (tall - 1f).coerceAtLeast(0f))
         x = cx; y = cy
-        val v = arrow; val p = lp
-        if (v != null && p != null) { put(p, v); runCatching { manager.updateViewLayout(v, p) } }
+        draw()
         hand.move(cx, cy)
-        v?.wear(look(cx, cy))
+        if (sheet != null) seat()
+        arrow?.wear(look(cx, cy))
         return nx - cx to ny - cy
     }
 
@@ -85,22 +137,50 @@ class Cursor(private val activity: Activity, val hand: OwnHand) {
         val TYPES = listOf(PointerIcon.TYPE_HAND to Look.HAND, PointerIcon.TYPE_TEXT to Look.TEXT, PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW to Look.SIDES, PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW to Look.UPDOWN, PointerIcon.TYPE_TOP_LEFT_DIAGONAL_DOUBLE_ARROW to Look.FALL, PointerIcon.TYPE_TOP_RIGHT_DIAGONAL_DOUBLE_ARROW to Look.CLIMB)
     }
 
+    /** O ponteiro numa superfície pequena, por cima de tudo o que a tela desenha. O circuito de vídeo da TV a põe no lugar. */
+    @RequiresApi(29)
+    private class Sheet(private val a: Activity, private val art: Arrow, private val onReady: () -> Unit) : SurfaceHolder.Callback {
+        private val view = SurfaceView(a).apply { setZOrderOnTop(true); holder.setFormat(PixelFormat.TRANSLUCENT) }
+        private val order = SurfaceControl.Transaction()
+        private val whole = Rect(0, 0, art.side, art.side); private val at = Rect()
+        var ready = false; private set
+
+        fun attach() = runCatching { view.holder.addCallback(this); a.findViewById<ViewGroup>(android.R.id.content).addView(view, 0, FrameLayout.LayoutParams(art.side, art.side, Gravity.TOP or Gravity.LEFT)) }.isSuccess
+        fun detach() { ready = false; art.changed = null; view.holder.removeCallback(this); (view.parent as? ViewGroup)?.removeView(view) }
+
+        fun move(x: Float, y: Float) {
+            if (!ready) return
+            val l = (x - art.spot).toInt(); val t = (y - art.spot).toInt(); at.set(l, t, l + art.side, t + art.side)
+            runCatching { val c = view.surfaceControl; if (c.isValid) order.setGeometry(c, whole, at, Surface.ROTATION_0).setLayer(c, 9).apply() }
+        }
+
+        private fun paint() { runCatching { val c = view.holder.lockCanvas() ?: return; try { c.drawColor(0, PorterDuff.Mode.CLEAR); art.paint(c) } finally { view.holder.unlockCanvasAndPost(c) } } }
+
+        override fun surfaceCreated(h: SurfaceHolder) = Unit
+        override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, height: Int) { ready = true; art.changed = ::paint; paint(); view.post { if (ready) onReady() } }
+        override fun surfaceDestroyed(h: SurfaceHolder) { ready = false }
+    }
+
     @SuppressLint("ViewConstructor")
     private class Arrow(c: Context) : View(c) {
+        /** Quem mais precisa saber que o desenho mudou. */
+        var changed: (() -> Unit)? = null
+        private fun renew() { invalidate(); changed?.invoke() }
         private val d = c.resources.displayMetrics.density
         val side = (58 * d).toInt()
         /** Onde fica a ponta, dentro da janelinha. */
         val spot = 20 * d
         var look = Look.ARROW; private set
-        var mode = Mode.POINT; set(v) { if (field != v) { field = v; art = null; invalidate() } }
+        var mode = Mode.POINT; set(v) { if (field != v) { field = v; art = null; renew() } }
         private var wave = 0f
         private var art: Bitmap? = null
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFE4AB6B.toInt(); style = Paint.Style.STROKE; strokeWidth = 2.4f * d }
 
-        fun wear(l: Look) { if (l != look) { look = l; art = null; invalidate() } }
-        fun pulse() = android.animation.ValueAnimator.ofFloat(0f, 1f).apply { duration = 240; addUpdateListener { wave = it.animatedValue as Float; invalidate() } }.start()
+        fun wear(l: Look) { if (l != look) { look = l; art = null; renew() } }
+        fun pulse() = android.animation.ValueAnimator.ofFloat(0f, 1f).apply { duration = 240; addUpdateListener { wave = it.animatedValue as Float; renew() } }.start()
 
-        override fun onDraw(canvas: Canvas) {
+        override fun onDraw(canvas: Canvas) = paint(canvas)
+        fun paint(canvas: Canvas) {
             if (wave > 0f && wave < 1f) { ring.alpha = ((1 - wave) * 255).toInt(); canvas.drawCircle(spot, spot, (5 + wave * 13) * d, ring) }
             canvas.drawBitmap(art ?: draw().also { art = it }, 0f, 0f, null)
         }

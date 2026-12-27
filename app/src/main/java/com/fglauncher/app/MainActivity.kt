@@ -103,7 +103,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(state)
         com.fglauncher.app.system.Reader.check(this)
         touched = System.currentTimeMillis()
-        val palco = Palco(this).also { it.tag = Palco.TAG }
+        val palco = Palco(this).also { it.tag = Palco.TAG; com.fglauncher.app.mouse.Reins.fit(this, it).asleep = { calm } }
         val look = hub.store.now.let { Palette.of(Themes.of(it.theme, it.photoHue), it.isDark()) }
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(look.deep))
         setContentView(palco)

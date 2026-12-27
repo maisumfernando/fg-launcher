@@ -25,6 +25,7 @@ import com.fglauncher.app.mouse.Glide
 import com.fglauncher.app.mouse.MouseEvents
 import com.fglauncher.app.mouse.OwnHand
 import com.fglauncher.app.mouse.Quill
+import com.fglauncher.app.mouse.Reins
 import com.fglauncher.app.remote.PadTarget
 import com.fglauncher.app.system.Actions
 import com.fglauncher.app.ui.ScreenActivity
@@ -50,6 +51,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     private val hand by lazy { OwnHand(this) }
     internal val cursor by lazy { Cursor(this, hand) }
     internal val devices by lazy { Devices(this) }
+    internal var reins: Reins? = null; private set
     private val main = Handler(Looper.getMainLooper())
     private var modals: Modals? = null
     private var born = 0L
@@ -65,6 +67,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         super.onCreate(state)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN)
         desk.drives.start()
+        Palco.of(this)?.let { p -> reins = Reins(this, p, cursor, hand).also { p.reins = it; lead(it) } }
         devices.onNew = { d -> hub.toast(if (d.mouse && d.board) t("Mouse e teclado prontos: {0}", d.name) else if (d.board) t("Teclado pronto: {0}", d.name) else t("Mouse pronto: {0}", d.name)) }
         read(intent)
     }
@@ -80,6 +83,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         LaunchedEffect(Unit) { hub.events.collect { if (it is UiEvent.Show) m.open { close -> it.content(close) } } }
         val fine = com.fglauncher.app.theme.Fg.conf.desk.fine; LaunchedEffect(fine) { Palco.of(this@DesktopActivity)?.crisp = fine && desk.canFine }
         LaunchedEffect(Unit) { Palco.of(this@DesktopActivity)?.early = ::early }
+        val conf = com.fglauncher.app.theme.Fg.conf; LaunchedEffect(conf.mouseSpeed, conf.desk.tvPointer) { reins?.review() }
         LaunchedEffect(Unit) { hub.phone.pad.on.collect { devices.phone = it } }
         LaunchedEffect(Unit) { withFrame(); android.util.Log.i("FG", "mesa pronta em ${SystemClock.uptimeMillis() - born} ms"); runCatching { reportFullyDrawn() } }
         DeskShell(hub, desk, devices, ::exit)
@@ -143,12 +147,30 @@ class DesktopActivity : ScreenActivity(), PadTarget {
      * mouse ligado, porque alguns controles de TV se apresentam como mouse sem ser.
      */
     private var mouse = false
+    /** O ponteiro na tela é o nosso, mas quem o move é o mouse: ver [Reins]. */
+    private var driven = false
+
+    private fun lead(r: Reins) {
+        r.stir = { press -> stir(); driven = true; if (mode != Cursor.Mode.POINT) mode(Cursor.Mode.POINT); if (press) { Lead.keys = false; game = null; ring = null } }
+        r.turned = { on -> if (on) { mouse = false; driven = true } else if (driven) { driven = false; mouse = true; cursor.hide() } }
+        r.back = ::back
+    }
 
     // ---- Descanso da tela ----
 
-    private val dark = Runnable { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
-    /** Ler um texto longo não pode chamar a proteção de tela; esquecer a mesa aberta, sim. */
-    private fun stir() { com.fglauncher.app.system.Fluid.touch(); window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); main.removeCallbacks(dark); main.postDelayed(dark, if (desk.cinema != null) 4 * 3_600_000L else 25 * 60_000L) }
+    private val dark = Runnable { lit = false; window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    private var lit = false; private var stirred = 0L
+    /**
+     * Ler um texto longo não pode chamar a proteção de tela; esquecer a mesa aberta, sim. O pedido à janela é feito uma vez só: o Android
+     * a arruma inteira a cada pedido, mesmo repetido, e com um pedido por movimento do mouse a tela toda andava atrasada.
+     */
+    private fun stir() {
+        com.fglauncher.app.system.Fluid.touch()
+        val now = SystemClock.uptimeMillis(); if (lit && now - stirred < 2_000) return
+        stirred = now
+        if (!lit) { lit = true; window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+        main.removeCallbacks(dark); main.postDelayed(dark, if (desk.cinema != null) 4 * 3_600_000L else 25 * 60_000L)
+    }
 
     // ---- O ponteiro do controle ----
 
@@ -343,7 +365,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
         val ok = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_BUTTON_A
         if (arrow != null) {
             if (ring != null) { if (down && e.repeatCount == 0) choose(code); return true }
-            mouse = false; soft(true); cursor.show()
+            mouse = false; driven = false; soft(true); cursor.show()
             if (mode == Cursor.Mode.SCROLL && arrow.first != 0) { if (down) near(arrow.first); return true }
             if (down) glide.press(code, arrow.first, arrow.second) else glide.release(code)
             return true
@@ -381,7 +403,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
 
     override val where = "desk"
     override val typing get() = com.fglauncher.app.ui.kit.Ask.now.value != null || Quill.waiting(this)
-    override fun move(dx: Float, dy: Float) { stir(); soft(false); if (game != null) game = null; mouse = false; cursor.show(); cursor.by(dx, dy) }
+    override fun move(dx: Float, dy: Float) { stir(); soft(false); if (game != null) game = null; mouse = false; driven = false; cursor.show(); cursor.by(dx, dy) }
     override fun press(button: Int) { stir(); soft(false); Lead.keys = false; cursor.show(); cursor.pulse(); hand.press(button) }
     override fun release() { if (hand.dragging) hand.release() }
     override fun scroll(dx: Float, dy: Float) { stir(); hand.scroll(dx, dy) }

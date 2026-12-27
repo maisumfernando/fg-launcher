@@ -47,6 +47,8 @@ data class DeskConf(
     /** Páginas vivas ao mesmo tempo; 0 deixa pela memória da TV. */
     val pages: Int = 0,
     val phoneSpeed: Int = 100,
+    /** Deixa o mouse sempre com o ponteiro da própria TV, na velocidade dela. */
+    val tvPointer: Boolean = false,
 
     // Área de trabalho
     /** Ícones, pastas e widgets; nula, vale a de fábrica. */

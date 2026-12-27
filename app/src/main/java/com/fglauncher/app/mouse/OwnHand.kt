@@ -27,7 +27,10 @@ interface Hand {
 class OwnHand(private val activity: Activity) : Hand {
     var x = 0f; private set
     var y = 0f; private set
-    private var button = 0
+    /** O botão que está apertado agora. */
+    var button = 0; private set
+    /** Ctrl, Shift e Alt do teclado, para o Ctrl com clique. */
+    var meta = 0
     private var since = 0L
     private var held: View? = null
     private var over: View? = null
@@ -63,7 +66,7 @@ class OwnHand(private val activity: Activity) : Hand {
 
     private fun send(v: View, action: Int, changed: Int = 0, sideways: Float = 0f, upward: Float = 0f, time: Long = SystemClock.uptimeMillis()): Boolean {
         val at = IntArray(2).also(v::getLocationOnScreen)
-        val e = MouseEvents.make(action, x - at[0], y - at[1], button, changed, if (button != 0) since else time, sideways = sideways, upward = upward, at = time)
+        val e = MouseEvents.make(action, x - at[0], y - at[1], button, changed, if (button != 0) since else time, meta, sideways = sideways, upward = upward, at = time)
         return try { if (e.isTouch()) v.dispatchTouchEvent(e) else v.dispatchGenericMotionEvent(e) } finally { e.recycle() }
     }
 
@@ -108,6 +111,9 @@ class OwnHand(private val activity: Activity) : Hand {
         val c = ViewConfiguration.get(activity)
         send(v, MotionEvent.ACTION_SCROLL, sideways = dx / c.scaledHorizontalScrollFactor, upward = -dy / c.scaledVerticalScrollFactor)
     }
+
+    /** A roda de um mouse de verdade, nos degraus dela. */
+    fun wheel(h: Float, v: Float) { val to = held ?: under(x, y) ?: return; send(to, MotionEvent.ACTION_SCROLL, sideways = h, upward = v) }
 
     /** O ponteiro saiu da tela: nada mais fica aceso embaixo dele. */
     fun leave() { com.fglauncher.app.ui.kit.Glow.sweep(-1f, -1f); if (held != null) release(); over?.let { send(it, MotionEvent.ACTION_HOVER_EXIT) }; over = null }

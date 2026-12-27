@@ -115,6 +115,12 @@ MESA.update({
     "pdf4k": (pdf("p02_na_tela_da_tv", "p01_na_janela", "p04_leveza"), "", 31, "tv_4k"),
     "pdffraca": (pdf("p04_leveza", "p02_na_tela_da_tv", "p01_na_janela"), "", 26, "tv_1080p", 2, 1024),
 })
+# O mouse de verdade, da 1.7: a velocidade, o custo de cada movimento e o botão direito.
+Y = "com.fglauncher.app.MouseTelasTest"
+def y(*names): return ",".join(f"{Y}#{x}" for x in names)
+MESA.update({
+    "mesamouse": (y("r01_velocidade", "r02_custo_do_movimento"), "", 31), "mesamouse4k": (y("r01_velocidade", "r02_custo_do_movimento"), "", 31),
+})
 T = "com.fglauncher.app.TelasTest"
 def t(*names): return ",".join(f"{T}#{x}" for x in names)
 TUDO = {
@@ -146,7 +152,7 @@ else:
 # Na tela do reprodutor de músicas, e passando depressa por muitas telas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
 OUTRO = dict.fromkeys(("musica", "realceescuro", "realceclaro", "realcetelasescuro", "realcetelasclaro", "atalhos14", "atalhosoutros", "painelcasa", "painelcasa14", "painelfora", "painelfora14", "firme14", "firme14b", "firmegoogle", "firmegoogleb", "antesfirme14", "antesfirmegoogle", "mortes14", "antesmortes14", "sozinho14", "antessozinho14", "sonho14", "sonhogoogle", "servicosgoogle", "antesservicosgoogle", "porcima14", "atualizar14", "janelas14", "parou14", "site1", "site2", "site3", "site4"), "swangle_indirect")
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
-    phone = name in FONE or name in ("quatrok", "sondamouse", "servicos", "antesservicos", "mesaweb14", "mesalinks14", "atualizar", "atualizar14", "subir", "subir8", "subir13", "subir14", "ladoalado", "sobreprevia")
-    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "google-tv" if "google" in name else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14", "subir", "subir8", "subir13", "subir14", "ladoalado", "sobreprevia") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
+    phone = name in FONE or name in ("quatrok", "sondamouse", "servicos", "antesservicos", "mesaweb14", "mesalinks14", "atualizar", "atualizar14", "subir", "subir8", "subir13", "subir14", "ladoalado", "sobreprevia", "mesamouse4k")
+    return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "google-tv" if "google" in name else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "3840x2160 640" if name == "mesamouse4k" else "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14", "subir", "subir8", "subir13", "subir14", "ladoalado", "sobreprevia") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))
