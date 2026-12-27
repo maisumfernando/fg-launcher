@@ -229,11 +229,11 @@ def estado(quando):
 CRONO = """i=0; while [ $i -lt 170 ]; do i=$((i+1)); echo "$(date +%s%N | cut -c1-13) pid=$(pidof com.fglauncher.app | tr ' ' ,) $(pm list packages --show-versioncode com.fglauncher.app | head -1 | sed 's/.*versionCode://') tela=$(screencap -p | wc -c) $(dumpsys window | grep -m1 mCurrentFocus | sed 's/.* //; s/}//')"; sleep 0.2; done > /data/local/tmp/crono.txt"""
 def cronometro():
     """Anota, da própria TV, quem está vivo e o que há na tela durante a troca."""
-    pathlib.Path("/tmp/crono.sh").write_text(CRONO); adb("push", "/tmp/crono.sh", "/data/local/tmp/crono.sh"); sh("pkill -f crono.sh; rm -f /data/local/tmp/crono.txt; setsid nohup sh /data/local/tmp/crono.sh > /dev/null 2>&1 < /dev/null &")
+    pathlib.Path("/tmp/crono.sh").write_text(CRONO); adb("push", "/tmp/crono.sh", "/data/local/tmp/crono.sh"); sh("pkill -f '[c]rono.sh'"); sh("rm -f /data/local/tmp/crono.txt; setsid nohup sh /data/local/tmp/crono.sh > /dev/null 2>&1 < /dev/null &")
 def demora(nome):
     """Quanto tempo a TV fica sem o launcher na tela, da última imagem dele à primeira da versão nova. Uma tela preta pesa quase nada em PNG."""
     q = []
-    for l in sh("pkill -f crono.sh; cat /data/local/tmp/crono.txt").splitlines():
+    for l in sh("pkill -f '[c]rono.sh'; cat /data/local/tmp/crono.txt").splitlines():
         m = re.match(r"(\d+) pid=([\d,]*) (\d*) tela=(\d+) ?(.*)", l)
         if m: q.append((int(m[1]), m[2], m[3], int(m[4]), m[5]))
     if not q: print("   sem medida"); return
