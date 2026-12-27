@@ -62,7 +62,8 @@ class Work(val book: Book, private val tongue: Tongue, private val locale: Local
         fun day(s: Int) = Style.shape(s).let { it == Shape.DATE || it == Shape.BOTH }
         return when (n) {
             is Formula.At -> at(n.sheet, n.r, n.c)
-            is Formula.Span -> { for (r in n.r1..minOf(n.r2, n.r1 + 30)) for (c in n.c1..minOf(n.c2, n.c1 + 30)) at(n.sheet, r, c).let { if (it != 0) return it }; 0 }
+            // Uma coluna com números soltos e valores em reais soma em reais.
+            is Formula.Span -> { var first = 0; for (r in n.r1..minOf(n.r2, n.r1 + 30)) for (c in n.c1..minOf(n.c2, n.c1 + 30)) at(n.sheet, r, c).let { if (Style.shape(it) == Shape.MONEY) return it; if (first == 0) first = it }; first }
             is Formula.Neg -> kin(t, n.a); is Formula.Part -> only(Shape.PERCENT)
             is Formula.Bin -> { val a = kin(t, n.a); val b = kin(t, n.b); val x = Style.shape(a); val y = Style.shape(b)
                 when (n.op) {

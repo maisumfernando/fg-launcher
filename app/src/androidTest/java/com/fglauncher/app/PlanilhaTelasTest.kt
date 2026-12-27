@@ -84,22 +84,22 @@ class PlanilhaTelasTest {
         // Uma tabela pequena, com Tab e Enter, como se faz em qualquer planilha.
         for ((x, y) in listOf("Gastos do mês" to "Valor", "Mercado" to "1.234,5", "Luz" to "R$ 180,90", "Internet" to "R$ 99,90")) { a.type(x, KeyEvent.KEYCODE_TAB); a.type(y) }
         assertEquals("o Enter volta à primeira coluna", "A5", main { Spot.name(b.r, b.c) }); a.type("Total", KeyEvent.KEYCODE_TAB); a.type("=soma(b2:b4")
-        assertEquals("R$ 180,90", b.see("B3")); assertEquals("a conta fecha o parêntese e soma", "1515,3", b.see("B5"))
+        assertEquals("R$ 180,90", b.see("B3")); assertEquals("a conta fecha o parêntese, soma e sai em reais", "R$ 1.515,30", b.see("B5"))
         assertEquals("SUM(B2:B4)", main { b.table[4, 1]!!.f }); shot("p01-2-tabela")
         // Desfazer, refazer e escrever por cima.
-        a.hit(KeyEvent.KEYCODE_Z, meta = ctrl); assertEquals("", b.see("B5")); a.hit(KeyEvent.KEYCODE_Y, meta = ctrl); assertEquals("1515,3", b.see("B5"))
-        main { b.go(1, 1) }; a.type("1000"); assertEquals("1280,8", b.see("B5"))
+        a.hit(KeyEvent.KEYCODE_Z, meta = ctrl); assertEquals("", b.see("B5")); a.hit(KeyEvent.KEYCODE_Y, meta = ctrl); assertEquals("R$ 1.515,30", b.see("B5"))
+        main { b.go(1, 1) }; a.type("1000"); assertEquals("R$ 1.280,80", b.see("B5"))
         // F2 edita o que há; Esc desiste.
         main { b.go(0, 0) }; a.hit(KeyEvent.KEYCODE_F2); main { a.write(" de dezembro") }; assertEquals("Gastos do mês de dezembro", main { b.text }); a.hit(KeyEvent.KEYCODE_ESCAPE); assertEquals("Gastos do mês", b.see("A1")); assertTrue(main { b.edit == null })
         // Os nomes de contas aparecem enquanto se escreve, e Tab aceita.
         main { b.go(6, 1) }; main { a.write("=mé") }; Thread.sleep(300); assertTrue("sugere MÉDIA: ${main { b.words }}", main { "MÉDIA" in b.words }); shot("p01-3-sugestao", 200); a.hit(KeyEvent.KEYCODE_TAB); assertTrue(main { b.text }, main { b.text.startsWith("=MÉDIA") }); a.hit(KeyEvent.KEYCODE_ESCAPE); if (main { b.edit != null }) a.hit(KeyEvent.KEYCODE_ESCAPE)
         // As setas apontam casas no meio de uma conta.
-        main { b.go(6, 1) }; main { a.write("=") }; a.hit(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP); assertEquals("=B5", main { b.text }); main { a.write("*2") }; a.hit(KeyEvent.KEYCODE_ENTER); assertEquals("2561,6", b.see("B7"))
+        main { b.go(6, 1) }; main { a.write("=") }; a.hit(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP); assertEquals("=B5", main { b.text }); main { a.write("*2") }; a.hit(KeyEvent.KEYCODE_ENTER); assertEquals("R$ 2.561,60", b.see("B7"))
         // Um erro explica em palavras.
         a.type("=B7/0"); main { b.go(7, 1) }; Thread.sleep(300); assertTrue("explica o erro", leitor.pecas().any { it.texto.contains("divide por zero") }); shot("p01-4-erro", 200)
         // Guarda sozinha e volta igual.
         until("guardada") { b.saved && b.file.length() > 100 }; val f = main { b.file }; log("arquivo de ${f.length()} bytes: ${main { w.title }}"); assertEquals("Gastos do mês", main { w.title }); main { desk.closeAll() }; Thread.sleep(800)
-        val (_, c) = table(a, f.path); assertEquals("1280,8", c.see("B5")); assertEquals("#DIV/0!", c.see("B8"))
+        val (_, c) = table(a, f.path); assertEquals("R$ 1.280,80", c.see("B5")); assertEquals("#DIV/0!", c.see("B8"))
     }
 
     @Test fun p02_mouse() {

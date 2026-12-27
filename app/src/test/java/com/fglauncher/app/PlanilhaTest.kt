@@ -172,7 +172,7 @@ class PlanilhaTest {
         assertEquals("R$ 226,00", w.shown(t, 3, 1).replace('\u00a0', ' '))
         assertEquals("R$ 4,51", put("E2", "=B2*D2")); assertEquals("R$ 40,59", put("E3", "=B2-B2*D2")); assertEquals("R$ 113,00", put("E4", "=MÉDIA(B2:B3)")); assertEquals("2", put("E5", "=C3-C2"))
         assertEquals("09/02/2027", put("E6", "=C2+30")); assertEquals("2", put("E7", "=CONT.NÚM(B2:B3)")); assertEquals("0,25", put("E8", "=1/4")); assertEquals("10%", put("E9", "=10%")); assertEquals("R$ 180,90", put("E10", "=PROCV(\"Luz\";A1:C3;2;FALSO)"))
-        assertTrue(put("E11", "=HOJE()").matches(Regex("\\d\\d/\\d\\d/\\d{4}"))); assertFalse("R$" in put("E12", "=B3/B2"))
+        assertTrue(put("E11", "=HOJE()").matches(Regex("\\d\\d/\\d\\d/\\d{4}"))); assertFalse("R$" in put("E12", "=B3/B2")); put("G1", "1.234,5"); put("G2", "R$ 180,90"); assertEquals("R$ 1.415,40", put("G3", "=SOMA(G1:G2)"))
         w.style(t, Block(12, 4, 12, 4)) { Style.shape(it, Shape.NUMBER) }; assertEquals("226", put("E13", "=B4"))
     }
 }
