@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
         touched = System.currentTimeMillis()
         val palco = Palco(this).also { it.tag = Palco.TAG; com.fglauncher.app.mouse.Reins.fit(this, it).asleep = { calm } }
         val look = hub.store.now.let { Palette.of(Themes.of(it.theme, it.photoHue), it.isDark()) }
-        floor = com.fglauncher.app.ui.kit.Floor(look.deep) { Palco.of(this)?.width1 == 0 }; window.setBackgroundDrawable(floor)
+        floor = com.fglauncher.app.ui.kit.Floor(look.deep) { (Palco.of(this)?.width1 ?: 0) == 0 }; window.setBackgroundDrawable(floor)
         setContentView(palco)
         palco.content.setContent {
             val conf by hub.store.config.collectAsState()
