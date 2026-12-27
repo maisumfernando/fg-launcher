@@ -15,7 +15,10 @@ import kotlin.math.sqrt
  * Não imitam cada enfeite do original: mostram os mesmos dados, nas mesmas cores, com letra que se lê de longe.
  */
 internal class Charts(private val paints: Paints, private val face: String) {
-    private data class Row(val name: String, val cats: List<String>, val xs: List<Double?>, val vals: List<Double?>, val tone: Tone, val points: Map<Int, Tone>, val labels: Node?, val width: Double, val dots: Boolean, val smooth: Boolean, val format: String, val far: Map<Int, Double> = emptyMap(), val fat: List<Double?> = emptyList())
+    private data class Row(val name: String, val cats: List<String>, val xs: List<Double?>, val vals: List<Double?>, val tone: Tone, val points: Map<Int, Tone>, val labels: Node?, val width: Double, val dots: Boolean, val smooth: Boolean, val format: String, val far: Map<Int, Double> = emptyMap(), val fat: List<Double?> = emptyList()) {
+        /** Um ponto pode ter um rótulo diferente dos outros, ou nenhum. */
+        val own: Map<Int, Node> = labels?.all("dLbl").orEmpty().mapNotNull { l -> l.kid("idx")?.int("val")?.let { it to l } }.toMap()
+    }
     private class Plot(val kind: String, val rows: List<Row>, val stack: String, val sideways: Boolean, val gap: Double, val overlap: Double, val hole: Double, val labels: Node?, val start: Double, val vary: Boolean)
 
     private val b = StringBuilder()
@@ -83,7 +86,7 @@ internal class Charts(private val paints: Paints, private val face: String) {
         if (x.startsWith("m/d/y")) return@runCatching java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.SHORT).withLocale(Html.locale).format(at)
         java.time.format.DateTimeFormatter.ofPattern(x.replace(Regex("[^ymd/. ,-]"), "").replace('m', 'M').replace(Regex("y+")) { if (it.value.length > 2) "yyyy" else "yy" }.replace(Regex("d{3,}"), "EEE").replace(Regex("M{4,}"), "MMMM"), Html.locale).format(at)
     }.getOrNull()
-    private fun shows(r: Row, p: Plot, k: String) = (r.labels ?: p.labels)?.kid(k)?.flag("val") == true
+    private fun shows(r: Row, p: Plot, k: String, i: Int): Boolean { val o = r.own[i]; return if (o?.kid("delete")?.flag("val") == true) false else (o?.kid(k) ?: (r.labels ?: p.labels)?.kid(k))?.flag("val") == true }
 
     // ---- Pizza e rosca ----
 
@@ -93,7 +96,7 @@ internal class Charts(private val paints: Paints, private val face: String) {
             val v = abs(v0 ?: 0.0); if (v == 0.0) return@forEachIndexed; val e = a + v / sum * 2 * PI; val big = if (e - a > PI) 1 else 0; val c = row.points[i] ?: accent(i); val off = (row.far[i] ?: 0.0) * rad; val ox = cx + off * cos((a + e) / 2); val oy = cy + off * sin((a + e) / 2); fun pt(q: Double, k: Double) = "${n(ox + k * cos(q))} ${n(oy + k * sin(q))}"
             if (v / sum > 0.9999) b.append("<circle cx=\"${n(cx)}\" cy=\"${n(cy)}\" r=\"${n((rad + hole) / 2)}\" fill=\"none\" stroke=\"${c.css}\" stroke-width=\"${n(rad - hole)}\"/>")
             else b.append("<path d=\"M${pt(a, rad)}A${n(rad)} ${n(rad)} 0 $big 1 ${pt(e, rad)}${if (hole > 0) "L${pt(e, hole)}A${n(hole)} ${n(hole)} 0 $big 0 ${pt(a, hole)}Z" else "L${n(ox)} ${n(oy)}Z"}\" fill=\"${c.css}\" stroke=\"#fff\" stroke-width=\"1.5\"/>")
-            val said = listOfNotNull(if (shows(row, p, "showCatName")) row.cats.getOrNull(i) else null, if (shows(row, p, "showVal")) say(v0 ?: 0.0, row.format) else null, if (shows(row, p, "showPercent")) "${Math.round(v / sum * 100)}%" else null).joinToString(" · ")
+            val said = listOfNotNull(if (shows(row, p, "showCatName", i)) row.cats.getOrNull(i) else null, if (shows(row, p, "showVal", i)) say(v0 ?: 0.0, row.format) else null, if (shows(row, p, "showPercent", i)) "${Math.round(v / sum * 100)}%" else null).joinToString(" · ")
             if (said.isNotEmpty() && v / sum > 0.03) { val m = (a + e) / 2; val k = if (hole > 0) (rad + hole) / 2 else rad * 0.66; word(said, ox + k * cos(m), oy + k * sin(m) + size * 0.35, size, if (c.r * 0.299 + c.g * 0.587 + c.b * 0.114 > 165) Tone(40, 40, 40) else Tone.WHITE, "middle", true) }
             a = e
         }
@@ -161,13 +164,13 @@ internal class Charts(private val paints: Paints, private val face: String) {
                 "bar" -> { val ov = if (piled) 0.0 else p.overlap.coerceIn(-1.0, 0.9); val thick = slot / (groups - (groups - 1) * ov + p.gap)
                     p.rows.forEachIndexed { s, row -> val lane = if (piled) g else g + s
                         row.vals.forEachIndexed { i, x0 -> val x = part(i, x0 ?: return@forEachIndexed); val from = if (!piled) 0.0 else if (x >= 0) pos[i] else neg[i]; val to = from + x; if (piled) if (x >= 0) pos[i] = to else neg[i] = to; val order = if (side && !turned) groups - 1 - lane else lane; val a = at(i) - (groups * thick - (groups - 1) * ov * thick) / 2 + order * thick * (1 - ov); val c = row.points[i] ?: row.tone
-                            if (side) { val x1 = minOf(vx(from), vx(to)); val x2 = maxOf(vx(from), vx(to)); b.append("<rect x=\"${n(x1)}\" y=\"${n(a)}\" width=\"${n(x2 - x1)}\" height=\"${n(thick)}\" fill=\"${c.css}\"/>"); if (shows(row, p, "showVal")) if (piled) word(say(x0, row.format), (x1 + x2) / 2, a + thick / 2 + small * 0.35, small, Tone.WHITE, "middle") else word(say(x0, row.format), (if (x >= 0) x2 + 5 else x1 - 5), a + thick / 2 + small * 0.35, small, ink, if (x >= 0) "start" else "end") }
-                            else { val y1 = minOf(vy(from), vy(to)); val y2 = maxOf(vy(from), vy(to)); b.append("<rect x=\"${n(a)}\" y=\"${n(y1)}\" width=\"${n(thick)}\" height=\"${n(y2 - y1)}\" fill=\"${c.css}\"/>"); if (shows(row, p, "showVal")) if (piled) word(say(x0, row.format), a + thick / 2, (y1 + y2) / 2 + small * 0.35, small, Tone.WHITE, "middle") else word(say(x0, row.format), a + thick / 2, if (x >= 0) y1 - 4 else y2 + small, small, ink, "middle") } } }
+                            if (side) { val x1 = minOf(vx(from), vx(to)); val x2 = maxOf(vx(from), vx(to)); b.append("<rect x=\"${n(x1)}\" y=\"${n(a)}\" width=\"${n(x2 - x1)}\" height=\"${n(thick)}\" fill=\"${c.css}\"/>"); if (shows(row, p, "showVal", i)) if (piled) word(say(x0, row.format), (x1 + x2) / 2, a + thick / 2 + small * 0.35, small, Tone.WHITE, "middle") else word(say(x0, row.format), (if (x >= 0) x2 + 5 else x1 - 5), a + thick / 2 + small * 0.35, small, ink, if (x >= 0) "start" else "end") }
+                            else { val y1 = minOf(vy(from), vy(to)); val y2 = maxOf(vy(from), vy(to)); b.append("<rect x=\"${n(a)}\" y=\"${n(y1)}\" width=\"${n(thick)}\" height=\"${n(y2 - y1)}\" fill=\"${c.css}\"/>"); if (shows(row, p, "showVal", i)) if (piled) word(say(x0, row.format), a + thick / 2, (y1 + y2) / 2 + small * 0.35, small, Tone.WHITE, "middle") else word(say(x0, row.format), a + thick / 2, if (x >= 0) y1 - 4 else y2 + small, small, ink, "middle") } } }
                     g += if (piled) 1 else p.rows.size }
                 else -> p.rows.forEach { row -> val under = pos.copyOf(); val pts = row.vals.mapIndexedNotNull { i, x0 -> x0?.let { x -> val to = (if (piled) pos[i] else 0.0) + part(i, x); if (piled) pos[i] = to; Triple(at(i), vy(to), i) } }; if (pts.isEmpty()) return@forEach
                     if (p.kind == "area") { val back = pts.asReversed().joinToString("") { "L${n(it.first)} ${n(vy(if (piled) under[it.third] else 0.0))}" }; b.append("<path d=\"M${pts.joinToString("L") { "${n(it.first)} ${n(it.second)}" }}${back}Z\" fill=\"${row.tone.css}\" fill-opacity=\"${if (piled) 1 else 0.75}\"/>") }
                     else trail(pts.map { it.first to it.second }, row)
-                    if (shows(row, p, "showVal")) pts.forEach { word(say(row.vals[it.third]!!, row.format), it.first, it.second - 8, small, ink, "middle") } }
+                    pts.forEach { if (shows(row, p, "showVal", it.third)) word(say(row.vals[it.third]!!, row.format), it.first, it.second - 8, small, ink, "middle") } }
             }
         }
     }

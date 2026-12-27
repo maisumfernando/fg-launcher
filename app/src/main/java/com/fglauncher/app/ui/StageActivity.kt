@@ -295,7 +295,7 @@ class StageActivity : ScreenActivity() {
                 if (pill != null) Pill { Txt(pill, Type.label, Color.White, lines = 1) }
                 else if (t.aim != Aim.OFF && t.moved <= 2) Pill { Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) { Say("▲ ▼ ◀ ▶", t("mover")); Say("OK", if (t.aim == Aim.HAND) t("tocar") else t("avançar")); Say(t("Voltar"), t("guardar")) } }
                 else if (hint && s.ready) Pill { Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) { Say("◀ ▶", t("trocar de slide")); Say(t("Segure OK"), t("ferramentas")); Say(t("Voltar"), t("sair")) } }
-                else AnimatedVisibility(shown && s.count > 1 && s !is HtmlShow, Modifier.align(Alignment.BottomEnd).padding(24.dp), enter = fadeIn(tween(120)), exit = fadeOut(tween(300))) { Box(Modifier.background(INK, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 7.dp)) { Txt("${s.at + 1} / ${s.count}", Type.label, Color.White, lines = 1) } }
+                else AnimatedVisibility(shown && s.count > 1 && s !is HtmlShow, Modifier.align(Alignment.BottomEnd).padding(24.dp), enter = fadeIn(tween(120)), exit = fadeOut(tween(300))) { Box(Modifier.background(INK, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 7.dp)) { Txt("\u2066${s.at + 1} / ${s.count}\u2069", Type.label, Color.White, lines = 1) } }
             }
             AnimatedVisibility(tools, Modifier.align(Alignment.BottomCenter), enter = slideInVertically(tween(180)) { it / 2 } + fadeIn(tween(140)), exit = slideOutVertically(tween(140)) { it / 2 } + fadeOut(tween(120))) { Tools(t, modals) }
             if (overview) Overview(t)

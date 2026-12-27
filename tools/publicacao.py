@@ -58,6 +58,13 @@ if abre("Ajustes", "r-ajustes"):
     if abre("Mais recursos", "r-recursos"):
         for n, f in [("Câmeras de segurança", "cameras"), ("Arquivos e pendrive", "arquivos"), ("O que está tocando", "tocando"), ("Canais", "canais")]:
             if abre(n, f"r-{f}", 3): volta()
+# As apresentações, por "abrir com": cada tipo abre e obedece à seta, também depois de reduzido.
+sh(f"appops set {R} MANAGE_EXTERNAL_STORAGE allow"); sh("mkdir -p /sdcard/Documents")
+for n in ("aula.pptx", "aula.odp", "aula.html"):
+    adb("push", f"app/src/test/resources/slides/{n}", f"/sdcard/Documents/{n}"); sh(f"am start -W -n {R}/com.fglauncher.app.ui.OpenActivity -a android.intent.action.VIEW -d file:///sdcard/Documents/{n}"); time.sleep(10); um = foto(); um.save(OUT / f"r-slides-{n[-4:].strip('.')}-1.png")
+    sh("input keyevent 22"); time.sleep(2.5); dois = foto(); dois.save(OUT / f"r-slides-{n[-4:].strip('.')}-2.png"); quanto = mudou(um, dois); print(f"{n}: a seta mudou {quanto:.0%}", flush=True)
+    if quanto < 0.01 or len(set(um.resize((96, 54)).getdata())) < 12: falhas.append(f"{n}: não abriu ou não avançou")
+    volta(1); time.sleep(0.2); sh("input keyevent 4"); time.sleep(1.5)
 if LEVE:
     volta(3); sh("input keyevent 3"); d = sh(f"dumpsys package {R}")
     for servico in ("HelperService", "NoticeService", "BIND_ACCESSIBILITY_SERVICE", "BIND_NOTIFICATION_LISTENER_SERVICE"):
