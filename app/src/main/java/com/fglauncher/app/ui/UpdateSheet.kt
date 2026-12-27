@@ -60,6 +60,7 @@ fun UpdateSheet(hub: Hub, close: () -> Unit) {
     var last by remember { mutableStateOf<Release?>(null) }
     s.about?.let { last = it }
     val r = s.about ?: last
+    LaunchedEffect(Unit) { if (s is Updater.State.Rest) hub.updater.ask() }
     LaunchedEffect(s::class) { repeat(20) { if (runCatching { go.requestFocus() }.isSuccess) return@LaunchedEffect; delay(40) } }
     val title = when { s is Updater.State.Checking -> t("Verificando…"); s is Updater.State.Fresh -> t("Você já tem a versão mais nova"); r != null -> t("FG Launcher {0}", r.name); else -> t("Atualizações") }
     Sheet(title, when (val x = s) {
