@@ -58,6 +58,8 @@ class Board(val hub: Hub, private val desk: Desk, private val w: Win) {
     /** Muda a cada vez que o desenho precisa ser refeito. Só quem desenha e os botões o leem. */
     var tick by mutableIntStateOf(0); private set
     fun redraw() { tick++ }
+    /** Muda quando a folha só rola. Quem não depende do lugar não precisa saber. */
+    var roll by mutableIntStateOf(0); private set
 
     // ---- Abrir e guardar ----
 
@@ -73,7 +75,7 @@ class Board(val hub: Hub, private val desk: Desk, private val w: Win) {
     val title: String get() = name.ifEmpty { first(book) }
 
     suspend fun open(f: File) { flush(); val x = withContext(Dispatchers.IO) { trays.load(f)?.let { it to Book.of(it.tables) } }; if (x == null) { fresh(); return }; file = f; name = x.first.given; source = x.first.source; lost = x.first.lost; show(x.second, x.first.on) }
-    fun fresh(b: Book = Book(arrayListOf(Table(t("Folha {0}", 1)))), called: String = "", from: String = "") { flush(); file = trays.fresh(); name = called; source = from; lost = b.lost; b.tables.forEach { if (it.wide.isEmpty() && from.isNotEmpty()) for (c in 0 until minOf(it.cols, 40)) fit(it, c, 260) }; show(b, 0) }
+    fun fresh(b: Book = Book(arrayListOf(Table(t("Folha {0}", 1)))), called: String = "", from: String = "") { flush(); file = trays.fresh(); name = called; source = from; lost = b.lost; show(b, 0) }
 
     private fun show(b: Book, i: Int) {
         edit = null; slot?.put(""); work = Work(b, tongue, locale); on = i.coerceIn(0, b.tables.size - 1); r = 0; c = 0; r2 = 0; c2 = 0; sx = 0f; sy = 0f; saved = true; lay()
@@ -116,15 +118,23 @@ class Board(val hub: Hub, private val desk: Desk, private val w: Win) {
     fun rowAt(y: Float): Int = (y / row).toInt().coerceIn(0, Spot.ROWS - 1)
 
     /** A largura em que tudo o que está na coluna aparece. */
-    fun fit(t: Table, c: Int, most: Int = 480) { var n = 0; var x = 0f; for (r in 0 until t.rows) { val s = if (t === table) shown(r, c) else Look.show(t[r, c]?.let { it.n ?: it.b ?: it.t }, t[r, c]?.s ?: 0, tongue, locale); if (s.isEmpty()) continue; pen.isFakeBoldText = (t[r, c]?.s ?: 0) and Style.BOLD != 0; x = maxOf(x, pen.measureText(s.substringBefore('\n'))); if (++n > 3_000) break }; pen.isFakeBoldText = false; if (x > 0f) t.wide[c] = (x + 18f).toInt().coerceIn(44, most) }
+    fun fit(c: Int) { val t = table; pen(t, c, 480, 5_000) { shown(it, c) } }
+    /** Um arquivo sem larguras, como o csv, ganha as que mostram o começo dele. Pode correr fora da tela. */
+    fun fit(b: Book) = b.tables.forEach { t -> if (t.wide.isEmpty()) for (c in 0 until minOf(t.cols, 40)) pen(t, c, 260, 300) { r -> t[r, c]?.let { x -> Look.show(x.n ?: x.b ?: x.t, x.s, tongue, locale) }.orEmpty() } }
+    private fun pen(t: Table, c: Int, most: Int, rows: Int, text: (Int) -> String) { val p = android.text.TextPaint(pen); var x = 0f; for (r in 0 until minOf(t.rows, rows)) { val s = text(r); if (s.isEmpty()) continue; Ruled.dress(p, t[r, c]?.s ?: 0); x = maxOf(x, p.measureText(s.substringBefore('\n'))) }; if (x > 0f) t.wide[c] = (x + 18f).toInt().coerceIn(44, most) }
+    /** Um número que não caberia alarga a coluna: ninguém precisa saber o que é um "####". */
+    private fun roomy(b: Block) { val t = table; val z = work.clip(t, b); if (z.rows * z.cols > 3_000) return; val p = android.text.TextPaint(pen); for (c in z.c1..z.c2) { var x = 0f; for (r in z.r1..z.r2) if (value(r, c) is Double) { Ruled.dress(p, t[r, c]?.s ?: 0); x = maxOf(x, p.measureText(work.shown(t, r, c)) + 14f) }; if (x > (t.wide[c] ?: WIDE)) t.wide[c] = x.toInt().coerceAtMost(260) + 1 } }
     fun widen(c: Int, v: Float) { table.wide[c] = v.toInt().coerceIn(20, 900); lay(); tick++ }
 
-    fun scroll(dx: Float, dy: Float) { val t = table; val ex = left(maxOf(t.cols + 6, c2 + 4, 26).coerceAtMost(Spot.COLS)); val ey = maxOf(t.rows + 40, minOf(r2, Spot.ROWS - 2) + 10, 100).coerceAtMost(Spot.ROWS) * row; val x = (sx + dx).coerceIn(0f, (ex - vw).coerceAtLeast(0f)); val y = (sy + dy).coerceIn(0f, (ey - vh).coerceAtLeast(0f)); if (x != sx || y != sy) { sx = x; sy = y; tick++ } }
+    fun scroll(dx: Float, dy: Float) { val t = table; val ex = left(maxOf(t.cols + 6, c2 + 4, 26).coerceAtMost(Spot.COLS)); val ey = maxOf(t.rows + 40, minOf(r2, Spot.ROWS - 2) + 10, 100).coerceAtMost(Spot.ROWS) * row; val x = (sx + dx).coerceIn(0f, (ex - vw).coerceAtLeast(0f)); val y = (sy + dy).coerceIn(0f, (ey - vh).coerceAtLeast(0f)); if (x != sx || y != sy) { sx = x; sy = y; roll++ } }
     fun reveal(r: Int, c: Int) { val x = left(c); val e = left(c + 1); if (x < sx || e - x > vw) sx = x else if (e > sx + vw) sx = e - vw; val y = r * row; if (y < sy) sy = y else if (y + row > sy + vh) sy = y + row - vh; sy = sy.coerceAtLeast(0f) }
 
-    private val cache = HashMap<Int, String>()
-    /** O que uma casa mostra. Fica lembrado até algo mudar: rolar a folha não refaz as contas. */
-    fun shown(r: Int, c: Int): String { val k = Spot.key(r, c); if (k !in table.cells) return ""; return cache.getOrPut(k) { work.shown(table, r, c) } }
+    /** Uma casa pronta para desenhar: o que mostra, de que tipo é e a largura, contada em letras de tamanho 1. */
+    class Seen(val text: String, val value: Any?) { val line = text.substringBefore('\n'); var wide = -1f }
+    private val cache = HashMap<Int, Seen>()
+    /** Fica lembrado até algo mudar: rolar a folha não refaz as contas nem as medidas. */
+    fun seen(r: Int, c: Int): Seen? { val k = Spot.key(r, c); return cache[k] ?: table.cells[k]?.takeIf { !it.empty }?.let { Seen(work.shown(table, r, c), value(r, c)).also { x -> cache[k] = x } } }
+    fun shown(r: Int, c: Int): String = seen(r, c)?.text.orEmpty()
     fun value(r: Int, c: Int): Any? = work.calc.value(on, r, c)
 
     // ---- O que está escolhido ----
@@ -175,7 +185,7 @@ class Board(val hub: Hub, private val desk: Desk, private val w: Win) {
     fun end(keep: Boolean = true): Boolean {
         val e = edit ?: return false; val s = slot?.text?.toString() ?: text; edit = null; slot?.put(""); text = ""; a = -1; mark = null; words = emptyList()
         if (on != e.sheet) { on = e.sheet; cache.clear(); lay(); reveal(e.r, e.c) }; r = e.r; c = e.c; r2 = r; c2 = c
-        if (keep && s != e.first) { work.type(table, r, c, s); changed() } else tick++
+        if (keep && s != e.first) { work.type(table, r, c, s); roomy(sel); changed() } else tick++
         return true
     }
     private fun step(dr: Int, dc: Int) { end(); if (dc != 0) { val h = if (home < 0) c else home; go(r, c + dc); home = h } else { val h = home; go(r + dr, if (h >= 0 && dr > 0) h else c); home = -1 } }
@@ -222,7 +232,7 @@ class Board(val hub: Hub, private val desk: Desk, private val w: Win) {
 
     /** A aparência da casa ativa. */
     val style: Int get() = table[r, c]?.s ?: 0
-    fun paint(f: (Int) -> Int) { end(); work.style(table, sel, f); changed() }
+    fun paint(f: (Int) -> Int) { end(); work.style(table, sel, f); roomy(sel); changed() }
     fun toggle(bit: Int) { val on = style and bit == 0; paint { if (on) it or bit else it and bit.inv() } }
     fun wipe() { work.clear(table, sel); changed() }
     fun undo() { if (end(false)) return; back(work.undo()) }
@@ -230,18 +240,18 @@ class Board(val hub: Hub, private val desk: Desk, private val w: Win) {
     private fun back(x: Pair<Int, Block>?) { if (on >= book.tables.size) on = book.tables.size - 1; if (x != null) { on = x.first; changed(); pick(x.second) } else changed() }
 
     /** Soma ou outra conta de um clique. Sem números por perto, começa a conta e espera a pessoa apontar as casas. */
-    fun total(name: String) { end(); val b = work.total(table, sel, name); if (b != null) { changed(); pick(b) } else { r2 = r; c2 = c; begin("=" + Names.show(name, tongue) + "(") } }
+    fun total(name: String) { end(); val b = work.total(table, sel, name); if (b != null) { roomy(b); changed(); pick(b) } else { r2 = r; c2 = c; begin("=" + Names.show(name, tongue) + "(") } }
 
     fun copy(cut: Boolean = false) { val x = work.copy(table, sel, cut); held = x; Clip.copy(hub.app, x.text); tick++ }
     fun paste(values: Boolean = false) {
         end(); val s = Clip.read(hub.app); val h = held?.takeIf { s == null || s == it.text.take(200_000) }
         val b = if (h != null && !(values && h.table !in book.tables)) work.paste(table, sel, h, values) else work.paste(table, sel, s ?: return)
-        if (h?.cut == true) held = null; changed(); pick(b)
+        if (h?.cut == true) held = null; roomy(b); changed(); pick(b)
     }
-    fun sort(up: Boolean) { end(); val b = work.sort(table, sel, c, up); changed(); pick(b, false) }
+    fun sort(up: Boolean) { end(); val was = sel; val b = work.sort(table, was, c, up); changed(); if (was.rows > 1) pick(b, false) }
     /** Abre ou tira linhas ou colunas inteiras, tantas quantas estão escolhidas. */
     fun grow(rows: Boolean, open: Boolean) { end(); val b = sel; val n = (if (rows) b.rows else b.cols).coerceAtMost(500); work.grow(table, rows, if (rows) b.r1 else b.c1, if (open) n else -n); changed(); go(b.r1, b.c1) }
-    fun fill(to: Block) { val b = sel; if (to != b) { work.fill(table, b, to); changed(); pick(to, false) } }
+    fun fill(to: Block) { val b = sel; if (to != b) { work.fill(table, b, to); roomy(to); changed(); pick(to, false) } }
 
     fun addSheet() { end(); on = work.add(t("Folha {0}", book.tables.size + 1)); r = 0; c = 0; r2 = 0; c2 = 0; sx = 0f; sy = 0f; changed() }
     fun dropSheet(i: Int) { end(); work.drop(i); on = on.coerceAtMost(book.tables.size - 1); r = 0; c = 0; r2 = 0; c2 = 0; changed() }

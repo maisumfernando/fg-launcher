@@ -90,11 +90,11 @@ class MouseTelasTest {
         fun look() = "foco ${main { a.currentFocus?.javaClass?.simpleName }}"
         fun at() = main { r.spot }
         // Primeiro ao canto, para sobrar espaço; depois 40 passos lentos e 12 rápidos.
-        val t = mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..4).joinToString(NL) { step(6, 14, 40) }, wait(900), (1..40).joinToString(NL) { step(4, 0, 30) }, wait(900), (1..8).joinToString(NL) { step(30, 0, 12) }, wait(900))
-        val seen = ArrayList<Pair<Float, Float>>(); var cpu0 = 0L; var cpu1 = 0L; var still = 0; var last = -1f to -1f
+        val t = mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..4).joinToString(NL) { step(6, 14, 40) }, wait(1_800), (1..40).joinToString(NL) { step(4, 0, 30) }, wait(1_800), (1..8).joinToString(NL) { step(30, 0, 12) }, wait(1_800))
+        val seen = ArrayList<Pair<Float, Float>>(); var cpu0 = 0L; var cpu1 = 0L; var since = 0L; var last = -1f to -1f
         var moved = false; val stops = ArrayList<Pair<Float, Float>>()
         while (t.isAlive) {
-            val p = at(); if (p != last) { if (!moved) { moved = true; if (stops.size == 1) cpu0 = main { Debug.threadCpuTimeNanos() } }; still = 0; last = p; seen += p } else if (moved && ++still > 11) { moved = false; stops += p; if (stops.size == 2) cpu1 = main { Debug.threadCpuTimeNanos() } }
+            val p = at(); if (p != last) { if (!moved) { moved = true; if (stops.size == 1) cpu0 = main { Debug.threadCpuTimeNanos() } }; since = SystemClock.uptimeMillis(); last = p; seen += p } else if (moved && SystemClock.uptimeMillis() - since > 800) { moved = false; stops += p; if (stops.size == 2) cpu1 = main { Debug.threadCpuTimeNanos() } }
             Thread.sleep(40)
         }
         val own = main { r.held || a.cursor.on }; val quick = main { a.cursor.quick }
@@ -119,9 +119,10 @@ class MouseTelasTest {
         a = enter(112); val near = trip(a, "112 por cento")
         a = enter(200); val twice = trip(a, "200 por cento"); shot("r01-3-duzentos", 0)
         assertTrue("em 200% o ponteiro é o nosso", twice.own); assertTrue("e mora na folha rápida", twice.quick)
-        val k = if (big) 2f else 1f
+        // A barra de um telefone encurta a tela emulada em 4K; numa TV, ela é inteira.
+        val k = if (big) a.resources.displayMetrics.heightPixels / 1080f else 1f
         log("devagar: TV ${tv.slow}, 100% ${same.slow}, 200% ${twice.slow}; depressa: ${tv.fast}, ${same.fast}, ${twice.fast}; processador da tela em 40 passos: ${tv.cpu}, ${same.cpu}, ${twice.cpu} ms")
-        assertEquals("devagar, 100%", tv.slow * k, same.slow, tv.slow * 0.16f * k); assertEquals("devagar, 200%", tv.slow * 2 * k, twice.slow, tv.slow * 0.3f * k)
+        assertEquals("devagar, na TV", 160f, tv.slow, 24f); assertEquals("devagar, 100%", 160f * k, same.slow, 24f * k); assertEquals("devagar, 200%", 320f * k, twice.slow, 48f * k)
         assertTrue("em 112% o ponteiro já é o nosso", near.own); log("112 por cento: devagar ${near.slow}, depressa ${near.fast}; a TV já acelera o movimento cru: ${com.fglauncher.app.mouse.Reins.cooked}")
         // O embalo do nosso é o mesmo do Android: o gesto rápido também cresce na medida pedida.
         if (!big) assertEquals("depressa, 112%", tv.fast * 1.12f, near.fast, tv.fast * 0.16f)
@@ -147,7 +148,7 @@ class MouseTelasTest {
 
     private fun find(name: String, ms: Long = 5_000) = ui.wait(Until.findObject(By.desc(name)), ms) ?: ui.wait(Until.findObject(By.text(name)), 1_500) ?: run { shot("falha-" + name.take(12).replace(' ', '-'), 0); error("não achei \"$name\"") }
     private fun at(name: String): Pair<Float, Float> { val b = find(name).visibleBounds; return b.exactCenterX() to b.exactCenterY() }
-    private fun tap(a: DesktopActivity, p: Pair<Float, Float>, button: Int = MouseEvents.LEFT, wait: Long = 450) { main { a.cursor.to(p.first, p.second) }; Thread.sleep(80); main { a.press(button) }; Thread.sleep(50); main { a.release() }; Thread.sleep(wait) }
+    private fun tap(a: DesktopActivity, p: Pair<Float, Float>, button: Int = MouseEvents.LEFT, wait: Long = 450) { main { a.cursor.show(); a.cursor.to(p.first, p.second) }; Thread.sleep(80); main { a.press(button) }; Thread.sleep(50); main { a.release() }; Thread.sleep(wait) }
     private fun key(code: Int, meta: Int = 0, source: Int = InputDevice.SOURCE_KEYBOARD) { val t = SystemClock.uptimeMillis(); for (act in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) { auto.injectInputEvent(KeyEvent(t, SystemClock.uptimeMillis(), act, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, source), true); Thread.sleep(60) } }
     private fun focus(a: DesktopActivity) = main { "foco em ${a.currentFocus?.javaClass?.simpleName}, espera texto ${com.fglauncher.app.mouse.Quill.waiting(a)}, janela ${a.hasWindowFocus()}, toque ${a.window.decorView.isInTouchMode}, rédeas ${a.reins?.held}" }
     private fun px(a: DesktopActivity) = a.resources.displayMetrics.density * desk.conf.scale / 100f

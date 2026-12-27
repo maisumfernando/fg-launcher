@@ -35,7 +35,7 @@ object Names {
     fun show(s: String, tongue: Tongue) = if (tongue.pt) pt[s] ?: s else s
     val errors = listOf("#DIV/0!" to "#DIV/0!", "#VALUE!" to "#VALOR!", "#REF!" to "#REF!", "#NAME?" to "#NOME?", "#N/A" to "#N/D", "#NUM!" to "#NÚM!", "#CYCLE!" to "#CICLO!")
     /** As que começam pela letra ou palavra escrita, para o editor sugerir. */
-    fun like(s: String, tongue: Tongue): List<String> { val b = bare(s); return pt.keys.filter { it != "TRUE" && it != "FALSE" }.map { show(it, tongue) }.filter { bare(it).startsWith(b) }.sortedBy { it.length } }
+    fun like(s: String, tongue: Tongue): List<String> { val b = bare(s); return pt.keys.filter { it != "TRUE" && it != "FALSE" }.map { show(it, tongue) }.filter { bare(it).startsWith(b) }.sortedBy { !it.startsWith(s, true) } }
 }
 
 object Formula {

@@ -55,11 +55,9 @@ class Ruled(private val b: Board) {
         // As letras. Um texto comprido segue pelas casas vazias ao lado; um número que não cabe vira ###.
         pen.textSize = size; val base = row / 2 - (pen.ascent() + pen.descent()) / 2
         for (r in r0..r1) for (c in (c0 - 8).coerceAtLeast(0)..c1) {
-            val cell = t[r, c] ?: continue; if (cell.empty) continue
-            var s = b.shown(r, c); if (s.isEmpty()) continue; val v = b.value(r, c); if (c < c0 && v !is String) continue
-            val nl = s.indexOf('\n'); if (nl >= 0) s = s.take(nl)
-            dress(pen, cell.s); pen.color = if (v is Err) ink.danger else if (Style.fill(cell.s) != 0 && !ink.dark) DARK else ink.text
-            var a = x(c); var e = x(c + 1); val room = e - a - 2 * pad; val wide = pen.measureText(s); val way = Style.side(cell.s).let { if (it != 0) it else if (v is Double) 3 else if (v is String) 1 else 2 }
+            val z = b.seen(r, c) ?: continue; var s = z.line; if (s.isEmpty()) continue; val v = z.value; if (c < c0 && v !is String) continue
+            val cell = t[r, c] ?: continue; dress(pen, cell.s); if (z.wide < 0f) z.wide = pen.measureText(s) / size; pen.color = if (v is Err) ink.danger else if (Style.fill(cell.s) != 0 && !ink.dark) DARK else ink.text
+            var a = x(c); var e = x(c + 1); val room = e - a - 2 * pad; val wide = z.wide * size; val way = Style.side(cell.s).let { if (it != 0) it else if (v is Double) 3 else if (v is String) 1 else 2 }
             if (wide > room && v !is String) { if (v is Double) { s = "#".repeat((room / pen.measureText("#")).toInt().coerceAtLeast(1)) } }
             else if (wide > room) {
                 if (way != 3) { var n = c + 1; while (n < Spot.COLS && e - a - 2 * pad < wide && n <= c1 && t[r, n]?.empty != false) { e = x(++n) } }
@@ -155,7 +153,7 @@ class Slot(c: Context, private val b: Board) : EditText(c) {
     init {
         setPadding(0, 0, 0, 0); isSingleLine = true; gravity = Gravity.CENTER_VERTICAL or Gravity.LEFT; showSoftInputOnFocus = false; isFocusableInTouchMode = true
         setRawInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS); imeOptions = EditorInfo.IME_ACTION_NEXT or EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
-        importantForAutofill = IMPORTANT_FOR_AUTOFILL_NO; textDirection = TEXT_DIRECTION_LTR; if (Build.VERSION.SDK_INT >= 26) defaultFocusHighlightEnabled = false
+        importantForAutofill = IMPORTANT_FOR_AUTOFILL_NO; textDirection = TEXT_DIRECTION_FIRST_STRONG_LTR; if (Build.VERSION.SDK_INT >= 26) defaultFocusHighlightEnabled = false
         addTextChangedListener(object : TextWatcher { override fun beforeTextChanged(s: CharSequence, a: Int, n: Int, m: Int) = Unit; override fun onTextChanged(s: CharSequence, a: Int, n: Int, m: Int) = Unit; override fun afterTextChanged(s: Editable) { if (!quiet) b.wrote(s.toString().replace('\n', ' ')) } })
         setOnEditorActionListener { _, _, e -> if (e == null) b.next(); true }
         quiet = false; whole = true

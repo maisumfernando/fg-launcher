@@ -17,8 +17,25 @@ import kotlin.math.floor
 
 /** Como um valor entra e aparece: o que a pessoa digita vira número, dinheiro, data ou texto, e volta a aparecer do jeito dela. */
 object Look {
-    private fun signs(l: Locale) = DecimalFormatSymbols.getInstance(l)
-    fun money(l: Locale): String = runCatching { Currency.getInstance(l).getSymbol(l) }.getOrDefault("$").replace("\u00a0", " ").trim()
+    /** O que o idioma pede. Perguntar ao Android a cada casa custaria segundos numa planilha grande: cada fio de execução pergunta uma vez. */
+    private class Ways(val l: Locale) {
+        val signs: DecimalFormatSymbols = DecimalFormatSymbols.getInstance(l)
+        val dot = if (signs.decimalSeparator == ',' || signs.decimalSeparator == '٫') ',' else '.'; val group = if (dot == ',') '.' else ','
+        val money = runCatching { Currency.getInstance(l).getSymbol(l) }.getOrDefault("$").replace("\u00a0", " ").trim()
+        val cash = listOf(money, "R$", "US$", "$", "€", "£")
+        val short = runCatching { DateTimeFormatterBuilder.getLocalizedDateTimePattern(FormatStyle.SHORT, null, IsoChronology.INSTANCE, l) }.getOrDefault("dd/MM/yyyy")
+        val monthFirst = short.indexOf('M').let { it >= 0 && it < short.indexOf('d') } && !short.startsWith("y")
+        val number: Regex; init { val g = Regex.escape("$group"); val d = Regex.escape("$dot"); number = Regex("(\\d{1,3}(?:[$g ]\\d{3})+|\\d+)?(?:$d(\\d*))?(?:[eE]([+-]?\\d{1,3}))?") }
+        val day: DateTimeFormatter = DateTimeFormatter.ofPattern(short.replace(Regex("y+"), "yyyy").replace(Regex("(?<!M)M(?!M)"), "MM").replace(Regex("(?<!d)d(?!d)"), "dd"), l)
+        private val forms = HashMap<Int, DecimalFormat>()
+        fun form(digits: Int, grouped: Boolean) = forms.getOrPut(digits * 2 + if (grouped) 1 else 0) { DecimalFormat(if (grouped) "#,##0" else "0", signs).apply { minimumFractionDigits = digits; maximumFractionDigits = digits; roundingMode = RoundingMode.HALF_UP } }
+        val plain by lazy { DecimalFormat("0.##########", signs) }
+    }
+    private val here = ThreadLocal<Ways>()
+    private fun ways(l: Locale) = here.get()?.takeIf { it.l == l } ?: Ways(l).also(here::set)
+
+    private fun signs(l: Locale) = ways(l).signs
+    fun money(l: Locale): String = ways(l).money
 
     // ---- O que a pessoa digita ----
 
@@ -28,7 +45,7 @@ object Look {
         if (s.isEmpty()) return Cell(t = if (raw.isEmpty()) "" else raw)
         if (raw.startsWith("'")) return Cell(t = raw.drop(1), s = Style.shape(0, Shape.TEXT))
         when (s.uppercase(Locale.ROOT)) { "VERDADEIRO", "TRUE" -> return Cell(b = true); "FALSO", "FALSE" -> return Cell(b = false) }
-        if (s[0].isLetter() && !s.startsWith(money(l), true) || s.length > 40) return Cell(t = raw)
+        if (s.length > 40 || s.none(Char::isDigit) || s[0].isLetter() && !s.startsWith(money(l), true)) return Cell(t = raw)
         number(s, l)?.let { return it }
         date(s, l)?.let { return it }
         return Cell(t = raw)
@@ -38,11 +55,9 @@ object Look {
         var s = text; var shape = Shape.AUTO; var minus = false
         if (s.startsWith("(") && s.endsWith(")")) { s = s.drop(1).dropLast(1).trim(); minus = true }
         fun sign() { if (s.startsWith("-") || s.startsWith("−")) { minus = !minus; s = s.drop(1).trim() } else if (s.startsWith("+")) s = s.drop(1).trim() }
-        sign(); for (m in listOf(money(l), "R$", "US$", "$", "€", "£")) if (s.startsWith(m, true)) { s = s.drop(m.length).trim(); shape = Shape.MONEY; sign(); break }
+        sign(); for (m in ways(l).cash) if (s.startsWith(m, true)) { s = s.drop(m.length).trim(); shape = Shape.MONEY; sign(); break }
         if (s.endsWith("%")) { s = s.dropLast(1).trim(); shape = Shape.PERCENT }
-        val k = signs(l); val dot = if (k.decimalSeparator == ',' || k.decimalSeparator == '٫') ',' else '.'; val group = if (dot == ',') '.' else ','
-        val g = Regex.escape("$group"); val d = Regex.escape("$dot")
-        val m = Regex("(\\d{1,3}(?:[$g ]\\d{3})+|\\d+)?(?:$d(\\d*))?(?:[eE]([+-]?\\d{1,3}))?").matchEntire(s) ?: return if (group == '.' && Regex("\\d+\\.\\d{1,2}|\\d+\\.\\d{4,}").matches(s)) wrap(s.toDouble(), s.substringAfter('.').length, shape, minus, false) else null
+        val k = ways(l); val m = k.number.matchEntire(s) ?: return if (k.group == '.' && LOOSE.matches(s)) wrap(s.toDouble(), s.substringAfter('.').length, shape, minus, false) else null
         val whole = m.groupValues[1]; val part = m.groupValues[2]; if (whole.isEmpty() && part.isEmpty()) return null
         val n = (whole.filter(Char::isDigit).ifEmpty { "0" } + "." + part.ifEmpty { "0" } + if (m.groupValues[3].isEmpty()) "" else "E" + m.groupValues[3]).toDoubleOrNull() ?: return null
         return wrap(n, part.length, shape, minus, whole.any { !it.isDigit() })
@@ -52,6 +67,8 @@ object Look {
         return Cell(n = if (v == 0.0) 0.0 else v, s = if (kind == Shape.AUTO) 0 else Style.digits(Style.shape(0, kind), if (kind == Shape.MONEY) 2 else digits.coerceAtMost(6)))
     }
 
+    /** Um número com ponto no lugar da vírgula, que não pode ser milhar. */
+    private val LOOSE = Regex("""\d+\.\d{1,2}|\d+\.\d{4,}""")
     private val HOUR = Regex("""(\d{1,2}):(\d{2})(?::(\d{2}))?"""); private val DAY = Regex("""(\d{1,4})([/.\-])(\d{1,2})(?:\2(\d{1,4}))?""")
     private fun hour(s: String): Double? { val m = HOUR.matchEntire(s) ?: return null; val (h, i, c) = m.destructured; val x = h.toInt(); val y = i.toInt(); val z = c.ifEmpty { "0" }.toInt(); return if (y < 60 && z < 60 && x < 100) (x * 3600 + y * 60 + z) / 86_400.0 else null }
     private fun date(s: String, l: Locale): Cell? {
@@ -68,8 +85,7 @@ object Look {
         }.getOrNull() ?: return null
         return Cell(n = Days.of(d) + (at ?: 0.0), s = Style.shape(0, if (at == null) Shape.DATE else Shape.BOTH))
     }
-    private fun short(l: Locale) = runCatching { DateTimeFormatterBuilder.getLocalizedDateTimePattern(FormatStyle.SHORT, null, IsoChronology.INSTANCE, l) }.getOrDefault("dd/MM/yyyy")
-    private fun monthFirst(l: Locale): Boolean { val p = short(l); return p.indexOf('M').let { it >= 0 && it < p.indexOf('d') } && !p.startsWith("y") }
+    private fun monthFirst(l: Locale) = ways(l).monthFirst
 
     // ---- O que aparece ----
 
@@ -88,16 +104,16 @@ object Look {
         Shape.TEXT -> plain(n, l)
     }
     private fun clock(n: Double, l: Locale): String { val s = Math.round(n * 86_400); val h = Math.floorDiv(s, 3600L); val m = Math.floorMod(s, 3600L) / 60; val c = Math.floorMod(s, 60L); return String.format(l, if (c == 0L) "%02d:%02d" else "%02d:%02d:%02d", h, m, c) }
-    fun day(d: LocalDate, l: Locale): String = d.format(DateTimeFormatter.ofPattern(short(l).replace(Regex("y+"), "yyyy").replace(Regex("(?<!M)M(?!M)"), "MM").replace(Regex("(?<!d)d(?!d)"), "dd"), l))
+    fun day(d: LocalDate, l: Locale): String = d.format(ways(l).day)
 
-    private fun fixed(n: Double, digits: Int, grouped: Boolean, l: Locale): String = DecimalFormat(if (grouped) "#,##0" else "0", signs(l)).apply { minimumFractionDigits = digits; maximumFractionDigits = digits; roundingMode = RoundingMode.HALF_UP }.format(BigDecimal(n.toString())).let { if (it.startsWith("-") && it.none { c -> c in '1'..'9' }) it.drop(1) else it }
+    private fun fixed(n: Double, digits: Int, grouped: Boolean, l: Locale): String = ways(l).form(digits, grouped).format(BigDecimal(n.toString())).let { if (it.startsWith("-") && it.none { c -> c in '1'..'9' }) it.drop(1) else it }
 
     /** Um número sem enfeite: até onze algarismos, sem a poeira das contas do computador. */
     fun plain(n: Double, l: Locale): String {
         if (n == 0.0) return "0"
         val a = abs(n); val b = BigDecimal(n).round(MathContext(if (a >= 1e11) 15 else 11))
         if (a >= 1e15 || a < 1e-7) return DecimalFormat("0.#####E0", signs(l)).format(n)
-        return DecimalFormat("0.##########", signs(l)).format(b)
+        return ways(l).plain.format(b)
     }
 
     /** O que se edita numa casa: o número inteiro, sem arredondar, ou a conta com o sinal de igual. */

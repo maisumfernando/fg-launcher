@@ -90,8 +90,23 @@ private val PAGES = listOf(
         "Alt + F4" to k("Fecha a janela."),
         "Alt + Tab" to k("Troca de janela."),
         "Ctrl + C, V, X, Z" to k("Copiar, colar, recortar e desfazer."),
+        "Ctrl + Alt + S" to k("Captura a tela. Puxe para recortar um pedaço."),
         "Ctrl + T, W, L, F" to k("No navegador: aba nova, fechar a aba, endereço e procurar na página."),
         "Ctrl + + e −" to k("Aumenta e diminui o conteúdo."),
+    )),
+    Page(k("Mouse"), Ic.pointer, listOf(
+        k("Botão direito") to k("Abre as opções do que está sob o ponteiro: copiar, colar, capturar, encaixar."),
+        k("Clique duplo") to k("Escreve numa casa da planilha ou enche a tela com a janela."),
+        k("Botão lateral") to k("Volta."),
+        k("Velocidade") to k("Escolha em Personalizar, Ponteiro. Vale também nas outras telas do launcher."),
+    )),
+    Page(k("Planilha"), Ic.grid, listOf(
+        "Tab, Enter" to k("Terminam a casa e passam para a do lado ou a de baixo."),
+        "=" to k("Começa uma conta. Clique nas casas para pôr o endereço delas."),
+        "F2" to k("Muda o que já está escrito na casa."),
+        "Alt + =" to k("Soma os números acima."),
+        k("Puxar o cantinho") to k("Continua a sequência: números, datas, meses e contas."),
+        "Ctrl + S" to k("Guarda uma cópia em Excel, PDF ou CSV."),
     )),
     Page(k("Celular"), Ic.phone, listOf(
         k("Um dedo") to k("Move o ponteiro. Um toque clica."),
@@ -102,7 +117,7 @@ private val PAGES = listOf(
     )),
 )
 
-/** Como usar, em quatro folhas curtas. */
+/** Como usar, em folhas curtas. */
 @Composable
 fun HelpView() {
     var at by remember { mutableIntStateOf(0) }; val c = Fg.c; val scroll = rememberScrollState()
