@@ -40,5 +40,5 @@ class FloorPlan(private val hub: Hub, private val desk: Desk) {
     fun move(id: Int, x: Int, y: Int) = change { Grid.move(it, id, x, y, cols, rows) }
 
     /** Abre o que estiver num ícone. */
-    fun open(what: String) { when { what.startsWith("file:") -> openFile(hub, desk, java.io.File(what.substring(5))); what.startsWith("text:") -> desk.open("write", what.substring(5), fresh = true); else -> desk.launch(what) } }
+    fun open(what: String) { when { what.startsWith("file:") -> openFile(hub, desk, java.io.File(what.substring(5))); what.startsWith("text:") -> desk.open("write", what.substring(5), fresh = true); what.startsWith("table:") -> desk.open("table", what.substring(6), fresh = true); else -> desk.launch(what) } }
 }

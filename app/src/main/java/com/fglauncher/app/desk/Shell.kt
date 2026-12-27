@@ -120,6 +120,8 @@ fun DeskShell(hub: Hub, desk: Desk, devices: Devices, leave: () -> Unit) {
                 Overview(desk)
                 if (desk.layer == Layer.MENU) Menu(hub, desk, leave)
                 desk.popup?.let { p -> key(p) { Loose(p) { if (desk.popup === p) desk.popup = null } } }
+                // O teclado da tela ficaria por cima do menu.
+                val soft = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current; LaunchedEffect(desk.brief) { if (desk.brief != null) soft?.hide() }
                 desk.brief?.let { p -> key(p) { Loose(p, 22f) { if (desk.brief === p) desk.brief = null } } }
                 if (desk.cinema != null) Curtain(desk)
                 if (!conf.met) Welcome(desk, devices)

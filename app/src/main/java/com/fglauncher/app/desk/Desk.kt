@@ -362,7 +362,7 @@ class Desk(private val hub: Hub) {
     fun dock(): List<String> = conf.dock.ifEmpty {
         val all = hub.apps.all.value.map { it.pkg }.toSet()
         val fav = hub.store.now.favoriteApps.filter { it in all }.take(4)
-        listOf("browser", "write", "pdf", "files", "study", "calc") + fav.map { "app:$it" }
+        listOf("browser", "write", "table", "pdf", "files", "study", "calc") + fav.map { "app:$it" }
     }
 
     fun pinned(id: String) = id in dock()
@@ -374,7 +374,7 @@ class Desk(private val hub: Hub) {
         layer = Layer.NONE; popup = null
         when {
             id.startsWith("app:") -> { away = true; if (!hub.apps.launch(id.substring(4))) { away = false; hub.toast(t("Este aplicativo não está mais instalado")) } }
-            id.startsWith("web:") -> open("browser", id.substring(4))
+            id.startsWith("web:") -> { val u = id.substring(4); if (Links.outside(u)) Outside.open(hub, this, u) else open("browser", u) }
             else -> tap(id)
         }
     }

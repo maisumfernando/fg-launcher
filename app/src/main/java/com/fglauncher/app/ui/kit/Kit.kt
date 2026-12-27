@@ -84,6 +84,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -465,7 +466,9 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
         if (n.action == android.view.KeyEvent.ACTION_DOWN) armed[0] = true else if (armed[0]) { armed[0] = false; onClose() }
         true
     }) {
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.background(shade))
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.background(shade)
+            // Com um mouse, o clique fora da janela não pode acionar o que ficou atrás dela.
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
         HaloHost(Modifier.fillMaxSize().graphicsLayer { val a = k.value; alpha = a.coerceIn(0f, 1f); scaleX = 0.95f + 0.05f * a; scaleY = 0.95f + 0.05f * a; translationY = (1 - a) * 22.dp.toPx(); compositingStrategy = CompositingStrategy.ModulateAlpha }) {
             // Da janela da frente, o foco não sai. A regra fica no grupo de fora, e só nele: escrita depois do grupo, ela valeria
             // para cada lista e fileira de dentro, e a seta não conseguiria descer da lista para os botões do pé.

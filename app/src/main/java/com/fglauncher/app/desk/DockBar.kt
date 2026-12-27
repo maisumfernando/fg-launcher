@@ -80,8 +80,9 @@ fun Face(hub: Hub, id: String, size: Dp) {
             art?.let { Image(it, null, Modifier.size(size).clip(RoundedCornerShape(size * 0.26f))) } ?: Badge(Ic.apps, Fg.c.muted, size)
         }
         id.startsWith("web:") -> { val u = id.substring(4); val l = remember(u) { Links.groups.flatMap { it.links }.firstOrNull { it.url == u } }; if (l != null) Badge(l.glyph, hueOf(u), size) else Letter(hostOf(u), size) }
-        id.startsWith("file:") -> { val f = remember(id) { File(id.substring(5)) }; Badge(when { f.isDirectory -> Ic.folder; f.extension.lowercase() in READABLE -> Ic.pencil; else -> hub.files.entry(f).kind.glyph.let { if (f.extension.equals("pdf", true)) Ic.file else it } }, if (f.isDirectory) Color(0xFF3F8F86) else Color(0xFF6D7480), size) }
+        id.startsWith("file:") -> { val f = remember(id) { File(id.substring(5)) }; Badge(when { f.isDirectory -> Ic.folder; f.extension.lowercase() in TABLES -> Ic.grid; f.extension.lowercase() in READABLE -> Ic.pencil; else -> hub.files.entry(f).kind.glyph.let { if (f.extension.equals("pdf", true)) Ic.file else it } }, if (f.isDirectory) Color(0xFF3F8F86) else Color(0xFF6D7480), size) }
         id.startsWith("text:") -> Badge(Ic.file, Color(0xFFC98A1B), size)
+        id.startsWith("table:") -> Badge(Ic.grid, Color(0xFF3F8A5F), size)
         else -> Catalog.of(id)?.let { Badge(it.glyph, it.tone, size) }
     }
 }
@@ -89,7 +90,7 @@ fun Face(hub: Hub, id: String, size: Dp) {
 fun hueOf(s: String) = Color.hsl(((s.hashCode() % 360) + 360) % 360f, 0.36f, 0.43f)
 
 @Composable
-fun faceName(hub: Hub, id: String): String = when { id.startsWith("app:") -> hub.apps.labelOf(id.substring(4)); id.startsWith("web:") -> Links.nameOf(id.substring(4), Fg.conf.desk); id.startsWith("file:") -> File(id.substring(5)).name; id.startsWith("text:") -> t("Texto"); else -> Catalog.of(id)?.let { t(it.title) }.orEmpty() }
+fun faceName(hub: Hub, id: String): String = when { id.startsWith("app:") -> hub.apps.labelOf(id.substring(4)); id.startsWith("web:") -> Links.nameOf(id.substring(4), Fg.conf.desk); id.startsWith("file:") -> File(id.substring(5)).name; id.startsWith("text:") -> t("Texto"); id.startsWith("table:") -> t("Planilha"); else -> Catalog.of(id)?.let { t(it.title) }.orEmpty() }
 
 /** Uma inicial sobre a cor tirada do próprio endereço. */
 @Composable

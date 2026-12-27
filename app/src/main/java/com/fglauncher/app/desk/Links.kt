@@ -6,20 +6,21 @@ import com.fglauncher.app.ui.kit.Glyph
 import com.fglauncher.app.ui.kit.Ic
 import java.net.URLEncoder
 
-/** Um serviço da internet que abre no navegador da mesa. */
-class Link(val name: String, val note: String, val url: String, val glyph: Glyph, val account: Boolean = false)
+/** Um serviço da internet. Abre no navegador da mesa ou, com [outside], no que a TV tiver instalado. */
+class Link(val name: String, val note: String, val url: String, val glyph: Glyph, val account: Boolean = false, val outside: Boolean = false)
 
 /**
  * Os serviços sugeridos a quem precisa escrever, calcular ou estudar sem um computador. Só entram os conhecidos, gratuitos,
- * no endereço oficial e que abriram nos testes. Os que pedem conta dizem isso antes.
+ * no endereço oficial e que abriram nos testes. Os que pedem conta dizem isso antes. O Google não aceita a entrada na conta
+ * dentro de outros aplicativos: os dele abrem no navegador da TV.
  */
 object Links {
     class Group(val title: String, val links: List<Link>)
 
     val groups = listOf(
         Group(k("Escrever e calcular"), listOf(
-            Link(k("Documento de texto"), k("CryptPad: texto com negrito, tabelas e imagens"), "https://cryptpad.fr/pad/", Ic.pencil),
-            Link(k("Planilha"), k("CryptPad: contas e tabelas, como no Excel"), "https://cryptpad.fr/sheet/", Ic.grid),
+            Link("Google Docs", k("Textos na sua conta do Google, no navegador da TV"), "https://docs.google.com/document/", Ic.pencil, outside = true),
+            Link(k("Google Planilhas"), k("Planilhas na sua conta do Google, no navegador da TV"), "https://docs.google.com/spreadsheets/", Ic.grid, outside = true),
             Link(k("Quadro branco"), k("Excalidraw: rascunhos e esquemas à mão"), "https://excalidraw.com/", Ic.paint),
             Link(k("Diagramas"), k("draw.io: fluxogramas e mapas mentais"), "https://app.diagrams.net/", Ic.layout),
             Link("Microsoft 365", k("Word, Excel e PowerPoint na internet"), "https://m365.cloud.microsoft/", Ic.file, account = true),
@@ -38,6 +39,8 @@ object Links {
             Link("Outlook", k("E-mail"), "https://outlook.live.com/mail/", Ic.bell, account = true),
         )),
     )
+
+    fun outside(url: String) = groups.any { g -> g.links.any { it.outside && it.url == url } }
 
     fun all(conf: DeskConf): List<Link> = conf.sites.map { Link(it.name, hostOf(it.url), it.url, Ic.globe) } + groups.flatMap { it.links }
 

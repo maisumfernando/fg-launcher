@@ -194,7 +194,7 @@ private fun StartPage(hub: Hub, tabs: Tabs) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 (listOf(t("Favoritos") to sites) + Links.groups.map { t(it.title) to it.links }).filter { it.second.isNotEmpty() }.take(most).forEach { (title, links) ->
                     Caption(title)
-                    links.chunked(cols).forEach { line -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { line.forEach { l -> SiteTile(l, Modifier.weight(1f), { x, y -> desk.popup = Popup(x, y) { close -> SiteMenu(desk, l, close) } }) { tabs.go(l.url) } }; repeat(cols - line.size) { Spacer(Modifier.weight(1f)) } } }
+                    links.chunked(cols).forEach { line -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { line.forEach { l -> SiteTile(l, Modifier.weight(1f), { x, y -> desk.popup = Popup(x, y) { close -> SiteMenu(desk, l, close) } }) { if (l.outside) Outside.open(hub, desk, l.url) else tabs.go(l.url) } }; repeat(cols - line.size) { Spacer(Modifier.weight(1f)) } } }
                 }
             }
         }

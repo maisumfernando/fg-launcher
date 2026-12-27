@@ -70,8 +70,7 @@ class Reins(private val activity: Activity, private val root: Firm, private val 
     /** Verdadeiro se a velocidade pedida é outra que não a da TV. */
     private fun wanted(): Boolean {
         val want = wish(activity); val tv = system(activity)
-        // Até o Android 11, o movimento cru já vem com a velocidade e o embalo da TV.
-        gain = if (Build.VERSION.SDK_INT >= 31) want else want / tv
+        gain = if (cooked) want / tv else want
         return abs(want / tv - 1f) > 0.07f
     }
 
@@ -138,7 +137,9 @@ class Reins(private val activity: Activity, private val root: Firm, private val 
                 val last = i == e.historySize
                 val mx = if (last) e.x else e.getHistoricalX(i); val my = if (last) e.y else e.getHistoricalY(i)
                 if (mx == 0f && my == 0f) continue
-                val k = gain * if (Build.VERSION.SDK_INT >= 31) swift.of(mx, my, if (last) e.eventTime else e.getHistoricalEventTime(i)) else 1f
+                // O sensor só conta passos inteiros. Um passo quebrado mostra que a TV já pôs a velocidade e o embalo dela.
+                if (!cooked && (mx % 1f != 0f || my % 1f != 0f)) { cooked = true; wanted() }
+                val k = gain * if (cooked) 1f else swift.of(mx, my, if (last) e.eventTime else e.getHistoricalEventTime(i))
                 dx += mx * k; dy += my * k
             }
         }
@@ -211,6 +212,8 @@ class Reins(private val activity: Activity, private val root: Firm, private val 
 
     companion object {
         private const val BTN_RIGHT = 0x111
+        /** O movimento cru já vem com a velocidade e o embalo da TV. É assim até o Android 11 e, depois dele, em algumas TVs. */
+        internal var cooked = Build.VERSION.SDK_INT < 31
         private val ALL = intArrayOf(MouseEvents.LEFT, MouseEvents.RIGHT, MouseEvents.MIDDLE)
 
         /** Quantas vezes mais longe do que na TV de 1920 por 1080: a velocidade escolhida e o tamanho da tela. */

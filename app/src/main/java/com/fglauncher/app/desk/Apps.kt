@@ -50,6 +50,7 @@ fun WindowContent(w: Win) {
         "browser" -> Browser(hub, w)
         "study" -> Study(hub)
         "write" -> Writer(hub, w)
+        "table" -> TableView(hub, w)
         "files" -> DeskFiles(hub, w)
         "photo" -> PhotoView(hub, w)
         "pdf" -> PdfView(hub, w)
@@ -95,6 +96,7 @@ private fun Study(hub: Hub) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Txt(t("Tudo gratuito. Os que pedem conta avisam."), Type.text, c.muted, Modifier.weight(1f), lines = 1)
             Word(t("Escrever sem internet"), Ic.pencil, primary = true) { desk.open("write") }
+            Word(t("Planilha"), Ic.grid) { desk.open("table") }
             Word(t("Novo endereço"), Ic.plus) { adding = !adding }
         }
         EngineNote(hub, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))

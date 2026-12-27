@@ -53,6 +53,9 @@ class Table(var name: String) {
     operator fun set(r: Int, c: Int, x: Cell?) = put(Spot.key(r, c), x)
     fun put(k: Int, x: Cell?) { if (x == null || x.empty && x.s == 0) cells.remove(k) else cells[k] = x; known = false }
 
+    /** Uma cópia para guardar ou exportar enquanto a pessoa continua a escrever. */
+    fun twin() = Table(name).also { it.cells.putAll(cells); it.wide.putAll(wide) }
+
     private fun ends(): Pair<Int, Int> { if (!known) { var r = -1; var c = -1; for ((k, x) in cells) if (!x.empty) { r = maxOf(r, Spot.row(k)); c = maxOf(c, Spot.col(k)) }; last = r to c; known = true }; return last }
     /** Quantas linhas e colunas têm alguma coisa. */
     val rows get() = ends().first + 1
@@ -63,6 +66,7 @@ class Table(var name: String) {
 class Book(val tables: ArrayList<Table> = arrayListOf(Table("1"))) {
     /** Ao ler um arquivo de outro programa, algo dele ficou de fora: gráficos, imagens, casas mescladas. */
     var lost = false
+    fun twin() = Book(ArrayList(tables.map { it.twin() }))
     fun find(name: String) = tables.firstOrNull { it.name.equals(name, true) }
 
     @Serializable class Leaf(val name: String, val cells: Map<String, Cell> = emptyMap(), val wide: Map<Int, Int> = emptyMap())

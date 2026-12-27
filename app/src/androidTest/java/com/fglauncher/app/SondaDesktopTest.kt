@@ -103,13 +103,13 @@ class SondaDesktopTest {
         val a = screen(); val w = main { web(a).also { a.setContentView(it) } }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) main { WebViewCompat.addDocumentStartJavaScript(w, force(1366), setOf("*")) }
         val sites = listOf(
-            "cryptpad" to "https://cryptpad.fr/pad/", "cryptpad-planilha" to "https://cryptpad.fr/sheet/", "excalidraw" to "https://excalidraw.com/", "drawio" to "https://app.diagrams.net/", "geogebra" to "https://www.geogebra.org/classic", "desmos" to "https://www.desmos.com/calculator?lang=pt-BR",
+            "excalidraw" to "https://excalidraw.com/", "drawio" to "https://app.diagrams.net/", "geogebra" to "https://www.geogebra.org/classic", "desmos" to "https://www.desmos.com/calculator?lang=pt-BR",
             "tradutor" to "https://translate.google.com/?hl=pt-BR", "wikipedia" to "https://pt.wikipedia.org/", "whatsapp" to "https://web.whatsapp.com/", "word" to "https://word.cloud.microsoft/", "m365" to "https://m365.cloud.microsoft/", "onenote" to "https://www.onenote.com/notebooks", "canva" to "https://www.canva.com/pt_br/",
             "notion" to "https://www.notion.so/login", "googledocs" to "https://docs.google.com/document/", "googlekeep" to "https://keep.google.com/", "photopea" to "https://www.photopea.com/", "outlook" to "https://outlook.live.com/mail/", "youtube" to "https://www.youtube.com/", "simplenote" to "https://app.simplenote.com/login/", "protondocs" to "https://docs.proton.me/",
             "khan" to "https://pt.khanacademy.org/", "jspaint" to "https://jspaint.app/", "duckduckgo" to "https://duckduckgo.com/?q=palmas+tocantins", "google" to "https://www.google.com/search?q=palmas+tocantins", "etherpad" to "https://framapad.org/", "govbr" to "https://www.gov.br/pt-br", "dominio" to "https://www.dominiopublico.gov.br/", "dicionario" to "https://www.dicio.com.br/",
         )
         for ((name, url) in sites) {
-            main { w.loadUrl(url) }; Thread.sleep(if ("cryptpad" in name || name == "geogebra" || name == "photopea") 16_000 else 9_000)
+            main { w.loadUrl(url) }; Thread.sleep(if (name == "geogebra" || name == "photopea") 16_000 else 9_000)
             log("$name: ${main { w.url }} título=${main { w.title }} medidas=${js(w, measure)}"); shot("s03-$name", 0)
         }
         main { w.destroy(); a.finish() }
