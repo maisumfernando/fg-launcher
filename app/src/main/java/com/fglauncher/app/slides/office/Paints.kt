@@ -16,8 +16,8 @@ class Theme(root: Node?) {
 }
 
 /** Traduz cores e preenchimentos. [map] diz que cor do tema cada nome usa neste slide; [own] é a cor que a forma passa ao estilo dela. */
-class Paints(val theme: Theme, val map: Map<String, String>, private val own: Tone? = null, private val image: (String) -> String?) {
-    fun with(t: Tone?) = Paints(theme, map, t, image)
+class Paints(val theme: Theme, val map: Map<String, String>, private val own: Tone? = null, private val measure: (String) -> Pair<Double, Double>? = { null }, private val image: (String) -> String?) {
+    fun with(t: Tone?) = Paints(theme, map, t, measure, image)
 
     private fun named(s: String): Tone? = if (s == "phClr") own else theme.colors[map[s] ?: MAP[s] ?: s] ?: theme.colors[s]
 
@@ -46,7 +46,7 @@ class Paints(val theme: Theme, val map: Map<String, String>, private val own: To
         val src = b.rel("embed")?.let(image) ?: return null
         val s = f.kid("srcRect"); fun side(k: String) = (s?.num(k) ?: 0.0) / 100_000
         val crop = if (s == null || s.attrs.isEmpty()) null else doubleArrayOf(side("l"), side("t"), side("r"), side("b")).takeIf { c -> c.any { it != 0.0 } && c[0] + c[2] < 0.98 && c[1] + c[3] < 0.98 }
-        return Fill.Photo(src, crop, (b.kid("alphaModFix")?.num("amt") ?: 100_000.0) / 100_000, if (f.kid("tile") != null) (f.kid("tile")?.num("sx") ?: 100_000.0) / 100_000 else 0.0)
+        return Fill.Photo(src, crop, (b.kid("alphaModFix")?.num("amt") ?: 100_000.0) / 100_000, f.kid("tile")?.let { t -> measure(src)?.let { (a, c) -> doubleArrayOf(a * (t.num("sx") ?: 100_000.0) / 100_000, c * (t.num("sy") ?: 100_000.0) / 100_000).takeIf { it[0] >= 1 && it[1] >= 1 } } })
     }
 
     /** O contorno. [base] é o do tema, de onde vem o que a forma não diz. */

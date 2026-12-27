@@ -13,7 +13,7 @@ sealed class Fill {
     /** @param angle em graus, no sentido do relógio; nulo quando a cor sai do centro. */
     class Fade(val stops: List<Pair<Double, Tone>>, val angle: Double?, val round: Boolean = false, val cx: Double = 0.5, val cy: Double = 0.5) : Fill()
     /** @param crop quanto se corta de cada lado, de 0 a 1: esquerda, alto, direita, baixo. */
-    class Photo(val src: String, val crop: DoubleArray? = null, val alpha: Double = 1.0, val tile: Double = 0.0) : Fill()
+    class Photo(val src: String, val crop: DoubleArray? = null, val alpha: Double = 1.0, /** O tamanho de cada cópia, quando a imagem se repete como azulejo. */ val tile: DoubleArray? = null) : Fill()
     class Weave(val kind: String, val ink: Tone, val paper: Tone) : Fill()
 
     /** A cor que melhor resume o preenchimento, para uma letra ou uma linha, que aqui têm uma cor só. */

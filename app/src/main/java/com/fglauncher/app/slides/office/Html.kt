@@ -36,16 +36,16 @@ class Html(private val deck: Deck, private val index: Int) {
         if (fill is Fill.None && line == null) return
         // Uma caixa simples não precisa de desenho: um fundo basta, e pesa menos na TV.
         if (shape.box && line == null && i.glow == null) {
-            if (fill is Fill.Photo && fill.crop == null && fill.tile == 0.0) { b.append("<img class=\"f\" src=\"${url(fill.src)}\" alt=\"\" style=\"${flip(i)}${if (fill.alpha < 1) "opacity:${n(fill.alpha)}" else ""}\">"); return }
+            if (fill is Fill.Photo && fill.crop == null && fill.tile == null) { b.append("<img class=\"f\" src=\"${url(fill.src)}\" alt=\"\" style=\"${flip(i)}${if (fill.alpha < 1) "opacity:${n(fill.alpha)}" else ""}\">"); return }
             css(fill)?.let { b.append("<div class=\"f\" style=\"background:$it;${flip(i)}\"></div>") }; return
         }
         // O WebView não pinta um desenho de menos de um ponto de altura, e toda linha reta tem altura zero.
         val w = n(maxOf(i.w, 1.0)); val h = n(maxOf(i.h, 1.0)); val glow = i.glow?.let { g -> "filter:drop-shadow(${n(g.dx)}px ${n(g.dy)}px ${n(g.blur / 2)}px ${g.tone.css});" }.orEmpty()
         b.append("<svg class=\"g\" width=\"$w\" height=\"$h\" viewBox=\"0 0 $w $h\" style=\"$glow${flip(i)}\">")
-        val paint = when (fill) { is Fill.None -> "none"; is Fill.Flat -> fill.tone.css; is Fill.Fade -> "url(#${fade(fill, i.w, i.h)})"; is Fill.Weave -> "url(#${weave(fill)})"; is Fill.Photo -> "" }
+        val paint = when (fill) { is Fill.None -> "none"; is Fill.Flat -> fill.tone.css; is Fill.Fade -> "url(#${fade(fill, i.w, i.h)})"; is Fill.Weave -> "url(#${weave(fill)})"; is Fill.Photo -> fill.tile?.let { "url(#${tiles(fill, it)})" }.orEmpty() }
         for (s in shape.strokes) {
             if (s.shade != "n" && paint != "none") {
-                if (fill is Fill.Photo) { val id = fresh("c"); val c = fill.crop ?: ZERO; val fw = i.w / (1 - c[0] - c[2]); val fh = i.h / (1 - c[1] - c[3]); b.append("<clipPath id=\"$id\"><path d=\"${s.d}\"/></clipPath><image clip-path=\"url(#$id)\" href=\"${url(fill.src)}\" x=\"${n(-c[0] * fw)}\" y=\"${n(-c[1] * fh)}\" width=\"${n(fw)}\" height=\"${n(fh)}\" preserveAspectRatio=\"none\"${if (fill.alpha < 1) " opacity=\"${n(fill.alpha)}\"" else ""}/>") }
+                if (fill is Fill.Photo && fill.tile == null) { val id = fresh("c"); val c = fill.crop ?: ZERO; val fw = i.w / (1 - c[0] - c[2]); val fh = i.h / (1 - c[1] - c[3]); b.append("<clipPath id=\"$id\"><path d=\"${s.d}\"/></clipPath><image clip-path=\"url(#$id)\" href=\"${url(fill.src)}\" x=\"${n(-c[0] * fw)}\" y=\"${n(-c[1] * fh)}\" width=\"${n(fw)}\" height=\"${n(fh)}\" preserveAspectRatio=\"none\"${if (fill.alpha < 1) " opacity=\"${n(fill.alpha)}\"" else ""}/>") }
                 else b.append("<path d=\"${s.d}\" fill=\"$paint\"/>")
                 when (s.shade) { "l" -> "#fff\" fill-opacity=\".4"; "ll" -> "#fff\" fill-opacity=\".2"; "d" -> "#000\" fill-opacity=\".4"; "dl" -> "#000\" fill-opacity=\".2"; else -> null }?.let { b.append("<path d=\"${s.d}\" fill=\"$it\"/>") }
             }
@@ -77,6 +77,7 @@ class Html(private val deck: Deck, private val index: Int) {
         else { val a = Math.toRadians(f.angle); val k = (Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a))) / 2; val dx = Math.cos(a) * k; val dy = Math.sin(a) * k; b.append("<linearGradient id=\"$id\" gradientUnits=\"userSpaceOnUse\" x1=\"${n(w / 2 - dx)}\" y1=\"${n(h / 2 - dy)}\" x2=\"${n(w / 2 + dx)}\" y2=\"${n(h / 2 + dy)}\">${stops(f)}</linearGradient>") }
         return id
     }
+    private fun tiles(f: Fill.Photo, t: DoubleArray): String { val id = fresh("t"); val w = n(t[0]); val h = n(t[1]); b.append("<pattern id=\"$id\" width=\"$w\" height=\"$h\" patternUnits=\"userSpaceOnUse\"><image href=\"${url(f.src)}\" width=\"$w\" height=\"$h\" preserveAspectRatio=\"none\"${if (f.alpha < 1) " opacity=\"${n(f.alpha)}\"" else ""}/></pattern>"); return id }
     private fun weave(f: Fill.Weave): String { val id = fresh("w"); b.append("<pattern id=\"$id\" width=\"8\" height=\"8\" patternUnits=\"userSpaceOnUse\"><rect width=\"8\" height=\"8\" fill=\"${f.paper.css}\"/>${threads(f.kind, f.ink.css)}</pattern>"); return id }
     private fun threads(kind: String, c: String): String { fun p(d: String, w: Double = 1.0) = "<path d=\"$d\" stroke=\"$c\" stroke-width=\"${n(w)}\" fill=\"none\"/>"
         return when { kind.startsWith("pct") -> { val k = (kind.drop(3).toIntOrNull() ?: 20) / 100.0; val r = Math.sqrt(k * 32 / Math.PI); "<circle cx=\"2\" cy=\"2\" r=\"${n(r)}\" fill=\"$c\"/><circle cx=\"6\" cy=\"6\" r=\"${n(r)}\" fill=\"$c\"/>" }
@@ -144,7 +145,7 @@ class Html(private val deck: Deck, private val index: Int) {
         fun css(f: Fill): String? = when (f) {
             is Fill.None -> null; is Fill.Flat -> f.tone.css
             is Fill.Fade -> { val s = f.stops.joinToString(",") { (at, t) -> "${t.css} ${n(at * 100)}%" }.let { if (f.stops.size == 1) "$it,$it" else it }; if (f.angle != null) "linear-gradient(${n(f.angle + 90)}deg,$s)" else "radial-gradient(${if (f.round) "circle " else ""}farthest-corner at ${n(f.cx * 100)}% ${n(f.cy * 100)}%,$s)" }
-            is Fill.Photo -> { val c = f.crop; if (f.tile > 0) "url(${url(f.src)}) repeat" else if (c == null) "url(${url(f.src)}) 0 0/100% 100% no-repeat" else { fun at(a: Double, z: Double) = if (a + z == 0.0) 0.0 else a / (a + z) * 100
+            is Fill.Photo -> { val c = f.crop; if (f.tile != null) "url(${url(f.src)}) 0 0/${n(f.tile[0])}px ${n(f.tile[1])}px repeat" else if (c == null) "url(${url(f.src)}) 0 0/100% 100% no-repeat" else { fun at(a: Double, z: Double) = if (a + z == 0.0) 0.0 else a / (a + z) * 100
             "url(${url(f.src)}) ${n(at(c[0], c[2]))}% ${n(at(c[1], c[3]))}%/${n(100 / (1 - c[0] - c[2]))}% ${n(100 / (1 - c[1] - c[3]))}% no-repeat" } }
             is Fill.Weave -> "repeating-linear-gradient(45deg,${f.ink.css} 0 1.5px,${f.paper.css} 1.5px 5px)"
         }

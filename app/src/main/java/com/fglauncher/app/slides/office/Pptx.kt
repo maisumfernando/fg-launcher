@@ -42,6 +42,8 @@ class Pptx(file: File, private val forms: Forms) : Deck {
     private fun sheet(part: String?) = part?.let { sheets.getOrPut(it) { Sheet(it, pack.xml(it)) } }
     private fun theme(part: String?) = themes.getOrPut(part.orEmpty()) { Theme(part?.let { pack.xml(it) }) }
 
+    private val sizes = ConcurrentHashMap<String, Pair<Double, Double>>()
+    private fun measure(path: String): Pair<Double, Double>? = sizes[path] ?: runCatching { pack.open(path)?.use { Picture.size(it) } }.getOrNull()?.also { sizes[path] = it }
     private fun image(part: String): (String) -> String? = { id -> pack.rels(part)[id]?.takeIf { !it.outside && drawable(it.target) }?.target }
     /** O Android não desenha os formatos de imagem do Windows antigo. */
     private fun drawable(t: String) = t.substringAfterLast('.').lowercase() !in setOf("emf", "wmf", "tif", "tiff", "wdp", "pict") && pack.has(t)
@@ -50,7 +52,7 @@ class Pptx(file: File, private val forms: Forms) : Deck {
 
     /** Tudo o que uma folha precisa saber para desenhar o que está nela. */
     private inner class Page(val part: String, val index: Int, val layout: Sheet?, val master: Sheet?, val theme: Theme, val map: Map<String, String>, /** A que se está desenhando: o slide, o layout ou o mestre. */ val here: String) {
-        val paints = Paints(theme, map, null, image(here)); val texts = Texts(paints, image(here), first + places.indexOf(part).coerceAtLeast(0), ::goes)
+        val paints = Paints(theme, map, null, ::measure, image(here)); val texts = Texts(paints, image(here), first + places.indexOf(part).coerceAtLeast(0), ::goes)
         fun at(p: String) = Page(part, index, layout, master, theme, map, p)
         /** Uma ligação para outro slide desta mesma apresentação. As de fora não abrem no meio de uma apresentação. */
         fun goes(id: String): String { val r = pack.rels(here)[id] ?: return ""; return if (r.outside) "" else parts.indexOf(r.target).takeIf { it >= 0 }?.toString().orEmpty() }
@@ -87,7 +89,7 @@ class Pptx(file: File, private val forms: Forms) : Deck {
         return inTheme(page, p).fillOf(f)
     }
     /** As imagens de um estilo do tema moram ao lado do tema, e não do slide. */
-    private fun inTheme(page: Page, p: Paints): Paints { val t = page.master?.let { pack.ofType(it.part, "theme") } ?: return p; return Paints(p.theme, p.map, p.tone(OWN), image(t)) }
+    private fun inTheme(page: Page, p: Paints): Paints { val t = page.master?.let { pack.ofType(it.part, "theme") } ?: return p; return Paints(p.theme, p.map, p.tone(OWN), ::measure, image(t)) }
 
     private fun notes(part: String): String = pack.ofType(part, "notesSlide")?.let { pack.xml(it) }?.at("cSld", "spTree")?.every("sp").orEmpty().firstOrNull { it.deep("ph")?.get("type") == "body" }?.kid("txBody")?.all("p").orEmpty().joinToString("\n") { p -> p.kids.joinToString("") { k -> if (k.name == "br") "\n" else if (k.name == "r" || k.name == "fld") k.kid("t")?.text.orEmpty() else "" } }.trim().take(8_000)
 
