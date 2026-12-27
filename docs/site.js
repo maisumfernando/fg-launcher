@@ -44,6 +44,11 @@ const teclas={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}
 addEventListener('keydown',e=>{const d=teclas[e.key];if(!d||e.target.closest('input,textarea')||e.altKey||e.ctrlKey||e.metaKey)return;e.preventDefault();vai(d)});
 $$('#mao button').forEach(b=>b.onclick=()=>{b.dataset.d==='ok'?dono&&dono.click():vai(b.dataset.d);b.blur&&dono&&dono.focus({preventScroll:true})});
 
+/* Quantas vezes o launcher já foi baixado: o próprio site publica o número, tirado da página de versões. Sem ele, a linha não aparece. */
+fetch(new URL('downloads.json',$('script[src$="site.js"]').src)).then(r=>r.ok?r.json():0).then(d=>{const n=d&&d.total;if(!(n>0))return;const b=$('#baixados'),diz=v=>b.textContent=Math.round(v).toLocaleString(lingua+'-u-nu-latn');$('#conta').hidden=false;diz(n);if(calmo)return;
+ /* Largura já reservada para o número inteiro: a contagem não empurra a frase ao lado. */
+ b.style.minWidth=b.offsetWidth+'px';const ini=performance.now(),anda=t=>{const k=Math.min(1,(t-ini)/900);diz(n*(1-(1-k)**4));k<1&&requestAnimationFrame(anda)};requestAnimationFrame(anda)}).catch(()=>{});
+
 /* Abas da instalação */
 const abas=$$('[role=tab]');abas.forEach(a=>a.onclick=()=>abas.forEach(b=>{const s=a===b;b.setAttribute('aria-selected',s);$('#'+b.getAttribute('aria-controls')).hidden=!s}));
 if(natv){$('#a2').click();

@@ -110,7 +110,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="${GITHUB_REF_NAME#publicar/}"; cd assinados
-          gh release create "v$V" FG-Launcher.apk FG-Launcher-Leve.apk FG-Ponte.apk SOMAS.txt -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "FG Launcher $V" --notes-file "../docs-dev/notas-$V.md" --latest
+          # O launcher baixa a versão nova por arquivos à parte, iguais aos outros: assim o contador da página só soma quem baixou de lá.
+          for a in FG-Launcher FG-Launcher-Leve; do cp "$a.apk" "$a-atualizacao.apk"; done
+          gh release create "v$V" FG-Launcher.apk FG-Launcher-Leve.apk FG-Ponte.apk FG-Launcher-atualizacao.apk FG-Launcher-Leve-atualizacao.apk SOMAS.txt -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "FG Launcher $V" --notes-file "../docs-dev/notas-$V.md" --latest
           sleep 5
           for a in FG-Launcher FG-Launcher-Leve FG-Ponte; do curl -fsSL -o /tmp/x.apk "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$a.apk"; cmp /tmp/x.apk "$a.apk"; done
           for p in "" ponte.html privacidade.html assets/pix.svg assets/telas/02-inicio-foco.webp; do curl -fsS -o /dev/null -w "%{http_code} $p\n" "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/$p"; done

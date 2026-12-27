@@ -1,26 +1,49 @@
 # Monta a pasta docs/ nos idiomas do launcher (tools/site/gerar.py) e a publica em https://maisumfernando.github.io/fg-launcher/
+# De meia em meia hora, vê se o número de downloads ou a lista de versões mudou (tools/site/numeros.py) e só então publica de novo.
 name: Publicar o site
 on:
   push:
     branches: [main]
     paths: ['docs/**', 'tools/site/**', 'app/src/main/assets/i18n/**', '.github/workflows/site.yml']
+  release:
+    types: [published, edited, deleted]
+  schedule:
+    - cron: '13,43 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: site
   cancel-in-progress: false
 jobs:
-  publicar:
+  numeros:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mudou: ${{ steps.n.outputs.mudou }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: n
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: if [ "$GITHUB_EVENT_NAME" = schedule ]; then python3 tools/site/numeros.py - --mudou | tee -a "$GITHUB_OUTPUT"; else echo "mudou=true" >> "$GITHUB_OUTPUT"; fi
+  publicar:
+    needs: numeros
+    if: needs.numeros.outputs.mudou == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.p.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/site/gerar.py saida
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/site/numeros.py saida
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
