@@ -71,6 +71,9 @@ fun Modifier.onRight(press: (right: Boolean) -> Unit = {}, f: (Float, Float) -> 
  */
 fun FocusRequester.grab() = repeat(3) { runCatching { requestFocus() } }
 
+/** Só os testes ouvem: cada mudança num campo da mesa. */
+@Volatile internal var tale: ((String) -> Unit)? = null
+
 /** Um campo de texto da mesa, com o menu do botão direito. */
 @Composable
 fun Words(value: String, onChange: (String) -> Unit, modifier: Modifier, style: TextStyle, tint: Color, single: Boolean = true, requester: FocusRequester = remember { FocusRequester() }, options: KeyboardOptions = KeyboardOptions.Default, actions: KeyboardActions = KeyboardActions.Default) {
@@ -78,7 +81,7 @@ fun Words(value: String, onChange: (String) -> Unit, modifier: Modifier, style: 
     var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val now = if (held.text == value) held else held.copy(text = value, selection = if (held.selection.end >= held.text.length) TextRange(value.length) else held.selection)
     SideEffect { if (now.selection != held.selection || now.composition != held.composition) held = now }
-    fun set(v: TextFieldValue) { val was = now.text; held = v; if (v.text != was) onChange(v.text) }
+    fun set(v: TextFieldValue) { tale?.invoke("${held.selection} para ${v.selection}"); val was = now.text; held = v; if (v.text != was) onChange(v.text) }
     // Um clique em outro lugar, mesmo num item do menu, tira o foco do campo e desfaz a escolha: ela é guardada no aperto do botão, e o campo volta como estava.
     val kept = remember { arrayOf(TextRange.Zero) }; val mine = remember { BooleanArray(1) }; val view = LocalView.current
     BasicTextField(now, ::set, modifier.onFocusChanged { mine[0] = it.isFocused }.focusRequester(requester).pointerHoverIcon(PointerIcon.Text).onRight({ right -> if (right) kept[0] = held.selection else view.post { if (!mine[0]) requester.grab() } }) { x, y ->
