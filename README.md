@@ -15,6 +15,12 @@
 
 **Controle.** Qualquer botão abre o que você escolher, inclusive os de aplicativo, como o do Globoplay. Cada um aceita um toque, dois, três e segurar, em qualquer lugar ou só dentro de um aplicativo. Um painel de cinco funções aparece por cima da TV, com uma em cada seta e outra no OK. Há captura de tela, macros e um ponteiro que clica nos itens da TV como um mouse. Início volta ao começo de qualquer lugar.
 
+**Botões do alto.** Segure OK num deles para mudar de lugar, trocar, tirar ou pôr outro: ferramentas, atalhos, Wi-Fi, ajustes da TV, macros e aplicativos. Só entra o que cabe com o nome inteiro à mostra.
+
+**Estatísticas do vídeo.** Por cima de qualquer aplicativo: resolução, quadros por segundo, HDR, formato do vídeo e do som e modo da tela. Nenhum número é inventado: o que a TV esconde não aparece.
+
+**Atualizações.** Uma vez por dia, o launcher vê se há versão nova num arquivo público da página do projeto. Um OK baixa, confere e instala, com uma cópia das configurações guardada antes. Também dá para deixar que ele faça tudo sozinho, ou só quando você pedir.
+
 **Painel rápido.** Abre por cima de qualquer aplicativo, com volume, luz e os blocos que você escolher: aplicativos, ferramentas, câmeras, jogos e macros. Cada bloco tem até três tamanhos, muda de lugar com as setas, sai e volta.
 
 **Celular.** O código na tela abre uma página servida pela própria TV: controle, trackpad com gestos, teclado para qualquer campo de texto da TV, envio de fotos e aplicativos, cadastro de câmeras e o som da TV no fone de cada pessoa. Com um toque, ela ocupa o celular inteiro. O [FG Ponte](https://maisumfernando.github.io/fg-launcher/ponte.html), opcional, mostra na TV as notificações do Android e, se você quiser, leva sozinho para a TV o texto que você copia no celular.
@@ -45,6 +51,8 @@ O [site](https://maisumfernando.github.io/fg-launcher/#instalar) mostra três ca
 | [FG-Launcher-Leve.apk](https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Launcher-Leve.apk) | Se o Play Protect bloquear a completa. Não tem o assistente do controle nem lê notificações, que são as licenças que ele costuma recusar |
 | [FG-Ponte.apk](https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Ponte.apk) | Opcional, no celular Android: leva as notificações para a TV |
 
+**Quem tem a 1.6:** instale por cima. Nada do que você configurou se perde.
+
 **Quem tem a 1.0 ou a 1.1:** a partir da 1.6, a chave de assinatura é outra. Desinstale a versão antiga antes de instalar, na TV e, se usar o FG Ponte, também no celular. Os ajustes precisam ser refeitos.
 
 ### Conferir o arquivo
@@ -62,6 +70,11 @@ F2:4C:88:32:CE:93:1C:8D:D5:69:8B:22:41:D9:C9:CA:23:D4:89:68:BA:93:7C:98:6E:45:AA
 - O iPhone não permite repassar notificações.
 - No Android 13 ou mais novo, o sistema bloqueia o assistente do controle em aplicativos instalados por arquivo até a pessoa autorizar. Sem ele, o launcher funciona, mas o botão Início continua abrindo a tela original. O launcher mostra como autorizar.
 - Alguns botões do controle são reservados pela TV e não chegam aos aplicativos. Quando um deles abre um aplicativo, o launcher troca o que aparece, mas só com uma função, porque não dá para saber se foi um toque ou dois. Os de ligar e de voz costumam ficar de fora. "Testar o controle" mostra o caso de cada botão.
+- No Fire TV, a Amazon não deixa outro aplicativo ficar no lugar da tela inicial dela. O launcher abre e funciona, mas a TV volta à dela no botão Início e ao religar.
+- Funciona do Android 8 em diante. As versões anteriores não têm as peças que o assistente do controle, as imagens e os avisos usam.
+- Dividir a tela entre a TV aberta e uma entrada HDMI depende do fabricante: o Android não oferece isso a nenhum aplicativo.
+- As estatísticas do vídeo mostram o que o Android conta. Quando ele não diz se o HDR é HDR10 ou HDR10+, aparece "HDR (PQ)", e o que o aplicativo protege fica de fora.
+- Apresentações no formato antigo do PowerPoint, .ppt, não abrem. Salvas como .pptx, sim.
 
 ## Compilar
 

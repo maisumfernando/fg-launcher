@@ -18,8 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nome: '1.4', ref: 'bf07f69fae951f12e1376d4c3aa7906d1e3c373a' }
-          - { nome: '1.5', ref: 'c58c227' }
+          - { nome: '1.6', ref: 'v1.6' }
           - { nome: 'agora', ref: '' }
     steps:
       - uses: actions/checkout@v4
