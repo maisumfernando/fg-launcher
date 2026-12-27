@@ -68,11 +68,10 @@ object I18n {
         val pick = available.firstOrNull { it.tag == tag } ?: match(Locale.getDefault(), available)
         val merged = HashMap<String, String>()
         if (pick.tag != "pt-BR") {
-            read(context, "en-US")?.let(merged::putAll)
+            // Cada idioma traz todos os textos, e a variante de um país só os que mudam: nada mais precisa ser lido na abertura, que numa TV lenta espera
+            // por isto. Se um dia faltar algum, um teste avisa antes de a versão sair.
             pick.base?.let { base -> read(context, base)?.let(merged::putAll) }
             read(context, pick.tag)?.let(merged::putAll)
-            // Português de Portugal parte do brasileiro, não do inglês.
-            if (pick.tag == "pt-PT") { merged.clear(); read(context, "pt-PT")?.let(merged::putAll) }
         }
         table = merged
         locale = Locale.forLanguageTag(pick.tag)
@@ -100,7 +99,8 @@ object I18n {
     }
 
     private fun read(context: Context, tag: String): Map<String, String>? = runCatching {
-        context.assets.open("i18n/$tag.json").bufferedReader().use { Store.json.parseToJsonElement(it.readText()) }.jsonObject.mapValues { it.value.str.orEmpty() }.filterValues { it.isNotEmpty() }
+        val all = context.assets.open("i18n/$tag.json").use { Store.json.parseToJsonElement(String(it.readBytes(), Charsets.UTF_8)) }.jsonObject
+        HashMap<String, String>(all.size * 2).also { out -> for ((k, v) in all) v.str?.takeIf { it.isNotEmpty() }?.let { out[k] = it } }
     }.getOrNull()
 
     fun translate(key: String): String = table[key] ?: key

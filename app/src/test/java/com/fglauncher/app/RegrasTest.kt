@@ -252,4 +252,12 @@ class RegrasTest {
             if (larga) assertTrue("$tela $t: ${f.wide}", f.wide >= minOf(cartao, 480f)) else assertTrue("$tela $t: ${f.icon}", f.icon >= minOf(cartao, 192f))
         }
     }
+
+    /** Na abertura, só o arquivo do idioma escolhido é lido, sem o inglês por baixo: nenhum idioma pode ficar sem texto. */
+    @Test fun nenhum_idioma_fica_sem_texto() {
+        val files = java.io.File("src/main/assets/i18n").listFiles()!!.filter { it.extension == "json" }; assertTrue(files.size >= 18)
+        val keys = files.associate { f -> f.nameWithoutExtension to (kotlinx.serialization.json.Json.parseToJsonElement(f.readText()) as kotlinx.serialization.json.JsonObject).filterValues { (it as kotlinx.serialization.json.JsonPrimitive).content.isNotEmpty() }.keys }
+        val whole = keys.getValue("en-US"); assertTrue(whole.size > 3_000)
+        for (l in com.fglauncher.app.core.I18n.languages) { val t = keys[l.tag] ?: continue; if (l.tag != "pt-PT") assertEquals(l.tag, emptySet<String>(), whole - t - l.base?.let(keys::getValue).orEmpty()) }
+    }
 }
