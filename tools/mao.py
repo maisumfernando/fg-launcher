@@ -9,11 +9,19 @@ API = int(sh("getprop ro.build.version.sdk").strip() or 0)
 class Controle:
     """As teclas passam pelo assistente e pelo Android como as do controle da TV."""
     MAPA = {"inicio": 172, "voltar": 158, "cima": 103, "baixo": 108, "esq": 105, "dir": 106, "ok": 353}
+    # O Android antigo não traz o "uinput": lá, as teclas vão pelo comando "input".
+    VELHO = {"inicio": 3, "voltar": 4, "cima": 19, "baixo": 20, "esq": 21, "dir": 22, "ok": 23}
     def __init__(s, *mais):
+        s.p = None
+        if API < 31: return
         s.p = subprocess.Popen(["adb", "shell", "uinput", "-"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         s.diz({"id": 1, "command": "register", "name": "Controle", "vid": 6353, "pid": 11330, "bus": "bluetooth", "configuration": [{"type": 100, "data": [1]}, {"type": 101, "data": [*s.MAPA.values(), *mais]}]}); time.sleep(2)
     def diz(s, o): s.p.stdin.write((json.dumps(o) + "\n").encode()); s.p.stdin.flush()
     def aperta(s, *q, segura=.05, gap=.4):
+        if s.p is None:
+            if gap < .2: return sh("input keyevent " + " ".join(str(s.VELHO.get(k, k)) for k in q))
+            for k in q: sh(f"input keyevent {s.VELHO.get(k, k)}"); time.sleep(max(0, gap - .3))
+            return
         for k in q:
             n = s.MAPA.get(k, k); s.diz({"id": 1, "command": "inject", "events": [1, n, 1, 0, 0, 0]}); time.sleep(segura); s.diz({"id": 1, "command": "inject", "events": [1, n, 0, 0, 0, 0]}); time.sleep(gap)
 def tela():

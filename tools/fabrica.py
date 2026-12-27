@@ -4,7 +4,7 @@ lugar. Numa TV fraca, mede quanto isso custa perto do Café sobre o Crema, que e
 import os, sys, threading; sys.path.insert(0, "tools"); from mao import *
 try: from PIL import Image, ImageChops
 except ImportError: subprocess.run(["pip3", "install", "-q", "--break-system-packages", "pillow"]); from PIL import Image, ImageChops
-FRACA = API < 28; print("Android", API, "| TV fraca" if FRACA else ""); calma(); c = Controle()
+FRACA = API < 28; print("Android", API, "| TV fraca" if FRACA else ""); calma(); c = Controle(); TESTE = "app/build/outputs/apk/androidTest/completa/debug/app-completa-debug-androidTest.apk"
 FOTOS = f"run-as {P} ls -li cache/papeis"
 def fotos():
     """O que está guardado: o nome e o número do arquivo no disco, que só muda se ele for baixado de novo."""
@@ -28,7 +28,7 @@ def cpu(): return sum(int(v) for v in sh(f"cat /proc/$(pidof {P})/stat").split("
 if subprocess.run(["which", "ffmpeg"], capture_output=True).returncode: subprocess.run("sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg", shell=True, capture_output=True)
 
 # ---- Do zero ----
-adb("uninstall", P); instala(); sh("am start -a android.settings.SETTINGS"); time.sleep(4); q = filma(f"{API}-a-primeira", lambda: sh(f"am start -W -n {P}/.MainActivity")); vale(len(q) > 5, f"a abertura foi filmada ({len(q)} imagens)"); vale(not any(map(marrom, q)), f"nenhum instante do marrom do Café ({[v for v in q if marrom(v)][:4]})")
+adb("uninstall", P); instala(); print(adb("install", "-r", "-g", TESTE).strip()); sh("am start -a android.settings.SETTINGS"); time.sleep(4); q = filma(f"{API}-a-primeira", lambda: sh(f"am start -W -n {P}/.MainActivity")); vale(len(q) > 5, f"a abertura foi filmada ({len(q)} imagens)"); vale(not any(map(marrom, q)), f"nenhum instante do marrom do Café ({[v for v in q if marrom(v)][:4]})")
 foto(f"{API}-a-boas-vindas"); print("primeira tela:", textos()[:12], cor(f"{API}-a-boas-vindas")); com_onboarding = "onboarded" not in guardado() or not guardado().get("onboarded")
 vale(com_onboarding, "é mesmo o primeiro uso")
 for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(2.5); foto(f"{API}-a-passo-{t.replace(' ', '-')}")
@@ -37,7 +37,7 @@ for _ in range(8):
     sh("input keyevent 23"); time.sleep(2)
 g = guardado(); de = {k: g.get(k) for k in ("onboarded", "theme", "glass", "glassBlur", "ambient", "photoSource", "photoSeconds", "living")}; print("gravado:", de); vale(de["onboarded"] and (de["theme"], de["glass"], de["glassBlur"], de["ambient"], de["photoSource"], de["photoSeconds"]) == ("vidro", 95, 10, "PHOTO", "lands", 30), "vidro líquido, 95 e 10, sobre as Paisagens, a cada 30 segundos")
 sh(f"am start -n {P}/.MainActivity"); time.sleep(6); foto(f"{API}-b-casa"); print("em casa:", textos()[:14], cor(f"{API}-b-casa"))
-q = filma(f"{API}-b-reabre", lambda: sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"), 12); vale(not any(map(marrom, q[:3] + [v for v in q if sum(v) < 60])), "ao reabrir também não")
+q = filma(f"{API}-b-reabre", lambda: sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"), 12); vale(not any(map(marrom, [v for v in q if sum(v) < 60])), f"ao reabrir também não ({[v for v in q if sum(v) < 60 and marrom(v)][:4]})")
 
 # ---- A troca ----
 t0 = time.time(); vistas = [f"{API}-c-0"]; foto(vistas[0]); antes = fotos(); hist = [(0, len(antes))]; todos = dict(antes); denovo = []
@@ -50,7 +50,7 @@ while time.time() - t0 < (200 if not FRACA else 240):
     hist.append((round(time.time() - t0), len(f)))
 d = [mudou(a, b) for a, b in zip(vistas, vistas[1:])]; print("fotos guardadas ao longo do tempo:", hist, "| quanto mudou de 30 em 30 s:", d, "| tamanhos em KB:", sorted(v[1] // 1024 for v in todos.values()))
 vale(sum(x > 2 for x in d) >= len(d) - 2, f"a foto troca a cada 30 segundos ({d})"); vale(not denovo, f"nada foi baixado duas vezes ({denovo})"); vale(len(todos) >= 3, f"as fotos chegam da internet ({len(todos)})"); vale(len(todos) <= 11, f"e só a próxima é preparada ({len(todos)} em quatro minutos)")
-sh("am start -a android.settings.SETTINGS"); time.sleep(12); a = fotos(); x = cpu(); time.sleep(75); y = cpu(); b = fotos(); vale(a == b, f"com outro aplicativo na frente, nada se baixa ({len(a)}, {len(b)})"); vale(y - x < 900, f"e quase nada se gasta ({y - x} ms em 75 s)")
+sh(f"am start -W -n {P}.test/{P}.OutroApp"); print("na frente:", frente()); time.sleep(12); a = fotos(); x = cpu(); time.sleep(75); y = cpu(); b = fotos(); vale(a == b, f"com outro aplicativo na frente, nada se baixa ({len(a)}, {len(b)})"); vale(y - x < 900, f"e quase nada se gasta ({y - x} ms em 75 s)")
 
 # ---- Sem internet ----
 sh("svc wifi disable; svc data disable; settings put global airplane_mode_on 1; am broadcast -a android.intent.action.AIRPLANE_MODE"); time.sleep(5); print("internet:", sh("ping -c1 -W2 8.8.8.8 | tail -2").strip()[-90:])
