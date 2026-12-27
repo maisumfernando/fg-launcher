@@ -77,7 +77,7 @@ class SiteTelasTest {
     @Test fun s05_estatisticas() {
         main { hub.store.edit { TelasTest.start } }; main { PlayerActivity.play(app, FileKind.VIDEO, listOf("/sdcard/Movies/Fiorde.mp4"), 0) }; Thread.sleep(6_000)
         for (tag in I18n.available(app).filter { it.base == null }.map { it.tag } + "pt-PT") {
-            main { hub.store.edit { it.copy(language = tag) }; if (hub.nerd.open) hub.nerd.close() }; Thread.sleep(700); main { hub.nerd.toggle() }
+            main { I18n.load(app, tag); hub.store.edit { it.copy(language = tag) }; if (hub.nerd.open) hub.nerd.close() }; Thread.sleep(700); main { hub.nerd.toggle() }
             Thread.sleep(4_000); until("o vídeo no ritmo dele em $tag", 12_000) { (hub.nerd.now.value.fps ?: 0f) > 23.4f }; log("$tag: ${main { hub.nerd.now.value }}"); shot("$tag+estatisticas", 0)
         }
         main { hub.nerd.close(); Front.now?.finish() }
