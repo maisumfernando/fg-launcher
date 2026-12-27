@@ -3,10 +3,10 @@ com a versão nova, e o Android já instala o launcher compilado: a TV não pass
 Uso: receita_no_apk.py <apk> [<pasta baselineProfiles>]"""
 import os, pathlib, re, struct, subprocess, sys, zipfile, zlib
 apk = pathlib.Path(sys.argv[1]); pasta = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else apk.parent / "baselineProfiles"; achadas = {}
-# O Android 9 ao 11 lê um formato; do 12 em diante, outro.
-for n, de in (("0", "28"), ("1", "31")):
-    for f in sorted((pasta / n).glob("*.dm")): achadas[de] = f
-if len(achadas) != 2: sys.exit(f"faltam receitas em {pasta}: {[str(x) for x in pasta.rglob('*')] if pasta.exists() else 'a pasta não existe'}")
+# O Android 9 ao 11 lê um formato; do 12 em diante, outro. Cada um se conhece pelo que há dentro dele, e não pelo nome da pasta: trocados, o Android os recusa calado.
+FORMATO = {b"010\0": "28", b"015\0": "31"}
+for f in sorted(pasta.rglob("*.dm")): achadas[FORMATO.get(zipfile.ZipFile(f).read("primary.prof")[4:8], "?")] = f
+if set(achadas) != {"28", "31"}: sys.exit(f"faltam receitas em {pasta}: {achadas or [str(x) for x in pasta.rglob('*')]}")
 def somas(b):
     """A soma e o nome de cada classes.dex a que a lista se refere, e quantos métodos ela marca. O Android só a aceita se forem as mesmas do APK."""
     if b[4:8] == b"015\0":
