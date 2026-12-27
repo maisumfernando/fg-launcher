@@ -164,7 +164,7 @@ class RegrasTest {
         assertEquals("crema", Store.parse("""{"onboarded":true,"theme":"cafe"}""")!!.living)
         assertEquals("dunas", Store.parse("""{"onboarded":true,"living":"dunas"}""")!!.living)
         // O que esta versão escreve diz sempre, e volta igual.
-        val novo = Store.json.encodeToString(Config.serializer(), Config(onboarded = true)); assertTrue(novo, "\"living\":\"brisa\"" in novo)
+        val novo = Store.json.encodeToString(Config.serializer(), Config(onboarded = true)); assertTrue(novo, Regex("\"living\":\\s*\"brisa\"").containsMatchIn(novo))
         assertEquals("brisa", Store.parse(novo)!!.living)
         val velho = Store.parse("""{"onboarded":true}""")!!; assertEquals("crema", Store.parse(Store.json.encodeToString(Config.serializer(), velho))!!.living)
         // O vidro pede um fundo com contraste, e devolve o de antes; o que a pessoa escolheu à mão fica.
