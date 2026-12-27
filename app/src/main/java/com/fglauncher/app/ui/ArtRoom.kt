@@ -87,7 +87,9 @@ object ArtRoom {
         idle = EGL14.EGL_NO_SURFACE; context = EGL14.EGL_NO_CONTEXT; programs.clear()
     }
 
-    private fun file(look: Look, w: Int, h: Int) = java.io.File(java.io.File(app.cacheDir, "fundos").apply { mkdirs() }, "${look.id}-${Integer.toHexString(look.hashCode())}-$w-$h.png")
+    /** A pasta de antes pode guardar um fundo cortado: a TV desligada no meio da gravação deixava a imagem pela metade, e ela voltava assim para sempre. */
+    private val folder by lazy { java.io.File(app.cacheDir, "fundos").deleteRecursively(); java.io.File(app.cacheDir, "fundos2").apply { mkdirs() } }
+    private fun file(look: Look, w: Int, h: Int) = java.io.File(folder.apply { mkdirs() }, "${look.id}-${Integer.toHexString(look.hashCode())}-$w-$h.png")
 
     private fun kept(look: Look, w: Int, h: Int, solid: Boolean): Bitmap? = file(look, w, h).takeIf { it.exists() }?.let { f ->
         fun read(c: Bitmap.Config) = runCatching { android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inPreferredConfig = c }) }.getOrNull()
@@ -97,7 +99,9 @@ object ArtRoom {
     private fun keep(look: Look, w: Int, h: Int, b: Bitmap) {
         val f = file(look, w, h)
         // Sem perdas: o grão que desfaz as faixas do degradê não sobreviveria a uma compressão comum.
-        f.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val half = java.io.File(f.path + ".parte")
+        // Só ganha o nome certo depois de inteira.
+        if (!half.outputStream().use { o -> b.compress(Bitmap.CompressFormat.PNG, 100, o).also { o.fd.sync() } } || !half.renameTo(f)) half.delete()
         var room = 60L shl 20
         f.parentFile?.listFiles().orEmpty().sortedByDescending { it.lastModified() }.forEach { x -> room -= x.length(); if (room < 0) x.delete() }
     }
@@ -119,10 +123,16 @@ object ArtRoom {
             // Cada faixa é lida assim que fica pronta: há placas que perdem o começo da pintura quando ela demora, e o fundo saía cortado.
             val picture = ByteBuffer.allocateDirect(w * h * 4); val row = ByteArray(w * 4); val strip = ByteBuffer.allocateDirect(w * 4 * (h / strips + 1)).order(ByteOrder.nativeOrder())
             for (s in 0 until strips) {
-                val y0 = h * s / strips; val y1 = h * (s + 1) / strips
-                GLES30.glScissor(0, y0, w, y1 - y0)
-                if (!one(look, w, h, at)) return null
-                strip.rewind(); GLES30.glReadPixels(0, y0, w, y1 - y0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, strip)
+                val y0 = h * s / strips; val y1 = h * (s + 1) / strips; var tries = 0
+                GLES30.glScissor(0, y0, w, y1 - y0); GLES30.glClearColor(0f, 0f, 0f, 0f)
+                while (true) {
+                    GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT); if (!one(look, w, h, at)) return null
+                    strip.rewind(); GLES30.glReadPixels(0, y0, w, y1 - y0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, strip)
+                    // O desenho é todo opaco: um ponto transparente é uma faixa que a placa não pintou.
+                    if ((0 until (y1 - y0)).all { y -> (0..4).all { x -> strip.get((y * w + x * (w - 1) / 4) * 4 + 3) == (-1).toByte() } }) break
+                    if (++tries > 6) { Log.w("FG", "fundo ${look.id}: a placa não pintou a faixa $s"); return null }
+                    Thread.sleep(40L * tries)
+                }
                 // A placa conta as linhas de baixo para cima.
                 for (y in y0 until y1) { strip.position((y - y0) * w * 4); strip.get(row); picture.position((h - 1 - y) * w * 4); picture.put(row) }
                 var waited = 0

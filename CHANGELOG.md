@@ -21,7 +21,7 @@ Consertos
 - "Ajustes originais de som" e "de imagem" procuram a tela do próprio fabricante, e não a genérica do Android. O launcher descobre por onde a TV chama cada uma e confere se a tela abriu mesmo; se nenhuma abrir, entra a do Android, e o clique nunca termina em nada. Se a sua TV abrir outra, escolha a certa na lista, e marque-a de novo para voltar ao automático
 - Mouse e ponteiro têm um lugar só em Ajustes, com os três jeitos de ter um cursor: o controle, o celular ou um mouse
 - A capa escolhida em "Trocar a capa" não some mais ao reiniciar. O launcher guardava só o lugar da foto: apagada a foto, ou enviada outra com o mesmo nome, a capa se perdia. Agora ele guarda uma cópia pequena, que vale também nos formatos quadrado e redondo. Quem vem da 1.6 ganha a cópia sozinho, se a foto ainda estiver na TV
-- O fundo do tema não sai mais cortado em algumas TVs
+- O fundo do tema não sai mais cortado. Desligar a TV no meio da gravação deixava a imagem pela metade, e ela voltava assim para sempre
 
 Painel rápido
 - Bluetooth, imagem e som da TV vêm no alto do painel; o que se usa menos fica embaixo, a uma rolagem. Quem nunca arrumou o painel recebe a ordem nova; quem arrumou fica com a sua e ganha os três blocos no fim

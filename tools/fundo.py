@@ -9,6 +9,9 @@ instala(); sh("settings put global fg_fundo_insiste 1"); c = Controle(); sh(f"am
 def mudou(a, b):
     """Quanto o fundo mudou, numa faixa em que não há letra nem botão."""
     x, y = (Image.open(OUT / f"{n}.png").convert("RGB").resize((480, 270)).crop((250, 50, 470, 125)) for n in (a, b)); d = ImageChops.difference(x, y).convert("L"); return round(sum(i * v for i, v in enumerate(d.histogram())) / (d.width * d.height), 2)
+def inteiro(n):
+    """O desenho cobre a tela toda? Uma imagem cortada deixa a parte de baixo preta."""
+    x = Image.open(OUT / f"{n}.png").convert("RGB").resize((480, 270)).crop((250, 62, 470, 125)); return sum(max(p) for p in x.getdata()) / (x.width * x.height) > 20
 def registro(): return [l.split("FG      :")[-1].strip()[:140] for l in adb("logcat", "-d", "-s", "FG:*").splitlines() if "fundo" in l]
 com(wallMoves=False); time.sleep(5); foto("fundo0-parado"); time.sleep(2); foto("fundo0-parado-b"); vale(mudou("fundo0-parado", "fundo0-parado-b") < .3, "desligado, o fundo não se mexe")
 adb("logcat", "-c"); com(wallMoves=True); foto("fundo1"); time.sleep(3); foto("fundo2"); d = mudou("fundo1", "fundo2"); print("em três segundos, mudou", d); vale(d > 1, f"ligado, ele se mexe ({d})"); p = mudou("fundo0-parado", "fundo1"); vale(p < 14, f"e continua sendo o mesmo desenho ({p})")
@@ -21,12 +24,16 @@ if on:
         ate = time.time() + 14
         while time.time() < ate: c.aperta(*(["dir"] * 5 + ["esq"] * 5), gap=.22)
         foto("fundo9-nav"); time.sleep(3); foto("fundo9-a"); time.sleep(3); foto("fundo9-b"); d = mudou("fundo9-a", "fundo9-b"); vale(d > 1, f"depois de navegar {vez}x, ele volta a se mexer ({d})")
-    print(registro()[-6:], flush=True)
+    # Com quadros bastantes, o launcher decide se o fundo anda durante a navegação ou espera por ela; nos dois casos, ele volta.
+    ate = time.time() + 70
+    while time.time() < ate and not any("durante a navegação" in l for l in registro()): c.aperta(*(["dir"] * 5 + ["esq"] * 5), gap=.2)
+    print([l for l in registro() if "durante a navegação" in l] or "não deu tempo de decidir", flush=True)
+    time.sleep(3); foto("fundo9-a"); time.sleep(3); foto("fundo9-b"); d = mudou("fundo9-a", "fundo9-b"); vale(d > 1, f"depois da decisão, ele continua se mexendo ({d})")
     for q in ("brisa", "crema", "fumaca", "dunas", "aurora", "lanternas"):
         com(wallMoves=True, living=q); time.sleep(1); fs = [f"fundo-{q}-{n}" for n in range(3)]
         for f in fs: foto(f); time.sleep(2.5)
-        d = max(mudou(fs[0], fs[1]), mudou(fs[1], fs[2]), mudou(fs[0], fs[2])); vale(d > .8, f"{q} se mexe à vista ({d})")
-    com(wallMoves=True, living="brisa")
+        vale(inteiro(fs[0]), f"{q} está inteiro na tela"); d = max(mudou(fs[0], fs[1]), mudou(fs[1], fs[2]), mudou(fs[0], fs[2])); vale(d > .8, f"{q} se mexe à vista ({d})")
+    com(wallMoves=True, living="crema")
     for _ in range(6): c.aperta("dir", "esq", gap=.12)
     foto("fundo3-andando"); time.sleep(.5); foto("fundo3-andando-b"); print("logo depois de andar:", mudou("fundo3-andando", "fundo3-andando-b"))
     c.aperta("cima", "ok"); time.sleep(1.5); foto("fundo4-janela"); time.sleep(2); foto("fundo4-janela-b"); c.aperta("voltar"); time.sleep(1)
