@@ -75,6 +75,8 @@ import com.fglauncher.app.ui.kit.Meter
 import com.fglauncher.app.ui.kit.Mola
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lamp
+import com.fglauncher.app.ui.kit.steady
 import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
@@ -86,7 +88,7 @@ import java.util.Date
  */
 @Composable
 fun CentralPanel(hub: Hub, floating: Boolean, onClose: () -> Unit, arrange: Boolean = false, onPlace: (Place) -> Unit = { Actions.show(hub, it) }) {
-    val conf by hub.store.config.collectAsState()
+    val conf = hub.store.steady()
     if (!floating) return Board(hub, onClose, onPlace, arrange)
     FgTheme(conf) {
         androidx.compose.runtime.CompositionLocalProvider(LocalLayoutDirection provides if (I18n.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
@@ -109,7 +111,7 @@ private class Leeway(private val room: Float, private val foot: Float) : BringIn
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arrange: Boolean) {
-    val conf = Fg.conf; val c = Fg.c
+    val conf = Fg.conf; val c = Fg.c; val lamp = hub.store.lamp()
     val modals = LocalModals.current
     val audio = remember { hub.app.getSystemService(AudioManager::class.java) }
     val top = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
@@ -191,8 +193,8 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
                         val menu = { modals.tileMenu(hub, id, bench) }
                         Box(Modifier.followed(bench.held == id, s), propagateMinConstraints = true) { when (id) {
                             "volume" -> Bar(id, t("Volume"), if (volume == 0) Ic.mute else Ic.volume, volume * 100 / top, 100, (100 / top).coerceAtLeast(1), s.span, bench, at, menu, { runCatching { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0) }; volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC) }, ::loud)
-                            "warm" -> Bar(id, t("Luz quente"), Ic.sunrise, conf.warmth, 100, 10, s.span, bench, at, menu, { light { it.copy(warmth = if (it.warmth > 0) 0 else 45) } }) { v -> light { it.copy(warmth = v) } }
-                            "dim" -> Bar(id, t("Escurecer"), Ic.moon, conf.dim, 90, 10, s.span, bench, at, menu, { light { it.copy(dim = if (it.dim > 0) 0 else 35) } }) { v -> light { it.copy(dim = v) } }
+                            "warm" -> Bar(id, t("Luz quente"), Ic.sunrise, lamp.warmth, 100, 10, s.span, bench, at, menu, { light { it.copy(warmth = if (it.warmth > 0) 0 else 45) } }) { v -> light { it.copy(warmth = v) } }
+                            "dim" -> Bar(id, t("Escurecer"), Ic.moon, lamp.dim, 90, 10, s.span, bench, at, menu, { light { it.copy(dim = if (it.dim > 0) 0 else 35) } }) { v -> light { it.copy(dim = v) } }
                             "weather" -> WeatherTile(hub, s.span, bench, at, menu) { if (bench.editing) bench.held = id else { onClose(); Actions.run(hub, "weather") } }
                             "playing" -> { val p = playing; if (bench.editing || p == null) Placeholder(id, bench, at, menu) else PlayingCard(p) { onClose(); PlayerActivity.nowPlaying(hub.app) } }
                             "notices" -> if (bench.editing) Placeholder(id, bench, at, menu) else NoticeList(hub, notices, onClose)

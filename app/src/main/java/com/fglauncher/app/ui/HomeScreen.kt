@@ -68,6 +68,7 @@ import com.fglauncher.app.data.shown
 import com.fglauncher.app.system.Actions
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
+import com.fglauncher.app.ui.kit.lamp
 import com.fglauncher.app.ui.kit.Glass
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
@@ -273,7 +274,7 @@ private fun Lane(pieces: List<Piece>, busy: Boolean) {
 
 @Composable
 private fun shortcutState(hub: Hub, id: String): String? {
-    val c = Fg.conf
+    val c = hub.store.lamp()
     val ends by hub.sleep.endsAt.collectAsState()
     return when (id) { "sleep" -> ends?.let { t("{0} min", hub.sleep.minutesLeft) }; "warm" -> if (c.warmth > 0) "${c.warmth}%" else null; "dim" -> if (c.dim > 0) "${c.dim}%" else null; else -> null }
 }

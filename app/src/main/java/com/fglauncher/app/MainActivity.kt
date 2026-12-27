@@ -57,6 +57,7 @@ import com.fglauncher.app.theme.Palette
 import com.fglauncher.app.theme.Themes
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.theme.isDark
+import com.fglauncher.app.ui.kit.steady
 import com.fglauncher.app.ui.AmbientScreen
 import com.fglauncher.app.ui.AppsScreen
 import com.fglauncher.app.ui.Backdrop
@@ -113,7 +114,7 @@ class MainActivity : ComponentActivity() {
         floor = com.fglauncher.app.ui.kit.Floor(look.deep) { (Palco.of(this)?.width1 ?: 0) == 0 }; window.setBackgroundDrawable(floor)
         setContentView(palco)
         palco.content.setContent {
-            val conf by hub.store.config.collectAsState()
+            val conf = hub.store.steady()
             LaunchedEffect(conf.language) { if (conf.language.isNotEmpty() && conf.language != I18n.current.tag) I18n.load(this@MainActivity, conf.language) }
             // No claro automático, a hora decide: confere de minuto em minuto.
             var dark by remember { mutableStateOf(conf.isDark()) }
@@ -266,7 +267,7 @@ class MainActivity : ComponentActivity() {
         }) { CompositionLocalProvider(LocalActive provides active, LocalConfig provides held[0]) { HaloHost(Modifier.fillMaxSize()) { content() } } }
     }
 
-    private var lastStep = 0L
+    private val pace = com.fglauncher.app.system.Pace()
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (calm && hub.vigil.mine(event)) return true
@@ -287,11 +288,7 @@ class MainActivity : ComponentActivity() {
         if (HelperService.instance?.owns(event) == true) return true
         // Segurar uma seta manda uma rajada de repetições. Se a tela ainda não deu conta da anterior, a repetição é
         // dispensada: assim o foco para no instante em que a pessoa solta o botão.
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount > 0 && event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) {
-            val now = SystemClock.uptimeMillis()
-            if (now - event.eventTime > 90 || now - lastStep < 62) return true
-            lastStep = now
-        }
+        if (pace.skips(event)) return true
         if (calm) {
             if (hub.steers(event)) return true
             // O volume é da música que está tocando: muda sem tirar a proteção.

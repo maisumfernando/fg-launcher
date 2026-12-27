@@ -30,6 +30,7 @@ class OverlayWindow(context: Context, private val windows: WindowManager, privat
         override fun dispatchKeyEvent(event: KeyEvent): Boolean {
             Fluid.touch()
             if (keys?.invoke(event) == true || HelperService.instance?.owns(event) == true) return true
+            if (pace.skips(event)) return true
             if (event.keyCode == KeyEvent.KEYCODE_BACK && onBack != null) {
                 if (super.dispatchKeyEvent(event)) return true
                 if (event.action == KeyEvent.ACTION_UP) onBack.invoke()
@@ -39,6 +40,7 @@ class OverlayWindow(context: Context, private val windows: WindowManager, privat
         }
     }
 
+    private val pace = Pace()
     /** Botões do controle, antes de a janela os receber. Só chegam aqui com ela em foco: ver [listen]. */
     var keys: ((KeyEvent) -> Boolean)? = null
 

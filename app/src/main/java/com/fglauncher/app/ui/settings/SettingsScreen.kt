@@ -34,6 +34,7 @@ import com.fglauncher.app.Hub
 import com.fglauncher.app.core.t
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
+import com.fglauncher.app.ui.kit.lamp
 import com.fglauncher.app.ui.kit.Button
 import com.fglauncher.app.ui.kit.Glass
 import com.fglauncher.app.ui.kit.Glyph
@@ -80,7 +81,8 @@ fun SettingsScreen(hub: Hub) {
     var enter by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh(); tick++ }
     val news by hub.updater.state.collectAsState()
-    val all = remember(conf, access, tick, news::class) { sections(hub, conf, modals) { tick++ } }
+    val lamp = hub.store.lamp()
+    val all = remember(conf, lamp, access, tick, news::class) { sections(hub, conf.copy(warmth = lamp.warmth, dim = lamp.dim), modals) { tick++ } }
     val first = remember { FocusRequester() }
     val inside = remember { FocusRequester() }
     val wanted by openAt.collectAsState()

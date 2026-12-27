@@ -43,6 +43,7 @@ import com.fglauncher.app.system.Link
 import com.fglauncher.app.system.Notices
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
+import com.fglauncher.app.ui.kit.lamp
 import com.fglauncher.app.ui.kit.Bud
 import com.fglauncher.app.ui.kit.Glyph
 import com.fglauncher.app.ui.kit.Ic
@@ -109,7 +110,8 @@ fun TopBar(hub: Hub, room: Dp, onOpen: (Place) -> Unit, onTip: (String?) -> Unit
 
     val places = mapOf("search" to Place.SEARCH, "ambient" to Place.AMBIENT, "phone" to Place.PHONE, "panel" to Place.CENTRAL, "settings" to Place.SETTINGS, "apps" to Place.APPS)
     val offline = net.link == Link.NONE
-    val states = mapOf("sleep" to (hub.sleep.endsAt.collectAsState().value != null), "warm" to (conf.warmth > 0), "dim" to (conf.dim > 0))
+    val lamp = hub.store.lamp()
+    val states = mapOf("sleep" to (hub.sleep.endsAt.collectAsState().value != null), "warm" to (lamp.warmth > 0), "dim" to (lamp.dim > 0))
     fun knob(id: String): Knob? = when {
         id == Bar.PLAYING -> playing?.let { p -> Knob(id, Ic.music, p.title.take(Bar.NAME), p.playing, loose = true) { com.fglauncher.app.ui.PlayerActivity.nowPlaying(hub.app) } } ?: if (editing) Knob(id, Ic.music, t("Tocando agora")) { } else null
         id == "ambient" -> Knob(id, Ic.image, t("Papel de parede")) { onOpen(Place.AMBIENT) }
