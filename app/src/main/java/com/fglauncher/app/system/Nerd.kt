@@ -131,7 +131,8 @@ class Nerd(private val hub: Hub) {
                 if (calm >= 2) continue
                 val new = look().let { it.copy(fps = it.fps ?: state.value.fps, video = it.video ?: state.value.video, sound = it.sound ?: state.value.sound, range = it.range ?: state.value.range) }
                 if (new.width == null && state.value.width != null) continue
-                if (new.short() != state.value.short()) { fresh = now; calm = 0 } else if (new.fps != null && new.video != null && new.sound != null) calm++
+                // A conta de quadros oscila sozinha, e não é novidade que prenda o aviso na tela.
+                if (new.copy(fps = null).short() != state.value.copy(fps = null).short() || (new.fps == null) != (state.value.fps == null)) { fresh = now; calm = 0 } else if (new.fps != null && new.video != null && new.sound != null) calm++
                 state.value = new
             }
         } finally { dismiss() }

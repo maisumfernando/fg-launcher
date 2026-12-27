@@ -187,6 +187,14 @@ var COBRE={
 };
 /* As leves mexem só uma ou duas peças grandes: são as da TV fraca. */
 var LEVES=['diagonal','portas','cinema','carga'];
+function qualPassa(i,de){var q=(i>de?slides[i]:slides[de]).getAttribute('data-passa');return LEVE&&LEVES.indexOf(q)<0?LEVES[i%4]:q}
+/* A primeira vez de cada passagem custava uma parada: a placa de vídeo ainda ia aprender a desenhá-la. Com o slide parado na tela, a próxima é
+   desenhada uma vez, no meio do caminho e quase transparente, para que na hora já se saiba como. */
+function aquece(i,de){
+  if(!palco.animate||correndo.length)return;var f=q('#forno')||novo('div','',cortina.parentNode),nome=qualPassa(i,de);f.id='forno';if(!f.sabe)f.sabe={};if(f.sabe[nome])return;f.sabe[nome]=true;
+  var c=cortina,l;cortina=f;try{COBRE[nome](slides[i],RTL?-1:1)}finally{cortina=c;l=correndo;correndo=[]}
+  l.forEach(function(a){a.onfinish=null;a.pause();a.currentTime=300});var n=0;requestAnimationFrame(function de(){if(++n<5){requestAnimationFrame(de);return}l.forEach(function(a){try{a.cancel()}catch(x){}});f.innerHTML=''});
+}
 var at=-1,vez=0,visto=null,conta=null,luzAgora=0,medindo=0;
 function mostra(s,presa){
   // A troca para o modo leve só aparece aqui, com a cortina fechada.
@@ -215,12 +223,12 @@ function vai(i){
   i=Math.max(0,Math.min(N-1,i));if(i===at)return;var de=at,meu=++vez,s=slides[i],v=(i>de?1:-1)*(RTL?-1:1),corrido=correndo.length>0,direto=de<0||corrido||!palco.animate;at=i;marca();limpaCortina();if(direto)acende(s);
   function pronto(){return veste(s)}
   function depois(){
-    if(meu!==vez)return;if(at+1<N){setTimeout(function(){if(meu===vez)veste(slides[at+1])},500);setTimeout(function(){if(meu===vez)adianta(slides[at+1])},2600)}mede(meu)}
+    if(meu!==vez)return;if(at+1<N){setTimeout(function(){if(meu===vez)veste(slides[at+1])},500);setTimeout(function(){if(meu===vez)adianta(slides[at+1])},2200);setTimeout(function(){if(meu===vez)aquece(at+1,at)},2500)}mede(meu)}
   // O primeiro slide só surge. Quem passa vários de uma vez vê a troca na hora, sem esperar a cortina.
   if(direto){pronto().then(function(){if(meu!==vez)return;mostra(s);if(palco.animate){cortina.style.display='block';anda(peca('','left:0;top:0;width:1920px;height:1080px;background:#0d0401'),[{opacity:1},{opacity:0}],de<0?700:180,0,'ease-out').then(function(){if(meu===vez)limpaCortina();depois()})}else depois()});return}
   // Se a TV perder o fim de uma animação, o slide novo aparece assim mesmo.
   setTimeout(function(){if(meu!==vez||visto===s&&cortina.style.display==='none')return;limpaCortina();if(visto!==s)mostra(s);solta();depois()},5200);
-  cortina.style.display='block';var qual=(i>de?s:slides[de]).getAttribute('data-passa');if(LEVE&&LEVES.indexOf(qual)<0)qual=LEVES[i%4];var p=COBRE[qual](s,v),ja=pronto();
+  cortina.style.display='block';var p=COBRE[qualPassa(i,de)](s,v),ja=pronto();
   Promise.all([p.entra,ja]).then(function(){
     if(meu!==vez)return;var t0=performance.now();acende(s,true);mostra(s,true);
     calma(meu,function(){
@@ -258,7 +266,7 @@ function comeca(){
   medida();W.addEventListener('resize',medida);D.addEventListener('keydown',tecla);
   var mao=q('#mao'),some=0;D.addEventListener('mousemove',function(e){if(e.sourceCapabilities&&e.sourceCapabilities.firesTouchEvents)return;mao.classList.add('vem');clearTimeout(some);some=setTimeout(function(){mao.classList.remove('vem')},2200)});
   D.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-vai]');if(b){var v=b.getAttribute('data-vai');b.blur();if(v==='cheia')cheia();else vai(at+ +v)}else vai(at+(e.clientX<innerWidth*.25?-1:1))});
-  var h=/^#(\d+)$/.exec(location.hash),ini=h?h[1]-1:0,foi=false;function ja(){if(!foi){foi=true;vai(ini)}}
+  var h=/^#(\d+)$/.exec(location.hash),ini=h?h[1]-1:0,foi=false;function ja(){if(!foi){foi=true;if(ini+1<N)aquece(ini+1,ini);vai(ini)}}
   if(D.fonts&&D.fonts.load)D.fonts.load('800 100px FG').then(ja,ja);setTimeout(ja,900);
 }
 /* Aplicativos de mentira, os mesmos das telas do site: nenhum nome ou marca de verdade. */
