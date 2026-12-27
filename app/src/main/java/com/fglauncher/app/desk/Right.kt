@@ -1,5 +1,6 @@
 package com.fglauncher.app.desk
 
+import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
@@ -84,9 +85,11 @@ fun Words(value: String, onChange: (String) -> Unit, modifier: Modifier, style: 
     fun set(v: TextFieldValue) { val was = now.text; held = v; if (v.text != was) onChange(v.text) }
     // Um clique em outro lugar, mesmo num item do menu, tira o foco do campo e desfaz a escolha: ela é guardada no aperto do botão, e o campo volta como estava.
     val kept = remember { arrayOf(TextRange.Zero) }; val mine = remember { BooleanArray(1) }; val view = LocalView.current; val scope = rememberCoroutineScope()
-    BasicTextField(now, ::set, modifier.onFocusChanged { mine[0] = it.isFocused }.focusRequester(requester).pointerHoverIcon(PointerIcon.Text).onRight({ right -> if (right) kept[0] = held.selection else view.post { if (!mine[0]) requester.grab() } }) { x, y ->
-        // Primeiro a escolha, e só com ela na tela o foco: o teclado da TV, que recomeça com o campo, repõe a que encontrou nessa hora.
-        fun back(text: String, at: TextRange) { set(TextFieldValue(text, at)); scope.launch { repeat(2) { withFrameNanos { } }; requester.grab() } }
+    // Ao voltar ao campo, alguns teclados de TV recomeçam pondo o cursor no fim, o que desfaria a escolha recém-feita. Por um instante, isso é recusado.
+    val firm = remember { LongArray(1) }
+    fun heard(v: TextFieldValue) { if (v.text == held.text && v.selection.collapsed && !held.selection.collapsed && SystemClock.uptimeMillis() < firm[0]) return; set(v) }
+    BasicTextField(now, ::heard, modifier.onFocusChanged { mine[0] = it.isFocused }.focusRequester(requester).pointerHoverIcon(PointerIcon.Text).onRight({ right -> if (right) kept[0] = held.selection else view.post { if (!mine[0]) requester.grab() }; firm[0] = 0 }) { x, y ->
+        fun back(text: String, at: TextRange) { set(TextFieldValue(text, at)); if (!at.collapsed) firm[0] = SystemClock.uptimeMillis() + 1_200; scope.launch { repeat(2) { withFrameNanos { } }; requester.grab() } }
         val s = held.text; val a = kept[0].min.coerceAtMost(s.length); val b = kept[0].max.coerceAtMost(s.length); val some = s.substring(a, b)
         fun put(new: String) = back(s.replaceRange(a, b, new), TextRange(a + new.length))
         back(s, TextRange(a, b))

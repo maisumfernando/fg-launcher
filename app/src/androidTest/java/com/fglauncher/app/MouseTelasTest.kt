@@ -211,7 +211,11 @@ class MouseTelasTest {
         tap(a, box(), MouseEvents.RIGHT); log("menu de novo: ${focus(a)}, ${fields()}"); shot("r03-2b-escolhido", 300); tap(a, at("Copiar")); still(); assertEquals("Olá, mundo", main { Clip.read(app) })
         tap(a, box(), MouseEvents.RIGHT); tap(a, at("Recortar")); Thread.sleep(400); assertTrue("recortou: ${fields()}", leitor.campos().none { "Olá" in it.first })
         tap(a, box(), MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(500); assertTrue("colou de volta: ${fields()}", leitor.campos().any { it.first == "Olá, mundo" })
-        // O editor de textos.
+    }
+
+    /** No editor de textos, a escolha e o cursor são os do próprio Android. */
+    @Test fun r03b_direito_no_editor() {
+        val a = enter()
         val w = main { desk.open("write") }!!; Thread.sleep(1_200); val page = (w.x + w.w * 0.6f) * px(a) to (w.y + w.h * 0.45f) * px(a); tap(a, page); main { a.write("Uma carta") }; Thread.sleep(300)
         tap(a, page, MouseEvents.RIGHT); until("menu da folha") { desk.brief != null }; shot("r03-3-menu-da-folha", 400); tap(a, at("Selecionar tudo")); tap(a, page, MouseEvents.RIGHT); tap(a, at("Recortar")); assertEquals("Uma carta", main { Clip.read(app) })
         tap(a, page, MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(1_500); val text = main { Shelf(hub).load(File(w.arg))?.doc?.plain.orEmpty().trim() }; assertEquals("Uma carta", text)
