@@ -107,7 +107,11 @@ CONF = {"onboarded": True, "language": "pt-BR", "theme": "acai", "glass": 40, "c
     "cameras": [{"id": "c1", "name": "Portão", "brand": "outra", "host": "10.0.2.2", "url": "rtsp://10.0.2.2:8554/nada", "password": "segredo", "dual": True, "lens": "TOP"}], "desk": {"known": True, "bare": True}}
 pathlib.Path("/tmp/config.json").write_text(json.dumps(CONF)); adb("push", "/tmp/config.json", "/data/local/tmp/config.json")
 def liga(): sh(f"settings put secure enabled_accessibility_services {SERV}; settings put secure accessibility_enabled 1")
-def prepara(apk, protegidos, muda=None, logo=None):
+ORIGINAL = "com.google.android.apps.nexuslauncher"
+CASAS = {"só a do launcher": (f"cmd role add-role-holder android.app.role.HOME {P}", f"pm disable-user --user 0 {ORIGINAL}"),
+         "as duas, e a escolhida é a do launcher": (f"pm enable {ORIGINAL}", f"cmd role add-role-holder android.app.role.HOME {P}"),
+         "a da TV, com o launcher passando à frente": (f"pm enable {ORIGINAL}", f"cmd role add-role-holder android.app.role.HOME {ORIGINAL}")}
+def prepara(apk, protegidos, muda=None, logo=None, casa="só a do launcher"):
     """O launcher instalado e em uso, com a configuração de quem já mexeu em tudo."""
     adb("uninstall", P); r = adb("install", apk); assert "Success" in r, r
     if logo: print(sh(logo).strip(), flush=True)
@@ -116,7 +120,7 @@ def prepara(apk, protegidos, muda=None, logo=None):
     dono = sh(f"stat -c %u:%g {D}").strip(); sh(f"cp /data/local/tmp/config.json {D}/config.json; rm -f {D}/config.anterior.json; chown {dono} {D}/config.json; restorecon -R {D}; am force-stop com.android.settings")
     # Sem outra tela inicial, o Android reabre o launcher assim que ele para, e ele já teria lido a configuração de antes.
     sh(f"p=$(pidof {P}); [ -n \"$p\" ] && kill -9 $p")
-    sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow; appops set {P} ACCESS_RESTRICTED_SETTINGS allow; cmd role add-role-holder android.app.role.HOME {P}; pm disable-user --user 0 com.google.android.apps.nexuslauncher; dumpsys deviceidle whitelist +{P}")
+    sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow; appops set {P} ACCESS_RESTRICTED_SETTINGS allow; {'; '.join(CASAS[casa])}; dumpsys deviceidle whitelist +{P}")
     if protegidos: sh(f"pm grant {P} android.permission.WRITE_SECURE_SETTINGS")
     for _ in range(3):
         sh(f"am start -W -n {P}/.MainActivity"); time.sleep(3)
@@ -240,8 +244,8 @@ def demora(nome):
         if x[1:3] + (x[3] > cheia * .35, x[4]) != antes and nova and x[0] > nova - 12_000: antes = x[1:3] + (x[3] > cheia * .35, x[4]); print("     ", f"{(x[0] - nova) / 1000:+.1f}", x[1] or "sem processo", x[2], x[3], x[4][-60:])
     for l in [l for l in adb("logcat", "-d", "-b", "events,system,main", "-v", "time").splitlines() if re.search(r"am_proc_start|am_proc_died|am_kill|am_proc_bound|Start proc|frozen|Background start|broadcast.*(?:timeout|slow)|a versão mudou|respondeu", l) and P in l or "a versão mudou" in l][-14:]: print("       ", l[6:210], flush=True)
 
-def dentro(nome, volta_de="o launcher voltou sozinho para a tela"):
-    pedidos = lambda: open("/tmp/pagina.log").read().count("GET /versao.json"); n = pedidos(); prepara(NOVAS["1701"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
+def dentro(nome, volta_de="o launcher voltou sozinho para a tela", casa="só a do launcher"):
+    pedidos = lambda: open("/tmp/pagina.log").read().count("GET /versao.json"); n = pedidos(); prepara(NOVAS["1701"], True, casa=casa); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
     vale(espera(lambda: pedidos() > n, 60), "o launcher perguntou à página"); time.sleep(4)
     c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{nome}-aviso"); c.aperta("ok"); time.sleep(3); foto(f"{nome}-janela"); antes = versao(); cronometro(); c.aperta("ok"); time.sleep(4); foto(f"{nome}-baixando")
     if API < 31: vale(toca("update|install|atualizar|instalar", 12), "o Android pede um OK"); foto(f"{nome}-pergunta")
@@ -255,9 +259,19 @@ def sem_aviso(nome):
     vale(espera(lambda: versao() == "1702", 150), f"sem o aviso, atualizou ({versao()})"); vale("UpgradeReceiver" in sh(f"dumpsys package {P} | grep -A3 disabledComponents:"), "o aviso estava mesmo desligado")
     vale(espera(lambda: frente() == P, 40), f"mesmo assim, o launcher voltou para a tela ({frente()})"); vale(espera(lambda: assistente()["ligado"], 40), f"com o assistente: {assistente()}"); time.sleep(6); demora(nome); foto(nome)
 
+if os.environ.get("ACORDA"):
+    # O launcher nasce muitas vezes seguidas, com a TV ocupada, e a primeira tecla tem de valer.
+    print("== as teclas de quem acabou de abrir", flush=True); pagina(versoes=[]); prepara(NOVAS["1701"], True); perdidas = refeitas = 0
+    for i in range(14):
+        adb("logcat", "-c"); sh(f"am force-stop {P}; am start -n {P}/.MainActivity" if i % 2 else f"kill -9 $(pidof {P})"); time.sleep(1 if i % 2 else 2); sh(f"am start -n {P}/.MainActivity"); time.sleep(6.5); refeitas += "está sem as teclas" in adb("logcat", "-d", "-s", "FG:*")
+        c.aperta("dir"); time.sleep(.8); r = adb("logcat", "-d"); caiu = "Dropping event (no window focus)" in r; perdidas += caiu; print(f"   {i + 1}: {'a tecla se perdeu' if caiu else 'a tecla valeu'}, {r.count('está sem as teclas')} pedidos de novo, na frente {frente()}", flush=True)
+    vale(perdidas == 0, f"nenhuma tecla perdida em 14 aberturas ({perdidas}; em {refeitas} o Android tinha esquecido o foco)"); foto(f"{API}-acorda"); print("acorda:", len(falhas), "falhas", falhas)
+    if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
+    servidor.kill(); raise SystemExit(0)
+
 if os.environ.get("DENTRO"):
     # Só a atualização por dentro, várias vezes seguidas: é onde uma corrida entre o Android e o launcher aparece.
-    for i in range(3): print(f"== pelo próprio launcher, {i + 1}", flush=True); dentro(f"{API}-c{i + 1}")
+    for i, casa in enumerate(reversed(CASAS)): print(f"== pelo próprio launcher; tela inicial: {casa}", flush=True); dentro(f"{API}-c{i + 1}", casa=casa)
     sem_aviso(f"{API}-sem-aviso"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-40:])); print("subir por dentro:", len(falhas), "falhas", falhas)
     if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
     servidor.kill(); raise SystemExit(0)

@@ -341,11 +341,28 @@ class MainActivity : ComponentActivity() {
         hub.tv.refresh()
         hub.tv.compile()
         immersive()
-        listen()
+        listen(); grip()
         if (hub.calmAt > 0) { if (SystemClock.elapsedRealtime() - hub.calmAt < 6_000 && hub.store.now.onboarded) calm = true; hub.calmAt = 0 }
     }
 
     private var minding: kotlinx.coroutines.Job? = null
+    private var gripping: kotlinx.coroutines.Job? = null
+
+    /**
+     * Quando o launcher nasce com a TV ocupada, o Android às vezes mostra a tela e esquece de contar a ela que as teclas são dela: elas chegam e são
+     * jogadas fora, e o controle parece morto. Largar o foco por um instante e pedi-lo de volta faz o recado ser repetido. Se quem o tem é uma janela
+     * por cima, como o painel, nada muda para ela.
+     */
+    private fun grip() {
+        gripping?.cancel(); gripping = lifecycleScope.launch {
+            repeat(4) {
+                kotlinx.coroutines.delay(1_300); if (!visible || window.decorView.hasWindowFocus()) return@launch
+                android.util.Log.i("FG", "a tela inicial está sem as teclas: pede de novo")
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+                try { kotlinx.coroutines.delay(120) } finally { window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) }
+            }
+        }
+    }
 
     // ---- Mouse ou teclado que chega ----
 
@@ -361,7 +378,7 @@ class MainActivity : ComponentActivity() {
         } }
     }
 
-    override fun onPause() { visible = false; seen = false; leftAt = SystemClock.elapsedRealtime(); minding?.cancel(); minding = null; com.fglauncher.app.system.Rhythm.interrupt(); hub.previews.stage(false); plugs?.close(); plugs = null; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
+    override fun onPause() { visible = false; seen = false; leftAt = SystemClock.elapsedRealtime(); minding?.cancel(); minding = null; gripping?.cancel(); gripping = null; com.fglauncher.app.system.Rhythm.interrupt(); hub.previews.stage(false); plugs?.close(); plugs = null; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
     override fun onDestroy() { if (current === this) current = null; super.onDestroy() }
     override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) immersive() }
 

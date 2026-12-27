@@ -60,7 +60,7 @@ jobs:
         run: bash tools/peso.sh
       # Duas versões iguais, com números seguidos, que perguntam a uma página desta máquina: é assim que se vê uma trocar a outra.
       - name: As duas versões que se atualizam
-        if: contains(steps.partes.outputs.partes, 'subir')
+        if: contains(steps.partes.outputs.partes, 'subir') || contains(steps.partes.outputs.partes, 'acorda')
         run: |
           mkdir -p app/build/outputs/apk/subir
           for n in 1701 1702; do
@@ -141,7 +141,7 @@ jobs:
           TESTE: ${{ matrix.parte.teste }}
           MIDIA: ${{ matrix.parte.midia }}
           TELA: ${{ matrix.parte.tela }}
-          GH_TOKEN: ${{ contains(fromJSON('["atualizar", "ladoalado", "subir", "subirso", "subircapa", "subirdentro"]'), matrix.parte.teste) && github.token || '' }}
+          GH_TOKEN: ${{ contains(fromJSON('["atualizar", "ladoalado", "subir", "subirso", "subircapa", "subirdentro", "acorda"]'), matrix.parte.teste) && github.token || '' }}
         with:
           api-level: ${{ matrix.parte.api }}
           target: ${{ matrix.parte.alvo }}

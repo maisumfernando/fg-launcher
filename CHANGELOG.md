@@ -69,6 +69,7 @@ TVs lentas e antigas
 - Capas, ícones e fundos ficam guardados do tamanho em que aparecem, e o que está escondido atrás da imagem de fundo não é desenhado
 - Um toque curto continua curto: com a TV ocupada, ele podia virar um toque longo ou andar duas casas
 - Ao ligar a TV, o foco começa no primeiro aplicativo mesmo quando a lista deles demora a chegar
+- Se a TV, ocupada, esquecer de entregar as teclas do controle à tela inicial, o launcher percebe e as pede de novo
 - Luz quente e Escurecer mudam sem refazer a tela a cada passo
 
 Outros aparelhos
