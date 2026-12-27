@@ -64,6 +64,8 @@ class MouseTelasTest {
         error("a mesa não abriu")
     }
 
+    private val leitor = Leitor(ins)
+
     // ---- O mouse de mentira ----
 
     private val NL = "\n"
@@ -87,7 +89,7 @@ class MouseTelasTest {
         val r = a.reins!!
         fun at() = main { r.spot }
         // Primeiro ao canto, para sobrar espaço; depois 40 passos lentos e 12 rápidos.
-        val t = mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..4).joinToString(NL) { step(20, 14, 40) }, wait(900), (1..40).joinToString(NL) { step(4, 0, 30) }, wait(900), (1..12).joinToString(NL) { step(40, 0, 12) }, wait(900))
+        val t = mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..4).joinToString(NL) { step(6, 14, 40) }, wait(900), (1..40).joinToString(NL) { step(4, 0, 30) }, wait(900), (1..12).joinToString(NL) { step(40, 0, 12) }, wait(900))
         val seen = ArrayList<Pair<Float, Float>>(); var cpu0 = 0L; var cpu1 = 0L; var still = 0; var last = -1f to -1f
         var moved = false; val stops = ArrayList<Pair<Float, Float>>()
         while (t.isAlive) {
@@ -96,6 +98,8 @@ class MouseTelasTest {
         }
         val own = main { r.held || a.cursor.on }; val quick = main { a.cursor.quick }
         if (moved) stops += last
+        // O lugar de partida também conta como parada, se o ponteiro já estava à vista.
+        while (stops.size > 3) stops.removeAt(0)
         log("$name: paradas $stops, ponteiro ${if (own) "nosso" else "da TV"}${if (quick) ", na folha rápida" else ""}")
         assertTrue("$name: três paradas em $stops", stops.size >= 3)
         fun gap(i: Int) = hypot(stops[i].first - stops[i - 1].first, stops[i].second - stops[i - 1].second)
@@ -110,12 +114,15 @@ class MouseTelasTest {
         assertTrue("com o ajuste ligado, o ponteiro é o da TV", !tv.own)
         a = enter(100); val same = trip(a, "100 por cento"); shot("r01-2-cem", 0)
         assertEquals("em 4K o launcher assume; em 1080p, não", big, same.own)
+        a = enter(112); val near = trip(a, "112 por cento")
         a = enter(200); val twice = trip(a, "200 por cento"); shot("r01-3-duzentos", 0)
         assertTrue("em 200% o ponteiro é o nosso", twice.own); assertTrue("e mora na folha rápida", twice.quick)
         val k = if (big) 2f else 1f
         log("devagar: TV ${tv.slow}, 100% ${same.slow}, 200% ${twice.slow}; depressa: ${tv.fast}, ${same.fast}, ${twice.fast}; processador da tela em 40 passos: ${tv.cpu}, ${same.cpu}, ${twice.cpu} ms")
         assertEquals("devagar, 100%", tv.slow * k, same.slow, tv.slow * 0.16f * k); assertEquals("devagar, 200%", tv.slow * 2 * k, twice.slow, tv.slow * 0.3f * k)
-        assertTrue("depressa, 200% anda mais que 100%", twice.fast > same.fast * 1.5f)
+        assertTrue("em 112% o ponteiro já é o nosso", near.own); log("112 por cento: devagar ${near.slow}, depressa ${near.fast}")
+        // O embalo do nosso é o mesmo do Android: o gesto rápido também cresce na medida pedida.
+        if (!big) assertEquals("depressa, 112%", tv.fast * 1.12f, near.fast, tv.fast * 0.16f)
         // Quem volta ao controle continua com o ponteiro.
         sh("input keyevent ${KeyEvent.KEYCODE_DPAD_RIGHT}"); until("a seta move o ponteiro") { a.cursor.on }
     }
@@ -150,14 +157,14 @@ class MouseTelasTest {
         }
         // Numa TV que transforma o botão direito em Voltar, o que chega é uma tecla que vem do mouse.
         Thread.sleep(700); key(KeyEvent.KEYCODE_BACK, source = InputDevice.SOURCE_MOUSE)
-        if (Build.VERSION.SDK_INT < 31) until("o Voltar do mouse virou botão direito") { desk.popup != null } else log("Voltar vindo do mouse: menu ${main { desk.popup != null }}")
+        until("o Voltar do mouse virou botão direito") { desk.popup != null }
         main { desk.popup = null }
         // Um campo comum da mesa.
-        main { desk.open("devices") }; Thread.sleep(1_200); val field = at("Escreva aqui: ação, coração, você, 100%"); tap(a, field); main { a.write("Olá, mundo") }; Thread.sleep(300)
+        main { desk.open("devices") }; Thread.sleep(1_200); val field = leitor.pecas().first { it.texto.startsWith("Escreva aqui: ação") }.caixa.center.let { it.x to it.y }; tap(a, field); main { a.write("Olá, mundo") }; Thread.sleep(300)
         tap(a, field, MouseEvents.RIGHT); until("menu do texto") { desk.brief != null }; shot("r03-2-menu-do-texto", 400); tap(a, at("Selecionar tudo"))
         tap(a, field, MouseEvents.RIGHT); tap(a, at("Copiar")); assertEquals("Olá, mundo", main { Clip.read(app) })
-        tap(a, field, MouseEvents.RIGHT); tap(a, at("Recortar")); until("recortou") { ui.findObject(By.text("Olá, mundo")) == null }
-        tap(a, field, MouseEvents.RIGHT); tap(a, at("Colar")); assertNotNull("colou de volta", ui.wait(Until.findObject(By.text("Olá, mundo")), 4_000))
+        tap(a, field, MouseEvents.RIGHT); tap(a, at("Recortar")); Thread.sleep(400); assertTrue("recortou", leitor.pecas().none { it.texto == "Olá, mundo" })
+        tap(a, field, MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(500); assertTrue("colou de volta: ${leitor.pecas().map { it.texto }}", leitor.pecas().any { it.texto.contains("Olá, mundo") })
         // O editor de textos.
         val w = main { desk.open("write") }!!; Thread.sleep(1_200); val page = (w.x + w.w * 0.6f) * px(a) to (w.y + w.h * 0.45f) * px(a); tap(a, page); main { a.write("Uma carta") }; Thread.sleep(300)
         tap(a, page, MouseEvents.RIGHT); until("menu da folha") { desk.brief != null }; shot("r03-3-menu-da-folha", 400); tap(a, at("Selecionar tudo")); tap(a, page, MouseEvents.RIGHT); tap(a, at("Recortar")); assertEquals("Uma carta", main { Clip.read(app) })
@@ -201,7 +208,6 @@ class MouseTelasTest {
         main { hub.store.edit { Config(language = "pt-BR", onboarded = true, clickSound = false) }; I18n.load(app, "pt-BR") }
         app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); until("tela inicial") { MainActivity.visible && Front.now is MainActivity }; Thread.sleep(2_500)
         val home = MainActivity.current!!; val hand = main { OwnHand(home) }; val wide = home.resources.displayMetrics.widthPixels.toFloat(); val tall = home.resources.displayMetrics.heightPixels.toFloat()
-        val leitor = Leitor(ins)
         fun seen(name: String): Pair<Float, Float> { for (i in 0 until 40) { leitor.pecas().firstOrNull { it.botao && it.texto.startsWith(name) }?.let { return it.caixa.center.x to it.caixa.center.y }; Thread.sleep(120) }; shot("falha-" + name.take(12).replace(' ', '-'), 0); error("não achei \"$name\" entre ${leitor.pecas().map { it.texto }.take(40)}") }
         fun right(x: Float, y: Float) { main { hand.move(x, y); hand.press(MouseEvents.RIGHT) }; Thread.sleep(60); main { hand.release(); hand.leave() }; Thread.sleep(900) }
         right(wide * 0.5f, tall * 0.02f); seen("Modo desktop"); shot("r06-1-fundo-da-tela-inicial", 0); key(KeyEvent.KEYCODE_BACK); Thread.sleep(600)

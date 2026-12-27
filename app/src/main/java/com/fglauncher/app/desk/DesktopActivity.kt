@@ -312,6 +312,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     override fun dispatchKeyEvent(e: KeyEvent): Boolean {
         // Já passou por aqui e não era de ninguém: segue para o Android, que cuida do volume e do resto.
         if (e === passed) { passed = null; return false }
+        if (reins?.key(e) == true) return true
         stir()
         // O que o próprio launcher escreve, vindo do celular ou do teclado da tela, vai direto ao campo.
         if (e.flags and KeyEvent.FLAG_SOFT_KEYBOARD != 0) return shortcut(e) || super.dispatchKeyEvent(e)

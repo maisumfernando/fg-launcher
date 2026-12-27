@@ -82,11 +82,12 @@ fun Words(value: String, onChange: (String) -> Unit, modifier: Modifier, style: 
 /** O que está sob o clique com o botão direito numa página. */
 class Under(val link: String, val image: String, val text: String, val edit: Boolean)
 
-/** O menu do botão direito numa página da internet. As teclas de sempre fazem o serviço, porque funcionam em qualquer site. */
+/** O menu do botão direito numa página da internet. */
 @Composable
 fun WebMenu(hub: Hub, desk: Desk, tabs: Tabs, tab: Tab, u: Under, close: () -> Unit) = Panel(Modifier.width(272.dp)) {
     val app = LocalContext.current; val web = tab.web
-    fun press(code: Int) { close(); web?.requestFocus(); web?.let { Quill.ctrl(it, code) } }
+    // A própria página cumpre a ordem. Num quadro de outro site dentro dela, isso não alcança, e vai a tecla.
+    fun ask(order: String, text: String, code: Int) { close(); val v = web ?: return; v.requestFocus(); v.evaluateJavascript("document.execCommand('$order',false,${org.json.JSONObject.quote(text)})") { if (it != "true") Quill.ctrl(v, code) } }
     if (u.link.isNotEmpty()) {
         Item(t("Abrir em outra aba"), Ic.openOut) { close(); tabs.add(u.link) }
         Item(t("Copiar o endereço"), Ic.link) { close(); Clip.copy(app, u.link); hub.toast(t("Copiado")) }
@@ -94,9 +95,9 @@ fun WebMenu(hub: Hub, desk: Desk, tabs: Tabs, tab: Tab, u: Under, close: () -> U
     }
     if (u.image.isNotEmpty()) { Item(t("Baixar a imagem"), Ic.image) { close(); web?.let { desk.downloads.web(tab, it, u.image, it.settings.userAgentString, null, null, -1) } }; Rule() }
     if (u.edit || u.text.isNotEmpty()) {
-        if (u.edit) Item(t("Recortar"), Ic.scissors, hint = "Ctrl+X", enabled = u.text.isNotEmpty()) { press(KeyEvent.KEYCODE_X) }
+        if (u.edit) Item(t("Recortar"), Ic.scissors, hint = "Ctrl+X", enabled = u.text.isNotEmpty()) { Clip.copy(app, u.text); ask("delete", "", KeyEvent.KEYCODE_X) }
         Item(t("Copiar"), Ic.copy, hint = "Ctrl+C", enabled = u.text.isNotEmpty()) { close(); Clip.copy(app, u.text) }
-        if (u.edit) Item(t("Colar"), Ic.clipboard, hint = "Ctrl+V", enabled = remember { Clip.read(app) != null }) { press(KeyEvent.KEYCODE_V) }
+        if (u.edit) Item(t("Colar"), Ic.clipboard, hint = "Ctrl+V", enabled = remember { Clip.read(app) != null }) { ask("insertText", Clip.read(app).orEmpty(), KeyEvent.KEYCODE_V) }
         if (!u.edit) Item(t("Pesquisar este texto"), Ic.search) { close(); tabs.go(u.text.replace('\n', ' ').take(200), tabs.add()) }
         Rule()
     }
@@ -106,5 +107,5 @@ fun WebMenu(hub: Hub, desk: Desk, tabs: Tabs, tab: Tab, u: Under, close: () -> U
         Item(t("Recarregar"), Ic.refresh, hint = "F5") { close(); web?.reload() }
         Rule()
     }
-    Item(t("Selecionar tudo"), Ic.checkSquare, hint = "Ctrl+A") { press(KeyEvent.KEYCODE_A) }
+    Item(t("Selecionar tudo"), Ic.checkSquare, hint = "Ctrl+A") { ask("selectAll", "", KeyEvent.KEYCODE_A) }
 }

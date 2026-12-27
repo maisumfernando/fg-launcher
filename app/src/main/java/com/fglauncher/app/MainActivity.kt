@@ -262,6 +262,7 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (calm && hub.vigil.mine(event)) return true
+        if (Palco.of(this)?.reins?.key(event) == true) return true
         Fluid.touch(); hub.vigil.touched()
         // Uma câmera está abrindo: as setas não mexem mais aqui atrás, e o Voltar desiste dela.
         if (eaten != 0 && eaten == event.keyCode) { if (event.action == KeyEvent.ACTION_UP) eaten = 0; return true }

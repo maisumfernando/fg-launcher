@@ -29,6 +29,9 @@ open class Firm(context: Context) : FrameLayout(context) {
     /** Quem quiser ver uma tecla antes do teclado da tela. Verdadeiro fica com ela. */
     var early: ((KeyEvent) -> Boolean)? = null
 
+    /** Segura o foco se ninguém aqui dentro o tem, sem escolher nenhum item. */
+    fun grip() { if (hasFocus()) return; isFocusable = true; isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false; val was = descendantFocusability; descendantFocusability = FOCUS_BLOCK_DESCENDANTS; requestFocus(); descendantFocusability = was }
+
     override fun dispatchKeyEventPreIme(e: KeyEvent): Boolean {
         reins?.let { r -> if (r.key(e)) return true; if (e.action == KeyEvent.ACTION_DOWN) r.other() }
         return early?.invoke(e) == true || super.dispatchKeyEventPreIme(e)

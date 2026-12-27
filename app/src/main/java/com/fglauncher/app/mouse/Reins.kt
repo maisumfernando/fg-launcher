@@ -89,8 +89,7 @@ class Reins(private val activity: Activity, private val root: Firm, private val 
         val now = SystemClock.uptimeMillis()
         if (now - asked < 700 || !wanted() || keyboard()) return
         asked = now; refused++
-        if (!root.hasFocus()) root.requestFocus()
-        root.requestPointerCapture()
+        root.grip(); root.requestPointerCapture()
     }
 
     /** Um clique ou toque. O do botão direito que nenhum item quis abre o menu da tela. */
@@ -100,7 +99,8 @@ class Reins(private val activity: Activity, private val root: Firm, private val 
         val on = Right.on
         val used = pass(e)
         if (e.actionMasked == MotionEvent.ACTION_UP || e.actionMasked == MotionEvent.ACTION_CANCEL) { if (on && !Right.taken && e.actionMasked == MotionEvent.ACTION_UP && !asleep()) menu?.invoke(e.x, e.y); Right.on = false }
-        return used
+        // Quem recusa o aperto não recebe a soltura, e é nela que o menu abre.
+        return used || on && menu != null
     }
 
     // ---- O movimento cru ----
@@ -109,16 +109,20 @@ class Reins(private val activity: Activity, private val root: Firm, private val 
         if (held == on) return
         held = on
         if (on) {
-            refused = 0; buttons = 0
+            refused = 0; buttons = 0; root.grip(); root.viewTreeObserver.addOnGlobalFocusChangeListener(eyes)
             // Cada movimento chega na hora, sem esperar o próximo quadro.
             if (Build.VERSION.SDK_INT >= 30) root.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_TRACKBALL)
             turned(true); cursor.show(quick = true); cursor.to(x, y)
         } else {
             if (Build.VERSION.SDK_INT >= 30) root.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_NONE)
+            root.viewTreeObserver.removeOnGlobalFocusChangeListener(eyes)
             if (hand.dragging) hand.release(); buttons = 0; hand.meta = 0
             turned(false)
         }
     }
+
+    /** O movimento cru só chega a quem está no caminho do foco. Se o campo em foco some da tela, a moldura o segura no lugar dele. */
+    private val eyes = android.view.ViewTreeObserver.OnGlobalFocusChangeListener { _, _ -> if (held && !root.hasFocus()) root.post { if (held) root.grip() } }
 
     fun release() { if (held) root.releasePointerCapture() }
 
