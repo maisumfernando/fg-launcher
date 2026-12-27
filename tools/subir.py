@@ -52,7 +52,7 @@ def frente():
 def versao(): return (re.search(r"versionCode=(\d+)", sh(f"dumpsys package {P} | grep versionCode")) or [0, "0"])[1]
 def assistente():
     d = sh("dumpsys accessibility"); i = d.find("Bound services")
-    return {"marcado": "HelperService" in sh("settings get secure enabled_accessibility_services"), "ligado": "label=" in d[i:i + 400] if i >= 0 else False, "restrito": (sh(f"appops get {P} ACCESS_RESTRICTED_SETTINGS").strip().splitlines() or ["?"])[-1][-50:]}
+    return {"marcado": "HelperService" in sh("settings get secure enabled_accessibility_services"), "ligado": "label=" in d[i:i + 400] if i >= 0 else bool(re.search(r"services:\{\s*Service\[label=", d)), "restrito": (sh(f"appops get {P} ACCESS_RESTRICTED_SETTINGS").strip().splitlines() or ["?"])[-1][-50:]}
 def espera(o, ate):
     fim = time.time() + ate
     while time.time() < fim:
@@ -116,7 +116,9 @@ def por_arquivo(apk):
         if toca(r"fgnovo(\.apk)?", 3): break
         if toca("Downloads?", 2) and toca(r"fgnovo(\.apk)?", 3): break
     else: foto(f"{API}-sem-arquivo"); return False
-    p = acha("update|install|atualizar|instalar|update anyway", 8); foto(f"{API}-instalador")
+    # Quem abre um arquivo solto recebe antes um aviso do Android sobre a origem dele.
+    foto(f"{API}-origem"); toca("continue|continuar", 4)
+    p = acha("update|install|atualizar|instalar|update anyway", 12); foto(f"{API}-instalador")
     if not p: return False
     # Ler a tela desliga os assistentes por um instante. Só depois de ele voltar é que se aperta.
     espera(lambda: assistente()["ligado"], 12); time.sleep(2); sh(f"input tap {p[0]} {p[1]}"); return True

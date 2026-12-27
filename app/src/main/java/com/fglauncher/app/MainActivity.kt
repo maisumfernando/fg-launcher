@@ -182,7 +182,7 @@ class MainActivity : ComponentActivity() {
             AnimatedVisibility(toast != null, Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp), enter = fadeIn() + slideInVertically { it }, exit = fadeOut() + slideOutVertically { it }) {
                 var last by remember { mutableStateOf("") }
                 toast?.let { last = it }
-                Glass(corner = 40.dp) { Txt(last, Type.label, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp), lines = 2) }
+                CompositionLocalProvider(com.fglauncher.app.ui.kit.LocalSolid provides true) { Glass(corner = 40.dp) { Txt(last, Type.label, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp), lines = 2) } }
             }
         } }
     }

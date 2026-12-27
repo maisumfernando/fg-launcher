@@ -204,7 +204,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                 } } }
             }
         }
-        (if (moving != null) t("Setas para mover, OK para soltar") else tip)?.let { say -> Glass(Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp), corner = 40.dp) { Txt(say, Type.label, c.accent, Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) } }
+        (if (moving != null) t("Setas para mover, OK para soltar") else tip)?.let { say -> CompositionLocalProvider(com.fglauncher.app.ui.kit.LocalSolid provides true) { Glass(Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp), corner = 40.dp) { Txt(say, Type.label, c.accent, Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) } } }
     }
 }
 

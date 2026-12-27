@@ -163,7 +163,8 @@ fun TopBar(hub: Hub, room: Dp, onOpen: (Place) -> Unit, onTip: (String?) -> Unit
         if (!editing) been[0] = false else if (inside) been[0] = true
         else if (been[0] && modals.stack.isEmpty()) { delay(500); barEditing.value = false }
     }
-    LaunchedEffect(editing, moving) { onTip(when { moving != null -> t("Setas para mover, OK para soltar"); editing -> t("OK num botão para mudar, + para pôr outro, Voltar para terminar"); else -> null }) }
+    val out = knobs.size - seen.size
+    LaunchedEffect(editing, moving, out) { onTip(when { moving != null -> t("Setas para mover, OK para soltar"); editing && out > 0 -> t("Não couberam: {0}. Diminua a letra ou o relógio, ou tire um botão", knobs.dropLast(seen.size).joinToString(", ") { it.label }); editing -> t("OK num botão para mudar, + para pôr outro, Voltar para terminar"); else -> null }) }
     OnBack(editing && modals.stack.isEmpty()) { if (moving != null) moving = null else barEditing.value = false }
 
     val sway = if (editing && conf.motion != Motion.REDUCED) rememberInfiniteTransition(label = "arrumar").animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(760, easing = LinearEasing)), label = "balanço") else null

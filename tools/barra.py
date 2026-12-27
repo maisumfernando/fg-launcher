@@ -20,7 +20,7 @@ desce_ate("Mudar de lugar", 3) or None; c.aperta("ok"); time.sleep(.6); c.aperta
 vai("Adicionar"); foto("barra6-mais"); c.aperta("ok"); time.sleep(1); foto("barra7-catalogo"); vale("Sugestões" in " ".join(textos()), "o + abre o catálogo"); desce_ate("Internet e Wi-Fi", 6); c.aperta("ok"); time.sleep(1); g = guardado().get("bar"); vale(g and g[0] == "net", f"o botão novo entra na ponta esquerda {g}"); foto("barra8-novo"); print("foco no novo:", foco())
 c.aperta("ok"); time.sleep(.8); desce_ate("Trocar por outro", 4); c.aperta("ok"); time.sleep(1); desce_ate("Adormecer", 9); c.aperta("ok"); time.sleep(1); g = guardado().get("bar"); vale(g and g[0] == "sleep", f"trocar põe o outro no mesmo lugar {g}"); vale("Adormecer" in foco(), f"com o foco nele ({foco()!r})")
 c.aperta("ok"); time.sleep(.8); desce_ate("Tirar da barra", 5); c.aperta("ok"); time.sleep(1); g = guardado().get("bar"); vale(g == ["playing", "search", "panel", "ambient", "phone", "settings"], f"tirar tira só ele {g}"); print("foco depois de tirar:", foco()); foto("barra9-tirado")
-vai("Apoiar o projeto", "dir"); c.aperta("ok"); time.sleep(1); vale(guardado().get("bar") == g and "sempre aqui" in " ".join(textos()), "Apoiar o projeto não se mexe"); time.sleep(3)
+vai("Apoiar o projeto", "dir"); c.aperta("ok"); time.sleep(1); foto("barra9-fixo"); vale(guardado().get("bar") == g and "Tirar da barra" not in " ".join(textos()), "Apoiar o projeto não se mexe"); time.sleep(3)
 c.aperta("voltar"); time.sleep(1); t = textos(); vale("Adicionar" not in " ".join(t), "Voltar termina"); vale(frente() == P, "sem sair da tela inicial")
 c.aperta("ok", segura=1.1); time.sleep(.8); vale("Adicionar" in " ".join(textos()), "segurar em Apoiar o projeto também entra"); c.aperta("baixo"); time.sleep(1.5); t = " ".join(textos()); vale("Adicionar" not in t, "descer para os aplicativos também termina"); print("foco:", foco()); foto("barra10-fim")
 
@@ -31,7 +31,7 @@ def percorre(rotulo, n):
         t = tela(); a = focado(t); b = lado(a); nomes = nome(a); visto.append(nomes)
         if b[1] > 300: break
         # Os outros botões da faixa não podem ficar por baixo do que se abriu.
-        faixa = [lado(x) for x in t if x is not a and x.get("focusable") == "true" and lado(x)[1] < 300 and lado(x) != b]; por_cima = [x for x in faixa if x[0] < b[2] and b[0] < x[2]]
+        faixa = [lado(x) for x in t if x is not a and x.get("focusable") == "true" and lado(x)[1] < b[3] and lado(x)[3] > b[1] and lado(x) != b]; por_cima = [x for x in faixa if x[0] < b[2] and b[0] < x[2]]
         relogio = [lado(x) for x in t if re.fullmatch(r"\d\d?:\d\d", x.get("text") or "")]; no_relogio = [x for x in relogio if x[0] < b[2] and b[0] < x[2] and x[1] < b[3] and b[1] < x[3]]
         if b[0] < largo * .05 or b[2] > largo * .96 or por_cima or no_relogio: vale(False, f"{rotulo}: {nomes!r} em {b} {por_cima} {no_relogio}")
         if i in (0, n // 2, n): foto(f"{rotulo}-{i}")
