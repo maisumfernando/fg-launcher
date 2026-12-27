@@ -212,7 +212,7 @@ class PapeisTelasTest {
     }
     private fun ponteiro() = HelperService.instance?.let { h -> runCatching { HelperService::class.java.getDeclaredField("pointer").apply { isAccessible = true }.get(h) != null }.getOrNull() }
     /** A cena, mais a janela em foco: por cima de outro aplicativo, o launcher não lê o que está na tela. */
-    private fun vista() = cena() + "|" + Overs.isDark + "|" + ponteiro() + "|" + Regex("mCurrentFocus=(.*)").findAll(sh("dumpsys window")).lastOrNull()?.groupValues?.get(1)
+    private fun vista() = cena() + "|" + Overs.isDark + "|" + ponteiro() + "|" + hub.nerd.open + "|" + Regex("mCurrentFocus=(.*)").findAll(sh("dumpsys window")).lastOrNull()?.groupValues?.get(1)
     private fun parada() { quieto(); var a = vista(); for (n in 1..6) { Thread.sleep(400); val b = vista(); if (a == b) return; a = b } }
 
     private fun blocos(ids: List<String>, fora: Boolean, fabrica: Boolean = false) {
@@ -231,7 +231,7 @@ class PapeisTelasTest {
             log("bloco $id ${if (fora) "por cima de outro" else "na tela inicial"}: faz=$fez fica=$ficou (${Front.now?.javaClass?.simpleName}, ${MainActivity.current?.where}, visível ${MainActivity.visible})")
             if (!fez || !ficou) { mudos += id; shot("$nome-$id-nada", 0) } else if (id in setOf("ambient", "phone", "settings", "screensaver")) shot("$nome-$id")
             if (id == "screensaver" && ficou) { key(back); assertTrue("a tecla seguinte só acorda", leitor.espera { MainActivity.current?.resting == false } && MainActivity.visible) }
-            ins.runOnMainSync { Overs.closeAll(); HelperService.instance?.closePanel() }; if (id == "pointer" && ponteiro() == true) ins.runOnMainSync { HelperService.instance?.togglePointer(true) }
+            ins.runOnMainSync { Overs.closeAll(); hub.nerd.close(); HelperService.instance?.closePanel() }; if (id == "pointer" && ponteiro() == true) ins.runOnMainSync { HelperService.instance?.togglePointer(true) }
             if (Front.now !is MainActivity) { key(back); Thread.sleep(300) }
         }
         assertEquals("todo bloco do painel faz algo que se vê", emptyList<String>(), mudos)
@@ -252,7 +252,9 @@ class PapeisTelasTest {
         key(back); assertTrue("Voltar traz a tela inicial", leitor.espera { MainActivity.current?.where == Place.HOME })
         blocos(Config().panel - barras - "off", fora = false, fabrica = true)
     }
-    @Test fun w09_painel_os_outros() = blocos(Actions.fixed.map { it.id }.filter { it !in Config().panel && it !in barras && it !in setOf("home", "back", "none", "reboot", "wifi", "panel", "notices", "desktop") } + "desktop", fora = false)
+    private val outros get() = Actions.fixed.map { it.id }.filter { it !in Config().panel && it !in barras && it !in setOf("home", "back", "none", "reboot", "wifi", "panel", "notices", "desktop") } + "desktop"
+    @Test fun w09_painel_os_outros() = blocos(outros.let { it.take(it.size / 2) }, fora = false)
+    @Test fun w09_painel_o_resto() = blocos(outros.let { it.drop(it.size / 2) }, fora = false)
     /** O mesmo painel por cima de outro aplicativo. "Último aplicativo" e os que só avisam ficam de fora: o aviso ali é da TV, e o teste não o lê. */
     @Test fun w10_por_cima_de_fabrica() { assistente(); blocos(Config().panel - barras - setOf("off", "last"), fora = true, fabrica = true) }
     @Test fun w10_por_cima_lugares() { assistente(); blocos((lugares.keys + telas.keys + folhas - Config().panel.toSet() - "desktop").toList(), fora = true) }

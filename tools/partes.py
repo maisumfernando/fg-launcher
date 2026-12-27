@@ -73,7 +73,7 @@ def w(*names): return ",".join(f"{W}#{x}" for x in names)
 PAPEIS = {
     "acervos": (w("w01_todos_os_acervos"), "", 31), "papeis": (w("w02_galeria_com_o_controle", "w03_quando_a_rede_falha"), "", 31), "papeis14": (w("w02_galeria_com_o_controle", "w03_quando_a_rede_falha"), ""),
     "atalhos": (w("w04_atalhos_de_fabrica", "w06_protecao_de_tela", "w07_entradas"), "", 31), "atalhos14": (w("w04_atalhos_de_fabrica", "w06_protecao_de_tela", "w07_entradas"), ""),
-    "painelcasa": (w("w09_painel_de_fabrica", "w09_painel_os_outros"), "", 31), "painelcasa14": (w("w09_painel_de_fabrica", "w09_painel_os_outros"), ""),
+    "painelcasa": (w("w09_painel_de_fabrica", "w09_painel_os_outros"), "", 31), "painelresto": (w("w09_painel_o_resto"), "", 31), "painelcasa14": (w("w09_painel_de_fabrica", "w09_painel_os_outros"), ""), "painelresto14": (w("w09_painel_o_resto"), ""),
     "painelfora": (w("w10_por_cima_de_fabrica", "w10_por_cima_lugares", "w10_por_cima_resto"), "", 31), "painelfora14": (w("w10_por_cima_de_fabrica", "w10_por_cima_lugares", "w10_por_cima_resto"), ""),
     "painelfraca": (w("w09_painel_de_fabrica", "w10_por_cima_de_fabrica"), "", 26, "tv_1080p", 2, 1024),
     "instalar": (w("w08_instalar_um_arquivo"), "", 31), "instalar14": (w("w08_instalar_um_arquivo"), ""),
