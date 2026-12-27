@@ -113,7 +113,7 @@ import java.io.File
  * de slide, OK avança e, segurado, abre as ferramentas; Voltar fecha o que estiver aberto e, apertado duas vezes, a apresentação.
  */
 class StageActivity : ScreenActivity() {
-    override fun finish() { hub.backToDesk("slides"); super.finish() }
+    override val lent = "slides"
     override val staged = true
     override val keepOn = true
     private var path by mutableStateOf("")

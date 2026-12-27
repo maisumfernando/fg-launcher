@@ -88,7 +88,10 @@ class Hub(val app: Context) {
     /** Um aplicativo aberto pela mesa está na frente: o botão Início volta para ela. */
     val deskAway: Boolean get() = table.isInitialized() && desk.away
     /** Uma tela cheia do launcher está se fechando. Se foi a mesa que a abriu, a mesa volta à frente; sem isso, o Android mostrava a tela inicial. */
-    fun backToDesk(what: String) { if (table.isInitialized() && desk.lent == what) { desk.lent = ""; desk.away = false; com.fglauncher.app.desk.Desk.enter(this) } }
+    fun backToDesk(what: String): Boolean {
+        if (what.isEmpty() || !table.isInitialized() || desk.lent != what) return false
+        desk.lent = ""; desk.away = false; com.fglauncher.app.desk.Desk.enter(this); return true
+    }
 
     /** Um aviso curto. Com o launcher na tela, é ele quem mostra; por cima de outro aplicativo, o próprio Android. */
     fun toast(text: String) {

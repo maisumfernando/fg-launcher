@@ -52,6 +52,9 @@ abstract class ScreenActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent) = frame?.reins?.key(event) == true || hub.vigil.touched().let { false } || com.fglauncher.app.system.HelperService.instance?.owns(event) == true || super.dispatchKeyEvent(event)
 
+    /** Como a mesa chama esta tela quando a empresta: ao fechar, é à mesa que se volta. */
+    protected open val lent = ""
+
     /** Quem abriu esta tela estava no launcher, e não num aplicativo por baixo do painel rápido. */
     private var fromHome = true
     private fun came() { fromHome = com.fglauncher.app.system.HelperService.instance?.front.let { it == null || it == packageName || hub.tv.stock(it) } }
@@ -61,7 +64,7 @@ abstract class ScreenActivity : ComponentActivity() {
      * tela inicial tinha sido desmontada para poupar memória, o que vinha era a tela de fábrica da TV.
      */
     override fun finish() {
-        if (fromHome && !isFinishing && this !is com.fglauncher.app.desk.DesktopActivity && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) runCatching { com.fglauncher.app.system.Actions.home(this, reset = false) }
+        if (!isFinishing && !hub.backToDesk(lent) && fromHome && this !is com.fglauncher.app.desk.DesktopActivity && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) runCatching { com.fglauncher.app.system.Actions.home(this, reset = false) }
         super.finish()
     }
 
