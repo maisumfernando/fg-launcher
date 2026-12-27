@@ -18,12 +18,12 @@ const P = (() => {
       const c = getComputedStyle(t), room = t.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom), many = t.querySelector('.c');
       const over = () => many ? many.scrollWidth > many.clientWidth + 2 : ps[ps.length - 1].offsetTop + ps[ps.length - 1].offsetHeight - ps[0].offsetTop > room + 2;
       if (room < 8 || !over()) continue;
-      let lo = t.dataset.fit / 100, hi = 1; const put = k => ps.forEach(p => p.style.zoom = k);
+      let lo = t.dataset.fit / 100, hi = 1; const put = k => t.style.setProperty('--k', k);
       put(lo); if (!over()) for (let n = 0; n < 5; n++) { const k = (lo + hi) / 2; put(k); if (over()) hi = k; else lo = k; } put(lo);
     }
     for (const t of l.querySelectorAll('table')) {
       const i = t.parentElement, end = i.offsetTop + t.offsetHeight; if (end <= deck.h || t.offsetHeight <= i.offsetHeight * 1.03 || !i.classList.contains('i')) continue;
-      for (const k of [.95, .9, .85, .8]) { t.querySelectorAll('p').forEach(p => p.style.zoom = k); if (i.offsetTop + t.offsetHeight <= Math.max(deck.h, i.offsetTop + i.offsetHeight)) break; }
+      for (const k of [.95, .9, .85, .8]) { t.style.setProperty('--k', k); if (i.offsetTop + t.offsetHeight <= Math.max(deck.h, i.offsetTop + i.offsetHeight)) break; }
     }
   };
   const ready = async l => {

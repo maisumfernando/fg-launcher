@@ -32,6 +32,7 @@ raiz = ET.parse(sys.argv[1]).getroot()
 linhas = []
 for f in raiz:
     r = f.find(A + "rect")
+    if f.tag == "pie": r.set("t", "it"); r.set("r", "ir")  # na norma, estes dois vieram trocados
     linhas.append("|".join([f.tag, contas(f.find(A + "avLst")), contas(f.find(A + "gdLst")), " ".join(r.get(k) for k in "ltrb") if r is not None else "", "".join(traco(p) for p in f.find(A + "pathLst"))]))
 open(sys.argv[2], "w", encoding="utf-8").write("\n".join(sorted(linhas)) + "\n")
 print(len(linhas), "formas")

@@ -39,7 +39,8 @@ class Html(private val deck: Deck, private val index: Int) {
             if (fill is Fill.Photo && fill.crop == null && fill.tile == 0.0) { b.append("<img class=\"f\" src=\"${url(fill.src)}\" alt=\"\" style=\"${flip(i)}${if (fill.alpha < 1) "opacity:${n(fill.alpha)}" else ""}\">"); return }
             css(fill)?.let { b.append("<div class=\"f\" style=\"background:$it;${flip(i)}\"></div>") }; return
         }
-        val w = n(i.w); val h = n(i.h); val glow = i.glow?.let { g -> "filter:drop-shadow(${n(g.dx)}px ${n(g.dy)}px ${n(g.blur / 2)}px ${g.tone.css});" }.orEmpty()
+        // O WebView não pinta um desenho de menos de um ponto de altura, e toda linha reta tem altura zero.
+        val w = n(maxOf(i.w, 1.0)); val h = n(maxOf(i.h, 1.0)); val glow = i.glow?.let { g -> "filter:drop-shadow(${n(g.dx)}px ${n(g.dy)}px ${n(g.blur / 2)}px ${g.tone.css});" }.orEmpty()
         b.append("<svg class=\"g\" width=\"$w\" height=\"$h\" viewBox=\"0 0 $w $h\" style=\"$glow${flip(i)}\">")
         val paint = when (fill) { is Fill.None -> "none"; is Fill.Flat -> fill.tone.css; is Fill.Fade -> "url(#${fade(fill, i.w, i.h)})"; is Fill.Weave -> "url(#${weave(fill)})"; is Fill.Photo -> "" }
         for (s in shape.strokes) {
@@ -95,18 +96,21 @@ class Html(private val deck: Deck, private val index: Int) {
     }
 
     private fun paras(l: List<Para>, id: String, free: Boolean = false) = l.forEachIndexed { k, p ->
-        val tall = if (p.lines < 0) "${n(-p.lines)}px" else n(p.lines * lead(p.bits.firstOrNull { it.text.isNotBlank() }?.font.orEmpty())); val small = p.bits.filter { it.text.isNotBlank() }.minOfOrNull { it.size } ?: p.size
+        val tall = if (p.lines < 0) "calc(${n(-p.lines)}px*var(--k))" else n(p.lines * lead(p.bits.firstOrNull { it.text.isNotBlank() }?.font.orEmpty())); val small = p.bits.filter { it.text.isNotBlank() }.minOfOrNull { it.size } ?: p.size
         val hang = p.dot != null && p.first < 0
-        b.append("<p${if (id.isNotEmpty()) " id=\"i${esc(id)}p$k\"" else ""}${if (p.rtl) " dir=\"rtl\"" else ""} style=\"font-size:${n(small)}px;line-height:$tall;${if (p.side != "left") if (free) "align-self:${when (p.side) { "center" -> "center"; "right" -> "flex-end"; else -> "auto" }};text-align:${p.side};" else "text-align:${p.side};" else ""}${if (p.left != 0.0) "margin-${if (p.rtl) "right" else "left"}:${n(p.left)}px;" else ""}${if (p.right != 0.0) "margin-${if (p.rtl) "left" else "right"}:${n(p.right)}px;" else ""}${if (p.first != 0.0) "text-indent:${n(p.first)}px;" else ""}${if (k > 0 && p.before != 0.0) "margin-top:${n(p.before)}px;" else ""}${if (p.after != 0.0) "margin-bottom:${n(p.after)}px;" else ""}\">")
-        p.dot?.let { d -> val style = "${if (hang) "min-width:${n(-p.first)}px;" else "margin-right:.4em;"}font-size:${n(d.size)}px;${d.tone?.let { "color:${it.css};" }.orEmpty()}${if (d.font.isNotEmpty()) "font-family:${family(d.font)};" else ""}"; b.append("<b class=\"b\" style=\"$style\">").append(if (d.picture.isNotEmpty()) "<img src=\"${url(d.picture)}\" alt=\"\">" else esc(d.text)).append("</b>") }
+        b.append("<p${if (id.isNotEmpty()) " id=\"i${esc(id)}p$k\"" else ""}${if (p.rtl) " dir=\"rtl\"" else ""} style=\"${letra(small)}line-height:$tall;${if (p.side != "left") if (free) "align-self:${when (p.side) { "center" -> "center"; "right" -> "flex-end"; else -> "auto" }};text-align:${p.side};" else "text-align:${p.side};" else ""}${if (p.left != 0.0) "margin-${if (p.rtl) "right" else "left"}:${n(p.left)}px;" else ""}${if (p.right != 0.0) "margin-${if (p.rtl) "left" else "right"}:${n(p.right)}px;" else ""}${if (p.first != 0.0) "text-indent:${n(p.first)}px;" else ""}${if (k > 0 && p.before != 0.0) "margin-top:calc(${n(p.before)}px*var(--k));" else ""}${if (p.after != 0.0) "margin-bottom:calc(${n(p.after)}px*var(--k));" else ""}\">")
+        p.dot?.let { d -> val style = "${if (hang) "min-width:${n(-p.first)}px;" else "margin-right:.4em;"}${letra(d.size)}${d.tone?.let { "color:${it.css};" }.orEmpty()}${if (d.font.isNotEmpty()) "font-family:${family(d.font)};" else ""}"; b.append("<b class=\"b\" style=\"$style\">").append(if (d.picture.isNotEmpty()) "<img src=\"${url(d.picture)}\" alt=\"\">" else esc(d.text)).append("</b>") }
         if (p.bits.none { it.text.isNotEmpty() }) b.append("<br>") else p.bits.forEach(::bit)
         if (p.bits.lastOrNull()?.text?.endsWith("\n") == true) b.append("<br>")
         b.append("</p>")
     }
 
+    /** O tamanho da letra, que a página encolhe pela variável --k quando o texto não coube na caixa. */
+    private fun letra(px: Double) = "font-size:calc(${n(px)}px*var(--k));"
+
     private fun bit(t: Bit) {
         if (t.text == "\n") { b.append("<br>"); return }
-        val up = t.raise != 0; b.append("<span style=\"font-size:${n(if (up) t.size * 0.66 else t.size)}px;${if (t.font.isNotEmpty()) "font-family:${family(t.font)};" else ""}")
+        val up = t.raise != 0; b.append("<span style=\"${letra(if (up) t.size * 0.66 else t.size)}${if (t.font.isNotEmpty()) "font-family:${family(t.font)};" else ""}")
         if (t.tone != null) b.append("color:").append(t.tone.css).append(';'); if (t.bold) b.append("font-weight:700;"); if (t.italic) b.append("font-style:italic;")
         if (t.under || t.struck) b.append("text-decoration:").append(listOfNotNull(if (t.under) "underline" else null, if (t.struck) "line-through" else null).joinToString(" ")).append(';')
         if (t.back != null) b.append("background:").append(t.back.css).append(';'); if (t.gap != 0.0) b.append("letter-spacing:").append(n(t.gap)).append("px;"); if (up) b.append("vertical-align:").append(n(t.size * t.raise / 100)).append("px;")

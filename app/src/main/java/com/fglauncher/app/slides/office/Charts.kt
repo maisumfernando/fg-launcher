@@ -8,13 +8,14 @@ import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Os gráficos mais usados (colunas, barras, linhas, áreas, pizza, rosca e pontos), refeitos com os números que o arquivo guarda.
  * Não imitam cada enfeite do original: mostram os mesmos dados, nas mesmas cores, com letra que se lê de longe.
  */
 internal class Charts(private val paints: Paints, private val face: String) {
-    private class Row(val name: String, val cats: List<String>, val xs: List<Double?>, val vals: List<Double?>, val tone: Tone, val points: Map<Int, Tone>, val labels: Node?, val width: Double, val dots: Boolean, val smooth: Boolean, val format: String)
+    private data class Row(val name: String, val cats: List<String>, val xs: List<Double?>, val vals: List<Double?>, val tone: Tone, val points: Map<Int, Tone>, val labels: Node?, val width: Double, val dots: Boolean, val smooth: Boolean, val format: String, val far: Map<Int, Double> = emptyMap(), val fat: List<Double?> = emptyList())
     private class Plot(val kind: String, val rows: List<Row>, val stack: String, val sideways: Boolean, val gap: Double, val overlap: Double, val hole: Double, val labels: Node?, val start: Double, val vary: Boolean)
 
     private val b = StringBuilder()
@@ -28,8 +29,9 @@ internal class Charts(private val paints: Paints, private val face: String) {
         b.append("<svg class=\"g\" viewBox=\"0 0 ${n(w)} ${n(h)}\" width=\"${n(w)}\" height=\"${n(h)}\" font-family=\"${esc(Html.family(face))}\">")
         paints.fill(root.kid("spPr"))?.main?.let { b.append("<rect width=\"${n(w)}\" height=\"${n(h)}\" fill=\"${it.css}\"/>") }
         var top = 6.0; var bottom = h - 6; var left = 8.0; var right = w - 8
-        val said = chart.kid("title")?.let { t -> t.deep("rich")?.all("p")?.joinToString(" ") { p -> p.every("t").joinToString("") { it.text } } ?: t.deep("strCache")?.deep("v")?.text ?: if (plots[0].rows.size == 1) plots[0].rows[0].name else "" }.orEmpty().trim()
-        if (said.isNotEmpty() && chart.kid("autoTitleDeleted")?.flag("val") != true) { val d = chart.kid("title")?.deep("defRPr"); val r = chart.kid("title")?.deep("rPr"); val s = ((r?.num("sz") ?: d?.num("sz"))?.let { it / 100 * Texts.PT } ?: (size * 1.4)).coerceAtMost(h * 0.12); word(said, w / 2, top + s, s, paints.fill(r)?.main ?: paints.fill(d)?.main ?: ink, "middle", (r?.flag("b") ?: d?.flag("b")) == true); top += s * 1.6 }
+        val alone = if (plots[0].rows.size == 1 && plots.size == 1) plots[0].rows[0].name else ""
+        val said = (chart.kid("title")?.let { t -> t.deep("rich")?.all("p")?.joinToString(" ") { p -> p.every("t").joinToString("") { it.text } } ?: t.deep("strCache")?.deep("v")?.text ?: alone } ?: alone).trim()
+        if (said.isNotEmpty() && chart.kid("autoTitleDeleted")?.flag("val") != true) { val d = chart.kid("title")?.deep("defRPr"); val r = chart.kid("title")?.deep("rPr"); val s = ((r?.num("sz") ?: d?.num("sz"))?.let { it / 100 * Texts.PT } ?: (size * 1.4)).coerceAtMost(h * 0.12); word(said, w / 2, top + s, s, paints.fill(r)?.main ?: paints.fill(d)?.main ?: ink, "middle", (r?.flag("b") ?: d?.flag("b")) != false); top += s * 1.6 }
         chart.kid("legend")?.let { l ->
             val pos = l.kid("legendPos")?.get("val") ?: "r"; val names = if (round || plots[0].vary && plots[0].rows.size == 1) plots[0].rows[0].let { r -> r.cats.mapIndexed { i, c -> c to (r.points[i] ?: accent(i)) } } else plots.flatMap { p -> p.rows.map { it.name to it.tone } }
             val each = names.map { it.first.length * size * 0.54 + size * 2.2 }
@@ -37,7 +39,7 @@ internal class Charts(private val paints: Paints, private val face: String) {
                 var i = 0; while (i < names.size) { var e = i; var sum = 0.0; while (e < names.size && (e == i || sum + each[e] <= w - 20)) sum += each[e++]; x = (w - sum) / 2; for (k in i until e) { key(x, y, names[k]); x += each[k] }; y += size * 1.6; i = e } }
             else { val wide = (each.maxOrNull() ?: 0.0).coerceAtMost(w * 0.38); right -= wide + 6; var y = (top + bottom) / 2 - names.size * size * 0.8 + size; if (pos == "l") { left += wide + 6; right += wide + 6 }; for (k in names) { key(if (pos == "l") 8.0 else right + 10, y, k, wide - size * 1.6); y += size * 1.6 } }
         }
-        if (round) pie(plots[0], left, top, right, bottom) else axes(plots, area, left, top, right, bottom)
+        if (round) pie(plots[0], left, top, right, bottom) else if (plots[0].kind == "radar") radar(plots[0], area, left, top, right, bottom) else axes(plots, area, left, top, right, bottom)
         return b.append("</svg>").toString()
     }
 
@@ -53,38 +55,61 @@ internal class Charts(private val paints: Paints, private val face: String) {
     private fun numbers(n: Node?): List<Double?> { val c = cache(n) ?: return emptyList(); val pts = c.all("pt"); val count = (c.kid("ptCount")?.int("val") ?: (pts.maxOfOrNull { it.int("idx") ?: 0 } ?: -1) + 1).coerceIn(0, 2_000); val out = arrayOfNulls<Double>(count); pts.forEach { p -> val i = p.int("idx") ?: 0; if (i in 0 until count) out[i] = p.kid("v")?.text?.trim()?.toDoubleOrNull() }; return out.toList() }
 
     private fun plot(p: Node): Plot {
-        val kind = p.name.lowercase().let { when { "bar" in it -> "bar"; "line" in it || "stock" in it -> "line"; "area" in it || "surface" in it -> "area"; "pie" in it || "doughnut" in it -> "pie"; "scatter" in it || "bubble" in it -> "scatter"; "radar" in it -> "line"; else -> "bar" } }
+        val kind = p.name.lowercase().let { when { "bar" in it -> "bar"; "line" in it || "stock" in it -> "line"; "area" in it || "surface" in it -> "area"; "pie" in it || "doughnut" in it -> "pie"; "scatter" in it || "bubble" in it -> "scatter"; "radar" in it -> "radar"; else -> "bar" } }
         val vary = p.kid("varyColors")?.flag("val") ?: (kind == "pie"); val one = p.all("ser").size == 1
         val rows = p.all("ser").mapIndexed { i, s ->
-            val at = s.kid("idx")?.int("val") ?: i; val sp = s.kid("spPr"); val line = kind == "line" || kind == "scatter"; val ln = sp?.kid("ln"); val tone = (if (line) paints.fill(ln)?.main ?: s.at("marker", "spPr")?.let { paints.fill(it)?.main } else null) ?: paints.fill(sp)?.main ?: accent(at)
+            val at = s.kid("idx")?.int("val") ?: i; val sp = s.kid("spPr"); val line = kind == "line" || kind == "scatter" && p.name != "bubbleChart" || kind == "radar" && p.kid("radarStyle")?.get("val") != "filled"; val ln = sp?.kid("ln"); val tone = (if (line) paints.fill(ln)?.main ?: s.at("marker", "spPr")?.let { paints.fill(it)?.main } else null) ?: paints.fill(sp)?.main ?: accent(at)
             val points = s.all("dPt").mapNotNull { d -> paints.fill(d.kid("spPr"))?.main?.let { (d.kid("idx")?.int("val") ?: 0) to it } }.toMap()
             val cats = strings(s.kid("cat") ?: s.kid("xVal")); val vals = numbers(s.kid("val") ?: s.kid("yVal")); val mark = s.at("marker", "symbol")?.get("val")
-            Row(strings(s.kid("tx")).firstOrNull() ?: s.at("tx", "v")?.text ?: "", cats, if (kind == "scatter") numbers(s.kid("xVal")) else emptyList(), vals, tone, if (kind == "pie" || vary && one) List(vals.size) { it to (points[it] ?: accent(it)) }.toMap() else points, s.kid("dLbls"), (ln?.num("w") ?: 28_575.0) / Forms.EMU, mark != "none" && (kind == "scatter" || mark != null || p.kid("marker")?.flag("val") == true), s.kid("smooth")?.flag("val") == true, cache(s.kid("val") ?: s.kid("yVal"))?.kid("formatCode")?.text.orEmpty()).let { r -> if (kind == "scatter" && ln?.kid("noFill") != null) Row(r.name, r.cats, r.xs, r.vals, s.at("marker", "spPr")?.let { m -> paints.fill(m)?.main } ?: accent(at), r.points, r.labels, 0.0, true, false, r.format) else r }
+            Row(strings(s.kid("tx")).firstOrNull() ?: s.at("tx", "v")?.text ?: "", cats, if (kind == "scatter") numbers(s.kid("xVal")) else emptyList(), vals, tone, if (kind == "pie" || vary && one) List(vals.size) { it to (points[it] ?: accent(it)) }.toMap() else points, s.kid("dLbls"), (ln?.num("w") ?: 28_575.0) / Forms.EMU, mark != "none" && (kind == "scatter" || mark != null || p.kid("marker")?.flag("val") == true), s.kid("smooth")?.flag("val") == true && p.name != "bubbleChart", cache(s.kid("val") ?: s.kid("yVal"))?.kid("formatCode")?.text.orEmpty(),
+                if (kind == "pie") { val all = (s.kid("explosion")?.num("val") ?: 0.0) / 100; val own = s.all("dPt").mapNotNull { d -> d.kid("explosion")?.num("val")?.let { (d.kid("idx")?.int("val") ?: 0) to it / 100 } }.toMap(); vals.indices.associateWith { own[it] ?: all }.filterValues { it > 0 } } else emptyMap(), if (p.name == "bubbleChart") numbers(s.kid("bubbleSize")) else emptyList()
+            ).let { r -> if (kind == "scatter" && p.name != "bubbleChart" && ln?.kid("noFill") != null) r.copy(tone = s.at("marker", "spPr")?.let { m -> paints.fill(m)?.main } ?: accent(at), width = 0.0, dots = true, smooth = false) else r }
         }.filter { r -> r.vals.any { it != null } }
         return Plot(kind, rows, p.kid("grouping")?.get("val").orEmpty(), p.kid("barDir")?.get("val") == "bar", (p.kid("gapWidth")?.num("val") ?: 150.0) / 100, (p.kid("overlap")?.num("val") ?: 0.0) / 100, if (p.name == "doughnutChart") (p.kid("holeSize")?.num("val") ?: 50.0) / 100 else 0.0, p.kid("dLbls"), p.kid("firstSliceAng")?.num("val") ?: 0.0, vary)
     }
 
     /** Um número do jeito que a planilha pedia, no que é comum: casas, milhar, porcentagem, moeda. */
     private fun say(v: Double, f: String): String {
-        val one = f.substringBefore(';'); val pct = '%' in one; val x = if (pct) v * 100 else v
+        val one = f.substringBefore(';'); if (dated(one)) day(v, one)?.let { return it }
+        val pct = '%' in one; val x = if (pct) v * 100 else v
         val digits = if (one.isEmpty() || one == "General" || one.none { it == '0' || it == '#' }) (if (abs(x - Math.rint(x)) < 1e-9) 0 else if (abs(x) < 1) 2 else 1) else one.substringAfterLast('.', "").takeWhile { it == '0' || it == '#' }.length
         val s = String.format(com.fglauncher.app.slides.office.Html.locale, if (',' in one || abs(x) >= 10_000) "%,.${digits}f" else "%.${digits}f", x); val money = Regex("""\[\$([^\]-]*)""").find(one)?.groupValues?.get(1)?.trim() ?: Regex(""""([^"]*)"""").find(one)?.groupValues?.get(1)?.trim().orEmpty()
         return (if (money.isNotEmpty() && one.indexOf(money) < one.indexOfFirst { it == '0' || it == '#' }.let { if (it < 0) 0 else it }) "$money " else "") + s + if (pct) "%" else ""
     }
+    private fun dated(f: String): Boolean { val x = f.replace(Regex(""""[^"]*"|\[[^\]]*]|\\."""), "").lowercase(); return x.none { it == '0' || it == '#' } && x.any { it == 'y' || it == 'd' } }
+    /** As datas chegam como a conta de dias da planilha, a partir de 30 de dezembro de 1899. */
+    private fun day(v: Double, f: String): String? = runCatching {
+        val at = java.time.LocalDate.of(1899, 12, 30).plusDays(floor(v).toLong()); val x = f.replace(Regex(""""\[[^\]]*]"""), "").lowercase()
+        if (x.startsWith("m/d/y")) return@runCatching java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.SHORT).withLocale(Html.locale).format(at)
+        java.time.format.DateTimeFormatter.ofPattern(x.replace(Regex("[^ymd/. ,-]"), "").replace('m', 'M').replace(Regex("y+")) { if (it.value.length > 2) "yyyy" else "yy" }.replace(Regex("d{3,}"), "EEE").replace(Regex("M{4,}"), "MMMM"), Html.locale).format(at)
+    }.getOrNull()
     private fun shows(r: Row, p: Plot, k: String) = (r.labels ?: p.labels)?.kid(k)?.flag("val") == true
 
     // ---- Pizza e rosca ----
 
     private fun pie(p: Plot, l: Double, t: Double, r: Double, bt: Double) {
-        val row = p.rows[0]; val sum = row.vals.sumOf { abs(it ?: 0.0) }.takeIf { it > 0 } ?: return; val cx = (l + r) / 2; val cy = (t + bt) / 2; val rad = minOf(r - l, bt - t) / 2 * 0.94; val hole = rad * p.hole; var a = (p.start - 90) * PI / 180
+        val row = p.rows[0]; val sum = row.vals.sumOf { abs(it ?: 0.0) }.takeIf { it > 0 } ?: return; val cx = (l + r) / 2; val cy = (t + bt) / 2; val far = row.far.values.maxOrNull() ?: 0.0; val rad = minOf(r - l, bt - t) / 2 * 0.94 / (1 + far); val hole = rad * p.hole; var a = (p.start - 90) * PI / 180
         row.vals.forEachIndexed { i, v0 ->
-            val v = abs(v0 ?: 0.0); if (v == 0.0) return@forEachIndexed; val e = a + v / sum * 2 * PI; val big = if (e - a > PI) 1 else 0; val c = row.points[i] ?: accent(i); fun pt(q: Double, k: Double) = "${n(cx + k * cos(q))} ${n(cy + k * sin(q))}"
+            val v = abs(v0 ?: 0.0); if (v == 0.0) return@forEachIndexed; val e = a + v / sum * 2 * PI; val big = if (e - a > PI) 1 else 0; val c = row.points[i] ?: accent(i); val off = (row.far[i] ?: 0.0) * rad; val ox = cx + off * cos((a + e) / 2); val oy = cy + off * sin((a + e) / 2); fun pt(q: Double, k: Double) = "${n(ox + k * cos(q))} ${n(oy + k * sin(q))}"
             if (v / sum > 0.9999) b.append("<circle cx=\"${n(cx)}\" cy=\"${n(cy)}\" r=\"${n((rad + hole) / 2)}\" fill=\"none\" stroke=\"${c.css}\" stroke-width=\"${n(rad - hole)}\"/>")
-            else b.append("<path d=\"M${pt(a, rad)}A${n(rad)} ${n(rad)} 0 $big 1 ${pt(e, rad)}${if (hole > 0) "L${pt(e, hole)}A${n(hole)} ${n(hole)} 0 $big 0 ${pt(a, hole)}Z" else "L${n(cx)} ${n(cy)}Z"}\" fill=\"${c.css}\" stroke=\"#fff\" stroke-width=\"1.5\"/>")
+            else b.append("<path d=\"M${pt(a, rad)}A${n(rad)} ${n(rad)} 0 $big 1 ${pt(e, rad)}${if (hole > 0) "L${pt(e, hole)}A${n(hole)} ${n(hole)} 0 $big 0 ${pt(a, hole)}Z" else "L${n(ox)} ${n(oy)}Z"}\" fill=\"${c.css}\" stroke=\"#fff\" stroke-width=\"1.5\"/>")
             val said = listOfNotNull(if (shows(row, p, "showCatName")) row.cats.getOrNull(i) else null, if (shows(row, p, "showVal")) say(v0 ?: 0.0, row.format) else null, if (shows(row, p, "showPercent")) "${Math.round(v / sum * 100)}%" else null).joinToString(" · ")
-            if (said.isNotEmpty() && v / sum > 0.03) { val m = (a + e) / 2; val k = if (hole > 0) (rad + hole) / 2 else rad * 0.66; word(said, cx + k * cos(m), cy + k * sin(m) + size * 0.35, size, if (c.r * 0.299 + c.g * 0.587 + c.b * 0.114 > 165) Tone(40, 40, 40) else Tone.WHITE, "middle", true) }
+            if (said.isNotEmpty() && v / sum > 0.03) { val m = (a + e) / 2; val k = if (hole > 0) (rad + hole) / 2 else rad * 0.66; word(said, ox + k * cos(m), oy + k * sin(m) + size * 0.35, size, if (c.r * 0.299 + c.g * 0.587 + c.b * 0.114 > 165) Tone(40, 40, 40) else Tone.WHITE, "middle", true) }
             a = e
         }
+    }
+
+    // ---- Radar ----
+
+    private fun radar(p: Plot, area: Node, l: Double, t: Double, r: Double, bt: Double) {
+        val cats = p.rows.maxByOrNull { it.cats.size }?.cats.orEmpty(); val many = maxOf(cats.size, p.rows.maxOf { it.vals.size }); if (many < 2) return
+        val all = p.rows.flatMap { it.vals.filterNotNull() }; val (lo, hi, step) = nice(minOf(0.0, all.min()), all.max(), null, null, null); val small = size * 0.92; val cx = (l + r) / 2; val cy = (t + bt) / 2; val rad = (minOf(r - l, bt - t) / 2 - small * 1.8).coerceAtLeast(20.0)
+        fun at(i: Int, v: Double): String { val a = i * 2 * PI / many - PI / 2; val k = (v - lo) / (hi - lo) * rad; return "${n(cx + k * cos(a))} ${n(cy + k * sin(a))}" }
+        val soft = Tone(ink.r, ink.g, ink.b, 0.2); var k = lo + step; while (k <= hi + step * 0.001) { b.append("<path d=\"M${(0 until many).joinToString("L") { at(it, k) }}Z\" fill=\"none\" stroke=\"${soft.css}\"/>"); k += step }
+        for (i in 0 until many) { b.append("<path d=\"M${n(cx)} ${n(cy)}L${at(i, hi)}\" stroke=\"${soft.css}\"/>"); val a = i * 2 * PI / many - PI / 2; val c = cos(a); word(cut(cats.getOrElse(i) { "" }, (r - l) * 0.3, small), cx + (rad + small * 0.7) * c, cy + (rad + small * 0.9) * sin(a) + small * 0.35, small, ink, if (c > 0.15) "start" else if (c < -0.15) "end" else "middle") }
+        k = lo + step; while (k <= hi + step * 0.001) { word(say(k, p.rows[0].format), cx + 4, cy - (k - lo) / (hi - lo) * rad + small * 0.35, small * 0.85, Tone(ink.r, ink.g, ink.b, 0.6)); k += step }
+        val full = area.kids.any { it.kid("radarStyle")?.get("val") == "filled" }
+        for (row in p.rows) { val d = "M" + (0 until many).joinToString("L") { at(it, row.vals.getOrNull(it) ?: lo) } + "Z"; b.append("<path d=\"$d\" fill=\"${if (full) row.tone.css else "none"}\" fill-opacity=\".55\" stroke=\"${row.tone.css}\" stroke-width=\"3\" stroke-linejoin=\"round\"/>") }
     }
 
     // ---- Os que têm eixos ----
@@ -106,7 +131,7 @@ internal class Charts(private val paints: Paints, private val face: String) {
         fun lim(a: Node?, k: String) = a?.kid("scaling")?.kid(k)?.num("val")
              val pct = plots.any { it.stack == "percentStacked" }
         val (vl, vh, vs) = nice(lo, hi, lim(vAxis, "min"), lim(vAxis, "max") ?: if (pct) 1.0 else null, vAxis?.kid("majorUnit")?.num("val")); val form = if (pct) "0%" else vAxis?.kid("numFmt")?.get("formatCode")?.takeIf { it != "General" } ?: main.rows[0].format
-        val shown = vAxis?.kid("delete")?.flag("val") != true; val catsShown = cAxis?.kid("delete")?.flag("val") != true; val ticks = generateSequence(vl) { it + vs }.takeWhile { it <= vh + vs * 0.001 }.take(60).toList(); val small = size * 0.92
+        val shown = vAxis?.kid("delete")?.flag("val") != true && vAxis?.kid("tickLblPos")?.get("val") != "none"; val catsShown = cAxis?.kid("delete")?.flag("val") != true && cAxis?.kid("tickLblPos")?.get("val") != "none"; val ticks = generateSequence(vl) { it + vs }.takeWhile { it <= vh + vs * 0.001 }.take(60).toList(); val small = size * 0.92
         var l = l0; var t = t0 + 4; var r = r0; var bt = b0
         fun title(a: Node?): String = a?.kid("title")?.deep("rich")?.every("t").orEmpty().joinToString("") { it.text }.trim()
         val vt = title(vAxis); val ct = title(cAxis); val down = if (side) vt else ct; val up = if (side) ct else vt
@@ -120,7 +145,8 @@ internal class Charts(private val paints: Paints, private val face: String) {
              fun vx(x: Double) = l + v(x) * (r - l)
              fun vy(x: Double) = bt - v(x) * (bt - t)
              val soft = Tone(ink.r, ink.g, ink.b, 0.16)
-        for (k in ticks) { if (vAxis?.kid("majorGridlines") != null || k == 0.0 || ticks.size < 2) b.append(if (side) "<path d=\"M${n(vx(k))} ${n(t)}V${n(bt)}\" stroke=\"${soft.css}\"/>" else "<path d=\"M${n(l)} ${n(vy(k))}H${n(r)}\" stroke=\"${soft.css}\"/>"); if (shown) if (side) word(say(k, form), vx(k), bt + small * 1.25, small, ink, "middle") else word(say(k, form), l - 6, vy(k) + small * 0.35, small, ink, "end") }
+        val skip = if (side) ceil(vWide / ((r - l) / (ticks.size - 1).coerceAtLeast(1))).toInt().coerceAtLeast(1) else 1
+        for ((o, k) in ticks.withIndex()) { if (vAxis?.kid("majorGridlines") != null || k == 0.0 || ticks.size < 2) b.append(if (side) "<path d=\"M${n(vx(k))} ${n(t)}V${n(bt)}\" stroke=\"${soft.css}\"/>" else "<path d=\"M${n(l)} ${n(vy(k))}H${n(r)}\" stroke=\"${soft.css}\"/>"); if (shown) if (side) { if (o % skip == 0) word(say(k, form), vx(k), bt + small * 1.25, small, ink, "middle") } else word(say(k, form), l - 6, vy(k) + small * 0.35, small, ink, "end") }
 
         if (xy) { points(main, l, t, r, bt, ::vy, cAxis, small); return }
         val slot = (if (side) bt - t else r - l) / many.coerceAtLeast(1); fun mid(i: Int) = if (side) bt - (i + 0.5) * slot else l + (i + 0.5) * slot
@@ -156,6 +182,8 @@ internal class Charts(private val paints: Paints, private val face: String) {
     private fun points(p: Plot, l: Double, t: Double, r: Double, bt: Double, vy: (Double) -> Double, axis: Node?, small: Double) {
         val xs = p.rows.flatMap { it.xs.filterNotNull() }.ifEmpty { p.rows.flatMap { row -> row.vals.indices.map { it + 1.0 } } }; val (xl, xh, step) = nice(xs.min(), xs.max(), axis?.at("scaling", "min")?.num("val"), axis?.at("scaling", "max")?.num("val"), axis?.kid("majorUnit")?.num("val")); fun x(v: Double) = l + (v - xl) / (xh - xl).let { if (it == 0.0) 1.0 else it } * (r - l)
         if (axis?.kid("delete")?.flag("val") != true) generateSequence(xl) { it + step }.takeWhile { it <= xh + step * 0.001 }.take(40).forEach { word(say(it, axis?.kid("numFmt")?.get("formatCode").orEmpty()), x(it), bt + small * 1.35, small, ink, "middle") }
+        val fat = p.rows.flatMap { it.fat.filterNotNull() }.maxOrNull() ?: 0.0
+        if (fat > 0) { val most = minOf(r - l, bt - t) * 0.125; p.rows.forEach { row -> row.vals.forEachIndexed { i, v -> val q = row.fat.getOrNull(i); if (v != null && q != null && q > 0) b.append("<circle cx=\"${n(x(row.xs.getOrNull(i) ?: (i + 1.0)))}\" cy=\"${n(vy(v))}\" r=\"${n(most * sqrt(q / fat))}\" fill=\"${(row.points[i] ?: row.tone).css}\" fill-opacity=\".85\"/>") } }; return }
         p.rows.forEach { row -> trail(row.vals.mapIndexedNotNull { i, v -> v?.let { x(row.xs.getOrNull(i) ?: (i + 1.0)) to vy(it) } }, row) }
     }
 }
