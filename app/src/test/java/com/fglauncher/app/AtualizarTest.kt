@@ -2,11 +2,14 @@ package com.fglauncher.app
 
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.Feed
+import com.fglauncher.app.core.Http
 import com.fglauncher.app.core.Parcel
+import com.fglauncher.app.core.Refused
 import com.fglauncher.app.core.Release
 import com.fglauncher.app.core.Releases
 import com.fglauncher.app.core.Store
 import com.fglauncher.app.core.UpdateMode
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -92,5 +95,16 @@ class AtualizarTest {
         // Uma escolha que só existe numa versão mais nova volta à de fábrica.
         assertEquals(Config().clock, Store.parse(old.replace("STACKED", "HOLOGRAMA"))!!.clock)
         assertNull(Store.parse("")); assertNull(Store.parse("{\"theme\":\"va")); assertNull(Store.parse("[1,2]"))
+    }
+
+    /** A lista que ainda não está na página não pode virar "confira a internet": o launcher só sabe a diferença se a recusa chegar inteira até ele. */
+    @Test fun `pagina sem a lista nao e falta de internet`() = runBlocking {
+        java.net.ServerSocket(0, 4, java.net.InetAddress.getByName("127.0.0.1")).use { s ->
+            Thread { runCatching { s.accept().use { c -> c.getInputStream().read(ByteArray(4096)); c.getOutputStream().apply { write("HTTP/1.1 404 Not Found\r\nContent-Length: 2\r\nConnection: close\r\n\r\nna".toByteArray()); flush() } } } }.apply { isDaemon = true }.start()
+            val e = runCatching { Http.within(15_000) { Http.text("http://127.0.0.1:${s.localPort}/atualizacao.json") } }.exceptionOrNull()
+            assertEquals(404, (e as? Refused)?.code)
+        }
+        val mute = runCatching { Http.within(15_000) { Http.text("http://127.0.0.1:1/atualizacao.json") } }.exceptionOrNull()
+        assertTrue("$mute", mute != null && mute !is Refused)
     }
 }
