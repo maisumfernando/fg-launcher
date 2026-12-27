@@ -69,6 +69,7 @@ import com.fglauncher.app.ui.Onboarding
 import com.fglauncher.app.ui.PhoneSheet
 import com.fglauncher.app.ui.SearchScreen
 import com.fglauncher.app.ui.SpeedSheet
+import com.fglauncher.app.ui.MouseMenu
 import com.fglauncher.app.ui.kit.Backing
 import com.fglauncher.app.ui.kit.Glass
 import com.fglauncher.app.ui.kit.HaloHost
@@ -176,6 +177,7 @@ class MainActivity : ComponentActivity() {
                 OnBack(place != Place.HOME && modals.stack.isEmpty()) { place = Place.HOME }
                 OnBack(place == Place.HOME && modals.stack.isEmpty()) { homeAgain = System.nanoTime() }
                 Rooms(place, ::go)
+                Palco.of(this@MainActivity)?.let { MouseMenu(hub, it) { place == Place.HOME } }
             }
             com.fglauncher.app.ui.Growing(hub)
             AnimatedVisibility(calm, enter = fadeIn(tween(1_200)), exit = fadeOut(tween(260))) { CalmScreen(hub, conf.calmStyle) }

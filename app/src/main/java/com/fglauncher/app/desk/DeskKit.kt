@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -41,22 +40,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isTertiaryPressed
-import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -306,8 +301,8 @@ fun Input(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifi
         if (glyph != null) Icon(glyph, 16.dp, if (focused) c.accent else c.muted)
         Box(Modifier.weight(1f), Alignment.CenterStart) {
             if (value.isEmpty() && hint.isNotEmpty()) Txt(hint, style, c.muted, lines = 1)
-            BasicTextField(value, onChange, Modifier.fillMaxWidth().focusRequester(requester).onFocusChanged { if (it.isFocused != focused) { focused = it.isFocused; onFocus?.invoke(focused) } }.pointerHoverIcon(PointerIcon.Text), textStyle = style.copy(color = c.text), singleLine = true, cursorBrush = SolidColor(c.accent),
-                keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else if (url) KeyboardType.Uri else KeyboardType.Text, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onAny = { onDone() }))
+            Words(value, onChange, Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused != focused) { focused = it.isFocused; onFocus?.invoke(focused) } }, style.copy(color = c.text), c.accent, requester = requester,
+                options = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else if (url) KeyboardType.Uri else KeyboardType.Text, imeAction = ImeAction.Go), actions = KeyboardActions(onAny = { onDone() }))
         }
         end?.invoke(this)
     }

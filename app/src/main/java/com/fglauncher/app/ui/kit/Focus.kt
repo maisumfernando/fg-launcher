@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.fglauncher.app.mouse.Right
 import com.fglauncher.app.theme.Colors
 import com.fglauncher.app.theme.Fg
 import kotlin.math.abs
@@ -412,7 +413,8 @@ fun Modifier.tv(
             }
         }
         .pointerInput(enabled) {
-            if (enabled) detectTapGestures(onLongPress = { long?.invoke() }, onTap = { runCatching { (requester ?: own).requestFocus() }; click() })
+            // O botão direito do mouse é o mesmo que segurar OK. Num item sem opções ele não faz nada aqui, e a tela abre o menu dela.
+            if (enabled) detectTapGestures(onLongPress = { if (long != null) Right.taken = true; long?.invoke() }, onTap = { runCatching { (requester ?: own).requestFocus() }; if (!Right.on) click() else long?.let { Right.taken = true; it() } })
         }
         .semantics { role = Role.Button; onClick { click(); true } }
         // Desligado, o item só não age: se perdesse o foco, o controle o pularia sem explicação, ou ficaria sem lugar nenhum.

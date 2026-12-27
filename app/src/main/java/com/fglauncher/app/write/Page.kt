@@ -58,6 +58,15 @@ class Sheet(c: Context) : EditText(c) {
     private var whole = false
     /** Avisado a cada mudança no texto ou nos estilos. */
     var onEdit: (() -> Unit)? = null
+    /** O botão direito, ou a tecla de menu do teclado, pediu o menu. */
+    var onMenu: (() -> Unit)? = null
+    override fun showContextMenu(): Boolean { (onMenu ?: return super.showContextMenu())(); return true }
+    override fun showContextMenu(x: Float, y: Float): Boolean {
+        val f = onMenu ?: return super.showContextMenu(x, y)
+        // Fora do trecho escolhido, o clique também leva o cursor, como em qualquer editor.
+        requestFocus(); val at = getOffsetForPosition(x, y); if (at >= 0 && at !in selectionStart..selectionEnd) setSelection(at)
+        f(); return true
+    }
     /** Avisado quando o cursor anda: os botões mostram o estilo do lugar. */
     var onPlace: (() -> Unit)? = null
     /** Estilo escolhido para o que vai ser escrito agora; nulo segue a letra anterior. */

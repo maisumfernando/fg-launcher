@@ -220,6 +220,19 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
             out.await()
         }
 
+        /** A tela toda, na largura em que o launcher a desenha. É a captura do modo desktop: só o que é do launcher aparece nela. */
+        suspend fun photo(activity: Activity): Bitmap? = withTimeoutOrNull(3_000) {
+            val out = CompletableDeferred<Bitmap?>()
+            runCatching {
+                val m = activity.resources.displayMetrics; val palco = of(activity); val on = palco != null && palco.width1 > 0
+                val w = if (on) palco!!.width1 else m.widthPixels
+                val b = Bitmap.createBitmap(w, w * m.heightPixels / m.widthPixels, Bitmap.Config.ARGB_8888)
+                val done = PixelCopy.OnPixelCopyFinishedListener { r -> out.complete(if (r == PixelCopy.SUCCESS) b else null) }
+                if (on) PixelCopy.request(palco!!.fine?.takeIf { palco.fineOn } ?: palco.screen, b, done, main) else PixelCopy.request(activity.window, b, done, main)
+            }.onFailure { out.complete(null) }
+            out.await()
+        }
+
         /** Verdadeiro enquanto a tela mostra a imagem de repouso: é a hora de usar a foto maior. */
         val whole = mutableStateOf(false)
 

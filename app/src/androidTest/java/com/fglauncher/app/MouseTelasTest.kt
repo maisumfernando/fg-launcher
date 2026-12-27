@@ -5,20 +5,32 @@ import android.os.Debug
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.InputDevice
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.I18n
 import com.fglauncher.app.desk.Desk
 import com.fglauncher.app.desk.DeskConf
 import com.fglauncher.app.desk.DesktopActivity
+import com.fglauncher.app.desk.Shelf
+import com.fglauncher.app.desk.Snip
+import com.fglauncher.app.desk.Tabs
+import com.fglauncher.app.mouse.MouseEvents
+import com.fglauncher.app.mouse.OwnHand
 import com.fglauncher.app.remote.Front
+import com.fglauncher.app.system.Clip
+import com.fglauncher.app.ui.kit.Ask
+import com.fglauncher.app.ui.kit.type
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.FixMethodOrder
@@ -91,7 +103,7 @@ class MouseTelasTest {
     }
 
     @Test fun r01_velocidade() {
-        if (Build.VERSION.SDK_INT < 31) return log("sem simulador de USB nesta versão")
+        if (Build.VERSION.SDK_INT < 31) { log("sem simulador de USB nesta versão"); return }
         val big = ui.displayHeight > 1_400
         var a = enter(change = { it.copy(tvPointer = true) }); log("tela ${ui.displayWidth} x ${ui.displayHeight}")
         val tv = trip(a, "ponteiro da TV"); shot("r01-1-ponteiro-da-tv", 0)
@@ -120,5 +132,85 @@ class MouseTelasTest {
         val sheet = cost("andar com a folha rápida") { a.cursor.slide(if (i++ % 2 == 0) 9f else -9f, 0f) }
         log("resumo do custo: parado $idle, 1.6 $old, janelinha $window, folha $sheet")
         main { a.cursor.hide(); a.cursor.show() }; assertTrue(main { a.cursor.on && !a.cursor.quick })
+    }
+
+    // ---- O botão direito ----
+
+    private fun find(name: String, ms: Long = 5_000) = ui.wait(Until.findObject(By.desc(name)), ms) ?: ui.wait(Until.findObject(By.text(name)), 1_500) ?: run { shot("falha-" + name.take(12).replace(' ', '-'), 0); error("não achei \"$name\"") }
+    private fun at(name: String): Pair<Float, Float> { val b = find(name).visibleBounds; return b.exactCenterX() to b.exactCenterY() }
+    private fun tap(a: DesktopActivity, p: Pair<Float, Float>, button: Int = MouseEvents.LEFT, wait: Long = 450) { main { a.cursor.to(p.first, p.second) }; Thread.sleep(80); main { a.press(button) }; Thread.sleep(50); main { a.release() }; Thread.sleep(wait) }
+    private fun key(code: Int, meta: Int = 0, source: Int = InputDevice.SOURCE_KEYBOARD) { val t = SystemClock.uptimeMillis(); for (act in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) { auto.injectInputEvent(KeyEvent(t, SystemClock.uptimeMillis(), act, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, source), true); Thread.sleep(60) } }
+    private fun px(a: DesktopActivity) = a.resources.displayMetrics.density * desk.conf.scale / 100f
+
+    @Test fun r03_direito_na_mesa() {
+        val a = enter()
+        if (Build.VERSION.SDK_INT >= 31) {
+            // Com o botão direito de verdade.
+            val t = mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..20).joinToString(NL) { step(24, 14, 20) }, wait(300), click(273)); until("menu do fundo com o botão direito", 15_000) { desk.popup != null }; shot("r03-1-menu-do-fundo", 500); t.join(); main { desk.popup = null }
+        }
+        // Numa TV que transforma o botão direito em Voltar, o que chega é uma tecla que vem do mouse.
+        Thread.sleep(700); key(KeyEvent.KEYCODE_BACK, source = InputDevice.SOURCE_MOUSE)
+        if (Build.VERSION.SDK_INT < 31) until("o Voltar do mouse virou botão direito") { desk.popup != null } else log("Voltar vindo do mouse: menu ${main { desk.popup != null }}")
+        main { desk.popup = null }
+        // Um campo comum da mesa.
+        main { desk.open("devices") }; Thread.sleep(1_200); val field = at("Escreva aqui: ação, coração, você, 100%"); tap(a, field); main { a.write("Olá, mundo") }; Thread.sleep(300)
+        tap(a, field, MouseEvents.RIGHT); until("menu do texto") { desk.brief != null }; shot("r03-2-menu-do-texto", 400); tap(a, at("Selecionar tudo"))
+        tap(a, field, MouseEvents.RIGHT); tap(a, at("Copiar")); assertEquals("Olá, mundo", main { Clip.read(app) })
+        tap(a, field, MouseEvents.RIGHT); tap(a, at("Recortar")); until("recortou") { ui.findObject(By.text("Olá, mundo")) == null }
+        tap(a, field, MouseEvents.RIGHT); tap(a, at("Colar")); assertNotNull("colou de volta", ui.wait(Until.findObject(By.text("Olá, mundo")), 4_000))
+        // O editor de textos.
+        val w = main { desk.open("write") }!!; Thread.sleep(1_200); val page = (w.x + w.w * 0.6f) * px(a) to (w.y + w.h * 0.45f) * px(a); tap(a, page); main { a.write("Uma carta") }; Thread.sleep(300)
+        tap(a, page, MouseEvents.RIGHT); until("menu da folha") { desk.brief != null }; shot("r03-3-menu-da-folha", 400); tap(a, at("Selecionar tudo")); tap(a, page, MouseEvents.RIGHT); tap(a, at("Recortar")); assertEquals("Uma carta", main { Clip.read(app) })
+        tap(a, page, MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(1_500); val text = main { Shelf(hub).load(File(w.arg))?.doc?.plain.orEmpty().trim() }; assertEquals("Uma carta", text)
+        // Pelo celular, os atalhos com Ctrl também chegam.
+        main { a.key(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON); a.key(KeyEvent.KEYCODE_X, KeyEvent.META_CTRL_ON) }; Thread.sleep(1_300); assertEquals("", main { Shelf(hub).load(File(w.arg))?.doc?.plain.orEmpty().trim() })
+    }
+
+    @Test fun r04_direito_na_pagina() {
+        val a = enter(); val w = main { desk.open("browser", "https://example.com/") }!!; Thread.sleep(1_500)
+        val tabs = w.own as Tabs; until("página de pé", 20_000) { tabs.now.web != null }; Thread.sleep(2_500)
+        val html = "<body style='margin:0;font:28px sans-serif'><a id=l href='https://pagina.teste/dois' style='display:block;height:110px;background:#ddd'>Um endereço</a><textarea id=t style='display:block;width:96%;height:110px;font:28px sans-serif'>antes</textarea><p style='height:110px;background:#eee'>Um parágrafo</p><div id=d style='height:110px;background:#cde' oncontextmenu='event.preventDefault();document.title=\"proprio\"'>Menu próprio</div>"
+        main { tabs.now.web!!.loadDataWithBaseURL("https://pagina.teste/", html, "text/html", "utf-8", null) }; Thread.sleep(2_500)
+        fun js(s: String): String { var r = ""; val l = java.util.concurrent.CountDownLatch(1); main { tabs.now.web!!.evaluateJavascript(s) { r = it.orEmpty(); l.countDown() } }; l.await(5, java.util.concurrent.TimeUnit.SECONDS); return r }
+        fun spot(id: String): Pair<Float, Float> { val b = js("(function(){var r=document.querySelector('$id').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,innerWidth,innerHeight].join(',')})()").trim('"').split(',').map { it.toFloat() }; val o = IntArray(2); val v = tabs.now.web!!; main { v.getLocationOnScreen(o) }; val s = main { (v.parent as android.view.View).width.toFloat() }; return o[0] + b[0] / b[2] * s to o[1] + b[1] / b[2] * s }
+        tap(a, spot("#l"), MouseEvents.RIGHT, 700); until("menu do endereço") { desk.brief != null }; shot("r04-1-endereco", 300); tap(a, at("Copiar o endereço")); assertEquals("https://pagina.teste/dois", main { Clip.read(app) })
+        main { Clip.copy(app, " e depois") }; tap(a, spot("#t")); js("t.setSelectionRange(5,5)"); tap(a, spot("#t"), MouseEvents.RIGHT, 700); until("menu do campo") { desk.brief != null }; shot("r04-2-campo", 300); tap(a, at("Colar"), wait = 900); val v = js("t.value"); log("campo depois de colar: $v"); assertTrue(v, "e depois" in v)
+        tap(a, spot("p"), MouseEvents.RIGHT, 700); until("menu da página") { desk.brief != null }; shot("r04-3-pagina", 300); main { desk.brief = null }
+        tap(a, spot("#d"), MouseEvents.RIGHT, 900); assertTrue("a página com menu próprio fica com ele", main { desk.brief == null }); assertEquals("\"proprio\"", js("document.title"))
+    }
+
+    @Test fun r05_captura() {
+        val a = enter(); val dir = main { Snip.folder(hub) }; dir.listFiles()?.forEach { it.delete() }; val w = main { desk.open("calc") }!!; Thread.sleep(1_000)
+        fun shots() = dir.listFiles().orEmpty().filter { it.extension == "png" }.sortedBy { it.lastModified() }
+        fun size(f: File): Pair<Int, Int> { val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }; android.graphics.BitmapFactory.decodeFile(f.path, o); return o.outWidth to o.outHeight }
+        fun kept(n: Int) { until("captura $n guardada") { shots().size == n && desk.snapped != null }; val s = shots().last(); log("captura $n: ${size(s)}, ${s.length() / 1024} KB") }
+        // Pelo menu do botão direito, puxando um pedaço.
+        val free = (w.x + w.w + 40f).coerceAtMost(desk.whole.w - 30f) * px(a) to 40f * px(a); tap(a, free, MouseEvents.RIGHT); until("menu do fundo") { desk.popup != null }; tap(a, at("Capturar a tela"), wait = 300); until("a foto espera") { desk.snip != null }; shot("r05-1-escolher", 500)
+        main { a.cursor.to(300f, 260f); a.press(MouseEvents.LEFT) }; for (i in 1..10) { main { a.cursor.by(40f, 24f) }; Thread.sleep(24) }; shot("r05-2-puxando", 0); main { a.release() }; kept(1); shot("r05-3-guardada", 900)
+        val k = main { desk.whole.w } * px(a) / size(shots()[0]).first; log("recorte de 400 x 240 pontos virou ${size(shots()[0])}, escala $k")
+        // Uma janela, com um clique, e a tela inteira, com Enter.
+        key(KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON or KeyEvent.META_ALT_ON); main { if (desk.snip == null) Snip.begin(hub, desk) }; until("a foto espera de novo") { desk.snip != null }; Thread.sleep(300); main { desk.snapped = null }
+        tap(a, (w.x + w.w / 2) * px(a) to (w.y + w.h / 2) * px(a)); kept(2)
+        main { desk.snapped = null; Snip.begin(hub, desk) }; until("mais uma") { desk.snip != null }; Thread.sleep(200); tap(a, at("Tela inteira")); kept(3); val (sw, sh) = size(shots()[2]); assertTrue("a tela inteira tem a proporção da TV: $sw x $sh", sw >= 1280 && kotlin.math.abs(sw * 9 - sh * 16) < 32)
+        val one = size(shots()[1]); assertTrue("a janela é menor que a tela: $one", one.first < sw && one.second < sh)
+        // Desistir não guarda nada.
+        main { desk.snapped = null; Snip.begin(hub, desk) }; until("a última") { desk.snip != null }; key(KeyEvent.KEYCODE_BACK); until("desistiu") { desk.snip == null }; Thread.sleep(600); assertEquals(3, shots().size)
+    }
+
+    @Test fun r06_direito_nas_telas() {
+        main { hub.store.edit { Config(language = "pt-BR", onboarded = true, clickSound = false) }; I18n.load(app, "pt-BR") }
+        app.startActivity(android.content.Intent(app, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); until("tela inicial") { MainActivity.visible && Front.now is MainActivity }; Thread.sleep(2_500)
+        val home = MainActivity.current!!; val hand = main { OwnHand(home) }; val wide = home.resources.displayMetrics.widthPixels.toFloat(); val tall = home.resources.displayMetrics.heightPixels.toFloat()
+        val leitor = Leitor(ins)
+        fun seen(name: String): Pair<Float, Float> { for (i in 0 until 40) { leitor.pecas().firstOrNull { it.botao && it.texto.startsWith(name) }?.let { return it.caixa.center.x to it.caixa.center.y }; Thread.sleep(120) }; shot("falha-" + name.take(12).replace(' ', '-'), 0); error("não achei \"$name\" entre ${leitor.pecas().map { it.texto }.take(40)}") }
+        fun right(x: Float, y: Float) { main { hand.move(x, y); hand.press(MouseEvents.RIGHT) }; Thread.sleep(60); main { hand.release(); hand.leave() }; Thread.sleep(900) }
+        right(wide * 0.5f, tall * 0.02f); seen("Modo desktop"); shot("r06-1-fundo-da-tela-inicial", 0); key(KeyEvent.KEYCODE_BACK); Thread.sleep(600)
+        main { hub.events.tryEmit(UiEvent.Open(Place.SETTINGS)) }; Thread.sleep(2_000); right(wide * 0.985f, tall * 0.5f); val (x, y) = seen("Voltar"); shot("r06-2-ajustes", 0)
+        main { hand.move(x, y); hand.click() }; Thread.sleep(1_200); assertEquals("o Voltar do menu voltou", Place.HOME, main { home.where })
+        // Na caixa de digitar do launcher: colar com o botão direito e com Ctrl+V.
+        main { Clip.copy(app, "texto colado"); hub.events.tryEmit(UiEvent.Show { close -> com.fglauncher.app.ui.kit.LocalModals.current.let { m -> androidx.compose.runtime.LaunchedEffect(Unit) { close(); m.type("Teste") { } } } }) }; until("caixa de digitar") { Ask.now.value != null }; Thread.sleep(900)
+        key(KeyEvent.KEYCODE_V, KeyEvent.META_CTRL_ON); until("Ctrl+V colou") { Ask.now.value?.text == "texto colado" }
+        right(wide * 0.5f, tall * 0.985f); val c = seen("Apagar tudo"); shot("r06-3-digitar", 0); main { hand.move(c.first, c.second); hand.click() }; until("apagou tudo") { Ask.now.value?.text == "" }
+        key(KeyEvent.KEYCODE_BACK)
     }
 }

@@ -191,6 +191,8 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     private var pressed = false
     private val hold = Runnable { if (pressed) { pressed = false; openRing() } }
     private fun openRing() { val d = density(); ring = Ring(cursor.x / d, cursor.y / d) }
+    /** O lugar do ponteiro, seja ele o nosso ou o da TV, nas medidas da mesa. */
+    fun spot(): Pair<Float, Float> { val d = density(); return (reins?.spot ?: (cursor.x to cursor.y)).let { it.first / d to it.second / d } }
     /** Quantos pontos da tela valem uma medida da mesa. */
     private fun density() = resources.displayMetrics.density * desk.conf.scale / 100f
 
@@ -214,10 +216,12 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     private fun back() {
         val w = desk.active
         when {
+            desk.snip != null -> desk.snip = null
             ring != null -> ring = null
             mode != Cursor.Mode.POINT -> { if (hand.dragging) hand.release(); mode(Cursor.Mode.POINT) }
             modals?.stack?.isNotEmpty() == true -> modals?.stack?.let { it.removeAt(it.lastIndex) }
             desk.choosing != null -> desk.choosing?.let { it.done(emptyList()); desk.choosing = null }
+            desk.brief != null -> desk.brief = null
             desk.popup != null -> desk.popup = null
             desk.layer != Layer.NONE -> desk.layer = Layer.NONE
             playing() -> if (onBackPressedDispatcher.hasEnabledCallbacks()) onBackPressedDispatcher.onBackPressed() else { game = null; cursor.show() }
@@ -319,7 +323,7 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     private fun typed(e: KeyEvent): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN
         if (down) { LastKey.name = KeyEvent.keyCodeToString(e.keyCode).removePrefix("KEYCODE_").replace('_', ' ').lowercase().replaceFirstChar { it.titlecase() } + if (e.unicodeChar >= 32) "  ${e.unicodeChar.and(0xFFFF).toChar()}" else "" }
-        if (!down && eaten.remove(e.scanCode * 1_000 + e.keyCode)) return true
+        if (!down && eaten.remove(e.scanCode * 1_000 + e.keyCode)) { if (e.keyCode == KeyEvent.KEYCODE_META_LEFT || e.keyCode == KeyEvent.KEYCODE_META_RIGHT) shortcut(e); return true }
         if (e.keyCode == KeyEvent.KEYCODE_BACK) { if (!down) back(); return true }
         if (shortcut(e)) { if (down) eaten += e.scanCode * 1_000 + e.keyCode; return true }
         // Com o menu aberto, a primeira letra já é busca.
@@ -337,9 +341,18 @@ class DesktopActivity : ScreenActivity(), PadTarget {
     /** Atalhos da mesa e, depois deles, os da janela à frente. Só na descida da tecla. */
     private fun shortcut(e: KeyEvent): Boolean {
         val w = desk.active; val ctrl = e.isCtrlPressed; val alt = e.isAltPressed; val busy = modals?.stack?.isNotEmpty() == true
+        val down = e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0
+        // A tecla do Windows abre o menu ao ser solta: apertada junto com outra, ela faz parte do atalho.
+        if (e.keyCode == KeyEvent.KEYCODE_META_LEFT || e.keyCode == KeyEvent.KEYCODE_META_RIGHT) { if (down) alone = true else if (e.action == KeyEvent.ACTION_UP && alone) { alone = false; menu() }; return true }
+        if (down) alone = false
+        // Com a foto da tela à espera, só valem as teclas dela.
+        desk.snip?.let { b -> if (down) when (e.keyCode) { KeyEvent.KEYCODE_ESCAPE -> back(); KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> Snip.keep(hub, desk, b, Snip.part(b, desk, Area(0f, 0f, 0f, 0f))) }; return true }
         val hit = when (e.keyCode) {
-            KeyEvent.KEYCODE_ESCAPE -> if (ctrl) ({ menu() }) else if (busy || desk.popup != null || desk.layer != Layer.NONE || desk.cinema != null || desk.choosing != null) ({ back() }) else null
-            KeyEvent.KEYCODE_META_LEFT, KeyEvent.KEYCODE_META_RIGHT, KeyEvent.KEYCODE_ALL_APPS -> ({ menu() })
+            KeyEvent.KEYCODE_ESCAPE -> if (ctrl) ({ menu() }) else if (busy || desk.brief != null || desk.popup != null || desk.layer != Layer.NONE || desk.cinema != null || desk.choosing != null) ({ back() }) else null
+            KeyEvent.KEYCODE_ALL_APPS -> ({ menu() })
+            KeyEvent.KEYCODE_S -> if (ctrl && alt || e.isMetaPressed && e.isShiftPressed) ({ Snip.begin(hub, desk, bare = false) }) else null
+            KeyEvent.KEYCODE_SYSRQ -> ({ Snip.begin(hub, desk, if (alt) w else null, bare = false) })
+            KeyEvent.KEYCODE_E -> if (e.isMetaPressed) ({ desk.launch("files") }) else null
             KeyEvent.KEYCODE_F9, KeyEvent.KEYCODE_APP_SWITCH -> ({ desk.layer = if (desk.layer == Layer.OVERVIEW) Layer.NONE else Layer.OVERVIEW })
             KeyEvent.KEYCODE_F11 -> w?.let { x -> ({ desk.toggleCinema(x) }) }
             KeyEvent.KEYCODE_F4 -> if (alt) w?.let { x -> ({ desk.close(x) }) } else null
@@ -349,13 +362,14 @@ class DesktopActivity : ScreenActivity(), PadTarget {
             else -> null
         }
         if (hit != null) { if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) hit(); return true }
-        if (e.action != KeyEvent.ACTION_DOWN || busy || desk.popup != null || desk.layer != Layer.NONE || w == null) return false
+        if (e.action != KeyEvent.ACTION_DOWN || busy || desk.brief != null || desk.popup != null || desk.layer != Layer.NONE || w == null) return false
         if (w.keys?.invoke(e) == true) return true
         if (ctrl && !alt && w.own !is Tabs) when (e.keyCode) { KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_NUMPAD_ADD -> { w.size(1); return true }; KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> { w.size(-1); return true }; KeyEvent.KEYCODE_0 -> { w.size(0); return true } }
         return false
     }
 
-    private fun menu() { desk.popup = null; desk.layer = if (desk.layer == Layer.MENU) Layer.NONE else Layer.MENU }
+    private var alone = false
+    private fun menu() { desk.popup = null; desk.brief = null; desk.layer = if (desk.layer == Layer.MENU) Layer.NONE else Layer.MENU }
 
     private fun remote(e: KeyEvent): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN; val code = e.keyCode
