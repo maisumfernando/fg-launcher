@@ -127,8 +127,12 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
             while (true) { val r = connect(ask = true); if (r is DebugShell.State.Ready) break; if (r is DebugShell.State.WaitingApproval || ++tries > 12) return@withContext false; delay(1_000) }
             sh("appops set $me ACCESS_RESTRICTED_SETTINGS allow") ?: return@withContext false
             setHelper(true)
-            repeat(20) { delay(400); if (HelperService.instance != null) { refresh(); return@withContext true } }
-            refresh(); state.value.helper
+            for (i in 1..20) { delay(400); if (HelperService.instance != null) break }
+            refresh()
+            // Recém-instalado, o launcher ainda não foi compilado, e o Android só faria isso depois de horas parado. O pedido fica com o sistema: não é
+            // preciso esperar por ele com a depuração aberta.
+            sh("(cmd package compile -m speed-profile -f $me >/dev/null 2>&1 &)")
+            HelperService.instance != null || state.value.helper
         } finally {
             if (!was) shut(dev)
         }
