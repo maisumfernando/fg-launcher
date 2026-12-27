@@ -223,11 +223,12 @@ fun InputMenu(hub: Hub, x: InputEntry, close: () -> Unit, onMove: () -> Unit) {
  * Escolha de uma ação: serve aos atalhos, aos botões do controle, aos painéis e às macros.
  * @param title a pergunta, quando a comum não basta.
  * @param start a aba aberta primeiro: "fixed" são as ações, "apps" os aplicativos.
- * @param blocks o que só existe no painel rápido, numa aba própria.
+ * @param blocks o que só existe em quem chama, como os blocos do painel rápido, numa aba própria.
+ * @param blocksTitle o nome dessa aba.
  * @param none o texto da linha que tira a função, e [onNone] o que ela faz.
  */
 @Composable
-fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: String = t("O que deve acontecer?"), start: String = "fixed", none: String? = null, onNone: () -> Unit = {}, blocks: List<String> = emptyList(), onPick: (String) -> Unit) {
+fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: String = t("O que deve acontecer?"), start: String = "fixed", none: String? = null, onNone: () -> Unit = {}, blocks: List<String> = emptyList(), blocksTitle: String = t("Do painel"), onPick: (String) -> Unit) {
     val modals = LocalModals.current
     val conf = Fg.conf
     val all by hub.apps.all.collectAsState()
@@ -243,7 +244,7 @@ fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: 
         Column(Modifier.padding(24.dp), Arrangement.spacedBy(12.dp)) {
             Txt(title, Type.title, lines = 1)
             LazyRow(Modifier.enterOn { spots[tab] }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (blocks.isNotEmpty()) item(key = "blocks") { Tab("blocks", t("Do painel")) }
+                if (blocks.isNotEmpty()) item(key = "blocks") { Tab("blocks", blocksTitle) }
                 for ((id, label) in listOf("fixed" to t("Ações"), "apps" to t("Aplicativos")).let { if (start == "apps") it.reversed() else it }) item(key = id) { Tab(id, label) }
                 item(key = "tools") { Tab("tools", t("Ferramentas e jogos")) }
                 item(key = "five") { Tab("five", t("Painéis")) }

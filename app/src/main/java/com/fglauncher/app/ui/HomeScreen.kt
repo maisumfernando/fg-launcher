@@ -47,7 +47,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
@@ -62,11 +65,8 @@ import com.fglauncher.app.data.detailOf
 import com.fglauncher.app.data.nameOf
 import com.fglauncher.app.data.shown
 import com.fglauncher.app.system.Actions
-import com.fglauncher.app.system.Link
-import com.fglauncher.app.system.Notices
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
-import com.fglauncher.app.ui.kit.Bud
 import com.fglauncher.app.ui.kit.Glass
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
@@ -101,6 +101,8 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     val scroll = rememberScrollState()
     /** O item na mão: a fileira dele e o próprio, para o mesmo aplicativo em duas fileiras não se mexer nas duas. */
     var moving by remember { mutableStateOf<Pair<String, String>?>(null) }
+    /** O que o pé da tela diz enquanto se arrumam os botões do alto. */
+    var tip by remember { mutableStateOf<String?>(null) }
     /** Um atalho mudou de fileira ou saiu dela: o foco vai para ele, ou para o vizinho, em vez de voltar ao começo da tela. */
     val track = remember { FocusRequester() }
     var follow by remember { mutableStateOf<String?>(null) }
@@ -157,7 +159,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { early[0] = false; false }.focusRequester(home).keepFocus()) {
         Pivot(0.60f) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 70.dp), Arrangement.spacedBy(18.dp)) {
-                Hero(hub, onOpen, Modifier.graphicsLayer { val gone = (scroll.value / (size.height * 0.7f)).coerceIn(0f, 1f); alpha = 1 - gone; translationY = gone * 40f; compositingStrategy = CompositingStrategy.ModulateAlpha })
+                Hero(hub, onOpen, { tip = it }, Modifier.graphicsLayer { val gone = (scroll.value / (size.height * 0.7f)).coerceIn(0f, 1f); alpha = 1 - gone; translationY = gone * 40f; compositingStrategy = CompositingStrategy.ModulateAlpha })
                 // As fileiras formam um grupo só. Quem sobe para os botões do alto e desce volta ao item em que estava, e não ao que calhou de ficar
                 // mais perto do botão; o primeiro só vale quando ainda não houve nenhum.
                 Column(Modifier.fillMaxWidth().focusRestorer(first).focusGroup(), Arrangement.spacedBy(18.dp)) { rows.take(ready).forEachIndexed { i, row -> key(row.id) {
@@ -202,7 +204,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                 } } }
             }
         }
-        if (moving != null) Glass(Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp), corner = 40.dp) { Txt(t("Setas para mover, OK para soltar"), Type.label, c.accent, Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) }
+        (if (moving != null) t("Setas para mover, OK para soltar") else tip)?.let { say -> Glass(Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp), corner = 40.dp) { Txt(say, Type.label, c.accent, Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) } }
     }
 }
 
@@ -275,31 +277,23 @@ private fun shortcutState(hub: Hub, id: String): String? {
 // ---- Topo ----
 
 @Composable
-private fun Hero(hub: Hub, onOpen: (Place) -> Unit, modifier: Modifier) {
+private fun Hero(hub: Hub, onOpen: (Place) -> Unit, onTip: (String?) -> Unit, modifier: Modifier) {
     val conf = Fg.conf
-    val c = Fg.c
-    val notices by Notices.all.collectAsState()
-    val playing by Notices.playing.collectAsState()
-    val net by hub.net.now.collectAsState()
     val weather by hub.weather.now.collectAsState()
     val (time, day) = rememberClock()
-    val modals = LocalModals.current
-    val fresh by hub.updater.state.collectAsState()
-    Box(modifier.fillMaxWidth().heightIn(min = conf.heroHeight).padding(start = 52.dp, end = 44.dp, top = 30.dp)) {
-        // Botões do alto: um toque para cima a partir dos aplicativos.
-        Row(Modifier.align(Alignment.TopEnd).occupies("botoes").keepFocus(), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-            hub.updater.offers(fresh)?.let { r -> Bud(Ic.download, t("Atualizar para a {0}", r.name), on = true) { modals.open { close -> UpdateSheet(hub, close) } } }
-            if (playing != null) Bud(Ic.music, playing!!.title.take(26), on = playing!!.playing) { PlayerActivity.nowPlaying(hub.app) }
-            Bud(Ic.search, t("Buscar")) { onOpen(Place.SEARCH) }
-            Bud(Ic.image, t("Papel de parede")) { onOpen(Place.AMBIENT) }
-            Bud(Ic.phone, t("Usar o celular")) { onOpen(Place.PHONE) }
-            Bud(Ic.sliders, t("Painel rápido"), badge = notices.size) { onOpen(Place.CENTRAL) }
-            Bud(if (net.link == Link.NONE) Ic.wifiOff else Ic.gear, if (net.link == Link.NONE) t("Sem internet") else t("Ajustes"), on = net.link == Link.NONE) { onOpen(Place.SETTINGS) }
-            Bud(Ic.coffee, t("Apoiar o projeto")) { onOpen(Place.SUPPORT) }
-        }
-        HeroClock(time, day, weather, Modifier.align(Alignment.BottomStart).occupies("hora"))
+    val density = LocalDensity.current
+    var whole by remember { mutableStateOf(IntSize.Zero) }
+    var clock by remember { mutableStateOf(IntSize.Zero) }
+    // Com o topo baixo, o relógio sobe até a faixa dos botões, e eles ficam com o que sobra ao lado dele.
+    val room = with(density) { (if (whole.width == 0) WIDTH else whole.width.toDp()).let { all -> if (clock.height > 0 && whole.height - clock.height < 40.dp.roundToPx()) all - clock.width.toDp() - 22.dp else all } }
+    Box(modifier.fillMaxWidth().heightIn(min = conf.heroHeight).padding(start = 52.dp, end = 44.dp, top = 30.dp).onSizeChanged { whole = it }) {
+        TopBar(hub, room, onOpen, onTip, Modifier.align(Alignment.TopEnd))
+        HeroClock(time, day, weather, Modifier.align(Alignment.BottomStart).occupies("hora").onSizeChanged { clock = it })
     }
 }
+
+/** A largura da faixa do alto antes de a tela dizer a verdadeira: 960, menos as duas margens. */
+private val WIDTH = 864.dp
 
 @Composable
 fun ProgramTile(p: ProgramCard, onFocus: () -> Unit, onClick: () -> Unit) {

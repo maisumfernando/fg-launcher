@@ -114,6 +114,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Fileiras"), t("Ordem, nomes e o que fica à mostra"), Ic.layout, t("{0} à mostra", c.rows.count { it.visible })) { m.open { close -> RowsEditor(hub, close) } },
             Item(t("Câmeras na tela inicial"), t("Nos favoritos, com a prévia ao vivo ou a última imagem"), Ic.camera, c.favorites.count { c.cameraOf(it) != null }.let { if (it == 0) null else "$it" }) { m.open { close -> com.fglauncher.app.ui.HomeCameras(hub, close) } },
             Item(t("Ferramentas na tela inicial"), t("Ferramentas e jogos junto dos aplicativos favoritos"), Ic.wrench, c.favorites.count { it.startsWith(Config.TOOL) }.let { if (it == 0) null else "$it" }) { m.open { close -> com.fglauncher.app.ui.tools.HomeTools(hub, close) } },
+            Item(t("Botões do alto"), t("Ponha, tire e mude de lugar. Na tela inicial, é só segurar OK num deles"), Ic.dots, "${c.bar.size}") { com.fglauncher.app.ui.barEditing.value = true; hub.events.tryEmit(UiEvent.Open(Place.HOME)) },
             Item(t("Relógio"), glyph = Ic.clock, value = t(c.clock.label)) { m.open { close -> ClockSheet(hub, close) } },
             Item(t("Tamanho do relógio"), glyph = Ic.textSize, slide = Range(c.clockSize, 60..140, 10) { v -> set { it.copy(clockSize = v) } }),
             Item(t("Altura do topo"), t("Baixo deixa mais fileiras à vista"), Ic.up, t(c.hero.label)) { m.pick(t("Altura do topo"), HeroSize.entries.map { it to t(it.label) }, c.hero) { v -> set { it.copy(hero = v) } } },

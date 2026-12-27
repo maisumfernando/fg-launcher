@@ -148,6 +148,8 @@ data class Config(
     /** Os atalhos, em duas fileiras: a de cima, com o que mais se usa, e a de baixo. Um atalho está numa ou na outra. */
     val shortcuts: List<String> = defaultShortcuts,
     val shortcutsBelow: List<String> = defaultBelow,
+    /** Os botões do alto, da ponta de fora para o canto. "Apoiar o projeto" não está aqui: ele fica sempre no fim. Ver [Bar]. */
+    val bar: List<String> = defaultBar,
     /** A lista já é a de duas fileiras, que chegaram na 1.6. */
     val shortcutsTwo: Boolean = false,
     val calmAfter: Int = 3,
@@ -352,6 +354,7 @@ data class Config(
         )
         // As listas de fábrica nunca vão para o arquivo (ver encodeDefaults, em Store): quem não mexeu nelas recebe o botão novo ao atualizar, e quem mexeu fica com a sua.
         val defaultPanel = listOf("volume", "warm", "dim", "playing", "sleep", "mute", "pointer", "last", "screensaver", "ambient", "phone", "cameras", "tools", "games", "off", "notices")
+        val defaultBar = listOf(Bar.PLAYING, "search", "ambient", "phone", "panel", "settings")
         // A busca não está aqui: ela já fica no alto da tela.
         val defaultShortcuts = listOf("tool:football", "tools", "games", "tool:guests", "tool:calendar", "phone", "desktop")
         val defaultBelow = listOf("screensaver", "ambient", "sleep", "warm", "speed", "clean")

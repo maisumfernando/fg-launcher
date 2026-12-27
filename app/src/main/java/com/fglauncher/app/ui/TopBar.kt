@@ -1,0 +1,191 @@
+package com.fglauncher.app.ui
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.fglauncher.app.Hub
+import com.fglauncher.app.Place
+import com.fglauncher.app.core.Bar
+import com.fglauncher.app.core.Config
+import com.fglauncher.app.core.Motion
+import com.fglauncher.app.core.t
+import com.fglauncher.app.system.Actions
+import com.fglauncher.app.system.Link
+import com.fglauncher.app.system.Notices
+import com.fglauncher.app.theme.Fg
+import com.fglauncher.app.theme.Type
+import com.fglauncher.app.ui.kit.Bud
+import com.fglauncher.app.ui.kit.Glyph
+import com.fglauncher.app.ui.kit.Ic
+import com.fglauncher.app.ui.kit.Line
+import com.fglauncher.app.ui.kit.LocalModals
+import com.fglauncher.app.ui.kit.LocalNest
+import com.fglauncher.app.ui.kit.Modals
+import com.fglauncher.app.ui.kit.OnBack
+import com.fglauncher.app.ui.kit.Sheet
+import com.fglauncher.app.ui.kit.confirm
+import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.tools.thing
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** Os botões do alto estão sendo arrumados. Mora fora da tela porque os Ajustes também entram nesse modo. */
+val barEditing = MutableStateFlow(false)
+
+/** Um botão do alto pronto para desenhar. [loose]: o nome vem de fora e muda sozinho, como o da música; em vez de apertar a barra, é ele que se encurta. */
+private class Knob(val id: String, val glyph: Glyph, val label: String, val on: Boolean = false, val badge: Int = 0, val face: Boolean = false, val loose: Boolean = false, val run: () -> Unit)
+
+/** O que esta ação aponta ainda existe? Um aplicativo desinstalado ou uma macro apagada some da barra, e volta se voltar a existir. */
+private fun alive(conf: Config, id: String, installed: Set<String>): Boolean = id.substringAfter(':', "").let { arg -> when (id.substringBefore(':')) {
+    "app" -> arg in installed
+    "cam", "camfloat" -> conf.cameras.any { it.id == arg }
+    "macro" -> conf.macros.any { it.id == arg }
+    "learn" -> conf.learned.any { it.id == arg }
+    "five" -> conf.fives.any { it.id == arg }
+    "tool" -> thing(arg) != null
+    else -> true
+} }
+
+/** Pergunta antes: o arranjo da pessoa se perde. */
+fun Modals.factoryBar(hub: Hub, then: () -> Unit = {}) = confirm(t("Voltar aos botões de fábrica?"), t("Os botões do alto que você pôs, tirou ou mudou de lugar voltam ao começo."), t("Voltar aos de fábrica")) { hub.store.edit { it.copy(bar = Config.defaultBar) }; then() }
+
+/**
+ * Os botões do alto: um toque para cima a partir dos aplicativos. A pessoa escolhe quais são; só "Apoiar o projeto" fica sempre no canto. Segurar
+ * OK em qualquer um entra no modo de arrumar: os botões balançam, aparece o "+", e OK num deles muda de lugar, troca ou tira.
+ * @param room a largura livre para a barra, já sem o relógio quando os dois dividem a mesma faixa.
+ * @param onTip o que escrever no pé da tela enquanto se arruma, ou nulo.
+ */
+@Composable
+fun TopBar(hub: Hub, room: Dp, onOpen: (Place) -> Unit, onTip: (String?) -> Unit, modifier: Modifier = Modifier) {
+    val conf = Fg.conf
+    val modals = LocalModals.current
+    val nest = LocalNest.current
+    val notices by Notices.all.collectAsState()
+    val playing by Notices.playing.collectAsState()
+    val net by hub.net.now.collectAsState()
+    val fresh by hub.updater.state.collectAsState()
+    val apps by hub.apps.all.collectAsState()
+    val editing by barEditing.collectAsState()
+    var moving by remember { mutableStateOf<String?>(null) }
+    /** O botão que acabou de entrar, de trocar ou de ficar no lugar do que saiu: é para ele que o foco vai quando a janela fecha. */
+    var follow by remember { mutableStateOf<String?>(null) }
+    val track = remember { FocusRequester() }
+    val end = remember { FocusRequester() }
+    var inside by remember { mutableStateOf(false) }
+    val been = remember { booleanArrayOf(false) }
+    val installed = remember(apps) { apps.mapTo(HashSet()) { it.pkg } }
+
+    val places = mapOf("search" to Place.SEARCH, "ambient" to Place.AMBIENT, "phone" to Place.PHONE, "panel" to Place.CENTRAL, "settings" to Place.SETTINGS, "apps" to Place.APPS)
+    val offline = net.link == Link.NONE
+    val states = mapOf("sleep" to (hub.sleep.endsAt.collectAsState().value != null), "warm" to (conf.warmth > 0), "dim" to (conf.dim > 0))
+    fun knob(id: String): Knob? = when {
+        id == Bar.PLAYING -> playing?.let { p -> Knob(id, Ic.music, p.title.take(Bar.NAME), p.playing, loose = true) { com.fglauncher.app.ui.PlayerActivity.nowPlaying(hub.app) } } ?: if (editing) Knob(id, Ic.music, t("Tocando agora")) { } else null
+        id == "ambient" -> Knob(id, Ic.image, t("Papel de parede")) { onOpen(Place.AMBIENT) }
+        id == "panel" -> Knob(id, Ic.sliders, t("Painel rápido"), badge = if (editing) 0 else notices.size) { onOpen(Place.CENTRAL) }
+        // Sem rede, quem avisa é o botão da rede; sem ele na barra, o dos ajustes, como sempre foi.
+        id == "settings" && offline && Bar.NET !in conf.bar -> Knob(id, Ic.wifiOff, t("Sem internet"), true) { onOpen(Place.SETTINGS) }
+        id == Bar.NET -> Knob(id, if (offline) Ic.wifiOff else if (net.link == Link.WIFI) Ic.wifi else Ic.plug, if (offline) t("Sem internet") else net.label.ifBlank { t("Internet e Wi-Fi") }.take(Bar.NAME), offline, loose = true) { Actions.run(hub, id) }
+        !alive(conf, id, installed) -> null
+        else -> Actions.info(hub, id).let { a -> Knob(id, a.glyph, a.title.take(Bar.NAME + 6), states[id] == true, face = id.startsWith("app:")) { places[id]?.let(onOpen) ?: Actions.run(hub, id) } }
+    }
+
+    val knobs = conf.bar.distinct().mapNotNull(::knob)
+    val offer = if (editing) null else hub.updater.offers(fresh)
+    val offered = offer?.let { t("Atualizar para a {0}", it.name) }
+    val help = t("Apoiar o projeto"); val add = t("Adicionar")
+    val measurer = rememberTextMeasurer(32)
+    val density = LocalDensity.current
+    fun wide(text: String) = with(density) { measurer.measure(text, Type.label, softWrap = false, maxLines = 1).size.width.toDp() }.value
+    val names = knobs.filterNot { it.loose }.map { it.label } + help + listOfNotNull(offered, if (editing) add else null)
+    val widest = remember(names, density) { names.maxOf(::wide) }
+    val others = 1 + if (offer != null || editing) 1 else 0
+    val fit = Bar.fit(knobs.size + others, room.value, widest)
+    val seen = knobs.takeLast((fit.seen - others).coerceAtLeast(0))
+    val free = Bar.left(seen.size + others, room.value, fit)
+    val loose = seen.filter { it.loose }.map { it.label }
+    val short = remember(loose, free.toInt(), density) { loose.associateWith { l -> if (wide(l) <= free) l else { var s = l; while (s.length > 6 && wide("$s…") > free) s = s.dropLast(1).trimEnd(); "$s…" } } }
+
+    /** Cabe mais um botão com este nome? O "+" já ocupa o lugar que o novo vai tomar enquanto se arruma, e ele continua ali. */
+    fun wide(id: String, old: String?) = knob(id).let { k -> if (k?.loose == true) 0f else wide(k?.label ?: Actions.info(hub, id).title.take(Bar.NAME + 6)) }.let { w -> maxOf(w, if (old == null) widest else 0f, LOOSE) }
+    fun spare(id: String?, old: String? = null) = Bar.fits(knobs.size + others + if (old == null) 1 else 0, room.value, if (id == null) maxOf(widest, LOOSE) else wide(id, old))
+    fun go(id: String) { follow = id; nest?.then(track) }
+    fun pick(title: String, old: String?) = modals.open { close ->
+        ActionPicker(hub, close, title = title, blocks = (listOf(Bar.NET) + Config.defaultBar + listOf("sleep", "tvsound", "tvpicture", "speed")).filter { it !in conf.bar }, blocksTitle = t("Sugestões")) { new ->
+            when {
+                new == "none" || new == old -> Unit
+                old == null && new in hub.store.now.bar -> { go(new); hub.toast(t("Este botão já está na barra")) }
+                !spare(new, old) -> hub.toast(t("Não cabe: com ele em foco, o nome não apareceria inteiro. Tire um botão antes"))
+                else -> { hub.store.edit { it.copy(bar = if (old == null) Bar.plus(it.bar, new) else Bar.swap(it.bar, old, new)) }; go(new) }
+            }
+        }
+    }
+    fun press(k: Knob) {
+        if (!editing) return k.run()
+        modals.open { close -> Sheet(k.label, glyph = k.glyph) {
+            if (seen.size > 1) Line(t("Mudar de lugar"), glyph = Ic.move) { close(); moving = k.id }
+            Line(t("Trocar por outro"), glyph = Ic.swap) { close(); pick(t("O que pôr no lugar?"), k.id) }
+            Line(t("Tirar da barra"), glyph = Ic.trash) { Bar.next(seen.map { it.id }, k.id).let { n -> if (n != null) go(n) else nest?.then(end) }; hub.store.edit { it.copy(bar = it.bar - k.id) }; close() }
+            if (conf.bar != Config.defaultBar) Line(t("Botões de fábrica"), t("Volta aos que vêm prontos"), Ic.undo) { close(); modals.factoryBar(hub) { nest?.then(end) } }
+        } }
+    }
+    val hold = { barEditing.value = true }
+
+    // Quem veio dos Ajustes ainda não está na barra: o foco sobe até ela. E quem sai dela com as setas terminou de arrumar.
+    LaunchedEffect(editing) { if (editing && !inside) repeat(30) { delay(40); if (inside) return@LaunchedEffect; if (modals.stack.isEmpty()) runCatching { (if (knobs.isEmpty()) end else track).requestFocus() } } }
+    LaunchedEffect(editing, inside, modals.stack.isEmpty()) {
+        if (!editing) been[0] = false else if (inside) been[0] = true
+        else if (been[0] && modals.stack.isEmpty()) { delay(500); barEditing.value = false }
+    }
+    LaunchedEffect(editing, moving) { onTip(when { moving != null -> t("Setas para mover, OK para soltar"); editing -> t("OK num botão para mudar, + para pôr outro, Voltar para terminar"); else -> null }) }
+    OnBack(editing && modals.stack.isEmpty()) { if (moving != null) moving = null else barEditing.value = false }
+
+    val sway = if (editing && conf.motion != Motion.REDUCED) rememberInfiniteTransition(label = "arrumar").animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(760, easing = LinearEasing)), label = "balanço") else null
+    Row(modifier.occupies("botoes").onFocusChanged { inside = it.hasFocus }.keepFocus(), Arrangement.spacedBy(fit.gap.dp), Alignment.CenterVertically) {
+        if (offer != null) key("offer") { Bud(Ic.download, offered!!, on = true, tall = fit.side.dp, onLong = hold) { modals.open { close -> UpdateSheet(hub, close) } } }
+        if (editing) key("+") { Bud(Ic.plus, add, on = true, tall = fit.side.dp) { if (spare(null)) pick(t("O que pôr no alto?"), null) else hub.toast(t("A barra está cheia. Tire ou troque um botão")) } }
+        seen.forEachIndexed { i, k -> key(k.id) {
+            val place = Modifier.carried(moving == k.id, i, { by -> seen.getOrNull(i + by)?.let { other -> hub.store.edit { c -> c.copy(bar = swapped(c.bar, k.id, other.id)) } } }) { moving = null }
+            Bud(k.glyph, short[k.label] ?: k.label, k.on && !editing, k.badge, requester = if (follow == k.id || editing && follow == null && i == seen.lastIndex) track else null, tall = fit.side.dp, onLong = hold, modifier = place.sways(sway, i, editing && moving != k.id), face = if (k.face) ({ ActionIcon(hub, k.id, 22.dp) }) else null) { press(k) }
+        } }
+        key("support") { Bud(Ic.coffee, help, requester = end, tall = fit.side.dp, onLong = hold) { if (editing) hub.toast(t("Este fica sempre aqui. Os outros, você muda como quiser")) else onOpen(Place.SUPPORT) } }
+    }
+    LaunchedEffect(editing) { if (!editing) { moving = null; withFrameNanos { }; follow = null } }
+}
+
+/** O lugar que a barra guarda para um nome que vem de fora, mesmo quando não há nenhum. */
+private const val LOOSE = 130f
+
+/** O balanço discreto de quem pode ser mudado. O botão em foco fica parado: ali se lê o nome. Tudo acontece no desenho, sem recompor nada. */
+@Composable
+private fun Modifier.sways(time: State<Float>?, i: Int, on: Boolean): Modifier {
+    if (!on) return this
+    val still = remember { mutableStateOf(false) }
+    return onFocusChanged { still.value = it.hasFocus }.graphicsLayer { rotationZ = if (still.value || time == null) 0f else sin(time.value + i * 2.1f) * 4.2f }.border(1.5.dp, Fg.c.accent.copy(alpha = 0.55f), CircleShape)
+}

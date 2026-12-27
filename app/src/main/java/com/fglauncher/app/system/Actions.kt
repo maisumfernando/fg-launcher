@@ -86,11 +86,14 @@ object Actions {
         ActionInfo("voldown", k("Diminuir o volume"), Ic.volumeLow, gTv),
         ActionInfo("mute", k("Mudo"), Ic.mute, gTv),
         ActionInfo("screenshot", k("Capturar a tela"), Ic.frame, gTv, k("A imagem fica guardada na TV e abre pelo celular")),
+        ActionInfo("net", k("Internet e Wi-Fi"), Ic.wifi, gTv, k("Mostra a conexão e abre as redes")),
         ActionInfo("wifi", k("Ligar ou desligar o Wi-Fi"), Ic.wifi, gTv),
         ActionInfo("bluetooth", k("Ligar ou desligar o Bluetooth"), Ic.bluetooth, gTv),
         ActionInfo("clean", k("Liberar memória"), Ic.broom, gTv),
         ActionInfo("speed", k("Medir a internet"), Ic.gauge, gTv),
         ActionInfo("tvsettings", k("Ajustes originais da TV"), Ic.wrench, gTv),
+        ActionInfo("tvpicture", k("Ajustes originais de imagem"), Ic.sun, gTv),
+        ActionInfo("tvsound", k("Ajustes originais de som"), Ic.volume, gTv),
         ActionInfo("play", k("Tocar ou pausar"), Ic.play, gMedia),
         ActionInfo("rew", k("Retroceder"), Ic.undo, gMedia),
         ActionInfo("ff", k("Avançar"), Ic.refresh, gMedia),
@@ -190,6 +193,10 @@ object Actions {
             "bluetooth" -> (tv.read(Space.GLOBAL, "bluetooth_on") == "0").let { on -> if (tv.sh("cmd bluetooth_manager ${if (on) "enable" else "disable"}") == null) needShell(hub) else hub.toast(if (on) t("Bluetooth ligado") else t("Bluetooth desligado")) }
             "clean" -> hub.apps.clean().let { mb -> hub.toast(if (mb > 0) t("{0} MB de memória liberados", mb) else t("A memória já estava livre")) }
             "tvsettings" -> tv.openSettings()
+            "tvpicture" -> Original.show(hub, Original.Menu.PICTURE)
+            "tvsound" -> Original.show(hub, Original.Menu.SOUND)
+            "net" -> if (tv.access.value.hasShell && android.os.Build.VERSION.SDK_INT >= 30) { if (!MainActivity.visible) { home(app); delay(700) }; hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.settings.WifiSheet(hub, close) }) }
+                else tv.open(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)) || tv.openSettings(android.provider.Settings.ACTION_WIRELESS_SETTINGS)
             "play" -> media(hub, audio, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
             "rew" -> media(hub, audio, KeyEvent.KEYCODE_MEDIA_REWIND)
             "ff" -> media(hub, audio, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)

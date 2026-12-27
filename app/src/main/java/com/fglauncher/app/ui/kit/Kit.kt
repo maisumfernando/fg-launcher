@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -228,19 +229,19 @@ fun Button(label: String, glyph: Glyph? = null, primary: Boolean = false, danger
  * @param say onde falta largura, o nome vai para quem chamou, em vez de abrir o botão; nulo quando o foco sai.
  */
 @Composable
-fun Bud(glyph: Glyph, label: String, on: Boolean = false, badge: Int = 0, requester: FocusRequester? = null, tone: Color = Color.Unspecified, say: ((String?) -> Unit)? = null, tall: Dp = 42.dp, back: Color = Color.Unspecified, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+fun Bud(glyph: Glyph, label: String, on: Boolean = false, badge: Int = 0, requester: FocusRequester? = null, tone: Color = Color.Unspecified, say: ((String?) -> Unit)? = null, tall: Dp = 42.dp, back: Color = Color.Unspecified, onLong: (() -> Unit)? = null, modifier: Modifier = Modifier, face: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
     val touch = rememberTouch()
     if (say != null) LaunchedEffect(touch.focused, label) { if (touch.focused) say(label) }
     if (say != null) DisposableEffect(Unit) { onDispose { if (touch.focused) say(null) } }
     val c = Fg.c
     val ink = if (on) c.accent else tone.takeOrElse { c.text }
-    Box {
+    Box(modifier) {
         Row(
             Modifier.then(if (Fg.conf.glass > 0) Modifier.pane(40.dp, strong = false, heat = touch.heat) else Modifier).body(touch, 40.dp, if (Fg.conf.glass > 0) Color.Transparent else back.takeOrElse { c.glassLow }, sink = 0f)
                 .tv(touch, corner = 40.dp, fill = true, requester = requester, onLong = onLong, onClick = onClick).semantics { contentDescription = label }.height(tall).padding(horizontal = (tall - 20.dp) / 2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(glyph, 20.dp, ink, on, heat = touch.heat, hot = c.onAccent)
+            if (face != null) Box(Modifier.requiredSize(20.dp), Alignment.Center) { face() } else Icon(glyph, 20.dp, ink, on, heat = touch.heat, hot = c.onAccent)
             if (say == null) Unfold(touch.heat) { Txt(label, Type.label, c.onAccent, Modifier.padding(start = 9.dp, end = 5.dp), lines = 1) }
         }
         if (badge > 0) Box(Modifier.align(Alignment.TopEnd).size(16.dp).background(c.second, CircleShape), Alignment.Center) { Solid { Txt(if (badge > 9) "9+" else "$badge", Type.small.copy(fontSize = Type.small.fontSize * 0.75f), if (c.dark) c.deep else Color.White) } }
