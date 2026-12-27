@@ -78,3 +78,11 @@ Nas medidas de `m10_leveza`, os quadros por segundo do emulador são piores que 
 As partes do leitor são `pdf`, `pdfusb` (pendrive puxado no meio), `pdf4k` e `pdffraca`. `PdfTest` confere a leitura do arquivo sem emulador.
 
 O mouse e o teclado de USB são simulados com `uinput`, e o pendrive, com o disco virtual do `sm`.
+
+## O clique e o teclado
+
+- A cada clique de mouse, o Compose tira o foco de quem o tinha. `Firm` o devolve ao texto, à folha ou à página em uso, ou ao que acabou de ser clicado.
+- Com a tela sem foco, `keepFocus` desvia o primeiro pedido para o último item que o teve. Um campo da mesa pede com `FocusRequester.grab()`, que insiste.
+- O teclado da TV, mesmo escondido, marca a palavra encostada no cursor e, ao recomeçar, pode pôr o cursor no fim. `Quill.write` encerra a marca antes de escrever, e `Words` recusa a mudança logo depois de uma escolha pelo menu.
+- Quem grava um arquivo garante que ele chegou ao disco antes de fechar. Por isso, docx e xlsx escrevem num `Loan`, que não fecha o arquivo de quem o abriu.
+- Partes do teste: `mesafoco`, `mesadireito`, `mesadireitoweb`, `mesacaptura`, `mesamouse`, `mesamouse4k`, `mesaplanilha`, `mesaplanilha2`, e as da TV modesta. `[peso:COMMIT]` na mensagem diz quanto o aplicativo cresceu desde aquele ponto.

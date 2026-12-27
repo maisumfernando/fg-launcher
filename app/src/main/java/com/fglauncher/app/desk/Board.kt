@@ -187,7 +187,8 @@ class Board(val hub: Hub, private val desk: Desk, private val w: Win) {
     fun end(keep: Boolean = true): Boolean {
         val e = edit ?: return false; val s = slot?.text?.toString() ?: text; edit = null; slot?.put(""); text = ""; a = -1; mark = null; words = emptyList()
         if (on != e.sheet) { on = e.sheet; cache.clear(); lay(); reveal(e.r, e.c) }; r = e.r; c = e.c; r2 = r; c2 = c
-        if (keep && s != e.first) { work.type(table, r, c, s); roomy(sel); changed() } else tick++
+        // Escrever encerra a cópia, e o tracejado em volta dela some. Ctrl+V ainda cola o que foi copiado, como texto.
+        if (keep && s != e.first) { work.type(table, r, c, s); held = null; roomy(sel); changed() } else tick++
         return true
     }
     private fun step(dr: Int, dc: Int) { end(); if (dc != 0) { val h = if (home < 0) c else home; go(r, c + dc); home = h } else { val h = home; go(r + dr, if (h >= 0 && dr > 0) h else c); home = -1 } }

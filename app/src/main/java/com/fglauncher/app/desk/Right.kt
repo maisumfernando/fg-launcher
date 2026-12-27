@@ -1,5 +1,6 @@
 package com.fglauncher.app.desk
 
+import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
@@ -10,8 +11,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -38,6 +41,7 @@ import com.fglauncher.app.core.t
 import com.fglauncher.app.mouse.Quill
 import com.fglauncher.app.system.Clip
 import com.fglauncher.app.ui.kit.Ic
+import kotlinx.coroutines.launch
 
 // O botão direito nos textos e nas páginas.
 
@@ -71,9 +75,6 @@ fun Modifier.onRight(press: (right: Boolean) -> Unit = {}, f: (Float, Float) -> 
  */
 fun FocusRequester.grab() = repeat(3) { runCatching { requestFocus() } }
 
-/** Só os testes ouvem: cada mudança num campo da mesa. */
-@Volatile internal var tale: ((String) -> Unit)? = null
-
 /** Um campo de texto da mesa, com o menu do botão direito. */
 @Composable
 fun Words(value: String, onChange: (String) -> Unit, modifier: Modifier, style: TextStyle, tint: Color, single: Boolean = true, requester: FocusRequester = remember { FocusRequester() }, options: KeyboardOptions = KeyboardOptions.Default, actions: KeyboardActions = KeyboardActions.Default) {
@@ -81,11 +82,14 @@ fun Words(value: String, onChange: (String) -> Unit, modifier: Modifier, style: 
     var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val now = if (held.text == value) held else held.copy(text = value, selection = if (held.selection.end >= held.text.length) TextRange(value.length) else held.selection)
     SideEffect { if (now.selection != held.selection || now.composition != held.composition) held = now }
-    fun set(v: TextFieldValue) { tale?.invoke("${held.selection} para ${v.selection}"); val was = now.text; held = v; if (v.text != was) onChange(v.text) }
+    fun set(v: TextFieldValue) { val was = now.text; held = v; if (v.text != was) onChange(v.text) }
     // Um clique em outro lugar, mesmo num item do menu, tira o foco do campo e desfaz a escolha: ela é guardada no aperto do botão, e o campo volta como estava.
-    val kept = remember { arrayOf(TextRange.Zero) }; val mine = remember { BooleanArray(1) }; val view = LocalView.current
-    BasicTextField(now, ::set, modifier.onFocusChanged { mine[0] = it.isFocused }.focusRequester(requester).pointerHoverIcon(PointerIcon.Text).onRight({ right -> if (right) kept[0] = held.selection else view.post { if (!mine[0]) requester.grab() } }) { x, y ->
-        fun back(text: String, at: TextRange) { requester.grab(); set(TextFieldValue(text, at)) }
+    val kept = remember { arrayOf(TextRange.Zero) }; val mine = remember { BooleanArray(1) }; val view = LocalView.current; val scope = rememberCoroutineScope()
+    // Ao voltar ao campo, alguns teclados de TV recomeçam pondo o cursor no fim, o que desfaria a escolha recém-feita. Por um instante, isso é recusado.
+    val firm = remember { LongArray(1) }
+    fun heard(v: TextFieldValue) { if (v.text == held.text && v.selection.collapsed && !held.selection.collapsed && SystemClock.uptimeMillis() < firm[0]) return; set(v) }
+    BasicTextField(now, ::heard, modifier.onFocusChanged { mine[0] = it.isFocused }.focusRequester(requester).pointerHoverIcon(PointerIcon.Text).onRight({ right -> if (right) kept[0] = held.selection else view.post { if (!mine[0]) requester.grab() }; firm[0] = 0 }) { x, y ->
+        fun back(text: String, at: TextRange) { set(TextFieldValue(text, at)); if (!at.collapsed) firm[0] = SystemClock.uptimeMillis() + 1_200; scope.launch { repeat(2) { withFrameNanos { } }; requester.grab() } }
         val s = held.text; val a = kept[0].min.coerceAtMost(s.length); val b = kept[0].max.coerceAtMost(s.length); val some = s.substring(a, b)
         fun put(new: String) = back(s.replaceRange(a, b, new), TextRange(a + new.length))
         back(s, TextRange(a, b))

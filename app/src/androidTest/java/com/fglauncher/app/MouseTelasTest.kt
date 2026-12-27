@@ -184,7 +184,7 @@ class MouseTelasTest {
     // ---- O botão direito ----
 
     private fun find(name: String, ms: Long = 5_000) = ui.wait(Until.findObject(By.desc(name)), ms) ?: ui.wait(Until.findObject(By.text(name)), 1_500) ?: run { shot("falha-" + name.take(12).replace(' ', '-'), 0); error("não achei \"$name\"") }
-    private fun at(name: String): Pair<Float, Float> { for (i in 0 until 6) try { val b = find(name).visibleBounds; return b.exactCenterX() to b.exactCenterY() } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(250) }; error("\"$name\" não para quieto") }
+    private fun at(name: String): Pair<Float, Float> { for (i in 0 until 12) { leitor.pecas().lastOrNull { it.botao && it.texto.startsWith(name) }?.let { return it.caixa.center.x to it.caixa.center.y }; Thread.sleep(120) }; for (i in 0 until 6) try { val b = find(name).visibleBounds; return b.exactCenterX() to b.exactCenterY() } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(250) }; error("\"$name\" não para quieto") }
     private fun tap(a: DesktopActivity, p: Pair<Float, Float>, button: Int = MouseEvents.LEFT, wait: Long = 450) { main { a.cursor.show(); a.cursor.to(p.first, p.second) }; Thread.sleep(80); main { a.press(button) }; Thread.sleep(50); main { a.release() }; Thread.sleep(wait) }
     private fun key(code: Int, meta: Int = 0, source: Int = InputDevice.SOURCE_KEYBOARD) { val t = SystemClock.uptimeMillis(); for (act in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) { auto.injectInputEvent(KeyEvent(t, SystemClock.uptimeMillis(), act, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, source), true); Thread.sleep(60) } }
     private fun focus(a: DesktopActivity): String = main { "foco em ${a.currentFocus?.javaClass?.simpleName}, espera texto ${com.fglauncher.app.mouse.Quill.waiting(a)}, janela ${a.hasWindowFocus()}, toque ${a.window.decorView.isInTouchMode}, rédeas ${a.reins?.held}" }
@@ -204,20 +204,26 @@ class MouseTelasTest {
         main { desk.open("devices") }; Thread.sleep(1_200)
         // O campo muda de lugar quando a janela rola para mostrá-lo inteiro.
         fun box() = leitor.pecas().first { it.texto == "Experimente o teclado" }.caixa.let { it.left + 220f to it.center.y + ui.displayHeight * 46f / 720f }
-        com.fglauncher.app.desk.tale = { log("campo: $it por " + Throwable().stackTrace.drop(3).take(24).joinToString(" < ") { x -> x.className.substringAfterLast('.') + "." + x.methodName }) }
         log("antes do clique: ${focus(a)}, ${fields()}, com foco ${leitor.pecas().filter { it.foco }.map { it.texto.take(20) }}"); tap(a, box()); log("depois do clique: ${focus(a)}, ${fields()}"); shot("r03-1b-campo", 0)
         if (leitor.campos().none { it.second }) { tap(a, box()); log("segundo clique: ${focus(a)}, ${fields()}") }
         main { a.write("Olá, mundo") }; Thread.sleep(300); log("depois de escrever: ${focus(a)}, ${fields()}")
-        tap(a, box(), MouseEvents.RIGHT); until("menu do texto") { desk.brief != null }; shot("r03-2-menu-do-texto", 400); log("com o menu: ${fields()}"); val all = at("Selecionar tudo"); tap(a, all, wait = 0); val seen = ArrayList<String>(); for (i in 0 until 14) { seen += "${main { desk.brief != null }} ${fields()}"; Thread.sleep(25) }; log("escolheu tudo: ${focus(a)}, ${seen.distinct()}")
-        tap(a, box(), MouseEvents.RIGHT); log("menu de novo: ${focus(a)}, ${fields()}"); shot("r03-2b-escolhido", 300); tap(a, at("Copiar")); still(); com.fglauncher.app.desk.tale = null; assertEquals("Olá, mundo", main { Clip.read(app) })
+        tap(a, box(), MouseEvents.RIGHT); until("menu do texto") { desk.brief != null }; shot("r03-2-menu-do-texto", 400); log("com o menu: ${fields()}"); val all = at("Selecionar tudo"); tap(a, all, wait = 0); val seen = ArrayList<String>(); for (i in 0 until 14) { seen += "${main { desk.brief != null }} ${fields()}"; Thread.sleep(25) }; log("escolheu tudo: ${focus(a)}, ${seen.distinct()}"); assertEquals("a escolha dura", "TextRange(0, 10)", leitor.campos().let { leitor.ultimaEscolha })
+        tap(a, box(), MouseEvents.RIGHT); log("menu de novo: ${focus(a)}, ${fields()}"); shot("r03-2b-escolhido", 300); tap(a, at("Copiar")); still(); assertEquals("Olá, mundo", main { Clip.read(app) })
         tap(a, box(), MouseEvents.RIGHT); tap(a, at("Recortar")); Thread.sleep(400); assertTrue("recortou: ${fields()}", leitor.campos().none { "Olá" in it.first })
         tap(a, box(), MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(500); assertTrue("colou de volta: ${fields()}", leitor.campos().any { it.first == "Olá, mundo" })
-        // O editor de textos.
-        val w = main { desk.open("write") }!!; Thread.sleep(1_200); val page = (w.x + w.w * 0.6f) * px(a) to (w.y + w.h * 0.45f) * px(a); tap(a, page); main { a.write("Uma carta") }; Thread.sleep(300)
-        tap(a, page, MouseEvents.RIGHT); until("menu da folha") { desk.brief != null }; shot("r03-3-menu-da-folha", 400); tap(a, at("Selecionar tudo")); tap(a, page, MouseEvents.RIGHT); tap(a, at("Recortar")); assertEquals("Uma carta", main { Clip.read(app) })
-        tap(a, page, MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(1_500); val text = main { Shelf(hub).load(File(w.arg))?.doc?.plain.orEmpty().trim() }; assertEquals("Uma carta", text)
+    }
+
+    /** No editor de textos, a escolha e o cursor são os do próprio Android. */
+    @Test fun r03b_direito_no_editor() {
+        val a = enter()
+        val w = main { desk.open("write") }!!; Thread.sleep(1_200); val page = (w.x + w.w * 0.6f) * px(a) to (w.y + w.h * 0.45f) * px(a); tap(a, page); main { a.write("Uma carta") }; Thread.sleep(1_500)
+        // O editor reabre o último texto: o que já havia nele vai junto.
+        fun plain() = main { Shelf(hub).load(File(w.arg))?.doc?.plain.orEmpty().trim() }
+        val full = plain(); assertTrue(full, "Uma carta" in full)
+        tap(a, page, MouseEvents.RIGHT); until("menu da folha") { desk.brief != null }; shot("r03-3-menu-da-folha", 400); tap(a, at("Selecionar tudo")); shot("r03-4-escolhido", 500); tap(a, page, MouseEvents.RIGHT); shot("r03-5-menu-com-escolha", 300); tap(a, at("Recortar")); assertEquals(full, main { Clip.read(app) })
+        tap(a, page, MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(1_500); assertEquals(full, plain())
         // Pelo celular, os atalhos com Ctrl também chegam.
-        main { a.key(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON); a.key(KeyEvent.KEYCODE_X, KeyEvent.META_CTRL_ON) }; Thread.sleep(1_300); assertEquals("", main { Shelf(hub).load(File(w.arg))?.doc?.plain.orEmpty().trim() })
+        main { a.key(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON); a.key(KeyEvent.KEYCODE_X, KeyEvent.META_CTRL_ON) }; Thread.sleep(1_300); assertEquals("", plain())
     }
 
     @Test fun r04_direito_na_pagina() {

@@ -21,6 +21,7 @@ import android.text.style.LeadingMarginSpan
 import android.text.style.MetricAffectingSpan
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
+import android.view.ActionMode
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
@@ -60,6 +61,8 @@ class Sheet(c: Context) : EditText(c) {
     var onEdit: (() -> Unit)? = null
     /** O botão direito, ou a tecla de menu do teclado, pediu o menu. */
     var onMenu: (() -> Unit)? = null
+    /** A barrinha do Android, de recortar e copiar, apareceria por cima do texto e do menu daqui, que já faz o mesmo. A escolha continua à vista. */
+    override fun startActionMode(f: ActionMode.Callback?, type: Int): ActionMode? = if (type == ActionMode.TYPE_FLOATING) null else super.startActionMode(f, type)
     override fun showContextMenu(): Boolean { (onMenu ?: return super.showContextMenu())(); return true }
     override fun showContextMenu(x: Float, y: Float): Boolean {
         val f = onMenu ?: return super.showContextMenu(x, y)
