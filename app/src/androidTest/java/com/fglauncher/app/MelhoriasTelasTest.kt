@@ -360,7 +360,7 @@ class MelhoriasTelasTest {
         }
         log("guardado: ${hub.store.now.screens}")
         // Nos ajustes, com o controle.
-        open(Place.SETTINGS); toca("Imagem e som"); toca("Ajustes originais de imagem"); ate("imagem, nos ajustes", 12_000) { ativa().endsWith("/PictureActivity") }; shot("x14-imagem", 1_200); volta(); toca("Ajustes originais de som"); ate("som, nos ajustes", 12_000) { ativa().endsWith("/SoundActivity") }; volta()
+        com.fglauncher.app.ui.settings.openAt.value = "imagem"; open(Place.SETTINGS); Thread.sleep(900); key(right); toca("Ajustes originais de imagem"); ate("imagem, nos ajustes", 12_000) { ativa().endsWith("/PictureActivity") }; shot("x14-imagem", 1_200); volta(); toca("Ajustes originais de som"); ate("som, nos ajustes", 12_000) { ativa().endsWith("/SoundActivity") }; volta()
         // A lista: marcar abre e guarda; marcar de novo desmarca; a que não abre nada não fica marcada, e avisa.
         toca("Abriu a tela de som errada?"); assertTrue(leitor.espera { leitor.tem("Automático") }); shot("x14-lista"); toca("Som do fabricante"); ate("a escolhida abre", 12_000) { ativa().endsWith("/SoundActivity") }; Thread.sleep(1_500); volta()
         fun ensinada(): String = hub.store.now.screens["som"].orEmpty()
