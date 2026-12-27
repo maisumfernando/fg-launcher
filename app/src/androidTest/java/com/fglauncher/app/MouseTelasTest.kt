@@ -108,25 +108,40 @@ class MouseTelasTest {
         return Trip(gap(1), gap(2), own, quick, (cpu1 - cpu0) / 1e6f)
     }
 
+    /** Conta no registro cada troca de foco e quem a pediu, até a função devolvida ser chamada. */
+    private fun spy(a: DesktopActivity): () -> Unit {
+        val seen = android.view.ViewTreeObserver.OnGlobalFocusChangeListener { x, y -> log("foco de ${x?.javaClass?.simpleName} para ${y?.javaClass?.simpleName}: " + Throwable().stackTrace.drop(3).take(26).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName }) }
+        val mode = android.view.ViewTreeObserver.OnTouchModeChangeListener { log("modo de toque $it") }; val tree = main { a.window.decorView.viewTreeObserver }
+        main { tree.addOnGlobalFocusChangeListener(seen); tree.addOnTouchModeChangeListener(mode) }
+        return { main { if (tree.isAlive) { tree.removeOnGlobalFocusChangeListener(seen); tree.removeOnTouchModeChangeListener(mode) } } }
+    }
+    private fun fields() = leitor.campos().let { "$it escolha ${leitor.ultimaEscolha}" }
+
     /** Onde o foco foi parar depois de cada clique: com o mouse de verdade, o Android muda para o modo de toque, e um campo não pode ficar sem o teclado por isso. */
     @Test fun r00_foco() {
         val a = enter()
         runCatching { val c = Class.forName("androidx.compose.ui.ComposeUiFlags"); val o = runCatching { c.getDeclaredField("INSTANCE").get(null) }.getOrNull(); log("chaves: " + c.declaredFields.filter { it.type == Boolean::class.javaPrimitiveType }.joinToString(" ") { it.isAccessible = true; it.name + "=" + it.getBoolean(o) }) }.onFailure { log("chaves: $it") }
-        val seen = android.view.ViewTreeObserver.OnGlobalFocusChangeListener { x, y -> log("foco de ${x?.javaClass?.simpleName} para ${y?.javaClass?.simpleName}: " + Throwable().stackTrace.drop(3).take(22).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName }) }
-        val mode = android.view.ViewTreeObserver.OnTouchModeChangeListener { log("modo de toque $it") }
-        main { a.window.decorView.viewTreeObserver.addOnGlobalFocusChangeListener(seen); a.window.decorView.viewTreeObserver.addOnTouchModeChangeListener(mode) }
+        val still = spy(a)
         main { desk.open("devices") }; Thread.sleep(1_400); var n = 0
-        fun field() = leitor.pecas().first { it.texto.startsWith("Escreva aqui: ação") || it.texto.startsWith("letra") }.caixa.center.let { it.x to it.y }
-        fun go(name: String): Boolean { n++; tap(a, field(), wait = 60); val soon = focus(a); Thread.sleep(700); main { a.write("letra$n ") }; Thread.sleep(300); val p = leitor.pecas(); val ok = p.any { "letra$n" in it.texto }; log("$name: $soon; depois ${focus(a)}; com o foco ${p.filter { it.foco }.map { it.texto.take(30) }}; escreveu $ok"); return ok }
+        // O teclado de verdade ligado empurra o campo para baixo: ele é achado pelo título logo acima.
+        fun field() = leitor.pecas().first { it.texto == "Experimente o teclado" }.caixa.let { it.left + 220f to it.center.y + ui.displayHeight * 46f / 720f }
+        fun go(name: String): Boolean { n++; tap(a, field(), wait = 60); val soon = focus(a); Thread.sleep(700); main { a.write("letra$n ") }; Thread.sleep(300); val l = leitor.campos(); val ok = l.any { it.second && "letra$n" in it.first }; log("$name: $soon; depois ${focus(a)}; campos $l"); if (!ok) shot("r00-falha-$n", 0); return ok }
         val out = ArrayList<Boolean>(); out += go("sem mouse"); out += go("de novo")
-        if (Build.VERSION.SDK_INT >= 31) mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..12).joinToString(NL) { step(4, 14, 20) }, wait(300), click(272)).join()
+        if (Build.VERSION.SDK_INT >= 31) mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..40).joinToString(NL) { step(12, 1, 12) }, wait(300), click(272)).join()
         Thread.sleep(500); log("depois do clique de verdade: ${focus(a)}"); out += go("depois do clique de verdade"); out += go("de novo")
         ins.setInTouchMode(false); Thread.sleep(400); out += go("fora do modo de toque"); ins.setInTouchMode(true); Thread.sleep(400); out += go("no modo de toque"); out += go("de novo")
+        // O caminho em que ele se perdia: um menu fechado pelo botão direito que a TV transforma em Voltar, e a janela aberta depois.
+        main { desk.closeAll() }; Thread.sleep(500); key(KeyEvent.KEYCODE_BACK, source = InputDevice.SOURCE_MOUSE); Thread.sleep(500); log("menu do fundo: ${main { desk.popup != null }}"); main { desk.popup = null }; Thread.sleep(300); main { desk.open("devices") }; Thread.sleep(1_200); out += go("janela aberta depois do menu"); out += go("de novo")
+        // No editor de textos: dois cliques seguidos no texto, e um num botão da barra, não tiram o teclado dele.
+        val text = main { desk.open("write") }!!; Thread.sleep(1_200); val page = (text.x + text.w * 0.6f) * px(a) to (text.y + text.h * 0.45f) * px(a)
+        for (i in 1..2) { tap(a, page); log("texto, clique $i: ${focus(a)}") }; main { a.write("Um texto") }; Thread.sleep(300); tap(a, leitor.pecas().last { it.botao && it.texto.startsWith("Negrito") }.caixa.center.let { it.x to it.y }); log("depois do botão da barra: ${focus(a)}"); main { a.write(" e mais") }; Thread.sleep(1_500); val had = main { Shelf(hub).load(File(text.arg))?.doc?.plain.orEmpty().trim() }; log("o texto ficou \"$had\""); out += had == "Um texto e mais"
         // Na planilha, clicar numa casa e escrever, e puxar a borda de uma coluna e usar um atalho.
         val w = main { desk.open("table", "", fresh = true) }!!; until("planilha de pé") { (w.own as? com.fglauncher.app.desk.Board)?.let { it.slot != null && it.where != null && it.file.name.isNotEmpty() } == true }; Thread.sleep(900); val b = w.own as com.fglauncher.app.desk.Board
         fun place(x: Float, y: Float) = main { b.where!!.localToRoot(androidx.compose.ui.geometry.Offset(x * px(a), y * px(a))) }.let { it.x to it.y }
         for (i in 1..3) { tap(a, place(com.fglauncher.app.desk.Board.SIDE + 40f, com.fglauncher.app.desk.Board.HEAD + (i + 0.5f) * b.row), wait = 40); val soon = main { b.slot?.hasFocus() }; Thread.sleep(500); log("casa $i: foco $soon, depois ${main { b.slot?.hasFocus() }}, ${focus(a)}"); main { a.write("casa $i"); a.key(KeyEvent.KEYCODE_ENTER, 0) }; Thread.sleep(200); val got = main { b.shown(i, 0) }; log("casa $i ficou com \"$got\""); out += got == "casa $i" }
-        shot("r00-1-fim", 300); main { a.window.decorView.viewTreeObserver.removeOnGlobalFocusChangeListener(seen); a.window.decorView.viewTreeObserver.removeOnTouchModeChangeListener(mode) }; ins.setInTouchMode(false)
+        val hold = com.fglauncher.app.desk.Board.SIDE + main { b.left(1) } - 1; val from = place(hold, com.fglauncher.app.desk.Board.HEAD / 2); main { a.cursor.to(from.first, from.second); a.press(MouseEvents.LEFT) }; repeat(6) { main { a.cursor.by(10f, 0f) }; Thread.sleep(24) }; main { a.release() }; Thread.sleep(400)
+        log("depois de puxar a coluna: foco ${main { b.slot?.hasFocus() }}, ${focus(a)}"); main { b.go(1, 0); a.key(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON) }; Thread.sleep(200); val kept = main { Clip.read(app) }; log("copiou \"$kept\""); out += kept == "casa 1"
+        shot("r00-1-fim", 300); still(); ins.setInTouchMode(false)
         assertTrue("todo clique dá o teclado ao campo: $out", out.all { it })
     }
 
@@ -169,14 +184,14 @@ class MouseTelasTest {
     // ---- O botão direito ----
 
     private fun find(name: String, ms: Long = 5_000) = ui.wait(Until.findObject(By.desc(name)), ms) ?: ui.wait(Until.findObject(By.text(name)), 1_500) ?: run { shot("falha-" + name.take(12).replace(' ', '-'), 0); error("não achei \"$name\"") }
-    private fun at(name: String): Pair<Float, Float> { val b = find(name).visibleBounds; return b.exactCenterX() to b.exactCenterY() }
+    private fun at(name: String): Pair<Float, Float> { for (i in 0 until 6) try { val b = find(name).visibleBounds; return b.exactCenterX() to b.exactCenterY() } catch (_: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(250) }; error("\"$name\" não para quieto") }
     private fun tap(a: DesktopActivity, p: Pair<Float, Float>, button: Int = MouseEvents.LEFT, wait: Long = 450) { main { a.cursor.show(); a.cursor.to(p.first, p.second) }; Thread.sleep(80); main { a.press(button) }; Thread.sleep(50); main { a.release() }; Thread.sleep(wait) }
     private fun key(code: Int, meta: Int = 0, source: Int = InputDevice.SOURCE_KEYBOARD) { val t = SystemClock.uptimeMillis(); for (act in intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) { auto.injectInputEvent(KeyEvent(t, SystemClock.uptimeMillis(), act, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, source), true); Thread.sleep(60) } }
-    private fun focus(a: DesktopActivity) = main { "foco em ${a.currentFocus?.javaClass?.simpleName}, espera texto ${com.fglauncher.app.mouse.Quill.waiting(a)}, janela ${a.hasWindowFocus()}, toque ${a.window.decorView.isInTouchMode}, rédeas ${a.reins?.held}" }
+    private fun focus(a: DesktopActivity): String = main { "foco em ${a.currentFocus?.javaClass?.simpleName}, espera texto ${com.fglauncher.app.mouse.Quill.waiting(a)}, janela ${a.hasWindowFocus()}, toque ${a.window.decorView.isInTouchMode}, rédeas ${a.reins?.held}" }
     private fun px(a: DesktopActivity) = a.resources.displayMetrics.density * desk.conf.scale / 100f
 
     @Test fun r03_direito_na_mesa() {
-        val a = enter()
+        val a = enter(); val still = spy(a)
         if (Build.VERSION.SDK_INT >= 31) {
             // Com o botão direito de verdade.
             val t = mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..20).joinToString(NL) { step(24, 14, 20) }, wait(300), click(273)); until("menu do fundo com o botão direito", 15_000) { desk.popup != null }; shot("r03-1-menu-do-fundo", 500); t.join(); main { desk.popup = null }
@@ -186,9 +201,11 @@ class MouseTelasTest {
         until("o Voltar do mouse virou botão direito") { desk.popup != null }
         main { desk.popup = null }
         // Um campo comum da mesa.
-        main { desk.open("devices") }; Thread.sleep(1_200); val field = leitor.pecas().first { it.texto.startsWith("Escreva aqui: ação") }.caixa.center.let { it.x to it.y }; tap(a, field); log("depois do clique: ${focus(a)}"); shot("r03-1b-campo", 0); main { a.write("Olá, mundo") }; Thread.sleep(300); log("depois de escrever: ${focus(a)}, ${leitor.pecas().any { it.texto.contains("Olá, mundo") }}")
-        tap(a, field, MouseEvents.RIGHT); until("menu do texto") { desk.brief != null }; shot("r03-2-menu-do-texto", 400); tap(a, at("Selecionar tudo"))
-        tap(a, field, MouseEvents.RIGHT); tap(a, at("Copiar")); assertEquals("Olá, mundo", main { Clip.read(app) })
+        main { desk.open("devices") }; Thread.sleep(1_200); val field = leitor.pecas().first { it.texto.startsWith("Escreva aqui: ação") }.caixa.center.let { it.x to it.y }; log("antes do clique: ${focus(a)}, ${fields()}, com foco ${leitor.pecas().filter { it.foco }.map { it.texto.take(20) }}"); tap(a, field); log("depois do clique: ${focus(a)}, ${fields()}"); shot("r03-1b-campo", 0)
+        if (leitor.campos().none { it.second }) { tap(a, field); log("segundo clique: ${focus(a)}, ${fields()}") }
+        main { a.write("Olá, mundo") }; Thread.sleep(300); log("depois de escrever: ${focus(a)}, ${fields()}")
+        tap(a, field, MouseEvents.RIGHT); until("menu do texto") { desk.brief != null }; shot("r03-2-menu-do-texto", 400); log("com o menu: ${fields()}"); tap(a, at("Selecionar tudo")); log("escolheu tudo: ${focus(a)}, ${fields()}")
+        tap(a, field, MouseEvents.RIGHT); log("menu de novo: ${focus(a)}, ${fields()}"); shot("r03-2b-escolhido", 300); tap(a, at("Copiar")); still(); assertEquals("Olá, mundo", main { Clip.read(app) })
         tap(a, field, MouseEvents.RIGHT); tap(a, at("Recortar")); Thread.sleep(400); assertTrue("recortou", leitor.pecas().none { it.texto == "Olá, mundo" })
         tap(a, field, MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(500); assertTrue("colou de volta: ${leitor.pecas().map { it.texto }}", leitor.pecas().any { it.texto.contains("Olá, mundo") })
         // O editor de textos.

@@ -52,6 +52,13 @@ class Leitor(private val ins: Instrumentation) {
         }
         return out
     }
+    /** Os campos de texto à mostra: o que está escrito em cada um e se ele tem o teclado. */
+    var ultimaEscolha = ""; private set
+    fun campos(): List<Pair<String, Boolean>> {
+        val out = ArrayList<Pair<String, Boolean>>()
+        ins.runOnMainSync { for (w in janelas()) if (w.isShown) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) n.config.getOrNull(SemanticsProperties.EditableText)?.let { out += it.text to (n.config.getOrNull(SemanticsProperties.Focused) == true); ultimaEscolha = n.config.getOrNull(SemanticsProperties.TextSelectionRange)?.toString().orEmpty() } }
+        return out
+    }
     /** Textos com um pedaço de letra cortado, em cima ou embaixo, por falta de altura. Reticências no fim da linha não contam. */
     fun cortados(): List<String> {
         val out = ArrayList<String>()

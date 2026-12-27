@@ -52,11 +52,11 @@ fun EditMenu(some: Boolean, any: Boolean, edit: Boolean = true, close: () -> Uni
 
 /** Avisa do clique com o botão direito antes de qualquer outro, no lugar em que ele foi, nas medidas da mesa. */
 @Composable
-fun Modifier.onRight(f: (Float, Float) -> Unit): Modifier {
-    val act by rememberUpdatedState(f); val spot = remember { arrayOfNulls<LayoutCoordinates>(1) }; val density = LocalDensity.current.density
+fun Modifier.onRight(press: () -> Unit = {}, f: (Float, Float) -> Unit): Modifier {
+    val act by rememberUpdatedState(f); val down by rememberUpdatedState(press); val spot = remember { arrayOfNulls<LayoutCoordinates>(1) }; val density = LocalDensity.current.density
     return onGloballyPositioned { spot[0] = it }.pointerInput(density) { awaitPointerEventScope { var on = false; while (true) {
         val e = awaitPointerEvent(PointerEventPass.Initial)
-        if (e.type == PointerEventType.Press) on = e.buttons.isSecondaryPressed
+        if (e.type == PointerEventType.Press) { on = e.buttons.isSecondaryPressed; if (on) down() }
         if (!on || e.type != PointerEventType.Press && e.type != PointerEventType.Release && e.type != PointerEventType.Move) continue
         e.changes.forEach { it.consume() }
         if (e.type == PointerEventType.Release) { on = false; spot[0]?.takeIf { it.isAttached }?.localToRoot(e.changes.first().position)?.let { act(it.x / density, it.y / density) } }
@@ -71,11 +71,14 @@ fun Words(value: String, onChange: (String) -> Unit, modifier: Modifier, style: 
     val now = if (held.text == value) held else held.copy(text = value, selection = if (held.selection.end >= held.text.length) TextRange(value.length) else held.selection)
     SideEffect { if (now.selection != held.selection || now.composition != held.composition) held = now }
     fun set(v: TextFieldValue) { val was = now.text; held = v; if (v.text != was) onChange(v.text) }
-    fun put(s: String) { val a = held.selection.min; val b = held.selection.max; set(TextFieldValue(held.text.replaceRange(a, b, s), TextRange(a + s.length))) }
-    fun picked() = held.text.substring(held.selection.min.coerceAtMost(held.text.length), held.selection.max.coerceAtMost(held.text.length))
-    BasicTextField(now, ::set, modifier.focusRequester(requester).pointerHoverIcon(PointerIcon.Text).onRight { x, y ->
-        runCatching { requester.requestFocus() }
-        desk.brief = Popup(x, y) { close -> EditMenu(!held.selection.collapsed, held.text.isNotEmpty(), close = close, cut = { Clip.copy(app, picked()); put("") }, copy = { Clip.copy(app, picked()) }, paste = { Clip.read(app)?.let { put(if (single) it.replace('\n', ' ').trim() else it) } }, all = { held = held.copy(selection = TextRange(0, held.text.length)) }) }
+    // Um clique em outro lugar, mesmo num item do menu, tira o foco do campo e desfaz a escolha: ela é guardada no aperto do botão, e o campo volta como estava.
+    val kept = remember { arrayOf(TextRange.Zero) }
+    BasicTextField(now, ::set, modifier.focusRequester(requester).pointerHoverIcon(PointerIcon.Text).onRight({ kept[0] = held.selection }) { x, y ->
+        fun back(text: String, at: TextRange) { runCatching { requester.requestFocus() }; set(TextFieldValue(text, at)) }
+        val s = held.text; val a = kept[0].min.coerceAtMost(s.length); val b = kept[0].max.coerceAtMost(s.length); val some = s.substring(a, b)
+        fun put(new: String) = back(s.replaceRange(a, b, new), TextRange(a + new.length))
+        back(s, TextRange(a, b))
+        desk.brief = Popup(x, y) { close -> EditMenu(a < b, s.isNotEmpty(), close = close, cut = { Clip.copy(app, some); put("") }, copy = { Clip.copy(app, some); back(s, TextRange(a, b)) }, paste = { Clip.read(app)?.let { put(if (single) it.replace('\n', ' ').trim() else it) } }, all = { back(s, TextRange(0, s.length)) }) }
     }, textStyle = style, singleLine = single, cursorBrush = SolidColor(tint), keyboardOptions = options, keyboardActions = actions)
 }
 

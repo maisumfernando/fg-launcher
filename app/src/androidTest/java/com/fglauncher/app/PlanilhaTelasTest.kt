@@ -84,22 +84,22 @@ class PlanilhaTelasTest {
         // Uma tabela pequena, com Tab e Enter, como se faz em qualquer planilha.
         for ((x, y) in listOf("Gastos do mês" to "Valor", "Mercado" to "1.234,5", "Luz" to "R$ 180,90", "Internet" to "R$ 99,90")) { a.type(x, KeyEvent.KEYCODE_TAB); a.type(y) }
         assertEquals("o Enter volta à primeira coluna", "A5", main { Spot.name(b.r, b.c) }); a.type("Total", KeyEvent.KEYCODE_TAB); a.type("=soma(b2:b4")
-        assertEquals("R$ 180,90", b.see("B3")); assertEquals("a conta fecha o parêntese e soma", "1515,3", b.see("B5"))
+        assertEquals("R$ 180,90", b.see("B3")); assertEquals("a conta fecha o parêntese, soma e sai em reais", "R$ 1.515,30", b.see("B5"))
         assertEquals("SUM(B2:B4)", main { b.table[4, 1]!!.f }); shot("p01-2-tabela")
         // Desfazer, refazer e escrever por cima.
-        a.hit(KeyEvent.KEYCODE_Z, meta = ctrl); assertEquals("", b.see("B5")); a.hit(KeyEvent.KEYCODE_Y, meta = ctrl); assertEquals("1515,3", b.see("B5"))
-        main { b.go(1, 1) }; a.type("1000"); assertEquals("1280,8", b.see("B5"))
+        a.hit(KeyEvent.KEYCODE_Z, meta = ctrl); assertEquals("", b.see("B5")); a.hit(KeyEvent.KEYCODE_Y, meta = ctrl); assertEquals("R$ 1.515,30", b.see("B5"))
+        main { b.go(1, 1) }; a.type("1000"); assertEquals("R$ 1.280,80", b.see("B5"))
         // F2 edita o que há; Esc desiste.
         main { b.go(0, 0) }; a.hit(KeyEvent.KEYCODE_F2); main { a.write(" de dezembro") }; assertEquals("Gastos do mês de dezembro", main { b.text }); a.hit(KeyEvent.KEYCODE_ESCAPE); assertEquals("Gastos do mês", b.see("A1")); assertTrue(main { b.edit == null })
         // Os nomes de contas aparecem enquanto se escreve, e Tab aceita.
         main { b.go(6, 1) }; main { a.write("=mé") }; Thread.sleep(300); assertTrue("sugere MÉDIA: ${main { b.words }}", main { "MÉDIA" in b.words }); shot("p01-3-sugestao", 200); a.hit(KeyEvent.KEYCODE_TAB); assertTrue(main { b.text }, main { b.text.startsWith("=MÉDIA") }); a.hit(KeyEvent.KEYCODE_ESCAPE); if (main { b.edit != null }) a.hit(KeyEvent.KEYCODE_ESCAPE)
         // As setas apontam casas no meio de uma conta.
-        main { b.go(6, 1) }; main { a.write("=") }; a.hit(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP); assertEquals("=B5", main { b.text }); main { a.write("*2") }; a.hit(KeyEvent.KEYCODE_ENTER); assertEquals("2561,6", b.see("B7"))
+        main { b.go(6, 1) }; main { a.write("=") }; a.hit(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP); assertEquals("=B5", main { b.text }); main { a.write("*2") }; a.hit(KeyEvent.KEYCODE_ENTER); assertEquals("R$ 2.561,60", b.see("B7"))
         // Um erro explica em palavras.
         a.type("=B7/0"); main { b.go(7, 1) }; Thread.sleep(300); assertTrue("explica o erro", leitor.pecas().any { it.texto.contains("divide por zero") }); shot("p01-4-erro", 200)
         // Guarda sozinha e volta igual.
         until("guardada") { b.saved && b.file.length() > 100 }; val f = main { b.file }; log("arquivo de ${f.length()} bytes: ${main { w.title }}"); assertEquals("Gastos do mês", main { w.title }); main { desk.closeAll() }; Thread.sleep(800)
-        val (_, c) = table(a, f.path); assertEquals("1280,8", c.see("B5")); assertEquals("#DIV/0!", c.see("B8"))
+        val (_, c) = table(a, f.path); assertEquals("R$ 1.280,80", c.see("B5")); assertEquals("#DIV/0!", c.see("B8"))
     }
 
     @Test fun p02_mouse() {
@@ -122,7 +122,7 @@ class PlanilhaTelasTest {
         // Apontar com o mouse no meio de uma conta, com a casa colorida.
         main { b.go(8, 0) }; main { a.write("=SOMA(") }; Thread.sleep(200); drag(a, cell(a, b, "B3"), cell(a, b, "B6")); assertEquals("=SOMA(B3:B6", main { b.text }); shot("p02-4-apontar", 200); a.hit(KeyEvent.KEYCODE_ENTER); assertEquals("31", b.see("A9"))
         // Os botões de aparência, a cor e as folhas.
-        main { b.pick(Block(0, 0, 0, 2)) }; tap(a, item("Negrito")); tap(a, item("Cor de fundo")); shot("p02-5-cores", 300); main { desk.popup = null; b.paint { com.fglauncher.app.table.Style.fill(it, 3) }; b.pick(Block(2, 1, 5, 1)) }; tap(a, item("Dinheiro")); assertEquals("R$ 6,00", b.see("B3")); tap(a, item("Folha nova")); assertEquals(2, main { b.book.tables.size }); a.type("='Folha 1'!B3*2"); assertEquals("12", b.see("A1")); tap(a, item("Folha 1"))
+        main { b.pick(Block(0, 0, 0, 2)) }; tap(a, item("Negrito")); tap(a, item("Cor de fundo")); shot("p02-5-cores", 300); main { desk.popup = null; b.paint { com.fglauncher.app.table.Style.fill(it, 3) }; b.pick(Block(2, 1, 5, 1)) }; tap(a, item("Dinheiro")); assertEquals("R$ 6,00", b.see("B3")); tap(a, item("Folha nova")); assertEquals(2, main { b.book.tables.size }); a.type("='Folha 1'!B3*2"); assertEquals("em reais, como a outra casa", "R$ 12,00", b.see("A1")); tap(a, item("Folha 1"))
         tap(a, item("Folha 2"), MouseEvents.RIGHT); tap(a, item("Mudar o nome"), wait = 700); main { a.key(KeyEvent.KEYCODE_A, ctrl); a.write("Resumo") }; Thread.sleep(300); main { a.key(KeyEvent.KEYCODE_ENTER, 0) }; Thread.sleep(500); assertEquals("Resumo", main { b.book.tables[1].name }); assertEquals("ainda na primeira folha", 0, main { b.on }); shot("p02-6-pronta", 400)
         // Numa janela estreita, os botões que sobram saem de vista.
         main { w.box = com.fglauncher.app.desk.Area(200f, 80f, 520f, 380f) }; shot("p02-7-estreita", 700)
@@ -140,7 +140,7 @@ class PlanilhaTelasTest {
         // Dos Arquivos, o Excel e o csv abrem na planilha, e o PDF, no leitor.
         main { desk.closeAll(); openFile(hub, desk, l.first { it.extension == "xlsx" }) }; until("Excel aberto") { (desk.active?.own as? Board)?.source?.endsWith("xlsx") == true && (desk.active?.own as? Board)?.shown(3, 1) == "R$ 226,00" }; shot("p03-2-excel", 900)
         // De volta para o mesmo arquivo.
-        val c = desk.active!!.own as Board; main { c.go(1, 1) }; a.type("50"); tap(a, item("Guardar no arquivo"), wait = 1_500); assertEquals(50.0, Papers.read("x.xlsx", l.first { it.extension == "xlsx" }.readBytes(), I18n.locale).tables[0][1, 1]!!.n!!, 0.0)
+        val c = desk.active!!.own as Board; log("antes de escrever: foco ${main { c.slot?.hasFocus() }}"); main { c.go(1, 1) }; a.type("50"); assertEquals("R$ 50,00", c.see("B2")); val x = l.first { it.extension == "xlsx" }; tap(a, item("Guardar no arquivo")); for (i in 0 until 60) { if (runCatching { Papers.read("x.xlsx", x.readBytes(), I18n.locale).tables[0][1, 1]!!.n }.getOrNull() == 50.0) break; Thread.sleep(150) }; assertEquals(50.0, Papers.read("x.xlsx", l.first { it.extension == "xlsx" }.readBytes(), I18n.locale).tables[0][1, 1]!!.n!!, 0.0)
         main { openFile(hub, desk, l.first { it.extension == "pdf" }) }; shot("p03-3-pdf", 2_500); main { openFile(hub, desk, l.first { it.extension == "csv" }) }; until("csv aberto") { (desk.active?.own as? Board)?.shown(1, 0) == "Água" }
         // O que não dá para abrir avisa, e nada quebra.
         val bad = File(dir, "Conta ruim.xlsx").apply { writeText("isto não é uma planilha") }; main { openFile(hub, desk, bad) }; Thread.sleep(1_200); assertTrue(main { desk.active?.own is Board }); bad.delete(); l.forEach { it.delete() }

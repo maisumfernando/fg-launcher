@@ -18,6 +18,8 @@ object Quill {
     fun write(a: Activity, text: String): Boolean {
         val v = target(a) ?: return false
         val c = runCatching { v.onCreateInputConnection(EditorInfo()) }.getOrNull() ?: return false
+        // O teclado da TV, mesmo escondido, marca a palavra encostada no cursor para corrigir, e o texto novo tomaria o lugar dela.
+        c.finishComposingText()
         return c.commitText(text, 1)
     }
 

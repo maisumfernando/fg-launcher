@@ -1,10 +1,15 @@
 package com.fglauncher.app.ui.kit
 
 import android.content.Context
+import android.graphics.Rect
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowInsets
+import android.webkit.WebView
 import android.widget.FrameLayout
+import androidx.compose.ui.platform.AbstractComposeView
 import com.fglauncher.app.mouse.Reins
 
 /**
@@ -37,7 +42,23 @@ open class Firm(context: Context) : FrameLayout(context) {
         return early?.invoke(e) == true || super.dispatchKeyEventPreIme(e)
     }
     override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean { reins?.see(e); return super.dispatchGenericMotionEvent(e) }
-    override fun dispatchTouchEvent(e: MotionEvent): Boolean = reins?.touch(e) { super.dispatchTouchEvent(it) } ?: super.dispatchTouchEvent(e)
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        fun pass() = reins?.touch(e) { super.dispatchTouchEvent(it) } ?: super.dispatchTouchEvent(e)
+        if (e.actionMasked != MotionEvent.ACTION_DOWN || e.getToolType(0) != MotionEvent.TOOL_TYPE_MOUSE) return pass()
+        var lead = findFocus()?.takeIf(::keeps); val at = Rect()
+        val ear = ViewTreeObserver.OnGlobalFocusChangeListener { _, v -> if (v != null && keeps(v) && v.getGlobalVisibleRect(at) && at.contains(e.x.toInt(), e.y.toInt())) lead = v }
+        viewTreeObserver.addOnGlobalFocusChangeListener(ear)
+        val used = try { pass() } finally { viewTreeObserver.removeOnGlobalFocusChangeListener(ear) }
+        lead?.let { v -> val now = findFocus(); if (now !== v && now?.onCheckIsTextEditor() != true && v.isAttachedToWindow && v.isShown) v.requestFocus() }
+        return used
+    }
+
+    /**
+     * A cada clique de mouse, o Compose tira o foco de quem o tinha, mesmo que o clique caia no próprio texto ou num botão da
+     * barra dele. Num computador não é assim: o documento, a folha ou a página em uso, ou a que acabou de ser clicada, fica com
+     * o teclado, e só outro campo de texto o toma.
+     */
+    private fun keeps(v: View) = (v.onCheckIsTextEditor() || v is WebView) && v.parent !is AbstractComposeView
     override fun dispatchCapturedPointerEvent(e: MotionEvent) = reins?.drive(e) == true || super.dispatchCapturedPointerEvent(e)
     override fun onPointerCaptureChange(has: Boolean) { super.onPointerCaptureChange(has); reins?.hold(has) }
     override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) reins?.review() }
