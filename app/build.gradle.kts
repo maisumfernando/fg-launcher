@@ -111,6 +111,9 @@ android {
     // Os jogadores automáticos servem aos testes das regras e aos do emulador.
     sourceSets { for (n in listOf("test", "androidTest")) getByName(n).kotlin.directories += "src/jogadores/java" }
 
+    // As mesmas apresentações servem aos testes do leitor e aos do emulador.
+    sourceSets { getByName("androidTest").assets.directories += "src/test/resources/slides" }
+
     sourceSets { getByName("saidas").res.directories += "src/previa/res" }
 
     packaging { resources { excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/DEPENDENCIES") } }

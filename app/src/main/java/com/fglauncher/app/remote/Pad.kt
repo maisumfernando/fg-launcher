@@ -110,6 +110,8 @@ class Pad(private val hub: Hub) {
         for (first in line) {
             var m = first
             heard?.invoke(m)
+            // Do apontador da apresentação só interessa onde o dedo está agora.
+            while (m.startsWith("p,")) { val next = line.tryReceive().getOrNull() ?: break; heard?.invoke(next); if (!next.startsWith("p,")) obey(m); m = next }
             // Se a TV se atrasou, os movimentos à espera viram um só: o ponteiro alcança o dedo em vez de repetir o caminho.
             while (m.startsWith("m,") || m.startsWith("s,")) {
                 val next = line.tryReceive().getOrNull() ?: break; heard?.invoke(next)
@@ -123,6 +125,8 @@ class Pad(private val hub: Hub) {
     private fun num(l: List<String>, i: Int) = l.getOrNull(i)?.toFloatOrNull()?.takeIf { it.isFinite() } ?: 0f
 
     private fun obey(m: String) {
+        // O apontador da apresentação não é o ponteiro da tela: ele diz onde o dedo está sobre a imagem do slide.
+        if (m.startsWith("p,")) { val at = m.split(','); val k = com.fglauncher.app.slides.Talk.now.value ?: return; if (at.size > 2) k.point(num(at, 1), num(at, 2)); num(at, 3).takeIf { it > 0f }?.let(k::open); return }
         val t = target() ?: return
         val l = m.split(',', limit = if (m.startsWith("t,")) 2 else 6)
         val scale = hub.app.resources.displayMetrics.widthPixels / 1920f

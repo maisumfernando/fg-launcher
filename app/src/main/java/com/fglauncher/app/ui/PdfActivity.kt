@@ -213,6 +213,7 @@ class PdfActivity : ScreenActivity(), com.fglauncher.app.remote.Pinched {
                 Spacer(Modifier.width(6.dp))
                 Bud(Ic.search, t("Procurar palavras"), requester = at("procurar")) { onLast("procurar"); onFind() }
                 Bud(Ic.bookmark, if (r.marked()) t("Tirar a marca") else t("Marcar esta página"), on = r.marked(), requester = at("marcar")) { onLast("marcar"); r.mark() }
+                Bud(Ic.slides, t("Apresentar em tela cheia"), requester = at("apresentar")) { onLast("apresentar"); val f = File(path); val n = hub.decks.of(f); hub.decks.save(n.copy(tone = 0, time = System.currentTimeMillis())); StageActivity.open(this@PdfActivity, f, r.page); finishAndRemoveTask() }
                 Bud(Ic.moon, t("Fundo escuro"), on = r.dark, requester = at("escuro")) { onLast("escuro"); r.night(!r.dark) }
                 Spacer(Modifier.width(6.dp))
                 Bud(Ic.x, t("Voltar a ler"), requester = at("fechar")) { onClose() }

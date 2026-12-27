@@ -20,7 +20,7 @@ import java.io.File
 /** Quantas coisas há numa pasta. */
 fun howMany(n: Int): String = if (n == 1) t("1 item") else t("{0} itens", n)
 
-enum class FileKind(val glyph: Glyph) { FOLDER(Ic.folder), PHOTO(Ic.image), VIDEO(Ic.film), MUSIC(Ic.music), APP(Ic.box), LIST(Ic.list), TEXT(Ic.newspaper), PDF(Ic.pdf), OTHER(Ic.copy) }
+enum class FileKind(val glyph: Glyph) { FOLDER(Ic.folder), PHOTO(Ic.image), VIDEO(Ic.film), MUSIC(Ic.music), APP(Ic.box), LIST(Ic.list), TEXT(Ic.newspaper), PDF(Ic.pdf), DECK(Ic.slides), OTHER(Ic.copy) }
 
 data class Volume(val name: String, val root: File, val removable: Boolean, val free: Long, val total: Long)
 
@@ -101,10 +101,11 @@ class FilesRepo(private val app: Context) {
         private val PHOTO = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif")
         private val VIDEO = setOf("mp4", "mkv", "avi", "mov", "webm", "m4v", "ts", "m2ts", "mpg", "mpeg", "3gp", "wmv", "flv")
         private val MUSIC = setOf("mp3", "flac", "m4a", "aac", "ogg", "opus", "wav", "wma")
+        private val DECK = setOf("html", "htm", "pptx", "ppsx", "potx", "pptm", "ppsm", "potm", "odp", "otp", "ppt", "pps", "pot")
         private val TEXT = setOf("txt", "md", "log", "json", "xml", "csv", "srt", "ini", "conf")
 
         fun kindOf(f: File): FileKind = when (f.extension.lowercase()) {
-            in PHOTO -> FileKind.PHOTO; in VIDEO -> FileKind.VIDEO; in MUSIC -> FileKind.MUSIC; "apk" -> FileKind.APP; "pdf" -> FileKind.PDF; "m3u", "m3u8" -> FileKind.LIST; in TEXT -> FileKind.TEXT; else -> FileKind.OTHER
+            in PHOTO -> FileKind.PHOTO; in VIDEO -> FileKind.VIDEO; in MUSIC -> FileKind.MUSIC; "apk" -> FileKind.APP; "pdf" -> FileKind.PDF; in DECK -> FileKind.DECK; "m3u", "m3u8" -> FileKind.LIST; in TEXT -> FileKind.TEXT; else -> FileKind.OTHER
         }
 
         fun size(b: Long): String = when { b >= 1L shl 30 -> com.fglauncher.app.core.tenth(b / 1073741824.0) + " GB"; b >= 1L shl 20 -> "%.0f MB".format(b / 1048576.0); b >= 1024 -> "%.0f KB".format(b / 1024.0); else -> "$b B" }

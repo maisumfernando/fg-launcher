@@ -60,6 +60,28 @@ ol{margin:0 0 14px;padding-left:22px;color:var(--muted)}li{margin-bottom:6px}
 .fila{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.fila::-webkit-scrollbar{display:none}.tecla{flex:1 0 auto;min-width:46px;min-height:42px;padding:0 11px;font-size:13px}.tecla.on{background:var(--accent);color:var(--onAccent)}
 #gestos{position:absolute;inset:0;background:var(--base);z-index:3;overflow:auto;border-radius:22px;padding:4px 4px 12px}#gestos[hidden]{display:none}#gestos dl{margin:0}#gestos dt{font-weight:700;margin-top:13px}#gestos dd{margin:2px 0 0;color:var(--muted)}
 .escreve nav,.escreve .ferro,.escreve .lado{display:none}
+/* Passador: a apresentação que está na TV, na mão de quem fala. A página vira uma tela só, com o slide em cima e os botões ao alcance do polegar. */
+body.ap{position:fixed;inset:0;height:var(--alto,100%);padding:0;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.ap nav,.ap #elo:not(.fora),.ap #oferta,.ap #passador{display:none!important}
+.ap main{height:100%;max-width:none;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));display:flex;flex-direction:column}.ap #apresentar{flex:1;min-height:0;display:flex}.ap #say{bottom:calc(150px + env(safe-area-inset-bottom))}
+#passador{width:100%;border:0;border-radius:18px;background:var(--accent);color:var(--onAccent);font:700 15px system-ui;padding:14px 16px;margin:2px 0 12px;display:flex;align-items:center;justify-content:center;gap:9px}#passador[hidden],#passa[hidden],#vazia[hidden]{display:none}
+#mesa{flex:1;min-width:0;min-height:0;display:grid;grid-template:auto auto auto minmax(0,1fr) auto auto/minmax(0,1fr);gap:10px;position:relative}#mesa[hidden]{display:none}
+#mesa button{border:0;font:600 14px system-ui;color:var(--text);background:var(--surface);border-radius:16px;touch-action:manipulation;min-height:46px}#mesa button:active{background:var(--raised)}
+#mesa svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#alto{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}#alto button{padding:0 14px;white-space:nowrap}#sai{justify-self:start}#fim{justify-self:end}#mesa #fim.certeza{background:#e5584a;color:#fff}
+#mesa #relogio{font:700 19px system-ui;font-variant-numeric:tabular-nums;letter-spacing:.01em;background:var(--raised);min-width:104px}#mesa #relogio.cinco{background:#f2c230;color:#241a00}#mesa #relogio.um{background:#e5584a;color:#fff}#relogio.parado{opacity:.62}
+#tempo{position:absolute;z-index:4;inset:56px 0 auto;background:var(--raised);border:1px solid var(--line);border-radius:24px;padding:16px;box-shadow:0 18px 40px #0007;display:grid;gap:10px}#tempo[hidden]{display:none}#tempo>div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;align-items:center}#tempo b{text-align:center;font-size:17px;font-variant-numeric:tabular-nums}
+#mesa #tempo .on,#modos button[aria-pressed=true]{background:var(--accent)!important;color:var(--onAccent)!important}#mesa #conta{background:var(--accent);color:var(--onAccent)}
+#tela{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:18px;overflow:hidden;touch-action:none;border:1px solid var(--line)}#tela img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;-webkit-user-drag:none}#tela img:not([src]){visibility:hidden}#tela.escura img{opacity:.16}
+#tela b{position:absolute;right:9px;bottom:9px;background:#000a;color:#fff;border-radius:10px;padding:3px 9px;font-size:13px;font-variant-numeric:tabular-nums}#tela b:empty{display:none}#tela p{position:absolute;inset:auto 0 0;margin:0;padding:26px 14px 12px;color:#fff;font-size:13px;text-align:center;background:linear-gradient(#0000,#000b);pointer-events:none;transition:opacity .4s}#tela.usada p{opacity:0}
+#tela i{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:radial-gradient(#fff 0 18%,#ff3b30 34%,#ff3b3000 72%);pointer-events:none;opacity:0;transition:opacity .25s}#tela.aponta i{opacity:1}#tela.holofote i{width:90px;height:90px;margin:-45px 0 0 -45px;background:none;box-shadow:0 0 0 2px #fff,0 0 0 999px #0009}
+#modos{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}#modos button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;padding:8px 2px 7px}#modos button[hidden]{display:none}
+#fala{overflow:auto;overscroll-behavior:contain;background:var(--surface);border-radius:18px;padding:12px 15px;min-height:0}#fala b{display:block;font-size:16px;line-height:1.3}#fala b:empty,#fala p:empty{display:none}#fala p{margin:6px 0 0;font-size:15px;white-space:pre-line}#fala #nota{color:var(--text)}#fala small{display:block;color:var(--muted);font-size:13px;margin-top:8px}
+#filme{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;overscroll-behavior:contain;min-width:0}#filme::-webkit-scrollbar{display:none}#filme[hidden]{display:none}
+#mesa #filme button{flex:none;width:112px;aspect-ratio:16/9;min-height:0;border-radius:11px;padding:0;position:relative;overflow:hidden;background:var(--raised);font-size:11px;line-height:1.25;}#filme button[aria-current=true]::after{content:'';position:absolute;inset:0;border:3px solid var(--accent);border-radius:11px}#filme img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--raised)}#filme span{display:block;padding:6px 7px 0;height:100%;overflow:hidden;text-align:start;color:var(--muted)}#filme em{position:absolute;z-index:1;left:5px;bottom:5px;font:700 11px system-ui;background:#000a;color:#fff;border-radius:7px;padding:1px 6px}
+#filme.todas{position:absolute;z-index:3;inset:56px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));align-content:start;gap:10px;overflow:auto;background:var(--base);padding:2px 2px 12px}#mesa #filme.todas button{width:auto}
+#passa{display:grid;grid-template-columns:1fr 2fr;gap:10px}#mesa #passa button{min-height:clamp(74px,15vh,124px);border-radius:26px;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--raised)}#mesa #passa #depois{background:var(--accent);color:var(--onAccent);font-size:20px}#mesa #passa button:active{filter:brightness(1.18)}#passa svg{width:28px!important;height:28px!important;stroke-width:2.2!important}[dir=rtl] #passa svg,[dir=rtl] #sai svg{transform:scaleX(-1)}
+#desperto{position:absolute;inset:0;width:100%;height:100%;opacity:.004;pointer-events:none;z-index:-1}
+@media (orientation:landscape) and (max-height:560px){#mesa{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"a a" "t m" "t f" "l p"}#alto{grid-area:a}#tela{grid-area:t;align-self:start;max-height:100%}#modos{grid-area:m}#fala{grid-area:f}#filme:not(.todas){grid-area:l}#passa{grid-area:p}#mesa #passa button{min-height:63px}#mesa button{min-height:40px}}
 @media (orientation:landscape) and (max-height:520px){.tp main{padding-top:4px}.tp #elo{min-height:36px;padding-bottom:2px}.tp nav svg,.ferro svg{display:none}.tp nav{padding:4px 8px}.lado button,.ferro button{min-height:38px}}
 .shots{display:grid;grid-template-columns:1fr 1fr;gap:10px}.shots img{width:100%;border-radius:12px;display:block}
 .pulse{width:150px;height:150px;border-radius:50%;margin:22px auto;background:var(--accent);opacity:.25}
@@ -71,6 +93,7 @@ ol{margin:0 0 14px;padding-left:22px;color:var(--muted)}li{margin-bottom:6px}
 <main>
 <div id="elo"><i></i><span role="status">{{Falando com a TV}}</span><button type="button" id="cheia" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><em style="font-style:normal">{{Tela cheia}}</em></button></div>
 <div id="oferta" hidden><b></b><p></p><div><button type="button" class="big" id="sim"></button><button type="button" class="big soft" id="nao">{{Agora não}}</button></div></div>
+<button type="button" id="passador" hidden>{{Voltar ao passador da apresentação}}</button>
 <section id="controle" class="on">
   <h1>{{Controle}}</h1>
   <div class="pad"><button class="up" data-k="19" aria-label="{{Para cima}}">▲</button><button class="left" data-k="21" aria-label="{{Para a esquerda}}">◀</button><button class="ok" data-k="23">OK</button><button class="right" data-k="22" aria-label="{{Para a direita}}">▶</button><button class="down" data-k="20" aria-label="{{Para baixo}}">▼</button></div>
@@ -108,6 +131,37 @@ ol{margin:0 0 14px;padding-left:22px;color:var(--muted)}li{margin-bottom:6px}
   </div>
 </section>
 
+<section id="apresentar">
+  <div id="vazia">
+    <h1>{{Apresentar na TV}}</h1>
+    <p>{{Escolha o arquivo e ele abre na TV em tela cheia. Este celular vira o passador, com laser, miniaturas e cronômetro.}}</p>
+    <label class="file">{{Escolher a apresentação}}<small>HTML, PDF, PPTX, PPSX, ODP</small><input type="file" data-up="deck" accept=".html,.htm,.pdf,.pptx,.ppsx,.potx,.pptm,.odp,.otp,.ppt,.pps,text/html,application/pdf"></label>
+    <div class="bar"><i></i></div>
+    <p>{{Se ela já está na TV, abra por lá em Ferramentas, Apresentações. Os botões aparecem aqui na hora.}}</p>
+  </div>
+  <div id="mesa" hidden>
+    <div id="alto"><button type="button" id="sai">{{Controle}}</button><button type="button" id="relogio" aria-label="{{Cronômetro}}">00:00</button><button type="button" id="fim">{{Encerrar}}</button></div>
+    <div id="tela"><img id="slide" alt=""><i></i><b id="quantos"></b><p>{{Passe o dedo aqui para apontar na TV}}</p></div>
+    <div id="modos">
+      <button type="button" data-aim="dot" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>{{Laser}}</button>
+      <button type="button" data-aim="spot" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="3.6"/></svg>{{Holofote}}</button>
+      <button type="button" data-aim="hand" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.6 1.6 0 0 1 3.2 0V11m0-1.2a1.6 1.6 0 0 1 3.2 0V12m0-.8a1.6 1.6 0 0 1 3.2 0V15a6 6 0 0 1-6 6h-1.2a6 6 0 0 1-4.8-2.4L4 15.2a1.6 1.6 0 0 1 2.5-2l2.5 2.3"/></svg>{{Tocar no slide}}</button>
+      <button type="button" id="escurece" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.7 6.7 0 0 0 10.5 10.5z"/></svg>{{Escurecer}}</button>
+      <button type="button" id="todos" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="8" height="6" rx="1.5"/><rect x="13" y="5" width="8" height="6" rx="1.5"/><rect x="3" y="13.5" width="8" height="6" rx="1.5"/><rect x="13" y="13.5" width="8" height="6" rx="1.5"/></svg>{{Slides}}</button>
+    </div>
+    <div id="fala"><b id="titulo"></b><p id="nota"></p><small id="segue"></small></div>
+    <div id="filme" hidden></div>
+    <div id="passa"><button type="button" id="antes"><svg viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg>{{Anterior}}</button><button type="button" id="depois">{{Avançar}}<svg viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg></button></div>
+    <div id="tempo" hidden>
+      <div id="opcoes"><button type="button" data-min="20">20 min</button><button type="button" data-min="25">25 min</button><button type="button" data-min="30">30 min</button></div>
+      <div><button type="button" id="tira" aria-label="{{Menos um minuto}}">−</button><b id="minutos">20 min</b><button type="button" id="poe" aria-label="{{Mais um minuto}}">+</button></div>
+      <button type="button" id="conta">{{Contar para trás}}</button>
+      <button type="button" id="sobeconta">{{Contar o tempo de fala}}</button>
+      <div><button type="button" id="pausa">{{Pausar}}</button><button type="button" id="zera">{{Zerar}}</button></div>
+    </div>
+  </div>
+</section>
+
 <section id="digitar">
   <h1>{{Digitar na TV}}</h1>
   <div id="pedido" hidden>
@@ -131,6 +185,7 @@ ol{margin:0 0 14px;padding-left:22px;color:var(--muted)}li{margin-bottom:6px}
 
 <section id="enviar">
   <h1>{{Enviar para a TV}}</h1>
+  <label class="file">{{Apresentação}}<small>{{HTML, PDF, PowerPoint ou LibreOffice. Abre na TV na hora}}</small><input type="file" data-up="deck" accept=".html,.htm,.pdf,.pptx,.ppsx,.potx,.pptm,.odp,.otp,.ppt,.pps,text/html,application/pdf"></label>
   <label class="file">{{Fotos para o papel de parede}}<small>{{Escolha uma ou várias}}</small><input type="file" accept="image/*" multiple data-up="photo"></label>
   <label class="file">{{Vídeos para o modo aéreo}}<small>MP4, MOV, WEBM</small><input type="file" accept="video/*" multiple data-up="video"></label>
   <label class="file">{{Aplicativo (APK)}}<small>{{Instale só arquivos de quem você confia}}</small><input type="file" data-up="apk"></label>
@@ -178,11 +233,12 @@ ol{margin:0 0 14px;padding-left:22px;color:var(--muted)}li{margin-bottom:6px}
 const B=location.pathname.replace(/\/$/,'')+'/',$=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
 const MARCAS=/*MARCAS*/[];
 let calar;const say=m=>{if(!m)return;const s=$('#say');s.textContent=m;s.classList.add('on');clearTimeout(calar);calar=setTimeout(()=>s.classList.remove('on'),4200)};
+const treme=n=>{if(navigator.vibrate&&navigator.userActivation?.hasBeenActive!==false)navigator.vibrate(n)};
 const elo=(ok)=>{$('#elo').classList.toggle('fora',!ok);$('#elo span').textContent=ok?'{{Falando com a TV}}':'{{Sem resposta. O celular está no mesmo Wi-Fi da TV?}}'};
 /* Cada pedido tem prazo: Wi-Fi que engole pacote não pode deixar a página parada sem dizer nada. */
 const vai=(u,o,ms=7000)=>{const a=new AbortController,t=setTimeout(()=>a.abort(),ms);return fetch(B+u,{...o,signal:a.signal}).then(r=>{if(!r.ok)throw r.status;return r.json()}).then(j=>{elo(1);return j}).finally(()=>clearTimeout(t))};
 const pede=(u,o,ms)=>vai(u,o,ms).then(j=>{say(j.message);return j}).catch(()=>{elo(0);say('{{A TV não respondeu. Ela está ligada e na mesma rede?}}');return{}});
-const abre=s=>{$$('section').forEach(e=>e.classList.toggle('on',e.id===s));document.body.classList.toggle('tp',s==='trackpad');linha.quer(s==='trackpad');$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.s===s));if(s==='enviar')shots();scrollTo(0,0)};
+const abre=s=>{$$('section').forEach(e=>e.classList.toggle('on',e.id===s));document.body.classList.toggle('tp',s==='trackpad');fala.mostra(s==='apresentar');$$('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.s===s));if(s==='enviar')shots();scrollTo(0,0)};
 $$('nav button').forEach(b=>b.onclick=()=>{abre(b.dataset.s);history.replaceState(0,'','#'+b.dataset.s)});
 $$('[data-k]').forEach(b=>{let t;const toca=()=>{navigator.vibrate&&navigator.vibrate(8);pede('key?c='+b.dataset.k,{method:'POST'})};b.onpointerdown=e=>{e.preventDefault();toca();if(b.closest('.pad')&&!b.classList.contains('ok'))t=setTimeout(function r(){toca();t=setTimeout(r,170)},430)};b.onpointerup=b.onpointerleave=b.onpointercancel=()=>clearTimeout(t)});
 $$('[data-a]').forEach(b=>b.onclick=()=>pede('action?id='+b.dataset.a,{method:'POST'}));
@@ -207,7 +263,7 @@ $('#colar').onclick=()=>copia($('#texto').value,'?paste=1');
 const app=()=>{const f=window.FG;if(!f||!f.copia)return;const on=f.copia();$('#copiaapp').hidden=false;$('#copiaweb').hidden=true;$('#copiatxt').textContent=on==='sempre'?'{{Ligado. O que você copia em qualquer aplicativo do celular já vai para a TV.}}':on==='aberto'?'{{Ligado quando o FG Ponte está aberto. Para valer em qualquer aplicativo, ligue também a permissão.}}':'{{Desligado. Ligue para o texto que você copia no celular ir sozinho para a TV.}}';$('#copialiga').textContent=on==='nao'?'{{Ligar}}':on==='aberto'?'{{Valer em qualquer aplicativo}}':'{{Desligar}}'};
 $('#copialiga').onclick=()=>{window.FG.mudaCopia();setTimeout(app,400)};document.addEventListener('visibilitychange',()=>document.hidden||app());app();
 $('#mandar').onclick=async()=>{const v=$('#texto').value;if(!v)return;deu('{{Enviando…}}');const j=await pede('text',{method:'POST',body:v});deu(j.message||'{{A TV não respondeu. Ela está ligada e na mesma rede?}}');if(j.ok)$('#texto').value=''};
-const sobe=(f,k)=>new Promise(ok=>{const x=new XMLHttpRequest(),b=$('.bar');b.style.display='block';x.open('POST',B+'upload?kind='+k+'&name='+encodeURIComponent(f.name));x.upload.onprogress=e=>b.firstChild.style.width=100*e.loaded/e.total+'%';x.onload=()=>{b.style.display='none';try{say(JSON.parse(x.responseText).message)}catch(e){}ok()};x.onerror=()=>{b.style.display='none';say('{{O envio foi interrompido}}');ok()};x.send(f)});
+const sobe=(f,k)=>new Promise(ok=>{const x=new XMLHttpRequest(),b=$('section.on .bar')||$('.bar');b.style.display='block';x.open('POST',B+'upload?kind='+k+'&name='+encodeURIComponent(f.name));x.upload.onprogress=e=>b.firstChild.style.width=100*e.loaded/e.total+'%';x.onload=()=>{b.style.display='none';try{say(JSON.parse(x.responseText).message)}catch(e){}ok()};x.onerror=()=>{b.style.display='none';say('{{O envio foi interrompido}}');ok()};x.send(f)});
 $$('[data-up]').forEach(i=>i.onchange=async()=>{for(const f of i.files)await sobe(f,i.dataset.up);i.value=''});
 const shots=()=>fetch(B+'shots').then(r=>r.json()).then(l=>{$('#shots').replaceChildren(...l.map(n=>{const a=document.createElement('a');a.href=B+'shots/'+encodeURIComponent(n);a.download=n;if(n.endsWith('.txt')){a.className='txt';a.textContent=n;return a}const g=new Image;g.src=a.href;g.loading='lazy';a.append(g);return a}))}).catch(()=>{});
 $('#salvar').onclick=()=>{const a=document.createElement('a');a.href=B+'config';a.download='fg-launcher-backup.json';a.click()};
@@ -254,13 +310,12 @@ const linha=(()=>{let w,quer=false,vez,falhas=0,vida,onde='';
 const manda=m=>{if(w&&w.readyState===1)w.send(m)};
 const liga=()=>{clearTimeout(vez);if(!quer||document.hidden||w&&w.readyState<2)return;w=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+B+'pad');
 w.onopen=()=>{falhas=0;elo(1);clearInterval(vida);vida=setInterval(()=>manda('p'),5000)};
-w.onmessage=e=>{const[a,b]=(''+e.data).split(',');$('#abreescreve').classList.toggle('chama',b==='1'&&$('#teclas').hidden);if(a===onde)return;onde=a;$('#casa').textContent=a==='desk'?'{{Mesa}}':'{{Início}}';if(a==='none')say('{{Dentro deste aplicativo, o ponteiro precisa do assistente do controle. Ligue-o nos ajustes do launcher, na TV.}}')};
+w.onmessage=e=>{const[a,b]=(''+e.data).split(',');$('#abreescreve').classList.toggle('chama',b==='1'&&$('#teclas').hidden);if(a===onde)return;onde=a;$('#casa').textContent=a==='desk'?'{{Mesa}}':'{{Início}}';if(a==='none'&&document.body.classList.contains('tp'))say('{{Dentro deste aplicativo, o ponteiro precisa do assistente do controle. Ligue-o nos ajustes do launcher, na TV.}}')};
 w.onclose=()=>{clearInterval(vida);w=null;if(!quer||document.hidden)return;if(++falhas>2)elo(0);vez=setTimeout(liga,Math.min(2500,250*falhas))}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){w&&w.close()}else liga()});
 return{manda,quer:v=>{quer=v;if(v)liga();else if(w){w.close()}}}})();
 (()=>{const a=$('#area'),marca=a.querySelector('i'),dedos=new Map;let max=0,andou=0,t0=0,tipo='',solto=0,sx=0,sy=0,dist=0,segura,ax=0,ay=0,av=0,at=0,ida,vx=0,vy=0,vt=0,resto=[0,0];
 const bate=(x,y)=>{const r=a.getBoundingClientRect();marca.style.left=x-r.left+'px';marca.style.top=y-r.top+'px';marca.classList.remove('bate');void marca.offsetWidth;marca.classList.add('bate')};
-const treme=n=>{navigator.vibrate&&navigator.vibrate(n)};
 /* Uma mensagem por quadro, no máximo: o Wi-Fi leva melhor poucas do que muitas. */
 const solta=()=>{ida=0;if(ax||ay){linha.manda('m,'+ax.toFixed(2)+','+ay.toFixed(2)+','+av.toFixed(2));ax=ay=av=0}};
 const move=(x,y,v)=>{ax+=x;ay+=y;av=Math.max(av,v);const n=performance.now();if(n-at>7){at=n;solta()}else if(!ida)ida=setTimeout(solta,7)};
@@ -309,6 +364,51 @@ $('#abreescreve').onclick=()=>escreve(true);$('#fechaescreve').onclick=()=>escre
 $('#abregestos').onclick=()=>$('#gestos').hidden=false;$('#fechagestos').onclick=()=>$('#gestos').hidden=true;
 const alto=()=>{const v=window.visualViewport;if(v)document.documentElement.style.setProperty('--alto',v.height+'px');if(document.body.classList.contains('tp'))scrollTo(0,0)};if(window.visualViewport){visualViewport.addEventListener('resize',alto);alto()}
 })();
+/* Passador: a página espera a TV dizer que há uma apresentação e vira o controle de quem fala. */
+const fala=(()=>{const m=$('#mesa'),tela=$('#tela'),bola=tela.querySelector('i'),filme=$('#filme');let dica=0,a={v:0,open:false},vista=false,foto=-1,tit='',alvo='',meu=0,fecha;
+const manda=(u)=>{treme(10);return vai('deck/'+u,{method:'POST'},5000).catch(()=>{elo(0);say('{{A TV não respondeu. Ela está ligada e na mesma rede?}}')})};
+const arruma=()=>{const on=vista&&a.open;document.body.classList.toggle('ap',on);m.hidden=!a.open;$('#vazia').hidden=a.open;$('#passador').hidden=!a.open||vista;linha.quer(on||document.body.classList.contains('tp'));if(on)acorda();else dorme()};
+/* As miniaturas: a TV desenha cada uma quando ela entra na tela do celular. Onde ela ainda não sabe desenhar, fica o título. */
+const tira=()=>{const chave=a.name+'|'+a.n;if(chave!==tit){tit=chave;filme.hidden=a.n<2;filme.replaceChildren(...Array.from({length:Math.min(a.n,999)},(_,i)=>{const b=document.createElement('button'),n=document.createElement('em'),t=document.createElement('span');b.type='button';n.textContent=i+1;b.append(t,n);b.onclick=()=>{manda('go?i='+i);todas(false)};olho.observe(b);return b}))}
+[...filme.children].forEach((b,i)=>{const t=(a.titles||[])[i]||'',on=i===a.i;b.firstChild.textContent=t;b.setAttribute('aria-label',(i+1)+(t?': '+t:''));if(on!==(b.getAttribute('aria-current')==='true')){b.setAttribute('aria-current',on);if(on)centra(b)}})};
+const centra=b=>{if(!filme.classList.contains('todas'))filme.scrollTo({left:b.offsetLeft-filme.clientWidth/2+b.offsetWidth/2,behavior:'smooth'})};
+const desenha=b=>{if(b.dataset.f)return;b.dataset.f=1;const i=[...filme.children].indexOf(b),g=new Image;g.alt='';g.onload=()=>{b.querySelector('img')?.remove();b.append(g)};g.onerror=()=>delete b.dataset.f;g.src=B+'deck/pic?i='+i+'&d='+encodeURIComponent(tit.slice(0,40))+'&t='+Date.now()};
+const olho=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){e.target.dataset.v=1;desenha(e.target)}else delete e.target.dataset.v}),{root:null,rootMargin:'0px 120px'});
+const todas=v=>{filme.classList.toggle('todas',v);$('#todos').setAttribute('aria-pressed',v);const c=filme.querySelector('[aria-current=true]');if(c)v?c.scrollIntoView({block:'center'}):centra(c)};
+const pinta=()=>{const n=a.n;$('#quantos').textContent=n>1?(a.i+1)+' / '+n:'';tela.classList.toggle('escura',!!a.dark);tela.classList.toggle('holofote',a.aim==='spot');tela.classList.toggle('aponta',a.aim!=='off');$('#escurece').setAttribute('aria-pressed',!!a.dark);$$('#modos [data-aim]').forEach(b=>b.setAttribute('aria-pressed',a.aim===b.dataset.aim&&!meu));$('[data-aim=hand]').hidden=!a.hand;$('#todos').hidden=n<2;
+$('#titulo').textContent=a.title||a.name;$('#nota').textContent=a.notes||'';$('#segue').textContent=a.next?'{{A seguir}}: '+a.next:n>1&&a.i===n-1?'{{Este é o último slide}}':'';if(a.pic&&a.pic!==foto){foto=a.pic;const g=new Image,qual=a.i;g.onload=()=>{$('#slide').src=g.src;const b=filme.children[qual];if(b&&a.i===qual&&(a.hand||!b.querySelector('img'))){b.querySelector('img')?.remove();const h=new Image;h.alt='';h.src=g.src;b.append(h);b.dataset.f=1}};g.src=B+'deck/pic?p='+foto+'&v='+a.v}tira()};
+const chega=n=>{const abriu=n.open&&!a.open,fechou=a.open&&!n.open,outra=n.open&&a.open&&n.name!==a.name;a=n;if(abriu||outra){foto=-1;$('#slide').removeAttribute('src');$('#fala').scrollTop=0}if(abriu&&!$('#ouvir').classList.contains('playing')&&campo.id==='-')abre('apresentar');else arruma();if(n.open){pinta();if(!dica)dica=setTimeout(()=>tela.classList.add('usada'),7000)}if(fechou){todas(false);$('#tempo').hidden=true;meu=0;if(vista){say('{{A apresentação terminou}}');abre('apresentar')}}};
+(async()=>{for(;;){if(document.hidden){await new Promise(r=>document.addEventListener('visibilitychange',r,{once:true}));a.v=0}try{chega(await vai('deck?v='+a.v,{},26000))}catch(e){await new Promise(r=>setTimeout(r,2500))}}})();
+$('#antes').onclick=()=>manda('prev');$('#depois').onclick=()=>manda('next');$('#escurece').onclick=()=>manda('dark');$('#todos').onclick=()=>todas(!filme.classList.contains('todas'));
+$('#sai').onclick=()=>{abre('controle')};$('#passador').onclick=()=>abre('apresentar');
+$('#fim').onclick=e=>{const b=e.currentTarget;if(b.classList.contains('certeza')){clearTimeout(fecha);b.classList.remove('certeza');b.textContent='{{Encerrar}}';manda('exit')}else{treme(20);b.classList.add('certeza');b.textContent='{{Encerrar mesmo?}}';fecha=setTimeout(()=>{b.classList.remove('certeza');b.textContent='{{Encerrar}}'},3500)}};
+$$('#modos [data-aim]').forEach(b=>b.onclick=()=>{meu=0;const liga=a.aim!==b.dataset.aim||b.getAttribute('aria-pressed')!=='true';manda(liga?b.dataset.aim:'off')});
+/* O dedo no slide aponta na TV. Com o apontador desligado, ele acende só enquanto o dedo está ali. Dois dedos abrem e fecham o holofote. */
+const dedos=new Map;let apaga,dist=0,ida,px=.5,py=.5,raio=1,bateu=0,andou=0,ox=0,oy=0;
+const vaiPonto=()=>{ida=0;linha.manda('p,'+px.toFixed(4)+','+py.toFixed(4)+(raio!==1?','+raio.toFixed(3):''));raio=1};
+const ponto=e=>{const r=tela.getBoundingClientRect();px=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));py=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));bola.style.left=px*100+'%';bola.style.top=py*100+'%';if(!ida)ida=requestAnimationFrame(vaiPonto)};
+for(const t of['contextmenu','gesturestart','gesturechange','touchmove'])tela.addEventListener(t,e=>e.preventDefault(),{passive:false});
+tela.addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(apaga);tela.setPointerCapture&&tela.setPointerCapture(e.pointerId);dedos.set(e.pointerId,e);tela.classList.add('usada');if(dedos.size===1){andou=0;ox=e.clientX;oy=e.clientY;bateu=e.timeStamp;ponto(e);if(a.aim==='off'){meu=1;manda('dot')}}else{const[p,q]=[...dedos.values()];dist=Math.hypot(p.clientX-q.clientX,p.clientY-q.clientY)}});
+tela.addEventListener('pointermove',e=>{if(!dedos.has(e.pointerId))return;dedos.set(e.pointerId,e);if(dedos.size===2){const[p,q]=[...dedos.values()],d=Math.hypot(p.clientX-q.clientX,p.clientY-q.clientY);if(dist)raio*=d/dist;dist=d;if(!ida)ida=requestAnimationFrame(vaiPonto)}else{andou=Math.max(andou,Math.hypot(e.clientX-ox,e.clientY-oy));ponto(e)}});
+const larga=e=>{if(!dedos.delete(e.pointerId))return;dist=0;if(dedos.size)return;if(a.aim==='hand'&&andou<9&&e.type==='pointerup'&&e.timeStamp-bateu<600){if(ida){cancelAnimationFrame(ida);vaiPonto()}setTimeout(()=>manda('press'),40)}if(meu)apaga=setTimeout(()=>{if(meu){meu=0;manda('off')}},900)};
+for(const t of['pointerup','pointercancel'])tela.addEventListener(t,larga);
+/* Um passador ligado ao celular, ou um teclado, também serve. */
+document.addEventListener('keydown',e=>{if(!vista||!a.open||e.target.matches('input,textarea,select'))return;const f={ArrowRight:'next',PageDown:'next',' ':'next',Enter:'next',ArrowLeft:'prev',PageUp:'prev',Backspace:'prev',b:'dark',B:'dark','.':'dark'}[e.key];if(f&&!(f==='next'&&(e.key===' '||e.key==='Enter')&&e.target.closest('button'))){e.preventDefault();manda(f)}});
+/* O cronômetro fica no celular e resiste a recarregar a página: guarda-se a hora em que ele começou, e não quanto já andou. */
+let c={para:0,de:0,min:20};const lembra=()=>{try{localStorage.setItem('fg-tempo',JSON.stringify(c))}catch(e){}};try{c={...c,...JSON.parse(localStorage.getItem('fg-tempo')||'{}')}}catch(e){}
+if(c.de&&Date.now()-c.de>6*36e5)c={...c,de:0,para:0};let avisado=99;
+const R=$('#relogio'),anda=()=>c.de?(c.para||Date.now())-c.de:0;
+const hora=s=>{const h=Math.floor(s/3600),x=Math.floor(s/60)%60,y=s%60,d=n=>String(n).padStart(2,'0');return(h?h+':'+d(x):d(x))+':'+d(y)};
+const bate=()=>{const s=Math.floor(anda()/1000),tras=c.tras&&c.de,r=tras?c.min*60-s:s;R.textContent=(r<0?'+':'')+hora(Math.abs(r));R.classList.toggle('cinco',!!tras&&r<=300&&r>60);R.classList.toggle('um',!!tras&&r<=60);R.classList.toggle('parado',!c.de||!!c.para);if(!tras){avisado=99;return}const f=r<=0?0:r<=60?1:r<=300?5:99;if(f<avisado){if(avisado!==99||f!==5||c.min>5)treme(f?[80,80,80]:[240,120,240])}avisado=f};
+const menu=()=>{$('#minutos').textContent=c.min+' min';$$('#opcoes button').forEach(b=>b.classList.toggle('on',+b.dataset.min===c.min));$('#pausa').textContent=c.para?'{{Continuar}}':'{{Pausar}}';$('#pausa').disabled=$('#zera').disabled=!c.de;$('#pausa').style.opacity=$('#zera').style.opacity=c.de?1:.45};
+const muda=x=>{c={...c,...x};lembra();menu();bate()},parte=tras=>{avisado=99;muda({tras,de:Date.now(),para:0});$('#tempo').hidden=true;treme(12)};
+R.onclick=()=>{menu();$('#tempo').hidden=!$('#tempo').hidden;todas(false)};$$('#opcoes button').forEach(b=>b.onclick=()=>muda({min:+b.dataset.min}));$('#tira').onclick=()=>muda({min:Math.max(1,c.min-1)});$('#poe').onclick=()=>muda({min:Math.min(240,c.min+1)});
+$('#conta').onclick=()=>parte(true);$('#sobeconta').onclick=()=>parte(false);$('#pausa').onclick=()=>{if(c.de)muda(c.para?{de:c.de+Date.now()-c.para,para:0}:{para:Date.now()})};$('#zera').onclick=()=>muda({de:0,para:0});
+m.addEventListener('pointerdown',e=>{if(!$('#tempo').hidden&&!e.target.closest('#tempo,#relogio'))$('#tempo').hidden=true});setInterval(bate,250);menu();bate();
+/* A tela do celular não pode apagar no meio da fala. Numa página da rede de casa, o navegador só concorda enquanto um vídeo toca: este é invisível e não tem nada dentro. */
+let video,trava;const acorda=async()=>{try{if(navigator.wakeLock){if(!trava||trava.released)trava=await navigator.wakeLock.request('screen');return}}catch(e){}try{if(!video){const q=document.createElement('canvas');q.width=q.height=16;const g=q.getContext('2d');video=document.createElement('video');video.id='desperto';video.muted=true;video.playsInline=true;video.srcObject=q.captureStream(1);setInterval(()=>{if(!video.paused){g.fillStyle='#'+(Date.now()%2?'000':'111');g.fillRect(0,0,16,16)}},1000);$('#apresentar').append(video)}video.play().catch(()=>{})}catch(e){}};
+const dorme=()=>{if(trava){trava.release().catch(()=>{});trava=null}if(video)video.pause()};document.addEventListener('pointerup',()=>{if(vista&&a.open&&(!video||video.paused))acorda()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&vista&&a.open)acorda()});
+return{mostra:v=>{vista=v;if(!v){$('#tempo').hidden=true;todas(false)}arruma()}}})();
 estado();setInterval(()=>document.hidden||estado(),6000);
 if(location.hash&&$(location.hash))abre(location.hash.slice(1));
 </script>

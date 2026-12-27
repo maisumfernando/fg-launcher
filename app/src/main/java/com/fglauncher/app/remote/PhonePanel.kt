@@ -142,6 +142,12 @@ class PhonePanel(private val hub: Hub) {
             "shots" -> shots(r, ::reply)
             "listen" -> SoundShare.stream(socket)
             "pad" -> pad.talk(socket, input, headers)
+            // A apresentação que está na TV: o que ela mostra, as imagens dos slides e os botões do passador.
+            "deck" -> when (val what = r.path.getOrNull(1)) {
+                null -> json(com.fglauncher.app.slides.Talk.wait(r.query["v"]?.toIntOrNull() ?: 0))
+                "pic" -> { val talk = com.fglauncher.app.slides.Talk.now.value; val i = r.query["i"]?.toIntOrNull(); (if (i == null) talk?.sight() else talk?.leaf(i))?.let { reply(200, "image/jpeg", it) } ?: reply(404, "text/plain", ByteArray(0)) }
+                else -> ok(withContext(Dispatchers.Main) { com.fglauncher.app.slides.Talk.obey(what, r.query["i"]?.toIntOrNull() ?: 0) })
+            }
             else -> reply(404, "text/plain", ByteArray(0))
         }
     }
@@ -261,6 +267,7 @@ class PhonePanel(private val hub: Hub) {
                 hub.photos.show(com.fglauncher.app.data.Photo(file.path, file.nameWithoutExtension, "", "", file.path, file.path))
             }
             "video" -> hub.store.edit { it.copy(aerialSources = it.aerialSources + "mine") }
+            "deck" -> { if (com.fglauncher.app.slides.Decks.kindOf(file) == null) return ok(false, t("Este arquivo não é uma apresentação. Servem HTML, PDF, PowerPoint e LibreOffice.")); withContext(Dispatchers.Main) { com.fglauncher.app.ui.StageActivity.show(hub, Front.now ?: hub.app, file) }; return ok(true, t("Abrindo na TV")) }
             "apk" -> { withContext(Dispatchers.Main) { hub.files.install(file) }; return ok(true, t("Confirme a instalação na tela da TV.")) }
             "list" -> { val e = hub.iptv.add(name.substringBeforeLast('.'), file.path); return ok(e == null, e?.let { t(it) }.orEmpty()) }
         }

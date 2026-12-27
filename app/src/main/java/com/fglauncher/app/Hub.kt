@@ -71,6 +71,7 @@ class Hub(val app: Context) {
     val updater by lazy { com.fglauncher.app.system.Updater(this) }
     /** Onde a pessoa parou em cada documento. */
     val readings by lazy { com.fglauncher.app.pdf.Readings(this) }
+    val decks by lazy { com.fglauncher.app.slides.DeckNotes(this) }
     val phone by lazy { PhonePanel(this) }
     /** Os campeonatos de futebol, e quem avisa dos jogos. */
     val football by lazy { com.fglauncher.app.football.FootballRepo(app, scope) }

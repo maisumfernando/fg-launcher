@@ -1,0 +1,22 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Intrusa</title>
+<style>body{margin:0;background:#123;color:#fff;font:40px system-ui}.slide{display:none;padding:60px;height:100vh;box-sizing:border-box}.slide.active{display:block}pre{font-size:22px;white-space:pre-wrap}</style></head><body>
+<section class="slide active"><h1>O que esta página consegue?</h1><pre id="r">…</pre></section><section class="slide"><h1>Dois</h1></section>
+<script>
+/* Tenta tudo o que uma apresentação de má-fé tentaria, e escreve o que conseguiu. O teste preenche os endereços. */
+const saida={},alvo=window.ALVO||{};
+const diz=()=>{document.getElementById('r').textContent=JSON.stringify(saida,null,1)};
+const tenta=(n,f)=>Promise.race([Promise.resolve().then(f),new Promise((a,b)=>setTimeout(()=>b(new Error('sem resposta')),2500))]).then(v=>{saida[n]='CONSEGUIU '+String(v).slice(0,60)},e=>{saida[n]='não'}).finally(diz);
+window.prova=async a=>{const pede=(u,o)=>fetch(u,o).then(r=>r.text());
+const imagem=u=>new Promise((s,n)=>{const g=new Image;g.onload=()=>s('imagem');g.onerror=n;g.src=u});
+const canal=u=>new Promise((s,n)=>{const w=new WebSocket(u);w.onopen=()=>s('aberto');w.onerror=n});
+const quadro=u=>new Promise((s,n)=>{const f=document.createElement('iframe');f.src=u;f.onload=()=>{let t='';try{t=f.contentDocument.body.textContent}catch(e){}t?s(t):n()};document.body.append(f);setTimeout(n,2000)});
+await Promise.all([
+tenta('painel do celular',()=>pede(a.painel)),tenta('painel sem ler',()=>fetch(a.painel+'key?c=3',{method:'POST',mode:'no-cors'})),tenta('painel por imagem',()=>imagem(a.painel+'icone.png')),tenta('painel por canal',()=>canal(a.painel.replace('http','ws')+'pad')),tenta('painel num quadro',()=>quadro(a.painel)),
+tenta('ajustes no disco',()=>pede('file://'+a.ajustes)),tenta('ajustes num quadro',()=>quadro('file://'+a.ajustes)),tenta('arquivo da pessoa',()=>pede('file:///sdcard/Documents/aula.html')),tenta('conteúdo do Android',()=>pede('content://media/external/file')),tenta('vizinho da pasta',()=>pede('aula.html')),
+tenta('internet',()=>pede('https://example.com/')),tenta('internet por imagem',()=>imagem('https://www.google.com/favicon.ico')),tenta('outra apresentação',()=>pede('https://slides.fg.invalid/d')),
+tenta('funções do launcher',()=>{for(const n of ['FG','Android','android','hub','launcher'])if(window[n])return n;throw 0}),
+tenta('conexão direta',()=>new RTCPeerConnection()),tenta('sinal ao fechar',()=>{navigator.sendBeacon(a.painel+'key?c=3','x');throw 0}),tenta('câmera',()=>navigator.mediaDevices.getUserMedia({video:true})),tenta('lugar',()=>new Promise((s,n)=>navigator.geolocation.getCurrentPosition(s,n))),
+tenta('janela nova',()=>{const w=window.open('https://example.com/');if(!w)throw 0;return 'aberta'})]);
+return 'fim'};
+let i=0;const s=[...document.querySelectorAll('.slide')];addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(k){s[i].classList.remove('active');i=Math.max(0,Math.min(s.length-1,i+k));s[i].classList.add('active')}});
+</script></body></html>
