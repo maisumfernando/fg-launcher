@@ -7,9 +7,12 @@ def sh(c, limite=120): return adb("shell", c, limite=limite)
 def foto(n): (OUT / f"{n}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
 class Controle:
     C = {"home": 172, "back": 158, "up": 103, "down": 108, "left": 105, "right": 106, "ok": 353, "menu": 139}
-    def __init__(s):
+    def __init__(s): s.liga()
+    def liga(s):
         s.p = subprocess.Popen(["adb", "shell", "uinput", "-"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL); s.diz({"id": 1, "command": "register", "name": "Controle", "vid": 6353, "pid": 11330, "bus": "bluetooth", "configuration": [{"type": 100, "data": [1]}, {"type": 101, "data": list(s.C.values())}]}); time.sleep(2)
-    def diz(s, o): s.p.stdin.write((json.dumps(o) + "\n").encode()); s.p.stdin.flush()
+    def diz(s, o):
+        try: s.p.stdin.write((json.dumps(o) + "\n").encode()); s.p.stdin.flush()
+        except BrokenPipeError: print("o controle caiu e foi ligado de novo:", (s.p.poll(), sh("uptime").strip()), flush=True); adb("wait-for-device"); time.sleep(3); s.liga(); s.p.stdin.write((json.dumps(o) + "\n").encode()); s.p.stdin.flush()
     def __call__(s, *ks, gap=.13, hold=.04):
         for k in ks:
             for v, t in ((1, hold), (0, gap)): s.diz({"id": 1, "command": "inject", "events": [1, s.C[k], v, 0, 0, 0]}); time.sleep(t)

@@ -53,6 +53,8 @@ object Upgrade {
         val came = from; from = 0
         notes(hub.app).edit().remove("vindo").apply()
         hub.updater.arrived(came)
+        // O que a versão nova pôs nas configurações, como os blocos do painel, fica gravado já, e não só na próxima mudança.
+        withContext(Dispatchers.IO) { hub.store.flush() }
         if (!hub.store.now.onboarded) return
         hub.tv.keepHelper()
         val back = notes(hub.app).getBoolean("voltar", false)

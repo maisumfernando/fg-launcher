@@ -138,6 +138,10 @@ def confere(nome, codigo, mudou=()):
     vale(not ruins, f"{nome}: nenhuma configuração mudou {[(k, g.get(k)) for k in ruins][:3]}")
     vale("config-" in sh(f"ls {D}/copias"), f"{nome}: a cópia das configurações está guardada")
 
+def compilado(nome):
+    """Como o Android deixou o launcher pronto, e o que ele disse ao receber a lista do que se usa."""
+    d = sh("dumpsys package dexopt"); i = d.find(f"[{P}]"); print(f"compilado, {nome}:", " | ".join(x.strip()[-130:] for x in d[i:i + 900].splitlines()[:7]), flush=True)
+    for l in [l for l in adb("logcat", "-d", "-v", "time").splitlines() if re.search(r"(?i)profman|installd|dex2oat|DexOpt|DexMetadata|ArtManager|ArtService|receita", l) and re.search(re.escape(P) + "|profman|receita|etadata", l)][-9:]: print("     ", l[6:260], flush=True)
 def volta(nome, aperta):
     """Do Android 14 em diante, a instalação por arquivo guarda o assistente, e nem os ajustes protegidos o ligam. O launcher vem para a frente e o religa com um OK."""
     vale(espera(lambda: frente() == P, 45), "sem o assistente, o launcher veio sozinho para a frente"); time.sleep(9); vale(acha("Religar o assistente", 5) is not None, "ele explica e oferece religar"); foto(f"{nome}-guardado")
@@ -149,12 +153,12 @@ print("== por arquivo, com as licenças de quem liberou tudo", flush=True); prep
 if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu"):
     vale(espera(lambda: versao() == "1701", 90), "instalou"); time.sleep(2); logo = assistente(); print("logo depois:", logo, flush=True); foto(f"{API}-a-logo")
     volta(f"{API}-a", lambda: c.aperta("ok")) if API >= 34 else vale(espera(lambda: assistente()["ligado"], 40), f"sem abrir nada, o assistente voltou: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
-    sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); foto(f"{API}-a-1.7"); print("com o launcher aberto:", assistente(), flush=True); confere("por arquivo", "1701")
+    sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); foto(f"{API}-a-1.7"); print("com o launcher aberto:", assistente(), flush=True); confere("por arquivo", "1701"); compilado("por arquivo, com tudo liberado")
 
 # ---- 2. Por arquivo, sem a licença dos ajustes protegidos ----
 print("== por arquivo, sem os ajustes protegidos", flush=True); prepara("/tmp/16.apk", False); print("na 1.6:", assistente(), flush=True)
 if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu (2)"):
-    vale(espera(lambda: versao() == "1701", 90), "instalou (2)"); time.sleep(12); a = assistente(); print("depois:", a, flush=True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(14); foto(f"{API}-b-1.7"); pede = acha("Falta ligar o assistente do controle", 3) is not None
+    vale(espera(lambda: versao() == "1701", 90), "instalou (2)"); time.sleep(12); a = assistente(); print("depois:", a, flush=True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(14); foto(f"{API}-b-1.7"); pede = acha("Falta ligar o assistente do controle|A TV desligou o assistente de novo", 3) is not None
     # Do Android 14 em diante, uma instalação por arquivo desmarca o assistente de quem não liberou a depuração. O launcher não tem como impedir: ele avisa e oferece ligar.
     vale(a["marcado"] or (API >= 34 and pede), f"a troca por arquivo não desmarca o assistente, ou o launcher oferece ligar de novo (oferece: {pede})"); print("com o launcher aberto:", assistente(), flush=True); confere("sem os protegidos", "1701")
 
@@ -164,7 +168,7 @@ vale(espera(lambda: "GET /versao.json" in open("/tmp/pagina.log").read(), 60), "
 c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{API}-c-aviso"); c.aperta("ok"); time.sleep(3); foto(f"{API}-c-janela"); antes = versao(); c.aperta("ok"); time.sleep(4); foto(f"{API}-c-baixando")
 if API < 31: vale(toca("update|install|atualizar|instalar", 12), "o Android pede um OK"); foto(f"{API}-c-pergunta")
 vale(espera(lambda: versao() == "1702", 90), f"passou da {antes} para a {versao()}, {'sem perguntar nada' if API >= 31 else 'com um OK'}"); vale(espera(lambda: frente() == P, 25), f"o launcher voltou sozinho para a tela ({frente()})"); time.sleep(4); foto(f"{API}-c-depois")
-vale(espera(lambda: assistente()["ligado"], 40), f"o assistente continua: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher (3): {r}"); confere("pelo launcher", "1702"); print("compilado:", re.findall(r"\[status=\S+\]\s*\[reason=\S+\]|(?:status|filter)=\S+.{0,40}", re.search(rf"\[{re.escape(P)}\]\n(?:.*\n){{0,8}}", sh("dumpsys package dexopt") + "\n")[0])[:4], [l[-120:] for l in adb("logcat", "-d", "-s", "FG:*").splitlines() if "receita" in l][-2:], flush=True); vale("apk" not in sh(f"ls /data/data/{P}/cache/atualizacao 2>&1"), "o arquivo baixado foi apagado")
+vale(espera(lambda: assistente()["ligado"], 40), f"o assistente continua: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher (3): {r}"); confere("pelo launcher", "1702"); compilado("pelo launcher"); vale("apk" not in sh(f"ls /data/data/{P}/cache/atualizacao 2>&1"), "o arquivo baixado foi apagado")
 
 # ---- 4. Um arquivo trocado no caminho não entra ----
 print("== arquivo trocado", flush=True); pagina(arquivos={"completa": {"url": "http://10.0.2.2:8099/nova.apk", "sha256": "0" * 64, "tamanho": 10}}); prepara(NOVAS["1701"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(16)
@@ -176,6 +180,13 @@ if API >= 31:
     vale(espera(lambda: versao() == "1702", 150), f"atualizou sem ninguém apertar nada ({versao()})"); vale(espera(lambda: frente() == P, 25), "e continua no launcher"); time.sleep(5); vale(assistente()["ligado"], f"com o assistente: {assistente()}"); foto(f"{API}-e-sozinho")
 q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
 print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-60:])); servidor.kill()
+
+# ---- A lista do que se usa, entregue direto ao instalador: diz se o problema, quando há, é dela ou do caminho ----
+import shutil, zipfile
+os.makedirs("/tmp/dm", exist_ok=True); shutil.copy(NOVAS["1702"], "/tmp/dm/fg.apk"); achada = [n for n in zipfile.ZipFile("/tmp/dm/fg.apk").namelist() if n == f"assets/receita/{31 if API >= 31 else 28}.dm"]
+if achada and API >= 28:
+    open("/tmp/dm/fg.dm", "wb").write(zipfile.ZipFile("/tmp/dm/fg.apk").read(achada[0])); adb("logcat", "-c"); print("direto:", adb("install-multiple", "-r", "/tmp/dm/fg.apk", "/tmp/dm/fg.dm", limite=300).strip()[-60:]); time.sleep(3); compilado("direto")
+    print(sh(f"ls -l /data/misc/profiles/ref/{P}/ /data/misc/profiles/cur/0/{P}/ 2>&1; cmd package compile -m speed-profile -f {P}"), flush=True); compilado("pedido na mão")
 
 # ---- 6. O mesmo conserto com a depuração desligada, como fica numa TV: ela abre, religa e fecha ----
 CICLO = """for g in /sys/fs/cgroup /acct /dev/cg2_bpf; do echo $$ > $g/cgroup.procs; done 2> /dev/null

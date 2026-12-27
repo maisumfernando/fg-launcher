@@ -26,6 +26,7 @@ def guarda(nome):
     for l in t.splitlines():
         if m := re.match(r"([HSP]*)(L\S+)$", l.strip()): regras[m[2]] = "".join(sorted(set(regras.get(m[2], "")) | set(m[1]), key="HSP".index)); n += 1
     print(f"{nome}: {n} linhas, {len(regras)} ao todo", flush=True)
+    open("/tmp/receita.txt", "w").write("\n".join(f + k for k, f in sorted(regras.items())))
     if n < 100: print(t[:1500], sh(f"ls -lZ {CUR}; {PROFMAN} --dump-only --profile-file={CUR} 2>&1 | head -c 600; logcat -d | grep -iE 'profile|jit' | tail -12"), flush=True)
 def alto(n): sh(casa); time.sleep(1.2); c(*["up"] * 7, gap=.12); c(*["left"] * 7, *["right"] * n, gap=.12); c("ok", gap=2)
 SERV = f"{P}/{A}.system.HelperService"
