@@ -44,7 +44,8 @@ guarda("ajustes")
 alto(1); c(*["down"] * 6, *["right"] * 5, *["down"] * 4, *["up"] * 10, gap=.15); c("back", "back", gap=.5)
 sh(casa); time.sleep(1); c(*["up"] * 7, gap=.12); c("down", gap=.3); c(*["right"] * 16, gap=.08); c("ok", gap=2); c(*["right"] * 4, *["down"] * 6, *["up"] * 6, gap=.12); c("ok", hold=.9, gap=1.5); c("back", "back", gap=.5); guarda("galeria e aplicativos")
 alto(0); c("back", gap=.6); alto(2); time.sleep(1); c("back", gap=.6)
-for x, teclas in (("ui.tools.ToolsActivity", ["down"] * 4 + ["up"] * 4), ("desk.DesktopActivity", ["ok"] + ["down", "right", "down", "left"] * 3)): sh(f"am start -W -n {P}/{A}.{x}"); time.sleep(4); c(*teclas, gap=.25); c("back", "back", gap=.6)
+# A imagem de telefone cai ao abrir a mesa: quem a anota é a TV.
+for x, teclas in (("ui.tools.ToolsActivity", ["down"] * 4 + ["up"] * 4), ("desk.DesktopActivity", ["ok"] + ["down", "right", "down", "left"] * 3))[:None if API < 34 else 1]: sh(f"am start -W -n {P}/{A}.{x}"); time.sleep(4); c(*teclas, gap=.25); c("back", "back", gap=.6)
 sh(casa); time.sleep(1); sh("am start -W -a android.settings.SETTINGS"); time.sleep(3); sh(casa); time.sleep(3); guarda("o resto")
 # O número de uma função sem nome muda de uma compilação para outra: vale para todas as daquela classe.
 soltas = set(); saida = {}

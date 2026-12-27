@@ -59,6 +59,8 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // As bibliotecas trazem listas próprias do que compilar, feitas para qualquer aplicativo. Somadas, dobravam o que a TV carrega: vale só a de src/main.
+            optimization { baselineProfile { ignoreFromAllExternalDependencies = true } }
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
             // Televisores usam processadores ARM; o debug, usado no emulador, mantém todos.
