@@ -58,6 +58,9 @@ class Devices(context: Context) : InputManager.InputDeviceListener {
     }
 
     companion object {
+        /** Os mouses ligados agora, em uma linha; nulo quando não há nenhum. */
+        fun plugged(c: Context): String? = c.getSystemService(InputManager::class.java).run { inputDeviceIds.toList().mapNotNull { getInputDevice(it) } }.filter { !it.isVirtual && isMouse(it) }.map { tidy(it.name) }.distinct().takeIf { it.isNotEmpty() }?.joinToString(", ")
+
         fun isMouse(d: InputDevice) = d.supportsSource(InputDevice.SOURCE_MOUSE) || d.supportsSource(InputDevice.SOURCE_TOUCHPAD) && !d.supportsSource(InputDevice.SOURCE_GAMEPAD)
         /** Alguns controles remotos se apresentam como teclado completo. O nome costuma dizer o que são. */
         private fun isRemote(d: InputDevice) = Regex("remote|controle|rc[ _-]?\\d|ir[ _-]|cec|gpio|keypad|power", RegexOption.IGNORE_CASE).containsMatchIn(d.name)

@@ -5,6 +5,7 @@ import com.fglauncher.app.ui.tools.ToolsActivity
 import com.fglauncher.app.ui.tools.ToolTile
 import com.fglauncher.app.ui.tools.ToolMenu
 import android.view.KeyEvent
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +42,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -156,7 +158,9 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
         Pivot(0.60f) {
             Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 70.dp), Arrangement.spacedBy(18.dp)) {
                 Hero(hub, onOpen, Modifier.graphicsLayer { val gone = (scroll.value / (size.height * 0.7f)).coerceIn(0f, 1f); alpha = 1 - gone; translationY = gone * 40f; compositingStrategy = CompositingStrategy.ModulateAlpha })
-                rows.take(ready).forEachIndexed { i, row -> key(row.id) {
+                // As fileiras formam um grupo só. Quem sobe para os botões do alto e desce volta ao item em que estava, e não ao que calhou de ficar
+                // mais perto do botão; o primeiro só vale quando ainda não houve nenhum.
+                Column(Modifier.fillMaxWidth().focusRestorer(first).focusGroup(), Arrangement.spacedBy(18.dp)) { rows.take(ready).forEachIndexed { i, row -> key(row.id) {
                     HomeRow(row, showTitle = i > 0 && row.kind != RowKind.FAVORITES, busy = moving?.first == row.id, pieces = when (row.kind) {
                         RowKind.FAVORITES, RowKind.NOW, RowKind.RECENTS, RowKind.GROUP -> {
                             val list = lists[row.id].orEmpty()
@@ -195,7 +199,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                         } }
                         RowKind.CONTINUE -> continueList.map { p -> Piece(p.id) { ProgramTile(p, onFocus = { onGlow(null) }) { hub.apps.openProgram(p) } } }
                     }, below = if (row.kind == RowKind.SHORTCUTS && conf.shortcuts.isNotEmpty() && conf.shortcutsBelow.isNotEmpty()) shortcuts(row, below = true) else null)
-                } }
+                } } }
             }
         }
         if (moving != null) Glass(Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp), corner = 40.dp) { Txt(t("Setas para mover, OK para soltar"), Type.label, c.accent, Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) }
@@ -279,9 +283,12 @@ private fun Hero(hub: Hub, onOpen: (Place) -> Unit, modifier: Modifier) {
     val net by hub.net.now.collectAsState()
     val weather by hub.weather.now.collectAsState()
     val (time, day) = rememberClock()
+    val modals = LocalModals.current
+    val fresh by hub.updater.state.collectAsState()
     Box(modifier.fillMaxWidth().heightIn(min = conf.heroHeight).padding(start = 52.dp, end = 44.dp, top = 30.dp)) {
         // Botões do alto: um toque para cima a partir dos aplicativos.
         Row(Modifier.align(Alignment.TopEnd).occupies("botoes").keepFocus(), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+            hub.updater.offers(fresh)?.let { r -> Bud(Ic.download, t("Atualizar para a {0}", r.name), on = true) { modals.open { close -> UpdateSheet(hub, close) } } }
             if (playing != null) Bud(Ic.music, playing!!.title.take(26), on = playing!!.playing) { PlayerActivity.nowPlaying(hub.app) }
             Bud(Ic.search, t("Buscar")) { onOpen(Place.SEARCH) }
             Bud(Ic.image, t("Papel de parede")) { onOpen(Place.AMBIENT) }

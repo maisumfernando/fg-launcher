@@ -39,6 +39,7 @@ import com.fglauncher.app.core.I18n
 import com.fglauncher.app.core.LightMode
 import com.fglauncher.app.core.Motion
 import com.fglauncher.app.core.Store
+import com.fglauncher.app.core.UpdateMode
 import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
 import com.fglauncher.app.data.arranged
@@ -50,6 +51,7 @@ import com.fglauncher.app.remote.SoundShare
 import com.fglauncher.app.system.Actions
 import com.fglauncher.app.system.Link
 import com.fglauncher.app.system.Net
+import com.fglauncher.app.system.Original
 import com.fglauncher.app.system.Permissions
 import com.fglauncher.app.system.Screensaver
 import com.fglauncher.app.system.Sharpness
@@ -157,9 +159,20 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Mais atalhos"), t("A fileira de baixo"), Ic.lightning, "${c.shortcutsBelow.size}") { m.open { close -> ListEditor(hub, close, t("Mais atalhos"), { it.shortcutsBelow }) { conf, l -> conf.copy(shortcutsBelow = l, shortcuts = conf.shortcuts - l.toSet()) } } },
             if (c.shortcuts != com.fglauncher.app.core.Config.defaultShortcuts || c.shortcutsBelow != com.fglauncher.app.core.Config.defaultBelow) Item(t("Atalhos de fábrica"), t("Volta às duas fileiras que vêm prontas"), Ic.undo) { m.factoryShortcuts(hub) } else null,
             Item(t("Botão Início abre o launcher"), t("Desligue para voltar à tela original sem desinstalar nada"), Ic.house, on = c.homeGuard) { set { it.copy(homeGuard = !it.homeGuard) } },
-            Item(t("Velocidade do ponteiro"), glyph = Ic.pointer, slide = Range(c.pointerSpeed, 40..240, 20) { v -> set { it.copy(pointerSpeed = v) } }),
+            Item(t("Botão de configurações rápidas"), t("Um toque abre o painel do launcher. Segurar abre o da TV"), Ic.sliders, on = c.quickKey) { set { it.copy(quickKey = !it.quickKey) } },
+            Item(t("Mouse e ponteiro"), t("Mover um cursor na TV com o controle, o celular ou um mouse"), Ic.pointer) { openAt.value = "mouse" },
             Item(t("Tempo de segurar"), glyph = Ic.hourglass, slide = Range(c.longPressMs, 300..1000, 60, " ms") { v -> set { it.copy(longPressMs = v) } }),
             Item(t("Intervalo entre dois toques"), glyph = Ic.hourglass, slide = Range(c.doubleTapMs, 160..600, 40, " ms") { v -> set { it.copy(doubleTapMs = v) } }),
+        )),
+
+        Section("mouse", t("Mouse e ponteiro"), Ic.pointer, t("Alguns aplicativos e páginas só funcionam com um cursor. Há três jeitos de ter um na TV, e nenhum exige aparelho novo."), items = listOfNotNull(
+            Item(t("Com o controle da TV"), if (BuildConfig.LEVE) t("Só na edição completa") else t("As setas movem, OK clica, canal + e - rolam a página e Voltar sai"), Ic.keyboard, t("Ligar agora")) { if (a.helper) Actions.run(hub, "pointer") else if (BuildConfig.LEVE) Actions.needHelper(hub) else m.open { close -> needPointer(hub, close) } },
+            if (BuildConfig.LEVE) null else Item(t("Ligar o ponteiro por um botão do controle"), t("Escolha um botão, e ele aparece em qualquer aplicativo"), Ic.swap, com.fglauncher.app.core.Keymap.all(c).firstOrNull { b -> c.buttons.any { it.key == b.key && it.scan == b.scan && it.action == "pointer" } }?.let { com.fglauncher.app.system.Keys.nameOf(hub, it) }) { m.open { close -> ButtonsWindow(hub, close) } },
+            Item(t("Velocidade do ponteiro"), t("Movido pelas setas do controle"), Ic.gauge, slide = Range(c.pointerSpeed, 40..240, 20) { v -> set { it.copy(pointerSpeed = v) } }),
+            Item(t("Com o celular"), t("A tela do celular ou do tablet move o ponteiro da TV"), Ic.phone, t("Mostrar o código")) { Actions.run(hub, "trackpad") },
+            Item(t("Com um mouse"), t("Ligue o receptor na entrada USB da TV ou pareie por Bluetooth. O cursor aparece sozinho ao mexer"), Ic.usb, com.fglauncher.app.desk.Devices.plugged(hub.app)) { if (com.fglauncher.app.desk.Devices.plugged(hub.app) == null) m.open { close -> BluetoothSheet(hub, close) } else hub.toast(t("O mouse está pronto. Mexa nele para o cursor aparecer.")) },
+            Item(t("Velocidade do mouse"), t("Vale no modo desktop e nas telas do launcher"), Ic.gauge, slide = Range(c.mouseSpeed, 40..300, 20) { v -> set { it.copy(mouseSpeed = v) } }),
+            Item(t("Oferecer o modo desktop ao ligar mouse ou teclado"), t("A pergunta aparece na tela inicial"), Ic.layout, on = c.desk.offer) { set { it.copy(desk = it.desk.copy(offer = !it.desk.offer)) } },
         )),
 
         Section("celular", t("Celular"), Ic.phone, t("Controle, teclado, envio de arquivos, avisos e som, sem depender de internet."), items = listOf(
@@ -182,6 +195,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
         Section("mesa", t("Modo desktop"), Ic.layout, t("A TV como um computador simples: janelas, navegador, textos e arquivos. Funciona com mouse, teclado, celular ou só com este controle."), items = listOf(
             Item(t("Abrir o modo desktop"), glyph = Ic.layout) { Actions.run(hub, "desktop") },
             Item(t("Celular como trackpad"), t("A tela do celular ou do tablet move o ponteiro da TV"), Ic.pointer) { Actions.run(hub, "trackpad") },
+            Item(t("Mouse e ponteiro"), t("Mover um cursor na TV com o controle, o celular ou um mouse"), Ic.pointer) { openAt.value = "mouse" },
             Item(t("Oferecer ao ligar mouse ou teclado"), t("A pergunta aparece na tela inicial"), Ic.usb, on = c.desk.offer) { set { it.copy(desk = it.desk.copy(offer = !it.desk.offer)) } },
         )),
 
@@ -213,8 +227,9 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
         Section("imagem", t("Imagem e som"), Ic.tv, t("Os ajustes de imagem mudam de fabricante para fabricante. Ensine os da sua TV uma vez, e eles viram botões."), items = buildList {
             c.learned.forEach { l -> add(Item(l.title, l.options.joinToString(", ") { it.label }, Ic.faders) { m.open { close -> LearnedSheet(hub, l, close) } }) }
             add(Item(t("Aprender um ajuste da TV"), t("Modo de imagem, luz de fundo, som... você muda uma vez, o launcher aprende"), Ic.graduation) { m.open { close -> LearnSheet(hub, close) } })
-            add(Item(t("Ajustes originais de imagem"), glyph = Ic.monitorPlay, run = screen("com.tcl.settings.PICTURE", "android.settings.TV_PICTURE_SETTINGS", "com.android.tv.settings.PICTURE", Settings.ACTION_DISPLAY_SETTINGS)))
-            add(Item(t("Ajustes originais de som"), glyph = Ic.sound, run = screen("com.tcl.settings.SOUND", Settings.ACTION_SOUND_SETTINGS)))
+            add(Item(t("Ajustes originais de imagem"), t("Modos de imagem, contraste e luz de fundo da sua TV"), Ic.monitorPlay) { hub.scope.launch { Original.show(hub, Original.Menu.PICTURE) } })
+            add(Item(t("Ajustes originais de som"), t("Modos de som, graves, agudos e surround da sua TV"), Ic.sound) { hub.scope.launch { Original.show(hub, Original.Menu.SOUND) } })
+            add(Item(t("Abriu a tela de som errada?"), t("Mostre a certa uma vez, e o launcher guarda"), Ic.pencil) { m.open { close -> com.fglauncher.app.ui.OriginalSheet(hub, Original.Menu.SOUND, close) } })
             add(Item(t("Luz quente"), t("Menos azul na imagem, para a noite"), Ic.sunrise, slide = Range(c.warmth, 0..100, 5) { v -> set { it.copy(warmth = v) }; if (!a.helper) Actions.needHelper(hub) }))
             add(Item(t("Luz quente só à noite"), t("Começa às 18h e some até as 7h"), Ic.moon, on = c.warmAuto) { set { it.copy(warmAuto = !it.warmAuto) } })
             add(Item(t("Escurecer a imagem"), t("Além do mínimo que a TV permite"), Ic.moonStars, slide = Range(c.dim, 0..90, 5) { v -> set { it.copy(dim = v) }; if (!a.helper) Actions.needHelper(hub) }))
@@ -282,6 +297,13 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Data e hora da TV"), glyph = Ic.calendar, run = screen(Settings.ACTION_DATE_SETTINGS)),
         )),
 
+        Section("versao", t("Atualizações"), Ic.download, t("Esta é a versão {0}. As configurações continuam iguais quando uma nova entra.", BuildConfig.VERSION_NAME), items = listOf(
+            Item(t("Verificar atualizações"), hub.updater.checkedAt.let { at -> if (at <= 0) null else t("Última verificação: {0}", java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, I18n.locale).format(java.util.Date(at))) }, Ic.refresh, hub.updater.state.value.about?.let { t("Há a {0}", it.name) }) { if (hub.updater.state.value.about == null) hub.updater.ask(); m.open { close -> com.fglauncher.app.ui.UpdateSheet(hub, close) } },
+            Item(t("Quando houver uma versão nova"), if (c.updates == UpdateMode.AUTO && Build.VERSION.SDK_INT < 31) t("Nesta TV, o Android sempre pede um OK") else null, Ic.bell, t(c.updates.label)) { m.pick(t("Quando houver uma versão nova"), UpdateMode.entries.map { it to t(it.label) }, c.updates, mapOf(UpdateMode.NOTICE to t("Um botão discreto no alto da tela inicial"), UpdateMode.AUTO to t("Só com a TV parada, nunca no meio de um filme"))) { v -> set { it.copy(updates = v) } } },
+            Item(t("O que mudou nesta versão"), glyph = Ic.sparkle) { m.open { close -> com.fglauncher.app.ui.NewsSheet(hub, close) } },
+            Item(t("Cópias das configurações"), t("Feitas sozinhas antes de cada versão nova"), Ic.undo, com.fglauncher.app.system.Upgrade.copies(hub.app).size.let { if (it == 0) null else "$it" }) { m.open { close -> com.fglauncher.app.ui.CopiesSheet(hub, close) } },
+        )),
+
         Section("sistema", t("Sistema"), Ic.info, "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}", items = listOf(
             Item(t("Armazenamento"), glyph = Ic.storage, value = runCatching { android.os.StatFs(hub.app.filesDir.path).let { s -> t("{0} livres de {1}", FilesRepo.size(s.availableBytes), FilesRepo.size(s.totalBytes)) } }.getOrNull(), run = screen(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)),
             Item(t("Todos os ajustes originais"), glyph = Ic.wrench) { tv.openSettings() },
@@ -291,7 +313,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             Item(t("Desfazer tudo o que mudei na TV"), if (c.undo.isEmpty()) t("O launcher não alterou nenhum ajuste da TV") else t("{0} ajustes voltam ao valor original", c.undo.size), Ic.undo) {
                 if (c.undo.isEmpty()) hub.toast(t("Não há nada para desfazer")) else m.confirm(t("Desfazer tudo?"), t("Os ajustes da TV que você mudou por aqui voltam a ser como eram. O visual do launcher não muda."), t("Desfazer")) { hub.scope.launch { val (ok, bad) = tv.undoAll(); hub.toast(if (bad == 0) t("{0} ajustes restaurados", ok) else t("{0} restaurados; {1} a TV não deixou mudar", ok, bad)); refresh() } }
             },
-            Item(t("Voltar o launcher ao padrão de fábrica"), t("Apaga temas, fileiras, câmeras, listas e recados"), Ic.refresh) { m.confirm(t("Voltar ao padrão?"), t("Tudo o que você personalizou no launcher se perde, com os recados e as datas das ferramentas. Os aplicativos não são tocados."), t("Voltar ao padrão"), danger = true) { com.fglauncher.app.tools.Drawer.run { open(hub.app); clear() }; set { Config(undo = it.undo) } } },
+            Item(t("Voltar o launcher ao padrão de fábrica"), t("Apaga temas, fileiras, câmeras, listas e recados"), Ic.refresh) { m.confirm(t("Voltar ao padrão?"), t("Tudo o que você personalizou no launcher se perde, com os recados e as datas das ferramentas. Os aplicativos não são tocados."), t("Voltar ao padrão"), danger = true) { hub.store.flush(); com.fglauncher.app.system.Upgrade.save(hub.app); com.fglauncher.app.tools.Drawer.run { open(hub.app); clear() }; set { Config(undo = it.undo) } } },
             Item(t("Desinstalar o FG Launcher"), t("Antes, devolve à TV os ajustes originais"), Ic.trash) { m.confirm(t("Desinstalar?"), t("Os ajustes da TV voltam a ser como eram e a tela inicial original reaparece sozinha."), t("Desinstalar"), danger = true) { hub.scope.launch { tv.undoAll(); hub.store.flush(); hub.apps.uninstall(hub.app.packageName) } } },
         )),
 

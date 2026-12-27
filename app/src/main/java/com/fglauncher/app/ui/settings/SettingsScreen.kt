@@ -78,7 +78,8 @@ fun SettingsScreen(hub: Hub) {
     var shown by remember { mutableStateOf(at) }
     var enter by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh(); tick++ }
-    val all = remember(conf, access, tick) { sections(hub, conf, modals) { tick++ } }
+    val news by hub.updater.state.collectAsState()
+    val all = remember(conf, access, tick, news::class) { sections(hub, conf, modals) { tick++ } }
     val first = remember { FocusRequester() }
     val inside = remember { FocusRequester() }
     val wanted by openAt.collectAsState()

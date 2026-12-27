@@ -25,6 +25,9 @@ enum class RowKind(val label: String) {
     GROUP(k("Grupo de aplicativos")),
 }
 
+/** Como as versões novas do launcher chegam. */
+enum class UpdateMode(val label: String) { NOTICE(k("Avisar, e eu aperto OK")), AUTO(k("Instalar sozinho")), MANUAL(k("Só quando eu pedir")) }
+
 /** Uma fileira da tela inicial. A ordem na lista é a ordem na tela. */
 @Serializable
 data class RowSpec(
@@ -200,6 +203,12 @@ data class Config(
     val doubleTapMs: Int = 280,
     val longPressMs: Int = 480,
     val pointerSpeed: Int = 100,
+    /** Quanto o ponteiro anda com um mouse de verdade; cem é a velocidade da TV. */
+    val mouseSpeed: Int = 100,
+    /** O botão de configurações rápidas do controle abre o painel do launcher, e não o da TV. */
+    val quickKey: Boolean = true,
+    /** As telas da TV que a pessoa mostrou ao launcher: ver [com.fglauncher.app.system.Original]. */
+    val screens: Map<String, String> = emptyMap(),
 
     // Câmeras e celular
     val cameras: List<Camera> = emptyList(),
@@ -264,6 +273,9 @@ data class Config(
     val helperKeep: Boolean = true,
     /** Quantas vezes seguidas a TV desligou o assistente que a pessoa ligou. Volta a zero quando ele fica de pé. */
     val helperLost: Int = 0,
+
+    /** Como as versões novas chegam: ver [com.fglauncher.app.system.Updater]. */
+    val updates: UpdateMode = UpdateMode.NOTICE,
 
     /** Modo desktop: ver [com.fglauncher.app.desk.DeskConf]. */
     val desk: com.fglauncher.app.desk.DeskConf = com.fglauncher.app.desk.DeskConf(),

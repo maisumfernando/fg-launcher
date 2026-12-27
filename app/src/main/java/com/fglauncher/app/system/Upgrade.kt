@@ -1,0 +1,102 @@
+package com.fglauncher.app.system
+
+import android.content.Context
+import android.util.Log
+import com.fglauncher.app.BuildConfig
+import com.fglauncher.app.Hub
+import com.fglauncher.app.MainActivity
+import com.fglauncher.app.core.Store
+import com.fglauncher.app.core.t
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+/**
+ * Uma versão entrou por cima da outra. Antes de qualquer peça nova ler as configurações, elas são copiadas do jeito que a versão
+ * anterior as deixou. Depois, o launcher confere o que a TV pode ter desligado na troca e volta para o lugar dele.
+ */
+object Upgrade {
+    private const val KEEP = 6
+    /** Até a 1.6, nenhuma versão anotava o próprio número. */
+    private const val UNKNOWN = 8
+
+    private fun notes(app: Context) = app.getSharedPreferences("versoes", Context.MODE_PRIVATE)
+    private fun shelf(app: Context) = File(app.filesDir, "copias").apply { mkdirs() }
+
+    /** De que versão se veio, enquanto a chegada não terminou de ser arrumada; zero fora disso. */
+    @Volatile var from = 0
+        private set
+
+    /** Chamado antes de a configuração ser aberta. Não pode falhar: o que der errado aqui fica só no registro. */
+    fun before(app: Context) = runCatching {
+        val n = notes(app); val now = BuildConfig.VERSION_CODE
+        val config = File(app.filesDir, "config.json")
+        val last = n.getInt("codigo", if (config.exists()) UNKNOWN else 0)
+        if (last == now) { from = n.getInt("vindo", 0); return@runCatching }
+        if (last > 0) {
+            Log.i("FG", "a versão mudou de $last para $now")
+            if (config.exists()) { save(app, last); File(app.filesDir, "quedas").delete() }
+            from = last
+        }
+        n.edit().putInt("codigo", now).putInt("vindo", from).commit()
+    }.onFailure { Log.w("FG", "a cópia antes da versão nova falhou", it) }
+
+    /**
+     * O que falta depois da troca. O Android encerra o assistente junto com a versão antiga e nem sempre o religa, e uma TV que recebeu
+     * a versão por arquivo pode tê-lo desligado. Aqui ele volta, se a licença de ajustes protegidos já foi dada.
+     */
+    suspend fun after(hub: Hub, front: Boolean = false) {
+        if (from == 0) return
+        val came = from; from = 0
+        notes(hub.app).edit().remove("vindo").apply()
+        hub.updater.arrived(came)
+        if (!hub.store.now.onboarded) return
+        hub.tv.keepHelper()
+        val back = notes(hub.app).getBoolean("voltar", false)
+        if (back) notes(hub.app).edit().remove("voltar").apply()
+        // A troca fecha o launcher. Se ele estava na tela, volta para ela em vez de deixar a TV na de fábrica.
+        if (front && back && !MainActivity.visible) runCatching { Actions.home(hub.app) }
+        if (hub.tv.access.value.secure && hub.store.now.helperOn && hub.store.now.helperKeep) hub.scope.launch {
+            repeat(3) {
+                delay(4_000); hub.tv.refresh()
+                if (HelperService.instance != null) return@launch
+                Log.i("FG", "o assistente não voltou com a versão nova: liga de novo"); hub.tv.rouse()
+            }
+        }
+    }
+
+    /** O launcher vai ser trocado agora, e a pessoa estava nele. */
+    fun leaving(app: Context, home: Boolean) { notes(app).edit().putBoolean("voltar", home).commit() }
+
+    // ---- Cópias das configurações ----
+
+    class Copy(val file: File, val at: Long, val version: String)
+
+    fun save(app: Context, code: Int = BuildConfig.VERSION_CODE): Boolean = runCatching {
+        val config = File(app.filesDir, "config.json"); if (!config.exists() || config.length() < 3) return false
+        val stamp = System.currentTimeMillis()
+        config.copyTo(File(shelf(app), "config-$stamp-$code.json"), overwrite = true)
+        copies(app).drop(KEEP).forEach { it.file.delete() }
+        true
+    }.getOrDefault(false)
+
+    fun copies(app: Context): List<Copy> = shelf(app).listFiles().orEmpty().mapNotNull { f ->
+        val m = Regex("config-(\\d+)-(\\d+)\\.json").matchEntire(f.name) ?: return@mapNotNull null
+        Copy(f, m.groupValues[1].toLong(), nameOf(m.groupValues[2].toInt()))
+    }.sortedByDescending { it.at }
+
+    /** Volta às configurações de uma cópia, sem perder as de agora: elas viram uma cópia também. */
+    suspend fun restore(hub: Hub, c: Copy): Boolean = withContext(Dispatchers.IO) {
+        hub.store.flush(); save(hub.app)
+        runCatching { hub.store.import(c.file.readText()) }.getOrDefault(false).also { if (it) hub.store.flush() }
+    }
+
+    /** O nome que a pessoa conhece, a partir do número interno. */
+    fun nameOf(code: Int): String = when {
+        code <= UNKNOWN -> t("1.6 ou anterior")
+        code == BuildConfig.VERSION_CODE -> BuildConfig.VERSION_NAME
+        else -> "${code / 1000}.${code / 100 % 10}"
+    }
+}

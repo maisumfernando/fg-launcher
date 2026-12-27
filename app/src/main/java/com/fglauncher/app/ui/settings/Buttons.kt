@@ -115,6 +115,10 @@ private fun withHelper(hub: Hub, m: Modals, next: () -> Unit) {
     else m.open { close -> TurnOnHelper(hub, close, next) }
 }
 
+/** O ponteiro do controle depende do assistente: liga e, em seguida, já mostra o ponteiro. */
+@Composable
+internal fun needPointer(hub: Hub, close: () -> Unit) = TurnOnHelper(hub, close, { Actions.run(hub, "pointer") }, t("É ele que transforma as setas do controle num ponteiro, em qualquer aplicativo. Assim que ligar, o ponteiro aparece."))
+
 /** A TV encerrou ou desligou o assistente que a pessoa tinha ligado. Quem responde que não quer não é perguntado de novo. */
 @Composable
 fun HelperStopped(hub: Hub, close: () -> Unit) = TurnOnHelper(hub, close, {}, t("Ele estava ligado e parou. Sem ele, o botão Início abre a tela original da TV, e não o launcher.")) { hub.store.edit { it.copy(helperOn = false) } }

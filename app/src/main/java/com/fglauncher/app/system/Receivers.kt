@@ -7,6 +7,20 @@ import com.fglauncher.app.Hub
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** O Android acabou de trocar o launcher por uma versão nova dele mesmo. */
+class UpgradeReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        val hub = Hub.get(context); val pending = goAsync()
+        hub.scope.launch { runCatching { Upgrade.after(hub, front = true) }; pending.finish() }
+    }
+}
+
+/** A resposta do Android ao pedido de instalar uma versão nova: ver [Updater]. */
+class InstallReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = Hub.get(context).updater.answered(intent)
+}
+
 /** Abre o launcher assim que a TV liga e, se a pessoa quiser, já entra num aplicativo ou numa entrada. */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

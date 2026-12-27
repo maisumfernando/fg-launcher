@@ -147,9 +147,11 @@ class MainActivity : ComponentActivity() {
             if (!conf.onboarded) Stage { Onboarding(hub) }
             else Stage {
                 val modals = LocalModals.current
+                // O botão que abre o painel também o fecha.
+                val board = remember { arrayOfNulls<() -> Unit>(1) }
                 fun go(to: Place) {
                     when (to) {
-                        Place.CENTRAL -> modals.open { close -> Box(Modifier.fillMaxSize(), Alignment.TopEnd) { CentralPanel(hub, floating = false, onClose = close, onPlace = { close(); go(it) }) } }
+                        Place.CENTRAL -> board[0]?.invoke() ?: modals.open { close -> androidx.compose.runtime.DisposableEffect(Unit) { board[0] = close; onDispose { board[0] = null } }; Box(Modifier.fillMaxSize(), Alignment.TopEnd) { CentralPanel(hub, floating = false, onClose = close, onPlace = { close(); go(it) }) } }
                         Place.PHONE -> modals.open { close -> PhoneSheet(hub, close) }
                         Place.SPEED -> modals.open { close -> SpeedSheet(hub, close) }
                         Place.SUPPORT -> modals.open { close -> SupportSheet(hub, close) }
@@ -288,7 +290,7 @@ class MainActivity : ComponentActivity() {
             return true
         }
         if (event.action == KeyEvent.ACTION_UP && hub.store.now.onboarded) when (event.keyCode) {
-            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_INFO -> { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)); return true }
+            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_NOTIFICATION -> { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)); return true }
             KeyEvent.KEYCODE_SEARCH -> { hub.events.tryEmit(UiEvent.Open(Place.SEARCH)); return true }
         }
         return super.dispatchKeyEvent(event)

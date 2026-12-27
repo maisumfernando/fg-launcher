@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -98,6 +99,10 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
     /** Algumas TVs desligam os assistentes a cada reinício. Se a pessoa quis o dela ligado, ele volta. */
     fun keepHelper() { refresh(); val c = store.now; if (c.helperOn && c.helperKeep && !state.value.helper) setHelper(true) }
 
+    /** Desliga e liga: acorda o assistente que está marcado como ligado e não está rodando. */
+    suspend fun rouse() = withContext(NonCancellable) { rousing.withLock { if (HelperService.instance == null && state.value.secure) { if (state.value.helper) { setHelper(false); delay(700) }; setHelper(true); delay(1_200) } } }
+    private val rousing = kotlinx.coroutines.sync.Mutex()
+
     /**
      * O assistente está marcado como ligado, mas não está rodando: acontece quando o Android o encerra e desiste de religar. Desligar e
      * ligar de novo o acorda. Sem a licença de ajustes protegidos, só a pessoa pode fazer isso, e a resposta é verdadeiro: ela precisa
@@ -107,7 +112,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         delay(5_000); refresh()
         if (HelperService.instance != null || !store.now.helperOn) return false
         android.util.Log.i("FG", "o assistente estava parado")
-        if (state.value.secure) { if (state.value.helper) withContext(NonCancellable) { setHelper(false); delay(700); setHelper(true) }; return false }
+        if (state.value.secure) { if (state.value.helper) rouse(); return false }
         // Logo depois de ligada, a TV demora a iniciar o que está marcado.
         if (state.value.helper) repeat(45) { delay(1_000); if (HelperService.instance != null) return false }
         refresh()

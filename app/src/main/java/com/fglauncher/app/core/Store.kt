@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.security.MessageDigest
 
@@ -36,23 +37,33 @@ class Store(context: Context, private val scope: CoroutineScope = CoroutineScope
 
     fun export(): String = json.encodeToString(Config.serializer(), now)
 
-    fun import(text: String): Boolean = runCatching { json.decodeFromString(Config.serializer(), text) }
-        .onSuccess { new -> state.update { new.current().copy(onboarded = true) } }.isSuccess
+    fun import(text: String): Boolean = parse(text)?.takeIf { it != Config() }?.also { new -> state.update { new.current().copy(onboarded = true) } } != null
 
     @Synchronized
     private fun write(value: Config) {
         runCatching {
             val temp = File(file.path + ".novo")
-            temp.writeText(json.encodeToString(Config.serializer(), value))
+            // Há quem desligue a TV na tomada. Sem esperar o texto chegar ao armazenamento, o arquivo novo podia tomar o lugar do bom ainda vazio.
+            temp.outputStream().use { o -> o.write(json.encodeToString(Config.serializer(), value).toByteArray()); o.flush(); runCatching { o.fd.sync() } }
             if (file.exists()) file.copyTo(backup, overwrite = true)
             check(temp.renameTo(file))
         }
     }
 
-    private fun read(from: File): Config? = runCatching { json.decodeFromString(Config.serializer(), from.readText()).current() }.getOrNull()
+    private fun read(from: File): Config? = runCatching { parse(from.readText())?.current() }.getOrNull()
 
     companion object {
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; coerceInputValues = true; prettyPrint = true }
+
+        /**
+         * Lê uma configuração escrita por qualquer versão. Se um ajuste veio de um jeito que esta não entende, só ele volta ao de fábrica:
+         * antes, um único valor estranho fazia a pessoa perder tudo. Nulo quando o texto nem é uma configuração.
+         */
+        fun parse(text: String): Config? = runCatching { json.decodeFromString(Config.serializer(), text) }.getOrNull() ?: runCatching {
+            val all = json.parseToJsonElement(text) as? JsonObject ?: return null
+            val good = all.filter { (k, v) -> runCatching { json.decodeFromJsonElement(Config.serializer(), JsonObject(mapOf(k to v))) }.isSuccess }
+            if (good.isEmpty()) null else json.decodeFromJsonElement(Config.serializer(), JsonObject(good))
+        }.getOrNull()
 
         fun hash(pin: String): String = MessageDigest.getInstance("SHA-256").digest("fg-launcher:$pin".toByteArray()).joinToString("") { "%02x".format(it) }
     }
