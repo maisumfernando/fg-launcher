@@ -367,6 +367,9 @@ class MelhoriasTelasTest {
         assertTrue("e fica guardada: ${ensinada()}", ensinada().contains(".SoundActivity|")); shot("x14-marcada"); toca("Som do fabricante"); Thread.sleep(900); assertEquals("apertar de novo desmarca", "", ensinada()); assertTrue("sem sair do launcher: ${ativa()}", "com.fglauncher.app/" in ativa()); shot("x14-desmarcada")
         toca("Efeitos do fabricante"); assertTrue("avisa que ela não abre: ${leitor.textos().take(30)}", leitor.espera(20_000) { leitor.tem("não abre nesta TV") }); assertEquals("e não a guarda", "", ensinada()); shot("x14-nao-abre", 200); key(back); Thread.sleep(700)
         // Nenhuma do fabricante abre: entra a do Android, e nunca um clique que não dá em nada.
-        fabricante(2); home(); conf { it.copy(screens = emptyMap()) }; ins.runOnMainSync { Actions.run(hub, "tvsound") }; ate("sem nenhuma, a do Android", 45_000) { ativa().let { "settings" in it && "fabricante" !in it } }; shot("x14-android", 1_500); volta(); fabricante(0)
+        fabricante(2); home(); conf { it.copy(screens = emptyMap()) }; ins.runOnMainSync { Actions.run(hub, "tvsound") }; ate("sem nenhuma, a do Android", 45_000) { ativa().let { "settings" in it && "fabricante" !in it } }; shot("x14-android", 1_500); volta()
+        // Na terceira vez, já não se espera por quem recusou as duas primeiras.
+        ins.runOnMainSync { Actions.run(hub, "tvsound") }; ate("de novo, a do Android", 45_000) { ativa().let { "settings" in it && "fabricante" !in it } }; Thread.sleep(1_500); volta()
+        ins.runOnMainSync { Actions.run(hub, "tvsound") }; ate("e depois, na hora", 4_000) { ativa().let { "settings" in it && "fabricante" !in it } }; Thread.sleep(1_500); volta(); fabricante(0)
     }
 }

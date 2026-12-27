@@ -104,17 +104,20 @@ object Original {
     suspend fun show(hub: Hub, m: Menu): Boolean {
         val mine = ++turn
         val doors = withContext(Dispatchers.IO) { doors(hub, m) }; val screens = hub.store.now.screens; val good = "${m.id}!"
-        val ways = (listOfNotNull(Way.of(screens[m.id]), Way.of(screens[good])) + doors.filter { !it.both }.take(5).flatMap { it.ways }).distinct()
+        // Onde todas já recusaram duas vezes, não se faz a pessoa esperar por elas de novo. "Automático", na lista, recomeça a procura.
+        val lost = screens["${m.id}?"]?.toIntOrNull() ?: 0
+        val ways = (listOfNotNull(Way.of(screens[m.id])) + if (lost >= 2) emptyList() else listOfNotNull(Way.of(screens[good])) + doors.filter { !it.both }.take(5).flatMap { it.ways }).distinct()
         warm.clear(); late?.cancel(); late = hub.scope.launch { delay(1_400); hub.toast(t("Abrindo a tela da TV…")) }
         val t0 = SystemClock.uptimeMillis()
         try { for (w in ways) {
             // Uma TV que recusa todas não pode deixar a pessoa esperando: depois de um tempo, vai-se direto à tela do Android.
-            if (SystemClock.uptimeMillis() - t0 > 12_000) break
+            if (SystemClock.uptimeMillis() - t0 > 7_500) break
             val f = land(hub, w.at.packageName) { hub.tv.open(w.intent()) }
-            if (f == Fate.SHOWN && w.text != screens[m.id] && w.text != screens[good]) hub.store.edit { it.copy(screens = it.screens + (good to w.text)) }
+            if (f == Fate.SHOWN && w.text != screens[m.id] && w.text != screens[good]) hub.store.edit { it.copy(screens = it.screens + (good to w.text) - "${m.id}?") }
             if (f != Fate.NOTHING || mine != turn) return true
             android.util.Log.i("FG", "${w.at.flattenToShortString()} ${w.action.orEmpty()}: não apareceu")
         }
+        if (ways.isNotEmpty() && lost < 2) hub.store.edit { it.copy(screens = it.screens + ("${m.id}?" to "${lost + 1}")) }
         // Em alguns modelos da TCL, a tela é um painel desenhado por um serviço dela, e não uma atividade.
         for (i in drawn(hub)) if (land(hub, i.component!!.packageName) { runCatching { hub.app.startService(i) }.getOrNull() != null } != Fate.NOTHING || mine != turn) return true
         // Do Android 12 em diante, algumas TVs juntam as duas numa tela só, e só respondem pelo nome de uma delas.
@@ -130,7 +133,7 @@ object Original {
         for (w in d.ways) { if (land(hub, d.at.packageName) { hub.tv.open(w.intent()) } != Fate.NOTHING) { hub.store.edit { it.copy(screens = it.screens + (m.id to w.text)) }; return true }; if (mine != turn) return true }
         return false
     }
-    fun forget(hub: Hub, m: Menu) = hub.store.edit { it.copy(screens = it.screens - m.id) }
+    fun forget(hub: Hub, m: Menu) = hub.store.edit { it.copy(screens = it.screens - m.id - "${m.id}!" - "${m.id}?") }
     fun taught(screens: Map<String, String>, m: Menu, d: Door) = Way.of(screens[m.id])?.at == d.at
 
     private fun drawn(hub: Hub): List<Intent> {
