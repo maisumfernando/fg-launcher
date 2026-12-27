@@ -3,7 +3,7 @@
 'use strict';
 const P = (() => {
   const box = document.getElementById('p'), kept = new Map();
-  let deck = {w: 1280, h: 720, n: 0}, at = -1, step = 0, layer = null, now = null, busy = false, want = null, told = 0;
+  let deck = {w: 1280, h: 720, n: 0}, at = -1, step = 0, layer = null, now = null, busy = false, want = null, bound = 0, told = 0;
   const calm = location.hash === '#parado';
   const json = u => fetch(u).then(r => { if (!r.ok) throw r.status; return r.json(); });
   const get = i => { if (!kept.has(i)) { kept.set(i, json('s/' + i)); kept.get(i).catch(() => kept.delete(i)); } return kept.get(i); };
@@ -79,7 +79,7 @@ const P = (() => {
   };
   const go = async (i, k = 0) => {
     i = Math.max(0, Math.min(deck.n - 1, i)); if (busy) { want = [i, k]; return; }
-    busy = true; told++;
+    busy = true; bound = i; told++;
     try {
       const back = i < at, [l, s] = await make(i, k), old = layer, was = now; if (old) quiet(old);
       layer = l; now = s; at = i; step = k < 0 ? total(s) : k; l.style.visibility = '';
@@ -90,17 +90,17 @@ const P = (() => {
     } finally { busy = false; if (want) { const w = want; want = null; go(...w); } }
   };
   const next = () => {
-    if (!now) return 'no'; if (busy) { const w = want ? want[0] : at; if (w + 1 < deck.n) want = [w + 1, 0]; return 'go'; }
+    if (!now) return 'no'; if (busy) { const w = want ? want[0] : bound; if (w + 1 < deck.n) want = [w + 1, 0]; return 'go'; }
     if (step < total(now)) { told++; settle(layer, now, step); run(layer, plan(now)[step++]); return 'step'; }
     const v = media(); if (v) { start(v); return 'play'; }
     if (at + 1 >= deck.n) return 'end'; go(at + 1); return 'go';
   };
   const prev = () => {
-    if (!now) return 'no'; if (busy) { const w = want ? want[0] : at; if (w > 0) want = [w - 1, -1]; return 'go'; }
+    if (!now) return 'no'; if (busy) { const w = want ? want[0] : bound; if (w > 0) want = [w - 1, -1]; return 'go'; }
     if (step > auto(now)) { told++; settle(layer, now, --step); return 'step'; }
     if (at <= 0) return 'start'; go(at - 1, -1); return 'go';
   };
-  const state = () => ({i: want ? want[0] : at, n: deck.n, step: step - (now ? auto(now) : 0), steps: now ? total(now) - auto(now) : 0, busy: busy, media: layer ? [...layer.querySelectorAll('.m')].some(v => !v.paused) : false});
+  const state = () => ({i: want ? want[0] : busy ? bound : at, n: deck.n, step: step - (now ? auto(now) : 0), steps: now ? total(now) - auto(now) : 0, busy: busy, media: layer ? [...layer.querySelectorAll('.m')].some(v => !v.paused) : false});
   /* Um slide inteiro, parado, para uma miniatura. */
   const still = async i => { const old = layer, [l, s] = await make(i, -1); layer = l; now = s; at = i; step = total(s); l.style.visibility = ''; if (old) old.remove(); keep(i); return 1; };
 

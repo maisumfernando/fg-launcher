@@ -30,22 +30,24 @@ class Node(val name: String, val attrs: Map<String, String>) {
     fun rel(k: String): String? = attrs["r:$k"] ?: attrs.entries.firstOrNull { it.key.endsWith(":$k") }?.value
 
     companion object {
-        private const val DEEP = 200; private const val MANY = 600_000
+        private const val DEEP = 200; private const val MANY = 600_000; private const val LONG = 64L shl 20
 
         /** @param mixed guarda também a ordem entre textos e elementos. */
         fun read(input: InputStream, mixed: Boolean = false): Node {
-            val root = Node("", emptyMap()); val path = ArrayList<Node>().apply { add(root) }; var count = 0
+            val root = Node("", emptyMap()); val path = ArrayList<Node>().apply { add(root) }; var count = 0; var letters = 0L
             val word = StringBuilder()
             fun flush() { if (word.isEmpty()) return; val n = path.last(); val s = word.toString(); word.setLength(0); if (mixed) (n.flow ?: ArrayList<Any>().also { n.flow = it }) += s else if (n.kids.isEmpty()) n.text += s }
+            // Nenhum .pptx ou .odp define palavras próprias no começo do XML. Quem faz isso quer que uma linha vire um texto sem fim.
+            val safe = input.buffered(64 * 1_024); safe.mark(16 * 1_024); val head = ByteArray(8 * 1_024); val n = safe.read(head); safe.reset(); check(n < 0 || !String(head, 0, n, Charsets.ISO_8859_1).replace("\u0000", "").contains("<!DOCTYPE", true)) { "documento com definições próprias" }
             val f = SAXParserFactory.newInstance().apply { isNamespaceAware = false }
-            f.newSAXParser().parse(InputSource(input), object : DefaultHandler() {
+            f.newSAXParser().parse(InputSource(safe), object : DefaultHandler() {
                 override fun startElement(u: String?, l: String?, q: String, a: Attributes) {
                     flush(); check(path.size < DEEP && ++count < MANY) { "fundo demais" }
                     val m: Map<String, String> = if (a.length == 0) emptyMap() else HashMap<String, String>(a.length * 2).also { for (i in 0 until a.length) it[a.getQName(i)] = a.getValue(i) }
                     val n = Node(q.substringAfter(':'), m); val up = path.last(); up.kids += n; if (mixed) (up.flow ?: ArrayList<Any>().also { up.flow = it }) += n; path += n
                 }
                 override fun endElement(u: String?, l: String?, q: String) { flush(); path.removeAt(path.lastIndex) }
-                override fun characters(c: CharArray, s: Int, n: Int) { word.append(c, s, n) }
+                override fun characters(c: CharArray, s: Int, n: Int) { letters += n; check(letters < LONG) { "texto demais" }; word.append(c, s, n) }
                 // Nada fora do arquivo é lido, nem quando ele pede.
                 override fun resolveEntity(p: String?, s: String?) = InputSource(java.io.StringReader(""))
             })
