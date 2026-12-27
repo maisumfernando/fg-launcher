@@ -142,8 +142,9 @@ jobs:
           for v in 1 2 3; do ./gradlew --no-daemon -PsemEncolher :app:assembleCompletaEnsaio -q && break; sleep 40; done
           cp app/build/outputs/apk/completa/ensaio/*.apk /tmp/inteiro.apk
           # A lista que as bibliotecas trazem sai: aqui só vale o que foi usado de verdade.
+          keytool -genkeypair -keystore /tmp/teste.jks -storepass android -keypass android -alias teste -keyalg RSA -validity 30 -dname CN=teste
           zip -qd /tmp/inteiro.apk 'assets/dexopt/*'; "$ANDROID_HOME/build-tools/37.0.0/zipalign" -P 16 -f 4 /tmp/inteiro.apk /tmp/alinhado.apk && mv /tmp/alinhado.apk /tmp/inteiro.apk
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android /tmp/inteiro.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks /tmp/teste.jks --ks-pass pass:android /tmp/inteiro.apk
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Anotar

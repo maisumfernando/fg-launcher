@@ -14,6 +14,8 @@ A assinatura vem antes e a publicação depois, no dia que ele escolher. Desde a
 
 Os assinados ficam 90 dias no GitHub, o máximo de um repositório público, e uma cópia fica com o Claude.
 
+**A lista do que se usa.** `app/src/main/baseline-prof.txt` diz ao Android que partes do launcher deixar compiladas. Ela é anotada por `tools/receita.py`, que anda pelas telas numa TV emulada: um envio com `[receita]` na mensagem a refaz e mede quanto cada jeito de compilar custa. Vale refazer quando as telas mudarem bastante. Cada APK leva essa lista também em `assets/receita`, e a atualização por dentro a entrega ao Android junto com a versão nova.
+
 **Repositório privado na espera.** Pode ficar, depois de assinar. Enquanto estiver privado, o GitHub ignora o ambiente e os segredos, e tira o site do ar: as TVs não acham versão nova, e nada mais acontece com elas. De volta a público, os dois valem de novo, e o site precisa ser ligado outra vez em Settings, Pages. As estrelas do repositório se perdem na troca. Enquanto estiver público, quem tem conta no GitHub consegue achar os assinados na página da execução.
 
 **Se um dia a chave mudar:** pôr a impressão digital da nova em `tools/impressao.txt` e no leia-me, e avisar na página e nas notas que a versão não instala por cima. Foi o que aconteceu entre a 1.1 e a 1.6.
