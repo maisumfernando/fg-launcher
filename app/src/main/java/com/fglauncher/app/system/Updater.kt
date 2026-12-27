@@ -228,7 +228,7 @@ class Updater(private val hub: Hub) {
         work = hub.scope.launch {
             val f = fetch(r) ?: return@launch
             flow.value = State.Found(r)
-            repeat(40) { if (still()) { val n = if (notes.getInt("tentada", 0) == r.code) notes.getInt("vezes", 0) + 1 else 1; notes.edit().putInt("tentada", r.code).putInt("vezes", n).commit(); place(r, f); return@launch }; delay(60_000) }
+            repeat(40) { if (still()) { val n = if (notes.getInt("tentada", 0) == r.code) notes.getInt("vezes", 0) + 1 else 1; notes.edit().putInt("tentada", r.code).putInt("vezes", n).commit(); place(r, f); return@launch }; delay(if (hurry) 3_000 else 60_000) }
         }
     }
 
@@ -258,9 +258,11 @@ class Updater(private val hub: Hub) {
     fun fresh(): Boolean = notes.getInt("novo", 0) == BuildConfig.VERSION_CODE && run { notes.edit().remove("novo").apply(); true }
 
     companion object {
-        private const val FIRST = 45_000L
-        private const val ROUND = 30 * 60_000L
-        private const val IDLE = 12 * 60_000L
+        /** No teste do emulador, que pergunta a uma página de mentira, ninguém espera meia hora. */
+        private val hurry = BuildConfig.FONTE.startsWith("http://10.0.2.2")
+        private val FIRST = if (hurry) 8_000L else 45_000L
+        private val ROUND = if (hurry) 5_000L else 30 * 60_000L
+        private val IDLE = if (hurry) 15_000L else 12 * 60_000L
 
         /** As novidades desta versão, para quem a instalou por arquivo. */
         val NEWS = listOf(

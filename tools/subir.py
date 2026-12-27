@@ -1,0 +1,160 @@
+"""A 1.6 que está publicada, já configurada e em uso, recebe esta versão dos dois jeitos que existem: por arquivo, pela tela de instalação
+do Android, como quem baixa pelo navegador; e pelo próprio launcher, com uma página de mentira nesta máquina. Depois de cada troca, sem
+ninguém mexer em nada, o assistente do controle, as licenças e as configurações têm de estar como antes.
+
+O arquivo do GitHub é assinado aqui com uma chave de teste, a mesma das versões novas, porque a de verdade só existe com o dono."""
+import hashlib, json, os, pathlib, re, subprocess, time, xml.etree.ElementTree as ET
+P = "com.fglauncher.app"; OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True); falhas = []; SERV = f"{P}/{P}.system.HelperService"; D = f"/data/data/{P}/files"
+def roda(*a, **k): return subprocess.run(a, capture_output=True, text=True, errors="replace", **k)
+def adb(*a, limite=150): return roda("adb", *a, timeout=limite).stdout
+def sh(c, limite=90): return adb("shell", c, limite=limite)
+def foto(n): (OUT / f"{n}.png").write_bytes(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout)
+def vale(ok, o): print(("certo: " if ok else "ERRADO: ") + o, flush=True); ok or falhas.append(o); return ok
+API = int(sh("getprop ro.build.version.sdk").strip() or 0)
+
+def tela():
+    for _ in range(8):
+        sh("rm -f /sdcard/t.xml; uiautomator dump /sdcard/t.xml"); x = sh("cat /sdcard/t.xml")
+        if "<hierarchy" in x: return list(ET.fromstring(x[x.index("<hierarchy"):x.index("</hierarchy>") + 12]).iter("node"))
+        time.sleep(1.5)
+    return []
+def acha(regra, vezes=8):
+    """O meio do primeiro item da tela cujo texto é este."""
+    for _ in range(vezes):
+        for n in tela():
+            for t in (n.get("text"), n.get("content-desc")):
+                if t and re.fullmatch(regra, t.strip(), re.I):
+                    a = list(map(int, re.findall(r"\d+", n.get("bounds")))); return (a[0] + a[2]) // 2, (a[1] + a[3]) // 2
+        time.sleep(2)
+def toca(regra, vezes=8):
+    p = acha(regra, vezes)
+    if p: sh(f"input tap {p[0]} {p[1]}")
+    return p is not None
+
+class Controle:
+    """Um controle remoto de verdade para o Android: só assim o assistente ouve os botões."""
+    MAPA = {"inicio": 172, "voltar": 158, "cima": 103, "baixo": 108, "esq": 105, "dir": 106, "ok": 353, "rapido": 0}
+    def __init__(s):
+        s.p = subprocess.Popen(["adb", "shell", "uinput", "-"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        s.diz({"id": 1, "command": "register", "name": "Controle", "vid": 6353, "pid": 11330, "bus": "bluetooth", "configuration": [{"type": 100, "data": [1]}, {"type": 101, "data": [172, 158, 103, 108, 105, 106, 353]}]}); time.sleep(2)
+    def diz(s, o):
+        try: s.p.stdin.write((json.dumps(o) + "\n").encode()); s.p.stdin.flush()
+        except OSError: pass
+    def aperta(s, *q):
+        for k in q:
+            if s.p.poll() is not None: sh("input keyevent " + {"inicio": "3", "voltar": "4", "cima": "19", "baixo": "20", "esq": "21", "dir": "22", "ok": "23"}[k])
+            else:
+                for v in (1, 0): s.diz({"id": 1, "command": "inject", "events": [1, s.MAPA[k], v, 0, 0, 0]}); time.sleep(.05)
+            time.sleep(.35)
+
+def frente():
+    m = re.search(r"(?:topResumedActivity|mResumedActivity|ResumedActivity)[=:].*?u0 ([\w.]+)/([\w.]+)", sh("dumpsys activity activities | grep -E 'ResumedActivity' | head -2")); return m[1] if m else "?"
+def versao(): return (re.search(r"versionCode=(\d+)", sh(f"dumpsys package {P} | grep versionCode")) or [0, "0"])[1]
+def assistente():
+    d = sh("dumpsys accessibility"); i = d.find("Bound services")
+    return {"marcado": "HelperService" in sh("settings get secure enabled_accessibility_services"), "ligado": "label=" in d[i:i + 400] if i >= 0 else False, "restrito": (sh(f"appops get {P} ACCESS_RESTRICTED_SETTINGS").strip().splitlines() or ["?"])[-1][-50:]}
+def espera(o, ate):
+    fim = time.time() + ate
+    while time.time() < fim:
+        if o(): return True
+        time.sleep(1)
+    return False
+def responde():
+    """De outro aplicativo, o botão Início leva ao launcher."""
+    if c.p.poll() is not None: return None
+    sh("am start -a android.settings.SETTINGS"); time.sleep(3); fora = frente(); c.aperta("inicio"); return fora != P and espera(lambda: frente() == P, 8)
+
+# ---- Os arquivos ----
+S = sorted(pathlib.Path(os.environ["ANDROID_HOME"], "build-tools").iterdir())[-1]
+roda("keytool", "-genkeypair", "-keystore", "/tmp/k.jks", "-storepass", "ensaio", "-keypass", "ensaio", "-alias", "t", "-keyalg", "RSA", "-keysize", "2048", "-validity", "30", "-dname", "CN=ensaio")
+def assina(de, para): roda("cp", de, para); r = roda(str(S / "apksigner"), "sign", "--ks", "/tmp/k.jks", "--ks-pass", "pass:ensaio", "--key-pass", "pass:ensaio", para); assert r.returncode == 0, r.stderr
+NOVAS = {n: f"/tmp/{n}.apk" for n in ("1701", "1702")}
+for n, para in NOVAS.items(): assina(f"app/build/outputs/apk/subir/{n}.apk", para)
+r = roda("gh", "release", "download", "v1.6", "-p", "FG-Launcher.apk", "-D", "/tmp/v16", "--clobber", "-R", os.environ["GITHUB_REPOSITORY"]); assert r.returncode == 0, r.stderr
+print("a 1.6 publicada:", hashlib.sha256(open("/tmp/v16/FG-Launcher.apk", "rb").read()).hexdigest())
+roda("bash", "-c", "cd /tmp && rm -rf lib && unzip -qo $OLDPWD/app/build/outputs/apk/subir/1701.apk 'lib/x86*/*' && zip -q -d v16/FG-Launcher.apk 'lib/*' 'META-INF/*.SF' 'META-INF/*.RSA'; zip -q -0 -r v16/FG-Launcher.apk lib")
+r = roda(str(S / "zipalign"), "-f", "-p", "4", "/tmp/v16/FG-Launcher.apk", "/tmp/v16/pronta.apk"); assert r.returncode == 0, r.stderr
+assina("/tmp/v16/pronta.apk", "/tmp/16.apk")
+for n in ("/tmp/16.apk", *NOVAS.values()): print(n, os.path.getsize(n) // 1000, "kB", roda(str(S / "aapt2"), "dump", "badging", n).stdout.splitlines()[0])
+pathlib.Path("/tmp/pagina").mkdir(exist_ok=True); roda("cp", NOVAS["1702"], "/tmp/pagina/nova.apk")
+SHA = hashlib.sha256(open("/tmp/pagina/nova.apk", "rb").read()).hexdigest()
+def pagina(**muda):
+    v = {"codigo": 1702, "nome": "1.7.2", "parte": 100, "minimo": 26, "novidades": {"en-US": ["Um teste do atualizador"], "pt-BR": ["Um teste do atualizador"]}, "arquivos": {"completa": {"url": "http://10.0.2.2:8099/nova.apk", "sha256": SHA, "tamanho": os.path.getsize("/tmp/pagina/nova.apk")}}}; v.update(muda)
+    pathlib.Path("/tmp/pagina/versao.json").write_text(json.dumps({"esquema": 1, "versoes": [v]}))
+pagina(); servidor = subprocess.Popen(["python3", "-m", "http.server", "8099", "-d", "/tmp/pagina"], stdout=open("/tmp/pagina.log", "w"), stderr=subprocess.STDOUT)
+
+# ---- O aparelho ----
+adb("root"); time.sleep(4); adb("wait-for-device"); assert sh("id -u").strip() == "0", "sem acesso à pasta do aplicativo: o teste não vale"
+for x in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "pm disable-user --user 0 com.google.android.gms", "pm disable-user --user 0 com.android.vending", "wm dismiss-keyguard"): sh(x)
+c = Controle(); print("Android", API, sh("getprop ro.build.fingerprint").strip(), "| controle", c.p.poll() is None, flush=True)
+CONF = {"onboarded": True, "language": "pt-BR", "theme": "acai", "glass": 40, "clock": "STACKED", "hero": "MEDIUM", "clickSound": False, "calmAfter": 0, "helperOn": True, "shortcutsTwo": True, "panelGrid": True, "quietFrom": 22, "quietTo": 7, "pointerSpeed": 160,
+    "favorites": ["com.android.settings", "tool:calc", "cam:c1"], "names": {"com.android.settings": "Meus ajustes"}, "hidden": ["com.exemplo.oculto"], "pinHash": "abc123", "shortcuts": ["tools", "sleep"], "shortcutsBelow": ["clean"], "panel": ["volume", "sleep", "mute"],
+    "rows": [{"id": "favorites", "kind": "FAVORITES", "title": "Favoritos"}, {"id": "g1", "kind": "GROUP", "title": "Crianças", "apps": ["com.android.settings"]}, {"id": "shortcuts", "kind": "SHORTCUTS", "title": "Atalhos"}, {"id": "cameras", "kind": "CAMERAS", "title": "Câmeras"}],
+    "buttons": [{"key": 183, "press": "SHORT", "action": "app:com.android.settings"}, {"key": 0, "press": "SHORT", "action": "last", "scan": 586}], "remotes": [{"key": 0, "scan": 586, "name": "Globoplay"}], "macros": [{"id": "m1", "name": "Noite de filme", "steps": ["warm:40"]}],
+    "cameras": [{"id": "c1", "name": "Portão", "brand": "outra", "host": "10.0.2.2", "url": "rtsp://10.0.2.2:8554/nada", "password": "segredo", "dual": True, "lens": "TOP"}], "desk": {"known": True, "bare": True}}
+pathlib.Path("/tmp/config.json").write_text(json.dumps(CONF)); adb("push", "/tmp/config.json", "/data/local/tmp/config.json")
+def liga(): sh(f"settings put secure enabled_accessibility_services {SERV}; settings put secure accessibility_enabled 1")
+def prepara(apk, protegidos, muda=None):
+    """O launcher instalado e em uso, com a configuração de quem já mexeu em tudo."""
+    adb("uninstall", P); r = adb("install", apk); assert "Success" in r, r
+    sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4); sh(f"am force-stop {P}")
+    if muda: pathlib.Path("/tmp/config.json").write_text(json.dumps({**CONF, **muda})); adb("push", "/tmp/config.json", "/data/local/tmp/config.json")
+    dono = sh(f"stat -c %u:%g {D}").strip(); sh(f"cp /data/local/tmp/config.json {D}/config.json; rm -f {D}/config.anterior.json; chown {dono} {D}/config.json; restorecon -R {D}; am force-stop com.android.settings")
+    sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow; appops set {P} ACCESS_RESTRICTED_SETTINGS allow; cmd role add-role-holder android.app.role.HOME {P}; dumpsys deviceidle whitelist +{P}")
+    if protegidos: sh(f"pm grant {P} android.permission.WRITE_SECURE_SETTINGS")
+    sh(f"am start -W -n {P}/.MainActivity"); time.sleep(3)
+    for _ in range(5):
+        liga(); time.sleep(3)
+        if assistente()["ligado"]: break
+    time.sleep(3)
+def por_arquivo(apk):
+    """Baixado, achado no gerenciador de arquivos e aberto: a tela de instalação é a do Android."""
+    gerente = next((p for p in ("com.google.android.documentsui", "com.android.documentsui") if p in sh("pm list packages documentsui")), "com.android.documentsui"); sh(f"appops set {gerente} REQUEST_INSTALL_PACKAGES allow")
+    sh("rm -f /sdcard/Download/*.apk"); adb("push", apk, "/sdcard/Download/fgnovo.apk"); sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/fgnovo.apk; content call --uri content://media/ --method scan_volume --arg external_primary"); time.sleep(3)
+    for como in ("am start -a android.intent.action.VIEW_DOWNLOADS", "am start -a android.intent.action.VIEW -d content://com.android.externalstorage.documents/root/primary -t vnd.android.document/root"):
+        sh(como); time.sleep(4)
+        if toca(r"fgnovo(\.apk)?", 3): break
+        if toca("Downloads?", 2) and toca(r"fgnovo(\.apk)?", 3): break
+    else: foto(f"{API}-sem-arquivo"); return False
+    p = acha("update|install|atualizar|instalar|update anyway", 8); foto(f"{API}-instalador")
+    if not p: return False
+    # Ler a tela desliga os assistentes por um instante. Só depois de ele voltar é que se aperta.
+    espera(lambda: assistente()["ligado"], 12); time.sleep(2); sh(f"input tap {p[0]} {p[1]}"); return True
+def confere(nome, codigo, mudou=()):
+    vale(versao() == codigo, f"{nome}: a versão é a {codigo} ({versao()})")
+    g = json.loads(sh(f"cat {D}/config.json") or "{}"); ruins = [k for k in CONF if k not in mudou and k != "helperOn" and g.get(k) != CONF[k]]
+    vale(not ruins, f"{nome}: nenhuma configuração mudou {[(k, g.get(k)) for k in ruins][:3]}")
+    vale("config-" in sh(f"ls {D}/copias"), f"{nome}: a cópia das configurações está guardada")
+
+# ---- 1. Por arquivo, com tudo liberado ----
+print("== por arquivo, com as licenças de quem liberou tudo", flush=True); prepara("/tmp/16.apk", True); a0 = assistente(); r0 = responde(); print("na 1.6:", a0, "responde", r0, flush=True); vale(a0["ligado"], "na 1.6, o assistente está ligado"); foto(f"{API}-a-1.6")
+if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu"):
+    vale(espera(lambda: versao() == "1701", 90), "instalou"); time.sleep(2); logo = assistente(); print("logo depois:", logo, flush=True); foto(f"{API}-a-logo")
+    vale(espera(lambda: assistente()["ligado"], 40), f"sem abrir nada, o assistente voltou: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
+    sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); foto(f"{API}-a-1.7"); print("com o launcher aberto:", assistente(), flush=True); confere("por arquivo", "1701")
+
+# ---- 2. Por arquivo, sem a licença dos ajustes protegidos ----
+print("== por arquivo, sem os ajustes protegidos", flush=True); prepara("/tmp/16.apk", False); print("na 1.6:", assistente(), flush=True)
+if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu (2)"):
+    vale(espera(lambda: versao() == "1701", 90), "instalou (2)"); time.sleep(12); a = assistente(); print("depois:", a, "responde", responde(), flush=True); vale(a["marcado"], "a troca por arquivo não desmarca o assistente"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(14); foto(f"{API}-b-1.7"); print("com o launcher aberto:", assistente(), flush=True); confere("sem os protegidos", "1701")
+
+# ---- 3. Pelo próprio launcher, com a pessoa apertando OK ----
+print("== pelo próprio launcher", flush=True); prepara(NOVAS["1701"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
+vale(espera(lambda: "GET /versao.json" in open("/tmp/pagina.log").read(), 60), "o launcher perguntou à página"); time.sleep(4); pedido = open("/tmp/pagina.log").read().strip().splitlines(); print("\n".join(pedido[-3:]), flush=True)
+c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{API}-c-aviso"); c.aperta("ok"); time.sleep(3); foto(f"{API}-c-janela"); antes = versao(); c.aperta("ok"); time.sleep(4); foto(f"{API}-c-baixando")
+if API < 31: vale(toca("update|install|atualizar|instalar", 12), "o Android pede um OK"); foto(f"{API}-c-pergunta")
+vale(espera(lambda: versao() == "1702", 90), f"passou da {antes} para a {versao()}, {'sem perguntar nada' if API >= 31 else 'com um OK'}"); vale(espera(lambda: frente() == P, 25), f"o launcher voltou sozinho para a tela ({frente()})"); time.sleep(4); foto(f"{API}-c-depois")
+vale(espera(lambda: assistente()["ligado"], 40), f"o assistente continua: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher (3): {r}"); confere("pelo launcher", "1702"); vale("apk" not in sh(f"ls /data/data/{P}/cache/atualizacao 2>&1"), "o arquivo baixado foi apagado")
+
+# ---- 4. Um arquivo trocado no caminho não entra ----
+print("== arquivo trocado", flush=True); pagina(arquivos={"completa": {"url": "http://10.0.2.2:8099/nova.apk", "sha256": "0" * 64, "tamanho": 10}}); prepara(NOVAS["1701"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(16)
+c.aperta("cima"); c.aperta(*["esq"] * 9); c.aperta("ok"); time.sleep(3); c.aperta("ok"); time.sleep(14); foto(f"{API}-d-recusado"); vale(versao() == "1701", "o arquivo com a impressão digital errada não foi instalado")
+
+# ---- 5. Sozinho, com a TV parada ----
+if API >= 31:
+    print("== sozinho", flush=True); pagina(); prepara(NOVAS["1701"], True, {"updates": "AUTO"}); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
+    vale(espera(lambda: versao() == "1702", 150), f"atualizou sem ninguém apertar nada ({versao()})"); vale(espera(lambda: frente() == P, 25), "e continua no launcher"); time.sleep(5); vale(assistente()["ligado"], f"com o assistente: {assistente()}"); foto(f"{API}-e-sozinho")
+q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
+print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-60:])); servidor.kill()
+print("subir:", len(falhas), "falhas", falhas)
+if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")

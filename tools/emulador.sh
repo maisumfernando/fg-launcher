@@ -53,6 +53,9 @@ fim() {
   # Nada pode continuar rodando, ou a etapa não termina.
   pkill mediamtx; pkill ffmpeg; pkill -f "http.server 8000"; pkill -f camera_teimosa; exit 0
 }
+# A 1.6 publicada recebendo esta, por arquivo e pelo próprio launcher.
+if [ "$TESTE" = botao ]; then timeout 1200 python3 tools/botao.py; fim; fi
+if [ "$TESTE" = subir ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 1700 python3 tools/subir.py; fim; fi
 if [ "$TESTE" = atualizar ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 600 python3 tools/atualizar.py; fim; fi
 # A prévia da 1.4 na mesma TV que a 1.1 publicada, e a troca pela oficial.
 if [ "$TESTE" = ladoalado ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 1500 python3 tools/ladoalado.py; fim; fi
