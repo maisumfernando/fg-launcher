@@ -119,7 +119,7 @@ MESA.update({
 L = "com.fglauncher.app.SlidesTelasTest"
 def sl(*names): return ",".join(f"{L}#{x}" for x in names)
 SLIDES = {"a": ("s01_html_so_com_o_controle", "s02_html_de_ma_fe", "s12_html_como_os_do_canal"), "b": ("s03_powerpoint", "s04_passos_e_passagens"), "c": ("s05_pdf_que_nasceu_como_slides", "s06_ppt_antigo_e_arquivo_ruim", "s07_abrir_com_e_a_ferramenta"), "d": ("s08_celular_envia_e_comanda", "s09_a_pagina_do_celular_e_a_tv")}
-for k, v in SLIDES.items(): MELHORIAS.update({f"slides{k}": (sl(*v), "", 31), f"slides14{k}": (sl(*v), ""), f"slidesfraca{k}": (sl(*v), "", 26, "tv_1080p", 2, 1024)})
+for k, v in SLIDES.items(): MELHORIAS.update({f"slides{k}": (sl(*v), "", 31), f"slides14{k}": (sl(*v), ""), f"slidesfraca{k}": (sl(*v[:1] if k == "d" else v), "", 26, "tv_1080p", 2, 1024)})  # A página do celular precisa de um navegador de 2020 em diante, que a TV fraca não tem.
 MELHORIAS.update({"slidesusb": (sl("s10_do_pendrive"), "", 31), "slidespeso": (sl("s11_leveza"), "", 31), "slidespeso4k": (sl("s11_leveza", "s03_powerpoint"), "", 31, "tv_4k"), "slidespesofraca": (sl("s11_leveza"), "", 26, "tv_1080p", 2, 1024)})
 # O mouse de verdade, da 1.7: a velocidade, o custo de cada movimento e o botão direito.
 Y = "com.fglauncher.app.MouseTelasTest"

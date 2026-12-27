@@ -176,7 +176,7 @@ class StageActivity : ScreenActivity() {
             KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_BUTTON_START -> { if (!down) { hint = false; tools = true }; return true }
         }
         val way = when (c) { KeyEvent.KEYCODE_DPAD_LEFT -> -1 to 0; KeyEvent.KEYCODE_DPAD_RIGHT -> 1 to 0; KeyEvent.KEYCODE_DPAD_UP -> 0 to -1; KeyEvent.KEYCODE_DPAD_DOWN -> 0 to 1; else -> null }
-        if (way != null && t.aim != Aim.OFF) { if (down) { if (steer != way) { steer = way; if (first && !gliding) { pace = 0f; gliding = true; Choreographer.getInstance().postFrameCallback(glide) } } } else if (steer == way) steer = null; return true }
+        if (way != null && t.aim != Aim.OFF) { if (down) { if (steer != way) { steer = way; if (first) nudge(t, way); if (first && !gliding) { pace = 0f; gliding = true; Choreographer.getInstance().postFrameCallback(glide) } } } else if (steer == way) steer = null; return true }
         if (down) hint = false
         when (c) {
             KeyEvent.KEYCODE_DPAD_RIGHT -> { if (first || down && e.repeatCount % 6 == 0) t.next(); return true }
@@ -214,6 +214,8 @@ class StageActivity : ScreenActivity() {
             val v = (0.10f + 0.62f * pace * pace) * dt; t.point(t.x + s.first * v, t.y + s.second * v * 16 / 9); Choreographer.getInstance().postFrameCallback(this)
         }
     }
+    /** Um toque curto também anda um pouco, mesmo numa TV lenta, em que ele acaba antes do quadro seguinte. */
+    private fun nudge(t: Talk, way: Pair<Int, Int>) = t.point(t.x + way.first * 0.004f, t.y + way.second * 0.004f * 16 / 9)
     private fun stopMoving() { steer = null }
 
     /** Voltar desfaz uma coisa de cada vez, e só na segunda vez seguida fecha: um toque sem querer não acaba com a aula. */
@@ -290,7 +292,13 @@ class StageActivity : ScreenActivity() {
             if (!s.ready) return@LaunchedEffect
             // Com a dica na tela, a foto sairia com ela: até lá, o celular recebe o slide inteiro.
             if (t.live && hint && s !is HtmlShow) s.picture(s.at, 640)?.let { t.see(it) }
-            for (wait in longArrayOf(420, 900, 2_600)) { delay(wait); while (tools || overview || busy || hint || t.dark) delay(300); for (i in 0..9) if (saying) delay(300); if (s !is HtmlShow && !t.live) continue; val b = Palco.shot(this@StageActivity, 640, 360) ?: continue; if (s is HtmlShow && t.aim == Aim.OFF) s.keep(s.at, b); if (t.live) t.see(b) }
+            for (wait in longArrayOf(150, 700, 2_400)) {
+                delay(wait); var calm = 0; var said = 0
+                // O que está por cima do slide ainda leva um instante para sair depois de fechado.
+                while (calm < 2) { calm = if (tools || overview || busy || hint || t.dark || saying && said++ < 20) 0 else calm + 1; delay(150) }
+                if (s !is HtmlShow && !t.live) continue; val b = Palco.shot(this@StageActivity, 640, 360) ?: continue; if (tools || overview || busy || saying && said < 20) continue
+                if (s is HtmlShow && t.aim == Aim.OFF) s.keep(s.at, b); if (t.live) t.see(b)
+            }
         }
         LaunchedEffect(t) { snapshotFlow { t.dark }.collect { t.bump() } }
         if (s is HtmlShow) LaunchedEffect(s.wants) { if (s.wants) modals.net { yes -> s.allow(yes); note { it.copy(online = if (yes) 1 else 2) } } }
@@ -392,7 +400,7 @@ class StageActivity : ScreenActivity() {
                 items(s.count, key = { it }) { i -> val touch = rememberTouch(); val here = i == s.at
                     Column(Modifier.tv(touch, corner = 14.dp, requester = if (here) at else null) { overview = false; t.go(i) }.padding(7.dp), Arrangement.spacedBy(6.dp)) {
                         val pic by produceState<ImageBitmap?>(null, i) { delay(60); value = s.picture(i, 384)?.asImageBitmap() }
-                        Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(8.dp)).background(if (pic != null) Color.Black else Fg.c.raised).border(if (here) 2.dp else 1.dp, if (here) Fg.c.accent else Fg.c.line, RoundedCornerShape(8.dp)), Alignment.Center) { pic?.let { Image(it, null, Modifier.fillMaxSize()) } ?: Txt(s.title(i).ifEmpty { "${i + 1}" }, if (s.title(i).isEmpty()) Type.hero else Type.label, Fg.c.muted, Modifier.padding(12.dp), lines = 3, align = TextAlign.Center) }
+                        Box(Modifier.fillMaxWidth().aspectRatio(16 / 9f).clip(RoundedCornerShape(8.dp)).background(if (pic != null) Color.Black else Fg.c.raised).border(if (here && pic != null) 2.dp else 1.dp, if (here && pic != null) Fg.c.accent else Fg.c.line, RoundedCornerShape(8.dp)), Alignment.Center) { pic?.let { Image(it, null, Modifier.fillMaxSize()) } ?: Txt(s.title(i).ifEmpty { "${i + 1}" }, if (s.title(i).isEmpty()) Type.hero else Type.label, if (here) Fg.c.accent else Fg.c.muted, Modifier.padding(12.dp), lines = 3, align = TextAlign.Center) }
                         Txt("${i + 1}" + s.title(i).takeIf { it.isNotEmpty() }?.let { "  $it" }.orEmpty(), Type.small, if (here) Fg.c.accent else Fg.c.muted, lines = 1)
                     } }
             }

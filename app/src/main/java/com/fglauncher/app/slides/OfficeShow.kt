@@ -44,7 +44,7 @@ import java.util.Locale
 /** Uma apresentação do PowerPoint ou do LibreOffice. O launcher lê o arquivo e a página de dentro dele só desenha os slides. */
 class OfficeShow private constructor(hub: Hub, activity: Activity, file: File, name: String, private val deck: Deck, private val from: Int) : WebShow(hub, activity, file, name) {
     private val warned = java.util.concurrent.atomic.AtomicBoolean(); private val notes = HashMap<Int, String>(); private val titles = HashMap<Int, String>()
-    private val light = hub.app.getSystemService(android.app.ActivityManager::class.java).let { m -> android.app.ActivityManager.MemoryInfo().also(m::getMemoryInfo).totalMem < 1_600L shl 20 }
+    internal val light = hub.app.getSystemService(android.app.ActivityManager::class.java).let { m -> android.app.ActivityManager.MemoryInfo().also(m::getMemoryInfo).totalMem < 1_600L shl 20 }
 
     init {
         count = deck.count; at = from.coerceIn(0, deck.count - 1)
