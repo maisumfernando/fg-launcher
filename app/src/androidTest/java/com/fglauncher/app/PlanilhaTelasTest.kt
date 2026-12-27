@@ -140,7 +140,7 @@ class PlanilhaTelasTest {
         // Dos Arquivos, o Excel e o csv abrem na planilha, e o PDF, no leitor.
         main { desk.closeAll(); openFile(hub, desk, l.first { it.extension == "xlsx" }) }; until("Excel aberto") { (desk.active?.own as? Board)?.source?.endsWith("xlsx") == true && (desk.active?.own as? Board)?.shown(3, 1) == "R$ 226,00" }; shot("p03-2-excel", 900)
         // De volta para o mesmo arquivo.
-        val c = desk.active!!.own as Board; main { c.go(1, 1) }; a.type("50"); tap(a, item("Guardar no arquivo"), wait = 1_500); assertEquals(50.0, Papers.read("x.xlsx", l.first { it.extension == "xlsx" }.readBytes(), I18n.locale).tables[0][1, 1]!!.n!!, 0.0)
+        val c = desk.active!!.own as Board; log("antes de escrever: foco ${main { c.slot?.hasFocus() }}"); main { c.go(1, 1) }; a.type("50"); assertEquals("R$ 50,00", c.see("B2")); val x = l.first { it.extension == "xlsx" }; tap(a, item("Guardar no arquivo")); for (i in 0 until 60) { if (runCatching { Papers.read("x.xlsx", x.readBytes(), I18n.locale).tables[0][1, 1]!!.n }.getOrNull() == 50.0) break; Thread.sleep(150) }; assertEquals(50.0, Papers.read("x.xlsx", l.first { it.extension == "xlsx" }.readBytes(), I18n.locale).tables[0][1, 1]!!.n!!, 0.0)
         main { openFile(hub, desk, l.first { it.extension == "pdf" }) }; shot("p03-3-pdf", 2_500); main { openFile(hub, desk, l.first { it.extension == "csv" }) }; until("csv aberto") { (desk.active?.own as? Board)?.shown(1, 0) == "Água" }
         // O que não dá para abrir avisa, e nada quebra.
         val bad = File(dir, "Conta ruim.xlsx").apply { writeText("isto não é uma planilha") }; main { openFile(hub, desk, bad) }; Thread.sleep(1_200); assertTrue(main { desk.active?.own is Board }); bad.delete(); l.forEach { it.delete() }

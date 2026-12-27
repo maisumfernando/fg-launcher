@@ -118,12 +118,16 @@ class MouseTelasTest {
         main { desk.open("devices") }; Thread.sleep(1_400); var n = 0
         // O teclado de verdade ligado empurra o campo para baixo: ele é achado pelo título logo acima.
         fun field() = leitor.pecas().first { it.texto == "Experimente o teclado" }.caixa.let { it.left + 220f to it.center.y + ui.displayHeight * 46f / 720f }
-        fun got(): String { main { a.key(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON); a.key(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON) }; Thread.sleep(150); return main { Clip.read(app) }.orEmpty() }
-        fun go(name: String): Boolean { n++; tap(a, field(), wait = 60); val soon = focus(a); Thread.sleep(700); main { a.write("letra$n") }; Thread.sleep(300); val x = got(); val ok = x.endsWith("letra$n"); log("$name: $soon; depois ${focus(a)}; o campo tem \"$x\""); return ok }
+        fun go(name: String): Boolean { n++; tap(a, field(), wait = 60); val soon = focus(a); Thread.sleep(700); main { a.write("letra$n ") }; Thread.sleep(300); val l = leitor.campos(); val ok = l.any { it.second && "letra$n" in it.first }; log("$name: $soon; depois ${focus(a)}; campos $l"); if (!ok) shot("r00-falha-$n", 0); return ok }
         val out = ArrayList<Boolean>(); out += go("sem mouse"); out += go("de novo")
         if (Build.VERSION.SDK_INT >= 31) mouse((1..12).joinToString(NL) { step(-300, -300, 12) }, (1..40).joinToString(NL) { step(12, 1, 12) }, wait(300), click(272)).join()
         Thread.sleep(500); log("depois do clique de verdade: ${focus(a)}"); out += go("depois do clique de verdade"); out += go("de novo")
         ins.setInTouchMode(false); Thread.sleep(400); out += go("fora do modo de toque"); ins.setInTouchMode(true); Thread.sleep(400); out += go("no modo de toque"); out += go("de novo")
+        // O caminho em que ele se perdia: um menu fechado pelo botão direito que a TV transforma em Voltar, e a janela aberta depois.
+        main { desk.closeAll() }; Thread.sleep(500); key(KeyEvent.KEYCODE_BACK, source = InputDevice.SOURCE_MOUSE); Thread.sleep(500); log("menu do fundo: ${main { desk.popup != null }}"); main { desk.popup = null }; Thread.sleep(300); main { desk.open("devices") }; Thread.sleep(1_200); out += go("janela aberta depois do menu"); out += go("de novo")
+        // No editor de textos: dois cliques seguidos no texto, e um num botão da barra, não tiram o teclado dele.
+        val text = main { desk.open("write") }!!; Thread.sleep(1_200); val page = (text.x + text.w * 0.6f) * px(a) to (text.y + text.h * 0.45f) * px(a)
+        for (i in 1..2) { tap(a, page); log("texto, clique $i: ${focus(a)}") }; main { a.write("Um texto") }; Thread.sleep(300); tap(a, leitor.pecas().last { it.botao && it.texto.startsWith("Negrito") }.caixa.center.let { it.x to it.y }); log("depois do botão da barra: ${focus(a)}"); main { a.write(" e mais") }; Thread.sleep(1_500); val had = main { Shelf(hub).load(File(text.arg))?.doc?.plain.orEmpty().trim() }; log("o texto ficou \"$had\""); out += had == "Um texto e mais"
         // Na planilha, clicar numa casa e escrever, e puxar a borda de uma coluna e usar um atalho.
         val w = main { desk.open("table", "", fresh = true) }!!; until("planilha de pé") { (w.own as? com.fglauncher.app.desk.Board)?.let { it.slot != null && it.where != null && it.file.name.isNotEmpty() } == true }; Thread.sleep(900); val b = w.own as com.fglauncher.app.desk.Board
         fun place(x: Float, y: Float) = main { b.where!!.localToRoot(androidx.compose.ui.geometry.Offset(x * px(a), y * px(a))) }.let { it.x to it.y }

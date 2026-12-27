@@ -3,8 +3,11 @@ package com.fglauncher.app.ui.kit
 import android.content.Context
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowInsets
+import android.webkit.WebView
 import android.widget.FrameLayout
+import androidx.compose.ui.platform.AbstractComposeView
 import com.fglauncher.app.mouse.Reins
 
 /**
@@ -37,7 +40,23 @@ open class Firm(context: Context) : FrameLayout(context) {
         return early?.invoke(e) == true || super.dispatchKeyEventPreIme(e)
     }
     override fun dispatchGenericMotionEvent(e: MotionEvent): Boolean { reins?.see(e); return super.dispatchGenericMotionEvent(e) }
-    override fun dispatchTouchEvent(e: MotionEvent): Boolean = reins?.touch(e) { super.dispatchTouchEvent(it) } ?: super.dispatchTouchEvent(e)
+    override fun dispatchTouchEvent(e: MotionEvent): Boolean {
+        val was = if (e.actionMasked == MotionEvent.ACTION_DOWN && e.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE) findFocus() else null
+        val used = reins?.touch(e) { super.dispatchTouchEvent(it) } ?: super.dispatchTouchEvent(e)
+        if (was != null) keep(was)
+        return used
+    }
+
+    /**
+     * A cada clique de mouse, o Compose tira o foco de quem o tinha, mesmo que o clique caia no próprio texto ou num botão da
+     * barra dele. Num computador não é assim: o documento, a folha ou a página em uso continua com o teclado, e só outro campo
+     * de texto o toma.
+     */
+    private fun keep(v: View) {
+        if (!v.onCheckIsTextEditor() && v !is WebView || v.parent is AbstractComposeView || !v.isAttachedToWindow || !v.isShown) return
+        val now = findFocus()
+        if (now !== v && now?.onCheckIsTextEditor() != true) v.requestFocus()
+    }
     override fun dispatchCapturedPointerEvent(e: MotionEvent) = reins?.drive(e) == true || super.dispatchCapturedPointerEvent(e)
     override fun onPointerCaptureChange(has: Boolean) { super.onPointerCaptureChange(has); reins?.hold(has) }
     override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) reins?.review() }

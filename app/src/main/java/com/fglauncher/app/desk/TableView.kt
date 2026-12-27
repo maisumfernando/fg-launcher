@@ -173,7 +173,7 @@ private fun Sheets(hub: Hub, desk: Desk, w: Win, b: Board, modifier: Modifier) {
                     when (e.type) {
                         PointerEventType.Scroll -> { p.consume(); val s = p.scrollDelta; if (e.keyboardModifiers.isShiftPressed) b.scroll(s.y * b.row * 3, 0f) else b.scroll(s.x * b.row * 3, s.y * b.row * 3) }
                         PointerEventType.Press -> if (!p.isConsumed) {
-                            p.consume(); right = e.buttons.isSecondaryPressed; b.slot?.let { if (!it.hasFocus()) it.requestFocus() }
+                            p.consume(); right = e.buttons.isSecondaryPressed; b.slot?.let { v -> if (!v.hasFocus()) { v.requestFocus(); v.post { if (!v.hasFocus() && b.naming < 0) v.requestFocus() } } }
                             if (right) continue
                             val shift = e.keyboardModifiers.isShiftPressed; val r = row(y); val q = column(x); val k = Spot.key(r, q); val twice = p.uptimeMillis - last < 420 && spotted == k; last = p.uptimeMillis; spotted = k; from = Offset(x, y); again = false
                             val line = border(x, y)
