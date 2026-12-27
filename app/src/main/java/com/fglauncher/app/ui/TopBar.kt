@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.CircleShape
@@ -21,7 +22,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -82,6 +86,7 @@ fun Modals.factoryBar(hub: Hub, then: () -> Unit = {}) = confirm(t("Voltar aos b
  * @param room a largura livre para a barra, já sem o relógio quando os dois dividem a mesma faixa.
  * @param onTip o que escrever no pé da tela enquanto se arruma, ou nulo.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TopBar(hub: Hub, room: Dp, onOpen: (Place) -> Unit, onTip: (String?) -> Unit, modifier: Modifier = Modifier) {
     val conf = Fg.conf
@@ -168,7 +173,8 @@ fun TopBar(hub: Hub, room: Dp, onOpen: (Place) -> Unit, onTip: (String?) -> Unit
     OnBack(editing && modals.stack.isEmpty()) { if (moving != null) moving = null else barEditing.value = false }
 
     val sway = if (editing && conf.motion != Motion.REDUCED) rememberInfiniteTransition(label = "arrumar").animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(760, easing = LinearEasing)), label = "balanço") else null
-    Row(modifier.occupies("botoes").onFocusChanged { inside = it.hasFocus }.keepFocus(), Arrangement.spacedBy(fit.gap.dp), Alignment.CenterVertically) {
+    // Na ponta da barra, a seta para o lado não leva a lugar nenhum: antes, ela caía num aplicativo lá embaixo. O grupo de fora é só para esta regra.
+    Row(modifier.occupies("botoes").onFocusChanged { inside = it.hasFocus }.focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange() } }.focusGroup().keepFocus(), Arrangement.spacedBy(fit.gap.dp), Alignment.CenterVertically) {
         if (offer != null) key("offer") { Bud(Ic.download, offered!!, on = true, tall = fit.side.dp, onLong = hold) { modals.open { close -> UpdateSheet(hub, close) } } }
         if (editing) key("+") { Bud(Ic.plus, add, on = true, tall = fit.side.dp) { if (spare(null)) pick(t("O que pôr no alto?"), null) else hub.toast(t("A barra está cheia. Tire ou troque um botão")) } }
         seen.forEachIndexed { i, k -> key(k.id) {
