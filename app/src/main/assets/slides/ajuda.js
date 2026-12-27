@@ -7,7 +7,15 @@
   const num = v => Number.isFinite(+v) ? Math.trunc(+v) : -1, clean = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
 
   // A TV se apresenta como um celular enorme; aqui a página é montada na largura de um projetor.
-  const wide = () => { const h = D.head || D.documentElement; if (!h) return; const a = q('meta[name=viewport]'); let m = a[a.length - 1]; if (!m) { m = D.createElement('meta'); m.name = 'viewport'; h.append(m); } if (m.content !== 'width=1920') m.content = 'width=1920'; };
+  // A escala vai escrita: sem ela, o navegador encolhe a página inteira para caber também o slide que espera fora da tela, ao lado.
+  let span = 0;
+  const wide = () => {
+    const h = D.head || D.documentElement; if (!h) return; const a = q('meta[name=viewport]'), v = W.visualViewport, is = v ? v.width * v.scale : 0;
+    if (is > 0 && Math.abs(is - span) > 1) span = Math.round(is * 10) / 10;
+    let m = a[a.length - 1]; if (!m) { m = D.createElement('meta'); m.name = 'viewport'; h.append(m); }
+    const k = (span / 1920).toFixed(5), how = 'width=1920' + (span ? `, initial-scale=${k}, minimum-scale=${k}, maximum-scale=${k}` : ''); if (m.content !== how) m.content = how;
+  };
+  if (W.visualViewport) W.visualViewport.addEventListener('resize', wide); W.addEventListener('load', wide);
   const eye = new MutationObserver(wide); eye.observe(D, {childList: true, subtree: true});
   D.addEventListener('DOMContentLoaded', () => { wide(); eye.disconnect(); });
 
