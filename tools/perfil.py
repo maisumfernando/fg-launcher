@@ -48,6 +48,22 @@ for com in (True, False):
         for l in raiz["f"].values(): pass
         def poda(e): e["f"] = {k: v for k, v in e["f"].items() if k != "MessageQueue.nativePollOnce"}; [poda(v) for v in e["f"].values()]
         poda(raiz); arvore(raiz, util); print("   --- sozinhos"); print("\n".join(f"   {v / 1000:7.1f} ms {k}" for k, v in so.most_common(32) if k != "MessageQueue.nativePollOnce"))
+# O resto do caminho de quem usa: abrir, o painel, os ajustes, a galeria e a lista de aplicativos.
+def mostra(cena):
+    adb("pull", "/data/local/tmp/p.trace", "/tmp/p.trace"); print(f"\n##### {cena}")
+    try: raiz, so, todo = le("/tmp/p.trace")
+    except Exception as e: print("não li:", repr(e)); return
+    util = raiz["t"] - todo["MessageQueue.nativePollOnce"]; print(f"   trabalho da linha principal: {util / 1000:.0f} ms")
+    def poda(e): e["f"] = {k: v for k, v in e["f"].items() if k != "MessageQueue.nativePollOnce"}; [poda(v) for v in e["f"].values()]
+    poda(raiz); arvore(raiz, util, minimo=.012); print("   --- sozinhos"); print("\n".join(f"   {v / 1000:7.1f} ms {k}" for k, v in so.most_common(26) if k != "MessageQueue.nativePollOnce"))
+def alto(n): sh(casa); time.sleep(1.5); c(*["up"] * 7, gap=.15); c(*["left"] * 7, *["right"] * n, gap=.15); c("ok", gap=2.5)
+sh(f"settings put secure enabled_accessibility_services '{SERV}'; settings put secure accessibility_enabled 1"); time.sleep(3)
+sh(f"am force-stop {P}; rm -f /data/local/tmp/p.trace"); sh(f"am start -W --start-profiler /data/local/tmp/p.trace --sampling 1000 -n {P}/{A}.MainActivity"); time.sleep(9); sh(f"am profile stop {P}"); time.sleep(3); mostra("abertura, com os nove segundos seguintes")
+sh(f"settings put secure enabled_accessibility_services '{SERV}'; settings put secure accessibility_enabled 1"); time.sleep(8)
+for cena, antes, teclas, n in (("painel rápido", lambda: sh(casa), lambda: (c("menu", gap=.7), c("down", "right", "down", "left"), c("back", gap=.5)), 5), ("ajustes", lambda: alto(4), lambda: (c(*["down"] * 6), c("right", gap=.4), c(*["down"] * 5, *["up"] * 5), c("back", gap=.4), c(*["up"] * 6)), 2), ("galeria", lambda: alto(1), lambda: c(*["down"] * 4, *["right"] * 4, *["down"] * 4, *["up"] * 8, gap=.2), 2)):
+    antes(); time.sleep(3); teclas(); sh("rm -f /data/local/tmp/p.trace"); sh(f"am profile start --sampling 1000 {P} /data/local/tmp/p.trace"); time.sleep(.6)
+    for _ in range(n): teclas()
+    sh(f"am profile stop {P}"); time.sleep(3); mostra(cena); c("back", "back", gap=.6)
 for cena in ("para os lados", "cima e baixo"):
     if (cena, True) in vezes and (cena, False) in vezes:
         a, b = vezes[cena, True], vezes[cena, False]; print(f"\n##### o que o assistente acrescenta, {cena}"); print("\n".join(f"   {(a[k] - b[k]) / 1000:+7.1f} ms {k}" for k in sorted(set(a) | set(b), key=lambda k: b[k] - a[k])[:60] if k != "MessageQueue.nativePollOnce"))

@@ -44,7 +44,7 @@ jobs:
   # aparelho. Repintar só o pedaço que mudou depende de a placa dizer que idade tem cada quadro, e a do emulador só diz isso pelo Vulkan.
   parcial:
     needs: compilar
-    if: always() && contains(github.event.head_commit.message, '[medir')
+    if: always() && contains(github.event.head_commit.message, '[medir') && !contains(github.event.head_commit.message, '[medir:fraca]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -112,3 +112,39 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'fluidez-${{ matrix.nome }}', path: telas/, retention-days: 7 }
+  # A TV fraca: dois núcleos que dividem o tempo de um só, e pouca memória. É a que engasga na casa das pessoas.
+  fraca:
+    needs: compilar
+    if: always() && (contains(github.event.head_commit.message, '[medir]') || contains(github.event.head_commit.message, '[medir:fraca]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: 'fraca', com: '1', cota: '15000 10000' }
+          - { nome: 'fraquissima', com: '1', cota: '8000 10000' }
+    name: medir-${{ matrix.nome }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'medir-*', path: /tmp/comparar, merge-multiple: true }
+      - run: |
+          ls -la /tmp/comparar
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Medir
+        uses: reactivecircus/android-emulator-runner@v2
+        env: { ASSISTENTE: '${{ matrix.com }}', FRACA: '${{ matrix.cota }}' }
+        with:
+          api-level: 31
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          cores: 2
+          ram-size: 1536M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: timeout 4000 python3 tools/comparar.py /tmp/comparar
+      - if: always()
+        run: pip install --quiet pillow && python3 tools/capturas_no_registro.py telas 60 800
