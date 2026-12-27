@@ -169,7 +169,10 @@ fun TopBar(hub: Hub, room: Dp, onOpen: (Place) -> Unit, onTip: (String?) -> Unit
         else if (been[0] && modals.stack.isEmpty()) { delay(500); barEditing.value = false }
     }
     val out = knobs.size - seen.size
-    LaunchedEffect(editing, moving, out) { onTip(when { moving != null -> t("Setas para mover, OK para soltar"); editing && out > 0 -> t("Não couberam: {0}. Diminua a letra ou o relógio, ou tire um botão", knobs.dropLast(seen.size).joinToString(", ") { it.label }); editing -> t("OK num botão para mudar, + para pôr outro, Voltar para terminar"); else -> null }) }
+    // A resposta de "Apoiar o projeto" toma o lugar da dica por um instante, para não haver dois avisos um sobre o outro.
+    var stays by remember { mutableStateOf(false) }
+    LaunchedEffect(stays) { if (stays) { kotlinx.coroutines.delay(3_200); stays = false } }
+    LaunchedEffect(editing, moving, out, stays) { onTip(when { stays && editing && moving == null -> t("Este fica sempre aqui. Os outros, você muda como quiser"); moving != null -> t("Setas para mover, OK para soltar"); editing && out > 0 -> t("Não couberam: {0}. Diminua a letra ou o relógio, ou tire um botão", knobs.dropLast(seen.size).joinToString(", ") { it.label }); editing -> t("OK num botão para mudar, + para pôr outro, Voltar para terminar"); else -> null }) }
     OnBack(editing && modals.stack.isEmpty()) { if (moving != null) moving = null else barEditing.value = false }
 
     val sway = if (editing && conf.motion != Motion.REDUCED) rememberInfiniteTransition(label = "arrumar").animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(760, easing = LinearEasing)), label = "balanço") else null
@@ -181,7 +184,7 @@ fun TopBar(hub: Hub, room: Dp, onOpen: (Place) -> Unit, onTip: (String?) -> Unit
             val place = Modifier.carried(moving == k.id, i, { by -> seen.getOrNull(i + by)?.let { other -> hub.store.edit { c -> c.copy(bar = swapped(c.bar, k.id, other.id)) } } }) { moving = null }
             Bud(k.glyph, short[k.label] ?: k.label, k.on && !editing, k.badge, requester = if (follow == k.id || editing && follow == null && i == seen.lastIndex) track else null, tall = fit.side.dp, onLong = hold, modifier = place.sways(sway, i, editing && moving != k.id), face = if (k.face) ({ ActionIcon(hub, k.id, 22.dp) }) else null) { press(k) }
         } }
-        key("support") { Bud(Ic.coffee, help, requester = end, tall = fit.side.dp, onLong = hold) { if (editing) hub.toast(t("Este fica sempre aqui. Os outros, você muda como quiser")) else onOpen(Place.SUPPORT) } }
+        key("support") { Bud(Ic.coffee, help, requester = end, tall = fit.side.dp, onLong = hold) { if (editing) stays = true else onOpen(Place.SUPPORT) } }
     }
     LaunchedEffect(editing) { if (!editing) { moving = null; withFrameNanos { }; follow = null } }
 }
