@@ -1,0 +1,41 @@
+# Quanto o aplicativo cresceu desde um ponto do projeto. Só roda com [peso:COMMIT] na mensagem.
+name: Pesar
+on:
+  push:
+    branches: ['ensaio/**']
+permissions:
+  contents: read
+concurrency:
+  group: pesar-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pesar:
+    if: contains(github.event.head_commit.message, '[peso:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Plataforma do Android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" | tail -3
+      - name: Compilar as duas e comparar
+        env:
+          MENSAGEM: ${{ github.event.head_commit.message }}
+        run: |
+          antes=$(printf '%s' "$MENSAGEM" | sed -n 's/.*\[peso:\([0-9a-f]\{7,40\}\)\].*/\1/p' | head -1)
+          cp tools/peso.py /tmp/peso.py
+          faz() { ./gradlew --no-daemon :app:assembleCompletaEnsaio; }
+          faz || { sleep 45; faz; }
+          cp app/build/outputs/apk/completa/ensaio/*.apk /tmp/depois.apk
+          git checkout -q --detach "$antes"
+          faz || { sleep 45; faz; }
+          cp app/build/outputs/apk/completa/ensaio/*.apk /tmp/antes.apk
+          python3 /tmp/peso.py /tmp/antes.apk /tmp/depois.apk
