@@ -355,7 +355,7 @@ class MelhoriasTelasTest {
         assertEquals("a ação vem do manifesto", listOf("com.tcl.teste.VER_SOM"), portas.first { it.at.className.endsWith(".SoundActivity") }.calls)
         // Pelo botão, pelo controle e pelo painel: as duas abrem, com o assistente e sem ele.
         for (ligado in listOf(true, false)) {
-            sh(if (ligado) "settings put secure enabled_accessibility_services com.fglauncher.app/com.fglauncher.app.system.HelperService" else "settings delete secure enabled_accessibility_services"); sh("settings put secure accessibility_enabled ${if (ligado) 1 else 0}"); Thread.sleep(3_500); log("assistente: ${HelperService.instance != null}"); assertEquals(ligado, HelperService.instance != null); home()
+            sh(if (ligado) "settings put secure enabled_accessibility_services com.fglauncher.app/com.fglauncher.app.system.HelperService" else "settings delete secure enabled_accessibility_services"); sh("settings put secure accessibility_enabled ${if (ligado) 1 else 0}"); ate("assistente ligado: $ligado", 25_000) { (HelperService.instance != null) == ligado }; Thread.sleep(1_500); log("assistente: ${HelperService.instance != null}"); home()
             for ((acao, tela) in listOf("tvpicture" to "PictureActivity", "tvsound" to "SoundActivity", "tvsound" to "SoundActivity")) { ins.runOnMainSync { Actions.run(hub, acao) }; ate("$acao abre a tela do fabricante", 15_000) { ativa() == "com.fglauncher.app.test/$tela" }; Thread.sleep(1_800); assertTrue("e ela fica: ${ativa()}", ativa().endsWith("/$tela")); volta() }
         }
         log("guardado: ${hub.store.now.screens}")
