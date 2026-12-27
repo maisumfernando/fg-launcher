@@ -290,7 +290,13 @@ class StageActivity : ScreenActivity() {
             if (!s.ready) return@LaunchedEffect
             // Com a dica na tela, a foto sairia com ela: até lá, o celular recebe o slide inteiro.
             if (t.live && hint && s !is HtmlShow) s.picture(s.at, 640)?.let { t.see(it) }
-            for (wait in longArrayOf(420, 900, 2_600)) { delay(wait); while (tools || overview || busy || hint || t.dark) delay(300); for (i in 0..9) if (saying) delay(300); if (s !is HtmlShow && !t.live) continue; val b = Palco.shot(this@StageActivity, 640, 360) ?: continue; if (s is HtmlShow && t.aim == Aim.OFF) s.keep(s.at, b); if (t.live) t.see(b) }
+            for (wait in longArrayOf(150, 700, 2_400)) {
+                delay(wait); var calm = 0; var said = 0
+                // O que está por cima do slide ainda leva um instante para sair depois de fechado.
+                while (calm < 2) { calm = if (tools || overview || busy || hint || t.dark || saying && said++ < 20) 0 else calm + 1; delay(150) }
+                if (s !is HtmlShow && !t.live) continue; val b = Palco.shot(this@StageActivity, 640, 360) ?: continue; if (tools || overview || busy) continue
+                if (s is HtmlShow && t.aim == Aim.OFF) s.keep(s.at, b); if (t.live) t.see(b)
+            }
         }
         LaunchedEffect(t) { snapshotFlow { t.dark }.collect { t.bump() } }
         if (s is HtmlShow) LaunchedEffect(s.wants) { if (s.wants) modals.net { yes -> s.allow(yes); note { it.copy(online = if (yes) 1 else 2) } } }
