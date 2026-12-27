@@ -35,6 +35,8 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
     var onReady: (() -> Unit)? = null
     /** Quantos quadros por segundo a TV entregou de verdade, medidos uma vez a cada poucos segundos de movimento sem interrupção. */
     var onPace: ((Float) -> Unit)? = null
+    /** Só na bancada: anda mesmo onde não dá conta, para se ver o desenho. */
+    @Volatile var stubborn = false
 
     @Volatile private var going = false
     @Volatile private var image: Bitmap? = null
@@ -65,6 +67,8 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
     private var program = 0; private var texture = 0; private var grid = 0; private val at = HashMap<String, Int>()
     private var time = 0.0; private var speed = 0f; private var last = 0L; private var drawn = 0L; private var queued = false; private var told = false
     private var count = 0; private var since = 0L
+    /** Os quadros vêm um atrás do outro? Quantos seguidos se arrastaram, desde quando, e até quando ele descansa por causa disso. */
+    private var flowing = false; private var drag = 0; private var dragAt = 0L; private var still = 0L
 
     private fun open(h: SurfaceHolder) {
         shut()
@@ -93,20 +97,27 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
             if (out != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, out)
             if (ctx != EGL14.EGL_NO_CONTEXT) EGL14.eglDestroyContext(display, ctx)
         }
-        out = EGL14.EGL_NO_SURFACE; ctx = EGL14.EGL_NO_CONTEXT; display = EGL14.EGL_NO_DISPLAY; told = false; count = 0
+        out = EGL14.EGL_NO_SURFACE; ctx = EGL14.EGL_NO_CONTEXT; display = EGL14.EGL_NO_DISPLAY; told = false; count = 0; flowing = false; drag = 0
     }
 
     /** Parado porque a pessoa navega: volta a olhar daqui a pouco. Sem isto, quem navegasse por mais de um segundo o parava para sempre. */
     private val wake = Runnable { kick() }
-    private fun nap() { hand.removeCallbacks(wake); if (going) hand.postDelayed(wake, 300) }
+    private fun nap() { flowing = false; drag = 0; hand.removeCallbacks(wake); if (going) hand.postDelayed(wake, 300) }
     private fun kick() { if (!queued && out != EGL14.EGL_NO_SURFACE) { queued = true; Choreographer.getInstance().postFrameCallback(beat) } }
 
     private val beat = Choreographer.FrameCallback { now ->
         queued = false
-        val busy = Fluid.busy(REST); val move = going && !(busy && Truce.pauses())
+        val busy = Fluid.busy(REST); val move = going && now >= still && !(busy && Truce.pauses())
         // Trinta por segundo bastam para algo tão lento, e deixam metade dos quadros livres para a TV.
         if (!fresh && now - drawn < 28_000_000L) { again(move); return@FrameCallback }
-        val dt = ((now - last) / 1e9f).coerceIn(0f, 0.1f); last = now
+        val gap = if (flowing) now - last else 0L; val dt = (gap / 1e9f).coerceIn(0.03f, 0.3f); last = now
+        // Uma TV que se arrasta não pode esperar pela conta de costume: a interface inteira espera junto. Oito quadros assim, e ele para na hora.
+        if (gap > DRAG) { if (drag++ == 0) dragAt = now - gap } else drag = 0
+        if (drag >= 8 && !stubborn) {
+            val pace = drag * 1e9f / (now - dragAt); drag = 0; count = 0; speed = 0f; still = now + 20_000_000_000L; Log.i("FG", "fundo em movimento descansa: %.1f quadros por segundo".format(java.util.Locale.ROOT, pace))
+            post { onPace?.invoke(pace) }; nap(); return@FrameCallback
+        }
+        flowing = true
         // Acelera e desacelera em pouco mais de um segundo: nunca começa nem para de repente.
         speed = (speed + (if (move) dt else -dt) / 1.3f).coerceIn(0f, 1f)
         if (speed <= 0f && !fresh) { count = 0; if (move) again(true) else nap(); return@FrameCallback }
@@ -146,6 +157,10 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
         const val W = 1280; const val H = 720
         /** Abaixo disto, o olho nota: nesse caso o fundo volta a ficar parado. O alvo é 30. */
         const val SMOOTH = 26.5f
+        /** Um quadro que demora mais do que isto não é atraso, é arrasto: menos de sete por segundo. */
+        private const val DRAG = 150_000_000L
+        /** Abaixo disto, cada medida vale por duas. */
+        const val CRAWL = 8f
         private const val SAMPLE = 90
         private const val REST = 900L
         private const val COLS = 40; private const val ROWS = 24

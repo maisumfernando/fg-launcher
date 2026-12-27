@@ -198,12 +198,16 @@ private val walls = mutableStateOf<((Boolean) -> Unit)?>(null)
 
 /** A TV mostrou o movimento a esta quantidade de quadros por segundo. Se não ficou fluido três vezes seguidas, ele se desliga e avisa: um fundo que engasga é pior do que um parado. */
 private var slow = 0
+private fun insists() = com.fglauncher.app.BuildConfig.DEBUG && android.provider.Settings.Global.getInt(com.fglauncher.app.MainActivity.current?.contentResolver, "fg_fundo_insiste", 0) == 1
 private fun paced(fps: Float) {
     android.util.Log.i("FG", "fundo em movimento a %.1f quadros por segundo".format(java.util.Locale.ROOT, fps))
     if (fps >= com.fglauncher.app.ui.kit.LiveWall.SMOOTH) { slow = 0; com.fglauncher.app.ui.kit.Truce.fits(); return }
-    if (++slow < 3 && fps > 0f) return
+    // Logo depois de ligada, a TV ainda está abrindo tudo, e qualquer coisa engasga: esse começo não diz nada sobre ela.
+    if (android.os.SystemClock.elapsedRealtime() < 120_000 && fps > 0f) return
+    slow += if (fps < com.fglauncher.app.ui.kit.LiveWall.CRAWL) 2 else 1
+    if (slow < 3 && fps > 0f) return
     // Só na bancada: o emulador desenha no processador, e ali é preciso ver o movimento mesmo lento.
-    if (com.fglauncher.app.BuildConfig.DEBUG && android.provider.Settings.Global.getInt(com.fglauncher.app.MainActivity.current?.contentResolver, "fg_fundo_insiste", 0) == 1) return
+    if (insists()) return
     slow = 0
     val hub = com.fglauncher.app.MainActivity.current?.let(Hub::get) ?: return
     if (hub.store.now.wallMoves) { hub.store.edit { it.copy(wallMoves = false) }; hub.toast(com.fglauncher.app.core.t("Nesta TV o movimento não ficou fluido, e o fundo voltou a ficar parado")) }
@@ -233,7 +237,7 @@ fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<
         val palco = remember(activity) { activity?.let(com.fglauncher.app.ui.kit.Palco::of) }
         DisposableEffect(palco, last) {
             val b = last; var wall: com.fglauncher.app.ui.kit.LiveWall? = null
-            if (palco != null && b != null) palco.wall(b) { w -> wall = w; w.onReady = { live.value = true }; w.onPace = ::paced; w.show(b, look.id, look.accent, look.dark); w.run(moves()) }
+            if (palco != null && b != null) palco.wall(b) { w -> wall = w; w.onReady = { live.value = true }; w.onPace = ::paced; w.stubborn = insists(); w.show(b, look.id, look.accent, look.dark); w.run(moves()) }
             walls.value = { on -> wall?.run(on) }
             onDispose { walls.value = null; live.value = false; palco?.wall(null, null) }
         }
