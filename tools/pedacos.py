@@ -1,5 +1,6 @@
 """De onde vem a memória nativa de cada versão: a mesma casa cheia, parada na tela inicial, e os maiores pedaços com o caminho de quem os pediu.
 O Android só anota isso num aparelho de desenvolvimento, e o launcher fica lento enquanto anota: os números servem para comparar, não para medir.
+No emulador, cada linha de trabalho que fala com a placa de vídeo guarda 4,7 MB (libOpenglSystemCommon): isso não existe numa TV, e a conta o separa.
 Uso: pedacos.py <pasta com as versões>"""
 import bisect, collections, os, pathlib, re, subprocess, sys, time
 from comparar import A, AAPT, Controle, adb, compila, sh, veste, tela_de_tv
@@ -37,6 +38,7 @@ for a in sorted(pathlib.Path(sys.argv[1]).glob("*.apk")):
     tot = sum(x[0] for x in r); print(f"   {len(r)} caminhos, {tot // 1024} kB; em pedaços de mais de 200 kB: {sum(x[0] for x in r if x[1] > 200_000) // 1024} kB")
     por = collections.Counter()
     for s, _, _, q in r: por[next((x.split('+')[0] for x in q if not re.match(r"libc_malloc|libc\.so|libc\+\+|libandroid_support", x)), "?")] += s
+    print(f"   do emulador: {por['libOpenglSystemCommon.so'] // 1024} kB; do launcher: {(tot - por['libOpenglSystemCommon.so']) // 1024} kB")
     print("   por biblioteca:", ", ".join(f"{k} {v // 1024} kB" for k, v in por.most_common(16)))
     for s, um, n, q in r[:34]: print(f"   {s // 1024:7} kB = {um:9} x {n:<4} {' < '.join(q[:9])}"[:330])
     sh(f"am force-stop {p}"); adb("uninstall", p)
