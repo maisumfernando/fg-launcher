@@ -139,7 +139,7 @@ private fun keys(e: KeyEvent, r: Reader, writing: Boolean, find: () -> Unit, ful
 private fun ask(desk: Desk, w: Win, r: Reader) {
     desk.popup = Popup(w.x + w.w / 2 - 120, w.y + 78) { close ->
         Panel(Modifier.width(240.dp)) {
-            var n by remember { mutableStateOf("") }; val at = remember { FocusRequester() }; LaunchedEffect(Unit) { runCatching { at.requestFocus() } }
+            var n by remember { mutableStateOf("") }; val at = remember { FocusRequester() }; LaunchedEffect(Unit) { at.grab() }
             fun go() { n.toIntOrNull()?.let { r.go(it - 1) }; close() }
             Caption(t("Ir para a página, de 1 a {0}", r.count))
             Row(Modifier.padding(6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Input(n, { v -> n = v.filter(Char::isDigit).take(5) }, Modifier.weight(1f), "${r.page + 1}", requester = at, number = true) { go() }; Word(t("Ir"), primary = true) { go() } }
@@ -181,7 +181,7 @@ private fun Tools(hub: Hub, w: Win, r: Reader, aside: Aside, onAside: (Aside) ->
 @Composable
 private fun FindBar(r: Reader, onWriting: (Boolean) -> Unit, onClose: () -> Unit) {
     var q by remember { mutableStateOf(r.asked) }; val at = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { at.requestFocus() } }
+    LaunchedEffect(Unit) { at.grab() }
     DisposableEffect(Unit) { onDispose { onWriting(false) } }
     fun go() { if (q.trim() == r.asked && r.hits.isNotEmpty()) r.next(1) else r.find(q) }
     Row(Modifier.fillMaxWidth().height(42.dp).padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {

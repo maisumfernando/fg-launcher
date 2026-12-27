@@ -12,6 +12,14 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.xml.parsers.SAXParserFactory
 
+/** Um arquivo emprestado: quem o abriu ainda vai garantir que ele chegou ao disco, e por isso é quem o fecha. */
+class Loan(private val to: OutputStream) : OutputStream() {
+    override fun write(b: Int) = to.write(b)
+    override fun write(b: ByteArray, off: Int, len: Int) = to.write(b, off, len)
+    override fun flush() = to.flush()
+    override fun close() = to.flush()
+}
+
 /** As planilhas de outros programas: Excel (xlsx), LibreOffice (ods) e csv. Lê o que importa delas e grava xlsx e csv. */
 object Papers {
     private const val MOST = 80L shl 20
@@ -122,7 +130,7 @@ object Papers {
 
     private fun esc(s: String): String { val b = StringBuilder(s.length + 8); for (c in s) when (c) { '&' -> b.append("&amp;"); '<' -> b.append("&lt;"); '>' -> b.append("&gt;"); '"' -> b.append("&quot;"); else -> if (c >= ' ' || c == '\n' || c == '\t') b.append(c) }; return b.toString() }
 
-    fun xlsx(book: Book, l: Locale, out: OutputStream) = ZipOutputStream(out).use { z ->
+    fun xlsx(book: Book, l: Locale, out: OutputStream) = ZipOutputStream(Loan(out)).use { z ->
         fun put(name: String, text: String) { z.putNextEntry(ZipEntry(name)); z.write(text.toByteArray()); z.closeEntry() }
         val n = book.tables.size; val calc = Calc(book, Tongue.of(l)); val used = LinkedHashMap<Int, Int>().apply { put(0, 0) }
         book.tables.forEach { t -> t.cells.values.forEach { x -> used.getOrPut(x.s) { used.size } } }

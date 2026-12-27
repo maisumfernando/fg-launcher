@@ -26,6 +26,11 @@ class TextoTest {
         assertEquals(listOf(Mark(2, 4, 1), Mark(4, 6, 3), Mark(6, 11, 2)), v.pars[2].marks); assertEquals(listOf(Mark(0, 6, 4)), v.pars[9].marks); assertTrue(!v.lost)
     }
 
+    /** Quem grava ainda garante que o arquivo chegou ao disco: ele não pode voltar fechado, ou o editor diz que falhou. */
+    @Test fun o_word_devolve_o_arquivo_aberto() {
+        val f = java.io.File.createTempFile("texto", ".docx"); try { f.outputStream().use { o -> doc.docx(o); o.fd.sync() }; assertEquals(doc.pars.size, f.inputStream().use(Doc::zip).pars.size) } finally { f.delete() }
+    }
+
     @Test fun ida_e_volta_pelo_arquivo_proprio() { assertEquals(doc.pars, Doc.of(doc.json()).pars) }
 
     @Test fun texto_simples() {

@@ -201,13 +201,17 @@ class MouseTelasTest {
         until("o Voltar do mouse virou botão direito") { desk.popup != null }
         main { desk.popup = null }
         // Um campo comum da mesa.
-        main { desk.open("devices") }; Thread.sleep(1_200); val field = leitor.pecas().first { it.texto.startsWith("Escreva aqui: ação") }.caixa.center.let { it.x to it.y }; log("antes do clique: ${focus(a)}, ${fields()}, com foco ${leitor.pecas().filter { it.foco }.map { it.texto.take(20) }}"); tap(a, field); log("depois do clique: ${focus(a)}, ${fields()}"); shot("r03-1b-campo", 0)
-        if (leitor.campos().none { it.second }) { tap(a, field); log("segundo clique: ${focus(a)}, ${fields()}") }
+        main { desk.open("devices") }; Thread.sleep(1_200)
+        // O campo muda de lugar quando a janela rola para mostrá-lo inteiro.
+        fun box() = leitor.pecas().first { it.texto == "Experimente o teclado" }.caixa.let { it.left + 220f to it.center.y + ui.displayHeight * 46f / 720f }
+        com.fglauncher.app.desk.tale = { log("campo: $it por " + Throwable().stackTrace.drop(3).take(24).joinToString(" < ") { x -> x.className.substringAfterLast('.') + "." + x.methodName }) }
+        log("antes do clique: ${focus(a)}, ${fields()}, com foco ${leitor.pecas().filter { it.foco }.map { it.texto.take(20) }}"); tap(a, box()); log("depois do clique: ${focus(a)}, ${fields()}"); shot("r03-1b-campo", 0)
+        if (leitor.campos().none { it.second }) { tap(a, box()); log("segundo clique: ${focus(a)}, ${fields()}") }
         main { a.write("Olá, mundo") }; Thread.sleep(300); log("depois de escrever: ${focus(a)}, ${fields()}")
-        tap(a, field, MouseEvents.RIGHT); until("menu do texto") { desk.brief != null }; shot("r03-2-menu-do-texto", 400); log("com o menu: ${fields()}"); tap(a, at("Selecionar tudo")); log("escolheu tudo: ${focus(a)}, ${fields()}")
-        tap(a, field, MouseEvents.RIGHT); log("menu de novo: ${focus(a)}, ${fields()}"); shot("r03-2b-escolhido", 300); tap(a, at("Copiar")); still(); assertEquals("Olá, mundo", main { Clip.read(app) })
-        tap(a, field, MouseEvents.RIGHT); tap(a, at("Recortar")); Thread.sleep(400); assertTrue("recortou", leitor.pecas().none { it.texto == "Olá, mundo" })
-        tap(a, field, MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(500); assertTrue("colou de volta: ${leitor.pecas().map { it.texto }}", leitor.pecas().any { it.texto.contains("Olá, mundo") })
+        tap(a, box(), MouseEvents.RIGHT); until("menu do texto") { desk.brief != null }; shot("r03-2-menu-do-texto", 400); log("com o menu: ${fields()}"); val all = at("Selecionar tudo"); tap(a, all, wait = 0); val seen = ArrayList<String>(); for (i in 0 until 14) { seen += "${main { desk.brief != null }} ${fields()}"; Thread.sleep(25) }; log("escolheu tudo: ${focus(a)}, ${seen.distinct()}")
+        tap(a, box(), MouseEvents.RIGHT); log("menu de novo: ${focus(a)}, ${fields()}"); shot("r03-2b-escolhido", 300); tap(a, at("Copiar")); still(); com.fglauncher.app.desk.tale = null; assertEquals("Olá, mundo", main { Clip.read(app) })
+        tap(a, box(), MouseEvents.RIGHT); tap(a, at("Recortar")); Thread.sleep(400); assertTrue("recortou: ${fields()}", leitor.campos().none { "Olá" in it.first })
+        tap(a, box(), MouseEvents.RIGHT); tap(a, at("Colar")); Thread.sleep(500); assertTrue("colou de volta: ${fields()}", leitor.campos().any { it.first == "Olá, mundo" })
         // O editor de textos.
         val w = main { desk.open("write") }!!; Thread.sleep(1_200); val page = (w.x + w.w * 0.6f) * px(a) to (w.y + w.h * 0.45f) * px(a); tap(a, page); main { a.write("Uma carta") }; Thread.sleep(300)
         tap(a, page, MouseEvents.RIGHT); until("menu da folha") { desk.brief != null }; shot("r03-3-menu-da-folha", 400); tap(a, at("Selecionar tudo")); tap(a, page, MouseEvents.RIGHT); tap(a, at("Recortar")); assertEquals("Uma carta", main { Clip.read(app) })

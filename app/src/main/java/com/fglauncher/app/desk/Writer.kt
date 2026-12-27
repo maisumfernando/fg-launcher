@@ -235,7 +235,7 @@ fun SavePanel(hub: Hub, called: String, kinds: List<Pair<String, String>>, close
 fun writeBack(hub: Hub, f: File, write: (java.io.OutputStream) -> Unit) {
     hub.scope.launch {
         // Grava ao lado e só então troca: se faltar energia no meio, o original continua inteiro.
-        val ok = withContext(Dispatchers.IO) { runCatching { val temp = File(f.path + ".novo"); temp.outputStream().use { o -> write(o); o.fd.sync() }; check(temp.renameTo(f) || run { temp.copyTo(f, true); temp.delete() }) }.isSuccess }
+        val ok = withContext(Dispatchers.IO) { runCatching { val temp = File(f.path + ".novo"); temp.outputStream().use { o -> write(o); o.fd.sync() }; check(temp.renameTo(f) || run { temp.copyTo(f, true); temp.delete() }) }.onFailure { File(f.path + ".novo").delete() }.isSuccess }
         hub.toast(if (ok) t("{0} atualizado", f.name) else t("O arquivo não aceitou a gravação. Use Guardar cópia."))
     }
 }

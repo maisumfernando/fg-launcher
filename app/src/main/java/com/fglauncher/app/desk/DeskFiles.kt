@@ -292,7 +292,7 @@ private fun FileTile(hub: Hub, e: Entry, on: Boolean, naming: Boolean, onRight: 
 @Composable
 private fun Rename(name: String, modifier: Modifier, onDone: (String?) -> Unit) {
     var v by remember { mutableStateOf(name) }; val f = remember { FocusRequester() }; val held = remember { booleanArrayOf(false) }
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { f.requestFocus() } }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); f.grab() }
     Input(v, { v = it }, modifier.height(30.dp), requester = f, style = Type.small, onFocus = { if (it) held[0] = true else if (held[0]) { held[0] = false; onDone(v) } }) { held[0] = false; onDone(v) }
 }
 
