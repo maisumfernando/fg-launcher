@@ -6,6 +6,7 @@ Instala por cima da 1.6
 - Temas, fileiras, botões, câmeras, macros e o resto continuam como estavam. Antes de qualquer troca de versão, o launcher guarda uma cópia das configurações, e em Ajustes, Atualizações, dá para voltar a ela
 - Uma configuração que uma versão não entende não derruba mais as outras: cada uma é lida por si, e só a estragada volta ao padrão
 - Depois da troca, o launcher confere o assistente do controle, os avisos e o lugar de tela inicial, e refaz sozinho o que a TV tiver desligado, quando ela deixa
+- No Android 14, instalar por um arquivo faz a TV desligar o assistente do controle, e o botão Início cai na tela de fábrica. O launcher vem para a frente, explica e religa com um OK: abre a depuração por alguns segundos e a fecha em seguida. Nas atualizações pelo próprio launcher, isso não acontece
 
 Atualizações pela própria TV
 - Uma vez por dia, o launcher lê um arquivo público da página do projeto. Se houver versão nova, um botão discreto aparece no alto da tela inicial. Nenhum aviso se repete, e "Depois" cala aquela versão
