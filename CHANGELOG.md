@@ -43,6 +43,13 @@ Fundo em movimento
 - O desenho do tema se move devagar, a trinta quadros por segundo, numa camada só dele. Para enquanto você navega e quando outro aplicativo abre
 - Vem desligado. Se a TV não o mostrar fluido, ele se desliga e avisa
 
+Modo desktop
+- O mouse responde na hora, sem refazer a janela a cada movimento, e tem velocidade ajustável em Ajustes, Mouse e ponteiro
+- O botão direito abre um menu, em vez de voltar: copiar, recortar, colar e selecionar nos textos, e as ações de cada janela, arquivo, link e imagem. Vale também nas outras telas do launcher
+- Captura de tela: a tela inteira, uma janela ou um pedaço puxado com o mouse. Fica na pasta Imagens, Capturas
+- Uma planilha simples, com contas em português: soma, média, porcentagem, ordenação e várias folhas. Abre Excel (.xlsx), LibreOffice (.ods) e csv, e guarda em Excel, csv ou PDF, sem conta e sem internet
+- O editor em inglês que vinha da internet saiu. Google Docs e Google Planilhas abrem no navegador instalado na TV, porque o Google não aceita a conta dentro de outro aplicativo
+
 Outros aparelhos
 - Sintonizador, HDMI, Bluetooth, Wi-Fi, desligar outros aparelhos da casa e ajustes de imagem só aparecem no aparelho que os tem. Uma caixinha ou um projetor não mostram mais menus que não abrem nada
 
