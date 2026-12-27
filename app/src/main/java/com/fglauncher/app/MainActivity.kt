@@ -94,6 +94,8 @@ class MainActivity : ComponentActivity() {
     /** A proteção de tela está passando. */
     val resting: Boolean get() = calm
     private var waking = 0
+    /** O mesmo que [visible], para quem desenha. */
+    private var seen by mutableStateOf(false)
     private var place by mutableStateOf(Place.HOME)
     /** Em que tela o launcher está. */
     val where: Place get() = place
@@ -142,11 +144,14 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(calm) { if (calm) hub.vigil.resting { visible && window.decorView.hasWindowFocus() } else hub.vigil.risen() }
 
         val backing = remember { mutableStateOf<Backing?>(null) }
+        /** Há uma janela por cima da tela inicial. */
+        val covered = remember { mutableStateOf(false) }
         CompositionLocalProvider(LocalBacking provides backing) { Box(Modifier.fillMaxSize()) {
-            if (!calm) Backdrop(hub, veiled = place != Place.HOME || !conf.onboarded, glow = { glow.takeIf { place == Place.HOME } }, backing = backing, darkWall = darkWall)
+            if (!calm) Backdrop(hub, veiled = place != Place.HOME || !conf.onboarded, glow = { glow.takeIf { place == Place.HOME } }, backing = backing, darkWall = darkWall, still = { place != Place.HOME || !conf.onboarded || !seen || covered.value })
             if (!conf.onboarded) Stage { Onboarding(hub) }
             else Stage {
                 val modals = LocalModals.current
+                LaunchedEffect(modals.stack.isEmpty()) { covered.value = modals.stack.isNotEmpty() }
                 // O botão que abre o painel também o fecha.
                 val board = remember { arrayOfNulls<() -> Unit>(1) }
                 fun go(to: Place) {
@@ -325,7 +330,7 @@ class MainActivity : ComponentActivity() {
             told = true; hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.settings.HelperStopped(hub, close) })
         }
         com.fglauncher.app.system.Reader.check(this)
-        visible = true
+        visible = true; seen = true
         hub.previews.stage(true)
         current = this
         com.fglauncher.app.remote.Front.enter(this)
@@ -353,7 +358,7 @@ class MainActivity : ComponentActivity() {
         } }
     }
 
-    override fun onPause() { visible = false; leftAt = SystemClock.elapsedRealtime(); minding?.cancel(); minding = null; com.fglauncher.app.system.Rhythm.interrupt(); hub.previews.stage(false); plugs?.close(); plugs = null; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
+    override fun onPause() { visible = false; seen = false; leftAt = SystemClock.elapsedRealtime(); minding?.cancel(); minding = null; com.fglauncher.app.system.Rhythm.interrupt(); hub.previews.stage(false); plugs?.close(); plugs = null; com.fglauncher.app.remote.Front.leave(this); super.onPause() }
     override fun onDestroy() { if (current === this) current = null; super.onDestroy() }
     override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has) immersive() }
 

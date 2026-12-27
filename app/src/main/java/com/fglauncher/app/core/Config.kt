@@ -166,6 +166,8 @@ data class Config(
     // Papel de parede e vídeos
     val ambient: AmbientKind = AmbientKind.LIVING,
     val living: String = "crema",
+    /** O fundo do tema se move devagar. Só fica ligado na TV que o mostra sem engasgo: ver [com.fglauncher.app.ui.kit.LiveWall]. */
+    val wallMoves: Boolean = false,
     val photoSource: String = "bing",
     val photoTopic: String = "",
     val photoEvery: Int = 30,

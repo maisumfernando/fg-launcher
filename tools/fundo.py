@@ -1,0 +1,25 @@
+"""O fundo em movimento: anda de verdade, para quando se navega, volta depois de outro aplicativo sem piscar e não atrapalha a tela inicial.
+O emulador desenha tudo no processador: a velocidade daqui não diz a da TV, e por isso só se anota. TELA=4k passa pelo palco, como na C6K."""
+import os, sys; sys.path.insert(0, "tools"); from mao import *
+try: from PIL import Image, ImageChops
+except ImportError: subprocess.run(["pip3", "install", "-q", "--break-system-packages", "pillow"]); from PIL import Image, ImageChops
+print("Android", API, "| 4K" if os.environ.get("QUATROK") else ""); calma()
+if os.environ.get("QUATROK"): sh("wm size 3840x2160; wm density 640"); time.sleep(3)
+instala(); c = Controle(); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4)
+def mudou(a, b):
+    """Quanto o fundo mudou, numa faixa em que não há letra nem botão."""
+    x, y = (Image.open(OUT / f"{n}.png").convert("RGB").resize((480, 270)).crop((250, 50, 470, 125)) for n in (a, b)); d = ImageChops.difference(x, y).convert("L"); return round(sum(i * v for i, v in enumerate(d.histogram())) / (d.width * d.height), 2)
+def registro(): return [l.split("FG      :")[-1].strip()[:140] for l in adb("logcat", "-d", "-s", "FG:*").splitlines() if "fundo" in l]
+com(wallMoves=False); foto("fundo0-parado"); time.sleep(2); foto("fundo0-parado-b"); vale(mudou("fundo0-parado", "fundo0-parado-b") < .3, "desligado, o fundo não se mexe")
+adb("logcat", "-c"); com(wallMoves=True); foto("fundo1"); time.sleep(3); foto("fundo2"); d = mudou("fundo1", "fundo2"); print("em três segundos, mudou", d); vale(d > .4, f"ligado, ele se mexe ({d})"); p = mudou("fundo0-parado", "fundo1"); vale(p < 14, f"e continua sendo o mesmo desenho ({p})")
+print(registro(), flush=True); time.sleep(3); print(registro(), flush=True)
+# Ainda ligado? No emulador lento ele pode ter se desligado sozinho, e isso também está certo.
+on = guardado().get("wallMoves"); print("continua ligado:", on)
+if on:
+    for _ in range(6): c.aperta("dir", "esq", gap=.12)
+    foto("fundo3-andando"); time.sleep(.5); foto("fundo3-andando-b"); print("logo depois de andar:", mudou("fundo3-andando", "fundo3-andando-b"))
+    c.aperta("cima", "ok"); time.sleep(1.5); foto("fundo4-janela"); time.sleep(2); foto("fundo4-janela-b"); c.aperta("voltar"); time.sleep(1)
+    sh("am start -a android.settings.SETTINGS"); time.sleep(4); sh(f"am start -n {P}/.MainActivity"); time.sleep(.6); foto("fundo5-volta"); time.sleep(4); foto("fundo5-volta-b"); vale(mudou("fundo2", "fundo5-volta-b") < 14, "de volta de outro aplicativo, o fundo está lá")
+    com(wallMoves=True, theme="acai", glass=60, living="aurora"); foto("fundo6-vidro"); c.aperta("cima", "dir", "dir", "dir", "ok"); time.sleep(1.5); foto("fundo6-vidro-janela"); c.aperta("voltar")
+    com(wallMoves=True, light="LIGHT", living="dunas"); foto("fundo7-claro")
+print(registro()); fim("fundo")

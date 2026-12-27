@@ -45,6 +45,31 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
     private var want = 0
     private var failed = false
 
+    // ---- O fundo em movimento ----
+
+    private var live: LiveWall? = null
+    private var liveNew: ((LiveWall) -> Unit)? = null
+    /** A imagem parada que o fundo em movimento usa: entra nas fotos da tela que o vidro pede. */
+    private var under: Bitmap? = null
+
+    /**
+     * Põe o fundo em movimento atrás da interface, ou o tira ([set] nulo). Ele mora numa superfície só dele: a interface não é repintada a cada quadro.
+     * [set] prepara cada superfície nova, porque ligar ou desligar o palco troca a ordem delas.
+     */
+    fun wall(picture: Bitmap?, set: ((LiveWall) -> Unit)?) {
+        under = picture; liveNew = set
+        live?.let { removeView(it); live = null }
+        if (set != null) live = LiveWall(context, over = want > 0).also { w -> addView(w, 0, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)); set(w) }
+        val clear = set != null
+        if (seeThrough != clear) { seeThrough = clear; if (want > 0) { screen.holder.setFormat(if (clear) PixelFormat.TRANSLUCENT else PixelFormat.OPAQUE); shut() } }
+        invalidate(); beat()
+    }
+    private var seeThrough = false
+
+    /** Com o palco ligado, as duas superfícies ficam na frente da janela: a da interface tem de ficar por cima. */
+    @RequiresApi(29)
+    private fun stack() { if (live != null) runCatching { val c = screen.surfaceControl; if (c.isValid) SurfaceControl.Transaction().setLayer(c, 2).apply() } }
+
     // ---- A imagem em repouso ----
 
     /**
@@ -118,7 +143,8 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
         val full = resources.displayMetrics.widthPixels
         val w = if (Build.VERSION.SDK_INT >= 29 && !failed && width in 960 until (full * 0.92f).toInt()) width else 0
         if (w == want) return
-        want = w
+        val turned = (want > 0) != (w > 0); want = w
+        if (turned && liveNew != null) { screen.holder.setFormat(if (seeThrough) PixelFormat.TRANSLUCENT else PixelFormat.OPAQUE); wall(under, liveNew) }
         if (w == 0) { shut(); screen.visibility = View.GONE }
         else {
             screen.holder.setFixedSize(w, w * resources.displayMetrics.heightPixels / full)
@@ -134,7 +160,7 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
 
     override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, height: Int) {
         if (Build.VERSION.SDK_INT < 29 || want == 0 || w != want) return
-        runCatching { shut(); pen = Pen(h.surface, w, height) }.onFailure(::fail)
+        runCatching { shut(); pen = Pen(h.surface, w, height, seeThrough); stack() }.onFailure(::fail)
         invalidate(); paint()
     }
 
@@ -189,14 +215,14 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
 
     override fun dispatchDraw(canvas: Canvas) {
         // Com o palco ligado, a janela comum fica vazia: tudo já foi pintado na outra superfície.
-        if (pen != null) { drawChild(canvas, screen, drawingTime); fine?.let { drawChild(canvas, it, drawingTime) } } else super.dispatchDraw(canvas)
+        if (pen != null) { drawChild(canvas, screen, drawingTime); live?.let { drawChild(canvas, it, drawingTime) }; fine?.let { drawChild(canvas, it, drawingTime) } } else super.dispatchDraw(canvas)
     }
 
     @RequiresApi(29)
-    private class Pen(surface: android.view.Surface, val w: Int, val h: Int) {
+    private class Pen(surface: android.view.Surface, val w: Int, val h: Int, clear: Boolean = false) {
         private val root = RenderNode("palco").apply { setPosition(0, 0, w, h) }
         private val renderer = HardwareRenderer().apply {
-            setName("FG palco"); setContentRoot(root); setSurface(surface); isOpaque = true
+            setName("FG palco"); setContentRoot(root); setSurface(surface); isOpaque = !clear
             setLightSourceGeometry(w / 2f, 0f, 600f, 800f); setLightSourceAlpha(0.04f, 0.16f); start()
         }
 
@@ -217,8 +243,12 @@ class Palco(context: Context) : Firm(context), SurfaceHolder.Callback2, ViewTree
             val out = CompletableDeferred<Bitmap?>()
             runCatching {
                 val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                val done = PixelCopy.OnPixelCopyFinishedListener { r -> out.complete(if (r == PixelCopy.SUCCESS) b else null) }
                 val palco = activity.window.decorView.findViewWithTag<View>(TAG) as? Palco
+                // Com o fundo em movimento, a interface é transparente: a foto dela precisa do fundo por baixo.
+                val back = palco?.under?.takeIf { palco.live != null }
+                val done = PixelCopy.OnPixelCopyFinishedListener { r -> out.complete(if (r != PixelCopy.SUCCESS) null else if (back == null) b else runCatching { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { o ->
+                    val soft = if (back.config == Bitmap.Config.HARDWARE) back.copy(Bitmap.Config.ARGB_8888, false) else back
+                    Canvas(o).run { drawBitmap(soft, null, android.graphics.Rect(0, 0, w, h), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)); drawBitmap(b, 0f, 0f, null) } } }.getOrDefault(b)) }
                 if (palco != null && palco.width1 > 0) PixelCopy.request(palco.fine?.takeIf { palco.fineOn } ?: palco.screen, b, done, main) else PixelCopy.request(activity.window, b, done, main)
             }.onFailure { out.complete(null) }
             out.await()

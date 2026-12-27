@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
@@ -97,14 +98,16 @@ fun rememberLook(id: String, veil: Int = 0): Look {
 /**
  * Tudo o que fica atrás da interface: fundo do tema ou foto, sempre parados e com o véu de leitura já pintado neles, o reflexo do
  * aplicativo em foco e a camada que acalma o fundo nas outras telas. Entrega em [backing] a cópia que o vidro usa.
+ * @param still o fundo em movimento deve parar: há outra tela ou uma janela na frente, ou o launcher não está à vista.
  */
 @Composable
-fun Backdrop(hub: Hub, veiled: Boolean, glow: () -> Color?, backing: MutableState<Backing?>, darkWall: MutableState<Boolean>) {
+fun Backdrop(hub: Hub, veiled: Boolean, glow: () -> Color?, backing: MutableState<Backing?>, darkWall: MutableState<Boolean>, still: () -> Boolean = { false }) {
+    val moves: () -> Boolean = { !still() }
     val conf = Fg.conf
     val c = Fg.c
     Box(Modifier.fillMaxSize().then(if (conf.ambient == AmbientKind.PLAIN) Modifier.background(c.base) else Modifier)) {
         when (conf.ambient) {
-            AmbientKind.LIVING -> LivingWall(rememberLook(conf.living, conf.veil), Modifier.fillMaxSize(), backing)
+            AmbientKind.LIVING -> LivingWall(rememberLook(conf.living, conf.veil), Modifier.fillMaxSize(), backing, if (conf.wallMoves && conf.motion != com.fglauncher.app.core.Motion.REDUCED) moves else null)
             AmbientKind.PHOTO -> PhotoWall(hub, conf.veil, backing, darkWall)
             else -> LaunchedEffect(Unit) { backing.value = null }
         }
@@ -161,8 +164,21 @@ private class Sheet(val image: ImageBitmap, val dim: Boolean, val shown: Mola)
  * O fundo do tema: uma imagem parada, pintada uma vez pelo [ArtRoom]. Ao trocar de tema, a nova aparece por cima da antiga. Do
  * claro para o escuro, ou o contrário, a antiga sai na hora: a letra já mudou de cor e sumiria sobre ela.
  */
+private val walls = mutableStateOf<((Boolean) -> Unit)?>(null)
+
+/** A TV mostrou o movimento a esta quantidade de quadros por segundo. Se não ficou fluido duas vezes seguidas, ele se desliga e avisa: um fundo que engasga é pior do que um parado. */
+private var slow = 0
+private fun paced(fps: Float) {
+    android.util.Log.i("FG", "fundo em movimento a %.1f quadros por segundo".format(java.util.Locale.ROOT, fps))
+    if (fps >= com.fglauncher.app.ui.kit.LiveWall.SMOOTH) { slow = 0; return }
+    if (++slow < 2 && fps > 0f) return
+    slow = 0
+    val hub = com.fglauncher.app.MainActivity.current?.let(Hub::get) ?: return
+    if (hub.store.now.wallMoves) { hub.store.edit { it.copy(wallMoves = false) }; hub.toast(com.fglauncher.app.core.t("Nesta TV o movimento não ficou fluido, e o fundo voltou a ficar parado")) }
+}
+
 @Composable
-fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<Backing?>? = null) {
+fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<Backing?>? = null, moves: (() -> Boolean)? = null) {
     val (w, h) = wallSize().let { (w, h) -> if (w > 1920) 1920 to 1920 * h / w else w to h }
     val glass = Fg.conf.glass > 0
     val blur = Fg.conf.glassBlur
@@ -175,10 +191,24 @@ fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<
         layers += Sheet(b.asImageBitmap(), dim, Mola(0f, 60f))
         if (layers.size > 1) { delay(900); while (layers.size > 1) layers.removeAt(0) }
     }
+    // Em movimento, o desenho mora numa superfície atrás da interface. A imagem parada fica até o primeiro quadro dele chegar, e volta se a TV não der conta.
+    val live = remember { mutableStateOf(false) }
+    val activity = LocalContext.current as? android.app.Activity
+    if (moves != null) {
+        val palco = remember(activity) { activity?.let(com.fglauncher.app.ui.kit.Palco::of) }
+        DisposableEffect(palco, last) {
+            val b = last; var wall: com.fglauncher.app.ui.kit.LiveWall? = null
+            if (palco != null && b != null) palco.wall(b) { w -> wall = w; w.onReady = { live.value = true }; w.onPace = ::paced; w.show(b); w.run(moves()) }
+            walls.value = { on -> wall?.run(on) }
+            onDispose { walls.value = null; live.value = false; palco?.wall(null, null) }
+        }
+        LaunchedEffect(last) { snapshotFlow { moves() }.collect { walls.value?.invoke(it) } }
+    }
     if (backing != null) LaunchedEffect(last, glass, blur) { backing.value = if (glass) last?.let { withContext(Dispatchers.Default) { frost(it, blur) } } else null }
     // Enquanto a primeira não chega, um degradê simples nas mesmas cores.
     val top = Color(look.base); val bottom = Color(look.deep)
     // Com a imagem inteira à vista, ele fica por baixo dela e não precisa ser pintado: seria uma tela inteira pintada à toa em cada quadro.
+    if (live.value) return
     Box(modifier.drawWithCache { val b = Brush.linearGradient(listOf(top, bottom), Offset.Zero, Offset(size.width * 0.5f, size.height)); onDrawBehind { if (layers.none { it.dim == dim && it.shown.value >= 1f }) drawRect(b) } }) {
         layers.forEach { l -> key(l) {
             LaunchedEffect(Unit) { l.shown.to(1f) }

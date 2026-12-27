@@ -100,7 +100,7 @@ def prepara(apk, protegidos, muda=None):
     sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4); sh(f"am force-stop {P}")
     if muda: pathlib.Path("/tmp/config.json").write_text(json.dumps({**CONF, **muda})); adb("push", "/tmp/config.json", "/data/local/tmp/config.json")
     dono = sh(f"stat -c %u:%g {D}").strip(); sh(f"cp /data/local/tmp/config.json {D}/config.json; rm -f {D}/config.anterior.json; chown {dono} {D}/config.json; restorecon -R {D}; am force-stop com.android.settings")
-    sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow; appops set {P} ACCESS_RESTRICTED_SETTINGS allow; cmd role add-role-holder android.app.role.HOME {P}; dumpsys deviceidle whitelist +{P}")
+    sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow; appops set {P} ACCESS_RESTRICTED_SETTINGS allow; cmd role add-role-holder android.app.role.HOME {P}; pm disable-user --user 0 com.google.android.apps.nexuslauncher; dumpsys deviceidle whitelist +{P}")
     if protegidos: sh(f"pm grant {P} android.permission.WRITE_SECURE_SETTINGS")
     sh(f"am start -W -n {P}/.MainActivity"); time.sleep(3)
     for _ in range(5):
@@ -112,7 +112,7 @@ def por_arquivo(apk):
     gerente = next((p for p in ("com.google.android.documentsui", "com.android.documentsui") if p in sh("pm list packages documentsui")), "com.android.documentsui"); sh(f"appops set {gerente} REQUEST_INSTALL_PACKAGES allow")
     sh("rm -f /sdcard/Download/*.apk"); adb("push", apk, "/sdcard/Download/fgnovo.apk"); sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/fgnovo.apk; content call --uri content://media/ --method scan_volume --arg external_primary"); time.sleep(3)
     for como in ("am start -a android.intent.action.VIEW_DOWNLOADS", "am start -a android.intent.action.VIEW -d content://com.android.externalstorage.documents/root/primary -t vnd.android.document/root"):
-        sh(como); time.sleep(4)
+        sh(como); time.sleep(4); toca("Close app|Wait", 1)
         if toca(r"fgnovo(\.apk)?", 3): break
         if toca("Downloads?", 2) and toca(r"fgnovo(\.apk)?", 3): break
     else: foto(f"{API}-sem-arquivo"); return False
