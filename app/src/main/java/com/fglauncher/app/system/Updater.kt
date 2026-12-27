@@ -192,7 +192,9 @@ class Updater(private val hub: Hub) {
                     s.openWrite("fg", 0, f.length()).use { o -> f.inputStream().use { it.copyTo(o, 1 shl 16) }; s.fsync(o) }
                     recipe(r, f)?.let { d -> s.openWrite("fg.dm", 0, d.size.toLong()).use { o -> o.write(d); s.fsync(o) } }
                     val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-                    s.commit(PendingIntent.getBroadcast(app, id, Intent(app, InstallReceiver::class.java), flags).intentSender)
+                    // Na fila rápida: a resposta acorda a versão nova assim que ela entra. O aviso geral de troca espera a vez na fila dos outros aplicativos, e até lá a
+                    // TV, que não tem outra tela inicial para mostrar, fica preta.
+                    s.commit(PendingIntent.getBroadcast(app, id, Intent(app, InstallReceiver::class.java).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), flags).intentSender)
                 }
             }
         }.onFailure { e -> Log.w("FG", "o instalador recusou", e); if (!plainer(r)) fail(r, k("A TV não aceitou instalar a versão nova. Baixe pela página do projeto.")) }
@@ -218,11 +220,11 @@ class Updater(private val hub: Hub) {
         return true
     }
 
-    /** O que o instalador do Android respondeu. Quando dá certo, quase nunca chega aqui: o launcher já foi fechado e trocado. */
+    /** O que o instalador do Android respondeu. Quando dá certo, quem ouve já é a versão nova. */
     internal fun answered(i: Intent) {
         val r = flow.value.about ?: remembered()
         when (val status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-            PackageInstaller.STATUS_SUCCESS -> Unit
+            PackageInstaller.STATUS_SUCCESS -> { Log.i("FG", "o instalador respondeu: trocado"); hub.scope.launch { Upgrade.after(hub, front = true) } }
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION") val ask = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
                 val id = i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
