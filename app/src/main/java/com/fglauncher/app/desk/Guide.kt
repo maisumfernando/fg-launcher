@@ -98,7 +98,7 @@ private val PAGES = listOf(
         k("Botão direito") to k("Abre as opções do que está sob o ponteiro: copiar, colar, capturar, encaixar."),
         k("Clique duplo") to k("Escreve numa casa da planilha ou enche a tela com a janela."),
         k("Botão lateral") to k("Volta."),
-        k("Velocidade") to k("Escolha em Personalizar, Ponteiro. Vale também nas outras telas do launcher."),
+        k("Velocidade") to k("Escolha em Personalizar, Ponteiro e teclado. Vale também nas outras telas do launcher."),
     )),
     Page(k("Planilha"), Ic.grid, listOf(
         "Tab, Enter" to k("Terminam a casa e passam para a do lado ou a de baixo."),
