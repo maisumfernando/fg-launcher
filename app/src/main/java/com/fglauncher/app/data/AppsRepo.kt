@@ -69,6 +69,8 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
     private val labels = ConcurrentHashMap<String, String>()
     private val opened = ArrayDeque<String>()
 
+    val covers = Covers(app, store)
+
     private var due: kotlinx.coroutines.Job? = null
 
     init {
@@ -272,7 +274,7 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
 
     /** O tamanho em que as capas aparecem agora, com o cartão já crescido. */
     private fun fit(): Fit { val m = app.resources.displayMetrics; val c = store.now; return Fit.of(maxOf(m.widthPixels, m.heightPixels), c.cardSize, c.cardShape == com.fglauncher.app.core.CardShape.BANNER) }
-    private fun key(pkg: String, f: Fit) = "$pkg${store.now.covers[pkg].orEmpty()}@${f.wide}.${f.icon}"
+    private fun key(pkg: String, f: Fit) = "$pkg${store.now.covers[pkg]?.let { it + store.now.cardShape }.orEmpty()}@${f.wide}.${f.icon}"
 
     fun cached(pkg: String): AppArt? = staged[pkg] ?: arts.get(key(pkg, fit()))
 
@@ -280,9 +282,12 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
         runCatching {
             val custom = store.now.covers[pkg]; val f = fit(); val key = key(pkg, f)
             val info = pm.getApplicationInfo(pkg, 0)
-            val banner = custom?.let { android.graphics.BitmapFactory.decodeFile(it) }
+            // Nos formatos quadrado e redondo só aparece o ícone: a capa escolhida entra no lugar dele.
+            val square = store.now.cardShape != com.fglauncher.app.core.CardShape.BANNER
+            val own = custom?.let { Covers.read(java.io.File(it), f.wide, maxOf(f.icon, f.wide * 9 / 16)) }
+            val banner = own?.let { Covers.cut(it, f.wide, f.wide * 9 / 16) }
                 ?: (runCatching { pm.getLeanbackLaunchIntentForPackage(pkg)?.component?.let(pm::getActivityBanner) }.getOrNull() ?: pm.getApplicationBanner(info))?.let { bitmap(it, f.wide, f.wide * 9 / 16) }
-            val icon = info.loadIcon(pm)?.let { bitmap(it, f.icon, f.icon) }
+            val icon = own?.takeIf { square }?.let { Covers.cut(it, f.icon, f.icon) } ?: info.loadIcon(pm)?.let { bitmap(it, f.icon, f.icon) }
             AppArt(banner?.let(::fast), icon?.let(::fast), dominant(icon ?: banner)).also { arts.put(key, it) }
         }.getOrNull()
     }

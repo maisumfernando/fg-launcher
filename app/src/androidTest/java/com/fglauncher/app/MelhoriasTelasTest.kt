@@ -287,4 +287,43 @@ class MelhoriasTelasTest {
         conf { it.copy(favorites = listOf("tool:feira", "tool:tatu", "tool:bolo", "tool:trem", "tool:ladrilhos", "tool:tucano", "tool:notes") + it.favorites) }; home(); shot("x07-inicio-jogos", 2_500)
         assertEquals("a grade de fábrica do painel não muda", Config.defaultPanel, hub.store.now.panel); assertTrue(Panel.own.isNotEmpty())
     }
+
+    // ---- A capa que a pessoa escolhe ----
+
+    private fun foto(nome: String, cor: Int, w: Int = 3000, h: Int = 2000) = java.io.File(hub.photos.mine, nome).also { f ->
+        val b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.RGB_565); b.eraseColor(cor); f.outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }; b.recycle()
+    }
+    private fun perto(a: Int, b: Int) = listOf(16, 8, 0).all { abs((a shr it and 255) - (b shr it and 255)) < 40 }
+    private fun pontos(cor: Int) = leitor.imagem()!!.first.count { perto(it, cor) }
+    /** O launcher que acaba de abrir, sem nada na memória: só o que está gravado. */
+    private fun aberto(pkg: String): Int? = kotlinx.coroutines.runBlocking {
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        com.fglauncher.app.data.AppsRepo(app, com.fglauncher.app.core.Store(app, scope), scope).art(pkg)?.banner?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)?.let { it.getPixel(it.width / 2, it.height / 2) }
+    }
+
+    /** Relatado na 1.6: "até dá para adicionar, mas depois, quando reinicia, ele sai". A capa fica com a foto apagada, com outra do mesmo nome e nos três formatos. */
+    @Test fun x12_trocar_a_capa() {
+        val pkg = "com.fglauncher.app.test"; val verde = 0xFF00E000.toInt(); val rosa = 0xFFFF00C8.toInt(); val capas = java.io.File(app.filesDir, "capas")
+        hub.photos.mine.listFiles().orEmpty().forEach { it.delete() }; capas.deleteRecursively()
+        ins.runOnMainSync { hub.apps.demo(listOf(com.fglauncher.app.data.AppEntry(pkg, "Minha Música", com.fglauncher.app.data.AppKind.MUSIC, true, false, 1)) + TelasTest.apps, TelasTest.covers, TelasTest.inputs) }
+        conf { it.copy(favorites = listOf(pkg) + TelasTest.apps.take(3).map { a -> a.pkg }, covers = emptyMap()) }; home()
+        val nome = hub.apps.labelOf(pkg); fun menu() { leitor.espera(6_000) { leitor.focarTitulo(nome) }; Thread.sleep(300); hold(); toca("Trocar a capa") }
+        val um = foto("image.jpg", verde); menu(); shot("x12-lista"); toca("image")
+        assertTrue("a capa aparece", leitor.espera(8_000) { pontos(verde) > 4_000 }); shot("x12-larga")
+        val copia = java.io.File(hub.store.now.covers.getValue(pkg)); log("a cópia: ${copia.name}, ${copia.length()} bytes, de ${um.length()}"); assertEquals("a cópia é do launcher", capas, copia.parentFile); assertTrue("e pequena", copia.length() in 1..200_000)
+        menu(); assertTrue("a lista sabe qual está em uso: ${foco()}", foco().startsWith("image")); key(back); Thread.sleep(500)
+        // O caminho do relato: a foto sai da TV, ou outra chega com o mesmo nome, e o launcher abre de novo.
+        um.delete(); assertTrue("sem a foto, a capa fica", perto(aberto(pkg)!!, verde))
+        val dois = foto("image.jpg", rosa); assertTrue("outra foto com o mesmo nome não a troca", perto(aberto(pkg)!!, verde))
+        for (forma in listOf(com.fglauncher.app.core.CardShape.SQUARE, com.fglauncher.app.core.CardShape.CIRCLE)) { conf { it.copy(cardShape = forma) }; assertTrue("e vale no formato $forma", leitor.espera(6_000) { pontos(verde) > 4_000 }); shot("x12-$forma") }
+        conf { it.copy(cardShape = com.fglauncher.app.core.CardShape.BANNER) }; Thread.sleep(800)
+        menu(); toca("image"); assertTrue("a nova entra quando a pessoa a escolhe", leitor.espera(8_000) { pontos(rosa) > 4_000 && pontos(verde) < 200 })
+        // Um arquivo que não é imagem não muda nada; e, sem foto nenhuma na TV, ainda se volta à original.
+        val ruim = java.io.File(hub.photos.mine, "ruim.jpg").apply { writeText("isto não é uma imagem") }; assertFalse("não abriu", kotlinx.coroutines.runBlocking { hub.apps.covers.wear(pkg, ruim) }); assertTrue("e a capa continua", perto(aberto(pkg)!!, rosa))
+        ruim.delete(); dois.delete(); menu(); toca("Capa original"); assertTrue("volta à original", leitor.espera(6_000) { pontos(rosa) < 200 }); assertFalse("e o ajuste sai", pkg in hub.store.now.covers); shot("x12-original")
+        // Quem vem da 1.6 tem só o caminho da foto: com ela na TV, ganha a cópia; sem ela, fica a original.
+        val velha = foto("ferias.jpg", verde); conf { it.copy(covers = mapOf(pkg to velha.path, "app.que.saiu" to "/data/nada.jpg")) }; kotlinx.coroutines.runBlocking { hub.apps.covers.settle() }
+        assertEquals("só a que ainda tem foto", setOf(pkg), hub.store.now.covers.keys); assertEquals("ganhou a cópia", capas.path, java.io.File(hub.store.now.covers.getValue(pkg)).parent); velha.delete(); hub.store.flush(); assertTrue("e ela fica", perto(aberto(pkg)!!, verde))
+        conf { it.copy(covers = emptyMap()) }
+    }
 }

@@ -60,7 +60,7 @@ fim() {
 # A 1.6 publicada recebendo esta, por arquivo e pelo próprio launcher.
 if [ "$TESTE" = fundo4k ]; then QUATROK=1 timeout 1200 python3 tools/fundo.py; fim; fi
 if [ "$TESTE" = botao ] || [ "$TESTE" = barra ] || [ "$TESTE" = sondavideo ] || [ "$TESTE" = fundo ] || [ "$TESTE" = jogo ]; then timeout 1200 python3 "tools/$TESTE.py"; fim; fi
-if [ "$TESTE" = subir ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 1700 python3 tools/subir.py; fim; fi
+if [ "$TESTE" = subir ] || [ "$TESTE" = subircapa ]; then [ "$TESTE" = subir ] || export CAPA=1; set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 1700 python3 tools/subir.py; fim; fi
 if [ "$TESTE" = atualizar ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 600 python3 tools/atualizar.py; fim; fi
 # A prévia da 1.4 na mesma TV que a 1.1 publicada, e a troca pela oficial.
 if [ "$TESTE" = ladoalado ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 1500 python3 tools/ladoalado.py; fim; fi

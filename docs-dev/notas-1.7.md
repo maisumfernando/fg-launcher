@@ -11,6 +11,7 @@ O FG Launcher 1.7 instala por cima da 1.6, e tudo o que você configurou continu
 - **A engrenagem não tira mais você do jogo:** no HDMI, num filme ou num aplicativo, o painel abre por cima, e ao fechar você está no mesmo lugar.
 - **Bluetooth, imagem e som no painel rápido:** conecte um fone ou troque de um para outro sem sair do que está na tela.
 - **O foco volta ao aplicativo certo:** desça dos botões do alto e você está no mesmo aplicativo de antes.
+- **A capa trocada de um aplicativo não some mais:** antes, ela sumia ao reiniciar a TV se a foto fosse apagada ou outra chegasse com o mesmo nome. Agora ela vale também nos formatos quadrado e redondo.
 - **Ajustes originais de som:** abrem a tela de som da TV. Se a sua abrir outra, mostre a certa uma vez, e o launcher guarda.
 - **Botões do alto do seu jeito:** segure OK num deles para mudar de lugar, trocar, tirar ou pôr outro: ferramentas, atalhos, Wi-Fi e até aplicativos.
 - **Apresentações:** PowerPoint, LibreOffice, PDF e páginas HTML abrem em tela cheia, com o controle, o celular ou um passador de slides, e um ponteiro para mostrar cada parte.

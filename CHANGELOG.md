@@ -20,6 +20,7 @@ Consertos
 - Descer dos botões do alto devolve o foco ao aplicativo de onde você subiu
 - "Ajustes originais de som" procura a tela de som da TV, e não a genérica do Android. Se a sua TV abrir outra, mostre a certa uma vez, e o launcher guarda
 - Mouse e ponteiro têm um lugar só em Ajustes, com os três jeitos de ter um cursor: o controle, o celular ou um mouse
+- A capa escolhida em "Trocar a capa" não some mais ao reiniciar. O launcher guardava só o lugar da foto: apagada a foto, ou enviada outra com o mesmo nome, a capa se perdia. Agora ele guarda uma cópia pequena, que vale também nos formatos quadrado e redondo. Quem vem da 1.6 ganha a cópia sozinho, se a foto ainda estiver na TV
 - O fundo do tema não sai mais cortado em algumas TVs
 
 Painel rápido

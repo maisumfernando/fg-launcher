@@ -159,9 +159,9 @@ fun AppMenu(hub: Hub, pkg: String, row: RowSpec?, close: () -> Unit, onMove: (()
                 item {
                     Line(t("Trocar a capa"), glyph = Ic.image) {
                         close()
-                        val photos = hub.photos.mine.listFiles().orEmpty().sortedByDescending { it.lastModified() }
-                        if (photos.isEmpty()) hub.toast(t("Envie uma imagem pelo celular e volte aqui"))
-                        else modals.pick(t("Trocar a capa"), listOf("" to t("Capa original")) + photos.map { it.path to it.nameWithoutExtension }, conf.covers[pkg].orEmpty()) { p -> hub.store.edit { it.copy(covers = if (p.isEmpty()) it.covers - pkg else it.covers + (pkg to p)) } }
+                        val photos = hub.photos.mine.listFiles().orEmpty().sortedByDescending { it.lastModified() }; val now = conf.covers[pkg]
+                        if (photos.isEmpty() && now == null) hub.toast(t("Envie uma imagem pelo celular e volte aqui"))
+                        else modals.pick(t("Trocar a capa"), listOf("" to t("Capa original")) + photos.map { it.path to it.nameWithoutExtension }, hub.apps.covers.source(pkg, photos)?.path ?: now.orEmpty()) { p -> hub.scope.launch { if (!hub.apps.covers.wear(pkg, p.takeIf { it.isNotEmpty() }?.let { java.io.File(it) })) hub.toast(t("Este arquivo não pôde ser lido")) } }
                     }
                 }
                 item {

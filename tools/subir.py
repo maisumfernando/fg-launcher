@@ -107,7 +107,11 @@ def prepara(apk, protegidos, muda=None):
     dono = sh(f"stat -c %u:%g {D}").strip(); sh(f"cp /data/local/tmp/config.json {D}/config.json; rm -f {D}/config.anterior.json; chown {dono} {D}/config.json; restorecon -R {D}; am force-stop com.android.settings")
     sh(f"appops set {P} SYSTEM_ALERT_WINDOW allow; appops set {P} ACCESS_RESTRICTED_SETTINGS allow; cmd role add-role-holder android.app.role.HOME {P}; pm disable-user --user 0 com.google.android.apps.nexuslauncher; dumpsys deviceidle whitelist +{P}")
     if protegidos: sh(f"pm grant {P} android.permission.WRITE_SECURE_SETTINGS")
-    sh(f"am start -W -n {P}/.MainActivity"); time.sleep(3)
+    for _ in range(3):
+        sh(f"am start -W -n {P}/.MainActivity"); time.sleep(3)
+        if '"acai"' in sh(f"cat {D}/config.json"): break
+        # O emulador engasgou, e um launcher que ainda abria gravou por cima a configuração de fábrica dele: volta a de quem usa.
+        print("a configuração não pegou; de novo", flush=True); sh(f"am force-stop {P}; sleep 2; cp /data/local/tmp/config.json {D}/config.json; rm -f {D}/config.anterior.json; chown $(stat -c %u:%g {D}) {D}/config.json; restorecon -R {D}")
     for _ in range(5):
         liga(); time.sleep(3)
         if assistente()["ligado"]: break
@@ -148,6 +152,37 @@ def volta(nome, aperta):
     vale(espera(lambda: frente() == P, 45), "sem o assistente, o launcher veio sozinho para a frente"); time.sleep(9); vale(acha("Religar o assistente", 5) is not None, "ele explica e oferece religar"); foto(f"{nome}-guardado")
     print("a depuração da TV:", sh("ss -ltn 2>/dev/null | grep 5555; getprop service.adb.tcp.port; settings get global adb_enabled").split(), assistente(), flush=True)
     aperta(); vale(espera(lambda: assistente()["ligado"], 60), f"com um OK, o assistente voltou: {assistente()}"); foto(f"{nome}-religado")
+
+# ---- A capa trocada de um aplicativo, que na 1.6 sumia ao reiniciar ----
+def imagem(w, h, cor):
+    import struct, zlib
+    def parte(n, d): return struct.pack(">I", len(d)) + n + d + struct.pack(">I", zlib.crc32(n + d))
+    return b"\x89PNG\r\n\x1a\n" + parte(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + parte(b"IDAT", zlib.compress((b"\0" + bytes(cor) * w) * h)) + parte(b"IEND", b"")
+def verdes():
+    """Quantos pontos da tela têm a cor da capa, contados de quatro em quatro."""
+    b = subprocess.run(["adb", "exec-out", "screencap"], capture_output=True, timeout=60).stdout; w, h = int.from_bytes(b[:4], "little"), int.from_bytes(b[4:8], "little"); b = b[len(b) - w * h * 4:]
+    return sum(1 for i in range(0, len(b), 16) if b[i] < 50 and b[i + 1] > 200 and b[i + 2] < 50)
+def ve(o, quer=True):
+    n = [0]
+    def olha(): n[0] = verdes(); return (n[0] > 1500) == quer
+    bom = espera(olha, 40); vale(bom, f"{o} ({n[0]} pontos)"); return bom
+def abre(): sh(f"am start -W -n {P}/.MainActivity"); time.sleep(7)
+def morre(): sh(f"kill -9 $(pidof {P})"); time.sleep(2); abre()
+if os.environ.get("CAPA"):
+    FOTO = f"{D}/minhas-fotos/image.png"; APPS = "com.android.settings"
+    print("== a capa trocada: a 1.6 publicada", flush=True); prepara("/tmp/16.apk", False, {"covers": {APPS: FOTO.replace("/data/data/", "/data/user/0/")}}); pathlib.Path("/tmp/capa.png").write_bytes(imagem(1600, 900, (0, 230, 0))); adb("push", "/tmp/capa.png", "/data/local/tmp/capa.png")
+    def poe(): sh(f"mkdir -p {D}/minhas-fotos; cp /data/local/tmp/capa.png {FOTO}; chown -R $(stat -c %u:%g {D}) {D}/minhas-fotos; restorecon -R {D}/minhas-fotos")
+    poe(); morre(); ve("na 1.6, a capa escolhida aparece"); foto("capa-1.6")
+    sh(f"rm {FOTO}"); abre(); print("sem a foto, antes de reiniciar:", verdes(), flush=True); morre(); ve("o defeito relatado, repetido: na 1.6, sem a foto, a capa some ao reiniciar", False); foto("capa-1.6-sumiu")
+    print("== a mesma capa, com a foto ainda na TV, na versão nova", flush=True); poe(); morre(); ve("de novo com a foto"); r = adb("install", "-r", NOVAS["1701"]); vale("Success" in r and versao() == "1701", "a versão nova entrou por cima"); abre()
+    def capas(): return json.loads(sh(f"cat {D}/config.json") or "{}").get("covers", {})
+    vale(espera(lambda: "/capas/" in capas().get(APPS, ""), 40), f"a capa ganhou uma cópia só dela: {capas()}"); ve("e continua na tela"); foto("capa-1.7")
+    sh(f"rm {FOTO}"); morre(); ve("sem a foto, a capa fica com o launcher aberto de novo")
+    print("== desligando e ligando a TV", flush=True); adb("reboot"); time.sleep(15); adb("wait-for-device", limite=300); vale(espera(lambda: sh("getprop sys.boot_completed").strip() == "1", 240), "a TV ligou"); time.sleep(25); adb("root"); time.sleep(4); adb("wait-for-device"); sh("wm dismiss-keyguard; settings put global hide_error_dialogs 1"); print("na frente:", frente(), flush=True); abre()
+    ve("depois de desligar e ligar a TV, a capa está lá"); foto("capa-1.7-ligou"); vale("/capas/" in capas().get(APPS, ""), f"e o ajuste também: {capas()}")
+    print("capa:", len(falhas), "falhas", falhas, flush=True)
+    if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
+    raise SystemExit(0)
 
 # ---- 1. Por arquivo, com tudo liberado ----
 print("== por arquivo, com as licenças de quem liberou tudo", flush=True); prepara("/tmp/16.apk", True); a0 = assistente(); r0 = responde(); print("na 1.6:", a0, "responde", r0, flush=True); vale(a0["ligado"], "na 1.6, o assistente está ligado"); foto(f"{API}-a-1.6")
