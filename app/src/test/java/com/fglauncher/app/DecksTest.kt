@@ -29,7 +29,7 @@ class DecksTest {
         assertTrue(Decks.slideLike(FloatArray(12) { 16 / 9f })); assertTrue(Decks.slideLike(FloatArray(5) { 4 / 3f })); assertTrue(Decks.slideLike(FloatArray(5) { 1.6f })); assertFalse("folha A4 deitada", Decks.slideLike(FloatArray(5) { 1.4142f })); assertFalse("folha em pé", Decks.slideLike(FloatArray(5) { 0.707f })); assertFalse("uma folha só", Decks.slideLike(FloatArray(1) { 16 / 9f })); assertFalse("formas misturadas", Decks.slideLike(floatArrayOf(16 / 9f, 16 / 9f, 0.707f)))
     }
     @Test fun pagina_salva_nao_entra_na_lista() {
-        assertTrue(Decks.deckLike(raw("aula.html"))); assertFalse(Decks.deckLike("<!doctype html><html><body><h1>Receita</h1><section><p>Bata os ovos.</p></section><section><p>Asse.</p></section></body></html>".byteInputStream())); assertFalse(Decks.deckLike(ByteArrayInputStream(ByteArray(200_000) { 'a'.code.toByte() })))
+        assertTrue(Decks.deckLike(raw("aula.html"))); assertTrue(Decks.deckLike(raw("video.html"))); assertFalse(Decks.deckLike("<!doctype html><html><body><h1>Receita</h1><section><p>Bata os ovos.</p></section><section><p>Asse.</p></section></body></html>".byteInputStream())); assertFalse(Decks.deckLike(ByteArrayInputStream(ByteArray(200_000) { 'a'.code.toByte() })))
         assertTrue("reveal.js", Decks.deckLike(("<div class=\"reveal\"><div class=\"slides\">" + "<section><h2>x</h2></section>".repeat(3) + "</div></div><script>Reveal.initialize({})</script>").byteInputStream()))
     }
 

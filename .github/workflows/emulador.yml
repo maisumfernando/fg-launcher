@@ -55,6 +55,9 @@ jobs:
         run: |
           faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $PREVIA $SAIDAS $LEVE :ponte:assembleEnsaio $PUBLICA; }
           faz || { sleep 45; faz; } || { sleep 100; faz; }
+      - name: Quanto pesa
+        if: contains(github.event.head_commit.message, '[peso]')
+        run: bash tools/peso.sh
       # Duas versões iguais, com números seguidos, que perguntam a uma página desta máquina: é assim que se vê uma trocar a outra.
       - name: As duas versões que se atualizam
         if: contains(steps.partes.outputs.partes, 'subir')

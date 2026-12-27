@@ -8,7 +8,6 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +27,7 @@ import com.fglauncher.app.slides.office.Pptx
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -98,12 +98,12 @@ class OfficeShow private constructor(hub: Hub, activity: Activity, file: File, n
         override fun read(b: ByteArray, off: Int, len: Int): Int { if (left <= 0) return -1; val n = super.read(b, off, minOf(len.toLong(), left).toInt()); if (n > 0) left -= n; return n }
     }
 
-    // ---- Miniaturas: uma segunda página, pequena e fora da vista, desenha os slides que ninguém está vendo ----
+    // ---- Miniaturas: uma segunda página, pequena e escondida atrás do slide, desenha os que ninguém está vendo ----
 
-    private var small by mutableStateOf<Vitrine?>(null); private val turn = Mutex(); private val kept = android.util.LruCache<Int, Bitmap>(60); private var bad = 0
+    private var small by mutableStateOf<Vitrine?>(null); private val turn = Mutex(); private val kept = android.util.LruCache<Int, Bitmap>(60); private var bad = 0; private var rest: Job? = null
 
     override suspend fun picture(i: Int, wide: Int): Bitmap? = kept[i] ?: if (light || bad > 2 || i !in 0 until count) null else turn.withLock {
-        kept[i]?.let { return it }; if (closed) return null
+        kept[i]?.let { return it }; if (closed) return null; rest?.cancel()
         try {
             val v = small ?: Vitrine(activity, true, ::answer).also { n -> val up = CompletableDeferred<Unit>(); n.onReady = { up.complete(Unit) }; n.web.settings.offscreenPreRaster = true; small = n; delay(60); n.web.loadUrl("$HOME#parado"); withTimeoutOrNull(6_000) { up.await() }; n.ask("P.open(0)"); delay(120) }
             v.ask("P.shot($i)"); val end = SystemClock.uptimeMillis() + 5_000; while (v.ask("P.shot()")?.toString() != "$i") { if (SystemClock.uptimeMillis() > end || v.gone) { bad++; return null }; delay(40) }
@@ -112,12 +112,15 @@ class OfficeShow private constructor(hub: Hub, activity: Activity, file: File, n
             val b = Bitmap.createBitmap(384, (384 * deck.high / deck.wide).toInt().coerceIn(120, 640), Bitmap.Config.ARGB_8888); val c = Canvas(b); val k = 384f / minOf(v.web.width.toFloat(), (v.web.height * deck.wide / deck.high).toFloat())
             c.translate(192f - v.web.width * k / 2, b.height / 2f - v.web.height * k / 2); c.scale(k, k); c.translate(-v.web.scrollX.toFloat(), -v.web.scrollY.toFloat()); v.web.draw(c)
             kept.put(i, b); b
-        } catch (e: CancellationException) { throw e } catch (_: Throwable) { bad++; null }
+        } catch (e: CancellationException) { throw e } catch (_: Throwable) { bad++; null } finally {
+            // Sem ninguém pedindo miniaturas, ela sai da memória.
+            if (!closed) rest = scope.launch { delay(30_000); turn.withLock { small?.close(); small = null } }
+        }
     }
 
     @Composable
     override fun Face(modifier: Modifier) = Box(modifier) {
-        small?.let { s -> AndroidView({ Easel(it, 1f) }, Modifier.offset(x = (-1_400).dp).size(384.dp, 216.dp), onRelease = { it.removeAllViews() }) { it.put(s.web) } }
+        small?.let { s -> AndroidView({ Easel(it, 1f) }, Modifier.size(384.dp, 216.dp), onRelease = { it.removeAllViews() }) { it.put(s.web) } }
         super.Face(Modifier.matchParentSize())
     }
 
