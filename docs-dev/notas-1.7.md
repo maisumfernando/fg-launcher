@@ -17,6 +17,7 @@ O FG Launcher 1.7 instala por cima da 1.6, e tudo o que você configurou continu
 - **Estatísticas do vídeo:** resolução, quadros por segundo, HDR, formato do vídeo e do som, por cima do que estiver passando. O que o aplicativo ou a TV esconde não aparece: nenhum número é inventado.
 - **Modo desktop:** o mouse responde na hora e tem velocidade ajustável, o botão direito abre um menu, há captura de tela com recorte, um editor de textos e uma planilha simples, em português e sem internet.
 - **Mouse e ponteiro num lugar só,** em Ajustes, com os três jeitos de ter um cursor na TV.
+- **Mais leve nas TVs lentas e antigas:** o launcher ocupa menos memória, abre depressa e responde na hora ao controle, sem perder nenhum recurso.
 - **Fundo do tema em movimento, opcional:** só fica ligado na TV que o mostra fluido.
 - **Menos menus que não servem:** sintonizador, HDMI, Bluetooth e outros só aparecem no aparelho que os tem.
 

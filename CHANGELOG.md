@@ -56,6 +56,17 @@ Modo desktop
 - Captura de tela: a tela inteira, uma janela ou um pedaço puxado com o mouse. Fica na pasta Imagens, Capturas
 - Uma planilha simples, com contas em português: soma, média, porcentagem, ordenação e várias folhas. Abre Excel (.xlsx), LibreOffice (.ods) e csv, e guarda em Excel, csv ou PDF, sem conta e sem internet
 - O editor em inglês que vinha da internet saiu. Google Docs e Google Planilhas abrem no navegador instalado na TV, porque o Google não aceita a conta dentro de outro aplicativo
+- Depois de um clique do mouse, o texto, a planilha ou a página em uso não perde mais o teclado, e os campos aceitam o clique em qualquer situação
+- Guardar em Word não diz mais que falhou, e "Guardar no arquivo" grava de volta no original
+- Escrever pelo celular não toma mais o lugar da palavra encostada no cursor
+- Clicar fora de uma janela do launcher não aciona mais o que está atrás dela
+
+TVs lentas e antigas
+- O launcher deixa pronta só a parte dele que se usa, em vez de tudo: ocupa menos memória e abre depressa
+- As atualizações feitas por ele mesmo já chegam preparadas para a TV, que não passa mais os primeiros dias mais lenta
+- Capas, ícones e fundos ficam guardados do tamanho em que aparecem, e o que está escondido atrás da imagem de fundo não é desenhado
+- Um toque curto continua curto: com a TV ocupada, ele podia virar um toque longo ou andar duas casas
+- Luz quente e Escurecer mudam sem refazer a tela a cada passo
 
 Outros aparelhos
 - Sintonizador, HDMI, Bluetooth, Wi-Fi, desligar outros aparelhos da casa e ajustes de imagem só aparecem no aparelho que os tem. Uma caixinha ou um projetor não mostram mais menus que não abrem nada

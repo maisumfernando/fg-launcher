@@ -87,6 +87,7 @@ fun openFile(hub: Hub, desk: Desk, f: File, among: List<File> = emptyList()) {
             FileKind.MUSIC -> desk.open("music", f.path)
             // Um vídeo pede a placa de vídeo inteira: vai para o reprodutor de tela cheia, que já existe.
             FileKind.VIDEO -> { desk.away = true; val l = among.ifEmpty { listOf(f) }.map { it.path }; PlayerActivity.play(hub.app, FileKind.VIDEO, l, l.indexOf(f.path)) }
+            FileKind.DECK -> { desk.away = true; com.fglauncher.app.ui.StageActivity.show(hub, hub.app, f) }
             FileKind.APP -> hub.files.install(f)
             FileKind.LIST -> if (!hub.files.openWith(f)) hub.toast(t("Nenhum aplicativo abre este arquivo"))
             else -> if (ext == "doc" || ext == "xls") hub.toast(t("Este formato antigo não abre aqui. Num computador, salve como {0} e traga de novo.", if (ext == "doc") "docx" else "xlsx")) else if (!hub.files.openWith(f)) hub.toast(t("Nenhum aplicativo abre este arquivo"))

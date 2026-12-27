@@ -161,6 +161,13 @@ class SlidesTelasTest {
         val t = enter(doc("aula.odp")); shot("s04-aula-1", 7_000); key(right, right, gap = 700); at(t, 2, "terceiro"); shot("s04-aula-3", 1_200); main { t.go(4) }; at(t, 4, "quinto"); shot("s04-aula-5", 1_200); main { t.go(5) }; at(t, 5, "sexto"); shot("s04-aula-6", 1_200)
     }
 
+    /** Um clique duplo na mesa abre a apresentação em tela cheia, e Voltar devolve à mesa. */
+    @Test fun s13_da_mesa() {
+        main { com.fglauncher.app.desk.Desk.enter(hub) }; until("a mesa abriu") { Front.now is com.fglauncher.app.desk.DesktopActivity }; Thread.sleep(1_500)
+        main { com.fglauncher.app.desk.openFile(hub, hub.desk, doc("aula.pptx")) }; until("abriu da mesa", 40_000) { talk?.show?.let { it.ready && it.count > 0 } == true }
+        val t = talk!!; shot("s13-da-mesa"); main { t.go(0) }; key(right); at(t, 1, "a seta avança"); leave(t); until("volta à mesa") { Front.now is com.fglauncher.app.desk.DesktopActivity }; shot("s13-de-volta"); main { Front.now?.finish() }
+    }
+
     @Test fun s05_pdf_que_nasceu_como_slides() {
         val t = enter(deckPdf); assertTrue("um PDF de 16:9 abre como apresentação", t.show is PdfShow); assertEquals(9, main { t.show.count }); shot("s05-1-abriu", 1_000); key(right); at(t, 1, "avança"); shot("s05-2-segundo", 7_000); key(right, right, right, gap = 90); at(t, 4, "toques seguidos não se perdem"); key(left); at(t, 3, "volta"); shot("s05-3-quarto")
         pick("Ver todos"); shot("s05-4-todos", 1_800); key(back, gap = 500); assertTrue("um Voltar fecha os slides todos", eyes.espera(2_000) { eyes.foco() == null }); tools(); key(back, gap = 500); assertTrue("um Voltar fecha as ferramentas", eyes.espera(2_000) { eyes.foco() == null } && Front.now is StageActivity); pick("Ler como documento"); until("vai para o leitor", 20_000) { (Front.now as? PdfActivity)?.open?.origin?.path == deckPdf.path }; shot("s05-5-leitor", 1_200)
