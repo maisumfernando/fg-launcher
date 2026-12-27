@@ -85,6 +85,8 @@ pagina(); servidor = subprocess.Popen(["python3", "-m", "http.server", "8099", "
 
 # ---- O aparelho ----
 adb("root"); time.sleep(4); adb("wait-for-device"); assert sh("id -u").strip() == "0", "sem acesso à pasta do aplicativo: o teste não vale"
+# Nas TVs, a depuração responde também à própria TV, na porta 5555. No emulador é preciso pedir.
+if API >= 34: sh("setprop service.adb.tcp.port 5555; setprop ctl.restart adbd"); time.sleep(5); adb("wait-for-device"); print("na porta 5555:", sh("ss -ltn | grep 5555").strip() or "ninguém", flush=True)
 for x in ("settings put secure immersive_mode_confirmations confirmed", "settings put global hide_error_dialogs 1", "settings put global heads_up_notifications_enabled 0", "pm disable-user --user 0 com.google.android.gms", "pm disable-user --user 0 com.android.vending", "wm dismiss-keyguard"): sh(x)
 c = Controle(); print("Android", API, sh("getprop ro.build.fingerprint").strip(), "| controle", c.p.poll() is None, flush=True)
 CONF = {"onboarded": True, "language": "pt-BR", "theme": "acai", "glass": 40, "clock": "STACKED", "hero": "MEDIUM", "clickSound": False, "calmAfter": 0, "helperOn": True, "shortcutsTwo": True, "panelGrid": True, "quietFrom": 22, "quietTo": 7, "pointerSpeed": 160,
@@ -133,11 +135,17 @@ def confere(nome, codigo, mudou=()):
     vale(not ruins, f"{nome}: nenhuma configuração mudou {[(k, g.get(k)) for k in ruins][:3]}")
     vale("config-" in sh(f"ls {D}/copias"), f"{nome}: a cópia das configurações está guardada")
 
+def volta(nome, aperta):
+    """Do Android 14 em diante, a instalação por arquivo guarda o assistente, e nem os ajustes protegidos o ligam. O launcher vem para a frente e o religa com um OK."""
+    vale(espera(lambda: frente() == P, 45), "sem o assistente, o launcher veio sozinho para a frente"); time.sleep(9); vale(acha("Religar o assistente", 5) is not None, "ele explica e oferece religar"); foto(f"{nome}-guardado")
+    print("a depuração da TV:", sh("ss -ltn 2>/dev/null | grep 5555; getprop service.adb.tcp.port; settings get global adb_enabled").split(), assistente(), flush=True)
+    aperta(); vale(espera(lambda: assistente()["ligado"], 60), f"com um OK, o assistente voltou: {assistente()}"); foto(f"{nome}-religado")
+
 # ---- 1. Por arquivo, com tudo liberado ----
 print("== por arquivo, com as licenças de quem liberou tudo", flush=True); prepara("/tmp/16.apk", True); a0 = assistente(); r0 = responde(); print("na 1.6:", a0, "responde", r0, flush=True); vale(a0["ligado"], "na 1.6, o assistente está ligado"); foto(f"{API}-a-1.6")
 if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu"):
     vale(espera(lambda: versao() == "1701", 90), "instalou"); time.sleep(2); logo = assistente(); print("logo depois:", logo, flush=True); foto(f"{API}-a-logo")
-    vale(espera(lambda: assistente()["ligado"], 40), f"sem abrir nada, o assistente voltou: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
+    volta(f"{API}-a", lambda: c.aperta("ok")) if API >= 34 else vale(espera(lambda: assistente()["ligado"], 40), f"sem abrir nada, o assistente voltou: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
     sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); foto(f"{API}-a-1.7"); print("com o launcher aberto:", assistente(), flush=True); confere("por arquivo", "1701")
 
 # ---- 2. Por arquivo, sem a licença dos ajustes protegidos ----
@@ -165,5 +173,23 @@ if API >= 31:
     vale(espera(lambda: versao() == "1702", 150), f"atualizou sem ninguém apertar nada ({versao()})"); vale(espera(lambda: frente() == P, 25), "e continua no launcher"); time.sleep(5); vale(assistente()["ligado"], f"com o assistente: {assistente()}"); foto(f"{API}-e-sozinho")
 q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
 print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-60:])); servidor.kill()
+
+# ---- 6. O mesmo conserto com a depuração desligada, como fica numa TV: ela abre, religa e fecha ----
+CICLO = """for g in /sys/fs/cgroup /acct /dev/cg2_bpf; do echo $$ > $g/cgroup.procs; done 2> /dev/null
+sleep 3; settings put global development_settings_enabled 0; settings put global adb_enabled 0; sleep 6; R=/data/local/tmp/ciclo.txt
+echo "antes adbd=$(getprop init.svc.adbd) adb=$(settings get global adb_enabled) dev=$(settings get global development_settings_enabled) $(settings get secure enabled_accessibility_services)" > $R
+input keyevent 23; i=0; while [ $i -lt 30 ]; do i=$((i+1)); sleep 1; echo "$i adbd=$(getprop init.svc.adbd) adb=$(settings get global adb_enabled) dev=$(settings get global development_settings_enabled) $(settings get secure enabled_accessibility_services)" >> $R; done
+settings put global development_settings_enabled 1; settings put global adb_enabled 1; setprop ctl.start adbd
+"""
+if API >= 34:
+    print("== com a depuração desligada", flush=True); pagina(versoes=[]); prepara("/tmp/16.apk", True)
+    if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu (6)"):
+        vale(espera(lambda: versao() == "1701", 90) and espera(lambda: frente() == P, 45), "instalou, e o launcher veio para a frente (6)"); time.sleep(9); vale(acha("Religar o assistente", 5) is not None, "oferece religar (6)")
+        pathlib.Path("/tmp/ciclo.sh").write_text(CICLO); adb("push", "/tmp/ciclo.sh", "/data/local/tmp/ciclo.sh"); sh("setsid nohup sh /data/local/tmp/ciclo.sh > /dev/null 2>&1 < /dev/null &"); time.sleep(50)
+        try: adb("wait-for-device", limite=120)
+        except subprocess.TimeoutExpired: print("o emulador não voltou a responder")
+        time.sleep(3); l = sh("cat /data/local/tmp/ciclo.txt").strip().splitlines(); print("\n".join(l), flush=True); foto(f"{API}-f-ciclo")
+        if vale(len(l) > 20, "o ciclo inteiro foi anotado"):
+            vale("adb=0" in l[0] and "HelperService" not in l[0], "antes: depuração desligada e assistente desligado"); vale(any("adb=1" in x for x in l[1:]), "ela abriu"); vale("adb=0 dev=0" in l[-1] and "HelperService" in l[-1], "no fim: depuração fechada, opções do desenvolvedor como estavam, e o assistente ligado")
 print("subir:", len(falhas), "falhas", falhas)
 if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")

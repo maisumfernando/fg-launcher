@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -73,6 +74,7 @@ import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.ActionIcon
 import com.fglauncher.app.ui.ActionPicker
 import com.fglauncher.app.ui.FiveEditor
+import com.fglauncher.app.ui.kit.Busy
 import com.fglauncher.app.ui.kit.Button
 import com.fglauncher.app.ui.kit.Chip
 import com.fglauncher.app.ui.kit.Glass
@@ -98,9 +100,10 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 /** A chave do assistente: vira na hora quando o launcher tem licença; quando não tem, abre a tela da TV onde ela fica. */
-fun switchHelper(hub: Hub, modals: Modals) {
+fun switchHelper(hub: Hub, modals: Modals, explain: Boolean = true) {
     val a = hub.tv.access.value
-    if (a.secure) hub.tv.setHelper(!a.helper)
+    if (a.secure && a.helper) hub.tv.setHelper(false)
+    else if (a.secure) hub.scope.launch { if (!hub.tv.tryHelper() && explain && hub.tv.access.value.held) modals.open { close -> HelperHeld(hub, close) } }
     else if (a.restricted) modals.open { close -> RestrictedSheet(hub, close) }
     else { hub.tv.askedHelper = true; if (!hub.tv.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) hub.tv.openSettings() }
 }
@@ -152,6 +155,10 @@ private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit, why: Str
         repeat(40) { if (HelperService.instance != null) { close(); next(); return@LaunchedEffect }; delay(150) }
         asleep = true
     }
+    // Uma vez guardado, a explicação fica até o fim: a janela não troca de assunto enquanto ele volta.
+    var held by remember { mutableStateOf(false) }
+    if (access.held) SideEffect { held = true }
+    if (held || access.held) return HelperHeld(hub, close, no)
     // A TV o desliga toda vez: ligar de novo não adianta. O que resolve é a licença para o launcher religá-lo sozinho.
     if (Fg.conf.helperLost >= 2 && !access.secure && !access.helper) return Sheet(t("A TV desligou o assistente de novo"), t("Algumas TVs desligam sozinhas o que foi instalado por arquivo. Libere tudo uma vez só, e o launcher passa a religar o assistente sem você."), width = 620.dp, glyph = Ic.house) {
         if (android.os.Build.MANUFACTURER.equals("TCL", true)) Txt(t("Na TCL, abra também o Safety Guard, Permission Shield, Auto Launch e libere o FG Launcher."), Type.small, Fg.c.muted, Modifier.padding(bottom = 12.dp))
@@ -163,8 +170,37 @@ private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit, why: Str
     }
     Sheet(t("Falta ligar o assistente do controle"), if (asleep) t("A chave está ligada, mas a TV ainda não iniciou o assistente. Desligue e ligue a chave de novo ou reinicie a TV.") else why, glyph = Ic.house) {
         Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp)) {
-            Button(if (asleep) t("Tentar de novo") else t("Ligar agora"), Ic.check, primary = true) { if (asleep && access.secure) { hub.tv.setHelper(false); hub.scope.launch { delay(500); hub.tv.setHelper(true) } } else if (asleep) { if (!hub.tv.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) hub.tv.openSettings() } else if (!access.helper) switchHelper(hub, modals) }
+            Button(if (asleep) t("Tentar de novo") else t("Ligar agora"), Ic.check, primary = true) { if (asleep && access.secure) { hub.tv.setHelper(false); hub.scope.launch { delay(500); hub.tv.setHelper(true) } } else if (asleep) { if (!hub.tv.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) hub.tv.openSettings() } else if (!access.helper) switchHelper(hub, modals, explain = false) }
             Button(t("Agora não")) { no(); close() }
+        }
+    }
+}
+
+/**
+ * A TV guardou o assistente outra vez, e o launcher não consegue ligá-lo sozinho. Um botão só resolve: abre a depuração por alguns
+ * segundos, religa e fecha. Quando nem assim dá certo, resta o passo a passo.
+ */
+@Composable
+private fun HelperHeld(hub: Hub, close: () -> Unit, no: () -> Unit = {}) {
+    val modals = LocalModals.current
+    var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    // O pedido da depuração cobre o launcher. Se ele sai da tela sem um sim, a espera acaba ali.
+    val covered = remember { booleanArrayOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { covered[0] = busy }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (covered[0]) { covered[0] = false; hub.scope.launch { delay(2_500); hub.tv.giveUp() } } }
+    Sheet(t("O Android desligou o assistente"), t(when {
+        busy -> k("Religando… Se a TV perguntar pela depuração, escolha Permitir.")
+        failed -> k("Não deu certo desta vez. O passo a passo resolve: eu mostro cada tela.")
+        else -> k("É uma proteção da TV, que volta a valer quando a versão nova é instalada por um arquivo. Para religar, o launcher abre a depuração da TV por alguns segundos e a fecha em seguida. Os seus ajustes estão todos aqui.")
+    }), width = 620.dp, glyph = Ic.shield) {
+        Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+            Button(if (failed) t("Liberar tudo de uma vez") else t("Religar o assistente"), if (failed) Ic.lightning else Ic.check, primary = true) {
+                if (busy) Unit else if (failed) modals.open { done -> com.fglauncher.app.ui.UnlockSheet(hub, { done(); if (hub.tv.access.value.helper) close() }) }
+                else { busy = true; hub.scope.launch { val ok = hub.tv.reclaim(); busy = false; if (ok) { hub.toast(t("Assistente ligado. A depuração já está fechada.")); close() } else failed = true } }
+            }
+            Button(t("Agora não")) { if (!busy) { no(); close() } }
+            if (busy) Busy(24.dp)
         }
     }
 }

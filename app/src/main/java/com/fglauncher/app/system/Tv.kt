@@ -36,6 +36,8 @@ data class Access(
     val helper: Boolean = false,
     /** O Android recusa o assistente e a leitura de avisos até a pessoa aceitar as "configurações restritas". */
     val restricted: Boolean = false,
+    /** O launcher liga o assistente, e a TV o desmarca em seguida: a proteção do Android voltou a valer, como em toda instalação por arquivo no Android 14. */
+    val held: Boolean = false,
     val home: Boolean = false,
     val shell: DebugShell.State = DebugShell.State.Off,
 ) {
@@ -68,6 +70,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
 
     init {
         refresh()
+        if (app.getSharedPreferences("placa", Context.MODE_PRIVATE).getBoolean("depuracao", false)) shut(developer = true)
         // Reconecta em silêncio se a pessoa já autorizou antes. Nunca pede autorização sozinho.
         scope.launch { if (File(app.filesDir, "chave-depuracao").exists()) connect(ask = false) }
     }
@@ -81,7 +84,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
             notifications = Settings.Secure.getString(resolver, "enabled_notification_listeners").orEmpty().contains(me),
             helper = Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty().contains("$me/"),
             home = isHome(),
-        ).let { a -> a.copy(restricted = fromFile && askedHelper && !a.helper) }
+        ).let { a -> a.copy(restricted = fromFile && askedHelper && !a.helper, held = a.held && a.secure && !a.helper) }
     }
 
     /** Liga ou desliga o assistente sem sair do launcher. Só funciona quando a pessoa já liberou os ajustes protegidos. */
@@ -99,6 +102,44 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
     /** Algumas TVs desligam os assistentes a cada reinício. Se a pessoa quis o dela ligado, ele volta. */
     fun keepHelper() { refresh(); val c = store.now; if (c.helperOn && c.helperKeep && !state.value.helper) setHelper(true) }
 
+    /** Liga o assistente e confere se a TV deixou. Quando ela o desmarca logo depois, só a depuração resolve: [reclaim]. */
+    suspend fun tryHelper(): Boolean {
+        if (!setHelper(true)) return false
+        repeat(6) { delay(400); refresh(); if (!state.value.helper) { setHelper(true); delay(900); refresh(); if (!state.value.helper) { android.util.Log.i("FG", "a TV desmarca o assistente"); state.update { it.copy(held = Build.VERSION.SDK_INT >= 33) }; return false } } }
+        return true
+    }
+
+    /**
+     * Do Android 14 em diante, cada instalação por arquivo guarda o assistente de novo, e nem os ajustes protegidos passam por cima. A
+     * pedido da pessoa, a depuração abre por alguns segundos, aceita a proteção, o assistente volta e ela se fecha. Se já estava ligada,
+     * fica como a pessoa a deixou.
+     */
+    suspend fun reclaim(): Boolean = withContext(NonCancellable) {
+        val was = debugging; val dev = developer; val notes = app.getSharedPreferences("placa", Context.MODE_PRIVATE)
+        try {
+            if (!was) {
+                // Se o launcher for encerrado no meio, o próximo início fecha o que ficou aberto.
+                notes.edit().putBoolean("depuracao", true).commit()
+                if (runCatching { Settings.Global.putInt(resolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1); Settings.Global.putInt(resolver, Settings.Global.ADB_ENABLED, 1) }.getOrDefault(false).not()) return@withContext false
+            }
+            // A TV leva um instante para começar a responder.
+            var tries = 0
+            while (true) { val r = connect(ask = true); if (r is DebugShell.State.Ready) break; if (r is DebugShell.State.WaitingApproval || ++tries > 12) return@withContext false; delay(1_000) }
+            sh("appops set $me ACCESS_RESTRICTED_SETTINGS allow") ?: return@withContext false
+            setHelper(true)
+            repeat(20) { delay(400); if (HelperService.instance != null) { refresh(); return@withContext true } }
+            refresh(); state.value.helper
+        } finally {
+            if (!was) shut(dev)
+        }
+    }
+
+    private fun shut(developer: Boolean) {
+        stopDebugging()
+        if (!developer) runCatching { Settings.Global.putInt(resolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) }
+        app.getSharedPreferences("placa", Context.MODE_PRIVATE).edit().remove("depuracao").apply()
+    }
+
     /** Desliga e liga: acorda o assistente que está marcado como ligado e não está rodando. */
     suspend fun rouse() = withContext(NonCancellable) { rousing.withLock { if (HelperService.instance == null && state.value.secure) { if (state.value.helper) { setHelper(false); delay(700) }; setHelper(true); delay(1_200) } } }
     private val rousing = kotlinx.coroutines.sync.Mutex()
@@ -112,7 +153,10 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         delay(5_000); refresh()
         if (HelperService.instance != null || !store.now.helperOn) return false
         android.util.Log.i("FG", "o assistente estava parado")
-        if (state.value.secure) { if (state.value.helper) rouse(); return false }
+        if (state.value.secure) {
+            if (state.value.helper) { rouse(); return false }
+            return !tryHelper() && store.now.let { it.homeGuard && it.onboarded }
+        }
         // Logo depois de ligada, a TV demora a iniciar o que está marcado.
         if (state.value.helper) repeat(45) { delay(1_000); if (HelperService.instance != null) return false }
         refresh()

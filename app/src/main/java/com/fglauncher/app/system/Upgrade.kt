@@ -1,6 +1,7 @@
 package com.fglauncher.app.system
 
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import com.fglauncher.app.BuildConfig
 import com.fglauncher.app.Hub
@@ -58,12 +59,20 @@ object Upgrade {
         if (back) notes(hub.app).edit().remove("voltar").apply()
         // A troca fecha o launcher. Se ele estava na tela, volta para ela em vez de deixar a TV na de fábrica.
         if (front && back && !MainActivity.visible) runCatching { Actions.home(hub.app) }
-        if (hub.tv.access.value.secure && hub.store.now.helperOn && hub.store.now.helperKeep) hub.scope.launch {
-            repeat(3) {
-                delay(4_000); hub.tv.refresh()
-                if (HelperService.instance != null) return@launch
-                Log.i("FG", "o assistente não voltou com a versão nova: liga de novo"); hub.tv.rouse()
-            }
+        val c = hub.store.now; val tv = hub.tv
+        if (c.helperOn && c.helperKeep) hub.scope.launch {
+            var lost = false
+            if (tv.access.value.secure) {
+                lost = !tv.tryHelper()
+                if (!lost) repeat(3) {
+                    delay(4_000); tv.refresh()
+                    if (HelperService.instance != null) return@launch
+                    Log.i("FG", "o assistente não voltou com a versão nova: liga de novo"); tv.rouse()
+                }
+            } else if (Build.VERSION.SDK_INT >= 34 && tv.fromFile && !tv.access.value.helper) { lost = true; tv.askedHelper = true }
+            // Do Android 14 em diante, a instalação por arquivo guarda o assistente outra vez. Sem ele, o botão Início abre a tela da TV, e
+            // parece que o launcher se perdeu: ele vem para a frente e explica, com o botão que resolve.
+            if (lost && front && c.homeGuard) { delay(3_000); if (HelperService.instance == null && !MainActivity.visible) runCatching { Actions.home(hub.app) } }
         }
     }
 
