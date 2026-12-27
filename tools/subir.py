@@ -118,7 +118,10 @@ def por_arquivo(apk):
     else: foto(f"{API}-sem-arquivo"); return False
     # Quem abre um arquivo solto recebe antes um aviso do Android sobre a origem dele.
     foto(f"{API}-origem"); toca("continue|continuar", 4)
-    p = acha("update|install|atualizar|instalar|update anyway", 12); foto(f"{API}-instalador")
+    p = acha("update|install|atualizar|instalar|update anyway", 12)
+    # O emulador lento às vezes perde o primeiro toque no arquivo.
+    if not p and toca(r"fgnovo(\.apk)?", 3): toca("continue|continuar", 3); p = acha("update|install|atualizar|instalar|update anyway", 20)
+    foto(f"{API}-instalador")
     if not p: return False
     # Ler a tela desliga os assistentes por um instante. Só depois de ele voltar é que se aperta.
     espera(lambda: assistente()["ligado"], 12); time.sleep(2); sh(f"input tap {p[0]} {p[1]}"); return True
@@ -138,7 +141,9 @@ if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu"):
 # ---- 2. Por arquivo, sem a licença dos ajustes protegidos ----
 print("== por arquivo, sem os ajustes protegidos", flush=True); prepara("/tmp/16.apk", False); print("na 1.6:", assistente(), flush=True)
 if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu (2)"):
-    vale(espera(lambda: versao() == "1701", 90), "instalou (2)"); time.sleep(12); a = assistente(); print("depois:", a, "responde", responde(), flush=True); vale(a["marcado"], "a troca por arquivo não desmarca o assistente"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(14); foto(f"{API}-b-1.7"); print("com o launcher aberto:", assistente(), flush=True); confere("sem os protegidos", "1701")
+    vale(espera(lambda: versao() == "1701", 90), "instalou (2)"); time.sleep(12); a = assistente(); print("depois:", a, "responde", responde(), flush=True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(14); foto(f"{API}-b-1.7"); pede = acha("Falta ligar o assistente do controle", 3) is not None
+    # Do Android 14 em diante, uma instalação por arquivo desmarca o assistente de quem não liberou a depuração. O launcher não tem como impedir: ele avisa e oferece ligar.
+    vale(a["marcado"] or (API >= 34 and pede), f"a troca por arquivo não desmarca o assistente, ou o launcher oferece ligar de novo (oferece: {pede})"); print("com o launcher aberto:", assistente(), flush=True); confere("sem os protegidos", "1701")
 
 # ---- 3. Pelo próprio launcher, com a pessoa apertando OK ----
 print("== pelo próprio launcher", flush=True); prepara(NOVAS["1701"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
