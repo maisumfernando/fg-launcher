@@ -47,7 +47,7 @@ class Cell(val words: Words?, val fill: Fill, val borders: Array<Line?>, val acr
 class Grid(val cols: DoubleArray, val rows: DoubleArray, val cells: List<List<Cell>>)
 
 /** Uma peça do slide, já no lugar. As medidas são em pontos de tela de um slide a 96 por polegada. */
-class Item(
+data class Item(
     val id: String, val x: Double, val y: Double, val w: Double, val h: Double, val turn: Double = 0.0, val flipX: Boolean = false, val flipY: Boolean = false,
     val shape: Shape? = null, val fill: Fill = Fill.None, val line: Line? = null, val glow: Glow? = null, val words: Words? = null,
     val kids: List<Item>? = null, /** O tamanho que os filhos imaginam ter. */ val inner: DoubleArray? = null,

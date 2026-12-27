@@ -68,6 +68,9 @@ private class Guides(val w: Double, val h: Double) {
 class Forms(private val source: () -> String) {
     private val lines: Map<String, String> by lazy { source().lineSequence().filter { '|' in it }.associateBy { it.substringBefore('|') } }
 
+    /** Os nomes dos ajustes de uma forma, na ordem em que ela os declara; nulo quando ela não é uma das prontas. */
+    fun knobs(name: String): List<String>? = lines[name]?.split('|')?.get(1)?.split(';')?.filter { it.isNotEmpty() }?.map { it.substringBefore(' ') }
+
     /** @param w e [h] em EMU; o resultado sai em pontos de tela. */
     fun preset(name: String, adjust: List<Pair<String, String>>, w: Double, h: Double): Shape {
         if (name == "rect") return rect(w, h)
