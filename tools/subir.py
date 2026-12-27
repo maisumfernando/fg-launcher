@@ -107,9 +107,10 @@ CONF = {"onboarded": True, "language": "pt-BR", "theme": "acai", "glass": 40, "c
     "cameras": [{"id": "c1", "name": "Portão", "brand": "outra", "host": "10.0.2.2", "url": "rtsp://10.0.2.2:8554/nada", "password": "segredo", "dual": True, "lens": "TOP"}], "desk": {"known": True, "bare": True}}
 pathlib.Path("/tmp/config.json").write_text(json.dumps(CONF)); adb("push", "/tmp/config.json", "/data/local/tmp/config.json")
 def liga(): sh(f"settings put secure enabled_accessibility_services {SERV}; settings put secure accessibility_enabled 1")
-def prepara(apk, protegidos, muda=None):
+def prepara(apk, protegidos, muda=None, logo=None):
     """O launcher instalado e em uso, com a configuração de quem já mexeu em tudo."""
     adb("uninstall", P); r = adb("install", apk); assert "Success" in r, r
+    if logo: print(sh(logo).strip(), flush=True)
     sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4); sh(f"am force-stop {P}")
     if muda: pathlib.Path("/tmp/config.json").write_text(json.dumps({**CONF, **muda})); adb("push", "/tmp/config.json", "/data/local/tmp/config.json")
     dono = sh(f"stat -c %u:%g {D}").strip(); sh(f"cp /data/local/tmp/config.json {D}/config.json; rm -f {D}/config.anterior.json; chown {dono} {D}/config.json; restorecon -R {D}; am force-stop com.android.settings")
@@ -215,11 +216,35 @@ if not SO:
         vale(a["marcado"] or (API >= 34 and pede), f"a troca por arquivo não desmarca o assistente, ou o launcher oferece ligar de novo (oferece: {pede})"); print("com o launcher aberto:", assistente(), flush=True); confere("sem os protegidos", "1701")
 
 # ---- 3. Pelo próprio launcher, com a pessoa apertando OK ----
-print("== pelo próprio launcher", flush=True); prepara(NOVAS["1701"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
-vale(espera(lambda: "GET /versao.json" in open("/tmp/pagina.log").read(), 60), "o launcher perguntou à página"); time.sleep(4); pedido = open("/tmp/pagina.log").read().strip().splitlines(); print("\n".join(pedido[-3:]), flush=True)
-c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{API}-c-aviso"); c.aperta("ok"); time.sleep(3); foto(f"{API}-c-janela"); antes = versao(); c.aperta("ok"); time.sleep(4); foto(f"{API}-c-baixando")
-if API < 31: vale(toca("update|install|atualizar|instalar", 12), "o Android pede um OK"); foto(f"{API}-c-pergunta")
-vale(espera(lambda: versao() == "1702", 90), f"passou da {antes} para a {versao()}, {'sem perguntar nada' if API >= 31 else 'com um OK'}"); vale(espera(lambda: frente() == P, 25), f"o launcher voltou sozinho para a tela ({frente()})"); time.sleep(4); foto(f"{API}-c-depois")
+def estado(quando):
+    """Quem tem o foco e o que o Android fez com as teclas: diz se uma tecla perdida é do launcher ou do aparelho emulado."""
+    print(f"-- {quando}:", " | ".join(x.strip() for x in sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' | head -4").splitlines()), "| controle", c.p.poll() is None, flush=True)
+    print("   janela que recebe:", " ".join(sh("dumpsys input | sed -n '/FocusedWindows/,/TouchStates/p' | head -6").split())[:400])
+    for l in [l for l in adb("logcat", "-d", "-b", "all", "-v", "time").splitlines() if re.search(r"(?i)InputDispatcher|ANR in|Dropp|not responding|Skipped \d+ frames|Slow (?:main|dispatch|delivery)", l)][-18:]: print("    ", l[6:230], flush=True)
+
+def dentro(nome, volta_de="o launcher voltou sozinho para a tela"):
+    pedidos = lambda: open("/tmp/pagina.log").read().count("GET /versao.json"); n = pedidos(); prepara(NOVAS["1701"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
+    vale(espera(lambda: pedidos() > n, 60), "o launcher perguntou à página"); time.sleep(4)
+    c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{nome}-aviso"); c.aperta("ok"); time.sleep(3); foto(f"{nome}-janela"); antes = versao(); c.aperta("ok"); time.sleep(4); foto(f"{nome}-baixando")
+    if API < 31: vale(toca("update|install|atualizar|instalar", 12), "o Android pede um OK"); foto(f"{nome}-pergunta")
+    if not vale(espera(lambda: versao() == "1702", 90), f"passou da {antes} para a {versao()}, {'sem perguntar nada' if API >= 31 else 'com um OK'}"): estado("não atualizou"); foto(f"{nome}-parado")
+    if not vale(espera(lambda: frente() == P, 25), f"{volta_de} ({frente()})"): estado("não voltou")
+    time.sleep(4); foto(f"{nome}-depois"); return versao() == "1702"
+
+def sem_aviso(nome):
+    """O recado do Android sobre a troca nunca chega, como o caso extremo de uma TV lenta, em que o assistente acorda o launcher antes dele."""
+    print("== sem o aviso do Android", flush=True); pagina(); prepara(NOVAS["1701"], True, {"updates": "AUTO"}, f"pm disable {P}/.system.UpgradeReceiver"); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
+    vale(espera(lambda: versao() == "1702", 150), f"sem o aviso, atualizou ({versao()})"); vale("UpgradeReceiver" in sh(f"dumpsys package {P} | grep -A3 disabledComponents:"), "o aviso estava mesmo desligado")
+    vale(espera(lambda: frente() == P, 40), f"mesmo assim, o launcher voltou para a tela ({frente()})"); time.sleep(5); vale(assistente()["ligado"], f"com o assistente: {assistente()}"); foto(nome)
+
+if os.environ.get("DENTRO"):
+    # Só a atualização por dentro, várias vezes seguidas: é onde uma corrida entre o Android e o launcher aparece.
+    for i in range(3): print(f"== pelo próprio launcher, {i + 1}", flush=True); dentro(f"{API}-c{i + 1}")
+    sem_aviso(f"{API}-sem-aviso"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-40:])); print("subir por dentro:", len(falhas), "falhas", falhas)
+    if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
+    servidor.kill(); raise SystemExit(0)
+
+print("== pelo próprio launcher", flush=True); dentro(f"{API}-c"); print("\n".join(open("/tmp/pagina.log").read().strip().splitlines()[-3:]), flush=True)
 vale(espera(lambda: assistente()["ligado"], 40), f"o assistente continua: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher (3): {r}"); confere("pelo launcher", "1702"); como = compilado("pelo launcher"); vale(API < 28 or como == "status=speed-profile", f"a versão nova já chega compilada, pela lista que ela traz ({como})"); vale("apk" not in sh(f"ls /data/data/{P}/cache/atualizacao 2>&1"), "o arquivo baixado foi apagado")
 
 # ---- 4. Um arquivo trocado no caminho não entra ----
@@ -230,6 +255,7 @@ c.aperta("cima"); c.aperta(*["esq"] * 9); c.aperta("ok"); time.sleep(3); c.apert
 if API >= 31:
     print("== sozinho", flush=True); pagina(); prepara(NOVAS["1701"], True, {"updates": "AUTO"}); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
     vale(espera(lambda: versao() == "1702", 150), f"atualizou sem ninguém apertar nada ({versao()})"); vale(espera(lambda: frente() == P, 25), "e continua no launcher"); time.sleep(5); vale(assistente()["ligado"], f"com o assistente: {assistente()}"); foto(f"{API}-e-sozinho")
+    sem_aviso(f"{API}-sem-aviso")
 q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
 print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-60:])); servidor.kill()
 

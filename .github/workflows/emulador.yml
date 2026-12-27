@@ -141,7 +141,7 @@ jobs:
           TESTE: ${{ matrix.parte.teste }}
           MIDIA: ${{ matrix.parte.midia }}
           TELA: ${{ matrix.parte.tela }}
-          GH_TOKEN: ${{ contains(fromJSON('["atualizar", "ladoalado", "subir"]'), matrix.parte.teste) && github.token || '' }}
+          GH_TOKEN: ${{ contains(fromJSON('["atualizar", "ladoalado", "subir", "subirso", "subircapa", "subirdentro"]'), matrix.parte.teste) && github.token || '' }}
         with:
           api-level: ${{ matrix.parte.api }}
           target: ${{ matrix.parte.alvo }}

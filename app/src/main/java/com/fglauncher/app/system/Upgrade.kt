@@ -22,6 +22,8 @@ object Upgrade {
     private const val KEEP = 6
     /** Até a 1.6, nenhuma versão anotava o próprio número. */
     private const val UNKNOWN = 8
+    /** Quanto tempo depois de sair para ser trocado o launcher ainda volta sozinho para a tela. */
+    private const val BACK = 5 * 60_000L
 
     private fun notes(app: Context) = app.getSharedPreferences("versoes", Context.MODE_PRIVATE)
     private fun shelf(app: Context) = File(app.filesDir, "copias").apply { mkdirs() }
@@ -29,6 +31,11 @@ object Upgrade {
     /** De que versão se veio, enquanto a chegada não terminou de ser arrumada; zero fora disso. */
     @Volatile var from = 0
         private set
+
+    /** O Android já avisou da troca. Numa TV lenta, o aviso dele chega depois de a casa já ter sido arrumada por quem abriu o launcher antes. */
+    @Volatile private var told = false
+    /** O assistente não voltou: quando o aviso chegar, o launcher ainda precisa ir para a frente e explicar. */
+    @Volatile private var orphan = false
 
     /** Chamado antes de a configuração ser aberta. Não pode falhar: o que der errado aqui fica só no registro. */
     fun before(app: Context) = runCatching {
@@ -49,7 +56,8 @@ object Upgrade {
      * a versão por arquivo pode tê-lo desligado. Aqui ele volta, se a licença de ajustes protegidos já foi dada.
      */
     suspend fun after(hub: Hub, front: Boolean = false) {
-        if (from == 0) return
+        if (front) told = true
+        if (from == 0) { if (front) explain(hub); return }
         val came = from; from = 0
         notes(hub.app).edit().remove("vindo").apply()
         hub.updater.arrived(came)
@@ -57,10 +65,11 @@ object Upgrade {
         withContext(Dispatchers.IO) { hub.store.flush() }
         if (!hub.store.now.onboarded) return
         hub.tv.keepHelper()
-        val back = notes(hub.app).getBoolean("voltar", false)
-        if (back) notes(hub.app).edit().remove("voltar").apply()
-        // A troca fecha o launcher. Se ele estava na tela, volta para ela em vez de deixar a TV na de fábrica.
-        if (front && back && !MainActivity.visible) runCatching { Actions.home(hub.app) }
+        val left = notes(hub.app).getLong("saiu", 0L)
+        if (left > 0) notes(hub.app).edit().remove("saiu").apply()
+        // A troca fecha o launcher, e a TV mostra o que estava atrás dele. Se ele estava na tela, volta para ela, venha de onde vier o recado: numa TV
+        // lenta, o assistente acorda o launcher antes do aviso do Android. Sem o aviso, só vale por uns minutos, para não tirar ninguém de um filme.
+        if (left > 0 && (told || System.currentTimeMillis() - left in 0..BACK) && !MainActivity.visible) runCatching { Actions.home(hub.app) }
         val c = hub.store.now; val tv = hub.tv
         if (c.helperOn && c.helperKeep) hub.scope.launch {
             var lost = false
@@ -74,12 +83,18 @@ object Upgrade {
             } else if (Build.VERSION.SDK_INT >= 34 && tv.fromFile && !tv.access.value.helper) { lost = true; tv.askedHelper = true }
             // Do Android 14 em diante, a instalação por arquivo guarda o assistente outra vez. Sem ele, o botão Início abre a tela da TV, e
             // parece que o launcher se perdeu: ele vem para a frente e explica, com o botão que resolve.
-            if (lost && front && c.homeGuard) { delay(3_000); if (HelperService.instance == null && !MainActivity.visible) runCatching { Actions.home(hub.app) } }
+            if (lost) { orphan = true; if (told) explain(hub) }
         }
     }
 
+    private suspend fun explain(hub: Hub) {
+        if (!orphan || !hub.store.now.homeGuard) return
+        orphan = false; delay(3_000)
+        if (HelperService.instance == null && !MainActivity.visible) runCatching { Actions.home(hub.app) }
+    }
+
     /** O launcher vai ser trocado agora, e a pessoa estava nele. */
-    fun leaving(app: Context, home: Boolean) { notes(app).edit().putBoolean("voltar", home).commit() }
+    fun leaving(app: Context, home: Boolean) { notes(app).edit().putLong("saiu", if (home) System.currentTimeMillis() else 0L).commit() }
 
     // ---- Cópias das configurações ----
 
