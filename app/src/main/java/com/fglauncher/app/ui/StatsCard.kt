@@ -22,6 +22,7 @@ import com.fglauncher.app.ui.kit.Glass
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.LocalModals
+import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Line
 import com.fglauncher.app.ui.kit.Txt
@@ -67,6 +68,8 @@ fun StatsBadge(hub: Hub) {
     }
 }
 
+private val CORNERS = listOf("" to com.fglauncher.app.core.k("Automático"), "topright" to com.fglauncher.app.core.k("Em cima, à direita"), "topleft" to com.fglauncher.app.core.k("Em cima, à esquerda"), "bottomright" to com.fglauncher.app.core.k("Embaixo, à direita"), "bottomleft" to com.fglauncher.app.core.k("Embaixo, à esquerda"))
+
 /** Os ajustes das estatísticas: ver agora, o aviso, a licença opcional e o relatório. */
 @Composable
 fun StatsSheet(hub: Hub, close: () -> Unit) {
@@ -77,6 +80,7 @@ fun StatsSheet(hub: Hub, close: () -> Unit) {
     Sheet(t("Estatísticas do vídeo"), glyph = Ic.chart) {
         Line(t("Abrir ou fechar o painel"), t("Também serve num botão do controle, num atalho ou na barra do alto: procure por \"Estatísticas do vídeo\""), Ic.eye) { close(); hub.nerd.toggle() }
         Line(t("Avisar quando um vídeo começar"), if (free) t("Resolução, quadros, HDR e som, por alguns segundos. Voltar dispensa") else t("Precisa da liberação abaixo"), Ic.bell, on = conf.statsBanner && free) { if (free) hub.store.edit { it.copy(statsBanner = !it.statsBanner) } else modals.open { c -> UnlockSheet(hub, c, stats = true) } }
+        Line(t("Canto da tela"), t("Onde o painel e o aviso aparecem"), Ic.frame, value = CORNERS.first { it.first == conf.statsSpot || it.first.isEmpty() && CORNERS.none { x -> x.first == conf.statsSpot } }.let { t(it.second) }) { modals.pick(t("Canto da tela"), CORNERS.map { it.first to t(it.second) }, conf.statsSpot) { v -> hub.store.edit { it.copy(statsSpot = v) }; hub.nerd.moved() } }
         if (free) Line(t("Liberação completa"), t("Resolução, quadros, formato e som do vídeo já aparecem"), Ic.check) { hub.toast(t("Já está liberado, e a depuração pode ficar desligada")) }
         else Line(t("Ver também resolução, formato e som"), t("Opcional. Liga a depuração por um minuto, só para dar esta licença, e a desliga no fim"), Ic.lockOpen) { modals.open { c -> UnlockSheet(hub, c, stats = true) } }
         if (free) Line(t("Guardar um relatório"), t("Para quando um número parecer errado. Fica só na TV; baixe-o em \"Usar o celular\""), Ic.download) { close(); hub.toast(t("Lendo…")); hub.scope.launch { hub.toast(if (hub.nerd.report() != null) t("Relatório guardado junto das capturas") else t("Não deu para guardar o relatório")) } }

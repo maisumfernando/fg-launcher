@@ -65,10 +65,16 @@ class Nerd(private val hub: Hub) {
         if (card != null) { close(); return }
         dismiss()
         // Dentro do launcher também: ali ele mostra o que a TV aceita.
-        card = Floats.open(hub, place = { gravity = Gravity.TOP or Gravity.START; x = edge(); y = edge() }) { StatsCard(hub) }
+        card = Floats.open(hub, place = { gravity = corner(Gravity.TOP or Gravity.START); x = edge(); y = edge() }) { StatsCard(hub) }
         if (card == null) { if (MainActivity.visible) hub.events.tryEmit(UiEvent.Show { StatsCard(hub) }) else { Actions.needHelper(hub); return } }
         read(card == null)
     }
+
+    /** O canto que a pessoa escolheu, ou o de sempre. */
+    private fun corner(usual: Int) = when (hub.store.now.statsSpot) { "topleft" -> Gravity.TOP or Gravity.LEFT; "topright" -> Gravity.TOP or Gravity.RIGHT; "bottomleft" -> Gravity.BOTTOM or Gravity.LEFT; "bottomright" -> Gravity.BOTTOM or Gravity.RIGHT; else -> usual }
+
+    /** O canto mudou com o painel aberto: ele reabre no lugar novo. */
+    fun moved() { if (card != null) { close(); toggle() } }
 
     private fun edge() = (hub.app.resources.displayMetrics.widthPixels * 0.03f).toInt()
 
@@ -145,7 +151,7 @@ class Nerd(private val hub: Hub) {
         when (say) {
             is Herald.Say.Show -> {
                 state.value = say.stats
-                if (badge == null) badge = Floats.open(hub, place = { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = edge() }) { StatsBadge(hub) }
+                if (badge == null) badge = Floats.open(hub, place = { gravity = corner(Gravity.TOP or Gravity.CENTER_HORIZONTAL); if (hub.store.now.statsSpot.isNotEmpty()) x = edge(); y = edge() }) { StatsBadge(hub) }
                 android.util.Log.i("FG", "aviso do vídeo: ${say.stats.short()}")
             }
             is Herald.Say.Drop -> dismiss()

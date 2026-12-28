@@ -167,6 +167,8 @@ data class Config(
     val shortcutsBelow: List<String> = defaultBelow,
     /** Um resumo do vídeo (resolução, quadros, HDR e som) aparece por uns segundos quando ele começa. */
     val statsBanner: Boolean = false,
+    /** O canto das estatísticas do vídeo. Vazio: o painel à esquerda, no alto, e o aviso curto no meio. */
+    val statsSpot: String = "",
     /** Os botões do alto, da ponta de fora para o canto. "Apoiar o projeto" não está aqui: ele fica sempre no fim. Ver [Bar]. */
     val bar: List<String> = defaultBar,
     /** A lista já é a de duas fileiras, que chegaram na 1.6. */
