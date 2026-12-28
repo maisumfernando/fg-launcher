@@ -229,4 +229,37 @@ def turnos():
     for nome, t in {"mx-ap-2026": "Apertura 2026 Liga MX final phase", "mx-ap-2025": "Apertura 2025 Liga MX final phase", "mx-cl-2026": "Clausura 2026 Liga MX final phase", "argentina-2027": "2027 AFA Liga Profesional de Fútbol", "colombia-2027": "2027 Liga DIMAYOR", "uruguai-2027": "2027 Liga AUF Uruguaya", "concacaf-2027": "2027 CONCACAF Champions Cup", "italia-2026": "2026–27 Serie A", "portugal-2026": "2026–27 Primeira Liga", "italia-2025": "2025–26 Serie A", "river-2026": "2026 Club Atlético River Plate season", "america-2026": "2026–27 Club América season"}.items(): guarda("en", t, nome)
 
 
-if __name__ == "__main__": {"tudo": tudo, "virada": virada, "latina": latina}.get(sys.argv[-1], turnos)()
+# Os clubes da primeira divisão de cada vizinho, pelo artigo em inglês, para a lista de times do coração.
+CLUBES = {"argentina": ["Argentinos Juniors", "Atlético Tucumán", "Barracas Central", "Boca Juniors", "Central Córdoba de Santiago del Estero", "Club Atlético Aldosivi", "Club Atlético Banfield", "Club Atlético Belgrano", "Club Atlético Huracán", "Club Atlético Independiente", "Club Atlético Lanús", "Club Atlético Platense", "Club Atlético River Plate", "Club Atlético Sarmiento", "Club Atlético Tigre", "Club Atlético Vélez Sarsfield", "Club de Gimnasia y Esgrima La Plata", "Defensa y Justicia", "Deportivo Riestra", "Estudiantes de La Plata", "Estudiantes de Río Cuarto", "Gimnasia y Esgrima de Mendoza", "Godoy Cruz Antonio Tomba", "Independiente Rivadavia", "Instituto Atlético Central Córdoba", "Newell's Old Boys", "Racing Club de Avellaneda", "Rosario Central", "San Lorenzo de Almagro", "San Martín de San Juan", "Talleres de Córdoba", "Unión de Santa Fe"],
+          "bolivia": ["Academia del Balompié Boliviano", "C.A. Nacional Potosí", "C.D. Jorge Wilstermann", "C.D. Real Tomayapo", "C.D. San Antonio Bulo Bulo", "CDT Real Oruro", "Club Always Ready", "Club Aurora", "Club Blooming", "Club Bolívar", "Club Deportivo Guabirá", "Club Independiente Petrolero", "Club Real Potosí", "F.C. Universitario de Vinto", "GV San José", "Oriente Petrolero", "The Strongest"],
+          "chile": ["Audax Italiano", "C.D. Cobresal", "C.D. Universidad de Concepción", "Club Deportivo Palestino", "Club Deportivo Universidad Católica", "Club Universidad de Chile", "Colo-Colo", "Coquimbo Unido", "Deportes Concepción (Chile)", "Deportes Iquique", "Deportes La Serena", "Deportes Limache", "Everton de Viña del Mar", "Huachipato FC", "O'Higgins F.C.", "Unión Española", "Unión La Calera", "Ñublense"],
+          "colombia": ["Alianza Valledupar F.C.", "América de Cali", "Atlético Bucaramanga", "Atlético Junior", "Atlético Nacional", "Boyacá Chicó F.C.", "Cúcuta Deportivo", "Deportes Tolima", "Deportivo Cali", "Deportivo Pasto", "Deportivo Pereira", "Envigado F.C.", "Fortaleza C.E.I.F.", "Fortaleza F.C.", "Independiente Medellín", "Independiente Santa Fe", "Internacional de Bogotá", "Jaguares de Córdoba", "La Equidad", "Llaneros F.C.", "Millonarios F.C.", "Once Caldas", "Unión Magdalena", "Águilas Doradas"],
+          "equador": ["Barcelona S.C.", "C.D. Cuenca", "C.D. El Nacional", "C.D. Técnico Universitario", "C.D. Universidad Católica (Ecuador)", "C.D. Universidad Católica del Ecuador", "C.S. Emelec", "C.S.D. Macará", "Club Deportivo Macará", "Club Sport Emelec", "Delfín S.C.", "Deportivo Cuenca", "Guayaquil City F.C.", "Independiente del Valle", "L.D.U. Quito", "LDU Quito", "Leones F.C. (Ecuador)", "Libertad F.C. (Ecuador)", "Manta F.C.", "Mushuc Runa S.C.", "Orense S.C.", "S.D. Aucas", "Vinotinto F.C. Ecuador"],
+          "mexico": ["Atlante F.C.", "Atlas F.C.", "Atlético San Luis", "C.D. Guadalajara", "C.F. Monterrey", "C.F. Pachuca", "Club América", "Club León", "Club Necaxa", "Club Puebla", "Club Tijuana", "Cruz Azul", "Deportivo Toluca F.C.", "FC Juárez", "Mazatlán F.C.", "Pumas UNAM", "Querétaro F.C.", "Santos Laguna", "Tigres UANL", "Toluca FC"],
+          "paraguai": ["Cerro Porteño", "Club 2 de Mayo", "Club Atlético Tembetary", "Club General Caballero (Juan León Mallorquín)", "Club Guaraní", "Club Libertad", "Club Nacional", "Club Olimpia", "Club Rubio Ñu", "Club Sportivo San Lorenzo", "Recoleta FC", "Sportivo Ameliano", "Sportivo Luqueño", "Sportivo Trinidense"],
+          "peru": ["ADC Juan Pablo II College", "Alianza Atlético", "Alianza Lima", "Alianza Universidad", "Asociación Deportiva Tarma", "Atlético Grau", "Ayacucho FC", "Cienciano", "Club Alianza Lima", "Club Deportivo Los Chankas", "Club Deportivo Moquegua", "Club Universidad Técnica de Cajamarca", "Club Universitario de Deportes", "Comerciantes Unidos", "Cusco FC", "Deportivo Binacional FC", "Deportivo Garcilaso", "FBC Melgar", "FC Cajamarca", "Sport Boys", "Sport Huancayo", "Sporting Cristal"],
+          "uruguai": ["Albion F.C.", "Boston River", "C.A. Cerro", "C.A. Progreso", "Central Español", "Cerro Largo F.C.", "Club Atlético River Plate (Montevideo)", "Club Nacional de Football", "Club Plaza Colonia de Deportes", "Danubio F.C.", "Defensor Sporting", "Deportivo Maldonado", "Juventud de Las Piedras", "Liverpool F.C. (Montevideo)", "Miramar Misiones", "Montevideo City Torque", "Montevideo Wanderers F.C.", "Peñarol", "Racing Club de Montevideo"],
+          "venezuela": ["Academia Puerto Cabello", "Anzoátegui F.C.", "Carabobo F.C.", "Caracas F.C.", "Deportivo La Guaira F.C.", "Deportivo Rayo Zuliano", "Deportivo Táchira F.C.", "Estudiantes de Mérida F.C.", "Metropolitanos F.C.", "Monagas S.C.", "Portuguesa F.C.", "Trujillanos F.C.", "Universidad Central de Venezuela F.C.", "Yaracuyanos F.C.", "Zamora F.C."]}
+
+
+def times():
+    """De cada clube: o artigo daqui, se há, e que página de temporada ele tem em inglês."""
+    for pais, clubes in CLUBES.items():
+        for i in range(0, len(clubes), 40):
+            q = api("en", action="query", prop="langlinks", lllang="pt", lllimit=500, redirects=1, titles="|".join(clubes[i:i + 40])).get("query", {}); time.sleep(1)
+            vai = {x["from"]: x["to"] for k in ("normalized", "redirects") for x in q.get(k, [])}; pt = {p["title"]: (p.get("langlinks") or [{}])[0].get("title", "") for p in q.get("pages", [])}
+            pede_ = {}
+            for c in clubes[i:i + 40]:
+                f = vai.get(c, c); f = vai.get(f, f)
+                for r in ("2026", "2027", "2026–27", "2025–26"): pede_[f"{r} {f} season"] = (c, r)
+            tem = {}
+            for k in range(0, len(pede_), 48):
+                e = existe("en", list(pede_)[k:k + 48])
+                for t, v in e.items():
+                    if v: chave = v[0] if v[0] in pede_ else t; tem.setdefault(pede_.get(chave, ("?", t))[0], []).append(pede_.get(chave, ("", t))[1] + f"={v[2] // 1000}K")
+            for c in clubes[i:i + 40]:
+                f = vai.get(c, c); f = vai.get(f, f); print("@T", pais, c, f if f != c else "", pt.get(f, "?"), " ".join(tem.get(c, [])), sep="|")
+        n, r = procura("en", {"mexico": 'intitle:"2026–27" intitle:season Liga MX Mexico club', "argentina": 'intitle:2026 intitle:season Argentine football club'}.get(pais, f'intitle:2026 intitle:season {pais} football club'), 40); print("@B", pais, " ; ".join(r))
+
+
+if __name__ == "__main__": {"tudo": tudo, "virada": virada, "latina": latina, "turnos": turnos}.get(sys.argv[-1], times)()
