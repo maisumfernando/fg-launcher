@@ -163,6 +163,8 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           # O servidor de pacotes às vezes fica mudo: melhor desistir e pedir de novo do que esperar uma hora.
           [ -z "${{ matrix.parte.midia }}" ] || for vez in 1 2 3; do command -v ffmpeg > /dev/null && break; sudo timeout 120 apt-get update -qq; sudo timeout 240 apt-get install -y -qq ffmpeg > /dev/null || sudo dpkg --configure -a; done
+          # Lê o que está escrito nas imagens da tela, onde o Android não deixa ler de outro jeito.
+          case "${{ matrix.parte.nome }}" in proxima*|aovivo*|subir*|acordatroca*) for vez in 1 2 3; do command -v tesseract > /dev/null && break; sudo timeout 120 apt-get update -qq; sudo timeout 240 apt-get install -y -qq tesseract-ocr tesseract-ocr-por > /dev/null || sudo dpkg --configure -a; done;; esac
           pip install --quiet pillow
       - name: Passar pelas telas
         uses: reactivecircus/android-emulator-runner@v2

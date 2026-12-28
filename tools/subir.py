@@ -45,6 +45,23 @@ def toca(regra, vezes=8):
     if p: sh(f"input tap {p[0]} {p[1]}")
     return p is not None
 
+def imagem_lida():
+    """O que está escrito na tela, lido da imagem dela: não mexe em nada na TV. A leitura do próprio Android desliga os assistentes por um instante."""
+    b = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=60).stdout
+    try:
+        from PIL import Image, ImageOps
+        import io
+        x = Image.open(io.BytesIO(b)).convert("L"); x = ImageOps.autocontrast(ImageOps.invert(x.resize((1920, round(1920 * x.height / x.width))))); x.save("/tmp/lida.png")
+        return [l.strip() for l in roda("tesseract", "/tmp/lida.png", "-", "-l", "por", "--psm", "11", timeout=60).stdout.splitlines() if l.strip()]
+    except Exception as e: print("a imagem não pôde ser lida:", repr(e)[:200], flush=True); return []
+def le(so_imagem=False):
+    """Os textos da tela, pelo Android ou, quando ele não deixa, pela imagem."""
+    t = [] if so_imagem else [t.strip() for n in tela() for t in (n.get("text"), n.get("content-desc")) if t and t.strip()]
+    if not t: t = imagem_lida(); print("   lido da imagem", flush=True)
+    return t
+def junto(t): return re.sub(r"\W+", "", " ".join(t)).lower()
+def tem(t, *frases): return all(junto([f]) in junto(t) for f in frases)
+
 class Controle:
     """Um controle remoto de verdade para o Android: só assim o assistente ouve os botões."""
     MAPA = {"inicio": 172, "voltar": 158, "cima": 103, "baixo": 108, "esq": 105, "dir": 106, "ok": 353, "rapido": 0}
@@ -67,6 +84,18 @@ def versao(): return (re.search(r"versionCode=(\d+)", sh(f"dumpsys package {P} |
 def assistente():
     d = sh("dumpsys accessibility"); i = d.find("Bound services")
     return {"marcado": "HelperService" in sh("settings get secure enabled_accessibility_services"), "ligado": "label=" in d[i:i + 400] if i >= 0 else bool(re.search(r"services:\{\s*Service\[label=", d)), "restrito": (sh(f"appops get {P} ACCESS_RESTRICTED_SETTINGS").strip().splitlines() or ["?"])[-1][-50:]}
+PIL = roda("sh", "-c", "command -v tesseract").returncode == 0
+def religou(o, ate=40):
+    """O assistente voltou? Se não, a linha do tempo e o que o Android diz dele: sem isso não se sabe se ele caiu ou se a leitura falhou."""
+    t0 = time.time(); linha = []
+    while time.time() - t0 < ate:
+        a = assistente(); linha.append(f"{time.time() - t0:.0f}s {'ligado' if a['ligado'] else 'marcado' if a['marcado'] else 'nada'}")
+        if a["ligado"]: return vale(True, f"{o} ({linha[-1]})")
+        time.sleep(1)
+    print("   a linha do tempo:", ", ".join(linha), flush=True)
+    for c_, n in (("dumpsys accessibility | head -40", 40), (f"dumpsys activity services {P} | head -40", 40), ("settings get secure enabled_accessibility_services; settings get secure accessibility_enabled; ps -A -o PID,ETIME,NAME | grep -E 'fglauncher|uiautomator|app_process'", 12)): print(f"  -- {c_[:60]}\n" + "\n".join("     " + l[:260] for l in sh(c_).splitlines()[:n]), flush=True)
+    for l in [l for l in adb("logcat", "-d", "-b", "all", "-v", "time").splitlines() if re.search(r"AccessibilityManager|HelperService|I/FG |am_kill.*fglauncher|am_proc.*fglauncher", l)][-40:]: print("    ", l[6:260], flush=True)
+    return vale(False, o)
 def espera(o, ate):
     fim = time.time() + ate
     while time.time() < fim:
@@ -265,7 +294,11 @@ def demora(nome):
 def dentro(nome, volta_de="o launcher voltou sozinho para a tela", casa="só a do launcher"):
     pedidos = lambda: open("/tmp/pagina.log").read().count("GET /versao.json"); n = pedidos(); prepara(NOVAS[DE], True, casa=casa); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
     vale(espera(lambda: pedidos() > n, 60), "o launcher perguntou à página"); time.sleep(4)
-    c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{nome}-aviso"); c.aperta("ok"); time.sleep(3); foto(f"{nome}-janela"); antes = versao(); cronometro(); c.aperta("ok"); time.sleep(4); foto(f"{nome}-baixando")
+    for vez in range(3):
+        c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{nome}-aviso"); c.aperta("ok"); time.sleep(4); foto(f"{nome}-janela")
+        if not PIL or tem(le(True), "Instalar sozinho daqui em diante"): break
+        print(f"   {nome}: a tecla se perdeu, e outra coisa abriu ({vez + 1}): {frente()}", flush=True); sh(f"am force-stop com.android.settings; am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(12)
+    antes = versao(); cronometro(); c.aperta("ok"); time.sleep(4); foto(f"{nome}-baixando")
     if API < 31: vale(toca("update|install|atualizar|instalar", 12), "o Android pede um OK"); foto(f"{nome}-pergunta")
     if not vale(espera(lambda: versao() == PARA, 90), f"passou da {antes} para a {versao()}, {'sem perguntar nada' if API >= 31 else 'com um OK'}"): estado("não atualizou"); foto(f"{nome}-parado")
     if not vale(espera(lambda: frente() == P, 25), f"{volta_de} ({frente()})"): estado("não voltou")
@@ -277,21 +310,27 @@ def sem_aviso(nome):
     vale(espera(lambda: versao() == "1890", 150), f"sem o aviso, atualizou ({versao()})"); vale("UpgradeReceiver" in sh(f"dumpsys package {P} | grep -A3 disabledComponents:"), "o aviso estava mesmo desligado")
     vale(espera(lambda: frente() == P, 40), f"mesmo assim, o launcher voltou para a tela ({frente()})"); vale(espera(lambda: assistente()["ligado"], 40), f"com o assistente: {assistente()}"); time.sleep(6); demora(nome); foto(nome)
 
-def textos(): return [t.strip() for n in tela() for t in (n.get("text"), n.get("content-desc")) if t and t.strip()]
+RESPOSTAS = ("Você já tem a versão mais nova", "Instalar sozinho daqui em diante", "Tentar de novo", "internet está boa")
 def verifica(nome):
-    """Ajustes, Atualizações, Verificar atualizações: o caminho de quem quer saber se há versão nova. Vai só com as teclas, como uma pessoa: na tela
-    inicial, a miniatura de uma câmera não para de se mexer, e o Android 12 só deixa ler uma tela parada."""
-    sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(9); c.aperta("cima"); c.aperta(*["dir"] * 10); c.aperta("esq", "ok"); time.sleep(4)
-    # A lista dos ajustes acaba em Sobre e apoiar; antes dele, de baixo para cima, vêm Avançado, Sistema e Atualizações.
-    c.aperta(*["baixo"] * 30); time.sleep(1); c.aperta("cima", "cima", "cima"); time.sleep(1); c.aperta("dir"); time.sleep(1); foto(f"{API}-{nome}-ajustes"); c.aperta("ok"); time.sleep(6); t = textos(); foto(f"{API}-{nome}")
-    vale("Verificar atualizações" in t, f"{nome}: achou Ajustes, Atualizações, Verificar atualizações"); print("   na tela:", [x for x in t if len(x) < 90][-14:], flush=True); return t
+    """Ajustes, Atualizações, Verificar atualizações: o caminho de quem quer saber se há versão nova. Vai só com as teclas, como uma pessoa. Uma TV
+    emulada lenta perde teclas: se outra coisa abriu, volta ao começo. Só o caminho se repete; a resposta, uma vez aberta, vale como veio."""
+    for vez in range(3):
+        sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(11); c.aperta("cima"); c.aperta(*["dir"] * 10); c.aperta("esq", "ok"); time.sleep(5)
+        # A lista dos ajustes acaba em Sobre e apoiar; antes dele, de baixo para cima, vêm Avançado, Sistema e Atualizações. À direita, o foco cai na linha mais próxima, que é a última.
+        c.aperta(*["baixo"] * 30); time.sleep(1); c.aperta("cima", "cima", "cima"); time.sleep(1.5); c.aperta("dir"); time.sleep(1); c.aperta("cima", "cima", "cima", "cima"); time.sleep(1); foto(f"{API}-{nome}-ajustes"); c.aperta("ok"); time.sleep(7); t = le(); foto(f"{API}-{nome}")
+        print("   na tela:", [x for x in t if len(x) < 90][-14:], flush=True)
+        if any(tem(t, r) for r in RESPOSTAS): break
+        print(f"   {nome}: o caminho até Verificar se perdeu ({vez + 1})", flush=True)
+    vale(any(tem(t, r) for r in RESPOSTAS), f"{nome}: Verificar atualizações respondeu"); return t
+def em_dia(t, v): return tem(t, "Você já tem a versão mais nova", f"Esta é a versão {v}") and not tem(t, "Atualizar agora")
+def oferece(t, v): return tem(t, f"FG Launcher {v}", "Instalar sozinho daqui em diante")
 
 if AOVIVO:
     # Depois de publicar, tudo de verdade: a página que está no ar, o GitHub e os arquivos oficiais. É o que cada pessoa vai viver.
     servidor.kill(); print("== a 1.6 oficial recebe a 1.7 oficial, instalada à mão", flush=True); prepara(f"{PASTA}/v1.6.apk", True); vale(assistente()["ligado"], "na 1.6, o assistente está ligado"); r = adb("install", "-r", NOVAS["1790"]); vale("Success" in r, f"a 1.7 instalou por cima ({r.strip()[-80:]})")
-    vale(espera(lambda: assistente()["ligado"], 60), "o assistente continua"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(10); foto(f"{API}-v1"); confere("a 1.7 oficial sobre a 1.6", "1790"); t = verifica("v2-em-dia"); vale("Você já tem a versão mais nova" in t and any("Esta é a 1.7" in x for x in t), "com a página no ar, a resposta é que está em dia")
-    print("== a última de teste acha a 1.7 na página de verdade", flush=True); prepara(NOVAS["1703"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); t = verifica("v3-achou"); vale("FG Launcher 1.7" in t and "Atualizar agora" in t, "a página oferece a 1.7"); espera(lambda: assistente()["ligado"], 20); toca("Atualizar agora", 3)
-    vale(espera(lambda: versao() == "1790", 180), f"baixou do GitHub, conferiu e instalou ({versao()})"); vale(espera(lambda: frente() == P, 40), "e voltou para o launcher"); time.sleep(6); foto(f"{API}-v4-pronto"); confere("pela página de verdade", "1790"); vale(espera(lambda: assistente()["ligado"], 40), "com o assistente ligado")
+    vale(espera(lambda: assistente()["ligado"], 60), "o assistente continua"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(10); foto(f"{API}-v1"); confere("a 1.7 oficial sobre a 1.6", "1790"); t = verifica("v2-em-dia"); vale(em_dia(t, "1.7"), "com a página no ar, a resposta é que está em dia")
+    print("== a última de teste acha a 1.7 na página de verdade", flush=True); prepara(NOVAS["1703"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); t = verifica("v3-achou"); vale(oferece(t, "1.7"), "a página oferece a 1.7"); espera(lambda: assistente()["ligado"], 20); time.sleep(2); c.aperta("ok")
+    vale(espera(lambda: versao() == "1790", 180), f"baixou do GitHub, conferiu e instalou ({versao()})"); vale(espera(lambda: frente() == P, 40), "e voltou para o launcher"); time.sleep(6); foto(f"{API}-v4-pronto"); confere("pela página de verdade", "1790"); religou("com o assistente ligado")
     q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-30:])); print("ao vivo:", len(falhas), "falhas", falhas)
     if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
     raise SystemExit(0)
@@ -306,13 +345,12 @@ if PROXIMA:
             d = pathlib.Path(f"/tmp/pagina/v{v['nome']}"); d.mkdir(parents=True, exist_ok=True); roda("cp", NOVAS[str(v["codigo"])], str(d / "FG-Launcher-atualizacao.apk")); roda("cp", NOVAS[str(v["codigo"])], str(d / "FG-Launcher-Leve-atualizacao.apk"))
             lista.append({"tag_name": f"v{v['nome']}", "draft": False, "published_at": "2026-12-28T12:00:00Z", "assets": [{"name": a.name, "download_count": 5, "digest": "sha256:" + hashlib.sha256(a.read_bytes()).hexdigest(), "size": a.stat().st_size, "browser_download_url": f"http://10.0.2.2:8099/v{v['nome']}/{a.name}"} for a in sorted(d.glob("*.apk"))]})
         pathlib.Path("/tmp/versoes.json").write_text(json.dumps(lista)); r = roda("python3", str(f / "tools/site/numeros.py"), "/tmp/pagina", env={**os.environ, "FG_VERSOES": "/tmp/versoes.json", "FG_SITE": "http://127.0.0.1:9/"}); assert r.returncode == 0, r.stderr; print("no ar:", r.stdout.strip(), flush=True)
-    print("== a última de teste recebe a estável, com a lista de verdade", flush=True); no_ar(1); dentro(f"{API}-p1"); confere("a estável", "1790"); vale(espera(lambda: assistente()["ligado"], 40), "com o assistente ligado")
-    print("== com a 1.7 no ar, verificar diz que está em dia", flush=True); t = verifica("p2-em-dia"); vale("Você já tem a versão mais nova" in t and any("Esta é a 1.7" in x for x in t), "a resposta é que esta é a mais nova")
-    vale("Atualizar agora" not in t, "e nada é oferecido"); c.aperta("ok"); time.sleep(1)
-    print("== a 1.8 saiu, mas ainda não chegou a vez desta TV", flush=True); no_ar(2, parte=0); sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(16); foto(f"{API}-p3-sem-vez"); c.aperta("cima"); c.aperta(*["esq"] * 9); c.aperta("ok"); time.sleep(3); t = textos(); foto(f"{API}-p3-primeiro-botao"); vale(t and not any("1.8" in x for x in t), f"sem a vez dela, o primeiro botão do alto não é o da versão nova ({t[:6]})")
-    t = verifica("p3-pediu"); vale("FG Launcher 1.8" in t and "Atualizar agora" in t, "quem pede para verificar recebe na hora")
-    print("== a 1.8 chegou a todos", flush=True); no_ar(2); DE, PARA = "1790", "1890"; dentro(f"{API}-p4"); confere("a próxima", "1890"); vale(espera(lambda: assistente()["ligado"], 40), "com o assistente ligado"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
-    t = verifica("p5-em-dia"); vale("Você já tem a versão mais nova" in t and any("Esta é a 1.8" in x for x in t), "e, já na 1.8, volta a estar em dia")
+    print("== a última de teste recebe a estável, com a lista de verdade", flush=True); no_ar(1); dentro(f"{API}-p1"); confere("a estável", "1790"); religou("com o assistente ligado")
+    print("== com a 1.7 no ar, verificar diz que está em dia", flush=True); t = verifica("p2-em-dia"); vale(em_dia(t, "1.7"), "a resposta é que esta é a mais nova, e nada é oferecido"); c.aperta("ok"); time.sleep(1)
+    print("== a 1.8 saiu, mas ainda não chegou a vez desta TV", flush=True); no_ar(2, parte=0); sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(16); foto(f"{API}-p3-sem-vez"); c.aperta("cima"); c.aperta(*["esq"] * 9); c.aperta("ok"); time.sleep(3); t = le(); foto(f"{API}-p3-primeiro-botao"); vale(tem(t, "Buscar") and not tem(t, "FG Launcher 1.8"), f"sem a vez dela, o primeiro botão do alto é a busca, e não o da versão nova ({t[:6]})")
+    t = verifica("p3-pediu"); vale(oferece(t, "1.8"), "quem pede para verificar recebe na hora")
+    print("== a 1.8 chegou a todos", flush=True); no_ar(2); DE, PARA = "1790", "1890"; dentro(f"{API}-p4"); confere("a próxima", "1890"); religou("com o assistente ligado"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
+    t = verifica("p5-em-dia"); vale(em_dia(t, "1.8"), "e, já na 1.8, volta a estar em dia")
     print("== um arquivo trocado no caminho", flush=True); v = json.loads(pathlib.Path("/tmp/pagina/versao.json").read_text()); v["versoes"][-1]["arquivos"]["completa"]["sha256"] = "0" * 64; pathlib.Path("/tmp/pagina/versao.json").write_text(json.dumps(v)); prepara(NOVAS["1790"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(16)
     c.aperta("cima"); c.aperta(*["esq"] * 9); c.aperta("ok"); time.sleep(3); c.aperta("ok"); time.sleep(16); foto(f"{API}-p6-recusado"); vale(versao() == "1790", "com a impressão digital errada, nada é instalado")
     q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-30:])); print("próxima:", len(falhas), "falhas", falhas)
@@ -326,6 +364,21 @@ if os.environ.get("ACORDA"):
         adb("logcat", "-c"); sh(f"am force-stop {P}; am start -n {P}/.MainActivity" if i % 2 else f"kill -9 $(pidof {P})"); time.sleep(1 if i % 2 else 2); sh(f"am start -n {P}/.MainActivity"); time.sleep(6.5); refeitas += "está sem as teclas" in adb("logcat", "-d", "-s", "FG:*")
         c.aperta("dir"); time.sleep(.8); r = adb("logcat", "-d"); caiu = "Dropping event (no window focus)" in r; perdidas += caiu; print(f"   {i + 1}: {'a tecla se perdeu' if caiu else 'a tecla valeu'}, {r.count('está sem as teclas')} pedidos de novo, na frente {frente()}", flush=True)
     vale(perdidas == 0, f"nenhuma tecla perdida em 14 aberturas ({perdidas}; em {refeitas} o Android tinha esquecido o foco)"); foto(f"{API}-acorda"); print("acorda:", len(falhas), "falhas", falhas)
+    if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
+    servidor.kill(); raise SystemExit(0)
+
+if os.environ.get("ACORDATROCA"):
+    # A troca por dentro, seis vezes, olhando o assistente segundo a segundo por quase um minuto: ele volta sempre, e fica?
+    for i in range(6):
+        print(f"== troca {i + 1}", flush=True); adb("logcat", "-c"); pagina(); prepara(NOVAS["1790"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(14)
+        for vez in range(3):
+            c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); c.aperta("ok"); time.sleep(4)
+            if tem(le(True), "Instalar sozinho daqui em diante"): break
+            print("   a tecla se perdeu", flush=True); sh(f"am force-stop com.android.settings; am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(12)
+        c.aperta("ok"); vale(espera(lambda: versao() == "1890", 90), f"{i + 1}: trocou ({versao()})"); t0 = time.time(); linha = []
+        while time.time() - t0 < 50: a = assistente(); linha.append((round(time.time() - t0), a["ligado"], a["marcado"])); time.sleep(1)
+        print("   ligado:", "".join("#" if x[1] else "m" if x[2] else "." for x in linha), f"({len(linha)} leituras em 50 s)", flush=True); foto(f"{API}-troca-{i + 1}"); religou(f"{i + 1}: o assistente voltou e ficou", 5)
+    q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}"); print("acordatroca:", len(falhas), "falhas", falhas)
     if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
     servidor.kill(); raise SystemExit(0)
 
