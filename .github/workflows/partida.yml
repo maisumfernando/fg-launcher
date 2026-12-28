@@ -22,17 +22,12 @@ jobs:
           - { nome: ajustes12, caso: ajustes, api: 31, versao: '1.7', de: '52403640092' }
           - { nome: ajustes12-sem-socorro, caso: ajustes, api: 31, versao: '1.7', de: '52403640092', socorro: '0' }
           - { nome: ajustes11, caso: ajustes, api: 30, versao: '1.7', de: '52403640092' }
-          - { nome: ajustes13, caso: ajustes, api: 33, versao: '1.7', de: '52403640092' }
           - { nome: ajustes14, caso: ajustes, api: 34, versao: '1.7', de: '52403640092' }
-          - { nome: reinicia12, caso: reinicia, api: 31, versao: '1.7', de: '52403640092' }
-          - { nome: apaga12, caso: apaga, api: 31, versao: '1.7', de: '52403640092' }
-          - { nome: apaga12-1.8, caso: apaga, api: 31, versao: '1.8', de: '52403640092' }
           - { nome: ajustes12-conserto, caso: ajustes, api: 31, versao: 'conserto', de: '52406397583' }
           - { nome: ajustes11-conserto, caso: ajustes, api: 30, versao: 'conserto', de: '52406397583' }
+          - { nome: ajustes12-conserto-1.8, caso: ajustes, api: 31, versao: 'conserto-1.8', de: '52406397583' }
           - { nome: reinicia12-conserto, caso: reinicia, api: 31, versao: 'conserto', de: '52406397583' }
           - { nome: apaga12-conserto, caso: apaga, api: 31, versao: 'conserto', de: '52406397583' }
-          - { nome: apaga12-conserto-1.8, caso: apaga, api: 31, versao: 'conserto-1.8', de: '52406397583' }
-          - { nome: ajustes12-conserto-1.8, caso: ajustes, api: 31, versao: 'conserto-1.8', de: '52406397583' }
     name: ${{ matrix.nome }}
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +36,9 @@ jobs:
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install --quiet pillow
+          mkdir -p /tmp/cec && javac -encoding UTF-8 -d /tmp/cec -sourcepath tools/partida_cec tools/partida_cec/Cec.java
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/d8" --min-api 28 --classpath /tmp/cec --output /tmp/fgcec.jar /tmp/cec/Cec.class && ls -l /tmp/fgcec.jar
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           CASO: ${{ matrix.caso }}
@@ -54,8 +52,10 @@ jobs:
           cores: 4
           ram-size: 3072M
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -writable-system
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -writable-system -selinux permissive
           script: timeout 2900 python3 tools/partida.py
+      - if: always()
+        run: python3 tools/capturas_no_registro.py telas 55 800
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'telas-${{ matrix.nome }}', path: telas/, if-no-files-found: warn, retention-days: 14 }

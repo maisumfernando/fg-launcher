@@ -68,7 +68,8 @@ def quedas(o, n=26):
     r = adb("logcat", "-d", "-b", "all", "-v", "time", limite=90).splitlines(); k = [i for i, l in enumerate(r) if "FATAL EXCEPTION IN SYSTEM PROCESS" in l or "NumberFormatException" in l or "Failure starting system services" in l]
     diz(f"{o}: {len([i for i in k if 'FATAL' in r[i]])} quedas do sistema no registro")
     for l in r[k[0]:k[0] + n] if k else []: print("     ", l[:230], flush=True)
-    for l in [l for l in r if re.search(r"RescueParty|PackageWatchdog.*(?:boot|mitig)|rescue_(?:note|success|level)", l)][:40]: print("      socorro:", l[:230], flush=True)
+    diz("   partidas que o socorro do Android contou:", sum("rescue_note" in l for l in r))
+    for l in [l for l in r if re.search(r"RescueParty|PackageWatchdog.*(?:boot|mitig)|rescue_level", l)][:24]: print("      socorro:", l[:230], flush=True)
     return k
 API = 0
 def comeca():
@@ -101,7 +102,7 @@ def ajustes(secao):
     for _ in range(26):
         if acha(rf"^{secao}$", 1): return toca(rf"^{secao}$", 1)
         sh("input keyevent 20"); time.sleep(.4)
-    diz("sem a seção", secao, textos()[:50]); return False
+    foto(f"{API}-sem-secao"); diz("sem a seção", secao, textos()[:50]); return False
 def desce_ate(regra):
     for _ in range(26):
         if acha(regra, 1): return True
@@ -113,15 +114,20 @@ if CASO == "ajustes":
     if "hdmi.cec" not in sh("pm list features"):
         diz("a TV simulada vem sem o HDMI-CEC: põe a peça que as TVs de verdade têm"); sh("avbctl disable-verification; settings put global adb_enabled 1"); adb("disable-verity"); reinicia("para poder escrever no sistema"); diz(adb("remount").strip()[-200:])
         pathlib.Path("/tmp/cec.xml").write_text('<permissions><feature name="android.hardware.hdmi.cec" /></permissions>\n')
+        # A peça é um programa pequeno que responde ao Android como o HDMI de uma TV: ver tools/partida_cec/Cec.java.
+        pathlib.Path("/tmp/fgcec.rc").write_text("service fgcec /system/bin/app_process64 -Djava.class.path=/system/framework/fgcec.jar /system/bin Cec\n    class hal\n    user root\n    group root system\n    seclabel u:r:su:s0\n")
+        pathlib.Path("/tmp/fgcec.xml").write_text('<manifest version="1.0" type="device"><hal format="hidl"><name>android.hardware.tv.cec</name><transport>hwbinder</transport><fqname>@1.0::IHdmiCec/default</fqname></hal></manifest>\n')
+        PECAS = {"/tmp/cec.xml": "/vendor/etc/permissions/android.hardware.hdmi.cec.xml", "/tmp/fgcec.xml": "/vendor/etc/vintf/manifest/fgcec.xml", "/tmp/fgcec.rc": "/system/etc/init/fgcec.rc", "/tmp/fgcec.jar": "/system/framework/fgcec.jar"}
         def poe():
-            for pasta in ("/vendor/etc/permissions", "/system/etc/permissions", "/system_ext/etc/permissions"):
-                adb("push", "/tmp/cec.xml", f"{pasta}/android.hardware.hdmi.cec.xml")
-                if "feature" in sh(f"cat {pasta}/android.hardware.hdmi.cec.xml"): sh(f"chmod 644 {pasta}/android.hardware.hdmi.cec.xml; restorecon {pasta}/android.hardware.hdmi.cec.xml"); diz("em", pasta); return True
+            for de, para in PECAS.items(): sh(f"mkdir -p {para.rsplit('/', 1)[0]}"); adb("push", de, para); sh(f"chmod 644 {para}; restorecon {para}")
+            tem = sh("ls " + " ".join(PECAS.values())).split(); diz("peças no lugar:", tem); return all(x in tem for x in PECAS.values())
         # Em algumas versões, o sistema só aceita escrita depois de mais uma ligada.
         if not poe(): reinicia("de novo, para escrever"); diz(adb("remount").strip()[-200:]); poe() or diz("o sistema não aceitou a peça")
         adb("logcat", "-c"); bom = reinicia("com a peça"); comeca() if bom else (achou("com o CEC, sem tocar em nada, esta TV simulada já não liga: o teste não vale"), quedas("sem tocar em nada"), sys.exit(0))
-    cec = "hdmi_control" in sh("service list")
-    if not SOCORRO: sh("setprop persist.sys.disable_rescue true"); diz("sem o socorro do Android, como nas TVs em que o fabricante o desliga")
+    diz("a peça:", sh("getenforce").strip(), "|", sh("ps -A | grep -i app_process").strip(), "|", sh("lshal 2>/dev/null | grep -i tv.cec").strip()[:160], "|", sh("service list | grep -i hdmi").strip()); print("     ", sh("dumpsys hdmi_control | head -24"), flush=True)
+    # O emulador vem com o socorro desligado; as TVs, com ele ligado, a menos que o fabricante o tire.
+    sh(f"setprop persist.sys.disable_rescue {'false' if SOCORRO else 'true'}; setprop persist.sys.enable_rescue {'true' if SOCORRO else 'false'}")
+    if not SOCORRO: None; diz("sem o socorro do Android, como nas TVs em que o fabricante o desliga")
     antes = {k: le(k) for k in CHAVES + OUTRAS}
     if SOCORRO:
         # 1. Tudo o mais que o launcher sabe mudar, em branco, sem o HDMI.
@@ -171,10 +177,13 @@ else:
     else: sh(f"settings put secure enabled_accessibility_services {SERV}; settings put secure accessibility_enabled 1"); time.sleep(4)
     if CONSERTO:
         # Quem tenta escolher de novo não consegue, e lê por quê; e o que já estava escolhido aparece como a tela inicial.
+        # Com o assistente do launcher ligado, a interface não se descreve: para ler o que está escrito, ele sai e volta.
+        if CASO == "apaga": sh("settings put secure enabled_accessibility_services ''"); time.sleep(2)
         nome = {"reinicia": "Reiniciar a TV", "apaga": "Desligar a tela"}[CASO]
         if ajustes("Tela inicial") and desce_ate("^Ao ligar a TV, abrir$"):
             foto(f"{API}-escolha"); toca("^Ao ligar a TV, abrir$"); time.sleep(2); certo = desce_ate(f"^{nome}$") and toca(f"^{nome}$"); foto(f"{API}-recusa"); x = [t for t in textos() if "não pode ficar aqui" in t]
             diz("CERTO: a escolha foi recusada, com o motivo:", x) if certo and x else achou(f"Android {API}: não vi a recusa de {nome}: {textos()[:40]}")
+        if CASO == "apaga": sh(f"settings put secure enabled_accessibility_services {SERV}; settings put secure accessibility_enabled 1")
         time.sleep(2); diz("guardado:", re.findall(r'"startApp".*', sh(f"cat {D}/config.json")))
     n0 = le("global:boot_count"); diz("== a pessoa escolheu", acao, "em Ao ligar a TV, abrir; vezes que a TV já ligou:", n0); adb("logcat", "-c"); adb("reboot"); time.sleep(10)
     if CASO == "reinicia":
