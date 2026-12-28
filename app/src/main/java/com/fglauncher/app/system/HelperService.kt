@@ -267,10 +267,7 @@ class HelperService : AccessibilityService() {
         closePanel(); closeSheet(); Overs.closeFive(); Overs.closeStrip(); hub.events.tryEmit(com.fglauncher.app.UiEvent.Fold)
         turns++; main.postDelayed({
             guest = true; board = null; askedAt = android.os.SystemClock.elapsedRealtime()
-            val before = seen(); val turn = turns
-            if (!performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)) { guest = false; hub.tv.openSettings(); return@postDelayed }
-            // Há TVs que dizem sim e não mostram nada. Se nenhuma janela mudou, a pessoa fica sabendo, e o botão Início continua sendo do launcher.
-            main.postDelayed({ val now = seen(); if (turn == turns && guest && board == null && before != null && now?.all == before.all && now.keys == before.keys) { guest = false; hub.toast(com.fglauncher.app.core.t("Esta TV não mostrou um painel próprio")) } }, 1_800)
+            if (!performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)) { guest = false; hub.tv.openSettings() }
         }, if (ours) 220 else 0)
     }
 

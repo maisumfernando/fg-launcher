@@ -152,7 +152,6 @@ S = "com.fglauncher.app.SiteTelasTest"
 ANTES.update({"site1": (f"{S}#s01_europa", "1", 31), "site2": (f"{S}#s02_europa", "1", 31), "site3": (f"{S}#s03_asia", "1", 31), "site4": (f"{S}#s04_europa", "1", 31), "site5": (f"{S}#s05_estatisticas", "", 31)})
 # A 1.8: a TV que dorme e acorda, e o que os aplicativos de vídeo contam ao Android.
 TUDO.update({k + s: (k, "", a) for k in ("amanhecer",) for s, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))} | {"assistindo": ("assistindo", "", 31), "assistindo14": ("assistindo", ""), "icone": ("icone", "", 31), "icone14": ("icone", ""), "iconegoogle": ("icone", "", 31), "iconegoogle14": ("icone", ""), "relatos": ("relatos", "", 31), "relatos11": ("relatos", "", 30), "relatos14": ("relatos", "")} | {"voz" + x: ("voz", "", v) for x, v in (("", 31), ("14", 34), ("google", 31), ("google14", 34))} | {k + x: (k, "", v) for k in ("codigo", "ideias") for x, v in (("", 31), ("14", 34))})
-TUDO["ideiasgoogle14"] = ("ideias", "")
 # A ampliação da tela: cada roteiro começa do zero, no Android 12 e no 14, na TV comum e no Google TV.
 P8 = "com.fglauncher.app.AmpliarTelasTest"
 TUDO.update({"ampliar" + s: (P8, "", a) for s, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))})

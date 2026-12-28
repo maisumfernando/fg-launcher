@@ -1,4 +1,4 @@
-"""As quatro ideias dos comentários: sombra do relógio, canto das estatísticas, capa direto do celular e o painel original da TV por um botão."""
+"""As ideias dos comentários que entraram na 1.8: sombra do relógio, canto das estatísticas e capa direto do celular."""
 import sys, urllib.request, zlib, struct; sys.path.insert(0, "tools"); from mao import *
 def tem(x): return any(x in v for v in textos())
 def vai(alvo, tecla="baixo", vezes=30):
@@ -26,9 +26,4 @@ if vale(m, "a janela do código abre"):
     vale(S in j.get("covers", {}), "a imagem virou a capa"); vale(j.get("ambient") == antes.get("ambient") and j.get("photoSource") == antes.get("photoSource"), f"e o papel de parede não mudou: {j.get('ambient')} {j.get('photoSource')}"); vale(not any(x.startswith("http://") for x in textos()), "a janela se fecha sozinha")
     # Uma imagem em Recebidos também serve.
     urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:18080/{m[2]}/upload?kind=file&name=capa-verde.png", data=png(640, 360, (30, 170, 80)), method="POST"), timeout=20).read(); time.sleep(1); c.aperta("ok", segura=1.2); time.sleep(1.5); vai("Trocar a capa"); c.aperta("ok"); time.sleep(1.2); t = " ".join(textos()); foto(f"ideia3-{API}-recebidos"); vale("capa-verde" in t and "capa-azul" in t, "a lista mostra a enviada e a de Recebidos"); c.aperta("voltar")
-# ---- 4. O painel original da TV
-com(bar=["tvpanel", "settings"]); vale(alto("Painel original"), f"entra na barra do alto: {foco()!r}"); foto(f"ideia4-{API}-barra"); c.aperta("ok"); time.sleep(2.6); foto(f"ideia4-{API}-painel"); w = sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").strip(); print("na frente:", frente(), w[-300:]); nosso = lambda: bool(re.search(rf"mCurrentFocus=.*{re.escape(P)}/", sh("dumpsys window | grep mCurrentFocus")))
-if nosso(): vale(tem("não mostrou um painel"), f"esta TV não tem painel, e a pessoa fica sabendo: {textos()[-6:]}")
-else:
-    time.sleep(3); vale(not nosso(), "o painel que abre é o da TV, e o launcher não passa à frente dele"); c.aperta("inicio"); time.sleep(2.5); vale(frente() == P and nosso(), f"Início volta ao launcher: {frente()}")
 fim("ideias")

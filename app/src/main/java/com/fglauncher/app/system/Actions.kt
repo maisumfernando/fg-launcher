@@ -95,7 +95,6 @@ object Actions {
         ActionInfo("clean", k("Liberar memória"), Ic.broom, gTv),
         ActionInfo("speed", k("Medir a internet"), Ic.gauge, gTv),
         ActionInfo("tvsettings", k("Ajustes originais da TV"), Ic.wrench, gTv),
-        ActionInfo("tvpanel", k("Painel original da TV"), Ic.sliders, gTv, k("O painel rápido que veio na TV, para controles sem o botão dele")),
         ActionInfo("tvpicture", k("Ajustes originais de imagem"), Ic.sun, gTv),
         ActionInfo("tvsound", k("Ajustes originais de som"), Ic.volume, gTv),
         ActionInfo("play", k("Tocar ou pausar"), Ic.play, gMedia),
@@ -200,7 +199,6 @@ object Actions {
             "clean" -> hub.apps.clean().let { mb -> hub.toast(if (mb > 0) t("{0} MB de memória liberados", mb) else t("A memória já estava livre")) }
             "bt" -> over(hub) { close -> com.fglauncher.app.ui.settings.BluetoothSheet(hub, close, away = close) }
             "tvsettings" -> tv.openSettings()
-            "tvpanel" -> helper?.tvPanel() ?: needHelper(hub)
             "tvpicture" -> Original.show(hub, Original.Menu.PICTURE)
             "tvsound" -> Original.show(hub, Original.Menu.SOUND)
             "net" -> if (tv.access.value.hasShell && android.os.Build.VERSION.SDK_INT >= 30) { if (!MainActivity.visible) { home(app); delay(700) }; hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.settings.WifiSheet(hub, close) }) }
