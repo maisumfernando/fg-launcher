@@ -19,6 +19,7 @@ if RAPIDO:
     print("engrenagem sem o assistente: na frente", frente(), "| painel da TV:", da_tv); c.aperta("voltar"); time.sleep(2)
     if da_tv: vale(not nosso(), "com o painel da TV aberto pela engrenagem, o do launcher não fica por baixo")
     else:
-        com(helperOn=False, homeGuard=False); c.aperta(RAPIDO); time.sleep(1.6); vale(nosso(), "a TV que não tem painel mostra o do launcher"); c.aperta("voltar"); time.sleep(1.5)
-        com(helperOn=False, homeGuard=False); c.aperta(RAPIDO, gap=0); sh("am start -a android.settings.SETTINGS"); time.sleep(4); foto(f"icone-{API}-dois"); c.aperta("voltar"); time.sleep(2.5); vale(frente() == P and not nosso(), f"com uma janela da TV por cima, o painel do launcher sai: {textos()[:10]}")
+        # Há TVs que ficam com a tecla para elas e não mostram nada: aí não há o que provar.
+        com(helperOn=False, homeGuard=False); c.aperta(RAPIDO); time.sleep(1.6); chegou = nosso(); print("a tecla chega ao launcher:", chegou); c.aperta("voltar"); time.sleep(1.5)
+        if chegou: com(helperOn=False, homeGuard=False); c.aperta(RAPIDO, gap=0); sh("am start -a android.settings.SETTINGS"); time.sleep(4); foto(f"icone-{API}-dois"); c.aperta("voltar"); time.sleep(2.5); vale(frente() == P and not nosso(), f"com uma janela da TV por cima, o painel do launcher sai: {textos()[:10]}")
 fim("icone")

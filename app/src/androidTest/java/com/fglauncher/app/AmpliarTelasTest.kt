@@ -56,7 +56,7 @@ class AmpliarTelasTest {
 
     @Before fun ready() {
         Configurator.getInstance().setWaitForIdleTimeout(0).setUiAutomationFlags(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES); sh("mkdir -p /data/local/tmp/telas"); ins.runOnMainSync { hub.apps.demo(apps, covers, inputs) }
-        conf { start.copy(ambient = AmbientKind.PLAIN, glass = 0, calmAfter = 0, panelOpens = 9, buttons = listOf(ButtonRule(lupa, Press.SHORT, "zoom"))) }
+        conf { start.copy(ambient = AmbientKind.PLAIN, glass = 0, calmAfter = 0, homeGuard = true, panelOpens = 9, buttons = listOf(ButtonRule(lupa, Press.SHORT, "zoom"))) }
         sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS allow"); sh("pm grant ${app.packageName} android.permission.WRITE_SECURE_SETTINGS"); sh("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow")
         sh("settings put secure enabled_accessibility_services ${app.packageName}/com.fglauncher.app.system.HelperService"); sh("settings put secure accessibility_enabled 1")
         assertTrue("assistente ligado", eyes.espera(9_000) { HelperService.instance != null }); ins.runOnMainSync { hub.tv.refresh(); z.stop() }; Thread.sleep(700)
@@ -71,7 +71,9 @@ class AmpliarTelasTest {
         return IntArray(96 * 54).also { s.getPixels(it, 0, 96, 0, 0, 96, 54) }.map { p -> ((p shr 16 and 255) * 3 + (p shr 8 and 255) * 6 + (p and 255)) / 10 }.toIntArray()
     }
     /** A diferença média entre o pedaço que devia estar ampliado e o que está na tela, só na parte de cima, onde a placa nunca fica. */
-    private fun erro(antes: Bitmap, s: Float = z.size): Float {
+    /** A TV simulada leva segundos para chegar ao tamanho pedido: mede até a imagem assentar. */
+    private fun erro(antes: Bitmap): Float { var e = 255f; repeat(9) { e = agora(antes); if (e < 8f) return e }; return e }
+    private fun agora(antes: Bitmap, s: Float = z.size): Float {
         Thread.sleep(700); val (x, y) = centro(); val l = x - w / 2 / s; val t = y - h / 2 / s
         val a = cinza(antes, l, t, l + w / s, t + h / s * 0.6f); val b = cinza(imagem(), 0f, 0f, w, h * 0.6f); return a.indices.map { abs(a[it] - b[it]) }.average().toFloat()
     }
@@ -82,7 +84,7 @@ class AmpliarTelasTest {
     /** Ligar, mover, mudar o tamanho, usar e desligar, na tela inicial. */
     @Test fun a01_na_tela_inicial() {
         home(); Controle(ins).use { c ->
-            assertEquals("desligada, a escala é 1", 1f, escala(), 0.01f); val antes = imagem(); val foco = eyes.foco()?.texto; shot("a01-1-antes")
+            assertEquals("desligada, a escala é 1", 1f, escala(), 0.01f); shot("a01-1-antes", 2_500); val foco = eyes.foco()?.texto; val antes = imagem()
             c.aperta(lupa); assertTrue("ligou", modo(Zoom.Mode.MOVE)); shot("a01-2-ligou", 1_600); assertEquals("de fábrica, 2 vezes", 2f, escala(), 0.02f)
             erro(antes).let { e -> log("AMPLIAR: 2x, erro $e, centro ${centro()}"); assertTrue("a tela mostra o pedaço certo, ampliado: $e", e < 9f) }
             val x0 = centro().first; c.aperta(right); Thread.sleep(700); val x1 = centro().first; assertTrue("um aperto anda um pedaço: $x0 para $x1", x1 - x0 in w * 0.03f..w * 0.2f)

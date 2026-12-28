@@ -222,7 +222,7 @@ fun CameraGuide(hub: Hub, close: () -> Unit) {
 /** As câmeras achadas. A primeira pega o foco quando ele ainda não tem dono. */
 private fun LazyListScope.cameras(found: List<Found>, first: FocusRequester?, onPick: (Found) -> Unit) = items(found, key = { it.host }) { f ->
     val brand = f.brand?.let { t(Brands.byId(it).name) }
-    Line(f.name.ifBlank { brand ?: t("Câmera") }, listOfNotNull(brand?.let { t("Parece ser {0}", it) }, veiled(f.host)).joinToString(" · "), Ic.camera, if (Fg.conf.cameras.any { it.host.startsWith(f.host) }) t("Já adicionada") else null, requester = first?.takeIf { f.host == found.first().host }) { onPick(f) }
+    Line(f.name.ifBlank { t("Câmera") }, listOfNotNull(brand?.let { t("Parece ser {0}", it) }, veiled(f.host)).joinToString(" · "), Ic.camera, if (Fg.conf.cameras.any { it.host.startsWith(f.host) }) t("Já adicionada") else null, requester = first?.takeIf { f.host == found.first().host }) { onPick(f) }
 }
 
 /** Não deu certo: o que aconteceu, o que conferir e a saída mais provável já com o foco. */
@@ -251,7 +251,7 @@ private fun Stuck(b: Brand, fault: String, help: String, again: () -> Unit, rety
  * ela, ou com [main], no botão principal. Quando [spot] muda, o foco é pedido de novo. Pedir o foco uma vez não basta numa TV lenta: a tela pode ainda não existir.
  */
 @Composable
-private fun Page(title: String, text: String?, glyph: Glyph, eyebrow: String = "", gone: Float = 0f, big: Boolean = false, main: Boolean = false, spot: Boolean = false, foot: @Composable (FocusRequester) -> Unit, list: (LazyListScope.(FocusRequester) -> Unit)? = null) = Glass(Modifier.width(720.dp).height(480.dp)) {
+private fun Page(title: String, text: String?, glyph: Glyph, eyebrow: String = "", gone: Float = 0f, big: Boolean = false, main: Boolean = false, spot: Boolean = false, foot: @Composable (FocusRequester) -> Unit, list: (LazyListScope.(FocusRequester) -> Unit)? = null) = Glass(Modifier.width(800.dp).height(480.dp)) {
     val first = remember { FocusRequester() }; val row = remember { FocusRequester() }; val lines = remember { FocusRequester() }
     var held by remember { mutableStateOf(false) }
     // Digitada a senha, ou achada a câmera, o foco vai sozinho para o que se faz em seguida.
