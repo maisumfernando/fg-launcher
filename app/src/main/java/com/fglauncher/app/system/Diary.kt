@@ -28,13 +28,17 @@ object Diary {
     private val falls = ArrayDeque<String>()
     private val rounds = ArrayDeque<String>()
     private val causes = HashMap<String, Int>()
-    private val born = SystemClock.elapsedRealtime()
     private val hour = SimpleDateFormat("HH:mm:ss", Locale.ROOT)
     private var cleaned = 0L
     private var cpu = 0L
 
+    /** O mesmo relógio dos quadros. É o do Java, e não o do Android, porque a rede e o resto também são provados fora da TV. */
+    private fun now() = System.nanoTime() / 1_000_000
+    /** Há quantos minutos o launcher está ligado. */
+    private fun age() = (SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()) / 60_000
+
     /** O launcher começou algo que pode pesar. */
-    fun mark(what: String) { if (on) synchronized(marks) { marks += Mark(SystemClock.uptimeMillis(), what); while (marks.size > 48) marks.removeFirst() } }
+    fun mark(what: String) { if (on) synchronized(marks) { marks += Mark(now(), what); while (marks.size > 48) marks.removeFirst() } }
 
     private fun cleanings() = runCatching { Debug.getRuntimeStat("art.gc.gc-count").toLong() }.getOrDefault(0)
 
@@ -43,7 +47,7 @@ object Diary {
         if (!on) return
         val spent = SystemClock.currentThreadTimeMillis(); val mine = spent - cpu; cpu = spent
         if (first || gap < due * 5 / 2) return
-        val now = SystemClock.uptimeMillis(); val from = now - gap / 1_000_000 - 700; val gc = cleanings()
+        val now = now(); val from = now - gap / 1_000_000 - 700; val gc = cleanings()
         val near = synchronized(marks) { marks.filter { it.at >= from }.map { "${it.what} há ${now - it.at}" } } + listOfNotNull("limpeza da memória".takeIf { gc != cleaned && cleaned != 0L })
         cleaned = gc
         val lost = (gap / due).toInt()
@@ -56,7 +60,7 @@ object Diary {
     /** A conta de meio minuto de movimento: mostra se a TV fica mais lenta com as horas de uso. */
     fun round(came: Int, missing: Float, worst: Float) {
         if (!on) return
-        rounds += "${hour.format(Date())}, ligado há ${(SystemClock.elapsedRealtime() - born) / 60_000} min: faltaram ${"%.1f".format(Locale.ROOT, missing)}% de $came, pior ${worst.toInt()} ms"
+        rounds += "${hour.format(Date())}, ligado há ${age()} min: faltaram ${"%.1f".format(Locale.ROOT, missing)}% de $came, pior ${worst.toInt()} ms"
         while (rounds.size > 200) rounds.removeFirst()
     }
 
@@ -72,7 +76,7 @@ object Diary {
                 val look = "tema ${c.theme}, vidro ${c.glass}/${c.glassBlur}, fundo ${c.ambient} ${c.living} anda ${c.wallMoves}, tempo ${c.skyWall}/${c.skyMoves}, foto ${c.photoSource} a cada ${c.photoTurn} s, nitidez ${c.sharpness}, taxa ${c.rate}, movimento ${c.motion}, reflexo ${c.tintFromApp}, câmeras ${c.cameras.size} ao vivo ${c.cameraLive}, fileiras ${c.rows.count { it.visible }}, assistente ${HelperService.instance != null}"
                 File(Actions.shots(a), "fluidez-${System.currentTimeMillis()}.txt").apply { writeText(listOf(
                     "FG Launcher ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}), ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}", com.fglauncher.app.desk.Pace.facts(hub), look,
-                    "placa ${notes("placa")}, fundo ${notes("fluidez")}, código: $ready", "memória: ${memory.totalPss / 1024} MB, ${memory.memoryStats}", "ligado há ${(SystemClock.elapsedRealtime() - born) / 60_000} min; a TV, há ${SystemClock.elapsedRealtime() / 60_000} min",
+                    "placa ${notes("placa")}, fundo ${notes("fluidez")}, código: $ready", "memória: ${memory.totalPss / 1024} MB, ${memory.memoryStats}", "ligado há ${age()} min; a TV, há ${SystemClock.elapsedRealtime() / 60_000} min",
                     "", "== O passeio", walk?.toString() ?: "não foi feito", "", "== O que rodava quando faltaram quadros", down, "", "== De meio em meio minuto de movimento", half.joinToString("\n"), "", "== Os engasgos", all.joinToString("\n"), "", "== As últimas marcas", seen.joinToString("; "), "",
                 ).joinToString("\n")) }
             }.onFailure { android.util.Log.w("FG", "diário", it) }.getOrNull()

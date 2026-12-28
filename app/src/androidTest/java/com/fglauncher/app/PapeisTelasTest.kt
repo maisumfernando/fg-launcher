@@ -178,6 +178,8 @@ class PapeisTelasTest {
         home(); sh("am start -W -a android.settings.SETTINGS"); assertTrue(leitor.espera(9_000) { !MainActivity.visible }); Thread.sleep(900); Actions.run(hub, "screensaver"); passa("de outro aplicativo", down)
         // Início, já em casa, continua fechando.
         home(); Actions.run(hub, "screensaver"); assertTrue(leitor.espera(6_000) { MainActivity.current?.resting == true }); ins.runOnMainSync { Actions.home(app) }; assertTrue("Início acorda", leitor.espera { MainActivity.current?.resting == false })
+        // Numa TV lenta, o Início ainda está a caminho quando a proteção sai: espera ele chegar antes de abrir outro lugar.
+        Thread.sleep(1_800)
         // "Ver agora", nos vídeos aéreos.
         open(Place.AMBIENT); toca("Vídeo aéreo"); toca("Ver agora"); passa("por Ver agora", back)
         // O painel rápido: o bloco fecha o painel e abre a proteção.
