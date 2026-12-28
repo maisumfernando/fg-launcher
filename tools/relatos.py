@@ -74,6 +74,19 @@ def conte():
     if "MANAGE_EXTERNAL_STORAGE" in faltam(): print("arquivos:", sh(f"appops get {P} MANAGE_EXTERNAL_STORAGE; appops set {P} MANAGE_EXTERNAL_STORAGE allow; appops get {P} MANAGE_EXTERNAL_STORAGE; appops get --uid {P} MANAGE_EXTERNAL_STORAGE").split("\n")); sh(f"appops set {P} MANAGE_EXTERNAL_STORAGE default")
 def matou(): return [l[-150:] for l in adb("logcat", "-d").splitlines() if "Killing" in l and P in l and "force stop" not in l and "stop com.fg" not in l][:4]
 
+def sozinho():
+    """A TV simulada do Android 11 não deixa o launcher falar com a própria depuração. O que se prova nela é o que só acontece no 11: a licença encerra o launcher
+    no meio, o pedido segue sem ele, a TV o traz de volta, e a janela reabre de onde parou. O pedido é o do próprio código, dado aqui pelo mesmo usuário."""
+    molde = re.search(r'suspend fun ask\(\) = sh\("(.*)"\)\n', open("app/src/main/java/com/fglauncher/app/system/Tv.kt", encoding="utf-8").read())[1]
+    for licenca in ("REQUEST_INSTALL_PACKAGES", "MANAGE_EXTERNAL_STORAGE"):
+        sh(f"appops set {P} {licenca} default"); com(); antes = pid(); hora = sh("date +%s").strip() + "000"
+        adb("shell", f"run-as {P} sh -c 'cat > shared_prefs/placa.xml'", entra=f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <string name=\"liberando\">all|{hora}</string>\n</map>\n".encode())
+        pedido = re.sub(r"(?<!\\)\$me", P, molde.replace("${step.command}", f"appops set {P} {licenca} allow")).replace("\\$", "$").replace('\\"', '"'); sh(pedido); time.sleep(3.5); print(licenca, "encerrou o launcher:", antes != pid(), matou())
+        vale("allow" in sh(f"appops get {P} {licenca}"), f"{licenca} dada, mesmo com o launcher encerrado"); vale(espera(lambda: P in sh("dumpsys window | grep mCurrentFocus")), "a TV traz o launcher de volta")
+        if antes != pid(): vale(espera(lambda: tem("Liberar tudo de uma vez"), 25), f"e a janela reabre de onde parou: {textos()[:12]}")
+        foto(f"relatos-{API}-14-{licenca[:7].lower()}")
+if API == 30 and not porta(): sozinho(); fim("relatos"); sys.exit()
+
 # O primeiro uso, do zero, só com o controle.
 tudo_revogado(); com(onboarded=False, favorites=[]); adb("logcat", "-c"); time.sleep(2); c.aperta("ok"); time.sleep(2); c.aperta("ok"); time.sleep(3); n0 = conta(); foto(f"relatos-{API}-5-primeiro"); vale(n0 is not None and n0[1] == 10 and n0[0] <= 1, f"no primeiro uso, {n0} liberadas")
 vale(vai("Liberar tudo de uma vez", "cima", 6), f"o foco está em liberar tudo: {foco()!r}"); antes = pid(); c.aperta("ok"); time.sleep(2); foto(f"relatos-{API}-6-janela"); vale(tem("Ouvir pelo celular"), "a janela diz antes para que serve a de microfone")
