@@ -25,7 +25,7 @@ def minuto(): return sh("date +%M").strip()
 im4k = os.environ.get("TESTE") == "relevo" and "3840" in sh("wm size")
 def compara(n, passos=()):
     viradas = 0
-    def tapa(): print("sem o relógio", flush=True); w, a = fotos["1"].size; [f.paste((0, 0, 0), (0, 0, int(w * .345), int(a * .47))) for f in fotos.values()]
+    def tapa(): print("sem o relógio", flush=True); w, a = fotos["1"].size; x = int(w * .655) if n == "arabe" else 0; [f.paste((0, 0, 0), (x, 0, x + int(w * .345), int(a * .47))) for f in fotos.values()]
     for vez in range(4):
         m = minuto(); fotos = {}
         for modo in ("1", "0"):
