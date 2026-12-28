@@ -1,6 +1,6 @@
 # Abre o launcher em Android TVs emulados, passa pelas telas com teclas de controle remoto e guarda as capturas.
 # Compila uma vez e testa por partes, cada parte no seu aparelho. Roda quando pedido ou quando a mensagem do commit traz
-# [telas] (tudo), [cine] (a câmera do FG Cine), [novo] (o que mudou nesta versão) ou [novo:casa,vidro] (só essas partes).
+# [telas] (tudo, em dois envios: ver tools/partes.py), [cine] (a câmera do FG Cine), [novo] (o que mudou nesta versão) ou [novo:casa,vidro] (só essas partes).
 name: Testar no emulador
 on:
   push:
