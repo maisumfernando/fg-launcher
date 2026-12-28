@@ -262,4 +262,17 @@ def times():
         n, r = procura("en", {"mexico": 'intitle:"2026–27" intitle:season Liga MX Mexico club', "argentina": 'intitle:2026 intitle:season Argentine football club'}.get(pais, f'intitle:2026 intitle:season {pais} football club'), 40); print("@B", pais, " ; ".join(r))
 
 
-if __name__ == "__main__": {"tudo": tudo, "virada": virada, "latina": latina, "turnos": turnos}.get(sys.argv[-1], times)()
+def calendarios():
+    """Os jogos com dia e hora de cada vizinho, que a Wikipédia em espanhol costuma trazer rodada a rodada, e o artigo de cada clube nela."""
+    for pais, clubes in CLUBES.items():
+        q = api("en", action="query", prop="langlinks", lllang="es", lllimit=500, redirects=1, titles="|".join(clubes)).get("query", {}); time.sleep(0.6)
+        vai = {a["from"]: a["to"] for k in ("normalized", "redirects") for a in q.get(k, [])}; es = {a["title"]: (a.get("langlinks") or [{}])[0].get("title", "") for a in q.get("pages", [])}
+        for c in clubes: f = vai.get(c, c); print("@E", pais, c, es.get(vai.get(f, f), "?"), sep="|")
+    vistos = set()
+    for pais, buscas in {"argentina": ["intitle:2026 intitle:argentina torneo", "intitle:2026 primera división argentina campeonato"], "uruguai": ["intitle:2026 intitle:uruguay fútbol"], "chile": ["intitle:2026 intitle:chile primera división fútbol", "intitle:2026 liga de primera chile"],
+                         "colombia": ["intitle:2026 intitle:colombia torneo", "intitle:2026 categoría primera a"], "peru": ["intitle:2026 intitle:perú liga 1"], "equador": ["intitle:2026 intitle:ecuador serie a fútbol", "intitle:2026 ligapro"], "bolivia": ["intitle:2026 intitle:bolivia primera división fútbol"],
+                         "paraguai": ["intitle:2026 intitle:paraguay torneo fútbol"], "venezuela": ["intitle:2026 intitle:venezuela primera división fútbol", "intitle:2026 liga futve"], "mexico": ["intitle:2026 intitle:apertura méxico liga mx", "intitle:2027 intitle:clausura méxico liga mx"]}.items():
+        for b in buscas: n, r = procura("es", b, 40); print("@S", pais, b, " ; ".join(r), sep="|")
+
+
+if __name__ == "__main__": {"tudo": tudo, "virada": virada, "latina": latina, "turnos": turnos, "times": times}.get(sys.argv[-1], calendarios)()
