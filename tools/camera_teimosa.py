@@ -3,7 +3,7 @@ senha e aceita um tipo só de transmissão. Usuário admin, senha segredo#1, ví
 Outras manias: "muda" atende e nunca responde; "pisca" manda seis segundos de imagem, derruba a conexão e passa cinco sem atender;
 "uma" só aceita uma pessoa por vez e, se ela sair sem avisar, prende a vaga por trinta segundos;
 "calada" aceita a segunda pessoa, diz que sim a tudo e não manda imagem nenhuma a ela; "lenta" leva três segundos para mandar o primeiro
-quadro; "congela" manda oito segundos de imagem, para por doze sem fechar a conexão e continua.
+quadro; "torta" responde sem o número da pergunta (CSeq), que o padrão exige; "congela" manda oito segundos de imagem, para por doze sem fechar a conexão e continua.
 Uso: python3 tools/camera_teimosa.py PORTA VIDEO.h264 udp|tcp [fecha] [muda] [pisca] [uma]"""
 import socket,threading,hashlib,sys,time,re,struct
 port=int(sys.argv[1]); f=sys.argv[2]; mode=sys.argv[3]; drop='fecha' in sys.argv; nosprop='sem' in sys.argv; h265=f.endswith('265')
@@ -28,7 +28,7 @@ def packets():
                     h=bytes([(n[0]&0x81)|(49<<1),n[1],fl|k]) if h265 else bytes([(n[0]&0xe0)|28,fl|k])
                     yield pk(h+p,vcl and i==len(ps)-1)
             if vcl: ts+=3600; yield None
-shy='calada' in sys.argv; slow='lenta' in sys.argv; ice='congela' in sys.argv; mute='muda' in sys.argv; blink='pisca' in sys.argv; single='uma' in sys.argv
+shy='calada' in sys.argv; bent='torta' in sys.argv; slow='lenta' in sys.argv; ice='congela' in sys.argv; mute='muda' in sys.argv; blink='pisca' in sys.argv; single='uma' in sys.argv
 taken=[None,0]; away=[0]
 def serve(c,a):
     buf=b''; nonce='abc123'; dst=None; stop=[0]; me=object()
@@ -61,7 +61,7 @@ def serve(c,a):
             buf+=d
         r,buf=buf.split(b'\r\n\r\n',1); r=r.decode(); m,uri=r.split()[:2]; cs=re.search(r'CSeq: (\d+)',r)[1]
         print(m,uri,flush=True)
-        def rep(code,h='',b=''): c.sendall((f'RTSP/1.0 {code} X\r\nCSeq: {cs}\r\n{h}'+(f'Content-Length: {len(b)}\r\n' if b else '')+'\r\n'+b).encode())
+        def rep(code,h='',b=''): c.sendall((f'RTSP/1.0 {code} X\r\n'+('' if bent else f'CSeq: {cs}\r\n')+h+(f'Content-Length: {len(b)}\r\n' if b else '')+'\r\n'+b).encode())
         if m=='OPTIONS': rep(200,'Public: DESCRIBE, SETUP, PLAY\r\n'); continue
         g=re.search(r'response="(\w+)"',r)
         ok=g and g[1]==md(md(f'{USER}:cam:{PW}')+':'+nonce+':'+md(f'{m}:'+re.search(r'uri="([^"]+)"',r)[1]))

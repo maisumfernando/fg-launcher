@@ -8,8 +8,22 @@ import java.security.MessageDigest
 object Rtsp {
     enum class Answer { OK, WRONG_PASSWORD, NOT_FOUND, UNREACHABLE }
 
+    /**
+     * O endereço como a pessoa digitou, pronto para ser usado. Senhas de câmera costumam ter #, @, % ou espaço, que num endereço querem dizer outra coisa:
+     * sem isto, a câmera nunca era encontrada, ou o endereço nem abria. O que já está certo não muda.
+     */
+    fun tidy(url: String): String {
+        if (runCatching { java.net.URI(url).host }.getOrNull() != null) return url
+        val m = Regex("^(rtsps?)://(?:(.*)@)?([^/:@\\s]+)(?::(\\d+))?(/.*)?$", RegexOption.IGNORE_CASE).find(url.trim()) ?: return url
+        val (scheme, who, host, port, path) = m.destructured
+        fun enc(v: String) = java.net.URLEncoder.encode(runCatching { java.net.URLDecoder.decode(v.replace("+", "%2B"), "UTF-8") }.getOrDefault(v), "UTF-8").replace("+", "%20")
+        val login = if (who.isEmpty()) "" else enc(who.substringBefore(':')) + (if (':' in who) ":" + enc(who.substringAfter(':')) else "") + "@"
+        val rest = path.map { c -> if (c.code in 33..126 && c !in "\"<>^`{|}\\#") c.toString() else enc(c.toString()) }.joinToString("")
+        return "${scheme.lowercase()}://$login$host" + (if (port.isEmpty()) "" else ":$port") + rest
+    }
+
     suspend fun probe(url: String): Answer = withContext(Dispatchers.IO) {
-        val s = runCatching { RtpSession(url, false, {}, { _, _, _ -> }) }.getOrNull() ?: return@withContext Answer.NOT_FOUND
+        val s = runCatching { RtpSession(tidy(url), false, {}, { _, _, _ -> }) }.getOrNull() ?: return@withContext Answer.NOT_FOUND
         runCatching { s.check(); Answer.OK }.getOrElse { e ->
             when { e is RtpSession.Refused && e.code in setOf(401, 403) -> Answer.WRONG_PASSWORD; s.reached -> Answer.NOT_FOUND; else -> Answer.UNREACHABLE }
         }

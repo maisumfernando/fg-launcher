@@ -275,6 +275,20 @@ class CamerasTelasTest {
         }
     }
 
+    /** Uma câmera que responde fora do padrão: o reprodutor do Android cai com ela, e até a 1.7 o launcher ia junto. Agora ele fica de pé e a imagem vem por outro caminho. */
+    @Test fun c15_fora_do_padrao() {
+        val c = Camera("t1", "Torta", "yoosee", url = "rtsp://admin:segredo%231@10.0.2.2:8564/onvif1", transport = "tcp"); val pid = android.os.Process.myPid()
+        com.fglauncher.app.camera.SafeLoop.last = null; favs(c, garagem); primeira(c)
+        for (i in 1..3) { val a = abre(c, "torta, vez $i", 20_000); assertTrue("a imagem nítida chega: $a", ate(14_000) { mostraVideo() }); shot("c15-$i", 300); fecha(c) }
+        // Pelo caminho do reprodutor do Android, à força: é ele quem cai.
+        val e0 = com.fglauncher.app.camera.SafeLoop.last; log("QUEDA RECEBIDA: ${e0?.let { it.toString() + " em " + it.stackTrace.take(3).joinToString(" < ") } ?: "nenhuma"}"); assertNotNull("o reprodutor caiu, e o launcher recebeu a queda", e0)
+        // Insistir, como fez quem relatou: abrir e fechar muitas vezes, no meio da conexão.
+        for (i in 1..12) { key(ok, gap = 150L * i); key(back); assertTrue("volta $i", ate { MainActivity.visible }) }; assertEquals("o mesmo launcher, de pé", pid, android.os.Process.myPid())
+        // Uma senha com sinais, digitada no endereço do jeito que ela é.
+        assertEquals("rtsp://admin:se%23nha%40x@10.0.0.9:554/onvif1", com.fglauncher.app.camera.Rtsp.tidy("rtsp://admin:se#nha@x@10.0.0.9:554/onvif1"))
+        val s = Camera("t2", "Sinais", "other", url = "rtsp://admin:segredo#1@10.0.2.2:8564/onvif1", transport = "tcp"); favs(s, garagem); primeira(s); val b = abre(s, "senha com sinais", 20_000); assertTrue("abre com a senha como foi digitada: $b", ate(14_000) { mostraVideo() }); fecha(s)
+    }
+
     /** A busca de câmeras na rede: o que a tela diz enquanto procura, quando acha e no fim. */
     @Test fun c14_busca() {
         conf { it.copy(cameras = emptyList()) }; val t = System.currentTimeMillis(); ins.runOnMainSync { CameraActivity.open(app) }; assertTrue(ate { "Adicionar câmera" in foco() }); key(ok)

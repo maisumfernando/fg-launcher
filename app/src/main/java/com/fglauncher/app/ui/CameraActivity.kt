@@ -117,7 +117,7 @@ import kotlin.math.sqrt
  */
 @Composable
 fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boolean = true, sound: Boolean = false, zoom: Float = 1f, lens: Lens = cam.lens, cover: Boolean = false) {
-    val url = if (high || cam.lowUrl.isBlank()) cam.url else cam.lowUrl
+    val url = remember(cam.url, cam.lowUrl, high) { Rtsp.tidy(if (high || cam.lowUrl.isBlank()) cam.url else cam.lowUrl) }
     val ways = remember(cam.id, url, cam.transport, sound) { Way.order(cam) }
     var video by remember(cam.id, url) { mutableStateOf<VideoSize?>(null) }
     var ok by remember(cam.id, url, cam.transport, sound) { mutableStateOf(false) }
@@ -219,9 +219,12 @@ fun CameraView(hub: Hub, cam: Camera, modifier: Modifier = Modifier, high: Boole
 @Composable
 private fun CommonFeed(url: String, udp: Boolean, sound: Boolean, place: (TextureView) -> Unit, onSize: (VideoSize) -> Unit, onFirst: () -> Unit, onEnd: (Throwable?) -> Unit) {
     val context = LocalContext.current
+    val hand = remember { android.os.Handler(android.os.Looper.getMainLooper()) }; val over = remember { booleanArrayOf(false) }; val tell by rememberUpdatedState(onEnd)
+    // Uma câmera que responde fora do padrão fazia o reprodutor cair numa linha só dele, e o launcher inteiro ia junto. Aqui isso é só um caminho que não serviu.
+    val loop = remember { com.fglauncher.app.camera.SafeLoop { e -> hand.post { if (!over[0]) tell(e) } } }
     val player = remember {
         // Folga mínima: em câmera de segurança, o que vale é ver agora.
-        ExoPlayer.Builder(context).setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(700, 2_500, 250, 400).build()).build().apply {
+        ExoPlayer.Builder(context).setPlaybackLooper(loop.looper).setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(700, 2_500, 250, 400).build()).build().apply {
             setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(!udp).setTimeoutMs(7_000).createMediaSource(MediaItem.Builder().setUri(url).setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(400).build()).build()))
             playWhenReady = true
             prepare()
@@ -236,7 +239,7 @@ private fun CommonFeed(url: String, udp: Boolean, sound: Boolean, place: (Textur
             override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) onEnd(null) }
         }
         player.addListener(l)
-        onDispose { player.removeListener(l); player.release() }
+        onDispose { over[0] = true; player.removeListener(l); player.release(); loop.quit() }
     }
     // Fora da tela, a câmera para de verdade: o decodificador da TV e a internet ficam livres para outro aplicativo. Na volta, ela reconecta.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { player.stop() }
@@ -261,7 +264,7 @@ private fun OwnFeed(url: String, udp: Boolean, place: (TextureView) -> Unit, onS
                 private var surface: android.view.Surface? = null
                 override fun onSurfaceTextureAvailable(t: android.graphics.SurfaceTexture, w: Int, h: Int) {
                     if (!alive[0]) return
-                    surface = android.view.Surface(t).also { s -> open[0] = { raw[0] = RawView(url, udp, s, { x, y -> main { onSize(x, y) } }, { main(onFirst) }, { e -> main { onEnd(e) } }) }; open[0]?.invoke() }
+                    surface = android.view.Surface(t).also { s -> open[0] = { runCatching { RawView(url, udp, s, { x, y -> main { onSize(x, y) } }, { main(onFirst) }, { e -> main { onEnd(e) } }) }.onSuccess { raw[0] = it }.onFailure { e -> main { onEnd(e) } } }; open[0]?.invoke() }
                 }
                 override fun onSurfaceTextureSizeChanged(t: android.graphics.SurfaceTexture, w: Int, h: Int) = place(this@apply)
                 override fun onSurfaceTextureDestroyed(t: android.graphics.SurfaceTexture): Boolean { open[0] = null; raw[0]?.close(); raw[0] = null; surface?.release(); surface = null; return true }
@@ -303,8 +306,7 @@ private fun take(hub: Hub, cam: Camera, v: TextureView, size: VideoSize?, lens: 
     if (size == null || size.width <= 0 || !v.isAvailable) return
     val ratio = size.height / (size.width * size.pixelWidthHeightRatio)
     val b = runCatching { v.getBitmap(640, (640 * ratio).toInt().coerceIn(90, 1280)) }.getOrNull() ?: return
-    val c = Dye.cut(b.width, b.height, lens)
-    hub.previews.keep(cam.id, if (c.w == b.width && c.h == b.height) b else Bitmap.createBitmap(b, c.x, c.y, c.w, c.h))
+    runCatching { val c = Dye.cut(b.width, b.height, lens); hub.previews.keep(cam.id, if (c.w == b.width && c.h == b.height) b else Bitmap.createBitmap(b, c.x, c.y, c.w, c.h)) }
 }
 
 /** Janela pequena sobre outro aplicativo: o portão no canto enquanto o filme continua. */

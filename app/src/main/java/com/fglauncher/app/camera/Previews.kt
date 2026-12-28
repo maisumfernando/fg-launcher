@@ -298,7 +298,7 @@ class Previews(private val hub: Hub) {
             // Abaixo da interface: numa TV cheia de trabalho, quem espera é a miniatura. Um degrau antes do grupo dos serviços
             // de fundo, a que o Android dá só as sobras de um núcleo, mesmo com os outros parados.
             runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND - 1) }
-            val roads = listOf(cam.lowUrl, cam.url).filter { it.isNotBlank() }.distinct().flatMap { u -> Way.order(cam).map { it.udp }.distinct().map { u to it } }
+            val roads = listOf(cam.lowUrl, cam.url).filter { it.isNotBlank() }.map(Rtsp::tidy).distinct().flatMap { u -> Way.order(cam).map { it.udp }.distinct().map { u to it } }
             if (roads.isEmpty()) { feel(Mood.BLIND); return }
             say { if (p.mood == Mood.REST) p.mood = Mood.WAKING }
             var falls = 0
