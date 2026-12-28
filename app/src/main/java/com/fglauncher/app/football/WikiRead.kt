@@ -9,9 +9,10 @@ import java.time.ZoneOffset
  * Entende uma página de campeonato da Wikipédia. As páginas são escritas por muita gente, e cada campeonato tem a sua forma; o que
  * se repete são as tabelas: o cabeçalho diz o que cada coluna é. Quando uma tabela não é reconhecida, ela é deixada de lado, e o
  * resto da página continua valendo. [club] é a página da temporada de um clube, em que cada título é um campeonato diferente.
+ * [spanish] é a página em espanhol de um campeonato, de onde vêm as rodadas, com o dia e a hora de cada jogo.
  */
-internal class WikiRead(html: String, private val first: LocalDate, private val last: LocalDate, private val zone: ZoneId, private val club: Boolean = false) {
-    private val page = Page(html)
+internal class WikiRead(html: String, private val first: LocalDate, private val last: LocalDate, private val zone: ZoneId, private val club: Boolean = false, private val spanish: Boolean = false) {
+    private val page = if (spanish) Page(html, ::home) else Page(html)
     /** O mesmo clube pode aparecer com dois endereços na mesma página; o nome à vista junta os dois. */
     private val ids = HashMap<String, String>()
     private val games = ArrayList<Game>()
@@ -42,16 +43,10 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
             val name = if (general) GENERAL else if (club || turn(path).isNotEmpty()) phase(path) else if (sum != null) listOf(GENERAL, sum).filter(String::isNotEmpty).joinToString(" · ") else if (own == null) path.lastOrNull { Club.key(it) in WHOLE } ?: "Classificação" else if (parents && above != null && above != own) "${phase(above)} · ${phase(own)}" else phase(own)
             general to s.copy(title = name)
         }
-        return Season(cup, label, title, line(named).map { it.second }.distinctBy { it.title to it.rows.map { r -> r.club.id } }, games.distinctBy { it.key + it.day }, settle(), scorers, assists, cross.values.toList(), climb, air, facts, articles = articles)
-    }
-
-    /** As tabelas na ordem em que interessam: a do turno que se joga, a soma do ano, as dos turnos que passaram e, por fim, a do que não começou. */
-    private fun line(all: List<Pair<Boolean, Standings>>): List<Pair<Boolean, Standings>> {
-        fun no(t: Standings): Int = turnOf(t.title)
-        fun on(t: Standings) = t.rows.any { it.played > 0 }
-        val turns = all.map { it.second }.filter { no(it) > 0 }; if (turns.isEmpty()) return all.sortedBy { it.first }
-        val now = turns.filter(::on).maxOfOrNull(::no) ?: turns.minOf(::no)
-        return all.sortedBy { (_, t) -> val n = no(t); if (n == now) 0 else if (n == 0) 1 else if (n > now) 9 else 5 - n }
+        val met = settle()
+        // As páginas em espanhol não trazem o campeão num quadro que se entenda: ele é quem venceu a final.
+        if (spanish && facts["campeao"] == null) met.lastOrNull { it.ahead > 0 && it.phase.substringAfterLast(" · ") == "Final" }?.let { x -> facts["campeao"] = (if (x.ahead == 1) x.one else x.two).name + x.phase.substringBeforeLast(" · ", "").let { t -> if (t.isEmpty()) "" else " ($t)" } }
+        return Season(cup, label, title, line(named.map { it.second }).distinctBy { it.title to it.rows.map { r -> r.club.id } }, games.distinctBy { it.key + it.day }, met, scorers, assists, cross.values.toList(), climb, air, facts, articles = articles)
     }
 
     private fun grid(g: Grid) {
@@ -60,6 +55,7 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         if ("navbox" in k || k.startsWith("box-") || " box-" in k || "sidebar" in k || "multicol" in k || g.rows.size < 2) return
         val head = g.head
         val whole = g.path.joinToString(" ").lowercase()
+        if (spanish && fixtures(g)) return
         if (match(g)) return
         if (shoot(g)) return
         if (head.any { it.contains("Mandante", true) || it.startsWith("Home", true) && "\\" in it }) { matrix(g); return }
@@ -91,13 +87,14 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
     // ----------------------------------------------------------- classificação
 
     private fun standings(g: Grid, whole: String): Boolean {
-        val at = (0 until minOf(3, g.rows.size)).firstOrNull { r -> g.rows[r].count { FIELD[it.text.lowercase().trim('.', ':')] != null } >= 7 } ?: return false
+        val field = if (spanish) SPANISH else FIELD
+        val at = (0 until minOf(3, g.rows.size)).firstOrNull { r -> g.rows[r].count { field[it.text.lowercase().trim('.', ':')] != null } >= 7 } ?: return false
         if (club) phase(g.path)
         val lay = g.laid(); val head = lay[at].map { it?.text?.lowercase()?.trim('.', ':').orEmpty() }
         if ("classificadas" in whole || "ranking" in whole) return true
-        val english = "pld" in head || "w" in head
+        val english = !spanish && ("pld" in head || "w" in head)
         val col = HashMap<String, Int>()
-        head.forEachIndexed { i, h -> val f = if (english) ENGLISH[h] ?: FIELD[h].takeIf { h !in setOf("d", "p", "v", "e", "j") } else FIELD[h]; if (f != null && f !in col) col[f] = i }
+        head.forEachIndexed { i, h -> val f = if (english) ENGLISH[h] ?: FIELD[h].takeIf { h !in setOf("d", "p", "v", "e", "j") } else field[h]; if (f != null && f !in col) col[f] = i }
         val team = col["club"] ?: return false; val pts = col["points"] ?: return false
         val end = listOfNotNull(col["balance"], col["against"], pts, col["played"]).max()
         val zoneAt = head.withIndex().firstOrNull { (i, h) -> i > end && ZONE.containsMatchIn(h) }?.index
@@ -120,7 +117,7 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         if (rows.size < 2 || english && !club && rank(phase(g.path)) >= 10) return true
         if (mini.size == rows.size) for (i in rows.indices) for (j in rows.indices) SCORE.find(lines[i].getOrNull(mini[j])?.text.orEmpty())?.let { m -> put(rows[i].club, rows[j].club, m) }
         val own = Club.key(g.path.lastOrNull().orEmpty())
-        val general = own in OVERALL && g.path.size == 1 || g.head.size == 1 && Club.key(g.head[0]) in OVERALL
+        val general = spanish && GENERAL in g.path || own in OVERALL && g.path.size == 1 || g.head.size == 1 && Club.key(g.head[0]) in OVERALL
         val same = tables.indexOfFirst { general && it.third }
         // A classificação geral de uma copa vem partida em duas metades.
         if (same >= 0) { val o = tables[same]; tables[same] = o.copy(second = o.second.copy(rows = (o.second.rows + rows).distinctBy { it.club.id })) } else tables += Triple(g.path, Standings("", rows), general)
@@ -157,10 +154,10 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
     private fun match(g: Grid): Boolean {
         val top = g.rows[0]; if (top.size !in 4..7) return false
         val day = day(top[0].text) ?: return false
-        val score = top[2].text; if (!SCORE.containsMatchIn(score) && !VERSUS.matches(score.trim())) return false
+        val score = if (spanish) COLONS.replace(top[2].text, "$1–$2") else top[2].text; if (!SCORE.containsMatchIn(score) && !VERSUS.matches(score.trim())) return false
         val home = club(top[1]) ?: return true; val away = club(top[3]) ?: return true
         val low = g.rows[1]; val m = SCORE.find(score)
-        val pens = SHOOT.find(score.substringAfter('('))?.takeIf { '(' in score && "agg" !in score }
+        val pens = if (spanish) KICKS.find(score) else SHOOT.find(score.substringAfter('('))?.takeIf { '(' in score && "agg" !in score }
         val lines = low.drop(4).flatMap { it.lines } + g.rows.drop(2).flatMap { r -> r.flatMap { it.lines } }
         val ground = lines.firstOrNull { it.startsWith("Estádio:") || it.startsWith("Local:") || it.startsWith("Stadium:") }?.substringAfter(':')?.trim().orEmpty()
         val town = top.getOrNull(4)?.text.orEmpty()
@@ -168,7 +165,32 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         val (stage, leg) = stage(g.path, g.leg, YEAR.replace(top[0].text, "").let { DAY.replace(it.lowercase(), "") })
         games += Game(home, away, stage, leg, day.toString(), at(day, low[0].text), g0?.get(1)?.toInt(), g0?.get(2)?.toInt(), pens?.groupValues?.get(1)?.toInt(), pens?.groupValues?.get(2)?.toInt(),
             if (m == null) emptyList() else goals(low.getOrNull(1), true) + goals(low.getOrNull(3), false), if (ground.isEmpty()) town else if (town.isEmpty() || town in ground) ground else "$ground, $town", if (m == null && low[0].text.contains("adiad", true)) "Adiado" else "")
-        if (pens == null) g.rows.drop(2).forEachIndexed { i, r -> if (r.any { SHOOTOUT.containsMatchIn(it.text) }) (r + g.rows.getOrNull(i + 3).orEmpty()).firstNotNullOfOrNull { SHOOT.find(it.text) }?.let { shot(it) } }
+        if (pens == null) g.rows.drop(2).forEachIndexed { i, r -> if (r.any { SHOOTOUT.containsMatchIn(it.text) }) (r + g.rows.getOrNull(i + 3).orEmpty()).firstNotNullOfOrNull { SHOOT.find(if (spanish) COLONS.replace(it.text, "$1–$2") else it.text) }?.let { shot(it) } }
+        return true
+    }
+
+    /**
+     * Uma rodada das páginas em espanhol: "Fecha 3" ou "Jornada 3" por cima e, embaixo, mandante, resultado, visitante, estádio, dia e
+     * hora. O dia que vale para vários jogos ocupa várias linhas, e a hora é a do lugar.
+     */
+    private fun fixtures(g: Grid): Boolean {
+        val lay = g.laid(); val low = lay.map { l -> l.map { it?.text?.lowercase()?.trim('.', ' ').orEmpty() } }
+        val at = (0 until minOf(3, low.size)).firstOrNull { "local" in low[it] && ("visitante" in low[it] || "visita" in low[it]) } ?: return false
+        val head = low[at]; if (head.any { it.startsWith("jugador") || it.startsWith("minuto") || it.startsWith("denominaci") }) return true
+        fun col(vararg n: String) = head.indexOfFirst { it in n }
+        val home = col("local"); val score = col("resultado", "marcador"); val away = col("visitante", "visita"); val date = col("fecha", "día", "dia"); val hour = col("hora", "horario"); val ground = col("estadio"); val own = col("jornada")
+        if (score < 0 || date < 0 || home > away) return true
+        val turn = turn(g.path); val few = g.path.firstOrNull { it == "Quadrangular" || it == "Triangular" }
+        val title = if (at == 0) 0 else FECHA.find(lay[0].firstOrNull()?.text?.lowercase().orEmpty())?.groupValues?.get(1)?.toInt() ?: 0
+        for (r in at + 1 until lay.size) {
+            val l = lay[r]; if (l.filterNotNull().distinct().size < 4) continue
+            val a = club(l.getOrNull(home) ?: continue) ?: continue; val b = club(l.getOrNull(away) ?: continue) ?: continue; if (a.id == b.id) continue
+            val day = day(l.getOrNull(date)?.text.orEmpty()) ?: continue
+            val n = if (own >= 0) whole(l.getOrNull(own)?.text) ?: title else title
+            val raw = NOTE.replace(l.getOrNull(score)?.text.orEmpty(), ""); val m = COLON.find(raw)
+            games += Game(a, b, listOfNotNull(turn.ifEmpty { null }, few, if (n > 0) "${n}ª rodada" else null).joinToString(" · "), "", day.toString(), if (hour < 0) 0 else at(day, l.getOrNull(hour)?.text.orEmpty().replace('.', ':')),
+                m?.groupValues?.get(1)?.toInt(), m?.groupValues?.get(2)?.toInt(), place = if (ground < 0) "" else NOTE.replace(l.getOrNull(ground)?.text.orEmpty(), "").trim().trim('*'), note = if (m == null && LATER.containsMatchIn(raw)) "Adiado" else "")
+        }
         return true
     }
 
@@ -238,16 +260,19 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         return 0
     }
 
+    /** O nome da fase no alto da chave. Nas páginas em espanhol, os dias da ida e da volta vêm embaixo dele. */
+    private fun head(c: Cell): String = if (spanish) c.lines.firstOrNull().orEmpty() else c.text
+
     /** O desenho da chave: cada fase é um grupo de colunas, e dentro dele os clubes vêm de dois em dois. */
     private fun bracket(g: Grid): Boolean {
-        val top = g.rows[0].map { it.text }
+        val top = g.rows[0].map { head(it) }
         if (club || top.none { KNOCKOUT.containsMatchIn(it) } || top.any { it.length > 60 || it.contains("colocado", true) || it.contains("eliminad", true) || it.contains("jogador", true) || it.contains("clube", true) }) return false
         val lay = g.laid(); val wide = lay.maxOf { it.size }; val turn = g.path.filter { TURN.containsMatchIn(Club.key(it)) }.take(1)
         var c = 0
         while (c < wide) {
             val h = lay[0].getOrNull(c); if (h == null || h.text.isBlank()) { c++; continue }
             var e = c; while (e + 1 < wide && lay[0].getOrNull(e + 1) === h) e++
-            var phase = phase(turn + g.path.filter { !plain(it) && !known(it) }.takeLast(1) + h.text)
+            var phase = phase(turn + g.path.filter { !plain(it) && !known(it) }.takeLast(1) + head(h))
             val seen = HashSet<Cell>(); val sides = ArrayList<Side>()
             for (r in 1 until lay.size) {
                 val l = lay[r]
@@ -278,9 +303,10 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         val nums = (0 until n).map { i -> val x = INT.find(a.marks[i])?.value?.toInt(); val y = INT.find(b.marks[i])?.value?.toInt(); if (x == null || y == null) null else x to y }
         val pens = (0 until n).firstNotNullOfOrNull { i -> val x = PAREN.find(a.marks[i])?.groupValues?.get(1); val y = PAREN.find(b.marks[i])?.groupValues?.get(1); if (x != null && y != null) "$x–$y" else null }
         val all = nums.filterNotNull()
-        val summed = all.size == 3 && all[0].first + all[1].first == all[2].first && all[0].second + all[1].second == all[2].second
+        val summed = all.size == 3 && (all[0].first + all[1].first == all[2].first).let { x -> val y = all[0].second + all[1].second == all[2].second; if (spanish) x || y else x && y }
         val legs = if (summed) all.dropLast(1) else all
-        val total = if (legs.isEmpty()) "" else "${legs.sumOf { it.first }}–${legs.sumOf { it.second }}" + if (pens != null) " ($pens p)" else ""
+        val one = legs.sumOf { it.first }; val two = legs.sumOf { it.second }
+        val total = if (legs.isEmpty()) "" else "$one–$two" + if (pens != null && (one == two || legs.size == 1)) " ($pens p)" else ""
         ties += Tie(phase, a.club, b.club, total, if (legs.size > 1) legs.map { "${it.first}–${it.second}" } else emptyList(), ahead(total, a.strong, b.strong))
     }
 
@@ -292,6 +318,8 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         for ((phase, list) in games.filter { KNOCKOUT.containsMatchIn(it.phase) && it.homeGoals != null }.groupBy { it.phase }) for ((_, pair) in list.groupBy { g -> listOf(g.home.id, g.away.id).sorted() }) {
             val a = pair[0].home; val b = pair[0].away
             val k = tail(phase) + "|" + turnOf(phase) + "|" + listOf(a.id, b.id).sorted().joinToString("|"); if (k in out && out[k]!!.total.isNotEmpty()) continue
+            // Os quadros em espanhol às vezes ficam debaixo do título de outra fase: a chave é que diz qual é.
+            if (spanish && out.values.any { it.legs.size == pair.size && turnOf(it.phase) == turnOf(phase) && setOf(it.one.id, it.two.id) == setOf(a.id, b.id) }) continue
             val s = pair.sortedBy { it.day }.map { if (it.home.id == a.id) it.homeGoals!! to it.awayGoals!! else it.awayGoals!! to it.homeGoals!! }
             val shot = pair.firstOrNull { it.shootHome != null }?.let { if (it.home.id == a.id) it.shootHome to it.shootAway else it.shootAway to it.shootHome }
             val total = "${s.sumOf { it.first }}–${s.sumOf { it.second }}" + if (shot != null) " (${shot.first}–${shot.second} p)" else ""
@@ -358,10 +386,20 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         for (r in g.rows) {
             if (r.size != 2) continue
             val key = Club.key(r[0].text.substringBefore('(')).trim(); if (key in ENFACTS) { said(ENFACTS.getValue(key), r[1]); continue }
+            if (spanish) { local(key, r[1]); continue }
             val name = FACTS.entries.firstOrNull { key.startsWith(it.key) }?.value ?: continue
             val v = r[1].lines.map { clean(it) }.filter { it.isNotEmpty() }.joinToString("\n"); if (v.isEmpty() || OPEN.containsMatchIn(v)) continue
             if (name !in facts) facts[name] = if (name == "campeao" || name == "vice") clean(TITLES.replace(v.lines()[0].substringBefore('('), "")) else v
         }
+    }
+
+    /** O quadro da página em espanhol: do que ele diz, só o que se entende em qualquer idioma, que são nomes e números. */
+    private fun local(key: String, cell: Cell) {
+        val lines = cell.lines.map { clean(it) }.filter { it.isNotEmpty() }; if (lines.isEmpty()) return
+        val name = when { key == "goles" || key == "goles anotados" || key == "total de goles" -> "gols"; key.startsWith("partidos") -> "partidas"; key.startsWith("goleador") || key.startsWith("maximo goleador") -> "artilheiro"; else -> return }
+        if (name in facts) return
+        facts[name] = if (name != "artilheiro") lines.sumOf { INT.find(it.replace(".", "").replace(",", ""))?.takeIf { m -> m.range.first == 0 }?.value?.toInt() ?: 0 }.takeIf { it > 0 }?.toString() ?: return
+        else { val n = lines.firstNotNullOfOrNull { SCORED.find(it) }?.groupValues?.get(1); val who = lines.map { it.substringBefore('(').trim() }.filter { x -> x.any(Char::isLetter) && !x.endsWith(':') }; if (who.isEmpty()) return; (who + listOfNotNull(n)).joinToString("\n") }
     }
 
     /** O quadro da página em inglês. Com dois campeões por ano, vem primeiro o do turno mais novo: "River Plate (Clausura)". */
@@ -385,7 +423,7 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
     /** A data sem ano cai dentro da temporada; sem caber nela, fica no ano mais próximo. */
     private fun day(s: String): LocalDate? {
         val m = DAY.find(NOTE.replace(s, "").trim().lowercase()) ?: return null
-        val name = Club.key(m.groupValues[2]).take(3); val month = MONTHS.indexOf(name).let { if (it >= 0) it else ENMONTHS.indexOf(name) }; if (month < 0) return null
+        val name = Club.key(m.groupValues[2]).take(3); val month = (if (spanish) listOf(ESMONTHS, ENMONTHS) else listOf(MONTHS, ENMONTHS)).firstNotNullOfOrNull { l -> l.indexOf(name).takeIf { it >= 0 } } ?: -1; if (month < 0) return null
         val d = m.groupValues[1].toInt()
         fun on(y: Int) = runCatching { LocalDate.of(y, month + 1, d) }.getOrNull()
         m.groupValues[3].toIntOrNull()?.let { return on(it) }
@@ -420,6 +458,23 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
 
     private fun known(s: String) = rank(phase(s)) > 0
 
+    /** Um título de seção em espanhol, dito daqui; nulo quando ele só diz onde se está na página. */
+    private fun home(s: String): String? {
+        val k = Club.key(NOTE.replace(s, "")).trim(' ', '.', ':')
+        return when {
+            k in ESPLAIN || " - " in k && "final" !in k -> null
+            "acumulada" in k || k.startsWith("tabla general de la") || k.startsWith("tabla anual") -> GENERAL
+            "final ii fase" in k || "final de segunda fase" in k -> "Final da 2ª fase"
+            FINAL.matches(k) -> "Final"
+            k.startsWith("play-off") || "repechaje" in k || "repesca" in k || "reclasific" in k || k.startsWith("acceso a semifinal") -> "Repescagem"
+            "cuartos" in k -> "Quartas de final"; "octavos" in k -> "Oitavas de final"
+            k.startsWith("cuadrangular") -> "Quadrangular"; k.startsWith("triangular") -> "Triangular"
+            "semifinal" in k -> "Semifinais"
+            k.startsWith("conferencia ") || k.startsWith("zona ") && k.length > 7 -> if ("oeste" in k || "occident" in k) "Conferência Oeste" else if ("este" in k || "orient" in k) "Conferência Leste" else s
+            else -> s
+        }
+    }
+
     private fun phase(path: List<String>): String {
         val names = path.filter { !plain(it) }
         if (club && names.firstOrNull { Club.key(it) !in COMPETITIONS }?.let { Club.key(it) in VAGUE } == true) return cup
@@ -437,7 +492,8 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
     private fun turn(path: List<String>): String = if (club) "" else path.firstNotNullOfOrNull { TURN.find(Club.key(it))?.let { m -> TURNS[m.groupValues[1]] } } ?: half
 
     /** Escreve a fase sempre do mesmo jeito: "Primeira rodada", "Rodada 1", "1.ª Rodada" e "Matchday 1" são a mesma coisa. */
-    private fun phase(s: String): String {
+    private fun phase(title: String): String {
+        val s = if (spanish) home(WHEN.replace(title, "").trim()) ?: title else title
         val k = Club.key(NOTE.replace(s, "")).trim(' ', '.', ':').removePrefix("classificacao geral da ").removePrefix("classificacao geral do ").removePrefix("classificacao da ")
         ROUND.find(k)?.let { m -> val n = m.groupValues.drop(1).first { it.isNotEmpty() }; val i = n.toIntOrNull() ?: ORDINAL.indexOf(n.substringBefore(' ')) + 1; if (i in 1..60) return "${if (n.startsWith("decima ") ) 10 + ORDINAL.indexOf(n.substringAfter(' ')) + 1 else i}ª rodada" }
         STAGE.find(k)?.let { m -> val i = m.groupValues[1].toIntOrNull()?.minus(1) ?: ORDINAL.indexOf(m.groupValues[1]).let { if (it >= 0) it else if (m.groupValues[3].isEmpty()) ENORDINAL.indexOf(m.groupValues[2]) else listOf("one", "two", "three").indexOf(m.groupValues[3]) }; if (i >= 0) return "${i + 1}ª fase" }
@@ -447,7 +503,33 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
     }
 
     companion object {
+        /** Só os títulos e as tabelas de rodadas de uma página em espanhol: o resto, que é a maior parte, a TV não precisa entender. */
+        fun rounds(s: String): String {
+            val out = StringBuilder(s.length / 3); var i = 0
+            while (true) {
+                val t = s.indexOf("<table", i); val stop = if (t < 0) s.length else t; var h = i
+                while (true) {
+                    h = s.indexOf("<h", h); if (h < 0 || h + 2 >= stop) break
+                    if (s[h + 2] !in '2'..'6') { h += 2; continue }
+                    val z = s.indexOf("</h", h); if (z < 0) break
+                    out.append(s, h, minOf(z + 5, s.length)); h = z + 5
+                }
+                if (t < 0) return out.toString()
+                val z = s.indexOf("</table>", t).let { if (it < 0) s.length else it + 8 }; val near = minOf(t + 2_500, z)
+                fun has(w: String) = s.indexOf(w, t).let { it in 0 until near }
+                if (has("Local") && has("Resultado")) out.append(s, t, z)
+                i = z
+            }
+        }
         const val GENERAL = "Classificação geral"
+        /** As tabelas na ordem em que interessam: a do turno que se joga, a soma do ano, as dos turnos que passaram e, por fim, a do que não começou. */
+        fun line(all: List<Standings>): List<Standings> {
+            fun no(t: Standings): Int = turnOf(t.title)
+            fun on(t: Standings) = t.rows.any { it.played > 0 }
+            val turns = all.filter { no(it) > 0 }; if (turns.isEmpty()) return all.sortedBy { it.title.startsWith(GENERAL) }
+            val now = turns.filter(::on).maxOfOrNull(::no) ?: turns.minOf(::no)
+            return all.sortedBy { t -> val n = no(t); if (n == now) 0 else if (n == 0) 1 else if (n > now) 9 else 5 - n }
+        }
         private val NOTE = Regex("\\[[^\\]]{0,20}\\]")
         private val MARK = Regex("\\s*\\((?:C|R|P|X|Q|E|T|CL|S|A|N)\\)|\\s*\\(\\d+\\)")
         private val MARKS = Regex("\\((C|R|P)\\)")
@@ -455,9 +537,12 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         private val SCORE = Regex("(?<![\\d(])(\\d{1,2})\\s*[–—−-]\\s*(\\d{1,2})(?!\\d)")
         /** "R16-1" no lugar do placar é o número do confronto que ainda não foi jogado. */
         private val CODE = Regex("^[A-Z]{1,3}\\d")
+        private val COLON = Regex("(?<![\\d(])(\\d{1,2})\\s*[:–—−-]\\s*(\\d{1,2})(?!\\d)")
+        private val FECHA = Regex("^(?:fecha|jornada)\\s*(\\d{1,2})")
+        private val LATER = Regex("(?i)aplaz|post|susp|pend|reprog")
         private val SHOOT = Regex("(\\d{1,2})\\s*[–—−×x-]\\s*(\\d{1,2})")
         private val VERSUS = Regex("(?i)v|vs\\.?|x|×|[–—−-]|adiad[oa]|suspens[oa]|cancelad[oa]|w\\.?o\\.?")
-        private val SHOOTOUT = Regex("(?i)penalidades|p[êe]naltis|disputa por p[êe]naltis|penalty shoot-out|penalties")
+        private val SHOOTOUT = Regex("(?i)penalidades|p[êe]naltis|disputa por p[êe]naltis|penalty shoot-out|penalties|tiros (?:desde|penales).*|tanda de pena.*")
         private val MINUTE = Regex("(\\d{1,3}(?:\\s*\\+\\s*\\d{1,2})?)\\s*['’′]\\s*(\\([^)]{1,30}\\))?")
         private val NAME = Regex("\\((?:pen|pên|o\\.?g|g\\.?c|contra|gol contra|p)[^)]*\\)", RegexOption.IGNORE_CASE)
         private val OWN = Regex("o\\.?g|g\\.?c|contra|c\\.?\\)")
@@ -469,10 +554,11 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         private val DAY = Regex("^(\\d{1,2})[ºª°.]*(?: de)? ([a-zç]{3,9})\\.?(?: de)?(?: (\\d{4}))?")
         private val MONTHS = listOf("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
         private val ENMONTHS = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+        private val ESMONTHS = listOf("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
         private val LEG = Regex("jogo|ida|volta|leg|partida")
         private val IDA = Regex("(?i)\\bida\\b|primeir[ao] (?:jogo|partida)|1[.ºª°]+ ?(?:jogo|partida)|(?:first|1st) leg")
         private val VOLTA = Regex("(?i)\\bvolta\\b|segund[ao] (?:jogo|partida)|2[.ºª°]+ ?(?:jogo|partida)|(?:second|2nd) leg")
-        private val ZONE = Regex("classific|descenso|qualific|promo|acesso")
+        private val ZONE = Regex("classific|clasific|^notas|descenso|qualific|promo|acesso")
         private val THIRD = Regex("(?i)terceiro|3[.ºª°]+|third")
         private val GROUP = Regex("(?i)^(?:grupo|group) |segunda fase|terceira fase")
         val KNOCKOUT = Regex("(?i)^(?!.*qualif).*(?:fina(?:l|is)|playoff|play-off|oitavas|quartas|mata-mata|terceiro lugar|round of|knockout|repescagem|\\d+[- ]avos).*")
@@ -503,7 +589,7 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         private val WHOLE = setOf("fase de liga", "fase de grupos", "fase unica", "fase final")
         /** Os turnos, na ordem em que se jogam no ano. O nome é o que cada país usa. */
         private val TURNS = mapOf("apertura" to "Apertura", "intermedio" to "Intermedio", "clausura" to "Clausura", "finalizacion" to "Finalización")
-        private val TURN = Regex("^(?:torneo |torneio )?(apertura|intermedio|clausura|finalizacion)(?![a-z])")
+        private val TURN = Regex("^(?:anexo:)?(?:torneo |torneio |campeonato de )?(apertura|intermedio|clausura|finalizacion)(?![a-z])")
         private val SUM = Regex("^(?:(\\d{4}(?:–\\d{2})?) )?aggregated? (?:tables?|standings)(?: (\\d{4}(?:–\\d{2})?))?$")
         /** O lugar de um turno no ano, pelo começo do nome da fase; zero no que não é de turno nenhum. */
         /** O turno de que um título fala, como em "Apertura 2026 Liga MX final phase"; zero quando não fala de nenhum. */
@@ -515,6 +601,16 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         private val FIELD = mapOf("pos" to "pos", "nº" to "pos", "#" to "pos", "equipe" to "club", "equipes" to "club", "equipa" to "club", "time" to "club", "times" to "club", "clube" to "club", "clubes" to "club", "team" to "club", "pts" to "points", "p" to "points", "pontos" to "points",
             "j" to "played", "pj" to "played", "v" to "won", "e" to "drawn", "d" to "lost", "gp" to "goals", "gm" to "goals", "gc" to "against", "gs" to "against", "sg" to "balance", "pld" to "played", "gf" to "goals", "ga" to "against", "gd" to "balance", "w" to "won", "l" to "lost")
         private val ENGLISH = mapOf("pos" to "pos", "team" to "club", "pld" to "played", "w" to "won", "d" to "drawn", "l" to "lost", "gf" to "goals", "ga" to "against", "gd" to "balance", "pts" to "points")
+        private val ESPLAIN = setOf("fase de clasificacion", "fase regular", "fase de grupos", "tabla de posiciones", "tabla de clasificacion", "tabla de posiciones final", "clasificacion", "posiciones", "resultados", "tabla general", "tabla", "tablas", "desarrollo", "jornadas", "fase final", "cuadro de desarrollo", "cuadro final", "todos contra todos", "fase inicial",
+            "resumen de resultados", "liguilla", "play-offs", "playoffs", "torneo regular", "primera vuelta", "segunda vuelta", "primera rueda", "segunda rueda", "fixture", "calendario", "llave", "partidos")
+        /** "Final Clausura 23 de mayo": o turno e o dia não mudam a fase. */
+        /** O placar dos quadros em espanhol: "1:0 (1:0;0:0) (2:4 p.) (Global 1:1)". */
+        private val COLONS = Regex("(\\d{1,2})\\s?:\\s?(\\d{1,2})")
+        private val KICKS = Regex("\\(\\s*(\\d{1,2})\\s*[–—:-]\\s*(\\d{1,2})\\s*p")
+        private val SCORED = Regex("\\((\\d{1,3})(?: gol[a-z]*)?\\)")
+        private val WHEN = Regex("(?i) (?:apertura|clausura)(?= \\d|$)| \\d{1,2}(?: y \\d{1,2})? de [a-z]+$")
+        private val FINAL = Regex("(?:gran )?final(?:es)?(?: ?-? ?(?:de )?(?:ida|vuelta))?")
+        private val SPANISH = mapOf("pos" to "pos", "#" to "pos", "n.º" to "pos", "equipo" to "club", "equipos" to "club", "club" to "club", "pts" to "points", "pj" to "played", "j" to "played", "g" to "won", "pg" to "won", "e" to "drawn", "pe" to "drawn", "p" to "lost", "pp" to "lost", "gf" to "goals", "gc" to "against", "dif" to "balance", "dg" to "balance", "+/-" to "balance")
         private val FACTS = linkedMapOf("participantes" to "participantes", "periodo" to "periodo", "gol" to "gols", "partidas" to "partidas", "jogos" to "partidas", "campeao" to "campeao", "vice" to "vice", "melhor marcador" to "artilheiro", "artilheir" to "artilheiro", "maior marcador" to "artilheiro",
             "melhor ataque" to "ataque", "melhor defesa" to "defesa", "maiores goleadas" to "goleadas", "maior goleada" to "goleadas", "publico" to "publico", "melhor jogador" to "craque", "rebaixado" to "rebaixados")
 

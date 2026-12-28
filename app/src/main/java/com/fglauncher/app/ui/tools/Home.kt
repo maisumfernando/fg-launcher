@@ -133,7 +133,7 @@ private fun Down(hub: Hub) {
                 Button(t("Parar"), Ic.stop) { Countdown.stop() }
             }
         }
-        if (!busy) Row(Modifier.lane(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) { listOf(1, 3, 5, 10, 15, 20, 30, 45, 60).forEach { m -> Chip(t("{0} min", m), wish == m * 60_000L) { wish = m * 60_000L } } }
+        if (!busy) Row(Modifier.fillMaxWidth().keepFocus(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) { listOf(1, 3, 5, 10, 15, 20, 30, 45, 60).forEach { m -> Chip(t("{0} min", m), wish == m * 60_000L) { wish = m * 60_000L } } }
         else Txt(t("Pode sair daqui: o aviso aparece por cima do que estiver aberto."), Type.small, c.muted)
     }
 }
@@ -336,7 +336,7 @@ internal fun SoundsTool(hub: Hub) {
             } } }
         }
         SliderLine(t("Volume"), volume, 5..100, 5, glyph = Ic.volume) { volume = it; Sounds.volume = it / 100f }
-        Row(Modifier.fillMaxWidth().keepFocus(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Row(Modifier.lane(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Txt(t("Tocar por"), Type.label, Fg.c.muted, Modifier.padding(start = 16.dp, end = 6.dp)); listOf(15, 30, 60, 120, 0).forEach { m -> Chip(if (m == 0) t("Sem parar") else t("{0} min", m), span == m) { span = m; time() } }
             Spacer(Modifier.weight(1f)); Button(t("Escurecer a tela"), Ic.moon) { night = true }
         }

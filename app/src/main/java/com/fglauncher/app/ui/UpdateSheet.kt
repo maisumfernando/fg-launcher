@@ -43,6 +43,7 @@ import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.confirm
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lane
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -115,7 +116,7 @@ fun CopiesSheet(hub: Hub, close: () -> Unit) {
                 modals.confirm(t("Voltar a estas configurações?"), t("Temas, fileiras, botões, câmeras e o resto voltam a ser como eram nesse dia."), t("Voltar a elas")) { hub.scope.launch { hub.toast(if (Upgrade.restore(hub, c)) t("Configurações restauradas") else t("Esta cópia não pôde ser lida")) }; close() }
             } }
         }
-        Row(Modifier.padding(top = 10.dp).keepFocus(), Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.padding(top = 10.dp).lane(), Arrangement.spacedBy(10.dp)) {
             Button(t("Fazer uma cópia agora"), Ic.plus) { hub.store.flush(); if (Upgrade.save(hub.app)) { tick++; hub.toast(t("Cópia feita")) } }
             Button(t("Fechar"), primary = true) { close() }
         }

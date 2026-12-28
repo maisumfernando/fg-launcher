@@ -5,7 +5,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /** Um aviso que vale a pena dar: o que aconteceu, e com quem. */
-data class Alert(val kind: Kind, val home: String, val away: String, val score: String, val phase: String, val cup: String, val id: String) { enum class Kind { RESULT, START, GOAL, OVER } }
+data class Alert(val kind: Kind, val home: String, val away: String, val score: String, val phase: String, val cup: String, val id: String, val homeId: String = "", val awayId: String = "") { enum class Kind { RESULT, START, GOAL, OVER } }
 
 /** O que mudou entre duas leituras do mesmo campeonato, e o que está para começar. Só contas: quem busca e quem avisa ficam de fora. */
 object Diff {
@@ -24,7 +24,7 @@ object Diff {
             if (k in before || teams.none { it.isIt(s.home) || it.isIt(s.away) }) continue
             val g = s.game
             val ok = if (g != null && g.day.isNotEmpty()) recent(g, now) && !running(g, now) else now - old.read < 3 * DAY && !over(new.label, now)
-            if (ok) fresh += Alert(Alert.Kind.RESULT, s.home.name, s.away.name, s.text, s.phase, new.cup, "r|${new.cup}|${new.label.takeLast(2)}|${pair(s.home.id, s.away.id)}|${s.text}")
+            if (ok) fresh += Alert(Alert.Kind.RESULT, s.home.name, s.away.name, s.text, s.phase, new.cup, "r|${new.cup}|${new.label.takeLast(2)}|${pair(s.home.id, s.away.id)}|${s.text}", s.home.id, s.away.id)
         }
         return if (fresh.size > 3 * teams.size) emptyList() else fresh.distinctBy { it.id }
     }
@@ -48,7 +48,7 @@ object Diff {
     /** Os jogos dos clubes de [teams] que começam dentro de [ahead] segundos. */
     fun starting(games: List<Game>, teams: List<Team>, now: Long, ahead: Long = 15 * 60): List<Alert> =
         games.filter { g -> g.at > 0 && !g.done && teams.any { it.isIt(g.home) || it.isIt(g.away) } && g.at - now in 0..ahead }.distinctBy { pair(it.home.id, it.away.id) + it.day }
-            .map { Alert(Alert.Kind.START, it.home.name, it.away.name, "", it.phase, "", "c|${pair(it.home.id, it.away.id)}|${it.day}") }
+            .map { Alert(Alert.Kind.START, it.home.name, it.away.name, "", it.phase, "", "c|${pair(it.home.id, it.away.id)}|${it.day}", it.home.id, it.away.id) }
 
     /** O próximo jogo de um clube, e o último. */
     fun next(games: List<Game>, team: Team, now: Long): Game? { val today = day(now); return games.filter { (team.isIt(it.home) || team.isIt(it.away)) && !it.done && it.day.isNotEmpty() && it.note.isEmpty() && (if (it.at > 0) it.at + LENGTH > now else it.day >= today) }.minByOrNull { if (it.at > 0) it.at else stamp(it) } }

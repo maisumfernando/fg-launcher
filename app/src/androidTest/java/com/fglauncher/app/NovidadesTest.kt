@@ -129,14 +129,15 @@ class NovidadesTest {
 
     /** Aperta Início em cada lugar. Tem de cair na tela inicial, sem janela aberta e com o foco num aplicativo. */
     private fun inicioDeTodoLugar(modo: String, controle: Controle): List<String> = lugares(controle).mapNotNull { (nome, palavra, abre) ->
-        home(); val inicio = leitor.textos().toSet(); runCatching { abre() }.onFailure { log("$modo, $nome: não abriu, $it") }
+        // O tempo e as fotos chegam da internet na primeira vez: a tela só é decorada depois de sossegar.
+        home(); var inicio = leitor.textos().toSet(); for (i in 0..11) { Thread.sleep(600); val de = leitor.textos().toSet(); if (de == inicio && i > 1) break; inicio = de }; runCatching { abre() }.onFailure { log("$modo, $nome: não abriu, $it") }
         val fora = !MainActivity.visible || MainActivity.current?.where != Place.HOME || (leitor.textos().toSet() - inicio).size > 2
         val before = System.currentTimeMillis(); controle.aperta(KeyEvent.KEYCODE_HOME, gap = 0)
         // A mesma tela do começo, com o mesmo que havia nela (só a hora pode ter mudado) e um item em foco.
         fun chegou() = MainActivity.visible && MainActivity.current?.where == Place.HOME && leitor.foco() != null && (leitor.textos().toSet() - inicio).size <= 2 && (palavra.isEmpty() || !leitor.tem(palavra))
         val ok = leitor.espera(5_000, ::chegou); val ms = System.currentTimeMillis() - before; Thread.sleep(1_200); val fica = chegou()
         if (!fora) log("$modo, $nome: não chegou a sair do início")
-        log("$modo, $nome: ${if (ok && fica) "início em $ms ms" else "FALHOU"} (estava fora=$fora, visível=${MainActivity.visible}, em=${MainActivity.current?.where}, foco=${leitor.foco()})")
+        log("$modo, $nome: ${if (ok && fica) "início em $ms ms" else "FALHOU"} (estava fora=$fora, visível=${MainActivity.visible}, em=${MainActivity.current?.where}, foco=${leitor.foco()}, de mais=${(leitor.textos().toSet() - inicio).take(6)})")
         if (ok && fica) null else { shot("n01-falha-$modo-${nome.replace(Regex("[^a-z]+"), "-")}", 0); "$modo, $nome" }
     }
 

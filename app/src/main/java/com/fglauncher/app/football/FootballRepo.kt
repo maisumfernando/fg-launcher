@@ -39,7 +39,7 @@ class Fixture(val game: Game, val cup: Cup?, val title: String, val stage: Strin
  */
 class FootballRepo(private val app: Context, private val scope: CoroutineScope) {
     @Serializable private data class Page(val title: String, val touched: String)
-    @Serializable private data class Index(val at: Long = 0, val pt: Map<String, Page> = emptyMap(), val en: Map<String, Page> = emptyMap())
+    @Serializable private data class Index(val at: Long = 0, val pt: Map<String, Page> = emptyMap(), val en: Map<String, Page> = emptyMap(), val es: Map<String, Page> = emptyMap())
     @Serializable private data class Names(val pt: Map<String, String> = emptyMap(), val seasons: Map<String, String> = emptyMap(), val tried: Map<String, Long> = emptyMap(), val pages: Map<String, String> = emptyMap())
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
@@ -169,10 +169,10 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
             busy["indice"] = true
             try {
                 val all = Cups.all.flatMap { it.editions(today()) }
-                val pt = all.filter { !it.cup.english }.flatMap(::titles); val en = all.filter { it.cup.english }.flatMap(::titles) + all.flatMap { it.games }
-                val a = scope.async { runCatching { look("pt", pt) } }; val b = scope.async { runCatching { look("en", en) } }
+                val pt = all.filter { it.cup.lang == "pt" }.flatMap(::titles); val en = all.filter { it.cup.lang == "en" }.flatMap(::titles) + all.flatMap { it.games }; val es = all.filter { it.cup.lang == "es" }.flatMap(::titles) + all.flatMap { it.rounds }
+                val a = scope.async { runCatching { look("pt", pt) } }; val b = scope.async { runCatching { look("en", en) } }; val c = scope.async { runCatching { look("es", es) } }
                 val x = a.await().getOrThrow(); val y = b.await().getOrNull() ?: index.en
-                index = Index(now(), x, y); lost.remove("indice")
+                index = Index(now(), x, y, c.await().getOrNull() ?: index.es); lost.remove("indice")
                 try { seek(all) } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("FG", "procura de campeonatos", e) }
                 write("indice", Index.serializer(), index); true
             } catch (e: CancellationException) { throw e } catch (e: Exception) { if (resting && index.pt.isNotEmpty()) true else { lost["indice"] = true; false } } finally { busy.remove("indice") }
@@ -182,7 +182,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     // ------------------------------------------------------------ as temporadas
 
     private fun titles(e: Edition): List<String> = e.pages + listOfNotNull(names.pages[e.key])
-    private fun page(e: Edition): Page? = titles(e).firstNotNullOfOrNull { t -> (if (e.cup.english) index.en else index.pt)[t]?.takeIf { Turn.fits(e, it.title) } }
+    private fun page(e: Edition): Page? = titles(e).firstNotNullOfOrNull { t -> (when (e.cup.lang) { "en" -> index.en; "es" -> index.es; else -> index.pt })[t]?.takeIf { Turn.fits(e, it.title) } }
 
     /**
      * Procura pelo nome as edições desta época cuja página não está onde se esperava: de um ano para o outro, quem escreve a
@@ -190,7 +190,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
      */
     private suspend fun seek(all: List<Edition>) {
         val today = today(); val now = now()
-        val missing = all.filter { page(it) == null && today in it.first.minusDays(20)..it.last }.groupBy { e -> "${if (e.cup.english) "en" else "pt"}|${e.label}|${Turn.word(e.cup)}" }.filterKeys { now - (names.tried["busca|$it"] ?: 0) > 86_400 }
+        val missing = all.filter { !it.cup.spanish && page(it) == null && today in it.first.minusDays(20)..it.last }.groupBy { e -> "${if (e.cup.english) "en" else "pt"}|${e.label}|${Turn.word(e.cup)}" }.filterKeys { now - (names.tried["busca|$it"] ?: 0) > 86_400 }
         val found = HashMap<String, String>()
         for ((k, group) in missing) {
             val (lang, label, word) = k.split('|')
@@ -248,10 +248,10 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
             val ok = survey(if (force) 20 else 240)
             val main = page(e)
             if (main == null) { if (ok) lost.remove(key) else if (old == null) lost[key] = true; return old to old }
-            val extra = e.games.mapNotNull { t -> index.en[t]?.takeIf { Turn.extra(e, it.title) } }
-            val stamp = (listOf(main) + extra).joinToString("|") { it.touched }
+            val extra = e.games.mapNotNull { t -> index.en[t]?.takeIf { Turn.extra(e, it.title) }?.let { "en" to it } } + e.rounds.mapNotNull { t -> index.es[t]?.takeIf { Turn.extra(e, it.title) }?.let { "es" to it } }
+            val stamp = (listOf(main) + extra.map { it.second }).joinToString("|") { it.touched }
             if (old != null && old.changed == stamp) { checked[key] = index.at; lost.remove(key); return old to old }
-            val lang = if (e.cup.english) "en" else "pt"
+            val lang = e.cup.lang
             val raw = fetch(e, lang, main, extra, stamp, if (calm) hand else Dispatchers.Default)
             // Nas primeiras semanas, uma página que já traz resultados é comparada com a da edição anterior: ela pode ser só uma cópia.
             val copied = raw.started && today() < opens(e).plusDays(60) && earlier(e, calm)?.let { Turn.copied(raw, it) } == true
@@ -280,35 +280,42 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         return if (page(b) == null) null else load(b, calm = calm).second
     }
 
-    private suspend fun fetch(e: Edition, lang: String, main: Page, extra: List<Page>, stamp: String, on: CoroutineDispatcher): Season {
+    private suspend fun fetch(e: Edition, lang: String, main: Page, extra: List<Pair<String, Page>>, stamp: String, on: CoroutineDispatcher): Season {
         // As páginas de jogos são complemento: se uma não vier, o campeonato aparece sem ela.
-        val more = extra.map { p -> scope.async { runCatching { html("en", p.title, on) } } }
+        val more = extra.map { (l, p) -> scope.async { runCatching { html(l, p.title, on) } } }
         val text = html(lang, main.title, on)
-        val zone = e.cup.zone
+        val zone = e.cup.zone; val called = HashMap<String, Club>()
         val first = opens(e); val label = label(e)
-        var s = withContext(on) { WikiRead(text, first, e.last, zone).season(e.cup.id, label, main.title) }
-        if (lang == "en") s = home(s)
+        var s = withContext(on) { WikiRead(text, first, e.last, zone, spanish = lang == "es").season(e.cup.id, label, main.title) }
+        if (lang != "pt") s = home(s, lang = lang, called = called)
         var partial = false
-        for ((p, m) in extra.zip(more)) {
-            val h = m.await().getOrNull(); if (h == null) { partial = true; continue }
-            val x = home(withContext(on) { WikiRead(h, first, e.last, zone).season(e.cup.id, label, p.title) }, s)
-            s = s.copy(games = Diff.merge(s.games, x.games), ties = s.ties.ifEmpty { x.ties }, articles = x.articles + s.articles)
+        for ((x, m) in extra.zip(more)) {
+            val (l, p) = x; val h = m.await().getOrNull(); if (h == null) { partial = true; continue }
+            val y = home(withContext(on) { if (l == "es") WikiRead(if (e.cup.spanish) h else WikiRead.rounds(h), first, e.last, zone, spanish = true).season(e.cup.id, label, p.title) else WikiRead(h, first, e.last, zone).season(e.cup.id, label, p.title) }, s, l, called)
+            // Na América Central, a segunda página é a do outro turno, com a tabela e as finais dela.
+            s = if (e.cup.spanish) Turn.join(s, y) else s.copy(games = Diff.merge(s.games, y.games), ties = s.ties.ifEmpty { y.ties }, articles = y.articles + s.articles)
         }
         // Sem uma das páginas, a marca fica incompleta, e a próxima abertura tenta de novo.
         return s.copy(changed = if (partial) "$stamp?" else stamp, read = now())
     }
 
-    /** Troca os clubes de uma página em inglês pelos artigos em português, perguntando só os que ainda não se conhecem. */
-    private suspend fun home(s: Season, near: Season? = null): Season {
-        val unknown = s.articles.filterKeys { it !in names.pt }
+    /**
+     * Troca os clubes de uma página em inglês ou em espanhol pelos artigos em português, perguntando só os que ainda não se conhecem. Os
+     * dos países vizinhos o launcher já sabe quais são. [called] guarda como a página principal chama cada um: nas rodadas em espanhol,
+     * quase todos estão só com o nome, sem endereço.
+     */
+    private suspend fun home(s: Season, near: Season? = null, lang: String = "en", called: HashMap<String, Club> = HashMap()): Season {
+        val mark = if (lang == "en") "" else "$lang|"
+        fun sure(id: String) = if (lang == "en") Latin.english(id) else Latin.spanish(id)
+        val unknown = s.articles.filterKeys { mark + it !in names.pt && sure(it) == null }
         if (unknown.isNotEmpty()) runCatching {
             val found = HashMap(names.pt)
             for (part in unknown.entries.chunked(50)) {
-                val q = wiki { web("${host("en")}&action=query&prop=langlinks&lllang=pt&lllimit=500&redirects=1&titles=" + Http.enc(part.joinToString("|") { it.value })) }["query"]
+                val q = wiki { web("${host(lang)}&action=query&prop=langlinks&lllang=pt&lllimit=500&redirects=1&titles=" + Http.enc(part.joinToString("|") { it.value })) }["query"]
                 val to = HashMap<String, String>()
                 for (k in listOf("normalized", "redirects")) q[k].list.forEach { r -> val from = r["from"].str; val t = r["to"].str; if (from != null && t != null) to[from] = t }
                 val pt = q["pages"].list.associate { it["title"].str.orEmpty() to it["langlinks"][0]["title"].str.orEmpty() }
-                for ((id, title) in part) { val n = to[title] ?: title; found[id] = pt[to[n] ?: n].orEmpty() }
+                for ((id, title) in part) { val n = to[title] ?: title; found[mark + id] = pt[to[n] ?: n].orEmpty() }
             }
             names = names.copy(pt = found); write("nomes", Names.serializer(), names)
         }
@@ -317,24 +324,51 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         (listOfNotNull(near) + seasons.values).forEach { x -> x.clubs.forEach { shown.putIfAbsent(it.id, it.name) } }
         Badges.popular.forEach { shown.putIfAbsent(it.id, it.name) }
         val byName = (near?.clubs.orEmpty()).associateBy { Club.key(it.name) }
-        val titles = HashMap<String, String>()
-        val out = Diff.rename(s) { c ->
-            if (c.id.startsWith(OWN)) return@rename Club(c.id.drop(1), c.name)
-            val pt = names.pt[c.id].orEmpty(); val id = if (pt.isEmpty()) c.id else Club.key(pt)
+        val titles = HashMap<String, String>(); val said = HashMap<String, Club>()
+        fun here(c: Club): Club {
+            if (c.id.startsWith(OWN)) return Club(c.id.drop(1), c.name)
+            // O nome da página principal vem antes: no campeonato feminino, o endereço das rodadas às vezes é o do time masculino.
+            if (lang == "es") called[Club.key(c.name)]?.let { return it }
+            sure(c.id)?.takeIf { c.id in s.articles }?.let { k -> if (k.team.article.isNotEmpty()) titles[k.team.id] = k.team.article; return Club(k.team.id, k.team.name) }
+            if (lang == "es") Latin.named(c.name, s.cup, called)?.let { return it }
+            val pt = names.pt[mark + c.id].orEmpty(); val id = if (pt.isEmpty()) c.id else Club.key(pt)
+            if (lang == "es" && id !in shown) { if (pt.isNotEmpty()) titles[id] = pt; return Club(id, Latin.short(c.name)) }
             if (pt.isNotEmpty()) titles[id] = pt
-            if (id !in shown) byName[Club.key(c.name)] ?: Club(id, c.name) else Club(id, shown[id] ?: c.name)
+            return if (id !in shown) byName[Club.key(c.name)] ?: Club(id, c.name) else Club(id, shown[id] ?: c.name)
         }
-        return out.copy(articles = titles)
+        val done = HashMap<String, Club>()
+        fun to(c: Club) = if (c.id.isEmpty()) said[c.name] ?: here(c) else done.getOrPut("${c.id}|${c.name}") { here(c) }
+        // Primeiro os da classificação, que são clubes diferentes; os outros nomes da página podem ser os mesmos, escritos de outro jeito.
+        for (c in s.tables.flatMap { t -> t.rows.map { it.club } }.distinctBy { it.id }) { said[c.name] = to(c); if (near == null) called.putIfAbsent(Club.key(c.name), said.getValue(c.name)) }
+        for (c in s.clubs) if (c.name !in said) { said[c.name] = to(c); if (near == null) called.putIfAbsent(Club.key(c.name), said.getValue(c.name)) }
+        // A artilharia só diz o nome do clube, e os quadros da página também: eles acompanham o que mudou.
+        val out = Diff.rename(s, ::to)
+        val other = said.filter { (n, c) -> n != c.name && c.name.isNotEmpty() }.entries.sortedByDescending { it.key.length }
+        fun line(l: String) = other.firstOrNull { l == it.key || l.startsWith(it.key + " (") }?.let { it.value.name + l.substring(it.key.length) } ?: l
+        return out.copy(articles = titles, facts = out.facts.mapValues { (_, v) -> v.lines().joinToString("\n", transform = ::line) })
     }
 
     // ---------------------------------------------------------------- os times
 
-    /** Os clubes que se podem escolher: os mais procurados e todos os dos campeonatos já lidos. */
+    /** Os clubes que se podem escolher: os mais procurados, os dos países vizinhos e todos os dos campeonatos já lidos. */
     fun known(): List<Team> {
-        val out = LinkedHashMap<String, Team>(); Badges.popular.forEach { out[it.id] = it }
-        seasons.filterKeys { !it.startsWith("clube|") }.values.forEach { s -> s.clubs.forEach { c -> if (c.id !in out) out[c.id] = Team(c.id, c.name, s.articles[c.id].orEmpty()) } }
+        val out = LinkedHashMap<String, Team>(); Badges.popular.forEach { out[it.id] = it }; Latin.all.forEach { out.putIfAbsent(it.team.id, it.team) }
+        seasons.filterKeys { !it.startsWith("clube|") }.values.forEach { s -> s.clubs.forEach { c -> if (c.id !in out) out[c.id] = team(c, s) } }
         return out.values.toList()
     }
+
+    /** Um clube de uma temporada, como time que se pode escolher. */
+    fun team(c: Club, s: Season): Team = Latin.of(c.id)?.team ?: Team(c.id, c.name, s.articles[c.id].orEmpty(), Cups.of(s.cup)?.takeIf { it.rounds.isNotEmpty() || it.spanish }?.id.orEmpty())
+
+    /** De que país é cada clube conhecido, para o Barcelona de Guayaquil não ser confundido com o da Espanha. */
+    fun lands(): Map<String, String> {
+        val out = HashMap<String, String>(); Latin.all.forEach { out[it.team.id] = Cups.of(it.cup)!!.where }; Badges.popular.forEach { out[it.id] = Badges.land(it) }
+        for (s in seasons.values) { val land = Cups.of(s.cup)?.land.orEmpty(); if (land.isNotEmpty()) s.clubs.forEach { out.putIfAbsent(it.id, land) } }
+        return out
+    }
+
+    /** O campeonato nacional de um clube dos países vizinhos: é dele que vêm os jogos, porque quase nenhum tem uma página só da temporada. */
+    fun homes(team: Team): List<Cup> = listOfNotNull(Cups.of(Latin.of(team.id)?.cup ?: team.cup))
 
     private fun labels(): List<Pair<String, ClosedRange<LocalDate>>> {
         val t = today(); val m = t.monthValue; val w = if (m >= 7) t.year else t.year - 1
@@ -359,13 +393,14 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         if (resting || !force && now() - (checked[busyKey] ?: 0) < 240) return emptyList()
         busy[busyKey] = true
         try {
+            for (cup in homes(team)) follow(cup, only = true)
             val pages = find(team); if (pages.isEmpty()) { checked[busyKey] = now(); lost.remove(busyKey); return emptyList() }
             val stamps = look("en", pages.map { it.second })
             for ((label, title) in pages) {
                 val key = "$busyKey|$label"; val old = seasons[key]; val p = stamps[title] ?: continue
                 if (old != null && old.changed == p.touched) continue
                 val days = labels().firstOrNull { it.first == label }?.second ?: continue
-                val zone = ZoneId.of(if (label.length > 4) "Europe/Paris" else "America/Sao_Paulo")
+                val zone = homes(team).firstOrNull()?.zone ?:  ZoneId.of(if (label.length > 4) "Europe/Paris" else "America/Sao_Paulo")
                 val text = html("en", p.title)
                 val raw = withContext(Dispatchers.Default) { WikiRead(text, days.start, days.endInclusive, zone, club = true).season("clube", label, p.title) }
                 val s = home(own(raw, team)).copy(changed = p.touched, read = now(), tables = emptyList(), scorers = emptyList(), assists = emptyList(), cross = emptyList(), climb = emptyMap(), facts = emptyMap(), air = emptyList(), ties = emptyList())
@@ -385,16 +420,18 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
 
     /** Os títulos das páginas de temporada de um clube, guardados depois de achados. */
     private suspend fun find(team: Team): List<Pair<String, String>> {
+        if (homes(team).any { it.spanish }) return emptyList()
         val t = now(); val out = ArrayList<Pair<String, String>>(); var seasonsKnown = names.seasons; var tried = names.tried
         val open = labels().map { it.first }.filter { l -> val k = "${team.id}|$l"; seasonsKnown[k]?.let { out += l to it }; seasonsKnown[k] == null && t - (tried[k] ?: 0) > 86_400 }
         if (open.isEmpty()) return out
-        val english = seasonsKnown["${team.id}|en"] ?: team.article.takeIf { it.isNotEmpty() }?.let { a ->
+        val sure = Latin.of(team.id)
+        val english = seasonsKnown["${team.id}|en"] ?: sure?.english ?: team.article.takeIf { it.isNotEmpty() }?.let { a ->
             wiki { web("${host("pt")}&action=query&prop=langlinks&lllang=en&redirects=1&titles=" + Http.enc(a)) }["query"]["pages"][0]["langlinks"][0]["title"].str
         } ?: team.name
         seasonsKnown = seasonsKnown + ("${team.id}|en" to english)
         val straight = look("en", open.map { "$it $english season" })
         for (l in open) {
-            val title = straight["$l $english season"]?.title ?: search(l, english, team.name)
+            val title = straight["$l $english season"]?.title ?: if (homes(team).isEmpty()) search(l, english, team.name) else null // Com "Club Nacional", a busca acharia o de outro país.
             tried = tried + ("${team.id}|$l" to t)
             if (title != null) { seasonsKnown = seasonsKnown + ("${team.id}|$l" to title); out += l to title }
         }
@@ -423,7 +460,9 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
     fun around(now: Long): Pair<List<Fixture>, List<Fixture>> {
         val all = ArrayList<Fixture>(); val told = HashSet<String>()
         fun add(g: Game, cup: Cup?, title: String, stage: String) { val at = Diff.stamp(g); if (g.day.isNotEmpty() && at in now - 4 * 86_400..now + 45 * 86_400 && told.add("${g.home.id}|${g.away.id}|${g.day}")) all += Fixture(g, cup, title, stage) }
-        for (s in seasons.values.filter { it.cup != "clube" }) { val cup = Cups.of(s.cup) ?: continue; for (g in s.games) add(g, cup, cup.name, g.phase) }
+        // Dos países vizinhos vêm todas as rodadas: aqui, elas só entram para quem acompanha o campeonato ou tem um time nele.
+        val mine = pinned.toSet() + teams.flatMap(::homes).map { it.id }
+        for (s in seasons.values.filter { it.cup != "clube" }) { val cup = Cups.of(s.cup) ?: continue; if (cup.rounds.isEmpty() && !cup.spanish || cup.id in mine) for (g in s.games) add(g, cup, cup.name, g.phase) }
         for (s in seasons.values.filter { it.cup == "clube" }) for (g in s.games) { val title = g.phase.substringBefore(" · "); val cup = Cups.named(title); add(g, cup, cup?.name ?: Cups.title(title), g.phase.substringAfter(" · ", "")) }
         val (done, open) = all.partition { it.game.done }
         return done.sortedByDescending { Diff.stamp(it.game) }.take(20) to open.filter { Diff.stamp(it.game) > now - Diff.LENGTH }.sortedBy { Diff.stamp(it.game) }.take(20)
@@ -439,7 +478,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
      */
     suspend fun ready(first: List<Cup>) {
         if (!survey()) return
-        val own = teams.flatMap { t -> agenda(t).mapNotNull { it.cup } }
+        val own = teams.flatMap { t -> homes(t).flatMap { listOf(it) + (if (it.group == Cup.Group.SOUTH) listOf("libertadores", "sul-americana") else listOf("concacaf")).mapNotNull(Cups::of) } + agenda(t).mapNotNull { it.cup } }
         val cups = (first + own + if (weak) emptyList() else Cups.all).distinct()
         // Primeiro o que cada cartão mostra; depois, na época da virada, as edições que vêm aí.
         for (only in listOf(true, false)) for (cup in cups) { follow(cup, calm = true, rest = 600, only = only); if (resting) return }

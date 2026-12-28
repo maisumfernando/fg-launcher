@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,7 @@ import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
 import com.fglauncher.app.football.Air
 import com.fglauncher.app.football.Alert
+import com.fglauncher.app.core.I18n
 import com.fglauncher.app.football.Badges
 import com.fglauncher.app.football.Club
 import com.fglauncher.app.football.Cross
@@ -66,6 +68,7 @@ import com.fglauncher.app.football.Edition
 import com.fglauncher.app.football.Fixture
 import com.fglauncher.app.football.FootballRepo
 import com.fglauncher.app.football.Game
+import com.fglauncher.app.football.Latin
 import com.fglauncher.app.football.Moment
 import com.fglauncher.app.football.Scorer
 import com.fglauncher.app.football.Season
@@ -93,6 +96,7 @@ import com.fglauncher.app.ui.kit.OnBack
 import com.fglauncher.app.ui.kit.Pivot
 import com.fglauncher.app.ui.kit.Qr
 import com.fglauncher.app.ui.kit.Sheet
+import com.fglauncher.app.ui.kit.Spots
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.body
 import com.fglauncher.app.ui.kit.enterOn
@@ -164,7 +168,7 @@ private fun Start(hub: Hub, last: String, onCup: (Cup) -> Unit, onTeam: (Team) -
                         HeartCard(repo, heart, if (here == "time" || at < 0 && here != "mais") start else null, Modifier.weight(1f)) { if (heart == null) onPick(true) else onTeam(heart) }
                         Column(Modifier.width(330.dp).fillMaxHeight(), Arrangement.spacedBy(8.dp)) {
                             others.take(if (others.size > 2) 1 else 2).forEach { o -> SmallTeam(repo, o, Modifier.weight(1f)) { onTeam(o) } }
-                            if (others.size > 2) Tile(Ic.users, t("Mais {0} times", others.size - 1), null, Modifier.weight(1f)) { modals.open { close -> Sheet(t("Times que você segue")) { LazyColumn { items(others, key = { it.id }) { o -> Line(o.name, lead = { Crest(o.name, 28.dp) }) { close(); onTeam(o) } } } } } }
+                            if (others.size > 2) Tile(Ic.users, t("Mais {0} times", others.size - 1), null, Modifier.weight(1f)) { modals.open { close -> Sheet(t("Times que você segue")) { LazyColumn { items(others, key = { it.id }) { o -> Line(o.name, lead = { Crest(o.name, 28.dp, id = o.id) }) { close(); onTeam(o) } } } } } }
                             if (others.size < 2) Tile(Ic.plus, t("Seguir outro time"), if (others.isEmpty()) t("Quantos você quiser") else null, Modifier.weight(1f), if (here == "mais") start else null) { onPick(false) }
                             Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
                                 if (others.size >= 2) Tile(Ic.plus, t("Seguir"), null, Modifier.weight(1f), if (here == "mais") start else null) { onPick(false) }
@@ -207,7 +211,7 @@ private fun GameLane(title: String, list: List<Fixture>, heart: Team?, others: L
             Column(Modifier.width(250.dp).height(112.dp).body(touch, 20.dp, if (my) lerp(c.surface, c.accent, 0.20f) else c.surface, sink = 0.02f).tv(touch, 20.dp, fill = true) { open(f) }.padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.SpaceBetween) {
                 Txt(gameTime(g), Type.small, c.accent, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)
                 for ((who, goals, won) in listOf(Triple(g.home, g.homeGoals, (g.homeGoals ?: 0) >= (g.awayGoals ?: 0)), Triple(g.away, g.awayGoals, (g.awayGoals ?: 0) >= (g.homeGoals ?: 0)))) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                    Crest(who.name, 21.dp); Txt(who.name, Type.text, if (won) c.text else c.muted, Modifier.weight(1f), lines = 1, heat = heat, hot = if (won) c.onAccent else c.onAccentSoft); if (goals != null) Txt("$goals", Type.label, if (won) c.text else c.muted, lines = 1, heat = heat, hot = c.onAccent)
+                    Crest(who.name, 21.dp, id = who.id); Txt(who.name, Type.text, if (won) c.text else c.muted, Modifier.weight(1f), lines = 1, heat = heat, hot = if (won) c.onAccent else c.onAccentSoft); if (goals != null) Txt("$goals", Type.label, if (won) c.text else c.muted, lines = 1, heat = heat, hot = c.onAccent)
                 }
                 Txt(t(f.title), Type.small, c.muted, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccentSoft)
             }
@@ -230,13 +234,16 @@ private fun HeartCard(repo: FootballRepo, team: Team?, requester: FocusRequester
         val games = remember(team, repo.turn) { repo.agenda(team) }
         val now = Moment.now()
         val next = remember(games) { Diff.next(games.map { it.game }, team, now) }; val prior = remember(games) { Diff.last(games.map { it.game }, team) }
-        Crest(team.name, 104.dp)
+        Crest(team.name, 104.dp, id = team.id)
         Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Txt(team.name, Type.title, modifier = Modifier.weight(1f, false), lines = 1, heat = heat, hot = c.onAccent); FormDots(form(games, team)) }
             fun name(g: Game) = games.firstOrNull { it.game === g }?.title.orEmpty()
             if (next != null) { Txt(t("Próximo: {0} × {1}", next.home.name, next.away.name), Type.label, c.accent, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent); Txt(listOf(gameTime(next), t(name(next))).filter(String::isNotEmpty).joinToString(" · "), Type.text, c.muted, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccentSoft) }
+            // Entre uma temporada e outra, ou quando a página ainda não diz os dias, a posição no campeonato ocupa o lugar do próximo jogo.
+            val spot = remember(team, repo.turn) { Cups.all.filter { it.land.isNotEmpty() && it.group != Cup.Group.STATES }.firstNotNullOfOrNull { cup -> repo.current(cup)?.let(repo::season)?.let { s -> s.clubs.firstOrNull(team::isIt)?.let { s.row(it.id) }?.let { cup to it.second } } } }
+            if (next == null && spot != null && spot.second.played > 0) Txt(listOf(t("{0}º", spot.second.pos), t(spot.first.short), t("{0} pontos em {1} jogos", spot.second.points, spot.second.played)).joinToString(" · "), Type.label, c.accent, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)
             if (prior != null) Txt(t("Último: {0} {1} {2}", prior.home.name, "${prior.homeGoals} × ${prior.awayGoals}", prior.away.name), Type.text, c.text, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)
-            if (next == null && prior == null) Txt(if (repo.busy["clube|${team.id}"] == true || repo.busy["indice"] == true) t("Buscando os jogos…") else t("Nenhum jogo com data ainda"), Type.text, c.muted, lines = 1, heat = heat, hot = c.onAccentSoft)
+            if (next == null && prior == null && spot == null) Txt(if (repo.busy["clube|${team.id}"] == true || repo.busy["indice"] == true) t("Buscando os jogos…") else t("Nenhum jogo com data ainda"), Type.text, c.muted, lines = 1, heat = heat, hot = c.onAccentSoft)
         }
     }
 }
@@ -248,7 +255,7 @@ private fun SmallTeam(repo: FootballRepo, team: Team, modifier: Modifier, onClic
     val touch = rememberTouch(); val c = Fg.c
     val next = remember(team, repo.turn) { Diff.next(repo.agenda(team).map { it.game }, team, Moment.now()) }
     Row(modifier.fillMaxWidth().body(touch, 18.dp, c.glassLow, sink = 0.02f).tv(touch, 18.dp, fill = true, onClick = onClick).padding(horizontal = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-        Crest(team.name, 32.dp)
+        Crest(team.name, 32.dp, id = team.id)
         Column(Modifier.weight(1f)) { Txt(team.name, Type.label, lines = 1, heat = touch.heat, hot = c.onAccent); if (next != null) Txt("${gameTime(next)} · ${if (team.isIt(next.home)) next.away.name else next.home.name}", Type.small, c.muted, lines = 1, slide = touch.rested, heat = touch.heat, hot = c.onAccentSoft) }
     }
 }
@@ -409,7 +416,7 @@ private fun TableTab(repo: FootballRepo, s: Season, games: List<Game>, onTeam: (
                         COLUMNS.forEach { Txt(if (it == "%") it else t(it), Type.small, c.muted, Modifier.width(WIDE), lines = 1, align = TextAlign.Center) }
                     }
                 }
-                items(table.rows, key = { "$n|${it.club.id}" }) { r -> StandingRow(r, if (shape) form[r.club.id].orEmpty() else null, teams.any { it.isIt(r.club) }) { onTeam(Team(r.club.id, r.club.name, s.articles[r.club.id].orEmpty())) } }
+                items(table.rows, key = { "$n|${it.club.id}" }) { r -> StandingRow(r, if (shape) form[r.club.id].orEmpty() else null, teams.any { it.isIt(r.club) }) { onTeam(repo.team(r.club, s)) } }
                 item(key = "pe$n") { Legend(table) }
             }
         }
@@ -430,7 +437,7 @@ private fun StandingRow(r: Standing, form: List<Int>?, mine: Boolean, moved: Int
     Row(Modifier.fillMaxWidth().height(37.dp).body(touch, 12.dp, if (mine) lerp(c.surface, c.accent, 0.20f) else c.glassLow, sink = 0.01f).tv(touch, 12.dp, fill = true, onClick = onClick).padding(end = 14.dp), Arrangement.Start, Alignment.CenterVertically) {
         Box(Modifier.padding(start = 6.dp).width(4.dp).height(22.dp).clip(RoundedCornerShape(2.dp)).background(zone?.let { Color(it.tone) } ?: Color.Transparent))
         Txt("${r.pos}", Type.label, c.text, Modifier.width(38.dp), lines = 1, align = TextAlign.Center, heat = heat, hot = c.onAccent)
-        Crest(r.club.name, 26.dp)
+        Crest(r.club.name, 26.dp, id = r.club.id)
         Row(Modifier.weight(1f).padding(start = 10.dp, end = 6.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
             Txt(r.club.name, Type.label, c.text, Modifier.weight(1f, false), lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)
             if ('C' in r.mark) Icon(Ic.trophy, 14.dp, c.accent, true, heat = heat, hot = c.onAccent)
@@ -501,7 +508,7 @@ private fun CrossList(repo: FootballRepo, s: Season) {
 @Composable
 private fun PickRow(club: Club, on: Boolean, note: String? = null, requester: FocusRequester? = null, onClick: () -> Unit) {
     val touch = rememberTouch(); val c = Fg.c
-    Row(Modifier.fillMaxWidth().height(38.dp).body(touch, 12.dp, if (on) lerp(c.surface, c.accent, 0.20f) else c.glassLow, sink = 0.02f).tv(touch, 12.dp, fill = true, requester = requester, onClick = onClick).padding(horizontal = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Crest(club.name, 26.dp); Txt(club.name, Type.label, modifier = Modifier.weight(1f), lines = 1, slide = touch.rested, heat = touch.heat, hot = c.onAccent); if (note != null) Txt(note, Type.small, c.accent, lines = 1, heat = touch.heat, hot = c.onAccent) }
+    Row(Modifier.fillMaxWidth().height(38.dp).body(touch, 12.dp, if (on) lerp(c.surface, c.accent, 0.20f) else c.glassLow, sink = 0.02f).tv(touch, 12.dp, fill = true, requester = requester, onClick = onClick).padding(horizontal = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Crest(club.name, 26.dp, id = club.id); Txt(club.name, Type.label, modifier = Modifier.weight(1f), lines = 1, slide = touch.rested, heat = touch.heat, hot = c.onAccent); if (note != null) Txt(note, Type.small, c.accent, lines = 1, heat = touch.heat, hot = c.onAccent) }
 }
 
 /** Um adversário e o placar em casa e fora, sempre com os gols do time escolhido primeiro. */
@@ -509,7 +516,7 @@ private fun PickRow(club: Club, on: Boolean, note: String? = null, requester: Fo
 private fun ResultRow(club: Club, home: Pair<Int, Int>?, away: Pair<Int, Int>?) {
     val touch = rememberTouch(); val c = Fg.c; val heat = touch.heat
     Row(Modifier.fillMaxWidth().height(38.dp).body(touch, 12.dp, c.glassLow, sink = 0.01f).tv(touch, 12.dp, fill = true) { }.padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        Crest(club.name, 26.dp); Txt(club.name, Type.text, modifier = Modifier.weight(1f), lines = 1, heat = heat, hot = c.onAccent)
+        Crest(club.name, 26.dp, id = club.id); Txt(club.name, Type.text, modifier = Modifier.weight(1f), lines = 1, heat = heat, hot = c.onAccent)
         for (r in listOf(home, away)) Row(Modifier.width(110.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { if (r == null) Txt("–", Type.text, c.muted, heat = heat, hot = c.onAccentSoft) else { FormDots(listOf(r.first.compareTo(r.second))); Txt("${r.first} × ${r.second}", Type.label, lines = 1, heat = heat, hot = c.onAccent) } }
     }
 }
@@ -519,9 +526,9 @@ private fun ResultRow(club: Club, home: Pair<Int, Int>?, away: Pair<Int, Int>?) 
 internal fun GameSheet(hub: Hub, g: Game, cup: String, close: () -> Unit) = Sheet(listOf(t(cup), phaseText(g.phase)).filter(String::isNotEmpty).joinToString(" · "), listOf(gameTime(g, true), g.place).filter(String::isNotEmpty).joinToString(" · "), width = 560.dp) {
     val c = Fg.c
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-        Column(Modifier.width(170.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Crest(g.home.name, 62.dp); Txt(g.home.name, Type.label, lines = 2, align = TextAlign.Center) }
+        Column(Modifier.width(170.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Crest(g.home.name, 62.dp, id = g.home.id); Txt(g.home.name, Type.label, lines = 2, align = TextAlign.Center) }
         Column(horizontalAlignment = Alignment.CenterHorizontally) { Txt(if (g.homeGoals != null) "${g.homeGoals} × ${g.awayGoals}" else "×", Type.hero, lines = 1); if (g.shootHome != null) Txt(t("Pênaltis: {0} × {1}", g.shootHome, g.shootAway ?: 0), Type.small, c.muted) }
-        Column(Modifier.width(170.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Crest(g.away.name, 62.dp); Txt(g.away.name, Type.label, lines = 2, align = TextAlign.Center) }
+        Column(Modifier.width(170.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Crest(g.away.name, 62.dp, id = g.away.id); Txt(g.away.name, Type.label, lines = 2, align = TextAlign.Center) }
     }
     if (g.goals.isNotEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp)) {
         for (side in listOf(true, false)) Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp), if (side) Alignment.End else Alignment.Start) {
@@ -612,7 +619,7 @@ private fun TieCard(x: Tie, mine: (Club) -> Boolean, modifier: Modifier, tight: 
     Column(modifier.body(touch, 14.dp, if (mine(x.one) || mine(x.two)) lerp(c.surface, c.accent, 0.20f) else c.surface, sink = 0.02f).tv(touch, 14.dp, fill = true, onClick = onClick).padding(horizontal = 10.dp, vertical = if (tight) 0.dp else 5.dp), Arrangement.SpaceEvenly) {
         listOf(Triple(x.one, a, x.ahead != 2), Triple(x.two, b, x.ahead != 1)).forEach { (who, goals, alive) ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
-                Crest(who.name, if (tight) 15.dp else 19.dp)
+                Crest(who.name, if (tight) 15.dp else 19.dp, id = who.id)
                 Txt(who.name, if (tight) Type.small else Type.label.copy(fontSize = Type.text.fontSize), if (alive) c.text else c.muted, Modifier.weight(1f), lines = 1, slide = touch.rested, heat = heat, hot = if (alive) c.onAccent else c.onAccentSoft)
                 Txt(goals, if (tight) Type.small else Type.label, if (alive && x.ahead > 0) c.accent else c.muted, lines = 1, heat = heat, hot = c.onAccent)
             }
@@ -627,9 +634,9 @@ private fun TieSheet(hub: Hub, cup: Cup, x: Tie, games: List<Game>, close: () ->
     Sheet(phaseText(x.phase), when { x.ahead > 0 -> t("{0} passou", if (x.ahead == 1) x.one.name else x.two.name).takeIf { !x.phase.endsWith("Final") } ?: t("{0} foi campeão", if (x.ahead == 1) x.one.name else x.two.name); else -> null }, width = 640.dp, glyph = Ic.trophy) {
         val (a, b) = sides(x.total)
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-            Column(Modifier.width(190.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Crest(x.one.name, 56.dp); Txt(x.one.name, Type.label, lines = 1, align = TextAlign.Center) }
+            Column(Modifier.width(190.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Crest(x.one.name, 56.dp, id = x.one.id); Txt(x.one.name, Type.label, lines = 1, align = TextAlign.Center) }
             Txt(if (a.isEmpty()) "×" else "$a × $b", Type.title, lines = 1)
-            Column(Modifier.width(190.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Crest(x.two.name, 56.dp); Txt(x.two.name, Type.label, lines = 1, align = TextAlign.Center) }
+            Column(Modifier.width(190.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Crest(x.two.name, 56.dp, id = x.two.id); Txt(x.two.name, Type.label, lines = 1, align = TextAlign.Center) }
         }
         if (met.isEmpty()) x.legs.forEachIndexed { i, l -> Txt("${if (i == 0) t("Ida") else t("Volta")}: ${l.replace("–", " × ")}", Type.text, Fg.c.muted) }
         met.forEach { g -> GameRow(g, if (g.leg.isNotEmpty()) t(g.leg) else g.place.substringBefore(',').ifEmpty { null }) { modals.open { c2 -> GameSheet(hub, g, cup.name, c2) } } }
@@ -642,19 +649,20 @@ private fun TieSheet(hub: Hub, cup: Cup, x: Tie, games: List<Game>, close: () ->
 
 @Composable
 private fun ScorersTab(s: Season) = Row(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp)) {
-    if (s.scorers.isNotEmpty()) ScorerList(t("Gols"), s.scorers, Modifier.weight(1f))
-    if (s.assists.isNotEmpty()) ScorerList(t("Assistências"), s.assists, Modifier.weight(1f))
+    val ids = remember(s) { s.clubs.associate { it.name to it.id } }
+    if (s.scorers.isNotEmpty()) ScorerList(t("Gols"), s.scorers, ids, Modifier.weight(1f))
+    if (s.assists.isNotEmpty()) ScorerList(t("Assistências"), s.assists, ids, Modifier.weight(1f))
 }
 
 @Composable
-private fun ScorerList(title: String, list: List<Scorer>, modifier: Modifier) = Column(modifier, Arrangement.spacedBy(8.dp)) {
+private fun ScorerList(title: String, list: List<Scorer>, ids: Map<String, String>, modifier: Modifier) = Column(modifier, Arrangement.spacedBy(8.dp)) {
     val c = Fg.c; val most = list.maxOf { it.goals }.coerceAtLeast(1)
     Txt(title, Type.heading, modifier = Modifier.padding(start = 14.dp))
     Pivot(0.4f) { LazyColumn(Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { items(list) { x ->
         val touch = rememberTouch(); val heat = touch.heat
         Row(Modifier.fillMaxWidth().height(48.dp).body(touch, 14.dp, c.glassLow, sink = 0.01f).tv(touch, 14.dp, fill = true) { }.padding(horizontal = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Txt("${x.pos}", Type.label, c.muted, Modifier.width(24.dp), lines = 1, align = TextAlign.Center, heat = heat, hot = c.onAccentSoft)
-            Crest(x.club, 30.dp)
+            Crest(x.club, 30.dp, id = ids[x.club].orEmpty())
             Column(Modifier.weight(1f)) { Txt(x.name, Type.label, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent); Txt(x.club, Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccentSoft) }
             Canvas(Modifier.width(80.dp).height(6.dp)) { val h = heat.value.coerceIn(0f, 1f); val w = size.width * x.goals / most; val rtl = layoutDirection == LayoutDirection.Rtl; val round = CornerRadius(size.height / 2); drawRoundRect(lerp(c.line, c.onAccent.copy(alpha = 0.18f), h), cornerRadius = round); drawRoundRect(lerp(c.accent, c.onAccent, h), Offset(if (rtl) size.width - w else 0f, 0f), Size(w, size.height), round) }
             Txt("${x.goals}", Type.heading, c.accent, Modifier.width(32.dp), lines = 1, align = TextAlign.End, heat = heat, hot = c.onAccent)
@@ -729,7 +737,7 @@ private fun GuessTab(repo: FootballRepo, s: Season) {
                 val touch = rememberTouch(); val heat = touch.heat; val was = rows.first { it.club.id == r.club.id }; val up = rows.indexOf(was) - sum.indexOf(r); val zone = Zone.of(r.zone)
                 Row(Modifier.animateItem().fillMaxWidth().height(32.dp).body(touch, 11.dp, if (r.club.id == club.id) lerp(c.surface, c.accent, 0.20f) else c.glassLow, sink = 0.01f).tv(touch, 11.dp, fill = true) { club = r.club }.padding(end = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Box(Modifier.padding(start = 6.dp).width(4.dp).height(20.dp).clip(RoundedCornerShape(2.dp)).background(zone?.let { Color(it.tone) } ?: Color.Transparent))
-                    Txt("${r.pos}", Type.label, modifier = Modifier.width(24.dp), lines = 1, align = TextAlign.Center, heat = heat, hot = c.onAccent); Crest(r.club.name, 22.dp)
+                    Txt("${r.pos}", Type.label, modifier = Modifier.width(24.dp), lines = 1, align = TextAlign.Center, heat = heat, hot = c.onAccent); Crest(r.club.name, 22.dp, id = r.club.id)
                     Txt(r.club.name, Type.text, modifier = Modifier.weight(1f), lines = 1, heat = heat, hot = c.onAccent)
                     if (up != 0) { Icon(if (up > 0) Ic.up else Ic.down, 12.dp, if (up > 0) Color(0xFF2F9E5B) else c.danger, true, heat = heat, hot = c.onAccent); Txt("${Math.abs(up)}", Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccentSoft) }
                     Txt("${r.points}", Type.label, c.accent, Modifier.width(34.dp), lines = 1, align = TextAlign.End, heat = heat, hot = c.onAccent)
@@ -743,9 +751,9 @@ private fun GuessTab(repo: FootballRepo, s: Season) {
 private fun GuessRow(home: Club, away: Club, pick: Int?, onClick: () -> Unit) {
     val touch = rememberTouch(); val c = Fg.c; val heat = touch.heat
     Row(Modifier.fillMaxWidth().height(42.dp).body(touch, 13.dp, c.glassLow, sink = 0.01f).tv(touch, 13.dp, fill = true, onClick = onClick).padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Txt(home.name, if (pick == 1) Type.label else Type.text, if (pick == 1) c.accent else if (pick == null) c.text else c.muted, Modifier.weight(1f), lines = 1, align = TextAlign.End, heat = heat, hot = c.onAccent); Crest(home.name, 24.dp)
+        Txt(home.name, if (pick == 1) Type.label else Type.text, if (pick == 1) c.accent else if (pick == null) c.text else c.muted, Modifier.weight(1f), lines = 1, align = TextAlign.End, heat = heat, hot = c.onAccent); Crest(home.name, 24.dp, id = home.id)
         Txt(when (pick) { null -> "×"; 0 -> t("Empate"); else -> t("Vence") }, Type.small, if (pick == null) c.muted else c.accent, Modifier.width(64.dp), lines = 1, align = TextAlign.Center, heat = heat, hot = c.onAccent)
-        Crest(away.name, 24.dp); Txt(away.name, if (pick == 2) Type.label else Type.text, if (pick == 2) c.accent else if (pick == null) c.text else c.muted, Modifier.weight(1f), lines = 1, heat = heat, hot = c.onAccent)
+        Crest(away.name, 24.dp, id = away.id); Txt(away.name, if (pick == 2) Type.label else Type.text, if (pick == 2) c.accent else if (pick == null) c.text else c.muted, Modifier.weight(1f), lines = 1, heat = heat, hot = c.onAccent)
     }
 }
 
@@ -769,7 +777,7 @@ private fun TeamScreen(hub: Hub, team: Team, onCup: (Cup) -> Unit) {
         }
         Row(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp)) {
             LazyColumn(Modifier.width(300.dp).fillMaxHeight().keepFocus(), contentPadding = PaddingValues(4.dp, 2.dp, 4.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item(key = "escudo") { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Crest(team.name, 84.dp); Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Txt(t("Últimos jogos"), Type.small, c.muted); FormDots(form(games, team), 22.dp) } } }
+                item(key = "escudo") { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Crest(team.name, 84.dp, id = team.id); Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Txt(t("Últimos jogos"), Type.small, c.muted); FormDots(form(games, team), 22.dp) } } }
                 items(places, key = { it.first.id }) { (cup, s, cl) -> PlaceCard(cup, s, cl) { onCup(cup) } }
                 if (places.isEmpty()) item(key = "nada") { Txt(t("Abra um campeonato em que ele joga para ver a posição aqui."), Type.text, c.muted) }
             }
@@ -826,32 +834,53 @@ private fun PlaceCard(cup: Cup, s: Season, club: Club, onClick: () -> Unit) {
 private fun PickTeam(hub: Hub, heart: Boolean, done: () -> Unit) {
     val repo = hub.football; val modals = LocalModals.current; val c = Fg.c
     var find by remember { mutableStateOf("") }
-    val all = remember(repo.turn) { repo.known() }
-    val list = remember(all, find) { if (find.isBlank()) all.take(Badges.popular.size) + all.drop(Badges.popular.size).sortedBy { Club.key(it.name) } else { val f = Club.key(find); all.filter { f in Club.key(it.name) }.sortedBy { !Club.key(it.name).startsWith(f) } } }
-    val start = rememberStart(find)
+    /** O país escolhido; vazio, todos. */
+    var land by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val all = remember(repo.turn) { repo.known() }; val lands = remember(repo.turn) { repo.lands() }
+    // Quem escolhe um país espera achar todos os times de lá, mesmo sem nunca ter aberto o campeonato.
+    LaunchedEffect(land) {
+        busy = false; if (land.isEmpty()) return@LaunchedEffect
+        busy = true; try { for (cup in Cups.all) if (cup.land == land && cup.group != Cup.Group.STATES && !cup.rare && repo.current(cup)?.let(repo::season) == null) repo.follow(cup, only = true) } finally { busy = false }
+    }
+    val list = remember(all, lands, find, land, I18n.current) {
+        val here = if (land.isEmpty()) all else all.filter { lands[it.id] == land }
+        if (find.isBlank()) { val first = here.filter { Badges.popular.any { p -> p.id == it.id } || land.isNotEmpty() && Latin.of(it.id) != null }; first + (here - first.toSet()).sortedBy { Club.key(it.name) } }
+        else { val f = Club.key(find); all.filter { x -> f in Club.key(x.name) || f in Club.key(x.article) || Latin.of(x.id)?.nick?.contains(f) == true || lands[x.id]?.let { f in Club.key(t(it)) } == true }.sortedBy { !Club.key(it.name).startsWith(f) } }
+    }
+    val start = rememberStart(find); val spots = remember { Spots() }
     ToolFrame(if (heart) t("Qual é o time do coração?") else t("Que time você quer seguir?")) {
         Row(Modifier.lane(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            Chip(if (find.isBlank()) t("Procurar pelo nome") else find, find.isNotBlank(), Ic.search) { modals.type(t("Nome do time"), find) { find = it.trim() } }
+            Chip(if (find.isBlank()) t("Procurar pelo nome") else find, find.isNotBlank(), Ic.search) { modals.type(t("Nome do time ou do país"), find) { find = it.trim(); if (find.isNotEmpty()) land = "" } }
             if (find.isNotBlank()) Chip(t("Mostrar todos"), false, Ic.x) { find = "" }
+            if (busy) Busy(18.dp)
             Txt(t("A escolha fica só nesta TV"), Type.small, c.muted, Modifier.weight(1f), lines = 1, align = TextAlign.End)
         }
-        if (list.isEmpty()) Empty(Ic.search, t("Nenhum time com esse nome"), t("Abra o campeonato em que ele joga e procure de novo: os times dele passam a aparecer aqui."))
+        if (find.isBlank()) LazyRow(Modifier.fillMaxWidth().enterOn { spots[land] }, contentPadding = PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(LANDS, key = { it }) { x -> Chip(if (x.isEmpty()) t("Todos os países") else t(x), x == land, requester = spots[x]) { land = x } }
+        }
+        if (list.isEmpty()) Empty(Ic.search, if (busy) t("Buscando os times…") else t("Nenhum time com esse nome"), if (busy) "" else t("Abra o campeonato em que ele joga e procure de novo: os times dele passam a aparecer aqui."))
         else Pivot(0.35f) {
-            key(find) { LazyVerticalGrid(GridCells.Fixed(5), Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(4.dp, 4.dp, 4.dp, 40.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            key(find, land) { LazyVerticalGrid(GridCells.Fixed(5), Modifier.fillMaxSize().keepFocus(), contentPadding = PaddingValues(4.dp, 4.dp, 4.dp, 40.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(list.size, key = { list[it].id }) { i ->
                     val x = list[i]; val touch = rememberTouch(); val on = if (heart) repo.heart?.id == x.id else repo.teams.any { it.id == x.id }
-                    Column(Modifier.fillMaxWidth().height(116.dp).body(touch, 20.dp, if (on) lerp(c.surface, c.accent, 0.20f) else c.surface, sink = 0.03f).tv(touch, 20.dp, fill = true, requester = if (i == 0) start else null) {
+                    Column(Modifier.fillMaxWidth().height(126.dp).body(touch, 20.dp, if (on) lerp(c.surface, c.accent, 0.20f) else c.surface, sink = 0.03f).tv(touch, 20.dp, fill = true, requester = if (i == 0) start else null) {
                         if (heart) { repo.heart = x; repo.followed = repo.followed.filter { it.id != x.id }; done(); offer(hub, modals, x) }
                         else { repo.followed = if (on) repo.followed.filter { it.id != x.id } else repo.followed + x; if (!on) hub.toast(t("Seguindo {0}", x.name)) }
                         hub.scope.launch { repo.load(x) }
-                    }.padding(10.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-                        Crest(x.name, 58.dp); Txt(x.name, Type.label, lines = 1, slide = touch.rested, align = TextAlign.Center, heat = touch.heat, hot = c.onAccent)
+                    }.padding(horizontal = 10.dp, vertical = 8.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                        Crest(x.name, 54.dp, id = x.id); Txt(x.name, Type.label, lines = 1, slide = touch.rested, align = TextAlign.Center, heat = touch.heat, hot = c.onAccent)
+                        // Há um Barcelona na Espanha e outro no Equador, e um Nacional em cada vizinho.
+                        Txt(lands[x.id]?.let { t(it) } ?: " ", Type.small, c.muted, lines = 1, align = TextAlign.Center, heat = touch.heat, hot = c.onAccentSoft)
                     }
                 }
             } }
         }
     }
 }
+
+/** Os países que têm campeonato aqui, com o Brasil na frente e os vizinhos antes da Europa. */
+private val LANDS: List<String> by lazy { listOf("") + listOf(Cup.Group.BRAZIL, Cup.Group.SOUTH, Cup.Group.NORTH, Cup.Group.EUROPE).flatMap { g -> Cups.all.filter { it.group == g }.map { it.land } }.filter { it.isNotEmpty() }.distinct() }
 
 /** Escolhido o time, pergunta-se uma vez só sobre os avisos. */
 private fun offer(hub: Hub, modals: Modals, team: Team) {

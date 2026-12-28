@@ -14,7 +14,9 @@ data class Edition(val cup: Cup, val year: Int) {
     val pages: List<String> get() = cup.pages.map { it.fill() }
     /** As páginas em inglês que trazem data, hora e gols dos jogos que a página em português só resume. */
     val games: List<String> get() = cup.games.map { it.fill() }
-    private fun String.fill() = replace("{t}", label).replace("{a}", year.toString()).replace("{b}", "${year + 1}").replace("{s}", "${year - 1}–${year % 100}")
+    /** As páginas em espanhol com as rodadas, o dia e a hora de cada jogo. */
+    val rounds: List<String> get() = cup.rounds.map { it.fill() }
+    private fun String.fill() = replace("{t}", label).replace("{a}", year.toString()).replace("{b}", "${year + 1}").replace("{s}", "${year - 1}–${year % 100}").replace("{c}", "%02d".format((year + 1) % 100))
     /** A edição anterior a esta. */
     val before: Edition get() = Edition(cup, year - cup.every)
 }
@@ -23,11 +25,16 @@ data class Edition(val cup: Cup, val year: Int) {
  * Um campeonato. [pages] são os artigos que têm a tabela, com {a} no lugar do ano, {b} no do seguinte, {t} no da temporada e {s} no da que começa no fim
  * do ano anterior; [english] diz que eles são da Wikipédia em inglês. [winter] é a temporada que começa num ano e acaba no outro.
  * [since] e [every] são de quem não acontece todo ano: a primeira edição e de quantos em quantos anos vem outra.
- * [rare] é o campeonato cuja página nem sempre existe: ele só aparece na TV quando alguém a escreve.
+ * [rare] é o campeonato cuja página nem sempre existe: ele só aparece na TV quando alguém a escreve. [rounds] são as páginas em espanhol
+ * dos países vizinhos, em que cada rodada traz o dia, a hora e o estádio dos jogos; [spanish] diz que também a tabela vem delas, uma página para cada turno.
  */
-class Cup(val id: String, val name: String, val short: String, val group: Group, val tone: Long, val pages: List<String>, val games: List<String> = emptyList(), val english: Boolean = false, val winter: Boolean = false, zone: String = "America/Sao_Paulo", val since: Int = 0, val every: Int = 1, val where: String = "", val rare: Boolean = false, called: String) {
+class Cup(val id: String, val name: String, val short: String, val group: Group, val tone: Long, val pages: List<String>, val games: List<String> = emptyList(), val english: Boolean = false, val winter: Boolean = false, zone: String = "America/Sao_Paulo", val since: Int = 0, val every: Int = 1, val where: String = "", val rare: Boolean = false, val rounds: List<String> = emptyList(), val spanish: Boolean = false, called: String) {
     enum class Group(val title: String) { BRAZIL(k("Brasil")), STATES(k("Estaduais")), SOUTH(k("América do Sul")), EUROPE(k("Europa")), NORTH(k("América do Norte e Central")), WORLD(k("Mundo")) }
     val zone: ZoneId = ZoneId.of(zone)
+    /** A Wikipédia que tem a página principal. */
+    val lang: String get() = if (spanish) "es" else if (english) "en" else "pt"
+    /** O país dos clubes que jogam nele; vazio nos que juntam vários. */
+    val land: String get() = if (group == Group.BRAZIL || group == Group.STATES) Group.BRAZIL.title else where
     /** Como os outros artigos chamam este campeonato, já sem acentos. */
     val called = Regex(called)
 
@@ -47,7 +54,10 @@ object Cups {
     private fun few(id: String, name: String, tone: Long, zone: String) = Cup(id, "Campeonato $name", name, Cup.Group.STATES, tone, listOf("Campeonato $name de Futebol de {a}", "Campeonato $name de Futebol de {a} - Série A"), zone = zone, rare = true, called = "^campeonato ${Club.key(name)}(?: |$)")
 
     /** Os campeonatos nacionais dos vizinhos. A página em inglês é a que traz a temporada inteira; a daqui, quando existe, para no meio. */
-    private fun near(id: String, name: String, short: String, tone: Long, page: String, where: String, zone: String, called: String, vararg more: String) = Cup(id, name, short, Cup.Group.SOUTH, tone, listOf(page) + more, english = true, zone = "America/$zone", where = where, called = called)
+    private fun near(id: String, name: String, short: String, tone: Long, page: String, where: String, zone: String, called: String, rounds: List<String>, vararg more: String) = Cup(id, name, short, Cup.Group.SOUTH, tone, listOf(page) + more, english = true, zone = "America/$zone", where = where, rounds = rounds, called = called)
+
+    /** Os da América Central: dois turnos por temporada, cada um com a sua página, toda em espanhol. */
+    private fun mid(id: String, name: String, short: String, tone: Long, where: String, zone: String, called: String, one: String = "Torneo Apertura {a} ($where)", two: String? = "Torneo Clausura {b} ($where)") = Cup(id, name, short, Cup.Group.NORTH, tone, listOf(one), rounds = listOfNotNull(two), spanish = true, winter = true, zone = "America/$zone", where = where, called = called)
 
     val all: List<Cup> = listOf(
         Cup("serie-a", "Brasileirão Série A", "Brasileirão", Cup.Group.BRAZIL, 0xFF2FA866, listOf("Campeonato Brasileiro de Futebol de {a} - Série A"), called = "^(?:campeonato brasileiro|serie a|brasileirao)(?: serie a)?$"),
@@ -94,19 +104,26 @@ object Cups {
         Cup("libertadores", "Copa Libertadores", "Libertadores", Cup.Group.SOUTH, 0xFFC9A24A, listOf("Copa Libertadores da América de {a}"), listOf("{a} Copa Libertadores group stage", "{a} Copa Libertadores final stages", "{a} Copa Libertadores qualifying stages"), called = "libertadores"),
         Cup("sul-americana", "Copa Sul-Americana", "Sul-Americana", Cup.Group.SOUTH, 0xFF3F8CE8, listOf("Copa Sul-Americana de {a}"), listOf("{a} Copa Sudamericana group stage", "{a} Copa Sudamericana final stages", "{a} Copa Sudamericana first stage"), called = "^(?:copa )?(?:conmebol )?(?:sudamericana|sul-americana)$"),
         Cup("recopa", "Recopa Sul-Americana", "Recopa", Cup.Group.SOUTH, 0xFF9A9FB0, listOf("Recopa Sul-Americana de {a}"), called = "^recopa (?:sudamericana|sul-americana)$"),
-        near("argentina", k("Campeonato Argentino"), "Liga Profesional", 0xFF6BA8E0, "{a} AFA Liga Profesional de Fútbol", k("Argentina"), "Argentina/Buenos_Aires", "^(?:afa )?liga profesional|^campeonato argentino", "{a} Argentine Primera División"),
-        near("bolivia", k("Campeonato Boliviano"), "División Profesional", 0xFF2FA866, "{a} FBF División Profesional", k("Bolívia"), "La_Paz", "^(?:fbf )?division profesional$|^campeonato boliviano"),
-        near("chile", k("Campeonato Chileno"), "Liga de Primera", 0xFFD8483E, "{a} Liga de Primera", k("Chile"), "Santiago", "^liga de primera|^campeonato chileno"),
-        near("colombia", k("Campeonato Colombiano"), "Liga DIMAYOR", 0xFFE0A93B, "{a} Liga DIMAYOR", k("Colômbia"), "Bogota", "^liga dimayor|^categoria primera a|^campeonato colombiano", "{a} Categoría Primera A season"),
-        near("equador", k("Campeonato Equatoriano"), "LigaPro", 0xFF5B7BE0, "{a} LigaPro Serie A", k("Equador"), "Guayaquil", "^ligapro|^campeonato equatoriano", "{a} Ecuadorian Serie A"),
-        near("paraguai", k("Campeonato Paraguaio"), "Copa de Primera", 0xFFC04A5A, "{a} Copa de Primera", k("Paraguai"), "Asuncion", "^copa de primera|^campeonato paraguaio"),
-        near("peru", k("Campeonato Peruano"), "Liga 1", 0xFFE0689A, "{a} Liga 1 (Peru)", k("Peru"), "Lima", "^liga 1 \\(peru\\)|^campeonato peruano"),
-        near("uruguai", k("Campeonato Uruguaio"), "Liga AUF Uruguaya", 0xFF3F8CE8, "{a} Liga AUF Uruguaya", k("Uruguai"), "Montevideo", "^liga auf|^campeonato uruguaio"),
-        near("venezuela", k("Campeonato Venezuelano"), "Liga FUTVE", 0xFF8C4BD0, "{a} Liga FUTVE", k("Venezuela"), "Caracas", "^liga futve|^campeonato venezuelano"),
+        near("argentina", k("Campeonato Argentino"), "Liga Profesional", 0xFF6BA8E0, "{a} AFA Liga Profesional de Fútbol", k("Argentina"), "Argentina/Buenos_Aires", "^(?:afa )?liga profesional|^campeonato argentino", listOf("Anexo:Torneo Apertura {a} (Argentina)", "Anexo:Torneo Clausura {a} (Argentina)"), "{a} Argentine Primera División"),
+        near("bolivia", k("Campeonato Boliviano"), "División Profesional", 0xFF2FA866, "{a} FBF División Profesional", k("Bolívia"), "La_Paz", "^(?:fbf )?division profesional$|^campeonato boliviano", listOf("Primera División de Bolivia {a}")),
+        near("chile", k("Campeonato Chileno"), "Liga de Primera", 0xFFD8483E, "{a} Liga de Primera", k("Chile"), "Santiago", "^liga de primera|^campeonato chileno", listOf("Liga de Primera {a}")),
+        near("colombia", k("Campeonato Colombiano"), "Liga DIMAYOR", 0xFFE0A93B, "{a} Liga DIMAYOR", k("Colômbia"), "Bogota", "^liga dimayor|^categoria primera a|^campeonato colombiano", listOf("Torneo Apertura {a} (Colombia)", "Torneo Finalización {a} (Colombia)"), "{a} Categoría Primera A season"),
+        near("equador", k("Campeonato Equatoriano"), "LigaPro", 0xFF5B7BE0, "{a} LigaPro Serie A", k("Equador"), "Guayaquil", "^ligapro|^campeonato equatoriano", listOf("Serie A de Ecuador {a}"), "{a} Ecuadorian Serie A"),
+        near("paraguai", k("Campeonato Paraguaio"), "Copa de Primera", 0xFFC04A5A, "{a} Copa de Primera", k("Paraguai"), "Asuncion", "^copa de primera|^campeonato paraguaio", listOf("Torneo Apertura {a} (Paraguay)", "Torneo Clausura {a} (Paraguay)")),
+        near("peru", k("Campeonato Peruano"), "Liga 1", 0xFFE0689A, "{a} Liga 1 (Peru)", k("Peru"), "Lima", "^liga 1 \\(peru\\)|^campeonato peruano", listOf("Torneo Apertura {a} (Perú)", "Torneo Clausura {a} (Perú)")),
+        near("uruguai", k("Campeonato Uruguaio"), "Liga AUF Uruguaya", 0xFF3F8CE8, "{a} Liga AUF Uruguaya", k("Uruguai"), "Montevideo", "^liga auf|^campeonato uruguaio", listOf("Torneo Apertura {a} (Uruguay)", "Torneo Intermedio {a} (Uruguay)", "Torneo Clausura {a} (Uruguay)")),
+        near("venezuela", k("Campeonato Venezuelano"), "Liga FUTVE", 0xFF8C4BD0, "{a} Liga FUTVE", k("Venezuela"), "Caracas", "^liga futve|^campeonato venezuelano", listOf("Torneo Apertura {a} (Venezuela)", "Torneo Clausura {a} (Venezuela)")),
 
-        Cup("mexico", k("Campeonato Mexicano"), "Liga MX", Cup.Group.NORTH, 0xFF2FA866, listOf("{t} Liga MX season"), listOf("Apertura {a} Liga MX final phase", "Clausura {b} Liga MX final phase"), english = true, winter = true, zone = "America/Mexico_City", where = k("México"), called = "^liga mx$|^liga mx (?:apertura|clausura)|^campeonato mexicano$"),
-        Cup("mexico-feminino", k("Campeonato Mexicano Feminino"), "Liga MX Femenil", Cup.Group.NORTH, 0xFFE0689A, listOf("{t} Liga MX Femenil season", "{t} Liga Femenil season"), english = true, winter = true, zone = "America/Mexico_City", where = k("México"), called = "^liga (?:mx )?femenil"),
-        Cup("mexico-expansao", k("Segunda divisão do México"), "Liga de Expansión", Cup.Group.NORTH, 0xFF8CB83A, listOf("{t} Liga de Expansión MX season"), english = true, winter = true, zone = "America/Mexico_City", where = k("México"), called = "^liga de expansion"),
+        Cup("mexico", k("Campeonato Mexicano"), "Liga MX", Cup.Group.NORTH, 0xFF2FA866, listOf("{t} Liga MX season"), listOf("Apertura {a} Liga MX final phase", "Clausura {b} Liga MX final phase"), english = true, winter = true, zone = "America/Mexico_City", where = k("México"), rounds = listOf("Torneo Apertura {a} (México)", "Torneo Clausura {b} (México)"), called = "^liga mx$|^liga mx (?:apertura|clausura)|^campeonato mexicano$"),
+        Cup("mexico-feminino", k("Campeonato Mexicano Feminino"), "Liga MX Femenil", Cup.Group.NORTH, 0xFFE0689A, listOf("{t} Liga MX Femenil season", "{t} Liga Femenil season"), english = true, winter = true, zone = "America/Mexico_City", where = k("México"), rounds = listOf("Torneo Apertura {a} (Liga Femenil)", "Torneo Clausura {b} (Liga Femenil)"), called = "^liga (?:mx )?femenil"),
+        Cup("mexico-expansao", k("Segunda divisão do México"), "Liga de Expansión", Cup.Group.NORTH, 0xFF8CB83A, listOf("{t} Liga de Expansión MX season"), english = true, winter = true, zone = "America/Mexico_City", where = k("México"), rounds = listOf("Torneo Apertura {a} Liga de Expansión", "Torneo Clausura {b} Liga de Expansión"), called = "^liga de expansion"),
+        mid("costa-rica", k("Campeonato Costa-riquenho"), "Primera División", 0xFF5B7BE0, k("Costa Rica"), "Costa_Rica", "^campeonato costa-riquenho$", "Campeonato de Apertura {a} (Costa Rica)", "Campeonato de Clausura {b} (Costa Rica)"),
+        mid("guatemala", k("Campeonato Guatemalteco"), "Liga Nacional", 0xFF3F8CE8, k("Guatemala"), "Guatemala", "^campeonato guatemalteco$"),
+        mid("honduras", k("Campeonato Hondurenho"), "Liga Nacional", 0xFF4FB3A5, k("Honduras"), "Tegucigalpa", "^campeonato hondurenho$"),
+        mid("el-salvador", k("Campeonato Salvadorenho"), "Primera División", 0xFF6BA8E0, k("El Salvador"), "El_Salvador", "^campeonato salvadorenho$"),
+        mid("panama", k("Campeonato Panamenho"), "Liga Panameña", 0xFFD8483E, k("Panamá"), "Panama", "^campeonato panamenho$"),
+        mid("nicaragua", k("Campeonato Nicaraguense"), "Liga Primera", 0xFFE0A93B, k("Nicarágua"), "Managua", "^campeonato nicaraguense$", "Torneo Apertura {a} (Nicaragua)", "Torneo Clausura {b} (Nicaragua)"),
+        mid("dominicana", k("Campeonato Dominicano"), "Liga Dominicana", 0xFFC04A5A, k("República Dominicana"), "Santo_Domingo", "^campeonato dominicano$", "Liga Dominicana de Fútbol {a}-{c}", null),
         Cup("concacaf", k("Copa dos Campeões da CONCACAF"), "CONCACAF", Cup.Group.NORTH, 0xFF4A62D8, listOf("{a} CONCACAF Champions Cup"), english = true, zone = "America/New_York", called = "^concacaf champions (?:cup|league)$|^copa dos campeoes da concacaf$"),
 
         Cup("champions", k("Liga dos Campeões"), k("Liga dos Campeões"), Cup.Group.EUROPE, 0xFF4A62D8, listOf("Liga dos Campeões da UEFA de {t}"), listOf("{t} UEFA Champions League league phase", "{t} UEFA Champions League knockout phase"), winter = true, zone = PARIS, called = "^uefa champions league$|liga dos campeoes"),

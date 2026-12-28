@@ -105,7 +105,7 @@ def fut(*names): return ",".join(f"{F}#{x}" for x in names)
 MELHORIAS.update({
     "futebol": (fut("f02_a_entrada_e_as_tabelas"), "", 31), "futebolmundo": (fut("f03_europa_e_mundo", "f06_sem_internet"), "", 31), "futeboltime": (fut("f04_time_do_coracao", "f05_avisos"), "", 31), "futebol14": (fut("f04_time_do_coracao", "f05_avisos", "f02_a_entrada_e_as_tabelas"), ""),
     "futeboltodos": (fut("f01_todos_os_campeonatos"), "", 31), "futebolfraca": (fut("f01_todos_os_campeonatos", "f02_a_entrada_e_as_tabelas"), "", 26, "tv_1080p", 2, 1024), "futebol4k": (fut("f02_a_entrada_e_as_tabelas", "f04_time_do_coracao"), "", 31, "tv_4k"),
-    "futebolvizinhos": (fut("f10_mexico_e_vizinhos"), "", 31), "futebolvizinhos14": (fut("f10_mexico_e_vizinhos"), ""), "futebolidiomas": (fut("f07_idiomas"), "", 31), "futeboltemas": (fut("f08_temas"), "", 31), "futebolvirada": (fut("f09_a_virada_do_ano"), "", 31), "futebolvirada14": (fut("f09_a_virada_do_ano"), ""),
+    "futebolvizinhos": (fut("f10_mexico_e_vizinhos"), "", 31), "futebolvizinhos14": (fut("f10_mexico_e_vizinhos"), ""), "futebolfora": (fut("f11_time_de_fora"), "", 31), "futebolfora14": (fut("f11_time_de_fora"), ""), "futebolcentral": (fut("f12_america_central"), "", 31), "futebolidiomas": (fut("f07_idiomas"), "", 31), "futeboltemas": (fut("f08_temas"), "", 31), "futebolvirada": (fut("f09_a_virada_do_ano"), "", 31), "futebolvirada14": (fut("f09_a_virada_do_ano"), ""),
 })
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.
 P = "com.fglauncher.app.PdfTelasTest"
@@ -123,7 +123,7 @@ for k, v in SLIDES.items(): MELHORIAS.update({f"slides{k}": (sl(*v), "", 31), f"
 # A amostra que vem com o launcher, na TV comum, na de 4K e na fraca, e em outros idiomas.
 MELHORIAS.update({"passagem": (sl("s16_primeira_passagem"), "", 31), "passagem14": (sl("s16_primeira_passagem"), ""), "passagem4k": (sl("s16_primeira_passagem"), "", 31, "tv_4k"), "passagemfraca": (sl("s16_primeira_passagem"), "", 26, "tv_1080p", 2, 1024)})
 MELHORIAS.update({"amostra": (sl("s14_amostra"), "", 31), "amostra14": (sl("s14_amostra"), ""), "amostra4k": (sl("s14_amostra"), "", 31, "tv_4k"), "amostrafraca": (sl("s14_amostra"), "", 26, "tv_1080p", 2, 1024), "amostralinguas": (sl("s15_amostra_em_outros_idiomas"), "", 31)})
-MELHORIAS.update({"slidesusb": (sl("s10_do_pendrive"), "", 31), "slidespeso": (sl("s11_leveza"), "", 31), "slidespeso4k": (sl("s11_leveza", "s03_powerpoint"), "", 31, "tv_4k"), "slidespesofraca": (sl("s11_leveza"), "", 26, "tv_1080p", 2, 1024)})
+MELHORIAS.update({"slidestv": (sl("s17_arquivos_da_tv"), "", 31), "slidestv14": (sl("s17_arquivos_da_tv"), ""), "slidestvfraca": (sl("s17_arquivos_da_tv"), "", 26, "tv_1080p", 2, 1024), "slidesusb": (sl("s10_do_pendrive"), "", 31), "slidespeso": (sl("s11_leveza"), "", 31), "slidespeso4k": (sl("s11_leveza", "s03_powerpoint"), "", 31, "tv_4k"), "slidespesofraca": (sl("s11_leveza"), "", 26, "tv_1080p", 2, 1024)})
 # O mouse de verdade, da 1.7: a velocidade, o custo de cada movimento e o botão direito.
 Y = "com.fglauncher.app.MouseTelasTest"
 Z = "com.fglauncher.app.PlanilhaTelasTest"

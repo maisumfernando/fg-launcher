@@ -9,6 +9,7 @@ import com.fglauncher.app.football.Cups
 import com.fglauncher.app.football.Diff
 import com.fglauncher.app.football.Edition
 import com.fglauncher.app.football.Game
+import com.fglauncher.app.football.Latin
 import com.fglauncher.app.football.LiveRead
 import com.fglauncher.app.football.Season
 import com.fglauncher.app.football.Standing
@@ -350,5 +351,31 @@ class FutebolTest {
         val none = read(0, 0, "NS"); val on = read(0, 0, "LIVE"); val goal = read(1, 0, "LIVE", 31); assertEquals("o jogo sem times é deixado de lado", 2, on.size); assertEquals("placar impossível vira zero", 0, on[1].homeGoals)
         val t = listOf(heart); assertTrue(LiveRead.news(null, goal, t).isEmpty()); assertEquals(Alert.Kind.START, LiveRead.news(none, on, t).single().kind); val g = LiveRead.news(on, goal, t).single(); assertEquals(Alert.Kind.GOAL, g.kind); assertEquals("1 × 0", g.score); assertEquals("Fulano, 31", g.phase)
         assertTrue("gol anulado não avisa", LiveRead.news(goal, on, t).isEmpty()); assertEquals(Alert.Kind.OVER, LiveRead.news(goal, read(1, 0, "FT", 90), t).single().kind); assertTrue(LiveRead.news(on, goal, listOf(Team("x", "Flamengo"))).isEmpty()); assertNotNull(on.first { it.has(heart) })
+    }
+
+    // ---- As páginas em espanhol e os clubes de fora ----
+
+    private fun tabla(n: Int, vararg r: String) = "<table class=\"wikitable\"><tr><th colspan=\"6\">Fecha $n</th></tr><tr><th>Local</th><th>Resultado</th><th>Visitante</th><th>Estadio</th><th>Fecha</th><th>Hora</th></tr>" + r.joinToString("") { x -> val c = x.split('|'); "<tr><td><a href=\"/wiki/${c[0]}\" title=\"${c[0]}\">${c[0]}</a></td><td>${c[1]}</td><td><a href=\"/wiki/${c[2]}\" title=\"${c[2]}\">${c[2]}</a></td><td>${c[3]}</td><td>${c[4]}</td><td>${c[5]}</td></tr>" } + "</table>"
+
+    @Test fun asRodadasDaPaginaEmEspanhol() {
+        val html = "<h2>Torneo Apertura</h2><h3>Resultados</h3>" + tabla(1, "Peñarol|2:1|Nacional|Campeón del Siglo|7 de febrero|21:30") + tabla(2, "Nacional|Postergado|Cerro|Gran Parque Central|14 de febrero|19:00")
+        val s = WikiRead(html, java.time.LocalDate.of(2026, 1, 1), java.time.LocalDate.of(2026, 12, 31), java.time.ZoneId.of("America/Montevideo"), spanish = true).season("uruguai", "2026", "Liga")
+        assertEquals(2, s.games.size); val a = s.games[0]; assertEquals("Apertura · 1ª rodada", a.phase); assertEquals(2, a.homeGoals); assertEquals(1, a.awayGoals); assertEquals("2026-02-07", a.day); assertEquals("Campeón del Siglo", a.place)
+        assertEquals("a hora é a de lá", java.time.ZonedDateTime.of(2026, 2, 7, 21, 30, 0, 0, java.time.ZoneId.of("America/Montevideo")).toEpochSecond(), a.at)
+        assertEquals(null, s.games[1].homeGoals); assertEquals("Adiado", s.games[1].note); assertEquals("Apertura · 2ª rodada", s.games[1].phase)
+    }
+
+    @Test fun osHomonimosNaoSeMisturam() {
+        val quem = Latin.all.filter { it.team.name == "Barcelona" || it.team.name == "Nacional" || it.team.name == "River Plate" }; assertTrue("$quem", quem.size >= 5)
+        assertEquals("cada um com o seu número", Latin.all.size, Latin.all.map { it.team.id }.toSet().size); assertTrue("todos num campeonato que existe", Latin.all.all { Cups.of(it.cup) != null })
+        val eq = quem.first { it.cup == "equador" }; val es = Badges.popular.first { it.name == "Barcelona" }; assertFalse("o de Guayaquil não é o da Espanha", eq.team.isIt(Club(es.id, es.name))); assertFalse(es.isIt(Club(eq.team.id, eq.team.name))); assertTrue(eq.team.isIt(Club(eq.team.id, eq.team.name)))
+        val nac = quem.filter { it.team.name == "Nacional" }; for (a in nac) for (b in nac) assertEquals("${a.cup} e ${b.cup}", a.cup == b.cup, a.team.isIt(Club(b.team.id, b.team.name)))
+    }
+
+    @Test fun aTemporadaDaAmericaCentral() {
+        val e = Edition(Cups.of("honduras")!!, 2026); assertEquals(listOf("Torneo Apertura 2026 (Honduras)"), e.pages); assertEquals(listOf("Torneo Clausura 2027 (Honduras)"), e.rounds); assertEquals("2026–27", e.label); assertEquals("Liga Dominicana de Fútbol 2026-27", Edition(Cups.of("dominicana")!!, 2026).pages.single())
+        assertTrue(Turn.fits(e, "Torneo Apertura 2026 (Honduras)")); assertFalse("o Clausura do mesmo ano é da temporada de antes", Turn.fits(e, "Torneo Clausura 2026 (Honduras)"))
+        fun half(n: String, w: String) = Season("honduras", "2026–27", tables = listOf(Standings(n, listOf(Standing(1, Club(w, w), 30, 16, 9, 3, 4, 20, 10)))), facts = mapOf("campeao" to "$w ($n)"))
+        val s = Turn.join(half("Apertura", "olimpia"), half("Clausura", "motagua")); assertEquals("o turno novo vem na frente", listOf("Clausura", "Apertura"), s.tables.map { it.title }); assertEquals("motagua (Clausura)\nolimpia (Apertura)", s.facts["campeao"])
     }
 }

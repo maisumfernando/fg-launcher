@@ -61,8 +61,8 @@ import java.util.Date
  * dono. As letras fazem parte do desenho: quem ouve a tela já tem o nome do time ao lado.
  */
 @Composable
-internal fun Crest(name: String, size: Dp, modifier: Modifier = Modifier) {
-    val b = remember(name) { Badges.of(name) }
+internal fun Crest(name: String, size: Dp, modifier: Modifier = Modifier, id: String = "") {
+    val b = remember(name, id) { Badges.of(name, id) }
     val one = Color(b.one); val two = Color(b.two); val rim = Fg.c.text.copy(alpha = 0.30f)
     val ink = if (one.luminance() > 0.30f) Color(0xFF14161C) else Color.White
     val pen = rememberTextMeasurer(1); val style = Type.small.copy(fontSize = (size.value * 0.27f).sp, lineHeight = (size.value * 0.30f).sp, letterSpacing = 0.sp, color = ink)
@@ -78,7 +78,7 @@ internal fun Crest(name: String, size: Dp, modifier: Modifier = Modifier) {
 
 /** O que uma posição na tabela vale. A cor e o nome são daqui; o texto da fonte serve para reconhecer qual é. */
 internal enum class Zone(val tone: Long, val title: String) {
-    CHAMPION(0xFFE0B040, k("Campeão")), CONTINENT(0xFF3F8CE8, k("Libertadores")), EARLY(0xFF7AB4F0, k("Pré-Libertadores")), SECOND(0xFF4FB3A5, k("Sul-Americana")), CHAMPIONS(0xFF4A62D8, k("Liga dos Campeões")), EUROPA(0xFFE8803A, k("Liga Europa")), CONFERENCE(0xFF4CB86A, k("Liga Conferência")), NORTH(0xFF4A62D8, k("Copa dos Campeões da CONCACAF")),
+    CHAMPION(0xFFE0B040, k("Campeão")), CONTINENT(0xFF3F8CE8, k("Libertadores")), EARLY(0xFF7AB4F0, k("Pré-Libertadores")), SECOND(0xFF4FB3A5, k("Sul-Americana")), CHAMPIONS(0xFF4A62D8, k("Liga dos Campeões")), EUROPA(0xFFE8803A, k("Liga Europa")), CONFERENCE(0xFF4CB86A, k("Liga Conferência")), NORTH(0xFF4A62D8, k("Copa dos Campeões da CONCACAF")), CENTRAL(0xFF4CB86A, k("Copa Centro-Americana")), CARIBBEAN(0xFF4CB86A, k("Copa do Caribe")),
     UP(0xFF2FA866, k("Acesso")), NEXT(0xFF3F8CE8, k("Próxima fase")), PLAYOFF(0xFF8FA8C8, k("Repescagem")), DOWN(0xFFE05A5A, k("Rebaixamento"));
 
     companion object {
@@ -88,18 +88,23 @@ internal enum class Zone(val tone: Long, val title: String) {
                 "relegation play" in s || "play-in" in s -> PLAYOFF
                 // "Advance to the Playoffs": é a fase seguinte do próprio campeonato, com o nome que ela tiver.
                 s.startsWith("advance to") && "qualification" !in s || "championship playoff" in s && "copa" !in s -> NEXT
+                "centroamericana" in s -> CENTRAL
+                "caribena" in s || "club shield" in s -> CARIBBEAN
                 "concacaf" in s -> NORTH
+                // Em espanhol: o último lugar avisa do risco, mas ainda não é o rebaixamento.
+                "ultimo lugar" in s || "riesgo" in s -> null
+                "repechaje" in s -> PLAYOFF
                 "rebaix" in s || "descenso" in s || "relegat" in s -> DOWN
                 "eliminad" in s || "eliminated" in s -> null
                 ("champions" in s || "liga dos campeoes" in s) && "libertadores" !in s -> if ("fase de liga" in s || "fase de grupos" in s || "league phase" in s || "league stage" in s || "group stage" in s) CHAMPIONS else if ("play" in s || "qualific" in s || "qualifying" in s || "round" in s) PLAYOFF else CHAMPIONS
                 "europa league" in s || "liga europa" in s -> EUROPA
-                "conference" in s || "conferencia" in s -> CONFERENCE
+                ("conference" in s || "conferencia" in s) && !s.startsWith("lider") -> CONFERENCE
                 "vice" !in s && "campeao" in s && "libertadores" !in s -> CHAMPION
                 "libertadores" in s -> if ("preliminar" in s || "segunda fase" in s || "terceira fase" in s || "primeira fase" in s || "pre-" in s || "first stage" in s || "second stage" in s || "third stage" in s || "play-off" in s) EARLY else CONTINENT
                 "sul-americana" in s || "sudamericana" in s -> if ("playoff" in s) PLAYOFF else SECOND
                 "promo" in s || "acesso" in s || "serie a de" in s || "serie b de" in s || "serie c de" in s && "copa" !in s -> UP
                 "playoff" in s || "play-off" in s || "repescagem" in s || "partida extra" in s -> PLAYOFF
-                "final" in s || "fase" in s || "classific" in s || "round of" in s || "advance" in s || "avanc" in s || "qualif" in s || "knockout" in s -> NEXT
+                "final" in s || "fase" in s || "classific" in s || "round of" in s || "advance" in s || "avanc" in s || "qualif" in s || "knockout" in s || s.startsWith("lider") -> NEXT
                 else -> null
             }
         }
@@ -121,7 +126,8 @@ internal fun phaseWords(phase: String): String = phase.split(" · ").filter { it
     }
 }
 
-private val WORDS = setOf(k("16 avos de final"), k("Oitavas de final"), k("Quartas de final"), k("Semifinais"), k("Disputa do 3º lugar"), k("Final"), k("Playoffs"), k("Mata-mata"), k("Fase de grupos"), k("Fase de liga"), k("Fase final"), k("Classificação"), k("Classificação geral"), k("Amistosos"), k("Repescagem"), k("Pré-Libertadores"), k("Disputa do título"), k("Vaga na Sul-Americana"), k("Disputa contra o rebaixamento"))
+private val WORDS = setOf(k("16 avos de final"), k("Oitavas de final"), k("Quartas de final"), k("Semifinais"), k("Disputa do 3º lugar"), k("Final"), k("Playoffs"), k("Mata-mata"), k("Fase de grupos"), k("Fase de liga"), k("Fase final"), k("Classificação"), k("Classificação geral"), k("Amistosos"), k("Repescagem"), k("Pré-Libertadores"), k("Disputa do título"), k("Vaga na Sul-Americana"), k("Disputa contra o rebaixamento"),
+    k("Quadrangular"), k("Triangular"), k("Conferência Leste"), k("Conferência Oeste"), k("Final da 2ª fase"))
 
 /** Há quanto tempo, em poucas letras. */
 internal fun ago(at: Long, now: Long = Moment.now()): String { val s = (now - at).coerceAtLeast(0); return when { s < 90 -> t("agora mesmo"); s < 3600 -> t("há {0} min", s / 60); s < 48 * 3600 -> t("há {0} h", s / 3600); else -> t("há {0} dias", s / 86_400) } }
@@ -188,7 +194,7 @@ private fun Side(club: Club, home: Boolean, won: Boolean, mine: Boolean, heat: M
     Row(modifier, Arrangement.spacedBy(10.dp, if (home) Alignment.End else Alignment.Start), Alignment.CenterVertically) {
         val name = @Composable { Txt(club.name, if (won || mine) Type.label else Type.text, if (mine) c.accent else c.text, Modifier.weight(1f, false), lines = 1, align = if (home) TextAlign.End else TextAlign.Start, heat = heat, hot = c.onAccent) }
         if (home) name()
-        Crest(club.name, 30.dp)
+        Crest(club.name, 30.dp, id = club.id)
         if (!home) name()
     }
 }

@@ -16,6 +16,7 @@ import com.fglauncher.app.football.Cups
 import com.fglauncher.app.football.Diff
 import com.fglauncher.app.football.FootballRepo
 import com.fglauncher.app.football.Game
+import com.fglauncher.app.football.Latin
 import com.fglauncher.app.football.Moment
 import com.fglauncher.app.football.Season
 import com.fglauncher.app.football.Team
@@ -101,7 +102,9 @@ class FutebolTelasTest {
     /** Da entrada até cada aba, só com as setas e o OK. */
     @Test fun f02_a_entrada_e_as_tabelas() {
         abre(); assertTrue("diz quem lidera ou ganhou", leitor.espera(60_000) { leitor.textos().count { "Líder: " in it || "Campeão: " in it } >= 2 }); assertTrue("começa no time do coração: ${foco()}", foco().startsWith("Escolha o time do coração")); shot("f02-1-entrada", 2_500)
-        key(down); assertTrue("para baixo, os campeonatos do Brasil: ${foco()}", foco().startsWith("Brasileirão") || foco().startsWith("Copa do Brasil")); if (!foco().startsWith("Brasileirão")) key(left); assertTrue(foco(), foco().startsWith("Brasileirão")); shot("f02-2-entrada-foco"); val card = foco(); key(ok)
+        key(down); assertTrue("para baixo, os campeonatos do Brasil: ${foco()}", foco().startsWith("Brasileirão")); shot("f02-2-entrada-foco");
+        // Depois de andar pela fileira, ela devolve o foco a quem o tinha; a de baixo, em que ainda não se entrou, começa pelo primeiro.
+        key(right); val outro = foco(); assertFalse("a seta anda: $outro", outro.startsWith("Brasileirão")); key(up); assertTrue("para cima, o time: ${foco()}", foco().startsWith("Escolha o time")); key(down); assertEquals("a fileira lembra onde estava", outro, foco()); key(left); assertTrue(foco(), foco().startsWith("Brasileirão")); val card = foco(); key(ok)
         assertTrue("a tabela aparece", leitor.espera(40_000) { leitor.tem("PTS") && leitor.pecas().count { it.botao } > 12 }); shot("f02-3-tabela", 1_800)
         assertTrue("o foco começa nas abas: ${foco()}", foco().startsWith("Tabela")); key(down); val primeiro = foco(); assertTrue("a seta entra na tabela: $primeiro", primeiro.startsWith("1")); key(down, down); shot("f02-4-tabela-foco"); repeat(12) { key(down, gap = 120) }; shot("f02-5-tabela-fim")
         for (aba in listOf("Partidas", "Artilharia", "Estatísticas", "Onde passa")) { repeat(20) { if (!leitor.focarTitulo(aba)) key(up, gap = 90) }; if (leitor.focarTitulo(aba)) { Thread.sleep(250); key(ok); shot("f02-6-${aba.lowercase().replace(' ', '-')}", 1_300); key(down); shot("f02-6-${aba.lowercase().replace(' ', '-')}-foco", 500) } else log("sem a aba $aba: ${leitor.textos().take(20)}") }
@@ -117,17 +120,41 @@ class FutebolTelasTest {
         vai("Mundial de Clubes"); assertTrue(leitor.espera(40_000) { leitor.focarTitulo("Tabela") }); shot("f03-7-mundial", 1_500); key(back)
     }
 
-    /** México e vizinhos: dois campeões por ano, cada turno com a sua tabela e a sua chave. */
-    @Test fun f10_mexico_e_vizinhos() {
+    /** México, vizinhos e América Central: dois campeões por ano, cada turno com a sua tabela, a sua chave e os seus jogos. */
+    @Test fun f10_mexico_e_vizinhos() = passeio(listOf("Liga MX" to "mexico", "Liga Profesional" to "argentina", "LigaPro" to "equador", "Liga AUF Uruguaya" to "uruguai")) {
+        val mx = Cups.of("mexico")!!; val s = repo.season(repo.current(mx)!!)!!; log("Liga MX: ${s.tables.map { it.title }}, campeão ${s.champion}, ${s.games.size} jogos, ${s.ties.map { it.phase }.distinct()}, repescagem do Italiano: ${s.tables[0].rows.map { it.zone }.distinct()}")
+        assertTrue("o turno que vale vem primeiro: ${s.tables.map { it.title }}", s.halves && s.tables[0].title.substringBefore(" · ") in listOf("Apertura", "Clausura")); assertTrue("todas as rodadas, com dia: ${s.games.size}", s.games.count { it.day.isNotEmpty() } > 100)
+    }
+
+    @Test fun f12_america_central() = passeio(listOf("Costa Rica" to "costa-rica", "Honduras" to "honduras", "Panamá" to "panama", "República Dominicana" to "dominicana")) { }
+
+    private fun passeio(cups: List<Pair<String, String>>, fim: () -> Unit) {
         abre(); leitor.espera(40_000) { leitor.textos().any { "Líder: " in it || "Campeão: " in it } }
-        for ((nome, id) in listOf("Liga MX" to "mexico", "Liga Profesional" to "argentina", "LigaPro" to "equador", "Liga AUF Uruguaya" to "uruguai")) {
+        for ((nome, id) in cups) {
             vai(nome); assertTrue("$nome abre: ${leitor.textos().take(20)}", leitor.espera(40_000) { leitor.tem("PTS") }); shot("f10-$id-1-tabela", 1_500); val abas = leitor.textos()
             for (aba in listOf("Mata-mata", "Partidas", "Artilharia", "Estatísticas")) if (abas.any { it == aba }) { toca(aba); shot("f10-$id-${aba.lowercase().replace('á', 'a').replace('í', 'i')}", 1_300) }
-            repeat(3) { if (!leitor.tem("Meus campeonatos")) { key(back); Thread.sleep(900) } }
+            key(back); Thread.sleep(1_000); assertTrue("a volta cai no cartão de $nome: ${foco()}", nome in foco())
         }
-        val mx = Cups.of("mexico")!!; val s = repo.season(repo.current(mx)!!)!!; log("Liga MX: ${s.tables.map { it.title }}, campeão ${s.champion}, ${s.games.size} jogos, ${s.ties.map { it.phase }.distinct()}, repescagem do Italiano: ${s.tables[0].rows.map { it.zone }.distinct()}")
-        assertTrue("o turno que vale vem primeiro: ${s.tables.map { it.title }}", s.halves && s.tables[0].title.substringBefore(" · ") in listOf("Apertura", "Clausura")); assertTrue("as datas da fase final vêm da página dela", s.games.isNotEmpty())
+        fim()
     }
+
+    /** O time do coração de fora: escolhe-se pelo país, sem abrir o campeonato antes, e os homônimos não se misturam. */
+    @Test fun f11_time_de_fora() {
+        main { repo.heart = null }; abre(); Thread.sleep(1_500); key(ok); assertTrue(leitor.espera { leitor.tem("Qual é o time do coração?") })
+        toca("México"); assertTrue("os times do México: ${leitor.textos().take(40)}", leitor.espera(9_000) { leitor.tem("Guadalajara") && leitor.tem("Toluca") }); assertFalse("só os do México", leitor.textos().any { it == "Flamengo" }); shot("f11-1-mexico", 1_800)
+        toca("Equador"); assertTrue("os do Equador: ${leitor.textos().take(40)}", leitor.espera(9_000) { leitor.tem("Barcelona") && leitor.tem("Emelec") }); shot("f11-2-equador", 1_500); toca("Barcelona")
+        assertTrue(leitor.espera(6_000) { leitor.tem("Avisar dos jogos do Barcelona?") }); assertEquals("o de Guayaquil", "equador", Latin.of(repo.heart!!.id)?.cup); key(ok); Thread.sleep(500)
+        assertTrue("traz os jogos ou a posição: ${leitor.textos().take(30)}", leitor.espera(90_000) { leitor.tem("Último: ") || leitor.tem("Próximo: ") }); shot("f11-3-entrada", 2_500)
+        val jogos = main2 { repo.agenda(repo.heart!!) }; log("Barcelona de Guayaquil: ${jogos.size} jogos, ${jogos.map { it.title }.distinct()}"); assertTrue("os jogos são os dele: ${jogos.size}", jogos.size >= 20 && jogos.none { j -> listOf("Real Madrid", "Atlético de Madrid", "Girona").any { it == j.game.home.name || it == j.game.away.name } })
+        toca("Barcelona"); assertTrue(leitor.espera(9_000) { leitor.tem("Calendário") }); shot("f11-4-time", 3_000); assertTrue("a posição no campeonato: ${leitor.textos().take(40)}", leitor.tem("LigaPro") || leitor.tem("Campeonato Equatoriano")); key(back); Thread.sleep(900)
+        // Um da América Central, que só existe depois de ler o campeonato, e um argentino com xará no Brasil e no Uruguai.
+        for ((pais, time, cup) in listOf(Triple("Honduras", "Olimpia", "honduras"), Triple("Argentina", "River Plate", "argentina"), Triple("Uruguai", "Nacional", "uruguai"))) {
+            main { repo.heart = null }; Thread.sleep(700); repeat(6) { if (!foco().startsWith("Escolha o time")) key(up) }; toca("Escolha o time"); assertTrue(leitor.espera { leitor.tem("Qual é o time do coração?") })
+            toca(pais); assertTrue("$time em $pais: ${leitor.textos().take(40)}", leitor.espera(60_000) { leitor.textos().any { it == time } }); shot("f11-5-$cup", 1_200); toca(time); Thread.sleep(700); if (leitor.tem("Avisar dos jogos")) key(back); Thread.sleep(600)
+            val h = repo.heart!!; assertEquals("$time: ${h.id}", cup, repo.homes(h).firstOrNull()?.id); assertTrue("$time tem jogos ou posição", leitor.espera(90_000) { leitor.tem("Último: ") || leitor.tem("Próximo: ") }); shot("f11-6-$cup", 1_800); log("$time ($pais): ${main2 { repo.agenda(h) }.size} jogos")
+        }
+    }
+    private fun <T> main2(f: () -> T): T { var x: T? = null; ins.runOnMainSync { x = f() }; @Suppress("UNCHECKED_CAST") return x as T }
 
     /** A pessoa escolhe o time, aceita os avisos e segue outro. */
     @Test fun f04_time_do_coracao() {

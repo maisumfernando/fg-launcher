@@ -54,7 +54,7 @@ private fun tidy(s: CharSequence): String {
  * Lê uma página da Wikipédia já montada, e guarda só as tabelas, as caixas de jogo e os títulos que levam a elas. As páginas são
  * grandes, e a TV é modesta: passa-se uma vez pelo texto, sem montar a árvore inteira nem usar expressões regulares no caminho.
  */
-internal class Page(private val s: String) {
+internal class Page(private val s: String, private val say: (String) -> String? = { it }) {
     val grids = ArrayList<Grid>()
     val boxes = ArrayList<Box>()
 
@@ -75,7 +75,7 @@ internal class Page(private val s: String) {
 
     init { read() }
 
-    private fun where() = path.filterNotNull()
+    private fun where() = path.mapNotNull { it?.let(say) }
 
     private fun read() {
         var i = 0; val n = s.length

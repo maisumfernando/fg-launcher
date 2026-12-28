@@ -116,10 +116,12 @@ data class Score(val home: Club, val away: Club, val homeGoals: Int, val awayGoa
     val text: String get() = "$homeGoals × $awayGoals" + if (shootHome != null && shootAway != null) " ($shootHome × $shootAway)" else ""
 }
 
-/** O clube que a pessoa escolheu. [article] é o nome do artigo dele, que serve para achar a página da temporada. */
+/** O clube que a pessoa escolheu. [article] é o nome do artigo dele, que serve para achar a página da temporada; [cup], o campeonato nacional, quando se sabe qual é. */
 @Serializable
-data class Team(val id: String, val name: String, val article: String = "") {
+data class Team(val id: String, val name: String, val article: String = "", val cup: String = "") {
     /** O mesmo clube pode estar com outro endereço noutra página; o nome igual vale, a não ser nos que se repetem pelo mundo. */
-    fun isIt(c: Club): Boolean { if (c.id == id) return true; val n = Club.key(c.name); return n == Club.key(name) && n !in SHARED && ("feminino" in c.id) == ("feminino" in id) }
-    companion object { private val SHARED = setOf("nacional", "guarani", "america", "santa cruz", "sao jose", "independiente", "atletico", "racing", "river plate", "libertad", "barcelona", "everton", "internacional", "operario", "confianca", "vitoria", "portuguesa", "santa fe", "liverpool", "nacional-am", "universidad catolica", "olimpia", "san lorenzo", "union", "huracan", "platense", "alianza", "juventud", "universitario", "san martin", "talleres", "zamora", "victoria", "leon", "estudiantes", "municipal", "cerro", "aurora", "san jose", "real espana") }
+    fun isIt(c: Club): Boolean { if (c.id == id) return true; val n = Club.key(c.name); return n == Club.key(name) && n !in SHARED && women(c.id) == women(id) }
+    private fun women(id: String) = "feminin" in id || "femen" in id || "women" in id
+    /** Nomes que mais de um clube usa pelo mundo: neles, só o endereço diz qual é. */
+    companion object { internal val SHARED = setOf("nacional", "guarani", "america", "santa cruz", "sao jose", "independiente", "atletico", "racing", "river plate", "libertad", "barcelona", "everton", "internacional", "operario", "confianca", "vitoria", "portuguesa", "santa fe", "liverpool", "nacional-am", "universidad catolica", "olimpia", "san lorenzo", "union", "huracan", "platense", "alianza", "juventud", "universitario", "san martin", "talleres", "zamora", "victoria", "leon", "estudiantes", "municipal", "cerro", "aurora", "san jose", "real espana", "wanderers", "defensor", "progreso", "deportivo cuenca", "central cordoba", "sarmiento", "junior", "santos", "bolivar", "delfin", "atlas", "racing club", "fortaleza", "portuguesa", "caracas", "sport", "cerro porteno", "sporting", "platense", "san carlos", "san marcos", "san francisco", "san pedro", "aguila", "inter", "comunicaciones") }
 }

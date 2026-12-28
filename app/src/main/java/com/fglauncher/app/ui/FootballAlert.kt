@@ -94,9 +94,9 @@ private fun ScoreBand(hub: Hub, a: Alert, where: String, seconds: Int) {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
                     // Um nome comprido ocupa duas linhas, da altura do distintivo; os pênaltis ficam embaixo do placar.
                     val name = Type.text.copy(lineHeight = 18.sp); val goals = a.score.substringBefore(" ("); val pens = a.score.substringAfter(" (", "").removeSuffix(")")
-                    Txt(a.home, name, modifier = Modifier.weight(1f), lines = 2, align = TextAlign.End); Crest(a.home, 34.dp)
+                    Txt(a.home, name, modifier = Modifier.weight(1f), lines = 2, align = TextAlign.End); Crest(a.home, 34.dp, id = a.homeId)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) { Txt(goals.ifEmpty { "×" }, Type.heading, lines = 1); if (pens.isNotEmpty()) Txt("($pens)", Type.small.copy(lineHeight = 13.sp), Fg.c.muted, lines = 1) }
-                    Crest(a.away, 34.dp); Txt(a.away, name, modifier = Modifier.weight(1f), lines = 2)
+                    Crest(a.away, 34.dp, id = a.awayId); Txt(a.away, name, modifier = Modifier.weight(1f), lines = 2)
                 }
                 if (a.kind == Alert.Kind.GOAL && a.phase.isNotEmpty()) Txt(a.phase, Type.small, Fg.c.text, Modifier.fillMaxWidth(), lines = 1, align = TextAlign.Center)
             }

@@ -96,6 +96,7 @@ import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.confirm
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lane
 import com.fglauncher.app.ui.kit.pick
 import com.fglauncher.app.ui.kit.rememberTouch
 import com.fglauncher.app.ui.kit.tv
@@ -359,7 +360,7 @@ class CameraActivity : ScreenActivity() {
                     repeat(cols - line.size) { Box(Modifier.weight(1f)) }
                 }
             }
-            Row(Modifier.fillMaxWidth().keepFocus(), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
+            Row(Modifier.lane(), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
                 Bud(Ic.plus, t("Adicionar câmera")) { modals.open { close -> AddCamera(hub, close) } }
                 Bud(Ic.grid, t("Quantas por vez")) { modals.pick(t("Câmeras na tela"), listOf(1, 2, 4, 6, 9).map { it to "$it" }, limit) { v -> hub.store.edit { it.copy(cameraGrid = v) } } }
                 if (pages > 1) Bud(Ic.right, t("Próximas câmeras")) { page++ }

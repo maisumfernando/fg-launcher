@@ -64,7 +64,7 @@ object Turn {
     }
 
     /** A página é mesmo a dessa edição? Um endereço que leva ao artigo geral do campeonato, ou ao de outro ano, não serve. */
-    fun fits(e: Edition, title: String): Boolean { val s = span(title) ?: return false; return if (e.cup.winter) s.first == e.year && s.last == e.year + 1 else s.last == e.year }
+    fun fits(e: Edition, title: String): Boolean { val s = span(title) ?: return false; if (e.cup.spanish && s.first == s.last) return s.first == e.year && WikiRead.half(title) == 1; return if (e.cup.winter) s.first == e.year && s.last == e.year + 1 else s.last == e.year }
 
     /** Uma página só de jogos também pode ser a de um turno: "Clausura 2027 Liga MX final phase" é da temporada de 2026–27. */
     fun extra(e: Edition, title: String): Boolean = fits(e, title) || e.cup.winter && WikiRead.half(title) > 0 && span(title)?.let { it.first == it.last && it.first in e.year..e.year + 1 } == true
@@ -87,4 +87,12 @@ object Turn {
 
     /** A palavra pela qual se procuram as páginas de um campeonato: a mesma para todos os estaduais, que assim saem de uma pergunta só. */
     fun word(cup: Cup): String = words(cup.pages[0]).let { w -> w.firstOrNull { it.length > 3 } ?: w.first() }
+
+    /** Os dois turnos de uma temporada, quando cada um tem a sua página: o segundo vem na frente assim que começa. */
+    fun join(one: Season, two: Season): Season {
+        val sums = two.tables.filter { it.title.startsWith(WikiRead.GENERAL) && it.rows.any { r -> r.played > 0 } }
+        val tables = WikiRead.line(one.tables.filter { sums.isEmpty() || !it.title.startsWith(WikiRead.GENERAL) } + two.tables.filter { !it.title.startsWith(WikiRead.GENERAL) } + sums)
+        val won = listOfNotNull(two.facts["campeao"], one.facts["campeao"]).joinToString("\n")
+        return one.copy(tables = tables, games = Diff.merge(one.games, two.games), ties = one.ties + two.ties, scorers = two.scorers.ifEmpty { one.scorers }, facts = if (won.isEmpty()) one.facts else one.facts + ("campeao" to won), articles = two.articles + one.articles)
+    }
 }

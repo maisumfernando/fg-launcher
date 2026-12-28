@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -88,6 +89,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -102,6 +104,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
 import com.fglauncher.app.UiEvent
@@ -396,9 +399,19 @@ fun Modifier.keepFocus(): Modifier = this.then(Modifier.focusRestorerCompat()).f
  * Uma fileira com outras em cima ou embaixo: ela ocupa a largura toda, mesmo com poucos itens. Entre fileiras, a seta compara
  * o meio de cada uma com o item em foco; com larguras diferentes, uma fileira curta e mais longe ganhava da comprida logo ao
  * lado, que ficava inalcançável.
+ *
+ * Na primeira vez que a seta desce até ela, o foco cai no primeiro item: o mais próximo do meio de um cartão largo era o segundo
+ * ou o terceiro, e parecia sorte. Depois disso, a fileira devolve o foco a quem o tinha.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun Modifier.lane(): Modifier = fillMaxWidth().keepFocus()
+fun Modifier.lane(): Modifier {
+    val row = remember { FocusRequester() }; var seen by rememberSaveable { mutableStateOf(false) }
+    // Em árabe, persa e urdu, a fileira começa na direita.
+    val first = if (LocalLayoutDirection.current == LayoutDirection.Rtl) FocusDirection.Left else FocusDirection.Right
+    val door = if (seen) Modifier else Modifier.focusProperties { onEnter = { if (requestedFocusDirection == FocusDirection.Down) runCatching { row.requestFocus(first) } } }
+    return fillMaxWidth().then(door).onFocusChanged { if (it.hasFocus) seen = true }.focusRestorerCompat().focusRequester(row).focusGroup()
+}
 
 /** Uma fileira de abas: venha a seta de onde vier, entra-se pela que está aberta, e não pela mais próxima, que trocaria a aba. */
 @OptIn(ExperimentalComposeUiApi::class)

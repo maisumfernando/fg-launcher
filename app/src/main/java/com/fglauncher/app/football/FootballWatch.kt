@@ -61,7 +61,7 @@ class FootballWatch(private val hub: Hub) {
         for (t in teams) repo.load(t)
         // Um time sem página própria só é achado dentro dos campeonatos, e para isso eles precisam estar na memória.
         if (teams.any { t -> repo.seasons.keys.none { it.startsWith("clube|${t.id}|") } }) repo.recall()
-        teams.flatMap { t -> repo.agenda(t).mapNotNull { it.cup } + Cups.all.filter { c -> repo.watched(c).any { e -> repo.season(e)?.clubs?.any(t::isIt) == true } } }.distinct().forEach { repo.follow(it, calm = true) }
+        teams.flatMap { t -> repo.homes(t) + repo.agenda(t).mapNotNull { it.cup } + Cups.all.filter { c -> repo.watched(c).any { e -> repo.season(e)?.clubs?.any(t::isIt) == true } } }.distinct().forEach { repo.follow(it, calm = true) }
     }
 
     /** Uma temporada mudou: os resultados novos dos times da pessoa viram avisos, um de cada vez. O mesmo resultado, vindo da página do clube e da do campeonato, tem o mesmo nome e sai uma vez só. */
