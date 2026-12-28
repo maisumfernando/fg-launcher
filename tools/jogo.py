@@ -4,7 +4,7 @@ import sys; sys.path.insert(0, "tools"); from mao import *
 import glob, os
 kl = sh("cat /system/usr/keylayout/Generic.kl"); achados = {n: int(m[1], 0) for n in ("NOTIFICATION", "SETTINGS") if (m := re.search(rf"^key\s+(\w+)\s+{n}\b", kl, re.M))}; RAPIDO = achados.get("NOTIFICATION") or achados.get("SETTINGS")
 print("Android", API, "| tecla:", achados, "| bluetooth:", "bluetooth" in sh("pm list features"), "|", sh("pm list packages | grep -iE 'settings|launcherx|bluetooth'").split(), flush=True)
-def r(*a): return subprocess.run(a, capture_output=True, text=True)
+def r(*a): return subprocess.run(a, capture_output=True, text=True, errors="replace")
 if r("which", "ffmpeg").returncode: r("sudo", "apt-get", "update", "-qq"); r("sudo", "apt-get", "install", "-y", "-qq", "ffmpeg")
 r("ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=60", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "/tmp/jogo.mp4"); adb("push", "/tmp/jogo.mp4", "/data/local/tmp/jogo.mp4"); sh("chmod 644 /data/local/tmp/jogo.mp4")
 calma(); instala(); print(adb("install", "-r", "-g", "app/build/outputs/apk/androidTest/completa/debug/app-completa-debug-androidTest.apk").strip()); T = f"{P}.test"
