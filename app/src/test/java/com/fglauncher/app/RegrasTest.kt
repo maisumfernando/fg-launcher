@@ -61,7 +61,7 @@ class RegrasTest {
 
     @Test fun `quem vem da versao anterior nao perde as fileiras nem o fundo`() {
         val old = """{"onboarded":true,"photoSource":"pexels","ambient":"AERIAL","shortcuts":["search"],"rows":[{"id":"fav","kind":"FAVORITES","title":"Favoritos"},{"id":"now","kind":"NOW","title":"Para agora"},{"id":"recents","kind":"RECENTS","title":"Usados há pouco","visible":false}]}"""
-        val c = Store.json.decodeFromString(Config.serializer(), old).current()
+        val c = Store.parse(old)!!.current()
         assertEquals("bing", c.photoSource); assertEquals(com.fglauncher.app.core.AmbientKind.LIVING, c.ambient); assertTrue("tools" in c.shortcuts); assertTrue("desktop" in c.shortcuts)
         assertEquals(listOf("Favoritos", "Continuar assistindo", "Mais usados neste horário", "Abertos recentemente"), c.rows.map { it.title }); assertEquals(listOf(true, true, false, false), c.rows.map { it.visible })
         assertEquals(c, c.current())

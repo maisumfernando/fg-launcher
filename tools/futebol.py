@@ -186,4 +186,42 @@ def guarda(lingua, titulo, nome):
     for i in range(0, len(b), 4000): print("@@" + b[i:i + 4000])
     print("@@FIM", nome, j["parse"]["title"])
 
-if __name__ == "__main__": tudo() if "tudo" in sys.argv else virada()
+# A América Latina, para a 1.8: que página existe de cada país, em que língua, e se o nome se repete de um ano para o outro. {a} é o ano; {t}, a temporada.
+LATINA = {
+    "mexico": ("t", ["{t} Liga MX season"], ["Campeonato Mexicano de Futebol de {t}", "Liga MX de {t}", "Campeonato Mexicano de Futebol de {a}"]), "mexico-exp": ("t", ["{t} Liga de Expansión MX season"], []), "mexico-fem": ("t", ["{t} Liga MX Femenil season", "{t} Liga Femenil season"], []),
+    "argentina": ("a", ["{a} AFA Liga Profesional de Fútbol", "{a} Argentine Primera División"], ["Campeonato Argentino de Futebol de {a} – Primeira Divisão", "Campeonato Argentino de Futebol de {a} - Primeira Divisão"]), "copa-argentina": ("a", ["{a} Copa Argentina"], ["Copa Argentina de {a}"]),
+    "colombia": ("a", ["{a} Categoría Primera A season", "{a} Liga DIMAYOR"], ["Campeonato Colombiano de Futebol de {a}", "Campeonato Colombiano de Futebol de {a} – Primeira Divisão"]), "chile": ("a", ["{a} Chilean Primera División", "{a} Liga de Primera", "{a} Campeonato Nacional Primera División"], ["Campeonato Chileno de Futebol de {a}", "Campeonato Chileno de Futebol de {a} – Primeira Divisão"]),
+    "venezuela": ("a", ["{a} Liga FUTVE", "{a} Venezuelan Primera División season", "{a} Venezuelan Primera División"], ["Campeonato Venezuelano de Futebol de {a}", "Campeonato Venezuelano de Futebol de {a} – Primeira Divisão"]), "uruguai": ("a", ["{a} Liga AUF Uruguaya", "{a} Uruguayan Primera División season"], ["Campeonato Uruguaio de Futebol de {a}", "Campeonato Uruguaio de Futebol de {a} – Primeira Divisão"]),
+    "peru": ("a", ["{a} Liga 1 (Peru)", "{a} Peruvian Primera División season", "{a} Peruvian Primera División"], ["Campeonato Peruano de Futebol de {a}", "Campeonato Peruano de Futebol de {a} – Primeira Divisão"]), "equador": ("a", ["{a} LigaPro Serie A", "{a} Ecuadorian Serie A", "{a} Campeonato Ecuatoriano de Fútbol Serie A"], ["Campeonato Equatoriano de Futebol de {a}", "Campeonato Equatoriano de Futebol de {a} – Série A", "Campeonato Equatoriano de Futebol de {a} - Série A"]),
+    "paraguai": ("a", ["{a} Copa de Primera", "{a} Paraguayan Primera División season", "{a} Paraguayan Primera División"], ["Campeonato Paraguaio de Futebol de {a}", "Campeonato Paraguaio de Futebol de {a} – Primeira Divisão"]), "bolivia": ("a", ["{a} FBF División Profesional", "{a} Bolivian Primera División season", "{a} Bolivian Primera División"], ["Campeonato Boliviano de Futebol de {a}", "Campeonato Boliviano de Futebol de {a} – Primeira Divisão"]),
+    "costa-rica": ("t", ["{t} Liga FPD", "{t} Costa Rican Primera División season"], []), "guatemala": ("t", ["{t} Liga Guate", "{t} Liga Nacional de Guatemala", "{t} Liga Bantrab"], []), "honduras": ("t", ["{t} Liga Nacional de Honduras", "{t} Honduran Liga Nacional", "{t} Honduran Liga Nacional season", "{t} Honduran Liga Hondubet"], []), "el-salvador": ("t", ["{t} Primera División de El Salvador", "{t} Primera División de Fútbol Profesional"], []), "panama": ("a", ["{a} Liga Panameña de Fútbol", "{a} Liga Panameña de Fútbol season"], []), "nicaragua": ("t", ["{t} Liga Primera de Nicaragua"], []), "dominicana": ("t", ["{t} Liga Dominicana de Fútbol", "{t} Liga Dominicana de Fútbol season"], []),
+    "concacaf": ("a", ["{a} CONCACAF Champions Cup"], ["Copa dos Campeões da CONCACAF de {a}"]), "leagues-cup": ("a", ["{a} Leagues Cup"], []),
+}
+
+
+def latina():
+    troca = lambda p, a: p.replace("{a}", str(a)).replace("{t}", f"{a}–{(a + 1) % 100:02d}"); tem = {}
+    for lingua, qual in (("en", 1), ("pt", 2)):
+        quer = {troca(p, a): (i, p, a) for i, v in LATINA.items() for p in v[qual] for a in range(2023, 2028)}; tit = list(quer)
+        for k in range(0, len(tit), 45):
+            j = api(lingua, action="query", titles="|".join(tit[k:k + 45]), redirects=1, prop="info").get("query", {}); time.sleep(1)
+            vai = {x["from"]: x for x in j.get("redirects", [])}; ha = {x["title"]: x for x in j.get("pages", []) if not x.get("missing")}
+            for t in tit[k:k + 45]:
+                fim = vai[t]["to"] if t in vai else t
+                if fim in ha: tem.setdefault((quer[t][0], lingua, quer[t][1]), {})[quer[t][2]] = (ha[fim]["length"] // 1000, fim if t in vai else "", vai.get(t, {}).get("tofragment", ""), ha[fim]["touched"][:10])
+    for k, v in sorted(tem.items()): print("  ", " | ".join(k), "|", {a: f"{x[0]}K {x[3]}" + (f" -> {x[1]}#{x[2]}" if x[1] else "") for a, x in sorted(v.items())})
+    print("sem página nenhuma:", [i for i in LATINA if not any(k[0] == i for k in tem)])
+    for q in ("intitle:2026 intitle:campeonato intitle:futebol -intitle:brasileiro intitle:divisão", "intitle:2026 intitle:mexicano", "intitle:2026 intitle:liga", "intitle:\"2026–27\" intitle:liga"):
+        n, r = procura("pt", q); print(f"\n== pt busca {q}: {n}"); print("  " + " ; ".join(sorted(r)[:120]))
+    for q in ("intitle:2026 intitle:season incategory:\"2026 in South American football\"", "intitle:2026 intitle:\"Primera División\"", "intitle:\"2026–27\" intitle:Liga -intitle:season", "intitle:\"2026–27\" intitle:Primera"):
+        n, r = procura("en", q); print(f"\n== en busca {q}: {n}"); print("  " + " ; ".join(sorted(r)[:120]))
+    # A edição de agora e a que acabou, de cada país, na melhor página que houver, para as provas de leitura.
+    for i, v in LATINA.items():
+        feitas = set()
+        for (n, l, p), anos in sorted(tem.items(), key=lambda x: -max(y[0] for y in x[1].values())):
+            if n != i: continue
+            for a in (2026, 2025):
+                if a in anos and (l, a) not in feitas and anos[a][0] > 8: feitas.add((l, a)); guarda(l, anos[a][1] or troca(p, a), f"{i}-{l}-{a}")
+
+
+if __name__ == "__main__": {"tudo": tudo, "virada": virada}.get(sys.argv[-1], latina)()

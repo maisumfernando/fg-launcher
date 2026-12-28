@@ -124,11 +124,18 @@ internal fun needPointer(hub: Hub, close: () -> Unit) = TurnOnHelper(hub, close,
 
 /** A TV encerrou ou desligou o assistente que a pessoa tinha ligado. Quem responde que não quer não é perguntado de novo. */
 @Composable
-fun HelperStopped(hub: Hub, close: () -> Unit) = TurnOnHelper(hub, close, {}, t("Ele estava ligado e parou. Sem ele, o botão Início abre a tela original da TV, e não o launcher.")) { hub.store.edit { it.copy(helperOn = false) } }
+fun HelperStopped(hub: Hub, close: () -> Unit) = TurnOnHelper(hub, close, {}, t("Ele estava ligado e parou. Sem ele, o botão Início abre a tela original da TV, e não o launcher."), lost = true) { hub.tv.hinted(enough = true); hub.store.edit { it.copy(helperOn = false) } }
+
+/** Quem nunca ligou o assistente acabou de voltar pelo ícone do launcher. */
+@Composable
+fun HomeHint(hub: Hub, close: () -> Unit) {
+    LaunchedEffect(Unit) { hub.tv.hinted() }
+    TurnOnHelper(hub, close, {}, t("Você voltou pelo ícone do launcher. Com o assistente do controle ligado, o botão Início traz você para cá de qualquer lugar."))
+}
 
 /** Falta o assistente: diz por quê, liga, espera ele acordar e só então segue com [next]. */
 @Composable
-private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit, why: String = t("É ele que percebe qual botão você aperta. Assim que ligar, você continua daqui."), no: () -> Unit = {}) {
+private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit, why: String = t("É ele que percebe qual botão você aperta. Assim que ligar, você continua daqui."), lost: Boolean = false, no: () -> Unit = {}) {
     val modals = LocalModals.current
     val access by hub.tv.access.collectAsState()
     // O passo a passo das permissões pode abrir por cima desta janela. Enquanto ele estiver lá, ela espera.
@@ -168,7 +175,8 @@ private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit, why: Str
             Button(t("Agora não")) { no(); close() }
         }
     }
-    Sheet(t("Falta ligar o assistente do controle"), if (asleep) t("A chave está ligada, mas a TV ainda não iniciou o assistente. Desligue e ligue a chave de novo ou reinicie a TV.") else why, glyph = Ic.house) {
+    Sheet(t("Falta ligar o assistente do controle"), if (asleep) t("A chave está ligada, mas a TV ainda não iniciou o assistente. Desligue e ligue a chave de novo ou reinicie a TV.") else why, width = if (lost) 620.dp else 460.dp, glyph = Ic.house) {
+        if (lost && android.os.Build.MANUFACTURER.equals("TCL", true)) Txt(t("Na TCL, abra também o Guarda de Segurança (Safety Guard, em inglês), entre nas permissões, procure a inicialização automática e libere o FG Launcher."), Type.small, Fg.c.muted, Modifier.padding(bottom = 12.dp))
         Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp)) {
             Button(if (asleep) t("Tentar de novo") else t("Ligar agora"), Ic.check, primary = true) { if (asleep && access.secure) { hub.tv.setHelper(false); hub.scope.launch { delay(500); hub.tv.setHelper(true) } } else if (asleep) { if (!hub.tv.open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) hub.tv.openSettings() } else if (!access.helper) switchHelper(hub, modals, explain = false) }
             Button(t("Agora não")) { no(); close() }

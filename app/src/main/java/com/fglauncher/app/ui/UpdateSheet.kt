@@ -62,11 +62,14 @@ fun UpdateSheet(hub: Hub, close: () -> Unit) {
     val r = s.about ?: last
     LaunchedEffect(Unit) { if (s is Updater.State.Rest) hub.updater.ask() }
     LaunchedEffect(s::class) { repeat(20) { if (runCatching { go.requestFocus() }.isSuccess) return@LaunchedEffect; delay(40) } }
+    // Só quem pode aparecer por cima dos outros aplicativos, ou é a tela inicial escolhida, volta sozinho depois da troca.
+    val access by hub.tv.access.collectAsState(); val returns = access.overlay || access.home
     val title = when { s is Updater.State.Checking -> t("Verificando…"); s is Updater.State.Fresh -> t("Você já tem a versão mais nova"); r != null -> t("FG Launcher {0}", r.name); else -> t("Atualizações") }
     Sheet(title, when (val x = s) {
         is Updater.State.Fresh -> t("Esta é a {0}.", BuildConfig.VERSION_NAME)
         is Updater.State.Trouble -> t(x.why)
-        is Updater.State.Placing -> t("Instalando. A tela pode ficar preta por alguns segundos, e o launcher volta sozinho com tudo como você deixou.")
+        is Updater.State.Placing -> if (returns) t("Instalando. A TV mostra agora a tela original dela, por pouco tempo. É só esperar, sem apertar nada: o launcher volta sozinho, com tudo como você deixou.") else t("Instalando. A TV vai mostrar a tela original dela. Espere um minuto e abra o FG Launcher de novo pelo ícone: tudo estará como você deixou.")
+        is Updater.State.Found -> if (x.release.name == BuildConfig.VERSION_NAME) t("Você está numa versão de teste da {0}. Esta é a final.", BuildConfig.VERSION_NAME) else null
         else -> null
     }, width = 620.dp, glyph = Ic.download) {
         if (r != null && s !is Updater.State.Checking && s !is Updater.State.Fresh) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { News(Releases.news(r, I18n.current.tag)) }
@@ -85,6 +88,7 @@ fun UpdateSheet(hub: Hub, close: () -> Unit) {
                 else -> Button(t("Fechar"), requester = go) { close() }
             }
         }
+        if (x is Updater.State.Found) Row(Modifier.padding(top = 10.dp), Arrangement.spacedBy(10.dp)) { Icon(Ic.hourglass, 15.dp, Fg.c.accent, true, Modifier.padding(top = 2.dp)); Txt(if (returns) t("Durante a instalação, a tela original da TV aparece por alguns segundos, ou por mais tempo numa TV lenta. É normal: espere, e o launcher volta sozinho.") else t("Durante a instalação, a tela original da TV aparece. É normal: espere um minuto e abra o FG Launcher de novo pelo ícone."), Type.small, Fg.c.muted, lines = 3) }
         if (x is Updater.State.Found && !hub.updater.allowed) Txt(t("Na primeira vez, a TV pergunta se o FG Launcher pode instalar aplicativos. Permita e volte."), Type.small, Fg.c.muted, Modifier.padding(top = 6.dp), lines = 3)
         if (x is Updater.State.Found && Build.VERSION.SDK_INT >= 31) Line(t("Instalar sozinho daqui em diante"), t("Só com a TV parada, nunca no meio de um filme"), Ic.moonStars, on = Fg.conf.updates == UpdateMode.AUTO, modifier = Modifier.padding(top = 4.dp)) { hub.store.edit { it.copy(updates = if (it.updates == UpdateMode.AUTO) UpdateMode.NOTICE else UpdateMode.AUTO) } }
     }

@@ -28,6 +28,12 @@ data class Feed(@SerialName("esquema") val scheme: Int = 1, @SerialName("versoes
 
 /** Qual versão serve a esta TV, e quando perguntar de novo. Só contas, sem Android, para poder ser conferido sem uma TV. */
 object Releases {
+    /**
+     * Uma versão de teste traz o mesmo nome da que vai ser publicada e um número interno menor: a 1.7 publicada é a 1790, e as de teste foram 1701 a
+     * 1703. Sem dizer isso, quem testou lê "há a 1.7" já estando na 1.7.
+     */
+    fun trial(code: Int): Boolean = code >= 1700 && code % 100 != 90
+
     /** O launcher só baixa daqui, diga o que disser o arquivo da página. */
     const val HOME = "https://github.com/maisumfernando/fg-launcher/releases/download/"
     private const val HOUR = 3_600_000L

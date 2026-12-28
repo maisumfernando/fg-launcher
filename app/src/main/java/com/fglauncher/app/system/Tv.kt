@@ -170,6 +170,16 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         return lost
     }
 
+    /**
+     * Quem nunca ligou o assistente volta ao launcher pelo ícone, na tela de fábrica, e acha que ele se perdeu. Vale contar que há outro jeito, mas
+     * duas vezes no máximo, em dias diferentes.
+     */
+    fun strays(): Boolean = HelperService.instance == null && !state.value.home && store.now.let { !it.helperOn && it.homeGuard && it.onboarded } &&
+        app.getSharedPreferences("placa", Context.MODE_PRIVATE).let { it.getInt("dicas", 0) < 2 && System.currentTimeMillis() - it.getLong("dicaEm", 0) > 20 * 3_600_000L }
+
+    /** A pessoa viu a dica. Com [enough], ela já disse que não quer, e não é perguntada de novo. */
+    fun hinted(enough: Boolean = false) = app.getSharedPreferences("placa", Context.MODE_PRIVATE).let { it.edit().putInt("dicas", if (enough) 9 else it.getInt("dicas", 0) + 1).putLong("dicaEm", System.currentTimeMillis()).apply() }
+
     private fun hasUsage(): Boolean = runCatching {
         val ops = app.getSystemService(AppOpsManager::class.java)
         @Suppress("DEPRECATION")

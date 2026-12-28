@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
     private var floor: com.fglauncher.app.ui.kit.Floor? = null
 
     override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+        super.onCreate(state); if (state == null) iconed = byIcon(intent)
         com.fglauncher.app.system.Reader.check(this)
         touched = System.currentTimeMillis()
         val palco = Palco(this).also { it.tag = Palco.TAG; com.fglauncher.app.mouse.Reins.fit(this, it).asleep = { calm } }
@@ -314,7 +314,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
+        super.onNewIntent(intent); iconed = byIcon(intent)
         // Apertar Início já estando no launcher volta ao começo; de novo, abre todos os aplicativos.
         if (intent.hasCategory(Intent.CATEGORY_HOME) || intent.action == Intent.ACTION_MAIN) {
             // De um aplicativo aberto pela mesa, Início volta para a mesa; dela, vem para cá.
@@ -322,6 +322,10 @@ class MainActivity : ComponentActivity() {
             calm = false; homeAgain = System.nanoTime()
         }
     }
+
+    /** O launcher foi aberto pelo ícone dele, na tela de fábrica da TV. */
+    private var iconed = false
+    private fun byIcon(i: Intent?) = i?.categories?.let { Intent.CATEGORY_LEANBACK_LAUNCHER in it || Intent.CATEGORY_LAUNCHER in it } == true
 
     private var eaten = 0
     private var downKey = 0
@@ -332,9 +336,11 @@ class MainActivity : ComponentActivity() {
         hub.dawn.booted(); hub.tv.keepHelper()
         if (HelperService.instance != null) told = false
         hub.scope.launch { com.fglauncher.app.system.Emojis.load(hub.app) }
+        val icon = iconed && hub.store.now.onboarded; iconed = false
         minding = lifecycleScope.launch {
-            if (!hub.tv.wakeHelper() || told || calm || com.fglauncher.app.BuildConfig.LEVE) return@launch
-            told = true; hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.settings.HelperStopped(hub, close) })
+            val lost = hub.tv.wakeHelper()
+            if (told || calm || com.fglauncher.app.BuildConfig.LEVE || !lost && !(icon && hub.tv.strays())) return@launch
+            told = true; hub.events.emit(UiEvent.Show { close -> if (lost) com.fglauncher.app.ui.settings.HelperStopped(hub, close) else com.fglauncher.app.ui.settings.HomeHint(hub, close) })
         }
         com.fglauncher.app.system.Reader.check(this)
         visible = true; seen = true
