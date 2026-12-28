@@ -96,6 +96,20 @@ def religou(o, ate=40):
     for c_, n in (("dumpsys accessibility | head -40", 40), (f"dumpsys activity services {P} | head -40", 40), ("settings get secure enabled_accessibility_services; settings get secure accessibility_enabled; ps -A -o PID,ETIME,NAME | grep -E 'fglauncher|uiautomator|app_process'", 12)): print(f"  -- {c_[:60]}\n" + "\n".join("     " + l[:260] for l in sh(c_).splitlines()[:n]), flush=True)
     for l in [l for l in adb("logcat", "-d", "-b", "all", "-v", "time").splitlines() if re.search(r"AccessibilityManager|HelperService|I/FG |am_kill.*fglauncher|am_proc.*fglauncher", l)][-40:]: print("    ", l[6:260], flush=True)
     return vale(False, o)
+def quedas():
+    """As quedas do launcher instalado. No Android 14 da bancada, a fila de avisos se atrasa vários minutos e acorda cópias que a prova já desinstalou: o dono delas é
+    mais antigo do que o da cópia atual, e elas caem na hora, sem ninguém para usá-las."""
+    maior, velhos = 0, set()
+    for pid, dono in re.findall(r"am_proc_start.*?\[\d+,(\d+),(\d+)," + re.escape(P) + ",", adb("logcat", "-d", "-b", "events")):
+        if int(dono) < maior: velhos.add(pid)
+        maior = max(maior, int(dono))
+    todas = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; nossas = [l for l in todas if l.rsplit("PID: ", 1)[-1].strip() not in velhos]
+    if len(nossas) < len(todas): print(f"quedas de cópias já desinstaladas, fora da conta: {len(todas) - len(nossas)}", flush=True)
+    return nossas
+def fila_vazia():
+    """Logo depois de ligada, a bancada ainda instala os aplicativos do Google, e o aviso de troca do launcher ficaria atrás de centenas de outros."""
+    if API < 33: return
+    t = time.time(); r = sh("timeout 170 cmd activity wait-for-broadcast-idle | tail -1", limite=190); print(f"a fila de avisos esvaziou em {time.time() - t:.0f} s", r.strip()[-90:], flush=True)
 def espera(o, ate):
     fim = time.time() + ate
     while time.time() < fim:
@@ -255,7 +269,7 @@ if os.environ.get("CAPA"):
 SO = os.environ.get("SO")
 if not SO:
     # ---- 1. Por arquivo, com tudo liberado ----
-    print("== por arquivo, com as licenças de quem liberou tudo", flush=True); prepara("/tmp/16.apk", True); a0 = assistente(); r0 = responde(); print("na 1.6:", a0, "responde", r0, flush=True); vale(a0["ligado"], "na 1.6, o assistente está ligado"); foto(f"{API}-a-1.6")
+    print("== por arquivo, com as licenças de quem liberou tudo", flush=True); fila_vazia(); prepara("/tmp/16.apk", True); fila_vazia(); a0 = assistente(); r0 = responde(); print("na 1.6:", a0, "responde", r0, flush=True); vale(a0["ligado"], "na 1.6, o assistente está ligado"); foto(f"{API}-a-1.6")
     if vale(por_arquivo(NOVAS["1890"]), "a tela de instalação do Android abriu"):
         vale(espera(lambda: versao() == "1890", 90), "instalou"); time.sleep(2); logo = assistente(); print("logo depois:", logo, flush=True); foto(f"{API}-a-logo")
         volta(f"{API}-a", lambda: c.aperta("ok")) if API >= 34 else vale(espera(lambda: assistente()["ligado"], 40), f"sem abrir nada, o assistente voltou: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
@@ -336,7 +350,7 @@ if AOVIVO:
     vale(espera(lambda: assistente()["ligado"], 60), "o assistente continua"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(10); foto(f"{API}-v1"); confere("a 1.7 oficial sobre a 1.6", "1790"); t = verifica("v2-em-dia"); vale(em_dia(t, "1.7"), "com a página no ar, a resposta é que está em dia")
     print("== a última de teste acha a 1.7 na página de verdade", flush=True); prepara(NOVAS["1703"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); t = verifica("v3-achou"); vale(oferece(t, "1.7"), "a página oferece a 1.7"); espera(lambda: assistente()["ligado"], 20); time.sleep(2); c.aperta("ok")
     vale(espera(lambda: versao() == "1790", 180), f"baixou do GitHub, conferiu e instalou ({versao()})"); vale(espera(lambda: frente() == P, 40), "e voltou para o launcher"); time.sleep(6); foto(f"{API}-v4-pronto"); confere("pela página de verdade", "1790"); religou("com o assistente ligado")
-    q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-30:])); print("ao vivo:", len(falhas), "falhas", falhas)
+    q = quedas(); vale(not q, f"sem queda {q[:3]}"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-30:])); print("ao vivo:", len(falhas), "falhas", falhas)
     if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
     raise SystemExit(0)
 
@@ -358,7 +372,7 @@ if PROXIMA:
     t = verifica("p5-em-dia"); vale(em_dia(t, "1.9"), "e, já na 1.9, volta a estar em dia")
     print("== um arquivo trocado no caminho", flush=True); v = json.loads(pathlib.Path("/tmp/pagina/versao.json").read_text()); v["versoes"][-1]["arquivos"]["completa"]["sha256"] = "0" * 64; pathlib.Path("/tmp/pagina/versao.json").write_text(json.dumps(v)); prepara(NOVAS["1890"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(16)
     c.aperta("cima"); c.aperta(*["esq"] * 9); c.aperta("ok"); time.sleep(3); c.aperta("ok"); time.sleep(16); foto(f"{API}-p6-recusado"); vale(versao() == "1890", "com a impressão digital errada, nada é instalado")
-    q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-30:])); print("próxima:", len(falhas), "falhas", falhas)
+    q = quedas(); vale(not q, f"sem queda {q[:3]}"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-30:])); print("próxima:", len(falhas), "falhas", falhas)
     if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
     servidor.kill(); raise SystemExit(0)
 
@@ -383,7 +397,7 @@ if os.environ.get("ACORDATROCA"):
         c.aperta("ok"); vale(espera(lambda: versao() == "1890", 90), f"{i + 1}: trocou ({versao()})"); t0 = time.time(); linha = []
         while time.time() - t0 < 50: a = assistente(); linha.append((round(time.time() - t0), a["ligado"], a["marcado"])); time.sleep(1)
         print("   ligado:", "".join("#" if x[1] else "m" if x[2] else "." for x in linha), f"({len(linha)} leituras em 50 s)", flush=True); foto(f"{API}-troca-{i + 1}"); religou(f"{i + 1}: o assistente voltou e ficou", 5)
-    q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}"); print("acordatroca:", len(falhas), "falhas", falhas)
+    q = quedas(); vale(not q, f"sem queda {q[:3]}"); print("acordatroca:", len(falhas), "falhas", falhas)
     if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
     servidor.kill(); raise SystemExit(0)
 
@@ -406,7 +420,7 @@ if API >= 31:
     print("== sozinho", flush=True); pagina(); prepara(NOVAS["1790"], True, {"updates": "AUTO"}); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
     vale(espera(lambda: versao() == "1890", 150), f"atualizou sem ninguém apertar nada ({versao()})"); vale(espera(lambda: frente() == P, 25), "e continua no launcher"); time.sleep(5); vale(assistente()["ligado"], f"com o assistente: {assistente()}"); foto(f"{API}-e-sozinho")
     sem_aviso(f"{API}-sem-aviso")
-q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
+q = quedas(); vale(not q, f"sem queda {q[:3]}")
 print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-60:])); servidor.kill()
 
 # ---- A lista do que se usa, entregue direto ao instalador: diz se o problema, quando há, é dela ou do caminho ----

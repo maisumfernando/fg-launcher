@@ -465,7 +465,11 @@ class NovidadesTest {
         for (p in listOf(Place.APPS, Place.SEARCH, Place.AMBIENT)) { open(p); n += varre("$m-${p.name.lowercase()}", falhas, true, 16); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700) }
         for (s in listOf("inicio", "aparencia", "controle")) { com.fglauncher.app.ui.settings.openAt.value = s; open(Place.SETTINGS); n += varre("$m-ajustes-$s", falhas, true, 26); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700) }
         var fundo = atras(); open(Place.CENTRAL); n += varre("$m-central", falhas, true, 12, 2, fundo); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700)
-        fundo = atras(); sh("input keyevent --longpress $ok"); Thread.sleep(1_200); n += varre("$m-menu", falhas, true, 12, 3, fundo); key(back); Thread.sleep(500)
+        fundo = atras()
+        // Num emulador ocupado, o toque longo às vezes chega como dois toques, ou o menu demora: só se mede quando ele está na tela.
+        fun abriu() = leitor.espera(5_000) { leitor.pecas().any { it.botao && it.texto.isNotBlank() && it.texto !in fundo } }
+        sh("input keyevent --longpress $ok"); if (!abriu()) { log("$m: o menu não veio no primeiro toque longo; na tela: ${leitor.textos().filter(String::isNotBlank).take(8)}"); sh("input keyevent --longpress $ok"); abriu() }
+        Thread.sleep(700); n += varre("$m-menu", falhas, true, 12, 3, fundo); key(back); Thread.sleep(500)
         fundo = atras(); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_300); n += varre("$m-janela", falhas, true, 12, 3, fundo); ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(700)
         log("realce: $n textos medidos, ${falhas.size} com defeito"); falhas.take(40).forEach { log(it) }
         assertTrue("mediu as telas: $n", n > 70); assertEquals("a letra sobre o realce está limpa", emptyList<String>(), falhas.take(8))
