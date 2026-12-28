@@ -81,7 +81,9 @@ ok = libera(); depois = pid(); foto(f"relatos-{API}-7-fim"); print("o Android en
 vai("Manter ligada", "dir", 2); c.aperta("ok"); time.sleep(2.5); n1 = conta(); foto(f"relatos-{API}-8-dez"); vale(n1 == (10, 10) and tem("Está tudo liberado"), f"a tela do primeiro uso mostra {n1}")
 
 # Quem já configurou na 1.7 tem oito: completa as duas que faltam sem refazer os passos.
-revoga(*PERTO, "RECORD_AUDIO"); com(); ajustes(); vai("Privacidade"); c.aperta("dir"); time.sleep(1); vale(vai("Permissões do launcher") and "8/10" in foco(), f"Ajustes mostram oito: {foco()!r}"); c.aperta("ok"); time.sleep(1.5); foto(f"relatos-{API}-9-oito")
+revoga(*PERTO, "RECORD_AUDIO"); com()
+# Encerrar o launcher à força, como a prova faz, desliga o assistente: numa TV de verdade ele continua ligado.
+assistente(True); ajustes(); vai("Privacidade"); c.aperta("dir"); time.sleep(1); vale(vai("Permissões do launcher") and "8/10" in foco(), f"Ajustes mostram oito: {foco()!r}"); c.aperta("ok"); time.sleep(1.5); foto(f"relatos-{API}-9-oito")
 vale(vai("Liberar as que faltam", "baixo", 14) or vai("Liberar as que faltam", "esq", 2), f"há um botão para o que falta: {foco()!r}"); c.aperta("ok"); t = time.time(); ok = libera(60); print(f"levou {time.time() - t:.0f} s"); foto(f"relatos-{API}-10-completou"); vale(ok and not faltam(), f"completa sozinho: {faltam()}")
 c.aperta("voltar"); time.sleep(1); c.aperta("voltar"); time.sleep(1.5); vale("10/10" in " ".join(textos()), f"e Ajustes passam a mostrar 10/10: {foco()!r}"); foto(f"relatos-{API}-11-dez")
 

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -285,7 +286,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
             add(Item(t("Esconder endereços"), t("IP da TV, das câmeras e do celular, para quem mostra ou grava a tela. O olho revela quando você precisar"), Ic.eyeOff, listOf(t("Desligado"), t("Só o texto"), t("Texto e códigos QR"))[c.hideAddresses.coerceIn(0, 2)]) {
                 m.pick(t("Esconder endereços"), listOf(1 to t("Só o texto"), 2 to t("Texto e códigos QR"), 0 to t("Desligado")), c.hideAddresses, mapOf(2 to t("O código QR do celular também leva o endereço dentro dele"))) { v -> set { it.copy(hideAddresses = v) } }
             })
-            add(Item(t("Permissões do launcher"), t("O que foi liberado e para que serve"), Ic.checkCircle, Permissions.list(hub).let { l -> "${l.count { it.granted }}/${l.size}" }) { m.open { close -> PermissionsSheet(hub, close) } })
+            add(Item(t("Permissões do launcher"), t("O que foi liberado e para que serve"), Ic.checkCircle, Permissions.list(hub).let { l -> "${l.count { it.granted }}/${l.size}" }) { m.open { close -> DisposableEffect(Unit) { onDispose { refresh() } }; PermissionsSheet(hub, close) } })
             add(Item(t("Apagar o histórico de uso"), t("É o que alimenta \"Continuar assistindo\", \"Abertos recentemente\" e \"Mais usados neste horário\""), Ic.trash) { set { it.copy(uses = emptyMap()) }; hub.watch.forget(); hub.toast(t("Histórico apagado")) })
             add(Item(t("Privacidade da TV"), glyph = Ic.wrench, needs = dev.opens(Settings.ACTION_PRIVACY_SETTINGS, Settings.ACTION_SECURITY_SETTINGS), run = screen(Settings.ACTION_PRIVACY_SETTINGS, Settings.ACTION_SECURITY_SETTINGS)))
         }),

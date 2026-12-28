@@ -330,7 +330,8 @@ class SlidesTelasTest {
         lit("Aulas", down); key(ok); assertTrue(eyes.espera(6_000) { eyes.tem("Física") && eyes.tem("Vazia") }); lit("Vazia", down); key(ok); assertTrue("a pasta vazia explica", eyes.espera(6_000) { eyes.tem("Nenhuma apresentação nesta pasta") }); Thread.sleep(500); assertNotNull("e tem foco", eyes.foco()); shot("s17-5-vazia")
         key(back); assertTrue("Voltar sobe uma pasta: ${eyes.textos()}", eyes.espera(6_000) { eyes.tem("Física") }); Thread.sleep(500); assertTrue("na pasta de onde se veio: ${eyes.foco()}", eyes.foco()?.texto.orEmpty().startsWith("Vazia"))
         lit("Física", up); key(ok); assertTrue(eyes.espera(6_000) { eyes.tem("Ondas") }); assertFalse("só o que se apresenta", eyes.tem("Lista de compras")); lit("Ondas", down); key(ok); until("a aula abriu da pasta", 40_000) { talk?.show?.let { it.ready && it.count > 0 } == true }; shot("s17-6-abriu"); main { Front.now?.finish() }; Thread.sleep(1_200)
-        val volta = eyes.espera(9_000) { eyes.tem("Abertas há pouco") && eyes.tem("Ondas") }; shot("s17-7-abertas", 0)
+        // Fechar uma tela do launcher leva à tela inicial dele, desde sempre: a lista é aberta de novo, e já traz a aula.
+        ferramenta(); val volta = eyes.espera(9_000) { eyes.tem("Abertas há pouco") && eyes.tem("Ondas") }; shot("s17-7-abertas", 0)
         assertTrue("e passa a aparecer entre as abertas: ${eyes.textos()}, na frente ${Front.now}, lista ${kotlinx.coroutines.runBlocking { hub.decks.recent() }.map { it.name }}", volta); main { Front.now?.finish() }; File(room, "Aulas").deleteRecursively()
     }
 
