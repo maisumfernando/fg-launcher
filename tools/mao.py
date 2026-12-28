@@ -43,7 +43,8 @@ def instala(apk="app/build/outputs/apk/completa/debug/app-completa-debug.apk"): 
 BASE = {"onboarded": True, "language": "pt-BR", "calmAfter": 0, "shortcutsTwo": True, "favorites": ["tool:calc", "tool:timer", "tool:score", "tool:guests", "tool:calendar", "tool:lamp"], "desk": {"known": True, "bare": True, "offer": False}}
 def com(**conf):
     """Abre o launcher do zero com estas configurações."""
-    def grava(): adb("shell", f"run-as {P} sh -c 'mkdir -p files; cat > files/config.json; rm -f files/config.anterior.json'", entra=json.dumps({**BASE, **conf}).encode())
+    def grava(): adb("shell", f"run-as {P} sh -c 'mkdir -p files; cat > files/config.nova && rm -f files/config.anterior.json && mv files/config.nova files/config.json'", entra=json.dumps({**BASE, **conf}).encode())
+    # Trocada de uma vez, e não aos poucos: reaberto pelo Android no meio da gravação, o launcher lia um arquivo vazio e voltava à fábrica.
     # Um launcher pode ser reaberto pelo Android assim que para. Gravada só depois, a configuração nova chegava tarde, e a prova olhava para a tela errada.
     grava(); sh(f"am force-stop {P}"); vivo = sh(f"pidof {P}").strip(); grava()
     if vivo: print(f"o Android reabriu o launcher sozinho ({vivo})", flush=True)

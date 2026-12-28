@@ -304,6 +304,7 @@ class MainActivity : ComponentActivity() {
             return true
         }
         // Soltar um botão que não foi apertado aqui não é um pedido: algumas TVs mandam só isso ao ligar.
+        if (com.fglauncher.app.BuildConfig.DEBUG && (event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_NOTIFICATION)) android.util.Log.i("FGTECLA", "na tela inicial: ${KeyEvent.keyCodeToString(event.keyCode)} ${if (event.action == KeyEvent.ACTION_DOWN) "desce" else "sobe"}, apertada em ${event.downTime}")
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) downKey = if (hub.dawn.groggy) 0 else event.keyCode
         if (event.action == KeyEvent.ACTION_UP && hub.store.now.onboarded && event.keyCode == downKey) when (event.keyCode) {
             KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_NOTIFICATION -> { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)); if (event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_NOTIFICATION) onePanel(); return true }

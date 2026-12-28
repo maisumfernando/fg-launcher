@@ -34,7 +34,13 @@ def desliga(vezes):
         time.sleep(8)
         if not guardado().get("wallMoves"): break
     r = ritmos(); print("quadros por segundo:", r, registro()[-6:], flush=True); foto("fundo8-fim"); off = not guardado().get("wallMoves"); pico = max(r[-3:], default=0); lento = off if 26 <= pico <= 27.5 else len(r) > 1 and pico < 26.5; vale(off == lento, f"desliga-se só quando é lento (desligou: {off}, lento: {lento})")
-    if off: vale(mudou("fundo0-parado", "fundo8-fim") < 1.5, "e a imagem parada volta ao lugar")
+    if off:
+        # Ela volta aos poucos, e em 4K a TV simulada leva alguns segundos para mostrar tudo.
+        for _ in range(8):
+            d = mudou("fundo0-parado", "fundo8-fim")
+            if d < 1.5: break
+            time.sleep(2); foto("fundo8-fim")
+        vale(d < 1.5, f"e a imagem parada volta ao lugar ({d})")
     return off
 if os.environ.get("QUATROK"):
     # Em 4K, o emulador sem placa de vídeo quase para. É a TV que não dá conta de nada: o launcher tem de sair dessa sozinho, sem travar.

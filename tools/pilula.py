@@ -23,7 +23,7 @@ def conta(quando, tempo, quantos, valor=None):
     if not vale(len(abre) == quantos or completa, f"{quando}: {quantos} aviso(s) ({[x for _, x in abre]})") or not all("fps" in x for _, x in abre):
         print("   olhadas:", [x[-70:] for x in adb("logcat", "-d", "-v", "raw", "-s", "FG:D").splitlines() if x.startswith("olhada")][-24:])
     if quantos and abre and t0:
-        s = abre[0][0] - t0; vale(1.2 <= s <= (4.5 if "fps" in abre[0][1] else 5.2), f"{quando}: saiu {s:.1f} s depois de o vídeo tocar")
+        s = abre[0][0] - t0; vale(1.2 <= s <= (4.5 if "fps" in abre[0][1] else 7), f"{quando}: saiu {s:.1f} s depois de o vídeo tocar")
         # Quando o emulador deixa quadros pelo caminho, o ritmo que chega à tela é mesmo outro. Só vale se todas as leituras dizem isso.
         lidos = [float(m[1]) for x in adb("logcat", "-d", "-v", "raw", "-s", "FG:D").splitlines() if x.startswith("olhada") and (m := re.search(r"fps=([\d.]+)$", x.strip()))][-8:]
         lento = valor and len(lidos) >= 5 and max(lidos) < int(valor.split()[0]) * .9

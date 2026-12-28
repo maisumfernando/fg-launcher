@@ -6,6 +6,8 @@ except ImportError: subprocess.run(["pip3", "install", "-q", "--break-system-pac
 QUATRO = os.environ.get("QUATROK"); print("Android", API, "| 4K" if QUATRO else ""); calma()
 if QUATRO: sh("wm size 3840x2160; wm density 640"); time.sleep(3)
 instala(); c = Controle()
+# O launcher é a tela inicial: sem isto, a de fábrica às vezes entrava na frente entre um céu e outro, numa TV simulada lenta.
+sh(f"cmd package set-home-activity {P}/.MainActivity")
 def tem(x): return any(x in v for v in textos())
 def registro(): return [l.split("FG      :")[-1].strip()[:150] for l in adb("logcat", "-d", "-s", "FG:*").splitlines() if "fundo" in l or "ateliê" in l]
 def abre(n, *faixa): return Image.open(OUT / f"{n}.png").convert("RGB").resize((480, 270)).crop(faixa or (250, 50, 470, 125))
