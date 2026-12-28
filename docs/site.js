@@ -64,12 +64,14 @@ fetch(new URL('versao.json',$('script[src*="site.js"]').src),{cache:'no-cache'})
    antes vai até a caixinha. A marca vale para a página inteira e enquanto a aba estiver aberta; nada sai do aparelho. Sem este código (um navegador
    que não o rode), a caixinha não aparece e os botões funcionam, com a frase do termo ao lado. */
 const caixinhas=$$('[data-aceite]'),apks=$$('a[href*="/FG-Launcher"][href$=".apk"]');let aceitou=false;
+/* A página só rola se o destino estiver fora da tela. */
+const avista=e=>{const r=e.getBoundingClientRect();return r.top>=80&&r.bottom<=innerHeight-12};
 const aceita=v=>{aceitou=v;caixinhas.forEach(c=>{c.hidden=false;c.setAttribute('aria-checked',v);c.classList.remove('chama')});apks.forEach(a=>v?a.removeAttribute('aria-disabled'):a.setAttribute('aria-disabled','true'))};
 aceita((()=>{try{return sessionStorage.getItem('aceite')==='1'}catch(e){return false}})());
 caixinhas.forEach(c=>c.onclick=()=>{aceita(!aceitou);try{sessionStorage.setItem('aceite',aceitou?'1':'0')}catch(e){}
  /* Na TV, o foco segue sozinho para o botão de baixar: um OK aceita, o outro baixa. */
- if(natv&&aceitou&&c.closest('.aqui')){const b=$('#baixar');b.focus({preventScroll:true});foca(b,true)}});
-const barra=e=>{if(aceitou)return;e.preventDefault();const s=e.currentTarget.closest('section'),c=$('[data-aceite]',s)||$('#instalar [data-aceite]');c.classList.remove('chama');void c.offsetWidth;c.classList.add('chama');c.focus({preventScroll:true});ultimo=performance.now();foca(c,true)};
+ if(natv&&aceitou&&c.closest('.aqui')){const b=$('#baixar');b.focus({preventScroll:true});foca(b,!avista(b))}});
+const barra=e=>{if(aceitou)return;e.preventDefault();const s=e.currentTarget.closest('section'),c=$('[data-aceite]',s)||$('#instalar [data-aceite]');c.classList.remove('chama');void c.offsetWidth;c.classList.add('chama');c.focus({preventScroll:true});ultimo=performance.now();foca(c,!avista(c))};
 apks.forEach(a=>{a.addEventListener('click',barra);a.addEventListener('auxclick',barra)});
 
 /* Abas da instalação */
