@@ -19,15 +19,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nome: ajustes12, caso: ajustes, api: 31, versao: '1.7', de: '52403640092' }
-          - { nome: ajustes12-sem-socorro, caso: ajustes, api: 31, versao: '1.7', de: '52403640092', socorro: '0' }
-          - { nome: ajustes11, caso: ajustes, api: 30, versao: '1.7', de: '52403640092' }
-          - { nome: ajustes14, caso: ajustes, api: 34, versao: '1.7', de: '52403640092' }
-          - { nome: ajustes12-conserto, caso: ajustes, api: 31, versao: 'conserto', de: '52406397583' }
-          - { nome: ajustes11-conserto, caso: ajustes, api: 30, versao: 'conserto', de: '52406397583' }
-          - { nome: ajustes12-conserto-1.8, caso: ajustes, api: 31, versao: 'conserto-1.8', de: '52406397583' }
-          - { nome: reinicia12-conserto, caso: reinicia, api: 31, versao: 'conserto', de: '52406397583' }
-          - { nome: apaga12-conserto, caso: apaga, api: 31, versao: 'conserto', de: '52406397583' }
+          - { nome: gravado12, caso: gravado, api: 31, versao: '1.7', de: '52403640092' }
+          - { nome: corrida12, caso: corrida, api: 31, versao: '1.7', de: '52403640092' }
+          - { nome: desfaz12, caso: desfaz, api: 31, versao: '1.7', de: '52403640092' }
+          - { nome: desfaz12-sem-socorro, caso: desfaz, api: 31, versao: '1.7', de: '52403640092', socorro: '0' }
+          - { nome: desfaz11, caso: desfaz, api: 30, versao: '1.7', de: '52403640092' }
+          - { nome: desfaz12-conserto, caso: desfaz, api: 31, versao: 'conserto', de: '52406397583' }
+          - { nome: desfaz11-conserto, caso: desfaz, api: 30, versao: 'conserto', de: '52406397583' }
+          - { nome: desfaz14-conserto, caso: desfaz, api: 34, versao: 'conserto', de: '52406397583' }
+          - { nome: desfaz12-conserto-1.8, caso: desfaz, api: 31, versao: 'conserto-1.8', de: '52406397583' }
     name: ${{ matrix.nome }}
     steps:
       - uses: actions/checkout@v4

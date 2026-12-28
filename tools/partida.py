@@ -99,9 +99,9 @@ def ajustes(secao):
         if acha(r"^Aparência$|^Tela inicial$", 2): break
         # Pela barra do alto, com as setas: o penúltimo botão da direita.
         sh("input keyevent 19"); time.sleep(.6); [sh("input keyevent 22") for _ in range(10)]; sh("input keyevent 21"); sh("input keyevent 23"); time.sleep(4)
-    for _ in range(26):
+    for _ in range(12):
         if acha(rf"^{secao}$", 1): return toca(rf"^{secao}$", 1)
-        sh("input keyevent 20"); time.sleep(.4)
+        rola(290)
     foto(f"{API}-sem-secao"); diz("sem a seção", secao, textos()[:50]); return False
 def desce_ate(regra):
     for _ in range(26):
@@ -109,14 +109,15 @@ def desce_ate(regra):
         sh("input keyevent 20"); time.sleep(.4)
     return False
 
-if CASO == "ajustes":
-    comeca()
+def poe_hdmi(tv=False):
+    """Dá à TV simulada a peça de HDMI-CEC que ela não tem."""
     if "hdmi.cec" not in sh("pm list features"):
         diz("a TV simulada vem sem o HDMI-CEC: põe a peça que as TVs de verdade têm"); sh("avbctl disable-verification; settings put global adb_enabled 1"); adb("disable-verity"); reinicia("para poder escrever no sistema"); diz(adb("remount").strip()[-200:])
         pathlib.Path("/tmp/cec.xml").write_text('<permissions><feature name="android.hardware.hdmi.cec" /></permissions>\n')
         # A peça é um programa pequeno que responde ao Android como o HDMI de uma TV: ver tools/partida_cec/Cec.java.
         pathlib.Path("/tmp/fgcec.rc").write_text("service fgcec /system/bin/app_process64 -Djava.class.path=/system/framework/fgcec.jar /system/bin Cec\n    class hal\n    user root\n    group root system\n    seclabel u:r:su:s0\n")
         pathlib.Path("/tmp/fgcec.xml").write_text('<manifest version="1.0" type="device"><hal format="hidl"><name>android.hardware.tv.cec</name><transport>hwbinder</transport><fqname>@1.0::IHdmiCec/default</fqname></hal></manifest>\n')
+        if tv: sh("grep -q ro.hdmi.device_type /vendor/build.prop || echo ro.hdmi.device_type=0 >> /vendor/build.prop")
         PECAS = {"/tmp/cec.xml": "/vendor/etc/permissions/android.hardware.hdmi.cec.xml", "/tmp/fgcec.xml": "/vendor/etc/vintf/manifest/fgcec.xml", "/tmp/fgcec.rc": "/system/etc/init/fgcec.rc", "/tmp/fgcec.jar": "/system/framework/fgcec.jar"}
         def poe():
             for de, para in PECAS.items(): sh(f"mkdir -p {para.rsplit('/', 1)[0]}"); adb("push", de, para); sh(f"chmod 644 {para}; restorecon {para}")
@@ -125,6 +126,69 @@ if CASO == "ajustes":
         if not poe(): reinicia("de novo, para escrever"); diz(adb("remount").strip()[-200:]); poe() or diz("o sistema não aceitou a peça")
         adb("logcat", "-c"); bom = reinicia("com a peça"); comeca() if bom else (achou("com o CEC, sem tocar em nada, esta TV simulada já não liga: o teste não vale"), quedas("sem tocar em nada"), sys.exit(0))
     diz("a peça:", sh("getenforce").strip(), "|", sh("ps -A | grep -i app_process").strip(), "|", sh("lshal 2>/dev/null | grep -i tv.cec").strip()[:160], "|", sh("service list | grep -i hdmi").strip()); print("     ", sh("dumpsys hdmi_control | head -24"), flush=True)
+def socorro(ligado):
+    """O emulador vem com o socorro do Android desligado; as TVs, com ele ligado, a menos que o fabricante o tire."""
+    sh(f"setprop persist.sys.disable_rescue {'false' if ligado else 'true'}; setprop persist.sys.enable_rescue {'true' if ligado else 'false'}")
+GUARDA = "/data/system/users/0/settings_global.xml"
+def no_disco(chave, valor):
+    """Com o sistema parado, escreve um ajuste direto onde o Android o guarda (nulo: apaga). É como ele fica quando a gravação chega ao disco."""
+    sh("stop"); time.sleep(5); sh(f"abx2xml {GUARDA} /data/local/tmp/g.xml 2>/dev/null || cp {GUARDA} /data/local/tmp/g.xml; chmod 644 /data/local/tmp/g.xml"); x = sh("cat /data/local/tmp/g.xml"); r = ET.fromstring(x[x.index("<settings"):x.rindex("</settings>") + 11])
+    v = [e for e in r if e.get("name") == chave]
+    for e in v: r.remove(e)
+    if valor is not None: r.append(ET.Element("setting", {"id": str(max(int(e.get("id")) for e in r) + 1), "name": chave, "value": valor, "package": P}))
+    pathlib.Path("/tmp/g.xml").write_bytes(b"<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n" + ET.tostring(r)); adb("push", "/tmp/g.xml", "/data/local/tmp/g2.xml"); sh(f"cat /data/local/tmp/g2.xml > {GUARDA}; rm -f {GUARDA}.fallback")
+    diz("no disco:", chave, "de", [e.get("value") for e in v], "para", repr(valor))
+def disco(chave):
+    x = sh(f"abx2xml {GUARDA} - 2>/dev/null || cat {GUARDA}"); m = re.search(rf'name="{chave}"[^>]*', x); return m and (re.findall(r' value="([^"]*)"', m.group(0)) or [None])[0]
+def rola(x):
+    sh(f"input swipe {x} 820 {x} 380 450"); time.sleep(1.2)
+def rola_ate(regra, x):
+    for _ in range(12):
+        if acha(regra, 1): return True
+        rola(x)
+    return False
+
+if CASO == "gravado":
+    # O que acontece com a TV quando o texto vazio chega ao disco. Primeiro sem o socorro do Android, depois com ele.
+    comeca(); poe_hdmi(tv=True)
+    for chave in CHAVES[:1] + CHAVES[2:]:
+        chave = chave.split(":")[1]
+        for ligado in (False, True):
+            raiz(); socorro(ligado); time.sleep(1); no_disco(chave, ""); adb("logcat", "-c"); diz(f"== {chave} em branco no disco, {'com' if ligado else 'sem'} o socorro do Android"); adb("reboot"); time.sleep(10); adb("wait-for-device", limite=300)
+            n, paz = vigia(700 if ligado else 240, "ligando"); raiz(); quedas("ligando", 14); v = disco(chave); foto(f"{chave}-{int(ligado)}")
+            achou(f"Android {API}: {chave} em branco no disco, {'com' if ligado else 'sem'} o socorro: o sistema caiu {n} vezes, e a TV {'voltou sozinha' if paz else 'NÃO ligou'}; no disco ficou {v!r}")
+            if not paz: raiz(); no_disco(chave, None); adb("reboot"); time.sleep(10); adb("wait-for-device", limite=300); diz("CERTO: com o ajuste apagado, volta a ligar" if ligada(240) else "NÃO voltou nem com o ajuste apagado"); time.sleep(20)
+    chave = CHAVES[1].split(":")[1]; raiz(); socorro(False); no_disco(chave, ""); adb("logcat", "-c"); adb("reboot"); time.sleep(10); adb("wait-for-device", limite=300); diz(f"== {chave} em branco: ligou" if ligada(240) else f"== {chave} em branco: NÃO ligou"); time.sleep(25); raiz(); s0 = servidor()
+    sh("input keyevent 223"); time.sleep(12); s1 = servidor(); quedas("ao apagar a tela", 14); achou(f"Android {API}: {chave} em branco: a TV cai quando a pessoa a desliga ({s0} -> {s1})") if s0 != s1 else diz("CERTO: apagar a tela não derruba nada")
+elif CASO == "corrida":
+    # O sistema cai no instante em que o texto vazio é gravado. Ele chega ao disco antes disso? Com a TV folgada e com ela ocupada, como uma TV lenta.
+    comeca(); poe_hdmi(); socorro(False); conta = {}
+    for peso in (0, 0, 0, 6, 6, 6, 14, 14, 14, 14):
+        raiz(); sh("settings put global hdmi_control_enabled 1"); time.sleep(4)
+        for _ in range(peso): subprocess.Popen(["adb", "shell", "timeout 9 sh -c 'while :; do :; done'"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(1.5 if peso else 0); s0 = servidor(); sh("settings put global hdmi_control_enabled ''"); time.sleep(7); v = disco("hdmi_control_enabled"); caiu = servidor() != s0; conta.setdefault(peso, []).append(v); diz(f"peso {peso}: caiu {caiu}; no disco {v!r}")
+        if v == "": no_disco("hdmi_control_enabled", "1"); sh("start")
+        time.sleep(12); ligada(200); time.sleep(12)
+    achou(f"Android {API}: o que ficou no disco depois da queda, por peso: {conta}")
+elif CASO == "desfaz":
+    # Tudo pela tela, como a pessoa faz: mexe nos três seletores do HDMI e usa Desfazer tudo.
+    comeca(); poe_hdmi(tv=True); socorro(SOCORRO); [sh("settings delete " + k.replace(":", " ")) for k in CHAVES[1:]]; diz({k: le(k) for k in CHAVES}); instala({}); s0 = servidor(); adb("logcat", "-c")
+    ok = ajustes("Entradas e HDMI")
+    for nome in ("Controlar aparelhos HDMI juntos", "Desligar os aparelhos junto com a TV", "Ligar a TV quando um aparelho ligar"):
+        for _ in range(2): ok = ok and rola_ate(nome, 1250) and toca(nome); time.sleep(1.5)
+    foto(f"{API}-hdmi"); diz("depois de desligar e ligar os três:", {k: le(k) for k in CHAVES}, re.findall(r'"undo".*?\}', sh(f"cat {D}/config.json"), re.S), "| de pé:", servidor() == s0)
+    s0 = servidor(); ok = ok and ajustes("Sistema") and rola_ate("Desfazer tudo o que mudei", 1250); foto(f"{API}-sistema"); ok = ok and toca("Desfazer tudo o que mudei"); time.sleep(2); foto(f"{API}-pergunta"); ok = ok and toca("^Desfazer$"); time.sleep(.5)
+    n, paz = vigia(260, "depois de Desfazer tudo"); quedas("depois de Desfazer tudo", 14); raiz(); v = {k: (le(k), disco(k.split(":")[1])) for k in CHAVES}; foto(f"{API}-depois"); caiu = servidor() != s0
+    if not ok: achou("o caminho pela tela não chegou ao fim: o teste não vale")
+    if caiu or not paz: achou(f"Android {API}, {VERSAO}: Desfazer tudo derrubou o sistema; {'voltou' if paz else 'NÃO voltou'}; agora e no disco: {v}")
+    else: diz(f"Android {API}, {VERSAO}: Desfazer tudo não derrubou nada; agora e no disco: {v}")
+    if CONSERTO: diz("CERTO: os três voltaram a não existir") if ok and not caiu and {x[0] for x in v.values()} == {"null"} else achou(f"o conserto não valeu: {v}")
+    if paz:
+        adb("logcat", "-c"); adb("reboot"); time.sleep(10); adb("wait-for-device", limite=300); n, paz = vigia(260, "ligando depois"); quedas("ligando depois", 14); achou(f"Android {API}, {VERSAO}: depois de Desfazer tudo, a TV caiu {n} vezes ao ligar e {'ligou' if paz else 'NÃO ligou'}") if n or not paz else diz("CERTO: depois disso, a TV liga")
+        raiz(); s0 = servidor(); sh("input keyevent 223"); time.sleep(12); s1 = servidor(); achou(f"Android {API}, {VERSAO}: depois de Desfazer tudo, o sistema cai quando a pessoa desliga a TV") if s0 != s1 else diz("CERTO: desligar pelo controle não derruba nada"); quedas("ao desligar", 14)
+elif CASO == "ajustes":
+    comeca()
+    poe_hdmi()
     # O emulador vem com o socorro desligado; as TVs, com ele ligado, a menos que o fabricante o tire.
     sh(f"setprop persist.sys.disable_rescue {'false' if SOCORRO else 'true'}; setprop persist.sys.enable_rescue {'true' if SOCORRO else 'false'}")
     if not SOCORRO: None; diz("sem o socorro do Android, como nas TVs em que o fabricante o desliga")
