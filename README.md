@@ -7,7 +7,7 @@
 
 ## O que ele tem
 
-**Tela inicial.** Favoritos em foco assim que a TV liga, "Mais usados neste horário" e "Abertos recentemente", atalhos, entradas da TV, câmeras e grupos. Uma câmera também pode ficar entre os favoritos. Tudo muda de lugar, some ou volta.
+**Tela inicial.** Favoritos em foco assim que a TV liga, "Continuar assistindo" com o ponto em que você parou, "Mais usados neste horário", atalhos, entradas da TV, câmeras e grupos. Uma câmera também pode ficar entre os favoritos. Tudo muda de lugar, some ou volta.
 
 **Aparência.** Dezenove temas, cada um claro e escuro, um acabamento de vidro líquido com intensidade e desfoque ajustáveis, fundos nas cores do tema, foto do dia do Bing, paisagens em 4K por tema, fotografias e pinturas de acervos abertos, vídeos aéreos (inclusive os da Apple TV) e modo galeria com moldura. O relógio tem prévia de cada formato antes de aplicar.
 
@@ -37,7 +37,7 @@
 
 **Idiomas.** Dezenove, com variações por país: português do Brasil e de Portugal, inglês, espanhol, francês, alemão, italiano, turco, russo, árabe, híndi, indonésio, chinês e japonês. A página do projeto está nos mesmos dezenove.
 
-**Futebol.** Tabelas, jogos, artilharia e mata-mata dos campeonatos do Brasil, da América do Sul, da Europa e do mundo, com o time do coração em primeiro e avisos opcionais. Os números vêm da Wikipédia, sem conta e sem anúncio.
+**Futebol.** Tabelas, jogos, artilharia e mata-mata dos campeonatos do Brasil, de mais dezessete países das Américas, da Europa e do mundo, com o time do coração em primeiro e avisos opcionais. Os números vêm da Wikipédia, sem conta e sem anúncio.
 
 **Ferramentas e jogos.** Previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de tela, respiração, calculadora, timer, conversor de moedas e medidas, calendário, placar, sorteio, sons para dormir e luminária. Qualquer uma pode ficar na tela inicial, junto dos aplicativos. E sete jogos feitos para o controle, sem internet e sem anúncio: Voo do tucano, 2048, Feira de frutas, Travessia do tatu, Bolo nas alturas, Trem comprido e Gelatinas.
 
