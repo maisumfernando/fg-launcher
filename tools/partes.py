@@ -175,6 +175,9 @@ PRIMEIRO = ("clima4k", "fundo4k", "clima", "clima14", "climafraca", "fundo", "fu
 chosen = {k: chosen[k] for k in [*[x for x in PRIMEIRO if x in chosen], *[x for x in chosen if x not in PRIMEIRO]]}
 # O GitHub não aceita mais de 256 aparelhos de uma vez. A rodada completa vai em duas: "[telas]" e, noutro envio, "[telas] [resto]".
 if "[telas]" in message: chosen = dict([*chosen.items()][250:] if "[resto]" in message else [*chosen.items()][:250])
+# "[mais:pe,clima14]" junta à rodada as partes que pediram repetição.
+mais = re.search(r"\[mais:([\w,]+)\]", message)
+if mais: chosen = {**{k: PEDE[k] for k in mais.group(1).split(",") if k in PEDE}, **chosen}
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 # Na tela do reprodutor de músicas, e passando depressa por muitas telas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.
