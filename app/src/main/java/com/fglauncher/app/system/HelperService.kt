@@ -99,7 +99,7 @@ class HelperService : AccessibilityService() {
         listOfNotNull(panel, camera, notice, rehearsal, sheet).forEach { it.close() }; sheet = null
         listOfNotNull<View>(filter, pointer).forEach { runCatching { windows.removeView(it) } }
         filter = null; pointer = null
-        hub.tv.refresh()
+        hub.tv.dropped(front)
         return super.onUnbind(intent)
     }
 
@@ -124,7 +124,7 @@ class HelperService : AccessibilityService() {
         val window = event.className?.toString()
         // A resposta a quem falou com a TV não é o painel dela nem a tela inicial: fica até a pessoa sair.
         if (pkg in voices) heardAt = android.os.SystemClock.elapsedRealtime()
-        if (stock && quickAt < heardAt && !named(window) && com.fglauncher.app.core.Speech.answers(window, pkg, window in homes, android.os.SystemClock.elapsedRealtime() - heardAt)) {
+        if (stock && quickAt < heardAt && !named(window) && com.fglauncher.app.core.Speech.answers(window, pkg, homely(window), android.os.SystemClock.elapsedRealtime() - heardAt)) {
             android.util.Log.i("FG", "resposta do assistente de voz: $window"); guest = true; main.removeCallbacks(regain); return
         }
         if (if (stock) board(window, before) else panelOf(window)) {
@@ -139,7 +139,7 @@ class HelperService : AccessibilityService() {
             return
         }
         // O aviso atrasado de quem ficou atrás do painel da TV não é a pessoa saindo dele: ver [under].
-        if (!stock) { if (pkg !in rooms && !(pkg == under && android.os.SystemClock.elapsedRealtime() - askedAt < 3_000)) guest = false } else if (guest && homes.isNotEmpty() && window in homes) guest = false
+        if (!stock) { if (pkg !in rooms && !(pkg == under && android.os.SystemClock.elapsedRealtime() - askedAt < 3_000)) guest = false } else if (guest && homes.isNotEmpty() && homely(window)) guest = false
         door.front(pkg, false, hub.apps.all.value.any { it.pkg == pkg })
         if (!hub.tv.stock(pkg) && pkg != before) hub.apps.onFront(pkg)
         // Sem a depuração, o botão Início ainda abre a tela original: o assistente troca de volta na hora.
@@ -190,12 +190,15 @@ class HelperService : AccessibilityService() {
     /** Em algumas TVs, o painel mora num aplicativo só dele, e não no da tela inicial. */
     private fun panelOf(window: String?) = window != null && window in boards && hub.store.now.let { it.quickKey && it.onboarded }
 
+    /** Esta janela é a tela inicial da TV? Há TVs com mais de uma, como a do modo básico, e só uma delas atende o botão Início: as outras se reconhecem pelo nome. */
+    private fun homely(window: String?) = window != null && (window in homes || !named(window) && Morning.homely(window))
+
     /** A própria TV chama esta janela de painel. */
     private fun named(window: String?) = window != null && (window in boards || BOARD.containsMatchIn(window.substringAfterLast('.')))
 
     /** Esta janela da TV é o painel dela? Pelo nome que a TV anuncia ou, se ela não anuncia nenhum, por ter aparecido sem ninguém apertar Início. [behind] é quem estava na frente. */
     private fun board(window: String?, behind: String?): Boolean {
-        if (window == null || window in homes || !hub.store.now.quickKey || !hub.store.now.onboarded) return false
+        if (window == null || homely(window) || !hub.store.now.quickKey || !hub.store.now.onboarded) return false
         if (named(window)) return true
         val now = android.os.SystemClock.elapsedRealtime()
         // Por cima de um jogo ou de um aplicativo vale o mesmo: uma tela da TV que não é a inicial dela, sem ninguém apertar Início, é o painel.
@@ -253,15 +256,16 @@ class HelperService : AccessibilityService() {
     private var quickDown = false
     /** Quando o botão de configurações rápidas foi apertado pela última vez. */
     private var quickAt = -60_000L
-    private val quickLong = Runnable { quickHeld = true; tvPanel() }
+    private var quickDownAt = -1L
+    private val quickLong = Runnable { quickHeld = true; if (serve(quickDownAt)) tvPanel() }
 
     /** Um toque abre o painel do launcher; segurar abre o da TV. */
     private fun quick(e: KeyEvent): Boolean {
         if (e.keyCode !in GEAR || !hub.store.now.let { it.quickKey && it.onboarded }) return false
         when (e.action) {
             // Nos primeiros instantes depois de a TV acender, este botão não é da pessoa: é a TV se arrumando. E soltar sem ter apertado não conta.
-            KeyEvent.ACTION_DOWN -> if (e.repeatCount == 0) { quickHeld = false; quickDown = !hub.dawn.groggy; main.removeCallbacks(quickLong); if (quickDown) main.postDelayed(quickLong, 650) }
-            KeyEvent.ACTION_UP -> { main.removeCallbacks(quickLong); if (quickDown && !quickHeld) ourPanel(); quickDown = false }
+            KeyEvent.ACTION_DOWN -> if (e.repeatCount == 0) { quickHeld = false; quickDown = !hub.dawn.groggy; quickDownAt = e.downTime; main.removeCallbacks(quickLong); if (quickDown) main.postDelayed(quickLong, 650) }
+            KeyEvent.ACTION_UP -> { main.removeCallbacks(quickLong); if (quickDown && !quickHeld && serve(e.downTime)) ourPanel(); quickDown = false }
         }
         return true
     }
@@ -773,6 +777,13 @@ class HelperService : AccessibilityService() {
         private val BOARD = Regex("dashboard|quick.?setting|quick.?panel|notification|side.?panel|control.?center", RegexOption.IGNORE_CASE)
         /** Os nomes que o botão de configurações rápidas tem no Android. */
         private val GEAR = setOf(KeyEvent.KEYCODE_NOTIFICATION, KeyEvent.KEYCODE_SETTINGS)
+        private var served = -1L
+        /**
+         * Este aperto da engrenagem, contado pela hora em que ela desceu, ainda não foi atendido? O Android só espera meio segundo pela resposta do
+         * assistente: numa TV ocupada, ele entrega a tecla também à tela da frente. Na inicial, o painel abria e se fechava no mesmo toque; ao
+         * segurar, abriam o da TV e o nosso.
+         */
+        fun serve(downAt: Long): Boolean { if (downAt == served) return false; served = downAt; return true }
         /** O botão de voz, com os três nomes que os fabricantes lhe dão. */
         private val TALKING = setOf(KeyEvent.KEYCODE_ASSIST, KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_SEARCH)
         /** As teclas que andam pela tela de escolha de botões. */

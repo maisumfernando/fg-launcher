@@ -307,7 +307,8 @@ class MainActivity : ComponentActivity() {
         if (com.fglauncher.app.BuildConfig.DEBUG && (event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_NOTIFICATION)) android.util.Log.i("FGTECLA", "na tela inicial: ${KeyEvent.keyCodeToString(event.keyCode)} ${if (event.action == KeyEvent.ACTION_DOWN) "desce" else "sobe"}, apertada em ${event.downTime}")
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) downKey = if (hub.dawn.groggy) 0 else event.keyCode
         if (event.action == KeyEvent.ACTION_UP && hub.store.now.onboarded && event.keyCode == downKey) when (event.keyCode) {
-            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_NOTIFICATION -> { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)); if (event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_NOTIFICATION) onePanel(); return true }
+            KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_NOTIFICATION -> { if (HelperService.serve(event.downTime)) { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)); onePanel() }; return true }
+            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_INFO -> { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)); return true }
             // Em alguns controles, este é o nome do botão de voz. Entregue ao Android, ele chama o assistente, como na tela de fábrica; a busca do
             // launcher só o atende numa TV sem assistente. Até a 1.7, ela o tomava sempre, e nessas TVs o botão de voz não falava com ninguém.
             KeyEvent.KEYCODE_SEARCH -> if (com.fglauncher.app.system.Original.voices(hub).isEmpty()) { hub.events.tryEmit(UiEvent.Open(Place.SEARCH)); return true }
@@ -347,8 +348,10 @@ class MainActivity : ComponentActivity() {
         val icon = iconed && hub.store.now.onboarded; iconed = false
         minding = lifecycleScope.launch {
             val lost = hub.tv.wakeHelper()
-            if (told || calm || com.fglauncher.app.BuildConfig.LEVE || !lost && !(icon && hub.tv.strays())) return@launch
-            told = true; hub.events.emit(UiEvent.Show { close -> if (lost) com.fglauncher.app.ui.settings.HelperStopped(hub, close) else com.fglauncher.app.ui.settings.HomeHint(hub, close) })
+            // O launcher se consertou sozinho, mas a TV o fecha toda hora: só a pessoa, nos ajustes dela, resolve isso.
+            val shut = if (lost || told) 0 else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { hub.tv.shut() }
+            if (told || calm || com.fglauncher.app.BuildConfig.LEVE || !lost && shut == 0 && !(icon && hub.tv.strays())) return@launch
+            told = true; hub.events.emit(UiEvent.Show { close -> if (lost) com.fglauncher.app.ui.settings.HelperStopped(hub, close) else if (shut > 0) com.fglauncher.app.ui.settings.ShutByTv(hub, shut, close) else com.fglauncher.app.ui.settings.HomeHint(hub, close) })
         }
         // O Android encerrou o launcher enquanto a TV dava as licenças: a janela volta, e termina de onde parou.
         if (!resumed && hub.store.now.onboarded) hub.tv.halfway?.let { why -> resumed = true; hub.scope.launch { for (i in 1..40) { if (hub.tv.linked) break; kotlinx.coroutines.delay(250) }; hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.UnlockSheet(hub, { hub.tv.arrivedAll(); close() }, connect = why == "conexao", stats = why == "numeros") }) } }

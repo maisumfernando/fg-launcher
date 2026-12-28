@@ -137,6 +137,20 @@ fun HomeHint(hub: Hub, close: () -> Unit) {
     TurnOnHelper(hub, close, {}, t("Você voltou pelo ícone do launcher. Com o assistente do controle ligado, o botão Início traz você para cá de qualquer lugar."))
 }
 
+/** A TV fecha o launcher à força, e o botão Início se perde até ele ser aberto de novo: ver [com.fglauncher.app.core.Shut]. */
+@Composable
+fun ShutByTv(hub: Hub, times: Int, close: () -> Unit) {
+    LaunchedEffect(Unit) { hub.tv.shutTold() }
+    Sheet(t("Esta TV está fechando o launcher"), t("Foram {0} vezes nos últimos dias. Depois disso, o botão Início abre a tela original da TV até você voltar para cá.", times), width = 620.dp, glyph = Ic.house) {
+        Txt(if (android.os.Build.MANUFACTURER.equals("TCL", true)) t("Na TCL, abra também o Guarda de Segurança (Safety Guard, em inglês), entre nas permissões, procure a inicialização automática e libere o FG Launcher.")
+            else t("Procure nos ajustes da TV, ou no aplicativo de limpeza dela, a memória, a energia e a inicialização automática, e deixe o FG Launcher de fora da limpeza."), Type.small, Fg.c.muted, Modifier.padding(bottom = 12.dp))
+        Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp)) {
+            Button(t("Entendi"), Ic.check, primary = true) { close() }
+            Button(t("Não avisar de novo")) { hub.tv.shutTold(enough = true); close() }
+        }
+    }
+}
+
 /** Falta o assistente: diz por quê, liga, espera ele acordar e só então segue com [next]. */
 @Composable
 private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit, why: String = t("É ele que percebe qual botão você aperta. Assim que ligar, você continua daqui."), lost: Boolean = false, no: () -> Unit = {}) {

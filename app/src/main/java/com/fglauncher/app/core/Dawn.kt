@@ -46,6 +46,10 @@ object Morning {
      */
     fun wakes(window: String?): Boolean = window != null && "bootmode" in window.lowercase()
 
+    /** O nome de uma tela inicial: "HomeActivity", "VanillaModeHomeActivity", "HomeScreen". */
+    fun homely(window: String): Boolean = HOMELY.containsMatchIn(window.substringAfterLast('.'))
+    private val HOMELY = Regex("(^|[a-z0-9])Home(Screen|Page)?(Activity)?$")
+
     /** Uma tela que ficou apagada menos do que isto não é uma TV que foi desligada: alguém se arrependeu, ou foi só um piscar. */
     const val NAP = 4_000L
 

@@ -154,6 +154,8 @@ ANTES.update({"site1": (f"{S}#s01_europa", "1", 31), "site2": (f"{S}#s02_europa"
 TUDO.update({k + s: (k, "", a) for k in ("amanhecer", "engrenagem") for s, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))} | {"assistindo": ("assistindo", "", 31), "assistindo14": ("assistindo", ""), "icone": ("icone", "", 31), "icone14": ("icone", ""), "iconegoogle": ("icone", "", 31), "iconegoogle14": ("icone", ""), "relatos": ("relatos", "", 31), "relatos11": ("relatos", "", 30), "relatos14": ("relatos", "")} | {"voz" + x: ("voz", "", v) for x, v in (("", 31), ("14", 34), ("google", 31), ("google14", 34))} | {k + x: (k, "", v) for k in ("codigo", "ideias") for x, v in (("", 31), ("14", 34))})
 # A sombra pronta das letras sobre a foto contra a de antes, desenhada a cada quadro.
 # "Ao ligar a TV, abrir" e a TV que reinicia sem parar.
+# O botão Início que se perde quando a TV desliga o assistente ou fecha o launcher.
+TUDO.update({"inicio" + s: ("inicio", "", a) for s, a in (("", 31), ("14", 34), ("11", 30), ("google", 31), ("google14", 34))})
 TUDO.update({"partida": ("partida", "", 31), "partida14": ("partida", ""), "partidafraca": ("partida", "", 26, "tv_1080p", 2, 1536)})
 TUDO.update({"relevo": ("relevo", "", 31), "relevo14": ("relevo", ""), "relevofraca": ("relevo", "", 26, "tv_1080p", 2, 1024), "relevo4k": ("relevo", "", 31, "tv_4k")})
 # O papel de parede do tempo, em cada tipo de TV.

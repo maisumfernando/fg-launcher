@@ -103,6 +103,40 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
     /** Algumas TVs desligam os assistentes a cada reinício. Se a pessoa quis o dela ligado, ele volta. */
     fun keepHelper() { refresh(); val c = store.now; if (c.helperOn && c.helperKeep && !state.value.helper) setHelper(true) }
 
+    private var turns = emptyList<Long>()
+    /**
+     * O assistente foi desligado com o launcher de pé. Sem ele, o botão Início abre a tela original da TV, e até a 1.7 só a pessoa, abrindo o launcher de
+     * novo, o trazia de volta. Agora ele volta em seguida, se a licença de ajustes protegidos foi dada. Quem o desligou nas telas de ajustes, com
+     * [front] na frente, sabe o que quis; e com uma TV que insiste não se briga.
+     */
+    fun dropped(front: String?) {
+        refresh(); val c = store.now
+        if (!c.helperOn || !c.helperKeep || !c.onboarded) return
+        scope.launch {
+            delay(1_500); refresh()
+            // Ainda marcado como ligado: é o próprio Android trocando de mãos, e ele mesmo o religa.
+            if (HelperService.instance != null || state.value.helper || !state.value.secure || !store.now.helperOn) return@launch
+            if (front != null && (front.endsWith(".settings") || front == "com.android.settings")) { android.util.Log.i("FG", "o assistente foi desligado nos ajustes da TV"); return@launch }
+            val t = com.fglauncher.app.core.Shut.again(turns, android.os.SystemClock.elapsedRealtime())
+            android.util.Log.i("FG", "a TV desligou o assistente, com $front na frente: ${if (t == null) "ela insiste" else "volta"}")
+            turns = t ?: return@launch; keepHelper()
+        }
+    }
+
+    /** Quantas vezes a TV fechou o launcher à força nos últimos dias, quando vale a pena contar isso à pessoa; zero, quando não. */
+    fun shut(): Int {
+        val c = store.now; if (Build.VERSION.SDK_INT < 30 || !c.onboarded || !c.homeGuard || !c.helperOn) return 0
+        // Na bancada, as provas fecham o launcher à força o tempo todo.
+        if (com.fglauncher.app.BuildConfig.DEBUG && Settings.Global.getInt(resolver, "fg_conta_fechadas", 0) == 0) return 0
+        val n = app.getSharedPreferences("placa", Context.MODE_PRIVATE); val now = System.currentTimeMillis(); val told = n.getLong("fechadoEm", 0)
+        if (n.getInt("fechadoAvisos", 0) >= com.fglauncher.app.core.Shut.TELLS || now - told in 0..com.fglauncher.app.core.Shut.REST) return 0
+        val ends = runCatching { app.getSystemService(android.app.ActivityManager::class.java).getHistoricalProcessExitReasons(me, 0, 0).filter { it.processName == me }.map { com.fglauncher.app.core.Shut.End(it.timestamp, it.reason == android.app.ApplicationExitInfo.REASON_USER_REQUESTED, it.description.orEmpty()) } }.getOrDefault(emptyList())
+        return com.fglauncher.app.core.Shut.times(ends, now, told).let { if (it >= com.fglauncher.app.core.Shut.OFTEN) it else 0 }
+    }
+
+    /** A pessoa viu a janela que conta. Com [enough], ela não quer mais saber. */
+    fun shutTold(enough: Boolean = false) = app.getSharedPreferences("placa", Context.MODE_PRIVATE).let { it.edit().putLong("fechadoEm", System.currentTimeMillis()).putInt("fechadoAvisos", if (enough) 9 else it.getInt("fechadoAvisos", 0) + 1).apply() }
+
     /** Liga o assistente e confere se a TV deixou. Quando ela o desmarca logo depois, só a depuração resolve: [reclaim]. */
     suspend fun tryHelper(): Boolean {
         if (!setHelper(true)) return false

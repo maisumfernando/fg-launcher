@@ -32,7 +32,7 @@ O FG Launcher 1.8 conserta o que vocês relataram e refaz o Continuar assistindo
 - **Nenhum botão some da barra do alto:** quando falta lugar, ela desliza.
 - **O código do celular abre mais vezes,** também com VPN na TV, e a janela explica o que conferir quando não abre.
 - **Botão de voz:** nos controles que o chamam de "busca", ele volta a chamar o assistente da TV.
-- **Botão Início:** quando a TV desliga o assistente do controle, o aviso traz o caminho para a TCL: Guarda de Segurança.
+- **Botão Início:** quando a TV desliga o assistente do controle com outro aplicativo aberto, ele volta sozinho em segundos, para quem liberou as permissões. Se a TV fecha o launcher à força toda hora, ele conta isso e mostra o caminho para a TCL: Guarda de Segurança.
 - **No Futebol, descer cai sempre no Brasileirão.**
 
 A lista completa está em [Novidades](https://github.com/maisumfernando/fg-launcher/blob/main/CHANGELOG.md).
