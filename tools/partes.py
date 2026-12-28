@@ -148,6 +148,8 @@ ANTES = {"antesfirme": ("firmeantes", "", 31), "antesfirme14": ("firmeantes", ""
 # As telas do site, em cada idioma. Não entram na rodada completa: só quando se pede.
 S = "com.fglauncher.app.SiteTelasTest"
 ANTES.update({"site1": (f"{S}#s01_europa", "1", 31), "site2": (f"{S}#s02_europa", "1", 31), "site3": (f"{S}#s03_asia", "1", 31), "site4": (f"{S}#s04_europa", "1", 31), "site5": (f"{S}#s05_estatisticas", "", 31)})
+# A 1.8: a TV que dorme e acorda, e o que os aplicativos de vídeo contam ao Android.
+TUDO.update({k + s: (k, "", a) for k in ("sonda18",) for s, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))})
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
 DOZE = {k + "12": (*NOVO[k][:2], 31) for k in ("casa", "permissoes", "texto", "ponte", "ponteiro", "pe", "sobre", "original", "cameras")}

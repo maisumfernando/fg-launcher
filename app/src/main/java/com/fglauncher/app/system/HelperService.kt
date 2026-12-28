@@ -105,6 +105,7 @@ class HelperService : AccessibilityService() {
         if (pointer != null) clicker.stir(event)
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        if (com.fglauncher.app.BuildConfig.DEBUG) android.util.Log.i("FGJANELA", "$pkg ${event.className} | tela ${MainActivity.visible} | há ${android.os.SystemClock.elapsedRealtime() - homeAt} ms do Início")
         if (pkg == "com.android.systemui") arrived(pkg)
         if (pkg == "android" || pkg == "com.android.systemui" || "inputmethod" in pkg) return
         // Uma janela do launcher por cima de outro aplicativo não é o launcher na frente. Quando é uma tela dele, ela mesma avisa.
@@ -280,6 +281,7 @@ class HelperService : AccessibilityService() {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
+        if (com.fglauncher.app.BuildConfig.DEBUG) android.util.Log.i("FGTECLA", "${KeyEvent.keyCodeToString(code)} ${if (event.action == KeyEvent.ACTION_DOWN) "desce" else "sobe"} ${event.repeatCount} aparelho ${event.deviceId}")
         Fluid.pressed()
         if (event.action == KeyEvent.ACTION_UP) com.fglauncher.app.ui.kit.Lead.lifted = event.downTime
         if (hub.vigil.mine(event)) return false
