@@ -63,7 +63,7 @@ C = "com.fglauncher.app.CamerasTelasTest"
 def c(*names): return ",".join(f"{C}#{x}" for x in names)
 CAMERAS = {
     "camfavoritas": (c("c01_favoritos", "c02_cadastro"), "1", 31), "camprevia": (c("c03_previa", "c05_lentes"), "1", 31),
-    "camproblemas": (c("c04_problemas"), "1", 31), "camfoco": (c("c10_foco_volta"), "1", 31), "campeso": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 31), "camidiomas": (c("c07_idiomas"), "1", 31), "cambusca": (c("c14_busca"), "1", 31), "campassa": (c("c11_passagem"), "1", 31), "campassa14": (c("c11_passagem"), "1"), "camteimosas": (c("c12_passagem_teimosas", "c13_congelada"), "1", 31),
+    "camproblemas": (c("c04_problemas"), "1", 31), "camfoco": (c("c10_foco_volta"), "1", 31), "campeso": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 31), "camidiomas": (c("c07_idiomas"), "1", 31), "cambusca": (c("c14_busca"), "1", 31), "campassa": (c("c11_passagem"), "1", 31), "campassa14": (c("c11_passagem"), "1"), "camteimosas": (c("c12_passagem_teimosas", "c13_congelada"), "1", 31), "camtorta": (c("c15_fora_do_padrao"), "1", 31), "camtorta11": (c("c15_fora_do_padrao"), "1", 30), "camtorta14": (c("c15_fora_do_padrao"), "1"),
     "cam14": (c("c03_previa", "c05_lentes"), "1"), "cam4k": (c("c08_no_palco", "c06_peso_leveza"), "1", 31, "tv_4k"),
     "camfraca": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 26, "tv_1080p", 2, 1024),
 }
@@ -149,7 +149,7 @@ ANTES = {"antesfirme": ("firmeantes", "", 31), "antesfirme14": ("firmeantes", ""
 S = "com.fglauncher.app.SiteTelasTest"
 ANTES.update({"site1": (f"{S}#s01_europa", "1", 31), "site2": (f"{S}#s02_europa", "1", 31), "site3": (f"{S}#s03_asia", "1", 31), "site4": (f"{S}#s04_europa", "1", 31), "site5": (f"{S}#s05_estatisticas", "", 31)})
 # A 1.8: a TV que dorme e acorda, e o que os aplicativos de vídeo contam ao Android.
-TUDO.update({k + s: (k, "", a) for k in ("amanhecer",) for s, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))} | {"assistindo": ("assistindo", "", 31), "assistindo14": ("assistindo", ""), "icone": ("icone", "", 31), "icone14": ("icone", "")})
+TUDO.update({k + s: (k, "", a) for k in ("amanhecer",) for s, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))} | {"assistindo": ("assistindo", "", 31), "assistindo14": ("assistindo", ""), "icone": ("icone", "", 31), "icone14": ("icone", ""), "relatos": ("relatos", "", 31), "relatos11": ("relatos", "", 30), "relatos14": ("relatos", "")})
 SONDA18 = {"sonda18" + s: ("sonda18", "", a) for s, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))}
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.

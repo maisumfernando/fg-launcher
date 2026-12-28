@@ -321,28 +321,61 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
 
     // ---- Concessão de licenças ----
 
-    data class Step(val title: String, val command: String)
+    /**
+     * @param given esta licença já foi dada? Nulo quando o Android não deixa saber.
+     * @param heavy dar esta licença pode fazer o Android encerrar o launcher: no 11, é o que acontece com a de instalar aplicativos.
+     */
+    data class Step(val title: String, val command: String, val heavy: Boolean = false, val given: (() -> Boolean)? = null)
 
     /** @param stats a licença opcional das estatísticas do vídeo: só entra quando a pessoa a pede. */
     fun grants(stats: Boolean = false): List<Step> {
         val helper = "$me/${HelperService::class.java.name}"
         val listener = "$me/${NoticeService::class.java.name}"
+        fun has(vararg p: String) = p.all { app.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+        fun runtime(title: String, vararg p: String) = Step(title, p.joinToString("; ") { "pm grant $me $it" }) { has(*p) }
+        val sdk = Build.VERSION.SDK_INT
         return listOf(
             // Primeiro, para o Android aceitar os passos seguintes. Só existe do 13 em diante.
             Step(k("Aceitar as configurações restritas"), "appops set $me ACCESS_RESTRICTED_SETTINGS allow"),
-            Step(k("Alterar ajustes do sistema"), "appops set $me WRITE_SETTINGS allow"),
-            Step(k("Alterar ajustes protegidos"), "pm grant $me android.permission.WRITE_SECURE_SETTINGS"),
-            Step(k("Ver o uso dos aplicativos"), "appops set $me GET_USAGE_STATS allow"),
-            Step(k("Aparecer sobre outros aplicativos"), "appops set $me SYSTEM_ALERT_WINDOW allow"),
-            Step(k("Mostrar notificações e o que está tocando"), "cmd notification allow_listener $listener"),
-            Step(k("Ouvir os botões do controle"), "settings put secure enabled_accessibility_services ${quote(withHelper(helper))}; settings put secure accessibility_enabled 1"),
-            Step(k("Gerenciar arquivos do pendrive"), "appops set $me MANAGE_EXTERNAL_STORAGE allow"),
-            Step(k("Continuar assistindo"), "pm grant $me android.permission.READ_TV_LISTINGS"),
-            Step(k("Não ser encerrado em segundo plano"), "dumpsys deviceidle whitelist +$me"),
-            Step(k("Instalar a versão nova do launcher"), "appops set $me REQUEST_INSTALL_PACKAGES allow"),
+            Step(k("Alterar ajustes do sistema"), "appops set $me WRITE_SETTINGS allow") { Settings.System.canWrite(app) },
+            Step(k("Alterar ajustes protegidos"), "pm grant $me android.permission.WRITE_SECURE_SETTINGS") { has(android.Manifest.permission.WRITE_SECURE_SETTINGS) },
+            Step(k("Ver o uso dos aplicativos"), "appops set $me GET_USAGE_STATS allow") { hasUsage() },
+            Step(k("Aparecer sobre outros aplicativos"), "appops set $me SYSTEM_ALERT_WINDOW allow") { Settings.canDrawOverlays(app) },
+            Step(k("Mostrar notificações e o que está tocando"), "cmd notification allow_listener $listener") { Settings.Secure.getString(resolver, "enabled_notification_listeners").orEmpty().contains("$me/") },
+            Step(k("Ouvir os botões do controle"), "settings put secure enabled_accessibility_services ${quote(withHelper(helper))}; settings put secure accessibility_enabled 1") { Settings.Secure.getString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty().contains("$me/") },
+            runtime(k("Continuar assistindo"), "android.permission.READ_TV_LISTINGS"),
+            // Até a 1.7, estas duas ficavam de fora, e a conta parava em oito de dez.
+            if (sdk >= 31) runtime(k("Dispositivos por perto"), android.Manifest.permission.BLUETOOTH_CONNECT, android.Manifest.permission.BLUETOOTH_SCAN) else runtime(k("Dispositivos por perto"), android.Manifest.permission.ACCESS_FINE_LOCATION),
+            runtime(k("Som da TV"), android.Manifest.permission.RECORD_AUDIO),
+            Step(k("Não ser encerrado em segundo plano"), "dumpsys deviceidle whitelist +$me") { app.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(me) },
             // Só existem nas TVs TCL; nas outras o comando não encontra a operação e nada muda.
             Step(k("Iniciar junto com a TV (TCL)"), "appops set $me APP_AUTO_START allow; appops set $me AUTO_START allow"),
-        ) + if (stats) listOf(Step(k("Ler os números do vídeo"), "pm grant $me ${Nerd.DUMP}")) else emptyList()
+        ) + (if (stats) listOf(Step(k("Ler os números do vídeo"), "pm grant $me ${Nerd.DUMP}") { has(Nerd.DUMP) }) else emptyList()) + listOf(
+            // Por último, as que podem fechar o launcher: se ele cair aqui, todo o resto já está dado.
+            if (sdk >= 30) Step(k("Gerenciar arquivos do pendrive"), "appops set $me MANAGE_EXTERNAL_STORAGE allow", true) { android.os.Environment.isExternalStorageManager() }
+            else runtime(k("Gerenciar arquivos do pendrive"), android.Manifest.permission.READ_EXTERNAL_STORAGE, android.Manifest.permission.WRITE_EXTERNAL_STORAGE).copy(heavy = true),
+            Step(k("Instalar a versão nova do launcher"), "appops set $me REQUEST_INSTALL_PACKAGES allow", true) { runCatching { app.packageManager.canRequestPackageInstalls() }.getOrDefault(false) },
+        )
+    }
+
+    /** Quantas licenças ainda faltam, das que o Android deixa conferir. */
+    fun missing(stats: Boolean = false): Int = grants(stats).count { s -> runCatching { s.given?.invoke() }.getOrNull() == false }
+
+    /** A pessoa já autorizou a depuração antes, e o launcher pode ligá-la e desligá-la sozinho: dá para completar o que falta sem refazer os passos. */
+    val keyed: Boolean get() = state.value.secure && File(app.filesDir, "chave-depuracao").exists()
+
+    /** Completa as licenças que faltam: abre a depuração por alguns segundos, libera e fecha. Se já estava ligada, fica como a pessoa a deixou. */
+    suspend fun complete(stats: Boolean, why: String, onStep: (Step, Boolean) -> Unit): Boolean = withContext(NonCancellable) {
+        val was = debugging; val dev = developer
+        try {
+            if (!was) {
+                notes.edit().putBoolean("depuracao", true).commit()
+                if (!runCatching { Settings.Global.putInt(resolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 1); Settings.Global.putInt(resolver, Settings.Global.ADB_ENABLED, 1) }.getOrDefault(false)) return@withContext false
+            }
+            var tries = 0
+            while (true) { val r = connect(ask = true); if (r is DebugShell.State.Ready) break; if (r is DebugShell.State.WaitingApproval || ++tries > 12) return@withContext false; delay(1_000) }
+            grantAll(stats, why, onStep)
+        } finally { if (!was) shut(dev) }
     }
 
     /** Soma o serviço do launcher aos que já existem, para não desligar um leitor de tela em uso. */
@@ -351,12 +384,40 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         return (now + helper).joinToString(":")
     }
 
-    suspend fun grantAll(stats: Boolean = false, onStep: (Step, Boolean) -> Unit): Boolean {
+    private val notes get() = app.getSharedPreferences("placa", Context.MODE_PRIVATE)
+    /**
+     * A liberação parou no meio porque o Android encerrou o launcher ao dar uma licença: diz para que ela era, e a janela volta de onde parou. Só vale por
+     * uns minutos, para não reabrir sozinha uma que a pessoa largou.
+     */
+    val halfway: String? get() = notes.getString("liberando", null)?.split('|')?.let { p -> p[0].takeIf { System.currentTimeMillis() - (p.getOrNull(1)?.toLongOrNull() ?: 0) in 0..240_000 } }
+    fun arrivedAll() { notes.edit().remove("liberando").apply() }
+    /** A tela do primeiro uso em que a pessoa estava, que o Android também pode interromper ao dar uma licença. */
+    var page: Int get() = notes.getInt("passo", 0); set(v) { notes.edit().putInt("passo", v).apply() }
+
+    /**
+     * Um passo que pode encerrar o launcher segue na TV sem depender dele, e é a própria TV que o traz de volta. Até a 1.7, no Android 11, a tela sumia aqui,
+     * voltava ao começo, e a conexão avançada parecia nunca ligar.
+     */
+    private suspend fun leap(step: Step, why: String): String? {
+        notes.edit().putString("liberando", "$why|${System.currentTimeMillis()}").commit(); store.flush()
+        val out = sh("nohup sh -c 'p=\$(pidof $me); sleep 0.4; ${step.command}; sleep 2; [ \"\$(pidof $me)\" = \"\$p\" ] || am start -n $me/com.fglauncher.app.MainActivity' </dev/null >/dev/null 2>&1 &") ?: return null
+        for (i in 1..12) { delay(250); if (step.given?.invoke() != false) break }
+        delay(600)
+        return if (step.given?.invoke() != false) out else "Error"
+    }
+
+    /** O Android diz que sim, e a licença às vezes só aparece um instante depois. */
+    private suspend fun awaits(step: Step): Boolean { for (i in 1..8) { if (step.given?.invoke() != false) return true; delay(150) }; return false }
+
+    /** @param why para que é a liberação: quem a pediu volta a vê-la se o Android encerrar o launcher no meio. */
+    suspend fun grantAll(stats: Boolean = false, why: String = "", onStep: (Step, Boolean) -> Unit): Boolean {
         for (step in grants(stats)) {
+            if (step.given?.invoke() == true) { onStep(step, true); continue }
+            if (step.heavy) { val out = leap(step, why) ?: return false; onStep(step, "Error" !in out); continue }
             val out = sh(step.command) ?: return false
-            onStep(step, "Exception" !in out && "Error" !in out || step.title.endsWith("(TCL)") || "RESTRICTED" in step.command && Build.VERSION.SDK_INT < 33)
+            onStep(step, "Exception" !in out && "Error" !in out && (step.given == null || awaits(step)) || step.title.endsWith("(TCL)") || "RESTRICTED" in step.command && Build.VERSION.SDK_INT < 33)
         }
-        refresh()
+        arrivedAll(); refresh()
         return true
     }
 

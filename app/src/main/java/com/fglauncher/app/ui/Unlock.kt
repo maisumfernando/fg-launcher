@@ -64,14 +64,16 @@ fun Unlock(hub: Hub, connect: Boolean = false, stats: Boolean = false, onDone: (
     val access by hub.tv.access.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
-    var finished by remember { mutableStateOf(if (stats) hub.nerd.allowed else access.secure && if (connect) access.hasShell else access.helper) }
+    var finished by remember { mutableStateOf(if (hub.tv.halfway != null) false else if (stats) hub.nerd.allowed else if (connect) access.secure && access.hasShell else hub.tv.missing() == 0) }
     var problem by remember { mutableStateOf<String?>(null) }
     val done = remember { mutableStateListOf<Pair<String, Boolean>>() }
     val total = remember { hub.tv.grants(stats).size }
     val go = remember { FocusRequester() }
 
-    val stage = remember(access, tick, finished) {
-        when { finished -> Stage.DONE; access.hasShell -> Stage.GRANT; hub.tv.debugging -> Stage.ACCEPT; hub.tv.developer -> Stage.USB; else -> Stage.DEVELOPER }
+    /** Quem já autorizou a TV uma vez não refaz os passos: o launcher liga a depuração, completa o que falta e a desliga. */
+    var alone by remember { mutableStateOf(!finished && !connect && hub.tv.keyed) }
+    val stage = remember(access, tick, finished, alone) {
+        when { finished -> Stage.DONE; alone -> Stage.GRANT; access.hasShell -> Stage.GRANT; hub.tv.debugging -> Stage.ACCEPT; hub.tv.developer -> Stage.USB; else -> Stage.DEVELOPER }
     }
     // O pedido da TV cobre o launcher. Se ele sai da tela e nada foi aceito, o passo volta a oferecer o botão em vez de esperar.
     val covered = remember { booleanArrayOf(false) }
@@ -92,13 +94,18 @@ fun Unlock(hub: Hub, connect: Boolean = false, stats: Boolean = false, onDone: (
         if (busy) return
         busy = true; problem = null; done.clear()
         hub.scope.launch {
-            val ok = hub.tv.grantAll(stats) { step, fine -> done += step.title to fine }
+            val ok = hub.tv.grantAll(stats, if (connect) "conexao" else if (stats) "numeros" else "tudo") { step, fine -> done += step.title to fine }
             delay(500); hub.tv.refresh(); hub.tv.compile(now = true)
             busy = false
             if (ok) finished = true else problem = k("A conexão caiu no meio. Aperte de novo: o que já foi liberado continua valendo.")
         }
     }
-    LaunchedEffect(stage) { if (stage == Stage.GRANT && done.isEmpty()) free() }
+    LaunchedEffect(Unit) {
+        if (!alone) return@LaunchedEffect
+        busy = true
+        hub.scope.launch { val ok = hub.tv.complete(stats, if (stats) "numeros" else "tudo") { step, fine -> done += step.title to fine }; hub.tv.refresh(); busy = false; if (ok) finished = true else done.clear(); alone = false }
+    }
+    LaunchedEffect(stage) { if (stage == Stage.GRANT && done.isEmpty() && !alone) free() }
 
     fun link() {
         if (busy) return
@@ -134,6 +141,8 @@ fun Unlock(hub: Hub, connect: Boolean = false, stats: Boolean = false, onDone: (
                 Stage.GRANT -> k("Estou liberando uma por uma. Leva alguns segundos.")
                 Stage.DONE -> if (hub.tv.debugging) k("O launcher já tem o que precisa, e isso continua valendo com a depuração desligada. Desligar é o mais seguro.") else k("O launcher já tem tudo de que precisa.")
             }), Type.text, Fg.c.muted)
+            // A que o Android chama de microfone assusta quem a encontra depois na lista da TV: ela é dita antes.
+            if (stage != Stage.DONE && !stats) Txt(t("Entram todas as licenças da lista. A de microfone é só para levar o som da TV ao celular, em \"Ouvir pelo celular\"."), Type.small, Fg.c.muted, lines = 2)
             if (stage == Stage.GRANT) { Meter(done.size / total.toFloat(), Modifier.fillMaxWidth().padding(vertical = 4.dp)); done.lastOrNull()?.let { Txt(t(it.first), Type.small, Fg.c.muted, lines = 1) } }
             done.filter { !it.second }.takeIf { stage == Stage.DONE && it.isNotEmpty() }?.let { l -> Txt(t("A TV não aceitou: {0}", l.joinToString(", ") { t(it.first).replaceFirstChar { c -> c.lowercase() } }), Type.small, Fg.c.muted, lines = 3) }
             problem?.let { Txt(t(it), Type.text, Fg.c.danger, lines = 4) }

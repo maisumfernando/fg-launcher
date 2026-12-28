@@ -70,7 +70,9 @@ import kotlinx.coroutines.delay
 /** Primeiro uso: três telas, tudo já respondido. Quem só apertar OK chega ao fim com a TV pronta. */
 @Composable
 fun Onboarding(hub: Hub) {
-    var step by rememberSaveable { mutableIntStateOf(0) }
+    var step by rememberSaveable { mutableIntStateOf(hub.tv.page.coerceIn(0, 2)) }
+    // Dar uma licença pode fazer o Android fechar o launcher. Ele volta para a tela em que a pessoa estava, e não para o começo.
+    LaunchedEffect(step) { hub.tv.page = step }
     val conf = Fg.conf
     val modals = LocalModals.current
     val go = remember(step) { FocusRequester() }
@@ -78,7 +80,7 @@ fun Onboarding(hub: Hub) {
     OnBack(step > 0) { step-- }
     val top = remember { FocusRequester() }
     val body = remember { FocusRequester() }
-    fun finish() = hub.store.edit { it.copy(onboarded = true, favorites = it.favorites.ifEmpty { hub.apps.suggested() }) }
+    fun finish() { hub.tv.page = 0; hub.store.edit { it.copy(onboarded = true, favorites = it.favorites.ifEmpty { hub.apps.suggested() }) } }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 64.dp, vertical = 40.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) { repeat(3) { i -> val w = ease(if (i == step) 30f else 9f); Box(Modifier.width(w.dp).height(6.dp).background(if (i <= step) Fg.c.accent else Fg.c.line, CircleShape)) } }
@@ -123,7 +125,7 @@ fun Onboarding(hub: Hub) {
 private fun Grants(hub: Hub, first: FocusRequester, onNext: () -> Unit) {
     val access by hub.tv.access.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
-    var way by rememberSaveable { mutableStateOf("") }
+    var way by rememberSaveable { mutableStateOf(if (hub.tv.halfway == null) "" else "all") }
     val list = remember(access, tick) { Permissions.list(hub) }
     val modals = LocalModals.current
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh(); tick++ }

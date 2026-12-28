@@ -106,7 +106,10 @@ fun PermissionsSheet(hub: Hub, close: () -> Unit) {
     var tick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { hub.tv.refresh(); tick++ }
     val list = remember(access, tick) { Permissions.list(hub) }
-    Tall(t("Permissões do launcher"), t("Cada uma pode ser retirada quando quiser, nos ajustes da TV."), width = 640, foot = { Button(t("Fechar"), primary = true) { close() } }) {
+    Tall(t("Permissões do launcher"), t("Cada uma pode ser retirada quando quiser, nos ajustes da TV."), width = 640, foot = {
+        if (!com.fglauncher.app.BuildConfig.LEVE && list.any { !it.granted }) Button(t("Liberar as que faltam"), Ic.lightning) { modals.open { done -> com.fglauncher.app.ui.UnlockSheet(hub, { done(); hub.tv.refresh(); tick++ }) } }
+        Button(t("Fechar"), primary = true) { close() }
+    }) {
         items(list, key = { it.id }) { p -> Line(t(p.title), t(p.why), p.glyph, on = p.granted) { if (p.blocked && !p.granted) modals.open { done -> RestrictedSheet(hub, done) } else p.ask() } }
     }
 }
