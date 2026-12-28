@@ -126,7 +126,7 @@
  "É uma proteção do Android 13 em diante para tudo o que vem de fora da Play Store. O launcher percebe e mostra dois caminhos: \"Permitir configurações restritas\", nas informações do aplicativo, ou a autorização pela própria TV, nas opções do desenvolvedor. É uma vez só. Depois, desligue a depuração: o launcher oferece o botão, e as permissões continuam valendo.": "Play ストア以外から入れたアプリに対する、Android 13 以降の保護機能です。ランチャーが検知して 2 つの方法を示します。アプリ情報の「制限付き設定を許可」、または開発者向けオプションでテレビ自身から許可する方法です。必要なのは一度だけです。そのあとデバッグをオフにしてください。ランチャーにボタンがあり、権限はそのまま有効です。",
  "Se preferir um computador, com a depuração ligada: <code>adb shell appops set com.fglauncher.app ACCESS_RESTRICTED_SETTINGS allow</code>": "パソコンで行う場合は、デバッグをオンにして： <code>adb shell appops set com.fglauncher.app ACCESS_RESTRICTED_SETTINGS allow</code>",
  "TV TCL": "TCL のテレビ",
- "Se ele não abrir sozinho ao ligar a TV, abra o Safety Guard, entre em Permission Shield, Auto Launch e libere o FG Launcher.": "テレビをつけても自動で開かないときは、Safety Guard を開き、Permission Shield、Auto Launch と進んで FG Launcher を許可します。",
+ "Se ele não abrir sozinho ao ligar a TV, abra o Guarda de Segurança (Safety Guard, em inglês), entre nas permissões, procure a inicialização automática e libere o FG Launcher.": "テレビをつけても自動で開かないときは、Safety Guard を開き、Permission Shield、Auto Launch と進んで FG Launcher を許可します。",
  "O Android disse que a origem é desconhecida": "提供元が不明だと表示される",
  "Aparece para todo aplicativo fora da Play Store. Baixe sempre desta página ou do GitHub do projeto, onde dá para ler o código.": "Play ストア以外のアプリでは必ず表示されます。必ずこのページか、コードを読めるプロジェクトの GitHub からダウンロードしてください。",
  "Quero tirar": "削除したい",
