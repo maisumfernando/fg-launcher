@@ -13,3 +13,5 @@ Vale o que passou com o mesmo `app/src/main` do código final. Se um conserto me
 - **A TV simulada do Android 14 se fecha** com o vidro sobre uma foto, na música e no descanso. Essas partes usam a outra placa de vídeo (a lista `OUTRO`, em `tools/partes.py`).
 - **Uma máquina lenta** passa do tempo de espera. A mesma prova, repetida sozinha, passa; se falhar três vezes no mesmo ponto, é para olhar.
 - **O aviso do próprio Android** sobre notificações tapa um pedaço da tela, e o texto dali não se lê. `tools/emulador.sh` desliga esse aviso.
+- **A Wikipédia recusa por pressa** as máquinas do GitHub quando muitas provas pedem páginas juntas. O launcher descansa um minuto e tenta de novo, e as provas do futebol e dos papéis de parede esperam por isso.
+- **A leitura da tela** (`uiautomator`) desliga o assistente por um instante: uma tecla dada logo depois dela se perde.
