@@ -25,10 +25,12 @@ def ocupada(fn, s=1.6):
 toque = lambda: c.aperta(TECLA, gap=.05)
 def aos_dois(): toque(); sh("input keyevent 83")
 def dorme_e(como, espera): sh("input keyevent 82"); time.sleep(3); sh("input keyevent 223"); time.sleep(5); sh("input keyevent 224"); time.sleep(espera); como()
+# Esta TV simulada tem um painel próprio? Sem o assistente do controle, a tecla é toda dela.
+assistente(False); outro() if OUTRO else casa(); antes = frente(); toque(); time.sleep(4); DELA = "da TV" if frente() != antes else "nenhum"; print("com o assistente desligado, a engrenagem mostra:", frente(), "| painel próprio:", DELA == "da TV"); sh("input keyevent 4"); time.sleep(1); assistente(True)
 prova("um toque", toque)
 for i in (1, 2, 3): prova(f"um toque com a TV ocupada, vez {i}", lambda: ocupada(toque))
 for i in (1, 2): prova(f"um toque que chega aos dois, vez {i}", aos_dois)
-prova("segurar", lambda: c.aperta(TECLA, segura=1.1), "da TV"); prova("segurar com a TV ocupada", lambda: ocupada(lambda: c.aperta(TECLA, segura=1.1)), "da TV")
+prova("segurar", lambda: c.aperta(TECLA, segura=1.1), DELA); prova("segurar com a TV ocupada", lambda: ocupada(lambda: c.aperta(TECLA, segura=1.1)), DELA)
 if OUTRO:
     prova("por cima de outro aplicativo, um toque", toque, onde=outro)
     for i in (1, 2): prova(f"por cima de outro aplicativo, com a TV ocupada, vez {i}", lambda: ocupada(toque), onde=outro)
