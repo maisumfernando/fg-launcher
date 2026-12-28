@@ -44,7 +44,7 @@ class AmpliarTelasTest {
     private val ui by lazy { UiDevice.getInstance(ins) }
     private val auto get() = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
     private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(auto.executeShellCommand(c)).bufferedReader().readText()
-    private fun log(s: String) = android.util.Log.i("FGTESTE", s)
+    private fun log(s: String) { android.util.Log.i("FGTESTE", s) }
     private fun shot(name: String, wait: Long = 500) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
     private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(300) }
     private fun home() { ins.runOnMainSync { app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }; repeat(40) { if (!MainActivity.visible) Thread.sleep(150) }; Thread.sleep(1_200) }
