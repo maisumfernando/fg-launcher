@@ -21,9 +21,9 @@
 "celular.titulo": "Il telefono diventa *tastiera e trackpad*",
 "celular.texto": "Inquadra il codice sulla TV con la fotocamera. Si apre una pagina, senza installare nulla, e da lì mandi anche foto e file.",
 "cameras.titulo": "Le telecamere di casa, *dal vivo*",
-"cameras.texto": "Tutte affiancate, o una sola a schermo intero. Se preferisci, resta in un angolo mentre il film continua.",
+"cameras.texto": "Tutte affiancate, una sola a schermo intero o in un angolo, con il film. Una guida aiuta ad aggiungere la tua, un passo per schermata.",
 "estatisticas.titulo": "Il film è *davvero in 4K?*",
-"estatisticas.texto": "Risoluzione, fotogrammi al secondo, HDR e formato audio di ciò che è in riproduzione, letti dalla TV stessa. Quello che lei nasconde non appare.",
+"estatisticas.texto": "Risoluzione, fotogrammi al secondo, HDR e audio, letti dalla TV stessa. Un avviso breve quando inizia il video, o il pannello completo quando lo chiedi.",
 "futebol.titulo": "Tutta la classifica, *con la tua squadra*",
 "futebol.texto": "Classifiche, partite e risultati del Brasile, dell’Europa e di altri diciassette Paesi delle Americhe, aggiornati quando apri.",
 "futebol.selo1": "Avviso quando la partita sta per iniziare",
@@ -50,5 +50,9 @@
 "atualiza.texto": "Il launcher avvisa, scarica e installa sopra, con le tue impostazioni al loro posto. Nulla su di te o sulla tua TV viene inviato a nessuno.",
 "fim.funcoes": "funzioni che Google TV *non ha di serie*",
 "fim.gratis": "È *gratis*",
-"fim.baixar": "Apri questo indirizzo nel browser della TV o inquadralo con la fotocamera del telefono"
+"fim.baixar": "Apri questo indirizzo nel browser della TV o inquadralo con la fotocamera del telefono",
+"tempo.titulo": "Lo sfondo *è il cielo là fuori*",
+"tempo.texto": "Sole, pioggia, neve o temporale, di giorno e di notte, com'è adesso nella tua città.",
+"lupa.titulo": "Lo schermo *più grande*, in qualsiasi app",
+"lupa.texto": "Un tasto del telecomando ingrandisce l'immagine. Le frecce la spostano, OK cambia dimensione, e Indietro lascia usare la TV così."
 }

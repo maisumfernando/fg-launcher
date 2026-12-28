@@ -10,7 +10,7 @@
 "celular.titulo": "El móvil se convierte en *teclado y trackpad*",
 "cameras.titulo": "Las cámaras de casa, *en directo*",
 "estatisticas.titulo": "¿La película es *de verdad 4K?*",
-"estatisticas.texto": "Resolución, fotogramas por segundo, HDR y formato de sonido de lo que se está viendo, leídos de la propia TV. Lo que ella oculta no aparece.",
+"estatisticas.texto": "Resolución, fotogramas por segundo, HDR y sonido, leídos de la propia TV. Un aviso corto cuando empieza el vídeo, o el panel completo cuando lo pidas.",
 "futebol.titulo": "La clasificación completa, *con tu equipo*",
 "futebol.texto": "Clasificación, partidos y resultados de Brasil, de Europa y de otros diecisiete países de América, actualizados cuando la abres.",
 "janela.texto": "Vídeos aéreos, paisajes, cuadros de museo y tus propias fotos, con la hora en la esquina.",
@@ -19,5 +19,6 @@
 "arrumar.texto": "Aplicaciones, accesos directos, botones de arriba y panel rápido aceptan tu orden. Lo que no usas se quita de en medio.",
 "fim.baixar": "Abre esta dirección en el navegador de la TV o apunta con la cámara del móvil",
 "assistindo.titulo": "Sigue *donde lo dejaste*",
-"assistindo.texto": "Películas, series y vídeos que empezaste, en el punto en que quedaron. Solo entra lo que has visto y la aplicación le ha contado a la TV."
+"assistindo.texto": "Películas, series y vídeos que empezaste, en el punto en que quedaron. Solo entra lo que has visto y la aplicación le ha contado a la TV.",
+"lupa.texto": "Un botón del mando amplía la imagen. Las flechas la mueven, OK cambia el tamaño, y Volver deja usar la TV así."
 }

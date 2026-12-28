@@ -9,7 +9,9 @@ mesa
 apresentacoes
 celular
 cameras
+tempo
 estatisticas
+lupa
 futebol
 janela
 temas

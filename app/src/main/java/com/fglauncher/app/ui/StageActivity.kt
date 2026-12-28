@@ -127,7 +127,8 @@ class StageActivity : ScreenActivity() {
     override fun onCreate(state: Bundle?) { path = intent.getStringExtra("arquivo").orEmpty(); take = sign(path); super.onCreate(state) }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); setIntent(intent); val p = intent.getStringExtra("arquivo").orEmpty(); val s = sign(p); if (s != take || talk?.show?.trouble != null) { path = p; take = s } }
     override fun onResume() { super.onResume(); talk?.let { Talk.now.value = it } }
-    override fun onPause() { stopMoving(); if (isFinishing && Talk.now.value === talk) Talk.now.value = null; super.onPause() }
+    // Quem volta à lista já acha esta apresentação entre as abertas: a tela de trás se atualiza antes de esta acabar.
+    override fun onPause() { stopMoving(); if (isFinishing) talk?.let { keep(it.show, opened) }; if (isFinishing && Talk.now.value === talk) Talk.now.value = null; super.onPause() }
     override fun onStop() { if (Talk.now.value === talk) Talk.now.value = null; super.onStop() }
     override fun onDestroy() { hold.removeCallbacksAndMessages(null); drop(); super.onDestroy() }
     private fun drop() { val t = talk ?: return; keep(t.show, opened); if (Talk.now.value === t) Talk.now.value = null; talk = null; t.show.close(); brought?.let { Passage.drop(it, this) }; brought = null }

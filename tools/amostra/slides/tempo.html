@@ -1,0 +1,46 @@
+<!--{"luz":["#1d4a7a","#4a3410"],"passa":"nuvens","forma":"tela","cores":{"c":"#ffd98a"},"olho":"l:Céu da sua cidade","onde":["Ajustes","Papel de parede"],"glifo":"cloudSun"}-->
+<div class="cena"><i class="ceu c0"></i><i class="ceu c1"></i><i class="ceu c2"></i><i class="ceu c3"></i><i class="ceu c4"></i><div class="estrelas"></div><i class="lua"></i><i class="sol"><b></b></i><div class="nuvens claras"></div><div class="nuvens densas"></div><svg class="raio" viewBox="0 0 200 420"><path d="M118 0L30 214h62L58 420l118-262h-70L150 0z"/></svg>
+<div class="cidade"><svg viewBox="0 0 1920 300" preserveAspectRatio="none"><path class="tras" d="M0 170h90V96h110v60h70V60h96v84h120V110h84v70h100V84h130v70h90V40h74v96h110v-52h100v90h80V70h120v80h110v-66h90v86h96V100h120v60h130v140H0z"/><path class="frente" d="M0 220h130v-60h120v84h90v-54h140v70h110v-96h96v80h150v-44h120v60h100v-90h110v74h134v-52h110v66h120v-96h84v90h140v-60h110v54h146v70H0z"/></svg><div class="janelas"></div></div><div class="chuva"></div><div class="neve"></div><i class="clarao"></i><div class="veu"></div>
+<div class="placa"><div class="vira3"></div></div></div>
+<style>
+.s-tempo .ceu,.s-tempo .estrelas,.s-tempo .chuva,.s-tempo .neve,.s-tempo .clarao,.s-tempo .nuvens{position:absolute;left:0;top:0;width:1920px;height:1080px;opacity:0;transition:opacity 1.5s;overflow:hidden}
+.s-tempo .c0{background:linear-gradient(180deg,#1d5fae 0,#4d93d6 52%,#a9d2ee 86%,#d8e6ea 100%)}.s-tempo .c1{background:linear-gradient(180deg,#3a4d61 0,#5a7084 58%,#8397a5 100%)}.s-tempo .c2{background:linear-gradient(180deg,#141a30 0,#2c3450 56%,#566078 100%)}.s-tempo .c3{background:linear-gradient(180deg,#5b7189 0,#8ea4b8 60%,#cbd6de 100%)}.s-tempo .c4{background:linear-gradient(180deg,#060d26 0,#152350 60%,#3d3f6d 100%)}
+.s-tempo .estrelas i{position:absolute;border-radius:50%;background:#fff;animation:pisca 3s ease-in-out infinite}
+.s-tempo .sol{position:absolute;left:1290px;top:150px;width:250px;height:250px;border-radius:50%;background:radial-gradient(circle at 42% 38%,#fffdf0 0,#ffe28f 58%,#ffc24f 100%);transform:translate3d(0,760px,0);transition:transform 1.8s cubic-bezier(.3,.8,.2,1)}
+.s-tempo .sol b{position:absolute;left:-290px;top:-290px;width:830px;height:830px;border-radius:50%;background:radial-gradient(circle,rgba(255,232,160,.62) 0,rgba(255,232,160,0) 66%)}
+.s-tempo .lua{position:absolute;left:1330px;top:130px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffbe8 0,#e6dab8 72%);transform:translate3d(0,-420px,0);transition:transform 1.8s cubic-bezier(.3,.8,.2,1)}
+.s-tempo .nuvem{position:absolute;width:560px;height:210px}.s-tempo .nuvem i{position:absolute;border-radius:50%;background:var(--n)}
+.s-tempo .claras{--n:rgba(255,255,255,.88)}.s-tempo .densas{--n:#5d6b79}
+.s-tempo .raio{position:absolute;left:1180px;top:210px;width:220px;height:462px;fill:#fff3b8;opacity:0}
+.s-tempo .cidade{position:absolute;left:0;top:780px;width:1920px;height:300px}.s-tempo .cidade svg{position:absolute;left:0;top:0;width:1920px;height:300px}
+.s-tempo .tras{fill:#22384e}.s-tempo .frente{fill:#101d2c}
+.s-tempo .janelas{position:absolute;left:0;top:0;width:1920px;height:300px;opacity:0;transition:opacity 1.5s}.s-tempo .janelas i{position:absolute;width:15px;height:21px;border-radius:3px;background:#ffd98a}
+.s-tempo .chuva i{position:absolute;top:-220px;width:4px;height:170px;border-radius:2px;background:linear-gradient(180deg,rgba(214,230,250,0),rgba(214,230,250,.95));animation:molha .8s linear infinite}@keyframes molha{to{transform:translate3d(-170px,1400px,0)}}
+.s-tempo .neve i{position:absolute;top:-40px;border-radius:50%;background:#fff;animation:floco 6s linear infinite}@keyframes floco{50%{transform:translate3d(60px,570px,0)}to{transform:translate3d(-20px,1140px,0)}}
+.s-tempo .clarao{background:#dfe6ff;transition:none}
+.s-tempo .veu{background:linear-gradient(90deg,rgba(6,12,24,.86) 0,rgba(6,12,24,.7) 52%,rgba(6,12,24,0) 100%)}
+.s-tempo .txt{text-shadow:0 2px 18px rgba(4,8,18,.6)}
+.s-tempo .placa{position:absolute;right:110px;top:560px;width:560px;height:180px;perspective:1300px}[dir=rtl] .s-tempo .placa{right:auto;left:110px;direction:rtl}
+.s-tempo .vira3{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;padding:0 40px;border-radius:44px;background:rgba(8,16,30,.74);border:3px solid rgba(255,255,255,.22)}
+.s-tempo .vira3 .ic{font-size:96px;color:var(--c)}.s-tempo .vira3 em{font-size:84px;font-weight:800;margin:0 26px 6px;font-feature-settings:"tnum";direction:ltr}.s-tempo .vira3 b{flex:1;font-size:36px;font-weight:700;line-height:1.1}
+</style>
+<script>
+  var K=[[0,'sun','31°',t('l:Céu limpo')],[1,'rain','23°',t('l:Chuva')],[2,'storm','21°',t('l:Tempestade')],[3,'snow','-1°',t('l:Neve')],[4,'moonStars','19°',t('l:Céu limpo')]],ceus=qq('.ceu',el),pl=q('.vira3',el),i,j,e,at=-1;
+  function poe(n,v){q('.'+n,el).style.opacity=v}
+  if(!q('.nuvem',el)){
+    var L=[[960,96,1],[1370,30,1.25],[1180,300,.8],[1500,360,1],[620,180,.9],[180,60,1.1]],B=[[0,80,190],[110,20,230],[270,0,250],[400,60,190]];
+    ['claras','densas'].forEach(function(n,k){L.slice(0,k?6:4).forEach(function(l,z){var u=novo('div','nuvem',q('.'+n,el));u.style.cssText='left:'+(l[0]+(k?-60:40))+'px;top:'+(l[1]-(k?40:0))+'px';u.k=l[2]*(k?1.35:.8);u.innerHTML=B.map(function(b){return '<i style="left:'+b[0]+'px;top:'+b[1]+'px;width:'+b[2]+'px;height:'+(b[2]*.72)+'px"></i>'}).join('')})});
+    for(i=0;i<40;i++){e=novo('i','',q('.estrelas',el));j=sorte(3,8);e.style.cssText='left:'+Math.round(sorte(760,1900))+'px;top:'+Math.round(sorte(0,640))+'px;width:'+j+'px;height:'+j+'px;animation-delay:-'+sorte(0,3).toFixed(1)+'s'}
+    for(i=0;i<(LEVE?22:46);i++){e=novo('i','',q('.chuva',el));e.style.cssText='left:'+Math.round(sorte(0,2080))+'px;animation-delay:-'+sorte(0,.8).toFixed(2)+'s;animation-duration:'+sorte(.62,.95).toFixed(2)+'s'}
+    for(i=0;i<(LEVE?18:40);i++){e=novo('i','',q('.neve',el));j=Math.round(sorte(9,24));e.style.cssText='left:'+Math.round(sorte(0,1910))+'px;width:'+j+'px;height:'+j+'px;animation-delay:-'+sorte(0,7).toFixed(1)+'s;animation-duration:'+sorte(5,9).toFixed(1)+'s'}
+    [[30,250],[70,250],[160,190],[200,190],[200,226],[370,220],[420,262],[620,186],[650,222],[760,262],[850,240],[1010,226],[1050,262],[1090,226],[1240,214],[1270,252],[1370,240],[1520,196],[1550,232],[1640,232],[1690,266],[1840,264]].forEach(function(v){novo('i','',q('.janelas',el)).style.cssText='left:'+v[0]+'px;top:'+v[1]+'px'})
+  }
+  qq('.nuvem',el).forEach(function(u,z){var s=' scale('+u.k+')',d=z%2?70:-70;c.move(u,[{transform:'translate3d('+-d+'px,0,0)'+s},{transform:'translate3d('+d+'px,0,0)'+s}],{duration:9000+z*1300,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})});
+  // Um tempo de cada vez: o céu, o que cai dele e a placa mudam juntos.
+  function faz1(n){at=n;var k=K[n],chove=n===1||n===2;ceus.forEach(function(x,z){x.style.opacity=z===n?1:0});
+    q('.sol',el).style.transform=n===0?'none':'';q('.lua',el).style.transform=n===4?'none':'';poe('claras',n===0?1:n===3?.7:0);poe('densas',chove?1:0);poe('chuva',chove?1:0);poe('neve',n===3?1:0);poe('estrelas',n===4?1:0);poe('janelas',n===0?0:1);
+    c.move(pl,[{transform:'none'},{transform:'rotateX(88deg)'}],{duration:260,easing:'ease-in'});c.t(270,function(){pl.innerHTML=ic(k[1])+'<em>'+k[2]+'</em><b>'+k[3]+'</b>';c.move(pl,[{transform:'rotateX(-88deg)'},{transform:'none'}],420)});
+    if(n===2)c.t(1500,function(){c.move(q('.raio',el),[{opacity:0},{opacity:1,offset:.12},{opacity:.25,offset:.3},{opacity:.9,offset:.42},{opacity:0}],900);c.move(q('.clarao',el),[{opacity:0},{opacity:.24,offset:.15},{opacity:0}],1000)})}
+  pl.innerHTML=ic('sun')+'<em>31°</em><b>'+K[0][3]+'</b>';ceus.forEach(function(x,z){x.style.opacity=z?0:1});c.t(120,function(){faz1(0)});
+  c.cada(3600,function(){faz1((at+1)%5)});
+</script>

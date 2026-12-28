@@ -21,9 +21,9 @@
 "celular.titulo": "Ponsel menjadi *keyboard dan trackpad*",
 "celular.texto": "Arahkan kameranya ke kode di TV. Sebuah halaman terbuka tanpa memasang apa pun, dan dari sana foto serta berkas Anda juga terkirim.",
 "cameras.titulo": "Kamera di rumah, *langsung*",
-"cameras.texto": "Semua berdampingan, atau satu saja di layar penuh. Kalau mau, ia tetap di sudut sementara film berlanjut.",
+"cameras.texto": "Semua berdampingan, satu di layar penuh, atau di sudut bersama film. Panduan membantu menambahkan kamera Anda, satu langkah per layar.",
 "estatisticas.titulo": "Filmnya *benar-benar 4K?*",
-"estatisticas.texto": "Resolusi, frame per detik, HDR, dan format suara dari yang sedang diputar, dibaca langsung dari TV. Yang disembunyikan TV tidak muncul.",
+"estatisticas.texto": "Resolusi, frame per detik, HDR, dan suara, dibaca dari TV itu sendiri. Pemberitahuan singkat saat video dimulai, atau panel lengkap saat diminta.",
 "futebol.titulo": "Klasemen lengkap, *dengan tim Anda*",
 "futebol.texto": "Klasemen, pertandingan, dan hasil dari Brasil, Eropa, dan tujuh belas negara lain di benua Amerika, diperbarui saat dibuka.",
 "futebol.selo1": "Pemberitahuan saat laga akan dimulai",
@@ -50,5 +50,9 @@
 "atualiza.texto": "Launcher memberi tahu, mengunduh, dan memasangnya di atas yang lama, pengaturan Anda tetap ada. Tidak ada data tentang Anda atau TV Anda yang dikirim ke siapa pun.",
 "fim.funcoes": "fungsi yang *tidak dibawa Google TV*",
 "fim.gratis": "Ini *gratis*",
-"fim.baixar": "Buka alamat ini di peramban TV atau arahkan kamera ponsel"
+"fim.baixar": "Buka alamat ini di peramban TV atau arahkan kamera ponsel",
+"tempo.titulo": "Wallpaper *adalah langit di luar*",
+"tempo.texto": "Matahari, hujan, salju, atau badai, siang dan malam, seperti sekarang di kota Anda.",
+"lupa.titulo": "Layar *lebih besar* di aplikasi apa pun",
+"lupa.texto": "Satu tombol remote memperbesar gambar. Panah menggeser, OK mengubah ukuran, dan Kembali membuat TV bisa dipakai begitu."
 }

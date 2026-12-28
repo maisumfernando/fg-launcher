@@ -11,15 +11,23 @@ O FG Launcher 1.8 conserta o que vocês relataram e refaz o Continuar assistindo
 ## O que há de novo
 
 - **Continuar assistindo de verdade:** só o que você assistiu nos últimos 30 dias, com a imagem e o ponto em que parou, quando o aplicativo conta isso à TV. Fica abaixo dos Favoritos, e você tira o que quiser.
+- **O céu da sua cidade no papel de parede:** sol, chuva, neve ou tempestade, de dia e de noite, como está lá fora agora. Fica em Papel de parede, no primeiro cartão dos fundos animados.
+- **Tela ampliada em qualquer aplicativo:** escolha um botão do controle em Ajustes, Acessibilidade. As setas movem a imagem, OK muda o tamanho, e Voltar deixa usar a TV assim.
+- **Guia para adicionar câmera:** a marca primeiro, depois um passo por tela, e um teste no fim.
 - **Futebol das Américas:** México, Argentina, Bolívia, Chile, Colômbia, Equador, Paraguai, Peru, Uruguai, Venezuela, Costa Rica, Guatemala, Honduras, El Salvador, Panamá, Nicarágua e República Dominicana. O time do coração pode ser de qualquer um deles.
 - **Apresentações da TV e do pendrive:** as duas opções aparecem sempre, ao lado de "Enviar do celular".
 - **Liberar tudo libera tudo:** as dez permissões de uma vez. Quem já configurou completa as que faltam com um botão, em Ajustes, Privacidade e código, Permissões do launcher.
+
+- **À sua escolha:** a sombra do relógio, o canto da tela em que ficam as estatísticas do vídeo e a capa de um aplicativo enviada direto do celular.
+- **Estatísticas do vídeo mais claras:** o aviso curto e o painel completo têm nome, explicação e jeito de fechar.
 
 ## Consertos
 
 - **O painel rápido não abre mais sozinho** quando a TV liga.
 - **"Ao ligar a TV, abrir" funciona sempre,** também quando a TV só estava dormindo.
 - **As configurações não se perdem mais:** antes, três quedas seguidas apagavam tudo. Agora o launcher guarda uma cópia, conta o que houve e oferece tudo de volta.
+- **A temperatura não fica mais parada** depois que a TV descansa.
+- **O botão de configurações abre um painel só** nas TVs em que o do launcher e o da TV apareciam juntos.
 - **Câmera que responde fora do padrão não derruba mais o launcher,** e senhas com sinais como # e @ funcionam.
 - **Conexão avançada no Android 11:** ela termina, em vez de sumir da tela no meio.
 - **Nenhum botão some da barra do alto:** quando falta lugar, ela desliza.

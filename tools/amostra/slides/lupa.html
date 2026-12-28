@@ -1,0 +1,32 @@
+<!--{"luz":["#14466b","#4a2a10"],"passa":"lente","cores":{"c":"#ffb35c"},"olho":"l:Ampliar a tela","onde":["Ajustes","Acessibilidade"],"glifo":"zoomIn"}-->
+<div class="cena"><div class="tevezona tresd"><div class="vidro"><div class="img"><i class="morro a"></i><i class="morro b"></i><p class="hora"></p><p class="dia"></p><div class="fila"></div><div class="fila2"></div></div><i class="borda"></i></div><i class="pezinho"></i></div>
+<div class="ctl"><i class="roda"></i><b class="k up">{{ic:up}}</b><b class="k dn">{{ic:down}}</b><b class="k lf">{{ic:left}}</b><b class="k rt">{{ic:right}}</b><b class="k ok">OK</b><em class="vezes"></em></div></div>
+<style>
+.s-lupa .cena{perspective:1800px;perspective-origin:30% 45%}
+.s-lupa .tevezona{position:absolute;left:0;top:170px;width:940px;height:540px;transform:rotateY(-11deg) rotateX(3deg)}[dir=rtl] .s-lupa .tevezona{left:44px;transform:rotateY(11deg) rotateX(3deg)}
+.s-lupa .vidro{position:absolute;left:0;top:0;width:940px;height:530px;border-radius:26px;overflow:hidden;background:#0c1826;box-shadow:0 0 0 8px #05080d,0 0 0 11px rgba(255,236,214,.25),0 40px 70px rgba(0,0,0,.5)}
+.s-lupa .pezinho{position:absolute;left:330px;top:546px;width:280px;height:16px;border-radius:0 0 14px 14px;background:#0a0f16}
+.s-lupa .img{position:absolute;left:0;top:0;width:940px;height:530px;transform-origin:0 0;transition:transform .9s cubic-bezier(.5,0,.15,1);background:linear-gradient(160deg,#17395a 0,#27557a 50%,#c97f52 100%);overflow:hidden}
+.s-lupa .morro{position:absolute;border-radius:50%}.s-lupa .morro.a{left:420px;top:300px;width:900px;height:520px;background:#1b3448}.s-lupa .morro.b{left:-260px;top:360px;width:980px;height:520px;background:#122636}
+.s-lupa .hora{position:absolute;left:44px;top:52px;font-size:104px;font-weight:700;line-height:1;letter-spacing:-.03em;font-feature-settings:"tnum"}.s-lupa .dia{position:absolute;left:48px;top:164px;font-size:23px;font-weight:600}
+.s-lupa .fila{position:absolute;left:44px;top:250px;display:flex}.s-lupa .fila .app{position:static;width:158px;height:94px;margin-right:18px;border-radius:16px;font-size:21px;flex:none}
+.s-lupa .fila2{position:absolute;left:44px;top:386px;display:flex}.s-lupa .fila2 b{width:130px;height:92px;margin-right:16px;border-radius:16px;background:rgba(6,14,24,.62);border:2px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:42px;flex:none}
+.s-lupa .fila .app.sel{box-shadow:0 0 0 5px #fff}
+.s-lupa .borda{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:26px;box-shadow:inset 0 0 0 9px var(--c);opacity:0;transition:opacity .5s}.s-lupa .liga .borda{opacity:1}
+.s-lupa .ctl{position:absolute;left:300px;top:772px;width:340px;height:250px}
+.s-lupa .roda{position:absolute;left:45px;top:0;width:250px;height:250px;border-radius:50%;background:#20130b;box-shadow:0 0 0 3px rgba(255,236,214,.2)}
+.s-lupa .k{position:absolute;width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;color:#cfbcab;transition:background .18s,color .18s,transform .18s}
+.s-lupa .up{left:139px;top:12px}.s-lupa .dn{left:139px;top:176px}.s-lupa .lf{left:57px;top:94px}.s-lupa .rt{left:221px;top:94px}.s-lupa .ok{left:125px;top:80px;width:90px;height:90px;background:#3b291f;font-size:32px;font-weight:800;color:var(--text)}
+.s-lupa .k.bate{background:var(--c);color:#211203;transform:scale(1.14)}
+.s-lupa .vezes{position:absolute;left:334px;top:78px;width:260px;font-size:84px;line-height:94px;font-weight:800;color:var(--c);font-feature-settings:"tnum"}
+</style>
+<script>
+  var tv=q('.vidro',el),im=q('.img',el),v=q('.vezes',el),s=1,x=0,y=0;q('.hora',el).textContent=hora();q('.dia',el).textContent=dia();
+  q('.fila',el).innerHTML=[0,1,2,3,4].map(function(i){return app(i,'',i===2?'sel':'')}).join('');q('.fila2',el).innerHTML=['soccer','wrench','game','calendar','phone','monitor'].map(function(n){return '<b>'+ic(n)+'</b>'}).join('');
+  // x e y dizem que canto da imagem aparece, de 0 a 1: a borda dela nunca passa da borda da TV.
+  function olha(){im.style.transform='translate3d('+(-x*940*(s-1)).toFixed(1)+'px,'+(-y*530*(s-1)).toFixed(1)+'px,0) scale('+s+')';tv.classList.toggle('liga',s>1);v.textContent=s>1?String(s).replace('.',DEC)+'×':''}
+  function bate(k){var e=q('.'+k,el);e.classList.add('bate');c.t(260,function(){e.classList.remove('bate')})}
+  function toca(k,a,b,z){return function(){bate(k);x=a;y=b;s=z;olha()}}
+  var DEC=/^(en|ja|zh|hi)/.test(LINGUA)?'.':',';s=1;x=y=0;olha();c.move(q('.tevezona',el),[{opacity:0},{opacity:1}],{duration:600,delay:200});c.move(q('.ctl',el),[{opacity:0,transform:'translate3d(0,120px,0)'},{opacity:1,transform:'none'}],{duration:700,delay:500});
+  c.ciclo(12400,[[1500,toca('ok',.03,.16,2)],[3300,toca('dn',.03,.78,2)],[4900,toca('rt',.42,.78,2)],[6500,toca('ok',.4,.62,3)],[8300,toca('rt',.74,.62,3)],[10400,toca('ok',.74,.62,1)]]);
+</script>

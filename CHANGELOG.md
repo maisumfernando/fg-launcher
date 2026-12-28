@@ -14,6 +14,25 @@ Continuar assistindo
 - Ela vem logo abaixo dos Favoritos, no lugar de Abertos recentemente, e só aparece depois que você assistir a alguma coisa. Abertos recentemente continua à disposição em Ajustes, Tela inicial, Fileiras
 - Para os aplicativos que não contam nada à TV, o launcher lembra o que tocou, só neste aparelho, se você deixar. Segurar OK num cartão tira o cartão, desliga o aplicativo ou esquece tudo
 
+Ampliação de tela
+- Um botão do controle, à sua escolha, amplia a imagem em qualquer aplicativo, de 1,5 a 6 vezes. As setas movem, OK muda o tamanho, e Voltar deixa usar a TV assim, com a imagem acompanhando o item em foco. Segurar OK desliga
+- Também se liga em Ajustes, Acessibilidade. O painel rápido mostra quando a tela está ampliada e traz o caminho de volta. É a ampliação do próprio Android, e o launcher não lê o que está na tela
+
+Papel de parede
+- "Céu da sua cidade": sol, nuvens, neblina, garoa, chuva, tempestade ou neve, de dia, ao entardecer e à noite, conforme o tempo que o relógio já mostra. Não pede nada a mais à internet, pode ficar parado para pesar menos e, sem internet, segue só a hora do dia. O papel de parede de fábrica continua o mesmo
+- A temperatura e a previsão se atualizam quando a TV volta do descanso. Antes, podiam ficar horas paradas no valor de quando ela dormiu
+
+Relógio e capas
+- A sombra das letras do relógio pode ser desligada em Ajustes, Tela inicial, Relógio. De fábrica, ela continua
+- "Trocar a capa" ganhou "Enviar do celular": a imagem chega e já vira a capa daquele aplicativo. Os outros caminhos seguem iguais
+
+Estatísticas do vídeo
+- As duas formas têm nome e explicação: o aviso curto, que aparece quando um vídeo começa e some sozinho, e o painel completo, que só abre quando você pede e diz como fechar
+- O painel pode ficar no canto da tela que você escolher
+
+Botão de configurações do controle
+- Em TVs que mandam o toque ao launcher e ao Google TV ao mesmo tempo, abria-se o painel do launcher e o da TV, um sobre o outro. Agora fica só um. Um toque continua abrindo o do launcher, e segurar, o da TV
+
 Atualizações
 - Antes do OK e durante a instalação, o launcher avisa que a tela original da TV aparece por um tempo, que é normal e que é só esperar
 - Uma versão de teste diz que é de teste, em vez de oferecer "a 1.7" a quem já lê "1.7" na tela
@@ -28,6 +47,7 @@ Permissões
 - No Android 11, que fecha o launcher no meio da liberação, ela segue de onde parou e termina. Antes, a tela sumia e a conexão avançada parecia nunca ligar
 
 Câmeras
+- Um guia para adicionar câmera: primeiro a marca, depois um passo por tela, com o que tocar no aplicativo dela. No fim ele testa a câmera e, se não der certo, diz o motivo e o que fazer. Avisa logo quando o modelo, como os que funcionam só com bateria, não manda imagem para a TV. Quem já sabe o IP e a senha continua com o cadastro direto
 - Uma câmera que responde fora do padrão não derruba mais o launcher: ele troca de caminho e continua tentando
 - Senhas de câmera com #, @, % e outros sinais funcionam no endereço
 
@@ -45,6 +65,7 @@ Botão de voz
 
 Apresentações
 - "Arquivos da TV" e "Pendrive" aparecem sempre, ao lado de "Enviar do celular", com as pastas para navegar
+- A que você acabou de fechar já aparece em "Abertas há pouco"
 
 Botão Início
 - Quem volta ao launcher pelo ícone, sem nunca ter ligado o assistente do controle, fica sabendo, duas vezes no máximo, que o botão Início pode fazer isso

@@ -21,9 +21,9 @@
 "celular.titulo": "The phone becomes a *keyboard and trackpad*",
 "celular.texto": "Point its camera at the code on the TV. A page opens, nothing to install, and it also sends your photos and files.",
 "cameras.titulo": "Your home cameras, *live*",
-"cameras.texto": "All side by side, or just one on the full screen. If you prefer, it stays in a corner while the movie goes on.",
+"cameras.texto": "All side by side, one on the full screen or in a corner, with the movie. A guide helps you add yours, one step per screen.",
 "estatisticas.titulo": "Is that movie *really in 4K?*",
-"estatisticas.texto": "Resolution, frames per second, HDR and audio format of what is playing, read from the TV itself. What the TV hides is not shown.",
+"estatisticas.texto": "Resolution, frames per second, HDR and sound, read from the TV itself. A short notice when the video starts, or the full panel when you ask.",
 "futebol.titulo": "The whole table, *with your team*",
 "futebol.texto": "Standings, matches and results from Brazil, Europe and seventeen more countries in the Americas, updated when you open it.",
 "futebol.selo1": "Alert when the match is about to start",
@@ -50,5 +50,9 @@
 "atualiza.texto": "The launcher lets you know, downloads it and installs it over the old one, with your settings in place. Nothing about you or your TV is sent to anyone.",
 "fim.funcoes": "features Google TV *does not include*",
 "fim.gratis": "It is *free*",
-"fim.baixar": "Open this address in the TV browser or point the phone's camera at the code"
+"fim.baixar": "Open this address in the TV browser or point the phone's camera at the code",
+"tempo.titulo": "The wallpaper *is the sky outside*",
+"tempo.texto": "Sun, rain, snow or storm, day and night, as it is right now in your city.",
+"lupa.titulo": "A *bigger* screen, in any app",
+"lupa.texto": "A remote button enlarges the picture. The arrows move it, OK changes the size, and Back lets you use the TV that way."
 }

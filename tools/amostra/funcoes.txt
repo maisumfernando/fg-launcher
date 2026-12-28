@@ -20,6 +20,7 @@ Foto do dia
 Fundos animados
 Vídeos aéreos com setas
 Abrir um aplicativo ao ligar
+Céu da sua cidade como papel de parede
 Botões do alto à sua escolha
 
 # Controle e painel rápido
@@ -35,6 +36,7 @@ Fechar o aplicativo aberto
 Captura de tela
 Tela preta com som
 Testar o controle
+Ampliar a tela em qualquer aplicativo por um botão do controle
 Painel rápido em blocos
 Automação da casa
 
@@ -70,6 +72,7 @@ Menu do botão direito
 # Câmeras
 Tela cheia
 Achar câmeras na rede
+Guia para pôr a câmera, a partir da marca
 Várias de uma vez
 Flutuar sobre os aplicativos
 Miniatura ao vivo

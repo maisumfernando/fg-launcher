@@ -21,9 +21,9 @@
 "celular.titulo": "El celular se vuelve *teclado y trackpad*",
 "celular.texto": "Apunta su cámara al código en la TV. Abre una página, sin instalar nada, y por ella también envías tus fotos y archivos.",
 "cameras.titulo": "Las cámaras de la casa, *en vivo*",
-"cameras.texto": "Todas lado a lado, o una sola en pantalla completa. Si prefieres, se queda en una esquina mientras la película sigue.",
+"cameras.texto": "Todas lado a lado, una sola en pantalla completa o en una esquina, con la película. Una guía ayuda a poner la tuya, un paso por pantalla.",
 "estatisticas.titulo": "¿La película vino *de verdad en 4K?*",
-"estatisticas.texto": "Resolución, cuadros por segundo, HDR y formato de sonido de lo que se está viendo, leídos de la propia TV. Lo que ella oculta no aparece.",
+"estatisticas.texto": "Resolución, cuadros por segundo, HDR y sonido, leídos de la propia TV. Un aviso corto cuando empieza el video, o el panel completo cuando lo pidas.",
 "futebol.titulo": "La tabla completa, *con tu equipo*",
 "futebol.texto": "Tablas, partidos y resultados de Brasil, de Europa y de otros diecisiete países de América, actualizados cuando la abres.",
 "futebol.selo1": "Aviso cuando el partido va a empezar",
@@ -50,5 +50,9 @@
 "atualiza.texto": "El launcher avisa, descarga e instala encima, con tus ajustes en su lugar. Nada sobre ti o tu TV se envía a nadie.",
 "fim.funcoes": "funciones que Google TV *no trae de fábrica*",
 "fim.gratis": "Es *gratis*",
-"fim.baixar": "Abre esta dirección en el navegador de la TV o apunta la cámara del celular"
+"fim.baixar": "Abre esta dirección en el navegador de la TV o apunta la cámara del celular",
+"tempo.titulo": "El fondo de pantalla *es el cielo de afuera*",
+"tempo.texto": "Sol, lluvia, nieve o tormenta, de día y de noche, como está ahora en tu ciudad.",
+"lupa.titulo": "La pantalla *más grande*, en cualquier aplicación",
+"lupa.texto": "Un botón del control amplía la imagen. Las flechas la mueven, OK cambia el tamaño, y Volver deja usar la TV así."
 }

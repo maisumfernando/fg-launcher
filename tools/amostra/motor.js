@@ -189,6 +189,18 @@ var COBRE={
     anda(m,[{opacity:0,transform:'scale(.2)'},{opacity:1,transform:'none'}],420,260,'cubic-bezier(.2,.9,.2,1)');
     function sai(k){return function(e,i){return{transform:'translate3d(0px,'+(i?k:-k)+'px,0px)'}}}
     var f=faz(p,sai(1110),sai(-1110),520,passo(70)),fim=f.sai;f.sai=function(){anda(m,[{opacity:1,transform:'none'},{opacity:0,transform:'scale(2.4)'}],340,0,'ease-in');return fim()};return f},
+  // Nuvens entram dos dois lados, se juntam no meio e se abrem de novo.
+  nuvens:function(s){
+    var c=cor(s,'c'),p=[0,1,2,3].map(function(i){var d=i%2,t=i<2?c:'#24324a',b='';for(var y=0;y<5;y++){var z=y%2?360:440;b+='<b style="position:absolute;'+(d?'left':'right')+':'+-(z*.44)+'px;top:'+(y*250-120)+'px;width:'+z+'px;height:'+z+'px;border-radius:50%;background:'+t+'"></b>'}
+      var e=peca('',(d?'left:940px':'left:-60px')+';top:-10px;width:1040px;height:1100px;background:'+t,b);e.d=d;return e});
+    function fora(e){return{transform:'translate3d('+(e.d?1320:-1320)+'px,0px,0px)'}}
+    return faz(p,fora,fora,560,function(e,i){return i<2?0:110},function(e,i){return i<2?110:0})},
+  // Uma lupa atravessa a tela, chega perto e a enche.
+  lente:function(s,v){
+    var c=cor(s,'c'),e=peca('','left:650px;top:230px;width:620px;height:620px;border-radius:50%;background:#1c0f08;border:40px solid '+c,'<b style="position:absolute;left:478px;top:478px;width:330px;height:84px;border-radius:42px;background:'+c+';transform-origin:0 50%;transform:rotate(45deg)"></b>');
+    function em(x,y,k){return{transform:'translate3d('+x*v+'px,'+y+'px,0px) scale('+k+')'}}
+    function o(q,n){q.offset=n;return q}
+    return {entra:anda(e,[em(1500,420,.7),o(em(0,0,1),.5),em(0,0,4.3)],820,0,'cubic-bezier(.5,0,.2,1)'),sai:function(){return anda(e,[em(0,0,4.3),o(em(0,0,1),.5),em(-1500,-420,.7)],700,0,'cubic-bezier(.6,0,.4,1)')}}},
   // Molduras vêm do fundo, uma dentro da outra.
   tunel:function(s,v){
     return faz(tons(s).concat(['#0d0401']).map(function(c){return peca('','left:0;top:0;width:1920px;height:1080px;background:'+c)}),some,function(){return{transform:'scale(0) rotate('+v*40+'deg)'}},520,passo(85),volta(65,4))}

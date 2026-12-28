@@ -21,9 +21,9 @@
 "celular.titulo": "Das Handy wird *Tastatur und Touchpad*",
 "celular.texto": "Richte die Kamera auf den Code am Fernseher. Eine Seite öffnet sich, ganz ohne Installation, und schickt auch deine Fotos und Dateien.",
 "cameras.titulo": "Die Kameras im Haus, *live*",
-"cameras.texto": "Alle nebeneinander oder eine im Vollbild. Auf Wunsch bleibt sie in einer Ecke, während der Film weiterläuft.",
+"cameras.texto": "Alle nebeneinander, eine im Vollbild oder in einer Ecke, neben dem Film. Ein Assistent hilft beim Einrichten, ein Schritt pro Seite.",
 "estatisticas.titulo": "Läuft der Film *wirklich in 4K?*",
-"estatisticas.texto": "Auflösung, Bilder pro Sekunde, HDR und Tonformat von dem, was läuft, direkt vom Fernseher gelesen. Was er verbirgt, erscheint nicht.",
+"estatisticas.texto": "Auflösung, Bilder pro Sekunde, HDR und Ton, direkt vom Fernseher gelesen. Ein kurzer Hinweis zu Beginn oder die große Übersicht auf Wunsch.",
 "futebol.titulo": "Die ganze Tabelle, *mit deinem Team*",
 "futebol.texto": "Tabellen, Spiele und Ergebnisse aus Brasilien, Europa und siebzehn weiteren Ländern Amerikas, aktuell beim Öffnen.",
 "futebol.selo1": "Hinweis, wenn das Spiel gleich beginnt",
@@ -50,5 +50,9 @@
 "atualiza.texto": "Der Launcher meldet sich, lädt sie und installiert sie darüber, deine Einstellungen bleiben. Nichts über dich oder deinen Fernseher wird verschickt.",
 "fim.funcoes": "Funktionen, die Google TV *nicht mitbringt*",
 "fim.gratis": "Es ist *kostenlos*",
-"fim.baixar": "Öffne diese Adresse im Browser des Fernsehers oder richte die Handykamera auf den Code"
+"fim.baixar": "Öffne diese Adresse im Browser des Fernsehers oder richte die Handykamera auf den Code",
+"tempo.titulo": "Der Hintergrund *ist der Himmel draußen*",
+"tempo.texto": "Sonne, Regen, Schnee oder Gewitter, bei Tag und Nacht, wie es gerade in deiner Stadt ist.",
+"lupa.titulo": "Der Bildschirm *größer*, in jeder App",
+"lupa.texto": "Eine Taste der Fernbedienung vergrößert das Bild. Die Pfeile verschieben es, OK ändert die Größe, und mit Zurück benutzt du den TV so."
 }

@@ -164,7 +164,7 @@ class FutebolTelasTest {
         toca("Barcelona"); assertTrue(leitor.espera(9_000) { leitor.tem("Calendário") }); shot("f11-4-time", 3_000); assertTrue("a posição no campeonato: ${leitor.textos().take(40)}", leitor.tem("LigaPro") || leitor.tem("Campeonato Equatoriano")); key(back); Thread.sleep(900)
         // Um da América Central, que só existe depois de ler o campeonato, e um argentino com xará no Brasil e no Uruguai.
         for ((pais, time, cup) in listOf(Triple("Honduras", "Olimpia", "honduras"), Triple("Argentina", "River Plate", "argentina"), Triple("Uruguai", "Nacional", "uruguai"))) {
-            main { repo.heart = null }; Thread.sleep(700); repeat(6) { if (!foco().startsWith("Escolha o time")) key(up) }; toca("Escolha o time"); assertTrue(leitor.espera { leitor.tem("Qual é o time do coração?") })
+            main { repo.heart = null }; Thread.sleep(700); repeat(6) { if (!foco().startsWith("Escolha o time")) key(up) }; toca("Escolha o time do coração"); assertTrue(leitor.espera { leitor.tem("Qual é o time do coração?") })
             pais(pais); assertTrue("$time em $pais: ${leitor.textos().take(40)}", leitor.espera(60_000) { leitor.textos().any { it == time } }); shot("f11-5-$cup", 1_200); toca(time); Thread.sleep(700); if (leitor.tem("Avisar dos jogos")) key(back); Thread.sleep(600)
             val h = repo.heart!!; assertEquals("$time: ${h.id}", cup, repo.homes(h).firstOrNull()?.id); assertTrue("$time tem jogos ou posição", leitor.espera(90_000) { leitor.tem("Último: ") || leitor.tem("Próximo: ") }); shot("f11-6-$cup", 1_800); log("$time ($pais): ${main2 { repo.agenda(h) }.size} jogos")
         }

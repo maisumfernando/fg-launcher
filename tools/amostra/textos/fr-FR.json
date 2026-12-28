@@ -21,9 +21,9 @@
 "celular.titulo": "Le téléphone devient *clavier et pavé tactile*",
 "celular.texto": "Pointez son appareil photo vers le code sur la TV. Une page s'ouvre, rien à installer, et elle envoie aussi vos photos et vos fichiers.",
 "cameras.titulo": "Les caméras de la maison, *en direct*",
-"cameras.texto": "Toutes côte à côte, ou une seule en plein écran. Si vous préférez, elle reste dans un coin pendant que le film continue.",
+"cameras.texto": "Toutes côte à côte, une seule en plein écran ou dans un coin, avec le film. Un guide aide à ajouter la vôtre, une étape par écran.",
 "estatisticas.titulo": "Le film est-il *vraiment en 4K ?*",
-"estatisticas.texto": "Résolution, images par seconde, HDR et format du son de ce qui passe, lus sur la TV elle-même. Ce qu'elle cache n'apparaît pas.",
+"estatisticas.texto": "Résolution, images par seconde, HDR et son, lus par la TV elle-même. Un avis court au début de la vidéo, ou le panneau complet à la demande.",
 "futebol.titulo": "Tout le classement, *avec votre équipe*",
 "futebol.texto": "Classements, matchs et résultats du Brésil, d’Europe et de dix-sept autres pays d’Amérique, à jour quand vous ouvrez.",
 "futebol.selo1": "Une alerte quand le match va commencer",
@@ -50,5 +50,9 @@
 "atualiza.texto": "Le launcher prévient, télécharge et installe par-dessus, avec vos réglages en place. Rien sur vous ni sur votre TV n'est envoyé à qui que ce soit.",
 "fim.funcoes": "fonctions que Google TV *n'a pas d'origine*",
 "fim.gratis": "C'est *gratuit*",
-"fim.baixar": "Ouvrez cette adresse dans le navigateur de la TV ou pointez l'appareil photo du téléphone"
+"fim.baixar": "Ouvrez cette adresse dans le navigateur de la TV ou pointez l'appareil photo du téléphone",
+"tempo.titulo": "Le fond d'écran, *c'est le ciel dehors*",
+"tempo.texto": "Soleil, pluie, neige ou orage, de jour comme de nuit, comme en ce moment dans votre ville.",
+"lupa.titulo": "L'écran *en plus grand*, dans toute application",
+"lupa.texto": "Une touche de la télécommande agrandit l'image. Les flèches la déplacent, OK change la taille, et Retour laisse utiliser la TV ainsi."
 }

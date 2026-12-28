@@ -12,8 +12,8 @@
 "celular.titulo": "O telemóvel vira *teclado e trackpad*",
 "celular.texto": "Aponte a câmara dele para o código na TV. Abre uma página, sem instalar nada, e por ela também seguem as suas fotografias e ficheiros.",
 "cameras.titulo": "As câmaras da casa, *em direto*",
-"cameras.texto": "Todas lado a lado, ou uma só no ecrã inteiro. Se preferir, ela fica num canto enquanto o filme continua.",
-"estatisticas.texto": "Resolução, fotogramas por segundo, HDR e formato do som do que está a passar, lidos da própria TV. O que ela esconde não aparece.",
+"cameras.texto": "Todas lado a lado, uma só no ecrã inteiro ou num canto, com o filme. Um guia ajuda a pôr a sua, um passo por ecrã.",
+"estatisticas.texto": "Resolução, fotogramas por segundo, HDR e som, lidos da própria TV. Um aviso curto quando o vídeo começa, ou o painel completo quando pedir.",
 "futebol.titulo": "A classificação inteira, *com a sua equipa*",
 "futebol.texto": "Classificação, jogos e resultados do Brasil, da Europa e de mais dezassete países das Américas, atualizados quando a abre.",
 "janela.texto": "Vídeos aéreos, paisagens, quadros de museu e as suas próprias fotografias, com a hora no canto.",
@@ -30,5 +30,9 @@
 "atualiza.texto": "O launcher avisa, descarrega e instala por cima, com os seus ajustes no lugar. Nada sobre si ou a sua TV é enviado a ninguém.",
 "fim.baixar": "Abra este endereço no navegador da TV ou aponte a câmara do telemóvel",
 "futebol.selo2": "A sua equipa de qualquer um deles",
-"assistindo.texto": "Filmes, séries e vídeos que começou, no ponto em que ficaram. Só entra o que viu e a aplicação comunicou à TV."
+"assistindo.texto": "Filmes, séries e vídeos que começou, no ponto em que ficaram. Só entra o que viu e a aplicação comunicou à TV.",
+"tempo.titulo": "O papel de parede *é o céu lá fora*",
+"tempo.texto": "Sol, chuva, neve ou trovoada, de dia e de noite, como está agora na sua cidade.",
+"lupa.titulo": "O ecrã *maior*, em qualquer aplicação",
+"lupa.texto": "Um botão do comando amplia a imagem. As setas movem, OK muda o tamanho, e Voltar deixa usar a TV assim."
 }

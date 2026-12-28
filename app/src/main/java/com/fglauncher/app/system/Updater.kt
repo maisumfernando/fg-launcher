@@ -293,11 +293,13 @@ class Updater(private val hub: Hub) {
         /** As novidades desta versão, para quem a instalou por arquivo. */
         val NEWS = listOf(
             k("Continuar assistindo mostra só o que você viu de verdade e retoma de onde parou."),
+            k("O papel de parede pode ser o céu da sua cidade, com o sol, a chuva e a tempestade de agora."),
+            k("Um botão do controle amplia a tela em qualquer aplicativo, para enxergar melhor."),
             k("Futebol do México, da Argentina e de mais quinze países, com o seu time do coração."),
+            k("Um guia ajuda a pôr a sua câmera na TV, um passo por vez."),
             k("O painel rápido não abre mais sozinho, e o aplicativo escolhido abre sempre que a TV liga."),
             k("As suas configurações não se perdem se o launcher fechar sozinho."),
             k("Liberar tudo dá as dez permissões, e nenhum botão some do alto da tela."),
-            k("Câmeras teimosas não derrubam mais o launcher."),
         )
     }
 }

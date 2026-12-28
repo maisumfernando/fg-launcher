@@ -21,9 +21,9 @@
 "celular.titulo": "Telefon *klavye ve dokunmatik yüzey* olur",
 "celular.texto": "Kamerasını TV'deki koda tutun. Hiçbir şey yüklemeden bir sayfa açılır; fotoğraflarınız ve dosyalarınız da oradan gider.",
 "cameras.titulo": "Evin kameraları, *canlı*",
-"cameras.texto": "Hepsi yan yana veya yalnızca biri tam ekranda. İsterseniz film sürerken bir köşede kalır.",
+"cameras.texto": "Hepsi yan yana, biri tam ekranda veya filmle birlikte bir köşede. Bir kılavuz kendi kameranızı eklemenize yardım eder, her ekranda bir adım.",
 "estatisticas.titulo": "Film *gerçekten 4K mı?*",
-"estatisticas.texto": "Oynatılanın çözünürlüğü, saniyedeki kare sayısı, HDR'si ve ses biçimi, doğrudan TV'den okunur. TV'nin gizlediği görünmez.",
+"estatisticas.texto": "Çözünürlük, saniyedeki kare, HDR ve ses, doğrudan TV'den okunur. Video başlayınca kısa bildirim ya da istediğinizde tam panel.",
 "futebol.titulo": "Tüm puan durumu, *takımınızla birlikte*",
 "futebol.texto": "Brezilya, Avrupa ve Amerika kıtasından on yedi ülkenin daha puan durumu, maçları ve sonuçları, açtığınızda güncellenir.",
 "futebol.selo1": "Maç başlamak üzereyken uyarı",
@@ -50,5 +50,9 @@
 "atualiza.texto": "Launcher haber verir, indirir ve üzerine kurar; ayarlarınız yerinde kalır. Siz veya TV'niz hakkında kimseye hiçbir şey gönderilmez.",
 "fim.funcoes": "özellik, Google TV'de *hazır gelmiyor*",
 "fim.gratis": "Tamamen *ücretsiz*",
-"fim.baixar": "Bu adresi TV'nin tarayıcısında açın veya telefonun kamerasını koda tutun"
+"fim.baixar": "Bu adresi TV'nin tarayıcısında açın veya telefonun kamerasını koda tutun",
+"tempo.titulo": "Duvar kağıdı *dışarıdaki gökyüzü*",
+"tempo.texto": "Güneş, yağmur, kar veya fırtına, gece gündüz, şehrinizde şu an nasılsa öyle.",
+"lupa.titulo": "Her uygulamada *daha büyük* ekran",
+"lupa.texto": "Kumandadaki bir tuş görüntüyü büyütür. Oklar taşır, OK boyutu değiştirir, Geri ile TV'yi böyle kullanırsınız."
 }

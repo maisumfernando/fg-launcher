@@ -400,8 +400,11 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
      */
     private suspend fun leap(step: Step, why: String): String? {
         notes.edit().putString("liberando", "$why|${System.currentTimeMillis()}").commit(); store.flush()
-        val out = sh("nohup sh -c 'p=\$(pidof $me); sleep 0.4; ${step.command}; sleep 2; [ \"\$(pidof $me)\" = \"\$p\" ] || am start -n $me/com.fglauncher.app.MainActivity' </dev/null >/dev/null 2>&1 &") ?: return null
-        for (i in 1..12) { delay(250); if (step.given?.invoke() != false) break }
+        suspend fun ask() = sh("trap '' HUP; nohup sh -c 'p=\$(pidof $me); sleep 0.4; ${step.command}; sleep 2; [ \"\$(pidof $me)\" = \"\$p\" ] || am start -n $me/com.fglauncher.app.MainActivity' </dev/null >/dev/null 2>&1 &")
+        suspend fun came(): Boolean { for (i in 1..14) { delay(250); if (step.given?.invoke() != false) return true }; return false }
+        val out = ask() ?: return null
+        // Numa TV lenta, o recado que segue sozinho pode se perder: pede mais uma vez. Fora do Android 11 nada encerra o launcher, e dá para esperar a resposta.
+        if (!came()) { if (Build.VERSION.SDK_INT == 30) { ask() ?: return null; if (!came()) return "Error" } else { val said = sh(step.command) ?: return null; if (!awaits(step)) return "Error $said" } }
         delay(600)
         return if (step.given?.invoke() != false) out else "Error"
     }
