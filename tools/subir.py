@@ -60,7 +60,7 @@ def le(so_imagem=False):
     if not t: t = imagem_lida(); print("   lido da imagem", flush=True)
     return t
 # Só o Android 12 em diante instala sem perguntar; antes dele, essa linha não aparece, e a leitura da imagem não vê a letra escura do botão rosa.
-JANELA = "Instalar sozinho daqui em diante" if API >= 31 else "Agora não"
+JANELA = "Instalar sozinho daqui em diante" if API >= 31 else "Durante a"
 def junto(t): return re.sub(r"\W+", "", " ".join(t)).lower()
 def tem(t, *frases): return all(junto([f]) in junto(t) for f in frases)
 
