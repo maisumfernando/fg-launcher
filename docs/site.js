@@ -53,15 +53,18 @@ $$('#mao button').forEach(b=>b.onclick=()=>{b.dataset.d==='ok'?dono&&dono.click(
   b.style.minWidth=b.offsetWidth+'px';const ini=performance.now(),anda=t=>{if(eu!==vez)return;const k=Math.max(0,Math.min(1,(t-ini)/900));diz(de+(n-de)*(1-(1-k)**4));k<1&&requestAnimationFrame(anda)};requestAnimationFrame(anda)};
  const agora=()=>{if(!menos||Date.now()-olhou<6e4)return;olhou=Date.now();
   fetch('https://api.github.com/repos/maisumfernando/fg-launcher/releases?per_page=100').then(r=>r.ok?r.json():[]).then(l=>mostra(l.reduce((s,v)=>s+(v.draft?0:Math.max(0,v.assets.reduce((q,a)=>q+(/^FG-Launcher(-Leve)?(-\d[\d.]*)?\.apk$/.test(a.name)?a.download_count:0),0)-(menos[v.tag_name]||0))),0))).catch(()=>{})};
- fetch(new URL('downloads.json',$('script[src$="site.js"]').src)).then(r=>r.ok?r.json():0).then(d=>{if(!d)return;mostra(d.total);menos=d.descontos;agora()}).catch(()=>{});
+ fetch(new URL('downloads.json',$('script[src*="site.js"]').src)).then(r=>r.ok?r.json():0).then(d=>{if(!d)return;mostra(d.total);menos=d.descontos;agora()}).catch(()=>{});
  /* Quem deixou a página aberta e voltou a ela vê o número de agora, sem recarregar. */
  document.addEventListener('visibilitychange',()=>document.hidden||agora())}
+
+/* A versão que o botão de baixar entrega, tirada da lista de versões publicadas (versao.json), a mesma que o launcher lê. Sem a lista, a linha não aparece. */
+fetch(new URL('versao.json',$('script[src*="site.js"]').src),{cache:'no-cache'}).then(r=>r.ok?r.json():0).then(d=>{const v=d&&d.versoes.find(x=>!x.recolhida);if(!v)return;$$('[data-versao]').forEach(e=>{e.textContent=T('Versão {0}').replace('{0}',v.nome);e.hidden=false});dispatchEvent(new Event('versao'))}).catch(()=>{});
 
 /* Abas da instalação */
 const abas=$$('[role=tab]');abas.forEach(a=>a.onclick=()=>abas.forEach(b=>{const s=a===b;b.setAttribute('aria-selected',s);$('#'+b.getAttribute('aria-controls')).hidden=!s}));
 if(natv){$('#a2').click();
  /* Os três passos têm de caber na primeira tela em todos os idiomas: onde a frase é mais comprida, a letra encolhe um pouco. */
- const cabe=()=>{let k=1;raiz.style.setProperty('--letra',1);while(k>.62&&$('.aqui .passos').getBoundingClientRect().bottom+scrollY>innerHeight)raiz.style.setProperty('--letra',k-=.03)};cabe();if(document.fonts)document.fonts.ready.then(cabe);
+ const cabe=()=>{let k=1;raiz.style.setProperty('--letra',1);while(k>.62&&$('.aqui .passos').getBoundingClientRect().bottom+scrollY>innerHeight)raiz.style.setProperty('--letra',k-=.03)};cabe();addEventListener('versao',cabe);if(document.fonts)document.fonts.ready.then(cabe);
  const b=$('#baixar');b.focus({preventScroll:true});foca(b)}
 $('#copiar').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText('fjgs@outlook.com');b.textContent=T('Chave copiada')}catch(x){getSelection().selectAllChildren($('#chave'));b.textContent=T('Chave selecionada')}setTimeout(()=>b.textContent=T('Copiar a chave'),2600)};
 

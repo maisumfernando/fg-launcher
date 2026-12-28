@@ -9,6 +9,7 @@ const casa = http.createServer((q, r) => {
   const f = path.join('saida', u.slice(RAIZ.length).replace(/(^|\/)$/, '$1index.html'))
   // O contador nasce na hora de publicar (numeros.py): aqui, um número de mentira, para o lugar dele também ser conferido.
   if (u.endsWith('/downloads.json')) { r.writeHead(200, { 'content-type': 'application/json' }); return r.end('{"total":12345,"descontos":{"v1.1":41,"v1.6":49}}') }
+  if (u.endsWith('/versao.json')) { r.writeHead(200, { 'content-type': 'application/json' }); return r.end('{"esquema":1,"versoes":[{"nome":"9.9","recolhida":true},{"nome":"1.7","recolhida":false}]}') }
   fs.readFile(f, (e, b) => { if (e) { console.log('ERRADO: não existe ' + u); ruins++; r.writeHead(404); return r.end() } r.writeHead(200, { 'content-type': tipos[path.extname(f)] || 'application/octet-stream' }); r.end(b) })
 }).listen(8123)
 fs.mkdirSync('telas', { recursive: true })
@@ -105,6 +106,7 @@ const fila = [...tags]; await Promise.all([1, 2, 3, 4].map(async () => { for (le
     } else if (INTEIRAS.has(t) && nome === 'celular') await p.screenshot({ path: `telas/${t}-${arq.split('.')[0]}.png` })
     if (p.erros.length) vale(false, `${onde}: erro ${p.erros.join('; ')}`); await c.close()
   }
+  { const { p, c } = await pagina(PC, { width: 1440, height: 900 }, {}, endereco('')), v = await p.evaluate(() => [...document.querySelectorAll('[data-versao]')].map(e => !e.hidden && e.textContent)); vale(v.length === 2 && v.every(x => x && x.includes('1.7') && !x.includes('{')), `${t}: a versão junto do botão (${v.join(' e ')})`); await c.close() }
   const u = fs.readFileSync(`saida/${dele}index.html`, 'utf8'); vale(/class="sub">([^<]*)/.exec(u)[1].includes(String(linguas)), `${t}: o número de idiomas é ${linguas}`)
 } }))
 // O que a página diz tem de ser verdade.
