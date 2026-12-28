@@ -307,11 +307,30 @@ class SlidesTelasTest {
     }
 
     @Test fun s10_do_pendrive() {
+        // A tela já aberta percebe o pendrive que acabou de ser ligado.
+        app.startActivity(Intent(app, ToolsActivity::class.java).putExtra("tool", "slides").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); assertTrue("diz o que fazer com um pendrive", eyes.espera(25_000) { eyes.tem("Ligue um pendrive na entrada USB da TV") })
         log("disco: " + sh("sm set-virtual-disk true")); Thread.sleep(2_500); val disk = sh("sm list-disks").trim().lines().lastOrNull { it.startsWith("disk:") } ?: error("sem disco"); sh("sm partition $disk public"); var v: com.fglauncher.app.files.Volume? = null
         for (i in 0 until 60) { v = hub.files.volumes().firstOrNull { it.removable && it.root.canRead() }; if (v != null) break; Thread.sleep(400) }; assertNotNull("pendrive", v); Thread.sleep(800); val f = File(v!!.root, "Aula do pendrive.pptx"); doc("aula.pptx").copyTo(f, true); sh("sync")
+        assertTrue("a tela aberta percebeu: ${eyes.textos()}", eyes.espera(15_000) { eyes.tem("Escolha uma apresentação do pendrive") }); shot("s10-0-percebeu", 500); main { Front.now?.finish() }; Thread.sleep(700)
         app.startActivity(Intent(app, ToolsActivity::class.java).putExtra("tool", "slides").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); assertTrue("aparece na ferramenta", eyes.espera(25_000) { eyes.tem("Aula do pendrive") }); shot("s10-1-ferramenta", 500)
+        lit("Escolha uma apresentação do pendrive", down); key(ok); assertTrue("as pastas do pendrive", eyes.espera(9_000) { eyes.tem("Aparecem aqui os arquivos") && eyes.tem("Aula do pendrive") }); shot("s10-1-pastas"); key(back); Thread.sleep(700)
         val t = enter(f); shot("s10-2-abriu"); log("retirar: " + sh("sm set-virtual-disk false")); Thread.sleep(6_000); assertTrue("o launcher continua de pé e a aula, aberta", Front.now is StageActivity && talk === t)
         main { t.go(6) }; at(t, 6, "continua lendo depois de retirado"); shot("s10-3-retirado", 1_200); main { Front.now?.finish() }; until("a cópia de passagem foi apagada", 15_000) { File(app.cacheDir, "pdf").list().isNullOrEmpty() }
+    }
+
+    /** A primeira tela diz que há apresentações na TV e no pendrive, mesmo sem nenhuma, e leva às pastas só com o controle. */
+    @Test fun s17_arquivos_da_tv() {
+        val pasta = File(room, "Aulas/Física"); pasta.mkdirs(); doc("aula.pptx").copyTo(File(pasta, "Ondas.pptx"), true); File(pasta, "Lista de compras.txt").writeText("pão"); File(room, "Aulas/Vazia").mkdirs()
+        sh("appops set com.fglauncher.app MANAGE_EXTERNAL_STORAGE deny"); for (p in listOf("READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE")) if (android.os.Build.VERSION.SDK_INT < 30) sh("pm revoke com.fglauncher.app android.permission.$p"); Thread.sleep(600)
+        fun ferramenta() { app.startActivity(Intent(app, ToolsActivity::class.java).putExtra("tool", "slides").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); assertTrue("abre com foco", eyes.espera(15_000) { eyes.tem("Enviar do celular") && eyes.foco() != null }) }
+        ferramenta(); assertTrue("sem permissão, os caminhos já aparecem: ${eyes.textos()}", eyes.tem("Arquivos da TV") && eyes.tem("Pendrive") && eyes.tem("Permita o acesso aos arquivos")); shot("s17-1-sem-permissao", 900)
+        sh("appops set com.fglauncher.app MANAGE_EXTERNAL_STORAGE allow"); Thread.sleep(600); main { Front.now?.finish() }; Thread.sleep(700); ferramenta()
+        assertTrue("diz o que fazer com um pendrive: ${eyes.textos()}", eyes.tem("Ligue um pendrive na entrada USB da TV")); shot("s17-2-com-permissao", 900); lit("Arquivos da TV", down); key(ok); assertTrue("abre as pastas", eyes.espera(9_000) { eyes.tem("Aparecem aqui os arquivos") && eyes.tem("Documents") }); shot("s17-3-pastas", 900)
+        lit("Documents", down); key(ok); assertTrue(eyes.espera(6_000) { eyes.tem("Aulas") && eyes.tem("passos") }); shot("s17-4-documentos"); assertFalse("a página comum de internet e o que não é apresentação ficam de fora", eyes.tem("Lista de compras"))
+        lit("Aulas", down); key(ok); assertTrue(eyes.espera(6_000) { eyes.tem("Física") && eyes.tem("Vazia") }); lit("Vazia", down); key(ok); assertTrue("a pasta vazia explica", eyes.espera(6_000) { eyes.tem("Nenhuma apresentação nesta pasta") }); Thread.sleep(500); assertNotNull("e tem foco", eyes.foco()); shot("s17-5-vazia")
+        key(back); assertTrue("Voltar sobe uma pasta: ${eyes.textos()}", eyes.espera(6_000) { eyes.tem("Física") }); Thread.sleep(500); assertTrue("na pasta de onde se veio: ${eyes.foco()}", eyes.foco()?.texto.orEmpty().startsWith("Vazia"))
+        lit("Física", up); key(ok); assertTrue(eyes.espera(6_000) { eyes.tem("Ondas") }); assertFalse("só o que se apresenta", eyes.tem("Lista de compras")); lit("Ondas", down); key(ok); until("a aula abriu da pasta", 40_000) { talk?.show?.let { it.ready && it.count > 0 } == true }; shot("s17-6-abriu"); main { Front.now?.finish() }; Thread.sleep(1_200)
+        assertTrue("e passa a aparecer entre as abertas", eyes.espera(9_000) { eyes.tem("Abertas há pouco") && eyes.tem("Ondas") }); main { Front.now?.finish() }; File(room, "Aulas").deleteRecursively()
     }
 
     /** O peso de cada tipo na TV: memória, processador com o slide parado e o tempo de uma passagem. */

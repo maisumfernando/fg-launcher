@@ -1,5 +1,9 @@
 package com.fglauncher.app.ui.tools
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,12 +13,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -23,8 +30,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -32,8 +41,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.fglauncher.app.BuildConfig
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.t
+import com.fglauncher.app.files.Entry
 import com.fglauncher.app.files.FileKind
 import com.fglauncher.app.files.FilesRepo
+import com.fglauncher.app.files.SortBy
+import com.fglauncher.app.files.Volume
+import com.fglauncher.app.files.howMany
 import com.fglauncher.app.slides.DeckKind
 import com.fglauncher.app.slides.DeckNote
 import com.fglauncher.app.slides.Decks
@@ -49,6 +62,7 @@ import com.fglauncher.app.ui.kit.Glass
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Line
+import com.fglauncher.app.ui.kit.LocalEntry
 import com.fglauncher.app.ui.kit.LocalModals
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.keepFocus
@@ -68,6 +82,14 @@ internal fun SlidesTool(hub: Hub) {
     val old = recent.orEmpty().map { it.path }.toSet(); val fresh = found.orEmpty().filter { it.first.path !in old }
     fun show(f: File) = StageActivity.show(hub, activity, f)
     fun sample() { hub.scope.launch { Sample.ready(hub)?.let { StageActivity.open(activity, it, 0) } ?: hub.toast(t("Esta apresentação não abriu")) } }
+    // O pendrive ligado com esta tela aberta já aparece, com as apresentações dele.
+    DisposableEffect(Unit) {
+        val ear = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { tick++ } }
+        activity.registerReceiver(ear, IntentFilter().apply { addAction(Intent.ACTION_MEDIA_MOUNTED); addAction(Intent.ACTION_MEDIA_UNMOUNTED); addAction(Intent.ACTION_MEDIA_REMOVED); addDataScheme("file") })
+        onDispose { activity.unregisterReceiver(ear) }
+    }
+    val places = remember(tick, hub.files.allowed) { hub.files.volumes() }; val sticks = places.filter { it.removable }; val inside = places.firstOrNull { !it.removable }
+    fun browse(v: Volume) { if (hub.files.allowed) modals.open { close -> DeckFolders(hub, v, close, ::show) } else Permissions.files(hub) }
     fun send() = modals.open { close -> PhoneSheet(hub, close, "#apresentar") }
 
     ToolFrame(t("Apresentações")) {
@@ -75,7 +97,11 @@ internal fun SlidesTool(hub: Hub) {
             LazyColumn(Modifier.weight(1f).fillMaxHeight().keepFocus(), contentPadding = PaddingValues(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 item("amostra") { Line("FG Launcher ${BuildConfig.VERSION_NAME}", listOf(t("Painel rápido"), t("Modo desktop"), t("Câmeras"), t("Futebol")).joinToString(", "), Ic.sparkle, value = t("Ver um exemplo"), requester = start) { sample() } }
                 item("enviar") { Line(t("Enviar do celular"), t("Escolha o arquivo no celular, e ele abre aqui na hora"), Ic.phone) { send() } }
-                if (!hub.files.allowed) item("permissao") { Line(t("Procurar na TV e nos pendrives"), t("Permita o acesso aos arquivos para eles aparecerem aqui"), Ic.folder) { Permissions.files(hub) } }
+                // Os três caminhos ficam sempre à vista: do celular, da memória da TV e de um pendrive, mesmo sem nenhum ligado.
+                val ask = if (hub.files.allowed) null else t("Permita o acesso aos arquivos para eles aparecerem aqui")
+                if (inside != null) item("tv") { Line(t("Arquivos da TV"), ask ?: t("Escolha uma apresentação nas pastas da TV"), Ic.storage) { browse(inside) } }
+                if (sticks.isEmpty()) item("pendrive") { Line(t("Pendrive"), t("Ligue um pendrive na entrada USB da TV, e as apresentações dele aparecem aqui"), Ic.usb) { hub.toast(t("Nenhum pendrive ligado à TV")) } }
+                else itemsIndexed(sticks, key = { _, v -> "u" + v.root.path }) { _, v -> Line(t("Pendrive"), ask ?: listOf(v.name, t("Escolha uma apresentação do pendrive")).filter { it.isNotBlank() && it != t("Pendrive") }.joinToString("  •  "), Ic.usb) { browse(v) } }
                 if (!recent.isNullOrEmpty()) {
                     item("continuar") { Head(t("Abertas há pouco")) }
                     itemsIndexed(recent.orEmpty(), key = { _, d -> "r" + d.path }) { _, d ->
@@ -96,6 +122,41 @@ internal fun SlidesTool(hub: Hub) {
             } }
         }
     }
+}
+
+/** As pastas da TV ou de um pendrive, só com o que abre como apresentação. Voltar sobe uma pasta, e na primeira fecha. */
+@Composable
+private fun DeckFolders(hub: Hub, place: Volume, close: () -> Unit, show: (File) -> Unit) {
+    var folder by remember { mutableStateOf(place.root) }
+    /** A pasta de onde se veio, que recebe o foco na volta. */
+    var from by remember { mutableStateOf<File?>(null) }
+    val list by produceState<Pair<File, List<Entry>>?>(null, folder) {
+        val all = hub.files.list(folder, SortBy.NAME); val here = folder == place.root
+        value = folder to all.filter { it.kind != FileKind.FOLDER && Decks.kindOf(it.file) != null } + all.filter { it.kind == FileKind.FOLDER && !(here && it.name == "Android") }
+    }
+    val items = list?.takeIf { it.first == folder }?.second; val state = rememberLazyListState(); val spot = remember { FocusRequester() }; val exit = remember { FocusRequester() }
+    fun up(): Boolean { if (folder == place.root) return false; from = folder; folder = folder.parentFile ?: place.root; return true }
+    LocalEntry.current?.let { e -> DisposableEffect(e) { e.back = ::up; onDispose { e.back = null } } }
+    val at = items?.indexOfFirst { it.file == from }?.coerceAtLeast(0) ?: 0
+    LaunchedEffect(items) { if (items == null) return@LaunchedEffect; if (items.isNotEmpty()) state.scrollToItem((at - 2).coerceAtLeast(0)); repeat(10) { withFrameNanos { }; if (runCatching { (if (items.isEmpty()) exit else spot).requestFocus() }.isSuccess) return@LaunchedEffect } }
+    Glass(Modifier.width(600.dp).height(480.dp)) { Column(Modifier.padding(24.dp)) {
+        Txt(if (folder == place.root) place.name else folder.name, Type.title, lines = 1)
+        Txt(if (folder == place.root) t("Aparecem aqui os arquivos {0}", ".html, .pdf, .pptx, .odp") else (listOf(place.name) + folder.relativeTo(place.root).path.split('/')).dropLast(1).joinToString(" / "), Type.text, Fg.c.muted, Modifier.padding(top = 4.dp), lines = 1)
+        Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp)) {
+            if (items == null) Busy(22.dp)
+            else if (items.isEmpty()) Txt(t("Nenhuma apresentação nesta pasta"), Type.text, Fg.c.muted, Modifier.padding(16.dp))
+            else LazyColumn(Modifier.fillMaxSize().keepFocus(), state, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                itemsIndexed(items, key = { _, e -> e.file.path }) { i, e ->
+                    if (e.kind == FileKind.FOLDER) Line(e.name, howMany(e.count), Ic.folder, requester = if (i == at) spot else null) { from = null; folder = e.file }
+                    else Line(e.file.nameWithoutExtension, kind(e.file), glyph(e.file), value = FilesRepo.size(e.size), requester = if (i == at) spot else null) { close(); show(e.file) }
+                }
+            }
+        }
+        Row(Modifier.padding(top = 12.dp), Arrangement.spacedBy(10.dp)) {
+            if (folder != place.root) Button(t("Pasta de cima"), Ic.folder) { up() }
+            Button(t("Fechar"), requester = exit) { close() }
+        }
+    } }
 }
 
 @Composable private fun Head(s: String) = Txt(s, Type.small, Fg.c.muted, Modifier.padding(start = 16.dp, top = 14.dp, bottom = 4.dp), lines = 1)
