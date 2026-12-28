@@ -200,13 +200,15 @@ private fun Start(hub: Hub, last: String, onCup: (Cup) -> Unit, onTeam: (Team) -
     }
 }
 
+private fun laneKey(f: Fixture) = "${f.game.home.id}|${f.game.away.id}|${f.game.day}"
+
 /** Uma fileira de jogos de todos os campeonatos, com os dos times da pessoa em destaque. */
 @Composable
 private fun GameLane(title: String, list: List<Fixture>, heart: Team?, others: List<Team>, open: (Fixture) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val mine = listOfNotNull(heart) + others; val c = Fg.c
     Txt(title, Type.heading, modifier = Modifier.padding(start = 4.dp))
     LazyRow(Modifier.lane(), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(list, key = { "${it.game.home.id}|${it.game.away.id}|${it.game.day}" }) { f ->
+        items(list.distinctBy(::laneKey), key = ::laneKey) { f ->
             val g = f.game; val touch = rememberTouch(); val heat = touch.heat; val my = mine.any { it.isIt(g.home) || it.isIt(g.away) }
             Column(Modifier.width(250.dp).height(112.dp).body(touch, 20.dp, if (my) lerp(c.surface, c.accent, 0.20f) else c.surface, sink = 0.02f).tv(touch, 20.dp, fill = true) { open(f) }.padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.SpaceBetween) {
                 Txt(gameTime(g), Type.small, c.accent, lines = 1, slide = touch.rested, heat = heat, hot = c.onAccent)
@@ -416,7 +418,7 @@ private fun TableTab(repo: FootballRepo, s: Season, games: List<Game>, onTeam: (
                         COLUMNS.forEach { Txt(if (it == "%") it else t(it), Type.small, c.muted, Modifier.width(WIDE), lines = 1, align = TextAlign.Center) }
                     }
                 }
-                items(table.rows, key = { "$n|${it.club.id}" }) { r -> StandingRow(r, if (shape) form[r.club.id].orEmpty() else null, teams.any { it.isIt(r.club) }) { onTeam(repo.team(r.club, s)) } }
+                itemsIndexed(table.rows, key = { i, r -> "$n|$i|${r.club.id}" }) { _, r -> StandingRow(r, if (shape) form[r.club.id].orEmpty() else null, teams.any { it.isIt(r.club) }) { onTeam(repo.team(r.club, s)) } }
                 item(key = "pe$n") { Legend(table) }
             }
         }

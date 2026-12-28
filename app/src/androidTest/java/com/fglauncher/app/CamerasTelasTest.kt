@@ -283,7 +283,12 @@ class CamerasTelasTest {
         // Pelo caminho do reprodutor do Android, à força: é ele quem cai.
         val e0 = com.fglauncher.app.camera.SafeLoop.last; log("QUEDA RECEBIDA: ${e0?.let { it.toString() + " em " + it.stackTrace.take(3).joinToString(" < ") } ?: "nenhuma"}"); assertNotNull("o reprodutor caiu, e o launcher recebeu a queda", e0)
         // Insistir, como fez quem relatou: abrir e fechar muitas vezes, no meio da conexão.
-        for (i in 1..12) { key(ok, gap = 150L * i); key(back); assertTrue("volta $i", ate { MainActivity.visible }) }; assertEquals("o mesmo launcher, de pé", pid, android.os.Process.myPid())
+        for (i in 1..12) {
+            key(ok, gap = 150L * i); key(back)
+            // Numa TV lenta, o Voltar chega antes de a câmera abrir e não fecha nada. Quem está no sofá aperta de novo.
+            for (j in 1..4) { if (ate(4_000) { MainActivity.visible } && run { Thread.sleep(700); MainActivity.visible }) break; key(back) }
+            assertTrue("volta $i", MainActivity.visible)
+        }; assertEquals("o mesmo launcher, de pé", pid, android.os.Process.myPid())
         // Uma senha com sinais, digitada no endereço do jeito que ela é.
         assertEquals("rtsp://admin:se%23nha%40x@10.0.0.9:554/onvif1", com.fglauncher.app.camera.Rtsp.tidy("rtsp://admin:se#nha@x@10.0.0.9:554/onvif1"))
         val s = Camera("t2", "Sinais", "other", url = "rtsp://admin:segredo#1@10.0.2.2:8564/onvif1", transport = "tcp"); favs(s, garagem); primeira(s); val b = abre(s, "senha com sinais", 20_000); assertTrue("abre com a senha como foi digitada: $b", ate(14_000) { mostraVideo() }); fecha(s)

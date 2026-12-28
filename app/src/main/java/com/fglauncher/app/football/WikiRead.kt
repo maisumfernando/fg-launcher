@@ -106,9 +106,16 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
             val lone = l.filterNotNull().distinct()
             if (lone.size == 1) { band = lone[0].text; continue }
             val cell = l.getOrNull(team) ?: continue
-            val club = club(cell) ?: continue
+            var club = club(cell) ?: continue
             fun n(f: String) = col[f]?.let { whole(l.getOrNull(it)?.text) }
             val p = n("points") ?: continue
+            // Um elo errado na página dá a dois times o mesmo artigo. O segundo passa a valer pelo nome; a linha repetida de verdade sai.
+            val twin = rows.firstOrNull { it.club.id == club.id }
+            if (twin != null) {
+                val id = Club.key(club.name)
+                if (Club.key(twin.club.name) == id || rows.any { it.club.id == id }) continue
+                ids[club.name] = id; club = Club(id, club.name)
+            }
             val zone = zoneAt?.let { l.getOrNull(it) }?.takeIf { it !== cell }?.text?.let { NOTE.replace(it, "").trim() } ?: band
             rows += Standing(n("pos") ?: rows.size + 1, club, p, n("played") ?: 0, n("won") ?: 0, n("drawn") ?: 0, n("lost") ?: 0, n("goals") ?: 0, n("against") ?: 0, zone, MARKS.find(cell.text)?.groupValues?.get(1).orEmpty())
             lines += l

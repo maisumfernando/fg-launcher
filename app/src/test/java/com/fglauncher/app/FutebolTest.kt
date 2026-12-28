@@ -61,6 +61,12 @@ class FutebolTest {
         "<table><tbody><tr><td>$day</td><td><b>${link(home.first, home.second)}</b></td><td><b>$score</b></td><td><b>${link(away.first, away.second)}</b></td><td>$place</td></tr><tr><td>$time<br /></td><td>$hg</td><td><a class=\"external text\" href=\"https://exemplo.org\">Súmula</a></td><td>$ag</td><td><b>Público:</b> 10 000</td></tr></tbody></table>"
     private val fla = "Clube de Regatas do Flamengo" to "Flamengo"; private val pal = "Sociedade Esportiva Palmeiras" to "Palmeiras"; private val san = "Santos Futebol Clube" to "Santos"
 
+    /** Aconteceu na Costa Rica: dois times com o elo do mesmo artigo fechavam a tela. */
+    @Test fun doisTimesComOMesmoElo() {
+        val s = read("<h2>Classificação</h2><table class=\"wikitable\"><tbody>$head" + row(1, "Clube A", "Alfa", "9 3 3 0 0 5 1 +4") + row(2, "Clube A", "Beta", "6 3 2 0 1 4 2 +2") + row(3, "Clube C", "Gama", "4 3 1 1 1 3 4 -1") + row(4, "Clube C", "Gama", "4 3 1 1 1 3 4 -1") + "</tbody></table>")
+        assertEquals(listOf("clube a" to "Alfa", "beta" to "Beta", "clube c" to "Gama"), s.tables.single().rows.map { it.club.id to it.club.name })
+    }
+
     @Test fun osJogosTrazemDataHoraEGols() {
         val s = read("<h2>Primeira fase</h2><h3>Primeira rodada</h3>" + box("14 de janeiro", fla, "2 – 1", pal, "21:30&#160;(<a href=\"/wiki/UTC\">UTC−3</a>)", "<a href=\"/wiki/Pedro\">Pedro</a> <span> 12'</span>, <span>90+4'&#160;(<a href=\"/wiki/P\">pen</a>)</span>", "Fulano <span>33' (contra)</span>") +
             "<h3>Rodada 2</h3>" + box("01 de fevereiro", san, "v", fla, "16:00") + "<h2>Fase final</h2><h3>Final</h3><dl><dt>Ida</dt></dl>" + box("7 de março de 2026", pal, "0 — 0", san, "18:00") + "<dl><dt>Volta</dt></dl>" + box("14 de março", san, "1 − 1", pal, "18:00") +
