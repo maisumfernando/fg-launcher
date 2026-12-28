@@ -236,6 +236,9 @@ data class Config(
     val doubleTapMs: Int = 280,
     val longPressMs: Int = 480,
     val pointerSpeed: Int = 100,
+    /** O último tamanho da ampliação da tela, e se a imagem acompanha o item em foco. */
+    val zoomScale: Float = 2f,
+    val zoomFollow: Boolean = true,
     /** Quanto o ponteiro anda com um mouse de verdade; cem é a velocidade da TV. */
     val mouseSpeed: Int = 100,
     /** O botão de configurações rápidas do controle abre o painel do launcher, e não o da TV. */

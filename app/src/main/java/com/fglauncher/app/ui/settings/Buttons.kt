@@ -122,6 +122,10 @@ private fun withHelper(hub: Hub, m: Modals, next: () -> Unit) {
 @Composable
 internal fun needPointer(hub: Hub, close: () -> Unit) = TurnOnHelper(hub, close, { Actions.run(hub, "pointer") }, t("É ele que transforma as setas do controle num ponteiro, em qualquer aplicativo. Assim que ligar, o ponteiro aparece."))
 
+/** A ampliação da tela também depende dele, porque é ele que pode pedir isso ao Android. */
+@Composable
+internal fun needZoom(hub: Hub, close: () -> Unit) = TurnOnHelper(hub, close, { Actions.run(hub, "zoom") }, t("É ele que amplia a tela e move a imagem com as setas, em qualquer aplicativo. Assim que ligar, a tela já aparece ampliada."))
+
 /** A TV encerrou ou desligou o assistente que a pessoa tinha ligado. Quem responde que não quer não é perguntado de novo. */
 @Composable
 fun HelperStopped(hub: Hub, close: () -> Unit) = TurnOnHelper(hub, close, {}, t("Ele estava ligado e parou. Sem ele, o botão Início abre a tela original da TV, e não o launcher."), lost = true) { hub.tv.hinted(enough = true); hub.store.edit { it.copy(helperOn = false) } }

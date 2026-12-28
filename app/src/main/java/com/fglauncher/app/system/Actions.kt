@@ -47,6 +47,7 @@ object Actions {
         ActionInfo("last", k("Último aplicativo"), Ic.swap, gNav),
         ActionInfo("closeapp", k("Fechar o aplicativo aberto"), Ic.x, gNav),
         ActionInfo("pointer", k("Ponteiro na tela"), Ic.pointer, gNav, k("Move um cursor com as setas do controle")),
+        ActionInfo("zoom", k("Ampliar a tela"), Ic.zoomIn, gNav, k("Aumenta a imagem em qualquer aplicativo, para enxergar melhor")),
         ActionInfo("panel", k("Painel rápido"), Ic.sliders, gFg),
         ActionInfo("strip", k("Barra de aplicativos"), Ic.dotsV, gFg, k("Os últimos abertos e os favoritos, por cima do que estiver na tela")),
         ActionInfo("search", k("Buscar"), Ic.search, gFg),
@@ -147,6 +148,7 @@ object Actions {
             "last" -> hub.apps.previous()?.let { run(hub, "app:$it") } ?: hub.toast(t("Nenhum aplicativo aberto antes deste"))
             "closeapp" -> if (MainActivity.visible) hub.toast(t("Nenhum aplicativo aberto para fechar")) else helper?.front?.takeIf { it != tv.me }?.let { pkg -> home(app); delay(400); hub.apps.stop(pkg) } ?: home(app)
             "pointer" -> helper?.togglePointer() ?: needHelper(hub)
+            "zoom" -> helper?.zoom?.toggle() ?: needHelper(hub)
             "panel" -> panel(hub)
             "five" -> Overs.five(hub, arg)
             "strip" -> Overs.strip(hub)

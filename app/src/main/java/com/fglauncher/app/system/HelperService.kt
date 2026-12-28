@@ -46,7 +46,7 @@ import kotlin.math.hypot
  * O assistente do controle. Com ele ligado, o launcher ouve os botões em qualquer aplicativo, mostra o painel rápido e a
  * câmera por cima do que estiver aberto, move o ponteiro, escurece a imagem e escreve no campo aberto o que vem do celular.
  * Ele não lê nem guarda o conteúdo das telas: só vê o nome do aplicativo da frente, os botões do controle e, com um celular
- * conectado para digitar, se há um campo de texto aberto. Quando a pessoa pede para conectar um aparelho Bluetooth, procura o nome
+ * conectado para digitar, se há um campo de texto aberto. Com a tela ampliada, vê também em que lugar está o item em foco. Quando a pessoa pede para conectar um aparelho Bluetooth, procura o nome
  * dele na tela de Bluetooth da TV.
  */
 class HelperService : AccessibilityService() {
@@ -68,6 +68,9 @@ class HelperService : AccessibilityService() {
      */
     var capture: ((KeyEvent) -> Unit)? = null
     internal val door by lazy { Doorman(hub, this) }
+    /** A ampliação da tela. */
+    val zoom by lazy { Zoom(this, hub) }
+    internal val pointing get() = pointer != null
 
     override fun onServiceConnected() {
         instance = this
@@ -90,7 +93,7 @@ class HelperService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        Overs.closeAll()
+        Overs.closeAll(); zoom.gone()
         instance = null
         filterJob?.cancel()
         listOfNotNull(panel, camera, notice, rehearsal, sheet).forEach { it.close() }; sheet = null
@@ -105,6 +108,7 @@ class HelperService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (pointer != null) clicker.stir(event)
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (zoom.on) zoom.look()
         val pkg = event.packageName?.toString() ?: return
         if (com.fglauncher.app.BuildConfig.DEBUG) android.util.Log.i("FGJANELA", "$pkg ${event.className} | tela ${MainActivity.visible} | há ${android.os.SystemClock.elapsedRealtime() - homeAt} ms do Início")
         if (pkg == "com.android.systemui") arrived(pkg)
@@ -317,6 +321,7 @@ class HelperService : AccessibilityService() {
         hub.vigil.touched()
         capture?.let { deliver -> if (code !in STEERING) if (MainActivity.visible) { deliver(event); return true } else if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) capture = null }
         if (Overs.darkKey(event)) return true
+        if (zoom.key(event)) return true
         if (hub.nerd.key(event)) return true
         if (code in CHOOSING && event.action == KeyEvent.ACTION_DOWN) door.touched()
         if (Overs.fiveOpen && Overs.fiveKey(event)) return true
@@ -514,7 +519,7 @@ class HelperService : AccessibilityService() {
         if (!padWake()) return
         val lp = pointerParams ?: return; val view = pointer ?: return; val m = resources.displayMetrics
         px = (px + dx).coerceIn(-tip, m.widthPixels - tip - 2f); py = (py + dy).coerceIn(-tip, m.heightPixels - tip - 2f)
-        lp.x = px.toInt(); lp.y = py.toInt(); runCatching { windows.updateViewLayout(view, lp) }
+        lp.x = px.toInt(); lp.y = py.toInt(); runCatching { windows.updateViewLayout(view, lp) }; if (zoom.on) zoom.trail(px + tip, py + tip)
         if (dragged) drag(false)
     }
     fun padClick() { if (padWake()) { pointer?.pulse(); mouse { x, y -> click(x, y) } } }
@@ -530,7 +535,7 @@ class HelperService : AccessibilityService() {
     /** Um arrasto em pedaços: cada um vai até onde o dedo está e diz que ainda não acabou. */
     private fun drag(end: Boolean) {
         if (flying) { if (end) main.postDelayed({ drag(true) }, 30); return }
-        val x = px + tip; val y = py + tip; val path = Path().apply { moveTo(dragX, dragY); lineTo(x, y) }
+        val x = px + tip; val y = py + tip; val path = Path().apply { moveTo(zoom.seenX(dragX), zoom.seenY(dragY)); lineTo(zoom.seenX(x), zoom.seenY(y)) }
         val next = runCatching { stroke?.continueStroke(path, 0, 40, !end) ?: GestureDescription.StrokeDescription(path, 0, 40, !end) }.getOrNull() ?: return
         dragX = x; dragY = y; flying = true; stroke = if (end) null else next
         val sent = dispatchGesture(GestureDescription.Builder().addStroke(next).build(), object : GestureResultCallback() {
@@ -544,7 +549,7 @@ class HelperService : AccessibilityService() {
     fun padPinch(by: Float) {
         if (!padWake()) return
         val m = resources.displayMetrics; val near = m.widthPixels * 0.05f; val far = (near * by.coerceIn(0.25f, 4f)).coerceIn(m.widthPixels * 0.012f, m.widthPixels * 0.2f)
-        val x = (px + tip).coerceIn(m.widthPixels * 0.22f, m.widthPixels * 0.78f); val y = py + tip
+        val x = zoom.seenX(px + tip).coerceIn(m.widthPixels * 0.22f, m.widthPixels * 0.78f); val y = zoom.seenY(py + tip)
         fun finger(s: Int) = GestureDescription.StrokeDescription(Path().apply { moveTo(x + s * near, y); lineTo(x + s * far, y) }, 0, 260)
         dispatchGesture(GestureDescription.Builder().addStroke(finger(-1)).addStroke(finger(1)).build(), null, null)
     }
@@ -615,7 +620,7 @@ class HelperService : AccessibilityService() {
      * Uma tecla que é do ponteiro e mesmo assim chegou à tela do launcher. O Android só espera meio segundo pela resposta do
      * assistente; se a TV estava ocupada, ele entrega a tecla também a quem está na frente, e o OK valeria duas vezes.
      */
-    fun owns(e: KeyEvent) = pointer != null && e.deviceId > 0 && e.keyCode in POINTING
+    fun owns(e: KeyEvent) = (pointer != null || zoom.mode == Zoom.Mode.MOVE) && e.deviceId > 0 && e.keyCode in POINTING
 
     private var held = 0f
     private var tick = 0L
@@ -678,7 +683,7 @@ class HelperService : AccessibilityService() {
             pushed = if (px == fromX && py == fromY) pushed + dt else 0f
             if (pushed > 0.3f) { pushed = -0.35f; mouse { x, y -> scroll(x, y, dx, dy) } }
             lp.x = px.toInt(); lp.y = py.toInt()
-            runCatching { windows.updateViewLayout(view, lp) }
+            runCatching { windows.updateViewLayout(view, lp) }; if (zoom.on) zoom.trail(px + tip, py + tip)
             Choreographer.getInstance().postFrameCallback(this)
         }
     }
@@ -712,6 +717,9 @@ class HelperService : AccessibilityService() {
         sheet = OverlayWindow(this, windows, params(touch = true, focus = true), onBack = ::closeSheet) { com.fglauncher.app.ui.FloatingSheet(hub, ::closeSheet, content) }
     }
     fun closeSheet() { sheet?.close(); sheet = null }
+
+    /** Uma placa por cima de tudo, que não recebe o foco nem o toque. */
+    internal fun plaque(place: (WindowManager.LayoutParams) -> Unit, content: @androidx.compose.runtime.Composable () -> Unit) = OverlayWindow(this, windows, params().also(place), content = content)
 
     fun closePanel() { panel?.close(); panel = null }
 

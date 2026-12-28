@@ -131,6 +131,8 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
     }
     // Com a câmera do celular numa janela, é nela que se veio mexer.
     val camera = remember { hub.cine.state.value.where == CineWhere.FLOAT && hub.cine.state.value.phone != null }
+    // Com a tela ampliada, o caminho de volta é a primeira coisa do painel.
+    val zoomed = com.fglauncher.app.system.HelperService.instance?.zoom?.on == true && !bench.editing
     val room = with(LocalDensity.current) { (BOARD + 22.dp).roundToPx() }
     DisposableEffect(Unit) { CineWindows.beside.value = room; onDispose { CineWindows.beside.value = 0 } }
     LaunchedEffect(Unit) { x.to(0f); repeat(12) { if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect; delay(24) } }
@@ -184,12 +186,13 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
             val spec = with(LocalDensity.current) { val r = 12.dp.toPx(); remember(r) { Leeway(r, r * 3) } }
             androidx.compose.runtime.CompositionLocalProvider(LocalBringIntoViewSpec provides spec) { Box(Modifier.weight(1f, fill = false)) {
                 Column(Modifier.fillMaxWidth().verticalScroll(scroll).padding(start = INSET, end = INSET, top = 2.dp, bottom = INSET), Arrangement.spacedBy(SEAM)) {
-                    if (!bench.editing) CineCard(hub, if (camera) first else null, onClose)
+                    if (!bench.editing) CineCard(hub, if (camera && !zoomed) first else null, onClose)
+                    com.fglauncher.app.system.HelperService.instance?.zoom?.let { z -> if (z.on && !bench.editing) Line(t("Tela ampliada"), t("Mover a imagem, mudar o tamanho ou desligar"), Ic.zoomIn, times(z.size), requester = first) { onClose(); Actions.run(hub, "zoom") } }
                     if (!bench.editing) copied.firstOrNull()?.let { text -> Line(t("Colar"), text.replace(Regex("\\s+"), " ").take(60), Ic.clipboard, onLong = { Clip.forget() }) { onClose(); Actions.run(hub, "paste") } }
                     // Com a letra maior, o bloco cresce junto, e o nome continua cabendo em duas linhas.
                     val big = LocalDensity.current.fontScale.coerceAtLeast(1f)
                     Mosaic(spots, (37f + 27f * big).dp, (30f + 20f * big).dp, SEAM) { s ->
-                        val id = s.id; val at = if (id == start && !camera) first else null
+                        val id = s.id; val at = if (id == start && !camera && !zoomed) first else null
                         val menu = { modals.tileMenu(hub, id, bench) }
                         Box(Modifier.followed(bench.held == id, s), propagateMinConstraints = true) { when (id) {
                             "volume" -> Bar(id, t("Volume"), if (volume == 0) Ic.mute else Ic.volume, volume * 100 / top, 100, (100 / top).coerceAtLeast(1), s.span, bench, at, menu, { runCatching { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0) }; volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC) }, ::loud)

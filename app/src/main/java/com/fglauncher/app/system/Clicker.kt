@@ -49,6 +49,9 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
     internal val diary = java.util.Collections.synchronizedList(ArrayList<String>())
     private fun note(s: String) { if (!com.fglauncher.app.BuildConfig.DEBUG) return; if (diary.size > 11) diary.removeAt(0); diary += "${SystemClock.uptimeMillis() % 100_000} $s" }
 
+    private fun seenX(v: Float) = HelperService.instance?.zoom?.seenX(v) ?: v
+    private fun seenY(v: Float) = HelperService.instance?.zoom?.seenY(v) ?: v
+
     /** A tela mudou: o último clique deu resultado. */
     fun stir(e: AccessibilityEvent) {
         val from = e.packageName?.toString() ?: return
@@ -62,8 +65,10 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
      * Clica no ponto. Não há como saber, na hora, se um aplicativo aceitou o clique, e clicar duas vezes por conta própria
      * desfaria um "pausar". Então cada clique usa um caminho só; se nada mudou e a pessoa clica de novo, vai o seguinte.
      */
-    suspend fun click(x: Float, y: Float): Way? = withContext(Dispatchers.Default) {
-        if (own(x, y, 0)) { before = null; last = Way.OWN; return@withContext last }
+    suspend fun click(atX: Float, atY: Float): Way? = withContext(Dispatchers.Default) {
+        if (own(atX, atY, 0)) { before = null; last = Way.OWN; return@withContext last }
+        // Com a tela ampliada, o Android conta o lugar de cada coisa como a pessoa a vê. As telas do launcher respondem pelo lugar de sempre.
+        val x = seenX(atX); val y = seenY(atY)
         withContext(Dispatchers.Main) { hub.nerd.pressed(android.view.KeyEvent.KEYCODE_DPAD_CENTER) }
         val spot = look(x.toInt(), y.toInt())
         val (order, again) = plan(spot, x, y)
@@ -97,7 +102,8 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
      * estar no item e deixar a tecla passar. Como a resposta tem de ser imediata, o que há embaixo do ponteiro é olhado antes,
      * quando ele para. Com a conexão avançada, o OK vai por ela e nada disto é preciso.
      */
-    suspend fun ready(x: Float, y: Float) {
+    suspend fun ready(atX: Float, atY: Float) {
+        val x = seenX(atX); val y = seenY(atY)
         if (Build.VERSION.SDK_INT >= 33 || hub.tv.linked) return
         val old = aim
         if (old != null && old.x == x && old.y == y && stirred <= old.at && SystemClock.uptimeMillis() - old.at < 3_000) return
@@ -105,7 +111,8 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
     }
 
     /** Verdadeiro se o OK que acabou de ser apertado deve seguir para o aplicativo: o foco já está no item certo. */
-    fun raw(x: Float, y: Float): Boolean {
+    fun raw(atX: Float, atY: Float): Boolean {
+        val x = seenX(atX); val y = seenY(atY)
         if (Build.VERSION.SDK_INT >= 33) return false
         val a = aim ?: return false
         val node = a.spot.node ?: return false
@@ -120,14 +127,16 @@ class Clicker(private val service: AccessibilityService, private val hub: Hub) {
     }
 
     /** Segurar o clique: o mesmo que segurar OK sobre o item. */
-    suspend fun hold(x: Float, y: Float): Boolean = withContext(Dispatchers.Default) {
-        if (own(x, y, 720)) return@withContext true
+    suspend fun hold(atX: Float, atY: Float): Boolean = withContext(Dispatchers.Default) {
+        if (own(atX, atY, 720)) return@withContext true
+        val x = seenX(atX); val y = seenY(atY)
         val node = look(x.toInt(), y.toInt()).node
         node != null && node.isLongClickable && node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK) || touch(x, y, 720)
     }
 
     /** Rola o que estiver embaixo do ponteiro. Listas de TV não rolam com o dedo; por isso pede-se à lista que role. */
-    suspend fun scroll(x: Float, y: Float, dx: Int, dy: Int): Boolean = withContext(Dispatchers.Default) {
+    suspend fun scroll(atX: Float, atY: Float, dx: Int, dy: Int): Boolean = withContext(Dispatchers.Default) {
+        val x = seenX(atX); val y = seenY(atY)
         val root = top(x.toInt(), y.toInt()) ?: return@withContext swipe(x, y, dx, dy)
         roller(root, x.toInt(), y.toInt(), dx, dy, SystemClock.uptimeMillis() + PATIENCE)?.let { (node, act) -> if (node.performAction(act)) return@withContext true }
         swipe(x, y, dx, dy)
