@@ -42,6 +42,15 @@ nav{display:flex;gap:6px}nav a{color:var(--text);text-decoration:none;font-weigh
 .botao{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border:0;border-radius:99px;background:var(--accent);color:var(--onAccent)!important;font-weight:600;text-decoration:none;white-space:nowrap}
 .botao.leve{background:var(--raised);color:var(--text)!important}
 
+/* A frase do termo e a caixinha "Li e aceito", junto de cada lugar de onde se baixa. */
+.ciente{display:grid;gap:14px;justify-items:start}.ciente p{font-size:.86em}.fala .ciente{grid-column:2;align-self:start}.fala .conta{grid-column:1;grid-row:3;align-self:start}
+.ciente.quadro{margin-top:34px;padding:clamp(20px,2.2vw,32px);border-radius:26px;background:var(--surface);max-width:920px}.ciente.quadro p{max-width:74ch;font-size:1em}
+.aceite{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 24px 0 14px;border:0;border-radius:99px;background:var(--raised);color:var(--text);font-weight:600;text-align:start}
+.aceite svg{flex:none;width:28px;height:28px;border-radius:9px;box-shadow:inset 0 0 0 2px currentColor;fill:none;stroke:transparent;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.aceite[aria-checked=true] svg{background:var(--accent);box-shadow:none;stroke:var(--onAccent)}
+.aceite.foco{background:var(--accent);color:var(--onAccent)}.aceite.foco[aria-checked=true] svg{background:var(--onAccent);stroke:var(--accent)}
+.botao[aria-disabled=true]{opacity:.5}.aceite.chama{animation:chama .5s}@keyframes chama{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
 .tv{width:min(100%,1180px);margin:0 auto;position:relative}
 .tela{container-type:inline-size;position:relative;aspect-ratio:16/9;border-radius:clamp(10px,1.4vw,20px);overflow:hidden;background:var(--deep);box-shadow:0 0 0 clamp(5px,.7vw,10px) #0a0807,0 0 0 clamp(6px,.8vw,12px) #2b2623,0 50px 120px -30px #000a}
 .pe{display:block;width:26%;height:14px;margin:clamp(9px,1.1vw,15px) auto 0;background:#171210;border-radius:0 0 50% 50%/0 0 100% 100%}
@@ -69,7 +78,8 @@ nav{display:flex;gap:6px}nav a{color:var(--text);text-decoration:none;font-weigh
 .baixar{display:grid;gap:2.6vh;justify-items:start}.botao.enorme{white-space:normal;text-align:center;line-height:1.14;padding-block:.35em;min-height:clamp(76px,13vh,150px);width:100%;font-size:clamp(26px,2.7vw,52px);border-radius:clamp(22px,2.2vw,42px)}
 .natv .aqui .passos li{min-height:0;padding:0 0 2.2vh clamp(50px,5vw,96px);margin-bottom:2.2vh}.natv .aqui .passos li::before{top:.4vh;font-size:clamp(40px,4.2vw,80px)}.natv .aqui .passos li:last-child{border:0;margin:0;padding-bottom:0}
 .travou{grid-column:1/-1;display:flex;gap:1.4vw;align-items:center;border-top:1px solid var(--line);padding-top:3vh}.travou p{flex:1;order:2}.travou a:last-child{order:3}.travou b{color:var(--text);display:block}.travou .botao{white-space:normal;text-align:center;line-height:1.2;padding-block:.4em;max-width:27vw;min-height:clamp(52px,8vh,92px);font-size:clamp(17px,1.5vw,29px)}
-.natv .botao.foco{outline:clamp(4px,.36vw,7px) solid var(--text);outline-offset:clamp(4px,.36vw,7px)}
+.natv .aqui .ciente{gap:1.6vh}.natv .aqui .ciente p{font-size:calc(clamp(14px,1.2vw,23px)*var(--letra,1))}.natv .aceite{min-height:clamp(42px,7vh,76px);font-size:clamp(18px,1.6vw,30px)}
+.natv :is(.botao,.aceite).foco{outline:clamp(4px,.36vw,7px) solid var(--text);outline-offset:clamp(4px,.36vw,7px)}
 .natv #crema{height:100vh}
 @media(max-width:860px){.natv .aqui{grid-template-columns:minmax(0,1fr)}.travou{flex-direction:column;align-items:stretch}.travou .botao{max-width:none}}
 
@@ -94,6 +104,7 @@ article h2+p{margin-top:22px}article p+p{margin-top:14px}
 .limites{padding:clamp(90px,16vh,190px) var(--lado) 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:30px clamp(30px,6vw,110px)}.limites ul{margin:0;padding:0;list-style:none}.limites li{padding:0 0 22px;margin-bottom:22px;border-bottom:1px solid var(--line);color:var(--muted);max-width:62ch}.limites li:last-child{border:0}
 .apoio{margin:clamp(80px,14vh,170px) var(--lado) 0;display:flex;gap:clamp(26px,4vw,60px);align-items:center;background:var(--surface);border-radius:34px;padding:clamp(24px,3.4vw,50px)}.apoio img{width:190px;border-radius:18px;flex:none}.apoio p{margin-top:12px}.chave{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.chave .botao{min-height:44px;padding:0 20px;font-size:16px}
 .texto{padding:clamp(40px,9vh,110px) var(--lado) 0;max-width:1120px}.texto h1{font-size:clamp(40px,6vw,84px);margin-bottom:28px}.texto h2{font-size:clamp(24px,2.6vw,36px);margin:64px 0 14px}.texto p+p{margin-top:14px}.texto .passos{margin-top:26px}.texto .acoes{margin-top:34px}
+.termo .passos{margin-top:12px}.termo .passos li{max-width:92ch}.termo .passos b{display:inline}.termo .miudo{margin-top:30px}
 .lista{margin:26px 0 0}.lista div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:6px 40px;padding:20px 0;border-bottom:1px solid var(--line)}.lista dt{font-weight:600}.lista dd{margin:0;color:var(--muted);max-width:62ch}[hidden]{display:none!important}@media(max-width:860px){.lista div{grid-template-columns:minmax(0,1fr)}}
 footer{padding:60px var(--lado) 130px}footer p{font-size:14px}
 
@@ -101,7 +112,7 @@ footer{padding:60px var(--lado) 130px}footer p{font-size:14px}
 .mao button{border:0;background:none;font-size:14px;padding:0;color:var(--text)}.mao button:active{background:var(--raised)}.mao [data-d=up]{grid-area:1/2}.mao [data-d=left]{grid-area:2/1}.mao [data-d=ok]{grid-area:2/2;background:var(--accent);color:var(--onAccent);border-radius:50%;font-weight:700}.mao [data-d=right]{grid-area:2/3}.mao [data-d=down]{grid-area:3/2}
 
 @media(max-width:860px){
- .fala,.larga,.larga.inv,.controle,.volta,.limites,.depois{grid-template-columns:minmax(0,1fr)}.fala h1{grid-row:auto}
+ .fala,.larga,.larga.inv,.controle,.volta,.limites,.depois{grid-template-columns:minmax(0,1fr)}.fala h1{grid-row:auto}.fala :is(.ciente,.conta){grid-column:auto;grid-row:auto}
  .larga,.larga.inv{margin:0 calc(var(--lado)*-1)}.larga figure img,.larga.inv figure img{border-radius:0}.larga>div{padding:0 var(--lado)}.larga.inv figure{order:0}
  .remoto{justify-self:center}.celular{grid-template-columns:minmax(0,1fr)}.celular figure{width:min(66vw,280px);margin:0 auto}
  .paredes .tres{grid-template-columns:1fr}.tres figure:first-child{grid-row:auto}.tres figcaption{font-size:15px}
@@ -109,7 +120,7 @@ footer{padding:60px var(--lado) 130px}footer p{font-size:14px}
  .paletas button{flex-basis:104px}.passos li{padding-left:54px}.mao{width:112px;height:112px;right:12px;bottom:12px}
  .diz{display:none}.hora{top:13cqw}.fila{bottom:5cqw}.app{flex-basis:21cqw;font-size:2.5cqw}.app::before{width:4.4cqw;height:4.4cqw}.cima button{width:7cqw;height:7cqw}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}.aceite.chama{animation:none}}
 
 /* Cada escrita pede o seu espaço: sem isto, o árabe e o híndi perdem pedaços das letras, e o japonês e o chinês ficam grandes demais. */
 :is(:lang(ar),:lang(hi),:lang(ja),:lang(zh)):is(h1,h2,h3,.acao,.hora span){letter-spacing:0}

@@ -1,6 +1,6 @@
 """Monta o site em todos os idiomas do launcher. Uso: python3 tools/site/gerar.py [pasta de saída, "saida" por padrão]
 
-As três páginas de docs/ estão em português do Brasil e são o molde. Como no aplicativo, o texto em português é a chave da
+As quatro páginas de docs/ estão em português do Brasil e são o molde. Como no aplicativo, o texto em português é a chave da
 tradução: tools/site/textos/<idioma>.json guarda uma frase para cada uma, e as variações por país guardam só o que muda. Se
 faltar ou sobrar uma frase em algum idioma, o site não sai.
 
@@ -15,7 +15,7 @@ import hashlib, html, json, pathlib, re, shutil, sys
 from html.parser import HTMLParser
 
 R = pathlib.Path(__file__).resolve().parents[2]; AQUI = pathlib.Path(__file__).resolve().parent
-SITE = "https://maisumfernando.github.io/fg-launcher/"; PAGINAS = ("index", "ponte", "privacidade")
+SITE = "https://maisumfernando.github.io/fg-launcher/"; PAGINAS = ("index", "ponte", "privacidade", "termo")
 APP = R / "app/src/main/assets/i18n"; MOLDE = "pt-BR"; RTL = {"ar", "fa", "ur", "he"}
 
 
@@ -155,6 +155,8 @@ def pagina(nome, tag, t, lista, imagens):
     s = "".join(partes) + molde[i:]; curto = tag.split("-")[0]
     direcao = ' dir="rtl"' if curto in RTL else ""
     s = s.replace(f'<html lang="{MOLDE}">', f'<html lang="{tag}"{direcao}>', 1)
+    # O que só interessa a quem lê uma tradução (qual texto vale) não aparece na página em português do Brasil.
+    if tag == MOLDE: s = re.sub(r"\n<(\w+)[^>]* data-traducao>.*?</\1>", "", s)
     if tag != MOLDE: s = s.replace(f'{SITE}"', f'{SITE}{pasta}/"').replace('content="pt_BR"', f'content="{tag.replace("-", "_")}"')
     s = s.replace("<!--cabeca-->", cabeca(nome, tag, lista), 1).replace("<!--idioma-->", html.escape(next(n for x, n, _, _ in lista if x == tag)), 1).replace("<!--idiomas-->", seletor(tag, lista, sobe), 1)
     if tag != MOLDE:
