@@ -189,6 +189,11 @@ object Original {
     /** O painel que a TV abre com o botão de configurações rápidas ou de notificações. */
     fun panels(hub: Hub): Set<String> = PANELS.flatMap { names(hub, Intent(it)) }.toSet()
 
+    /** Os aplicativos que atendem o botão de voz: o escolhido na TV e o do Google. */
+    fun voices(hub: Hub): Set<String> = (listOf("assistant", "voice_interaction_service").mapNotNull { runCatching { Settings.Secure.getString(hub.app.contentResolver, it) }.getOrNull()?.substringBefore('/')?.takeIf { p -> p.isNotBlank() } } +
+        runCatching { hub.app.packageManager.queryIntentActivities(Intent(Intent.ACTION_ASSIST), 0).map { it.activityInfo.packageName } }.getOrDefault(emptyList()) + listOf("com.google.android.katniss").filter { p -> runCatching { hub.app.packageManager.getApplicationInfo(p, 0).enabled }.getOrDefault(false) })
+        .filterTo(HashSet()) { it != hub.app.packageName && !hub.tv.stock(it) }
+
     private fun names(hub: Hub, i: Intent) = runCatching { hub.app.packageManager.queryIntentActivities(i, PackageManager.MATCH_ALL).filter { it.activityInfo.packageName != hub.app.packageName }.flatMap { listOfNotNull(it.activityInfo.name, it.activityInfo.targetActivity) }.toSet() }.getOrDefault(emptySet())
     private val PANELS = listOf("com.android.tv.action.OPEN_NOTIFICATIONS_PANEL", "com.google.android.apps.tv.launcherx.DASHBOARD", "com.tcl.settings.action.QUICKSETTINGS")
 }

@@ -302,7 +302,9 @@ class MainActivity : ComponentActivity() {
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) downKey = if (hub.dawn.groggy) 0 else event.keyCode
         if (event.action == KeyEvent.ACTION_UP && hub.store.now.onboarded && event.keyCode == downKey) when (event.keyCode) {
             KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_NOTIFICATION -> { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)); return true }
-            KeyEvent.KEYCODE_SEARCH -> { hub.events.tryEmit(UiEvent.Open(Place.SEARCH)); return true }
+            // Em alguns controles, este é o nome do botão de voz. Entregue ao Android, ele chama o assistente, como na tela de fábrica; a busca do
+            // launcher só o atende numa TV sem assistente. Até a 1.7, ela o tomava sempre, e nessas TVs o botão de voz não falava com ninguém.
+            KeyEvent.KEYCODE_SEARCH -> if (com.fglauncher.app.system.Original.voices(hub).isEmpty()) { hub.events.tryEmit(UiEvent.Open(Place.SEARCH)); return true }
         }
         return super.dispatchKeyEvent(event)
     }

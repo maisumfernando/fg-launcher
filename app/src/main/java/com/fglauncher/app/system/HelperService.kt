@@ -84,7 +84,7 @@ class HelperService : AccessibilityService() {
         // e nenhum aviso novo chegaria: é preciso olhar.
         main.postDelayed(regain, 350)
         hub.scope.launch { delay(6_000); if (instance == this@HelperService) Overs.warm(hub) }
-        hub.scope.launch(Dispatchers.IO) { homes; boards; rooms }
+        hub.scope.launch(Dispatchers.IO) { homes; boards; rooms; voices }
         // Dez minutos de pé: a TV não o está desligando.
         hub.scope.launch { delay(600_000); if (instance == this@HelperService && hub.store.now.helperLost > 0) hub.store.edit { it.copy(helperLost = 0) } }
     }
@@ -118,6 +118,11 @@ class HelperService : AccessibilityService() {
         // O painel da TV e a tela inicial dela são do mesmo aplicativo. Tratar o painel como tela inicial fechava o painel e jogava o foco
         // para o primeiro item do launcher.
         val window = event.className?.toString()
+        // A resposta a quem falou com a TV não é o painel dela nem a tela inicial: fica até a pessoa sair.
+        if (pkg in voices) heardAt = android.os.SystemClock.elapsedRealtime()
+        if (stock && quickAt < heardAt && !named(window) && com.fglauncher.app.core.Speech.answers(window, pkg, window in homes, android.os.SystemClock.elapsedRealtime() - heardAt)) {
+            android.util.Log.i("FG", "resposta do assistente de voz: $window"); guest = true; main.removeCallbacks(regain); return
+        }
         if (if (stock) board(window, before) else panelOf(window)) {
             if (guest) return
             val now = android.os.SystemClock.elapsedRealtime()
@@ -165,6 +170,10 @@ class HelperService : AccessibilityService() {
 
     private val homes by lazy { Original.homes(hub) }
     private val boards by lazy { Original.panels(hub) }
+    /** Quem atende o botão de voz nesta TV. */
+    private val voices by lazy { Original.voices(hub) }
+    /** Quando a pessoa chamou o assistente de voz pela última vez. */
+    private var heardAt = -60_000L
     /** Os ajustes da TV, abertos a partir do painel dela: ao voltar deles, o painel ainda é o que a pessoa pediu. */
     private val rooms by lazy { Original.settings(hub) }
     /** O conteúdo dessas telas, quando estão à frente. Só quem conecta um aparelho Bluetooth, a pedido da pessoa, olha: ver [Blue]. */
@@ -315,6 +324,7 @@ class HelperService : AccessibilityService() {
         val conf = hub.store.now
         val here = front.orEmpty()
         if (code == KeyEvent.KEYCODE_HOME) { guest = false; homeAt = android.os.SystemClock.elapsedRealtime() }
+        if (code in TALKING && event.action == KeyEvent.ACTION_DOWN) heardAt = android.os.SystemClock.elapsedRealtime()
         if (code in GEAR && !hub.dawn.groggy) { quickAt = android.os.SystemClock.elapsedRealtime(); if (!conf.quickSeen && event.deviceId > 0) hub.store.edit { it.copy(quickSeen = true) } }
         val button = Keymap.find(buttons(conf), code, event.scanCode)?.takeIf { !it.paused && here !in conf.plainApps }
         val rules = button?.let { Keymap.rules(conf, it, here) }.orEmpty()
@@ -747,6 +757,8 @@ class HelperService : AccessibilityService() {
         private val BOARD = Regex("dashboard|quick.?setting|quick.?panel|notification|side.?panel|control.?center", RegexOption.IGNORE_CASE)
         /** Os nomes que o botão de configurações rápidas tem no Android. */
         private val GEAR = setOf(KeyEvent.KEYCODE_NOTIFICATION, KeyEvent.KEYCODE_SETTINGS)
+        /** O botão de voz, com os três nomes que os fabricantes lhe dão. */
+        private val TALKING = setOf(KeyEvent.KEYCODE_ASSIST, KeyEvent.KEYCODE_VOICE_ASSIST, KeyEvent.KEYCODE_SEARCH)
         /** As teclas que andam pela tela de escolha de botões. */
         val STEERING = setOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BACK)
         /** As que abrem ou fecham o que está na tela: depois delas, um aplicativo que aparece foi escolhido pela pessoa. */
