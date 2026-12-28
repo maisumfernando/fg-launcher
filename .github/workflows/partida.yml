@@ -1,0 +1,84 @@
+# A TV ainda liga? Roda só quando a mensagem do commit traz [partida]. Ver tools/partida.py.
+name: Conferir a partida da TV
+on:
+  push:
+    branches: ['ensaio/partida**']
+permissions:
+  contents: read
+concurrency:
+  group: partida-${{ github.sha }}
+  cancel-in-progress: true
+jobs:
+  montar:
+    if: contains(github.event.head_commit.message, '[partida]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # O código publicado, sem mudança nenhuma. O arquivo oficial só traz os processadores das TVs; este soma os do emulador.
+          - { nome: '1.7', ref: v1.7 }
+          - { nome: '1.8', ref: ensaio/1.8 }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ matrix.ref }}' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" | tail -3
+          faz() { ./gradlew --no-daemon -Pemulador :app:assembleCompletaRelease; }
+          faz || { sleep 45; faz; } || { sleep 100; faz; }
+          cp app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk /tmp/fg.apk
+          keytool -genkeypair -keystore /tmp/k.jks -storepass ensaio -keypass ensaio -alias t -keyalg RSA -keysize 2048 -validity 30 -dname CN=ensaio
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign --ks /tmp/k.jks --ks-pass pass:ensaio --key-pass pass:ensaio /tmp/fg.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: 'fg-${{ matrix.nome }}', path: /tmp/fg.apk, retention-days: 7 }
+  tv:
+    needs: montar
+    if: always() && contains(github.event.head_commit.message, '[partida]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: ajustes12, caso: ajustes, api: 31, versao: '1.7' }
+          - { nome: ajustes12-sem-socorro, caso: ajustes, api: 31, versao: '1.7', socorro: '0' }
+          - { nome: ajustes11, caso: ajustes, api: 30, versao: '1.7' }
+          - { nome: ajustes13, caso: ajustes, api: 33, versao: '1.7' }
+          - { nome: ajustes14, caso: ajustes, api: 34, versao: '1.7' }
+          - { nome: ajustes9, caso: ajustes, api: 28, versao: '1.7' }
+          - { nome: reinicia12, caso: reinicia, api: 31, versao: '1.7' }
+          - { nome: reinicia14, caso: reinicia, api: 34, versao: '1.7' }
+          - { nome: apaga12, caso: apaga, api: 31, versao: '1.7' }
+          - { nome: apaga12-1.8, caso: apaga, api: 31, versao: '1.8' }
+    name: ${{ matrix.nome }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: 'fg-${{ matrix.versao }}', path: /tmp }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          CASO: ${{ matrix.caso }}
+          SOCORRO: ${{ matrix.socorro || '1' }}
+          VERSAO: ${{ matrix.versao }}
+        with:
+          api-level: ${{ matrix.api }}
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          cores: 4
+          ram-size: 3072M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -writable-system
+          script: timeout 2900 python3 tools/partida.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'telas-${{ matrix.nome }}', path: telas/, if-no-files-found: warn, retention-days: 14 }
