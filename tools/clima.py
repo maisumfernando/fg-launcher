@@ -40,6 +40,7 @@ if not QUATRO:
         # As peças do céu são pintadas uma vez, e só então ele anda.
         while time.time() - t < 50 and not any("movimento a " in l for l in registro()): time.sleep(1.5)
         print(f"{nome_}: andando {time.time() - t + 7:.0f} s depois de abrir", [l.replace("fundo ", "") for l in registro() if "pintado" in l], flush=True); fs = [f"clima-{API}-vivo-{nome_}-{i}" for i in range(3)]
+        if not any("movimento a " in l for l in registro()): print("não andou. Diário:", [l.split("FG      :")[-1].strip()[:110] for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-12:]], "| processo:", sh(f"ps -A -o PID,ETIME,NAME | grep {P}").split(), "| configuração:", {k: v for k, v in guardado().items() if "sky" in k or k in ("ambient", "living", "motion", "theme", "light")}, flush=True)
         for f in fs: foto(f); time.sleep(2.5)
         d = max(mudou(fs[0], fs[1]), mudou(fs[1], fs[2]), mudou(fs[0], fs[2])); print(nome_, "mudou", d, registro()[-2:]); vale(d > (.12 if q == "0-0" else .6), f"{nome_}: o céu se move ({d})"); vale(inteiro(fs[0]), f"{nome_}: inteiro na tela em movimento"); vale(guardado().get("skyMoves") is not False, "e continua ligado na bancada")
     # Os raios: em menos de um minuto, algum clareia o céu, e o céu volta a escurecer.
