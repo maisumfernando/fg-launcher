@@ -17,9 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # O código publicado, sem mudança nenhuma. O arquivo oficial só traz os processadores das TVs; este soma os do emulador.
-          - { nome: '1.7', ref: v1.7 }
-          - { nome: '1.8', ref: ensaio/1.8 }
+          # O código deste ramo, sobre a 1.7, e o mesmo conserto sobre a 1.8. O arquivo oficial só traz os processadores das TVs; este soma os do emulador.
+          - { nome: conserto, ref: '' }
+          - { nome: conserto-1.8, ref: ensaio/conserto-partida-1.8 }
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ matrix.ref }}' }
@@ -46,16 +46,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nome: ajustes12, caso: ajustes, api: 31, versao: '1.7' }
-          - { nome: ajustes12-sem-socorro, caso: ajustes, api: 31, versao: '1.7', socorro: '0' }
-          - { nome: ajustes11, caso: ajustes, api: 30, versao: '1.7' }
-          - { nome: ajustes13, caso: ajustes, api: 33, versao: '1.7' }
-          - { nome: ajustes14, caso: ajustes, api: 34, versao: '1.7' }
-          - { nome: ajustes9, caso: ajustes, api: 28, versao: '1.7' }
-          - { nome: reinicia12, caso: reinicia, api: 31, versao: '1.7' }
-          - { nome: reinicia14, caso: reinicia, api: 34, versao: '1.7' }
-          - { nome: apaga12, caso: apaga, api: 31, versao: '1.7' }
-          - { nome: apaga12-1.8, caso: apaga, api: 31, versao: '1.8' }
+          - { nome: ajustes12, caso: ajustes, api: 31, versao: conserto }
+          - { nome: ajustes12-sem-socorro, caso: ajustes, api: 31, versao: conserto, socorro: '0' }
+          - { nome: ajustes11, caso: ajustes, api: 30, versao: conserto }
+          - { nome: ajustes14, caso: ajustes, api: 34, versao: conserto }
+          - { nome: reinicia12, caso: reinicia, api: 31, versao: conserto }
+          - { nome: apaga12, caso: apaga, api: 31, versao: conserto }
+          - { nome: apaga12-1.8, caso: apaga, api: 31, versao: conserto-1.8 }
+          - { nome: ajustes12-1.8, caso: ajustes, api: 31, versao: conserto-1.8 }
     name: ${{ matrix.nome }}
     steps:
       - uses: actions/checkout@v4

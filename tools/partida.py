@@ -3,9 +3,10 @@
 CASO=ajustes: numa TV com HDMI-CEC, a pessoa mexe em "Controlar aparelhos HDMI juntos" e depois usa "Desfazer tudo". Os ajustes que não existiam
 antes voltam como texto vazio; aqui se vê o que cada Android faz com isso, na hora e na próxima vez que liga.
 CASO=reinicia: "Ao ligar a TV, abrir" com "Reiniciar a TV" escolhido.
-CASO=apaga: o mesmo, com "Desligar a tela"."""
+CASO=apaga: o mesmo, com "Desligar a tela".
+VERSAO=conserto (ou conserto-1.8): os mesmos casos, com o esperado ao contrário: o ajuste volta a não existir, e a TV liga e fica ligada."""
 import json, os, pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
-P = "com.fglauncher.app"; D = f"/data/data/{P}/files"; SERV = f"{P}/{P}.system.HelperService"; CASO = os.environ["CASO"]; SOCORRO = os.environ.get("SOCORRO", "1") == "1"; VERSAO = os.environ.get("VERSAO", "1.7")
+P = "com.fglauncher.app"; D = f"/data/data/{P}/files"; SERV = f"{P}/{P}.system.HelperService"; CASO = os.environ["CASO"]; SOCORRO = os.environ.get("SOCORRO", "1") == "1"; VERSAO = os.environ.get("VERSAO", "1.7"); CONSERTO = VERSAO.startswith("conserto")
 OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True); achados = []; t00 = time.time()
 def roda(*a, limite=120):
     try: return subprocess.run(a, capture_output=True, text=True, errors="replace", timeout=limite).stdout
@@ -133,15 +134,22 @@ if CASO == "ajustes":
     if ok: ok = ajustes("Sistema") and desce_ate("Desfazer tudo o que mudei"); foto(f"{API}-sistema")
     if ok: toca("Desfazer tudo o que mudei"); time.sleep(2); foto(f"{API}-pergunta"); toca("^Desfazer$"); time.sleep(3)
     v = le(CHAVES[0]); diz("depois de Desfazer tudo:", repr(v), "| sistema:", s0, "->", servidor())
-    if v not in ("",) or not ok:
+    if CONSERTO:
+        achou(f"Android {API}: o conserto não apagou o ajuste: {v!r}") if v != "null" or not ok else diz("CERTO: o ajuste voltou a não existir")
+        diz("o que sobrou para desfazer:", re.findall(r'"undo".*?\}', sh(f"cat {D}/config.json"), re.S))
+    elif v not in ("",) or not ok:
         if servidor() == s0 and v != "": diz("o caminho pela tela falhou; grava o mesmo texto vazio por fora"); sh("settings put global hdmi_control_enabled ''")
     n, paz = vigia(620, "logo depois de desfazer"); quedas("logo depois"); foto(f"{API}-depois")
     if n > 0: achou(f"Android {API}: desfazer derrubou o sistema da TV {n} vezes; {'ela voltou sozinha' if paz else 'ela NÃO voltou'}; o ajuste ficou {le(CHAVES[0])!r}")
     else:
         diz("na hora, nada caiu"); adb("logcat", "-c"); adb("reboot"); time.sleep(12); adb("wait-for-device", limite=300); n, paz = vigia(620, "ligando com o ajuste em branco"); quedas("ligando"); foto(f"{API}-ligou")
         achou(f"Android {API}: com o ajuste em branco, a TV caiu {n} vezes ao ligar; {'ficou de pé' if paz else 'NÃO ficou de pé'}") if n > 0 or not paz else diz(f"CERTO: Android {API}: com o ajuste do HDMI em branco a TV liga")
+    if CONSERTO and API != 31:
+        # Quem desfez com a versão antiga ficou com o ajuste em branco: a nova o apaga ao abrir. No Android 12, escrever o branco já derruba o sistema.
+        raiz(); [sh("settings put " + k.replace(":", " ") + " ''") for k in CHAVES]; sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(16); v = {k: le(k) for k in CHAVES}
+        diz("CERTO: o que estava em branco foi apagado ao abrir") if set(v.values()) == {"null"} else achou(f"Android {API}: o branco antigo ficou: {v}")
     # 3. O conserto: apagar o ajuste, em vez de deixá-lo em branco.
-    if ligada(20):
+    if not CONSERTO and ligada(20):
         raiz(); sh("settings delete global hdmi_control_enabled"); diz("apagado:", le(CHAVES[0])); diz("CERTO: com o ajuste apagado, a TV liga" if reinicia("com o ajuste apagado") else "NÃO LIGOU com o ajuste apagado")
 else:
     comeca(); acao = {"reinicia": "reboot", "apaga": "off"}[CASO]
@@ -153,6 +161,13 @@ else:
         roda("sh", "-c", "rm -f /tmp/ch /tmp/ch.pub; adb keygen /tmp/ch; openssl pkcs8 -topk8 -nocrypt -in /tmp/ch -outform DER -out /tmp/ch.der"); adb("push", "/tmp/ch.der", "/data/local/tmp/ch.der"); adb("push", "/tmp/ch.pub", "/data/local/tmp/ch.pub")
         sh(f"cp /data/local/tmp/ch.der {D}/chave-depuracao; chown $(stat -c %u:%g {D}) {D}/chave-depuracao; restorecon -R {D}; mkdir -p /data/misc/adb; cat /data/local/tmp/ch.pub >> /data/misc/adb/adb_keys; chown system:shell /data/misc/adb/adb_keys; chmod 640 /data/misc/adb/adb_keys; restorecon /data/misc/adb/adb_keys")
     else: sh(f"settings put secure enabled_accessibility_services {SERV}; settings put secure accessibility_enabled 1"); time.sleep(4)
+    if CONSERTO:
+        # Quem tenta escolher de novo não consegue, e lê por quê; e o que já estava escolhido aparece como a tela inicial.
+        nome = {"reinicia": "Reiniciar a TV", "apaga": "Desligar a tela"}[CASO]
+        if ajustes("Tela inicial") and desce_ate("^Ao ligar a TV, abrir$"):
+            foto(f"{API}-escolha"); toca("^Ao ligar a TV, abrir$"); time.sleep(2); certo = desce_ate(f"^{nome}$") and toca(f"^{nome}$"); foto(f"{API}-recusa"); x = [t for t in textos() if "não pode ficar aqui" in t]
+            diz("CERTO: a escolha foi recusada, com o motivo:", x) if certo and x else achou(f"Android {API}: não vi a recusa de {nome}: {textos()[:40]}")
+        time.sleep(2); diz("guardado:", re.findall(r'"startApp".*', sh(f"cat {D}/config.json")))
     n0 = le("global:boot_count"); diz("== a pessoa escolheu", acao, "em Ao ligar a TV, abrir; vezes que a TV já ligou:", n0); adb("logcat", "-c"); adb("reboot"); time.sleep(10)
     if CASO == "reinicia":
         fim = time.time() + 900; antes = None; q = []
@@ -161,7 +176,7 @@ else:
             if len(u) >= 3 and u[1] == "1" and u[2] != antes: antes = u[2]; q.append((round(time.time() - t00), "ligou, vez " + u[2], "aos " + u[0] + " s", u[-1][-50:])); diz(q[-1]); foto(f"{API}-vez-{u[2]}") if len(q) < 3 else None
             if len(q) >= 6: break
             time.sleep(.7)
-        achou(f"Android {API}: com Reiniciar em Ao ligar, a TV reiniciou {max(0, len(q) - 1)} vezes em {round(time.time() - t00)} s, sem ninguém tocar: {q}") if len(q) > 2 else diz("não reiniciou em série:", q)
+        achou(f"Android {API}: com Reiniciar em Ao ligar, a TV reiniciou {max(0, len(q) - 1)} vezes em {round(time.time() - t00)} s, sem ninguém tocar: {q}") if len(q) > 2 else diz("CERTO: não reiniciou em série:" if CONSERTO else "não reiniciou em série:", q)
     else:
         adb("wait-for-device", limite=300); ligada(260); raiz(); acesa = lambda: "mWakefulness=Awake" in sh("dumpsys power | grep mWakefulness=", 15); linha = []
         for _ in range(40): linha.append(int(acesa())); time.sleep(1)
