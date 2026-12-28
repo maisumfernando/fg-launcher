@@ -7,6 +7,7 @@ import com.fglauncher.app.core.Power
 import com.fglauncher.app.core.Store
 import com.fglauncher.app.core.Turn
 import com.fglauncher.app.system.Falls
+import com.fglauncher.app.system.Learner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -23,13 +24,17 @@ class PartidaTest {
     private fun corta(id: String) = Power.cuts(id, macros)
 
     @Test fun `o que desliga ou reinicia a TV nao serve para quando ela liga`() {
-        for (x in listOf("off", "reboot", "key:26", "key:223", "key:276", "key:177", "macro:b", "macro:c", "sh:reboot", "sh:svc power reboot", "sh:svc power shutdown", "sh:sleep 5; reboot -p", "sh:/system/bin/reboot", "sh:input keyevent 26",
-            "sh:input keyevent --longpress KEYCODE_POWER", "sh:input keyevent SLEEP", "sh:setprop sys.powerctl reboot", "sh:am restart")) assertTrue(x, corta(x))
+        for (x in listOf("off", "reboot", "key:26", "key:223", "key:276", "key: 177", "key:179", "key:6", "macro:b", "macro:c", "sh:reboot", "sh:svc power reboot", "sh:svc power shutdown", "sh:sleep 5; reboot -p", "sh:/system/bin/reboot", "sh:input keyevent 26",
+            "sh:input keyevent --longpress KEYCODE_POWER", "sh:input keyevent SLEEP", "sh:setprop sys.powerctl reboot", "sh:am restart", "sh:am force-stop a.b; input keyevent 223", "sh:input keyevent ENDCALL")) assertTrue(x, corta(x))
     }
 
     @Test fun `o resto continua servindo`() {
         for (x in listOf("", "app:com.netflix.ninja", "input:HW5", "cam:1", "sleep", "sleep:30", "black", "screensaver", "macro:a", "macro:d", "macro:nenhuma", "key:3", "key:164", "wait:500", "url:https://exemplo.com/reboot", "http:http://10.0.0.2/reboot", "text:reboot",
-            "sh:input keyevent 3", "sh:am start -n a.b/.C", "sh:settings put global x 26", "sh:svc wifi enable", "sh:am force-stop com.reboot.app", "sh:cmd bluetooth_manager enable", "sh:sleep 5; input keyevent 24")) assertFalse(x, corta(x))
+            "sh:input keyevent 3", "sh:am start -n a.b/.C", "sh:settings put global x 26", "sh:svc wifi enable", "sh:am force-stop com.reboot.app", "sh:cmd bluetooth_manager enable", "sh:sleep 5; input keyevent 24", "sh:svc power stayon true", "sh:input keyevent 3; sleep 26; input keyevent 4", "sh:input keyevent KEYCODE_WAKEUP")) assertFalse(x, corta(x))
+    }
+
+    @Test fun `um ajuste que nao existia volta a nao existir, e nao a um texto vazio`() {
+        assertNull(Learner.real("")); assertNull(Learner.real("null")); assertNull(Learner.real(null)); assertEquals("0", Learner.real("0")); assertEquals("a b", Learner.real("a b"))
     }
 
     private val dia = 1_798_500_000_000L

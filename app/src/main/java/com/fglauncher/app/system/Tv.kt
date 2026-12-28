@@ -273,9 +273,9 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
 
     /**
      * Grava um ajuste e guarda o valor que havia antes da primeira mudança: é o que permite ao "Desfazer tudo" devolver a
-     * TV ao estado em que o launcher a encontrou.
+     * TV ao estado em que o launcher a encontrou. Nulo apaga o ajuste.
      */
-    suspend fun write(space: Space, key: String, value: String): Boolean {
+    suspend fun write(space: Space, key: String, value: String?): Boolean {
         val id = "${space.id}:$key"
         val before = read(space, key)
         if (!put(space, key, value)) return false
@@ -306,8 +306,17 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         return ok to failed.size
     }
 
-    /** Nulo apaga o ajuste, que é como a TV estava: um texto vazio no lugar dele pode confundir quem o lê. */
-    private suspend fun put(space: Space, key: String, value: String?): Boolean {
+    /**
+     * Apaga os ajustes do HDMI que uma versão antiga do launcher deixou em branco ao desfazer. Parece igual a não existirem, mas o Android 12
+     * espera um número ali: ao ligar, o sistema cai na leitura, e a TV não passa do logotipo.
+     */
+    fun mend() {
+        if (state.value.secure) for (key in CEC) if (read(Space.GLOBAL, key)?.isBlank() == true) runCatching { Settings.Global.putString(resolver, key, null); android.util.Log.i("FG", "$key estava em branco: apagado") }
+    }
+
+    /** Nulo apaga o ajuste, que é como a TV estava. Um texto vazio no lugar dele, nunca: ver [mend]. */
+    private suspend fun put(space: Space, key: String, wanted: String?): Boolean {
+        val value = if (key in CEC && wanted.isNullOrBlank()) null else wanted
         val direct = runCatching {
             when (space) {
                 Space.SYSTEM -> state.value.write && Settings.System.putString(resolver, key, value)
@@ -315,8 +324,8 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
                 Space.GLOBAL -> state.value.secure && Settings.Global.putString(resolver, key, value)
             }
         }.getOrDefault(false)
-        if (direct && (value != null || read(space, key).isNullOrEmpty())) return true
-        val answer = sh(if (value == null) "settings delete ${space.id} ${quote(key)}" else "settings put ${space.id} ${quote(key)} ${quote(value)}") ?: return value == null && put(space, key, "")
+        if (direct && (value != null || read(space, key) == null)) return true
+        val answer = sh(if (value == null) "settings delete ${space.id} ${quote(key)}" else "settings put ${space.id} ${quote(key)} ${quote(value)}") ?: return false
         return "Exception" !in answer && "Error" !in answer
     }
 
@@ -460,6 +469,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
 
     companion object {
         private const val NOTHING = "\u0000"
+        private val CEC = listOf("hdmi_control_enabled", "hdmi_control_auto_device_off_enabled", "hdmi_control_auto_wakeup_enabled")
 
         /** Telas iniciais de fábrica. O launcher só passa à frente delas; nunca as desativa nem as remove. */
         val STOCK = listOf(

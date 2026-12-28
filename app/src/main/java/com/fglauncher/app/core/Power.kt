@@ -5,12 +5,12 @@ package com.fglauncher.app.core
  * reinicia, liga de novo, e a pessoa não chega aos ajustes para desfazer. Até a 1.7, "Ao ligar a TV, abrir" deixava escolher isso.
  */
 object Power {
-    /** Ligar e desligar, o mesmo só da TV, dormir e dormir de leve. */
-    private val KEYS = setOf(26, 177, 223, 276)
+    /** Encerrar, ligar e desligar, o mesmo só da TV e do decodificador, dormir e dormir de leve. */
+    private val KEYS = setOf(6, 26, 177, 179, 223, 276)
     private val SHELL = listOf(
         Regex("""(?i)(^|[\s;&|("'`/])(reboot|shutdown|poweroff|halt)\b"""),
         Regex("""(?i)\bsvc\s+power\s+(reboot|shutdown|forcesuspend)\b"""),
-        Regex("""(?i)\bkeyevent\b[^;&|\n]*\b(26|177|223|276|(KEYCODE_)?(TV_)?POWER|(KEYCODE_)?(SOFT_)?SLEEP)\b"""),
+        Regex("""(?i)\bkeyevent\b[^;&|\n]*\b(6|26|177|179|223|276|(KEYCODE_)?((TV|STB)_)?POWER|(KEYCODE_)?(SOFT_)?SLEEP|(KEYCODE_)?ENDCALL)\b"""),
         Regex("""(?i)\b(sys\.powerctl|ctl\.(re)?(start|stop))\b"""),
         Regex("""(?i)\bam\s+(restart|crash|hang)\b"""),
         Regex("""(?i)(^|[;&|])\s*stop\b"""),

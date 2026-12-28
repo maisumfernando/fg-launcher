@@ -43,6 +43,11 @@ com(startApp="off"); casa(); reinicia(0); q = olha(40); vale(q is None, f"da tom
 com(startApp="macro:m1", macros=[{"id": "m1", "name": "Noite", "steps": ["off", f"app:{AJ}"]}]); casa(); abre(); adb("logcat", "-c"); sh("input keyevent 223"); time.sleep(8); sh("input keyevent 224"); time.sleep(13)
 vale(acordada() and frente() == AJ, f"numa macro, só o passo que desliga a TV é pulado (acesa: {acordada()}, na frente {frente()})"); vale(guardado().get("startApp") == "macro:m1", "e a macro continua escolhida"); print("   ", fg()[-6:], flush=True)
 
+print("== os ajustes do HDMI que a 1.7 deixava em branco", flush=True)
+CEC = ["hdmi_control_enabled", "hdmi_control_auto_device_off_enabled", "hdmi_control_auto_wakeup_enabled"]
+def cec(): return [sh(f"settings get global {k}").strip() for k in CEC]
+antes = cec(); [sh(f"settings put global {k} ''") for k in CEC]; sh(f"am force-stop {P}"); abre(); time.sleep(6); q = cec(); vale(q == ["null"] * 3, f"em branco, o Android 12 não liga mais: o launcher os apaga ao abrir (eram {antes}, ficaram {q})")
+
 print("== a TV que reinicia logo depois de ligar", flush=True)
 DELA = dict(startApp=f"app:{AJ}", ambient="LIVING", living="dunas", theme="vidro", glass=95, glassBlur=10, names={"com.x": "Meu"})
 com(**DELA); casa(); abre()
