@@ -67,6 +67,8 @@ jobs:
           NUMEROS: ${{ contains(steps.partes.outputs.partes, 'proxima') && '1790 1890 1990' || '1790 1890' }}
         run: |
           mkdir -p app/build/outputs/apk/subir
+          # A de mentira sai no mesmo lugar desta e, por último, ficava no lugar dela para as outras provas.
+          cp -r app/build/outputs/apk/completa /tmp/esta
           git fetch --quiet --depth 1 origin tag v1.7 && git worktree add -q /tmp/v17 v1.7
           for n in $NUMEROS; do
             onde=.; [ $n = 1790 ] && onde=/tmp/v17
@@ -77,6 +79,7 @@ jobs:
             python3 tools/receita_no_apk.py app/build/outputs/apk/subir/$n.apk $onde/app/build/outputs/apk/completa/release/baselineProfiles
           done
           git checkout -q app/build.gradle.kts
+          rm -rf app/build/outputs/apk/completa && cp -r /tmp/esta app/build/outputs/apk/completa
       # As versões publicadas, para receber esta por cima. Baixadas uma vez e guardadas: cada download contaria no número que a página mostra.
       - name: As publicadas, se já foram baixadas antes
         id: publicas

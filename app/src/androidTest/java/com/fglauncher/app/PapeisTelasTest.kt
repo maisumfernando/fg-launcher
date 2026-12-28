@@ -135,7 +135,8 @@ class PapeisTelasTest {
     private fun cena(): String {
         val audio = app.getSystemService(AudioManager::class.java)
         val clock = Regex("\\d{1,2}:\\d{2}")
-        return listOf(Front.now?.javaClass?.simpleName, MainActivity.visible, MainActivity.current?.where, MainActivity.current?.resting, Overs.fiveOpen, leitor.textos().filterNot { clock.containsMatchIn(it) }.toSet().hashCode(), hub.store.now.hashCode(), audio.getStreamVolume(AudioManager.STREAM_MUSIC), audio.isStreamMute(AudioManager.STREAM_MUSIC)).joinToString("|")
+        // O painel das estatísticas é uma janela que não recebe o controle, e o leitor só lê a que recebe.
+        return listOf(hub.nerd.open, Front.now?.javaClass?.simpleName, MainActivity.visible, MainActivity.current?.where, MainActivity.current?.resting, Overs.fiveOpen, leitor.textos().filterNot { clock.containsMatchIn(it) }.toSet().hashCode(), hub.store.now.hashCode(), audio.getStreamVolume(AudioManager.STREAM_MUSIC), audio.isStreamMute(AudioManager.STREAM_MUSIC)).joinToString("|")
     }
     private fun quieto() { var a = cena(); var same = 0; val end = System.currentTimeMillis() + 9_000; while (same < 5 && System.currentTimeMillis() < end) { Thread.sleep(300); val b = cena(); if (a == b) same++ else { same = 0; a = b } } }
 
@@ -155,7 +156,7 @@ class PapeisTelasTest {
             if (id == "ambient") shot("w04-papeis", 1_500)
             log("atalho $id: " + if (did) "faz (${Front.now?.javaClass?.simpleName}, ${MainActivity.current?.resting})" else "NADA"); if (!did) { mudos += id; shot("w04-$id-nada", 0) }
             if (id == "screensaver") { Thread.sleep(2_500); assertTrue("a proteção de tela fica aberta", MainActivity.current?.resting == true); shot("w04-protecao"); key(back); assertTrue("a tecla seguinte acorda", leitor.espera { MainActivity.current?.resting == false }) }
-            ins.runOnMainSync { Overs.closeAll() }; if (Front.now !is MainActivity) key(back)
+            ins.runOnMainSync { Overs.closeAll(); hub.nerd.close() }; if (Front.now !is MainActivity) key(back)
         }
         assertEquals("todo atalho faz algo que se vê", emptyList<String>(), mudos)
     }
@@ -225,7 +226,8 @@ class PapeisTelasTest {
             if (fora) { sh(if (id == "tvsettings") "am start -W -f 0x10008000 -n com.fglauncher.app.test/com.fglauncher.app.OutroApp" else "am start -W -f 0x10008000 -a android.settings.SETTINGS"); assertTrue("outro aplicativo na frente", leitor.espera(9_000) { !MainActivity.visible }); Thread.sleep(1_200) }
             parada(); val antes = vista(); val title = com.fglauncher.app.ui.blockTitle(hub, id)
             if (fora) ins.runOnMainSync { HelperService.instance!!.togglePanel() } else open(Place.CENTRAL)
-            assertTrue("o painel abre para $id", leitor.espera(9_000) { leitor.foco() != null }); if (id == ids.first()) shot("$nome-painel-$id", 1_200)
+            val abriu = leitor.espera(9_000) { leitor.foco() != null }; if (!abriu) { shot("$nome-$id-fechado", 0); log("o painel não abriu para $id: à vista ${MainActivity.visible}, com as teclas ${MainActivity.current?.window?.decorView?.hasWindowFocus()}, ${sh("dumpsys window | grep -m3 -E 'mCurrentFocus|mFocusedApp'").trim()}; ${sh("logcat -d -s FG:I | tail -8").trim()}") }
+            assertTrue("o painel abre para $id", abriu); if (id == ids.first()) shot("$nome-painel-$id", 1_200)
             if (!leitor.espera(2_000) { leitor.focarTitulo(title) }) for (n in 1..10) { key(down, gap = 160); if (leitor.focarTitulo(title)) break }
             if (leitor.foco()?.texto?.startsWith(title) != true) { mudos += "$id: \"$title\" não apareceu no painel"; shot("$nome-$id-sumiu", 0); ins.runOnMainSync { HelperService.instance?.closePanel() }; continue }
             parada(); val aberto = vista(); key(ok)

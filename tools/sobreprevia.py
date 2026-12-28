@@ -53,7 +53,7 @@ for _ in range(5):
 def inicial(): return P in sh("cmd role get-role-holders android.app.role.HOME") + sh("cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN")
 casa = inicial(); print("tela inicial na 1.5.1:", casa); vale(assistente(), "na 1.5.1, o assistente está ligado"); gravado = json.loads(sh(f"cat {D}/config.json"))
 r = adb("install", "-r", DEPOIS); vale("Success" in r, f"a 1.6 instala por cima: {r.strip()[-80:]}")
-v = sh(f"dumpsys package {P} | grep -m1 versionName"); vale("versionName=1.6" in v and "teste" not in v, f"versão {v.strip()}")
+v = sh(f"dumpsys package {P} | grep -m1 versionName"); MINHA = re.search(r'versionName = "([^"]+)"', pathlib.Path("app/build.gradle.kts").read_text())[1]; vale(f"versionName={MINHA}" in v and "teste" not in v, f"versão {v.strip()}")
 adb("logcat", "-c"); abre(9); foto("s2-depois"); t = textos(); vale("Meus ajustes" in t, f"a tela inicial continua: {t[:14]}"); vale(assistente(), "o assistente do controle continua ligado")
 vale(inicial() == casa, f"continua como tela inicial: {inicial()}")
 # O painel rápido novo, com o que havia no antigo. O botão Menu o abre.
@@ -62,7 +62,7 @@ for n in ("Volume", "Luz quente", "Escurecer", "Adormecer", "Mudo", "Calculadora
 sh("input keyevent 4"); time.sleep(2); sh("input keyevent 23"); time.sleep(4); abre(4)
 depois = json.loads(sh(f"cat {D}/config.json") or "{}"); print("gravado:", json.dumps(depois, ensure_ascii=False)[:3000])
 for k in antes:
-    if k == "panel": vale(depois.get(k) == ["volume", "warm", "dim", "playing"] + painel + ["notices"], f"painel: {depois.get(k)}")
+    if k == "panel": vale(depois.get(k) == ["volume", "warm", "dim", "playing"] + painel + ["bt", "tvpicture", "tvsound", "notices"], f"painel: {depois.get(k)}")
     elif k == "desk": vale([p["what"] for p in depois.get(k, {}).get("floor", [])] == ["write", "files"] and depois[k].get("iconSize") == 115 and depois[k].get("met"), f"a área de trabalho, sem a hora: {json.dumps(depois.get(k))[:200]}")
     elif k == "buttons": vale([{x: b[x] for x in ("key", "press", "action")} for b in depois.get(k, [])] == antes[k], "os botões remapeados")
     elif k == "shortcuts": vale(depois.get(k) == antes[k] and depois.get("shortcutsBelow") == [], f"os atalhos dele, numa fileira só: {depois.get(k)} e {depois.get('shortcutsBelow')}")

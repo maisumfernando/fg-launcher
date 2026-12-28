@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -80,11 +82,14 @@ fun StatsSheet(hub: Hub, close: () -> Unit) {
     val free = androidx.compose.runtime.remember(access, modals.stack.size) { hub.nerd.allowed }
     val open = hub.nerd.open
     Sheet(t("Estatísticas do vídeo"), t("Mostram se o que você vê é mesmo 4K e HDR, e se algum quadro se perde. Há duas formas, e cada uma se usa quando quiser."), width = 600.dp, glyph = Ic.chart) {
-        Line(if (open) t("Fechar o painel completo") else t("Abrir o painel completo"), t("Todos os números, num quadro sobre o vídeo. Só abre quando você pede e fica até você fechar. Ponha \"Estatísticas do vídeo\" num botão do controle, e ele abre e fecha"), Ic.eye) { close(); hub.nerd.toggle() }
-        Line(t("Aviso curto quando um vídeo começar"), if (free) t("Uma faixa com o essencial, que some sozinha em alguns segundos. Voltar dispensa") else t("Precisa da liberação abaixo"), Ic.bell, on = conf.statsBanner && free) { if (free) hub.store.edit { it.copy(statsBanner = !it.statsBanner) } else modals.open { c -> UnlockSheet(hub, c, stats = true) } }
-        Line(t("Canto da tela"), t("Onde o painel e o aviso aparecem"), Ic.frame, value = CORNERS.first { it.first == conf.statsSpot || it.first.isEmpty() && CORNERS.none { x -> x.first == conf.statsSpot } }.let { t(it.second) }) { modals.pick(t("Canto da tela"), CORNERS.map { it.first to t(it.second) }, conf.statsSpot) { v -> hub.store.edit { it.copy(statsSpot = v) }; hub.nerd.moved() } }
-        if (free) Line(t("Liberação completa"), t("Resolução, quadros, formato e som do vídeo já aparecem"), Ic.check) { hub.toast(t("Já está liberado, e a depuração pode ficar desligada")) }
-        else Line(t("Ver também resolução, formato e som"), t("Opcional. Liga a depuração por um minuto, só para dar esta licença, e a desliga no fim"), Ic.lockOpen) { modals.open { c -> UnlockSheet(hub, c, stats = true) } }
-        if (free) Line(t("Guardar um relatório"), t("Para quando um número parecer errado. Fica só na TV; baixe-o em \"Usar o celular\""), Ic.download) { close(); hub.toast(t("Lendo…")); hub.scope.launch { hub.toast(if (hub.nerd.report() != null) t("Relatório guardado junto das capturas") else t("Não deu para guardar o relatório")) } }
+        // Em alemão ou com a letra maior, as cinco linhas passam da altura da TV: sem rolar, a última ficava cortada ao meio.
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
+            Line(if (open) t("Fechar o painel completo") else t("Abrir o painel completo"), t("Todos os números, num quadro sobre o vídeo. Só abre quando você pede e fica até você fechar. Ponha \"Estatísticas do vídeo\" num botão do controle, e ele abre e fecha"), Ic.eye) { close(); hub.nerd.toggle() }
+            Line(t("Aviso curto quando um vídeo começar"), if (free) t("Uma faixa com o essencial, que some sozinha em alguns segundos. Voltar dispensa") else t("Precisa da liberação abaixo"), Ic.bell, on = conf.statsBanner && free) { if (free) hub.store.edit { it.copy(statsBanner = !it.statsBanner) } else modals.open { c -> UnlockSheet(hub, c, stats = true) } }
+            Line(t("Canto da tela"), t("Onde o painel e o aviso aparecem"), Ic.frame, value = CORNERS.first { it.first == conf.statsSpot || it.first.isEmpty() && CORNERS.none { x -> x.first == conf.statsSpot } }.let { t(it.second) }) { modals.pick(t("Canto da tela"), CORNERS.map { it.first to t(it.second) }, conf.statsSpot) { v -> hub.store.edit { it.copy(statsSpot = v) }; hub.nerd.moved() } }
+            if (free) Line(t("Liberação completa"), t("Resolução, quadros, formato e som do vídeo já aparecem"), Ic.check) { hub.toast(t("Já está liberado, e a depuração pode ficar desligada")) }
+            else Line(t("Ver também resolução, formato e som"), t("Opcional. Liga a depuração por um minuto, só para dar esta licença, e a desliga no fim"), Ic.lockOpen) { modals.open { c -> UnlockSheet(hub, c, stats = true) } }
+            if (free) Line(t("Guardar um relatório"), t("Para quando um número parecer errado. Fica só na TV; baixe-o em \"Usar o celular\""), Ic.download) { close(); hub.toast(t("Lendo…")); hub.scope.launch { hub.toast(if (hub.nerd.report() != null) t("Relatório guardado junto das capturas") else t("Não deu para guardar o relatório")) } }
+        }
     }
 }

@@ -65,16 +65,13 @@ class MelhoriasTelasTest {
     /** A segunda fileira dos papéis de parede, que o controle pulava: de qualquer item da primeira, a seta para baixo entra nela. */
     @Test fun x01_papeis_com_as_setas() {
         home(); open(Place.AMBIENT); leitor.espera(25_000) { leitor.pecas().count { it.botao && it.caixa.height > 150 } >= 4 }
-        val nomes = listOf("Foto do dia", "Mais votados", "Trocar sozinho")
-        val y = nomes.map { n -> leitor.pecas().first { it.botao && it.texto.startsWith(n) }.caixa.center.y }
-        log("fileiras em $y"); assertTrue("três fileiras, de cima para baixo", y[0] < y[1] || y[1] < y[2])
         val erros = ArrayList<String>()
         // Toda fileira de botões da parte de cima, na ordem em que aparece na tela.
         fun linhas() = leitor.pecas().filter { it.botao && it.caixa.height < 130 && it.caixa.top > 60 }.groupBy { Math.round(it.caixa.center.y / 12f) }.toSortedMap().values.filter { it.size >= 2 }.map { l -> l.sortedBy { it.caixa.left } }
         // Cada aba tem as suas fileiras: numa, os acervos e os temas; em outra, o botão Ver agora acima da lista.
         for (aba in listOf("Fotografia", "Vídeo aéreo")) {
             assertTrue(leitor.focarTitulo(aba)); Thread.sleep(1_500)
-            val all = linhas(); log("linhas em $aba: " + all.joinToString(" / ") { l -> l.joinToString(",") { it.texto.take(14) } })
+            val all = linhas(); assertTrue("fileiras de cima para baixo em $aba: ${all.size}", all.size >= if (aba == "Fotografia") 3 else 2); log("linhas em $aba: " + all.joinToString(" / ") { l -> l.joinToString(",") { it.texto.take(14) } })
             for (i in 0 until all.size - 1) for (item in listOf(all[i].first(), all[i][all[i].size / 2], all[i].last())) {
                 if (i == 0 && !item.texto.startsWith(aba) || !leitor.focarPeca(item)) continue; Thread.sleep(250); key(down)
                 val f = leitor.foco(); val want = all[i + 1].first().caixa.center.y

@@ -157,7 +157,7 @@ class AvisosTelasTest {
     // ---- A medida da fluidez ----
 
     @Test fun a05_medir_a_fluidez() {
-        home(); open(Place.SETTINGS); toca("Mais recursos"); Thread.sleep(900); key(right); desce("Medir a fluidez"); assertTrue("abre: ${leitor.textos().take(30)}", leitor.espera { leitor.tem("Fluidez nesta TV") }); shot("a05-1-antes", 900)
+        home(); open(Place.SETTINGS); desce("Mais recursos"); Thread.sleep(900); if (leitor.foco()?.texto?.startsWith("Mais recursos") == true) key(right); desce("Medir a fluidez"); assertTrue("abre: ${leitor.textos().take(30)}", leitor.espera { leitor.tem("Fluidez nesta TV") }); shot("a05-1-antes", 900)
         toca("Medir agora"); assertTrue("começa", leitor.espera(5_000) { Rhythm.walking }); Thread.sleep(9_000); shot("a05-2-passeando", 0)
         assertTrue("termina", leitor.espera(90_000) { !Rhythm.walking }); assertTrue("mostra os números: ${leitor.textos().take(30)}", leitor.espera(6_000) { leitor.tem("quadros por segundo") }); shot("a05-3-depois", 1_200)
         val r = Rhythm.last!!; log("fluidez: $r"); assertEquals("passou por todas as telas", 6, r.parts.size); assertFalse(r.stopped)
