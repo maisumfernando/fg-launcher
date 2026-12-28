@@ -41,7 +41,8 @@ class CeuTest {
     }
 
     @Test fun aLetraClaraSeLeEmTodos() {
-        fun lum(c: Int): Double { fun f(v: Int) = (v / 255.0).let { if (it <= 0.04045) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }; return 0.2126 * f(c shr 16 and 255) + 0.7152 * f(c shr 8 and 255) + 0.0722 * f(c and 255) }
+        fun f(v: Int) = (v / 255.0).let { if (it <= 0.04045) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+        fun lum(c: Int): Double { return 0.2126 * f(c shr 16 and 255) + 0.7152 * f(c shr 8 and 255) + 0.0722 * f(c and 255) }
         fun mix(a: Int, b: Int, k: Double) = listOf(16, 8, 0).fold(0) { o, s -> o or (((a shr s and 255) * (1 - k) + (b shr s and 255) * k).toInt() shl s) }
         for (k in Kind.entries) for (l in Light.entries) {
             val p = Sky(k, l).paint
