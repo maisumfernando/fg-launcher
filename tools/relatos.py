@@ -91,7 +91,7 @@ if API == 30 and not porta(): adb("logcat", "-c"); sozinho(); fim("relatos"); sy
 tudo_revogado(); com(onboarded=False, favorites=[]); adb("logcat", "-c"); time.sleep(2); c.aperta("ok"); time.sleep(2); c.aperta("ok"); time.sleep(3); n0 = conta(); foto(f"relatos-{API}-5-primeiro"); vale(n0 is not None and n0[1] == 10 and n0[0] <= 1, f"no primeiro uso, {n0} liberadas")
 vale(vai("Liberar tudo de uma vez", "cima", 6), f"o foco está em liberar tudo: {foco()!r}"); antes = pid(); c.aperta("ok"); time.sleep(2); foto(f"relatos-{API}-6-janela"); vale(tem("Ouvir pelo celular"), "a janela diz antes para que serve a de microfone")
 ok = libera(); depois = pid(); foto(f"relatos-{API}-7-fim"); print("o Android encerrou o launcher no meio:", antes != depois, matou()); vale(ok, f"termina e diz que está tudo liberado: {textos()[:16]}"); conte(); vale(not faltam(), f"e nada ficou faltando: {faltam()}"); vale(not tem("A TV não aceitou"), "a TV aceitou todas")
-vai("Manter ligada", "dir", 2); c.aperta("ok"); time.sleep(2.5); n1 = conta(); foto(f"relatos-{API}-8-dez"); vale(n1 == (10, 10) and tem("Está tudo liberado"), f"a tela do primeiro uso mostra {n1}")
+vai("Manter ligada", "dir", 2); c.aperta("ok"); time.sleep(2.5); n1 = conta() if espera(lambda: conta() == (10, 10), 12) else conta(); foto(f"relatos-{API}-8-dez"); vale(n1 == (10, 10) and tem("Está tudo liberado"), f"a tela do primeiro uso mostra {n1}")
 
 # Quem já configurou na 1.7 tem oito: completa as duas que faltam sem refazer os passos.
 revoga(*PERTO, "RECORD_AUDIO"); com()
