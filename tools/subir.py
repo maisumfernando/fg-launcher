@@ -59,6 +59,8 @@ def le(so_imagem=False):
     t = [] if so_imagem else [t.strip() for n in tela() for t in (n.get("text"), n.get("content-desc")) if t and t.strip()]
     if not t: t = imagem_lida(); print("   lido da imagem", flush=True)
     return t
+# Só o Android 12 em diante instala sem perguntar; antes dele, essa linha não aparece.
+JANELA = "Instalar sozinho daqui em diante" if API >= 31 else "Atualizar agora"
 def junto(t): return re.sub(r"\W+", "", " ".join(t)).lower()
 def tem(t, *frases): return all(junto([f]) in junto(t) for f in frases)
 
@@ -312,7 +314,7 @@ def dentro(nome, volta_de="o launcher voltou sozinho para a tela", casa="só a d
     vale(espera(lambda: pedidos() > n, 60), "o launcher perguntou à página"); time.sleep(4)
     for vez in range(3):
         c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{nome}-aviso"); c.aperta("ok"); time.sleep(4); foto(f"{nome}-janela")
-        if not PIL or tem(le(True), "Instalar sozinho daqui em diante"): break
+        if not PIL or tem(le(True), JANELA): break
         print(f"   {nome}: a tecla se perdeu, e outra coisa abriu ({vez + 1}): {frente()}", flush=True); sh(f"am force-stop com.android.settings; am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(12)
     if PIL:
         t = le(True); vale(tem(t, "Durante a instala") or tem(t, "Durante a atualiza"), f"antes do OK, avisa que a tela original da TV aparece por um tempo {[x for x in t if len(x) < 120][-8:]}")
@@ -392,7 +394,7 @@ if os.environ.get("ACORDATROCA"):
         print(f"== troca {i + 1}", flush=True); adb("logcat", "-c"); pagina(); prepara(NOVAS["1790"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(14)
         for vez in range(3):
             c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); c.aperta("ok"); time.sleep(4)
-            if tem(le(True), "Instalar sozinho daqui em diante"): break
+            if tem(le(True), JANELA): break
             print("   a tecla se perdeu", flush=True); sh(f"am force-stop com.android.settings; am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(12)
         c.aperta("ok"); vale(espera(lambda: versao() == "1890", 90), f"{i + 1}: trocou ({versao()})"); t0 = time.time(); linha = []
         while time.time() - t0 < 50: a = assistente(); linha.append((round(time.time() - t0), a["ligado"], a["marcado"])); time.sleep(1)

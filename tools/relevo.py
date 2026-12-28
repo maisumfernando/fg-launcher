@@ -1,6 +1,6 @@
 """O contorno e a sombra das letras sobre a foto, agora prontos numa imagem, são os mesmos de antes? A mesma tela é fotografada com eles desenhados na hora,
 como até a 1.7, e com a imagem pronta, e as duas fotos se comparam ponto a ponto."""
-import io, pathlib, random, sys, time
+import io, os, pathlib, random, sys, time
 from PIL import Image, ImageChops, ImageFilter
 from mao import P, OUT, API, Controle, adb, sh, foto, vale, tela, com, calma, instala, fim, focado, nome, assistente
 calma(); instala(); c = Controle(); random.seed(5)
@@ -21,6 +21,8 @@ def tira(n):
         time.sleep(1)
     return d
 def minuto(): return sh("date +%M").strip()
+# Em 4K, o Android guarda alguns desenhos prontos numa fração de ponto ao lado: o ícone muda um fio, com ou sem o contorno pronto.
+im4k = os.environ.get("TESTE") == "relevo" and "3840" in sh("wm size")
 def compara(n, passos=()):
     viradas = 0
     def tapa(): print("sem o relógio", flush=True); w, a = fotos["1"].size; [f.paste((0, 0, 0), (0, 0, int(w * .345), int(a * .47))) for f in fotos.values()]
@@ -42,7 +44,7 @@ def compara(n, passos=()):
     # Um deslocamento ou uma sombra a menos aparece como mancha, de 60 para cima; o arredondamento, com a tela rolada em meio ponto, não passa de 10.
     mancha = max(d.filter(ImageFilter.BoxBlur(6)).getextrema())
     d.point(lambda v: min(255, v * 8)).save(OUT / f"{API}-{n}-{'-'.join(passos) or 'topo'}-diferenca.png")
-    vale(muito < .0008 and mancha <= 14, f"{n} {'+'.join(passos) or 'no topo'}: a mesma imagem (pior ponto {pior}, {muito:.3%} acima de 12, mancha {mancha}, média {media:.3f})")
+    vale(muito < .0008 and mancha <= (40 if im4k else 14), f"{n} {'+'.join(passos) or 'no topo'}: a mesma imagem (pior ponto {pior}, {muito:.3%} acima de 12, mancha {mancha}, média {media:.3f})")
 for n in CASOS: compara(n)
 compara("vidro", ("baixo",)); compara("vidro", ("baixo", "baixo", "dir")); compara("cafe", ("baixo", "baixo", "dir"))
 fim("relevo")

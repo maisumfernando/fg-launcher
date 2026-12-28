@@ -20,7 +20,11 @@ abre(); sh(f"am start -W -n {AJ}/.MainSettings"); time.sleep(4); adb("logcat", "
 # Um painel que ficou aberto não está mais lá quando a TV liga.
 abre(); sh("input keyevent 82"); time.sleep(3); a = painel(); dorme(5); acorda(); vale(a and not painel(), f"o painel aberto antes de desligar ({a}) não reaparece")
 # O Google TV só mostra a janela dele quando não é ele a tela inicial escolhida; a engrenagem continua abrindo o nosso.
-sh("input keyevent 83"); time.sleep(3); vale(painel(), "a engrenagem ainda abre o painel do launcher"); sh("input keyevent 4"); time.sleep(1)
+sh("input keyevent 83")
+for _ in range(6):
+    time.sleep(2)
+    if painel(): break
+vale(painel(), "a engrenagem ainda abre o painel do launcher") or (print("   ", fg()[-8:], frente()), foto(f"amanhecer-{API}-engrenagem")); sh("input keyevent 4"); time.sleep(1)
 # ---- Sem o assistente ----
 assistente(False); sh(f"appops set {P} GET_USAGE_STATS allow"); casa(False); abre(); adb("logcat", "-c"); dorme(10); acorda(12); vale(frente() == P, f"sem o assistente, ligar a TV ainda mostra o launcher ({frente()})"); print("   ", fg()[-8:], flush=True); foto(f"amanhecer-{API}-sem")
 # ---- Ao ligar a TV, abrir ----
