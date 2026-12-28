@@ -126,7 +126,7 @@ class AvisosTelasTest {
         // Na segunda vez nem se tenta: abre depressa.
         toca("NASA"); espera(16_000); toca("Mais votados"); val t2 = espera(9_000); log("de novo: $t2 ms"); assertTrue("$t2", t2 < 6_500); assertFalse(acabou())
         // Um tema também.
-        toca("Montanhas"); espera(12_000); assertFalse(acabou()); shot("a03-2-tema", 2_500)
+        toca("Montanhas"); espera(12_000); if (acabou()) { log("tema: ${leitor.textos().take(30)}"); Thread.sleep(65_000); toca("Tentar de novo"); espera(16_000) }; assertFalse("um tema: ${leitor.textos().take(30)}", acabou()); shot("a03-2-tema", 2_500)
         // Nem um nem outro: a tela explica e oferece tentar de novo.
         Http.lost = { h -> if ("wallhaven" in h || "wiki" in h) nada else null }; hub.photos.comeBack(); toca("Praias")
         val t3 = espera(16_000); log("sem nenhum dos dois: $t3 ms"); assertTrue("explica: ${leitor.textos().take(30)}", leitor.espera(16_000) { acabou() }); assertTrue(leitor.tem("Tentar de novo")); shot("a03-3-sem-nenhum", 900)

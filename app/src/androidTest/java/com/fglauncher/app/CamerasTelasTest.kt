@@ -134,7 +134,10 @@ class CamerasTelasTest {
     @Test fun c10_foco_volta() {
         conf { it.copy(cameras = listOf(quintal, garagem, sala)) }; home(); key(right); vai("Quintal"); var perdeu = 0
         for (i in 1..24) {
-            segura(); if (!ate(4_000) { leitor.tem("Mudar o nome") }) { log("volta $i: o menu não abriu"); perdeu++; home(); key(right); vai("Quintal"); continue }
+            segura()
+            // O que se prova aqui é o foco: um toque longo que a TV simulada lenta perdeu se dá de novo, uma vez.
+            if (!ate(4_000) { leitor.tem("Mudar o nome") } && "Quintal" in foco()) { log("volta $i: de novo"); segura() }
+            if (!ate(4_000) { leitor.tem("Mudar o nome") }) { log("volta $i: o menu não abriu"); perdeu++; home(); key(right); vai("Quintal"); continue }
             if (i % 2 == 0) { key(ok); Thread.sleep(150) }; key(back)
             val t = System.currentTimeMillis(); val good = ate(2_500) { "Quintal" in foco() }; log("volta $i: ${if (good) "certa em ${System.currentTimeMillis() - t} ms" else "PERDEU, está em \"${foco()}\""}")
             if (!good) { perdeu++; shot("c10-perdeu-$i", 0); home(); key(right); vai("Quintal") }

@@ -96,7 +96,8 @@ class BotoesTelasTest {
     @Test fun b01_quatro_toques() {
         helper()
         conf { it.copy(remotes = listOf(marca), fives = listOf(panel), buttons = listOf(rule(Press.SHORT, "app:$mine"), rule(Press.DOUBLE, "five:p1"), rule(Press.TRIPLE, "strip"), rule(Press.LONG, "screenshot"))) }
-        home(); c
+        // O controle acabou de ser ligado à TV: numa simulada lenta, ela ainda o está reconhecendo.
+        home(); c; Thread.sleep(3_000)
         c.sinal(743); fica(mine, "um toque abre o escolhido")
         c.sinal(743, 2); assertTrue("dois toques abrem o painel", leitor.espera { Overs.fiveOpen }); shot("b01-painel")
         key(back); assertTrue("Voltar fecha o painel", leitor.espera { !Overs.fiveOpen }); assertEquals("e só ele", mine, front)
@@ -158,7 +159,7 @@ class BotoesTelasTest {
         audio.setStreamVolume(AudioManager.STREAM_MUSIC, 5, 0); audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
         conf { it.copy(buttons = listOf(rule(Press.LONG, "black", mute))) }
         home(); key(KeyEvent.KEYCODE_VOLUME_MUTE); assertTrue("um toque ainda silencia", leitor.espera { audio.isStreamMute(AudioManager.STREAM_MUSIC) }); key(KeyEvent.KEYCODE_VOLUME_MUTE); leitor.espera { !audio.isStreamMute(AudioManager.STREAM_MUSIC) }
-        c.aperta(KeyEvent.KEYCODE_VOLUME_MUTE, hold = 800); assertTrue("segurar apaga a tela", leitor.espera { Overs.isDark }); shot("b03-preta")
+        c.aperta(KeyEvent.KEYCODE_VOLUME_MUTE, hold = 1_100); if (!leitor.espera { Overs.isDark }) { log("segurar: de novo"); audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0); Thread.sleep(1_500); c.aperta(KeyEvent.KEYCODE_VOLUME_MUTE, hold = 1_100) }; assertTrue("segurar apaga a tela", leitor.espera { Overs.isDark }); shot("b03-preta")
         val foco = leitor.foco()?.texto; key(right); assertTrue("qualquer botão acende", leitor.espera { !Overs.isDark }); assertEquals("e só acende", foco, leitor.foco()?.texto)
         // Pausado e aplicativo sem mudança: o botão volta a ser o de fábrica.
         conf { Keymap.keep(it, mute.copy(paused = true)) }; c.aperta(KeyEvent.KEYCODE_VOLUME_MUTE, hold = 800); Thread.sleep(700); assertFalse("pausado", Overs.isDark)

@@ -166,7 +166,8 @@ class FutebolTelasTest {
         for ((pais, time, cup) in listOf(Triple("Honduras", "Olimpia", "honduras"), Triple("Argentina", "River Plate", "argentina"), Triple("Uruguai", "Nacional", "uruguai"))) {
             main { repo.heart = null }; Thread.sleep(700); repeat(6) { if (!foco().startsWith("Escolha o time")) key(up) }; toca("Escolha o time do coração"); assertTrue(leitor.espera { leitor.tem("Qual é o time do coração?") })
             pais(pais); assertTrue("$time em $pais: ${leitor.textos().take(40)}", leitor.espera(60_000) { leitor.textos().any { it == time } }); shot("f11-5-$cup", 1_200); toca(time); Thread.sleep(700); if (leitor.tem("Avisar dos jogos")) key(back); Thread.sleep(600)
-            val h = repo.heart!!; assertEquals("$time: ${h.id}", cup, repo.homes(h).firstOrNull()?.id); assertTrue("$time tem jogos ou posição", leitor.espera(90_000) { leitor.tem("Último: ") || leitor.tem("Próximo: ") }); shot("f11-6-$cup", 1_800); log("$time ($pais): ${main2 { repo.agenda(h) }.size} jogos")
+            val h = repo.heart!!; assertEquals("$time: ${h.id}", cup, repo.homes(h).firstOrNull()?.id); // A Wikipédia recusa por pressa as máquinas do GitHub, e aí o launcher descansa um minuto antes de tentar de novo.
+            assertTrue("$time tem jogos ou posição", leitor.espera(240_000) { leitor.tem("Último: ") || leitor.tem("Próximo: ") }); shot("f11-6-$cup", 1_800); log("$time ($pais): ${main2 { repo.agenda(h) }.size} jogos")
         }
     }
     private fun <T> main2(f: () -> T): T { var x: T? = null; ins.runOnMainSync { x = f() }; @Suppress("UNCHECKED_CAST") return x as T }
