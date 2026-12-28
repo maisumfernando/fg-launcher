@@ -3,9 +3,11 @@
 "painel.texto": "Funciona en HDMI, en una película o en una aplicación. Ajustás la imagen, el sonido o el Bluetooth, lo cerrás y seguís en el mismo lugar.",
 "celular.texto": "Apuntá su cámara al código en la TV. Abre una página, sin instalar nada, y por ella también mandás tus fotos y archivos.",
 "cameras.texto": "Todas lado a lado, o una sola en pantalla completa. Si preferís, se queda en una esquina mientras la película sigue.",
-"futebol.texto": "Posiciones, partidos y resultados de torneos brasileños, sudamericanos y europeos, actualizados cuando la abrís.",
+"futebol.texto": "Posiciones, partidos y resultados de Brasil, de Europa y de otros diecisiete países de América, actualizados cuando la abrís.",
 "arrumar.titulo": "Mantené OK y *cambiá de lugar*",
 "arrumar.texto": "Aplicaciones, atajos, botones de arriba y panel rápido aceptan tu orden. Lo que no usás sale del camino.",
 "atualiza.texto": "El launcher avisa, descarga e instala encima, con tus ajustes en su lugar. Nada sobre vos o tu TV se envía a nadie.",
-"fim.baixar": "Abrí esta dirección en el navegador de la TV o apuntá la cámara del celular"
+"fim.baixar": "Abrí esta dirección en el navegador de la TV o apuntá la cámara del celular",
+"assistindo.titulo": "Seguí *donde lo dejaste*",
+"inicio.texto": "Sin publicidad y sin sugerencias. Tus aplicaciones quedan arriba, lo que estabas viendo justo abajo, y los atajos son los que elijas."
 }

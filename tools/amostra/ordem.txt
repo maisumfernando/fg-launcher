@@ -2,6 +2,7 @@
 # Recurso novo: crie slides/<nome>.html, escreva as frases em textos/pt-BR.json e ponha o nome aqui, no lugar que ele merece.
 capa
 inicio
+assistindo
 painel
 botoes
 mesa

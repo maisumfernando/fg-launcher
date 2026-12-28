@@ -183,6 +183,12 @@ var COBRE={
     var p=[cor(s,'c'),'#1c0f08'].map(function(c){return peca('','left:0;top:0;width:1920px;height:1080px;background:'+c)});
     return {entra:Promise.all(p.map(function(e,i){return anda(e,[{transform:'scale(0,.02)'},{transform:'scale(1,.02)',offset:.55},{transform:'scale(1,1)'}],820,i*70,'cubic-bezier(.5,0,.2,1)')})),
       sai:function(){return Promise.all(p.map(function(e,i){e.style.transformOrigin='50% 0';return anda(e,[{transform:'scale(1,1)'},{transform:'scale(1,0)'}],480,(1-i)*80)}))}}},
+  // As duas barras de uma pausa fecham a tela, uma de cima e outra de baixo, e o filme segue.
+  pausa:function(s){
+    var c=cor(s,'c'),p=[0,1].map(function(i){return peca('','left:'+(i*960-2)+'px;top:-2px;width:964px;height:1084px;background:'+(i?'#24150c':'#1c0f08')+';border-'+(i?'top':'bottom')+':14px solid '+c)}),m=peca('','left:860px;top:440px;width:200px;height:200px;font-size:200px;color:'+c,ic('play!'));
+    anda(m,[{opacity:0,transform:'scale(.2)'},{opacity:1,transform:'none'}],420,260,'cubic-bezier(.2,.9,.2,1)');
+    function sai(k){return function(e,i){return{transform:'translate3d(0px,'+(i?k:-k)+'px,0px)'}}}
+    var f=faz(p,sai(1110),sai(-1110),520,passo(70)),fim=f.sai;f.sai=function(){anda(m,[{opacity:1,transform:'none'},{opacity:0,transform:'scale(2.4)'}],340,0,'ease-in');return fim()};return f},
   // Molduras vêm do fundo, uma dentro da outra.
   tunel:function(s,v){
     return faz(tons(s).concat(['#0d0401']).map(function(c){return peca('','left:0;top:0;width:1920px;height:1080px;background:'+c)}),some,function(){return{transform:'scale(0) rotate('+v*40+'deg)'}},520,passo(85),volta(65,4))}

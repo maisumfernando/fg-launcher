@@ -2,7 +2,7 @@
 "capa.frase": "O ecrã inicial da TV, só com *o que é seu*",
 "capa.teclas": "As setas do comando trocam de diapositivo",
 "inicio.olho": "Ecrã inicial",
-"inicio.texto": "Sem publicidade e sem sugestões. As suas aplicações ficam em cima, as abertas há pouco logo abaixo, e os atalhos são os que escolher.",
+"inicio.texto": "Sem publicidade e sem sugestões. As suas aplicações ficam em cima, o que estava a ver logo abaixo, e os atalhos são os que escolher.",
 "painel.texto": "Vale no HDMI, num filme ou numa aplicação. Ajusta a imagem, o som ou o Bluetooth, fecha e está no mesmo lugar.",
 "botoes.olho": "Botões do comando",
 "botoes.texto": "Um toque, dois, três e manter premido: cada gesto abre o que escolher, na TV inteira ou só dentro de uma aplicação.",
@@ -15,7 +15,7 @@
 "cameras.texto": "Todas lado a lado, ou uma só no ecrã inteiro. Se preferir, ela fica num canto enquanto o filme continua.",
 "estatisticas.texto": "Resolução, fotogramas por segundo, HDR e formato do som do que está a passar, lidos da própria TV. O que ela esconde não aparece.",
 "futebol.titulo": "A classificação inteira, *com a sua equipa*",
-"futebol.texto": "Classificação, jogos e resultados de campeonatos do Brasil, da América do Sul e da Europa, atualizados quando a abre.",
+"futebol.texto": "Classificação, jogos e resultados do Brasil, da Europa e de mais dezassete países das Américas, atualizados quando a abre.",
 "janela.texto": "Vídeos aéreos, paisagens, quadros de museu e as suas próprias fotografias, com a hora no canto.",
 "jogos.titulo": "Sete jogos *feitos para o comando*",
 "jogos.texto": "Sem internet, sem anúncios e sem instalar nada. O recorde e a partida ficam guardados.",
@@ -28,5 +28,7 @@
 "arrumar.titulo": "Mantenha OK e *mude de lugar*",
 "arrumar.texto": "Aplicações, atalhos, botões do alto e painel rápido aceitam a sua ordem. O que não usa sai da frente.",
 "atualiza.texto": "O launcher avisa, descarrega e instala por cima, com os seus ajustes no lugar. Nada sobre si ou a sua TV é enviado a ninguém.",
-"fim.baixar": "Abra este endereço no navegador da TV ou aponte a câmara do telemóvel"
+"fim.baixar": "Abra este endereço no navegador da TV ou aponte a câmara do telemóvel",
+"futebol.selo2": "A sua equipa de qualquer um deles",
+"assistindo.texto": "Filmes, séries e vídeos que começou, no ponto em que ficaram. Só entra o que viu e a aplicação comunicou à TV."
 }

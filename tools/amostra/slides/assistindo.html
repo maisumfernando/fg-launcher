@@ -1,0 +1,40 @@
+<!--{"luz":["#5a2f14","#143a4a"],"passa":"pausa","cores":{"c":"#ffc46b"},"olho":"l:Continuar assistindo","onde":["Ajustes","Tela inicial","Continuar assistindo"],"glifo":"play"}-->
+<div class="cena"><i class="trilho"></i><div class="sala tresd"></div><div class="sinal"><b class="pa"><i></i><i></i></b><b class="pl"></b></div></div>
+<style>
+.s-assistindo .cena{perspective:1700px;perspective-origin:50% 42%}
+.s-assistindo .trilho{position:absolute;left:-40px;top:838px;width:1040px;height:210px;border-radius:50%;background:radial-gradient(ellipse at 50% 50%,rgba(255,196,107,.26) 0,rgba(255,196,107,0) 68%)}
+.s-assistindo .sala{position:absolute;left:480px;top:500px;width:0;height:0}
+.s-assistindo .filme{position:absolute;left:-390px;top:-240px;width:780px;height:480px;border-radius:38px;background:#1c110a;overflow:hidden;box-shadow:0 0 0 3px rgba(255,236,214,.2);transition:transform 1s cubic-bezier(.6,0,.12,1)}
+.s-assistindo .quadro{position:absolute;left:0;top:0;width:100%;height:360px;overflow:hidden}
+.s-assistindo .quadro svg{position:absolute;left:-60px;top:0;width:900px;height:360px}
+.s-assistindo .linha{position:absolute;left:0;top:350px;width:100%;height:12px;background:rgba(255,236,214,.22)}
+.s-assistindo .linha u{display:block;width:100%;height:100%;background:var(--c);transform-origin:0 50%;transform:scaleX(.1)}
+.s-assistindo .pe{position:absolute;left:34px;right:34px;top:362px;height:118px;display:flex;align-items:center}
+.s-assistindo .pe b{flex:1;font-size:38px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden}
+.s-assistindo .pe em{font-size:34px;font-weight:700;color:var(--c);font-feature-settings:"tnum";margin-left:22px}
+.s-assistindo .etiqueta{position:absolute;left:26px;top:24px;padding:9px 20px;border-radius:22px;background:rgba(20,9,4,.72);font-size:26px;font-weight:800}
+.s-assistindo .sombra{position:absolute;left:0;top:0;width:100%;height:100%;background:#150903;transition:opacity 1s}
+.s-assistindo .sinal{position:absolute;left:480px;top:440px;width:0;height:0;z-index:5}
+.s-assistindo .sinal b{position:absolute;left:-85px;top:-85px;width:170px;height:170px;border-radius:85px;background:rgba(20,9,4,.72);opacity:0}
+.s-assistindo .pa i{position:absolute;top:48px;width:24px;height:74px;border-radius:8px;background:var(--c)}.s-assistindo .pa i:first-child{left:50px}.s-assistindo .pa i:last-child{left:96px}
+.s-assistindo .pl::after{content:"";position:absolute;left:62px;top:44px;border-left:68px solid var(--c);border-top:41px solid transparent;border-bottom:41px solid transparent}
+</style>
+<script>
+  // Três histórias inventadas, cada uma parada num ponto. Ao voltar para a frente, ela anda dali.
+  var F=[['Serra do Lajeado','T1 E4','#f39a4a','#7b2f1c','#2a1108',34,58],['Noite no Araguaia','T2 E1','#2b6f86','#123248','#07141f',12,44],['Estrada de terra','','#c98be0','#5a2f74','#1d0c2b',61,95]],sala=q('.sala',el),L=[[0,0,0,1,0],[300,-46,-420,.92,-24],[-300,-46,-420,.92,24]],em=0,i;
+  function ceu(a,k){return '<svg viewBox="0 0 900 360" preserveAspectRatio="none"><defs><linearGradient id="ceu'+k+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+a[3]+'"/><stop offset="1" stop-color="'+a[2]+'"/></linearGradient></defs><rect width="900" height="360" fill="url(#ceu'+k+')"/><circle cx="'+[640,250,690][k]+'" cy="'+[150,96,120][k]+'" r="'+[62,44,54][k]+'" fill="#fff1d6" opacity=".92"/>'+['<path d="M0 270L120 176 230 238 372 120 520 246 640 190 760 250 900 170V360H0z" fill="'+a[4]+'" opacity=".62"/><path d="M0 320L170 236 330 300 500 218 690 306 900 240V360H0z" fill="'+a[4]+'"/>','<path d="M0 230h900v130H0z" fill="'+a[4]+'"/><path d="M190 246h130M210 272h96M226 298h60M232 324h46" stroke="#fff1d6" stroke-width="7" stroke-linecap="round" opacity=".7"/><path d="M610 236c0-60 30-92 66-92s66 32 66 92z" fill="'+a[4]+'"/>','<path d="M0 214C200 190 320 240 470 214S760 186 900 214V360H0z" fill="'+a[4]+'"/><path d="M438 218L300 360H620L470 218z" fill="'+a[2]+'" opacity=".55"/><path d="M454 236l-8 28M446 286l-12 60" stroke="#fff1d6" stroke-width="8" opacity=".8"/>'][k]+'</svg>'}
+  function tempo(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+('0'+s%60).slice(-2)}
+  sala.innerHTML='';
+  var C=F.map(function(a,k){var e=novo('div','filme',sala,'<div class="quadro">'+ceu(a,k)+'</div><div class="linha"><u></u></div><div class="pe"><b>'+a[0]+'</b><em></em></div>'+(a[1]?'<span class="etiqueta">'+a[1]+'</span>':'')+'<i class="sombra"></i>');e.seg=a[5]*60+k*17;e.fim=a[6]*60;return e});
+  function onde(){C.forEach(function(e,k){var p=(k-em+3)%3,l=L[p];e.style.transform='translate3d('+l[0]+'px,'+l[1]+'px,'+l[2]+'px) rotateY('+l[4]+'deg) scale('+l[3]+')';e.style.zIndex=p?1:3;q('.sombra',e).style.opacity=p?.5:0})}
+  function mostra1(e){q('.linha u',e).style.transform='scaleX('+(e.seg/e.fim).toFixed(4)+')';q('em',e).textContent=tempo(e.seg)}
+  function pisca(classe){c.move(q('.'+classe,el),[{opacity:0,transform:'scale(.5)'},{opacity:1,transform:'scale(1.05)',offset:.25},{opacity:1,transform:'none',offset:.6},{opacity:0,transform:'scale(1.5)'}],900)}
+  C.forEach(function(e){e.style.transition='none';mostra1(e)});onde();
+  C.forEach(function(e,k){c.move(q('.quadro',e),[{opacity:0},{opacity:1}],{duration:700,delay:250+k*160})});
+  c.t(60,function(){C.forEach(function(e){e.style.transition=''})});
+  var anda=false;c.quadro(function(n,dt){if(!anda)return;var e=C[em];e.seg=Math.min(e.fim,e.seg+dt*.045);mostra1(e)});
+  c.t(1200,function(){pisca('pl');anda=true});
+  // Parou, outra vem para a frente, e continua de onde estava.
+  c.cada(5200,function(){anda=false;pisca('pa');c.t(700,function(){em=(em+1)%3;onde()});c.t(1750,function(){pisca('pl');anda=true})});
+  C.forEach(function(e,k){c.move(q('svg',e),[{transform:'translate3d(0,0,0)'},{transform:'translate3d(56px,0,0)'}],{duration:14000,delay:k*900,iterations:Infinity,direction:'alternate',easing:'ease-in-out'})});
+</script>
