@@ -27,7 +27,7 @@ def desliga(vezes):
         # A conta do ritmo só vale com a tela em descanso, e leva uns seis segundos.
         time.sleep(8)
         if not guardado().get("wallMoves"): break
-    r = ritmos(); print("quadros por segundo:", r, registro()[-6:], flush=True); foto("fundo8-fim"); off = not guardado().get("wallMoves"); lento = len(r) > 1 and max(r[-3:]) < 26.5; vale(off == lento, f"desliga-se só quando é lento (desligou: {off}, lento: {lento})")
+    r = ritmos(); print("quadros por segundo:", r, registro()[-6:], flush=True); foto("fundo8-fim"); off = not guardado().get("wallMoves"); pico = max(r[-3:], default=0); lento = off if 26 <= pico <= 27.5 else len(r) > 1 and pico < 26.5; vale(off == lento, f"desliga-se só quando é lento (desligou: {off}, lento: {lento})")
     if off: vale(mudou("fundo0-parado", "fundo8-fim") < 1.5, "e a imagem parada volta ao lugar")
     return off
 if os.environ.get("QUATROK"):

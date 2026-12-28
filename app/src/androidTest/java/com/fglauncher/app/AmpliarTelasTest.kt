@@ -77,6 +77,11 @@ class AmpliarTelasTest {
         Thread.sleep(700); val (x, y) = centro(); val l = x - w / 2 / s; val t = y - h / 2 / s
         val a = cinza(antes, l, t, l + w / s, t + h / s * 0.6f); val b = cinza(imagem(), 0f, 0f, w, h * 0.6f); return a.indices.map { abs(a[it] - b[it]) }.average().toFloat()
     }
+    /** A tela, depois que ela terminou de surgir: duas fotos seguidas iguais. */
+    private fun parada(): Bitmap {
+        fun miudo(b: Bitmap) = cinza(b, 0f, 0f, w, h)
+        var a = imagem(); repeat(14) { Thread.sleep(900); val b = imagem(); val x = miudo(a); val y = miudo(b); a = b; if (it > 0 && y.average() > 12 && x.indices.map { i -> abs(x[i] - y[i]) }.average() < 0.6) return b }; return a
+    }
     private fun centro(): Pair<Float, Float> { var c = 0f to 0f; ins.runOnMainSync { val m = HelperService.instance!!.magnificationController; c = m.centerX to m.centerY }; return c }
     private fun escala(): Float { var c = 0f; ins.runOnMainSync { c = HelperService.instance!!.magnificationController.scale }; return c }
     private fun modo(m: Zoom.Mode, ms: Long = 4_000) = eyes.espera(ms) { z.mode == m }
@@ -84,7 +89,7 @@ class AmpliarTelasTest {
     /** Ligar, mover, mudar o tamanho, usar e desligar, na tela inicial. */
     @Test fun a01_na_tela_inicial() {
         home(); Controle(ins).use { c ->
-            assertEquals("desligada, a escala é 1", 1f, escala(), 0.01f); shot("a01-1-antes", 2_500); val foco = eyes.foco()?.texto; val antes = imagem()
+            assertEquals("desligada, a escala é 1", 1f, escala(), 0.01f); val foco = eyes.foco()?.texto; val antes = parada(); shot("a01-1-antes", 0)
             c.aperta(lupa); assertTrue("ligou", modo(Zoom.Mode.MOVE)); shot("a01-2-ligou", 1_600); assertEquals("de fábrica, 2 vezes", 2f, escala(), 0.02f)
             erro(antes).let { e -> log("AMPLIAR: 2x, erro $e, centro ${centro()}"); assertTrue("a tela mostra o pedaço certo, ampliado: $e", e < 9f) }
             val x0 = centro().first; c.aperta(right); Thread.sleep(700); val x1 = centro().first; assertTrue("um aperto anda um pedaço: $x0 para $x1", x1 - x0 in w * 0.03f..w * 0.2f)
@@ -139,6 +144,8 @@ class AmpliarTelasTest {
         Controle(ins).use { c ->
             sh("am start -W -n ${app.packageName}.test/com.fglauncher.app.OutroAlvo --activity-clear-task"); Thread.sleep(1_500)
             c.aperta(lupa); assertTrue(modo(Zoom.Mode.MOVE)); c.aperta(casa); assertTrue("Início leva ao launcher, mesmo movendo a imagem", eyes.espera(8_000) { MainActivity.visible }); assertTrue("e o controle volta a ser dele", modo(Zoom.Mode.USE)); shot("a03-1-inicio", 1_500)
+            // O Android desfaz a ampliação a cada troca de aplicativo: o launcher a refaz, e o que ele diz é o que se vê.
+            assertEquals("a troca de aplicativo não tira a ampliação", Zoom.Mode.USE, z.mode); assertTrue("e a tela segue ampliada: ${escala()}", escala() > 1.3f)
             c.aperta(casa, hold = 1_000); if (!eyes.espera(8_000) { eyes.tem("Tela ampliada") }) { shot("a03-falha-painel", 0); throw AssertionError("segurar Início abre o painel: ${eyes.textos().take(30)}, ${z.mode}, launcher na frente ${MainActivity.visible}, guarda ${hub.store.now.homeGuard}, frente ${HelperService.instance?.front}") }; Thread.sleep(1_200); assertTrue("com o caminho de volta em foco: ${eyes.foco()}", eyes.foco()?.texto.orEmpty().startsWith("Tela ampliada")); dentro("painel"); shot("a03-2-painel")
             c.aperta(ok); assertTrue("de volta a mover", modo(Zoom.Mode.MOVE)); c.aperta(ok, hold = 1_100); assertTrue("e desliga", modo(Zoom.Mode.OFF)); assertTrue("desligada, o painel não fala dela", run { Thread.sleep(800); c.aperta(casa, hold = 1_000); Thread.sleep(1_500); !eyes.tem("Tela ampliada") }); c.aperta(back); Thread.sleep(700)
             c.aperta(lupa); assertTrue(modo(Zoom.Mode.MOVE)); Thread.sleep(1_500); sh("input keyevent 223"); Thread.sleep(3_000); sh("input keyevent 224"); Thread.sleep(1_500); sh("wm dismiss-keyguard"); log("AMPLIAR: depois de apagar a TV: ${z.mode} ${escala()}")

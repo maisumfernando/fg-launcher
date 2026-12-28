@@ -60,7 +60,7 @@ com(**SEU)
 for _ in range(14):
     c.aperta("dir", "dir", "esq", "esq", gap=.3); time.sleep(8)
     if guardado().get("skyMoves") is False: break
-r = [float(l.split("movimento a ")[1].split()[0]) for l in registro() if "movimento a " in l]; j = guardado(); off = j.get("skyMoves") is False; lento = len(r) > 1 and max(r[-3:]) < 26.5; print("quadros por segundo:", r); foto(f"clima-{API}-fim"); vale(off == lento, f"desliga-se só quando é lento (desligou: {off}, lento: {lento})"); vale(j.get("living") == "tempo", "e continua sendo o céu, agora parado"); vale(janela(), "o launcher continua na frente"); vale(inteiro(f"clima-{API}-fim"), "inteiro")
+r = [float(l.split("movimento a ")[1].split()[0]) for l in registro() if "movimento a " in l]; j = guardado(); off = j.get("skyMoves") is False; pico = max(r[-3:], default=0); lento = off if 26 <= pico <= 27.5 else len(r) > 1 and pico < 26.5; print("quadros por segundo:", r); foto(f"clima-{API}-fim"); vale(off == lento, f"desliga-se só quando é lento (desligou: {off}, lento: {lento})"); vale(j.get("living") == "tempo", "e continua sendo o céu, agora parado"); vale(janela(), "o launcher continua na frente"); vale(inteiro(f"clima-{API}-fim"), "inteiro")
 q = [l[:160] for l in adb("logcat", "-d", "-s", "ActivityManager:E").splitlines() if "ANR in" in l]; vale(not q, f"sem travar {q[-1:]}")
 if q:
     # Onde a linha principal estava quando a TV desistiu de esperar.

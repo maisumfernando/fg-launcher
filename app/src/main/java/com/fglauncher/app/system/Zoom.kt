@@ -91,10 +91,20 @@ class Zoom(private val service: HelperService, private val hub: Hub) {
     fun gone() { if (on) clear() }
 
     private var began = 0L
-    /** Alguém mais mexeu: a TV apagou, ou o próprio Android acompanhou um item. */
+    private val undone = ArrayDeque<Long>()
+    private val awake get() = service.getSystemService(android.os.PowerManager::class.java)?.isInteractive != false
+    /**
+     * Alguém mais mexeu. O Android desfaz a ampliação a cada troca de aplicativo, e quem precisa dela a quer de volta: ela é refeita na hora, no mesmo
+     * lugar. Com a TV apagada, ou se a TV insistir em desfazê-la, ela sai de vez, e a tela volta ao tamanho dela.
+     */
     private val watcher = MagnificationController.OnMagnificationChangedListener { _, _, s, cx, cy ->
-        if (!on || SystemClock.elapsedRealtime() - began < 900) return@OnMagnificationChangedListener
-        if (s <= 1.01f && toScale > 1f) clear() else if (!running) { scale = s; x = cx; y = cy; toX = cx; toY = cy }
+        val now = SystemClock.elapsedRealtime()
+        if (!on || now - began < 900) return@OnMagnificationChangedListener
+        if (s > 1.01f || toScale <= 1f) { if (!running) { scale = s; x = cx; y = cy; toX = cx; toY = cy }; return@OnMagnificationChangedListener }
+        // Este aviso pode chegar atrasado, com a imagem já refeita pelo movimento: vale o que está na tela agora.
+        undone.addLast(now); while (undone.size > 1 && now - undone.first() > 4_000) undone.removeFirst()
+        if (com.fglauncher.app.BuildConfig.DEBUG) android.util.Log.i("FGLUPA", "o Android desfez a ampliação: TV acesa $awake, vezes ${undone.size}")
+        if (!awake || undone.size > 8) stop() else { put(scale, x, y); look() }
     }
 
     // ---- O movimento ----
