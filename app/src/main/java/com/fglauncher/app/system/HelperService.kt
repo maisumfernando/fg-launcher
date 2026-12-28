@@ -138,7 +138,8 @@ class HelperService : AccessibilityService() {
             }
             return
         }
-        if (!stock) { if (pkg !in rooms) guest = false } else if (guest && homes.isNotEmpty() && window in homes) guest = false
+        // O aviso atrasado de quem ficou atrás do painel da TV não é a pessoa saindo dele: ver [under].
+        if (!stock) { if (pkg !in rooms && !(pkg == under && android.os.SystemClock.elapsedRealtime() - askedAt < 3_000)) guest = false } else if (guest && homes.isNotEmpty() && window in homes) guest = false
         door.front(pkg, false, hub.apps.all.value.any { it.pkg == pkg })
         if (!hub.tv.stock(pkg) && pkg != before) hub.apps.onFront(pkg)
         // Sem a depuração, o botão Início ainda abre a tela original: o assistente troca de volta na hora.
@@ -238,10 +239,15 @@ class HelperService : AccessibilityService() {
         tries = 0; main.removeCallbacks(regain); main.postDelayed(regain, 2_200)
     }
 
-    /** De quem é o painel da TV que a pessoa pediu, e quando ela pediu: a primeira janela que aparece depois disso é ele. */
+    /**
+     * De quem é o painel da TV que a pessoa pediu, e quando ela pediu: a primeira janela que aparece depois disso é ele. O aplicativo de trás,
+     * [under], retoma o foco por um instante enquanto o nosso painel sai, e numa TV lenta o aviso dele chega depois do pedido: a janela seguinte
+     * toma o lugar. Tomado pelo painel, os dois ficavam um por cima do outro no toque seguinte.
+     */
     private var board: String? = null
+    private var under: String? = null
     private var askedAt = -10_000L
-    private fun arrived(pkg: String) { if (guest && board == null && android.os.SystemClock.elapsedRealtime() - askedAt < 3_000) board = pkg }
+    private fun arrived(pkg: String) { val late = android.os.SystemClock.elapsedRealtime() - askedAt; if (guest && (board == null && late < 5_000 || board == under && late < 3_000)) board = pkg }
 
     private var quickHeld = false
     private var quickDown = false
@@ -265,7 +271,7 @@ class HelperService : AccessibilityService() {
         // O nosso se recolhe primeiro. Na tela inicial ele não é uma janela à parte, e ficava aberto atrás do da TV.
         val ours = panel != null || sheet != null || MainActivity.visible
         closePanel(); closeSheet(); Overs.closeFive(); Overs.closeStrip(); hub.events.tryEmit(com.fglauncher.app.UiEvent.Fold)
-        turns++; main.postDelayed({
+        turns++; under = front; main.postDelayed({
             guest = true; board = null; askedAt = android.os.SystemClock.elapsedRealtime()
             if (!performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)) { guest = false; hub.tv.openSettings() }
         }, if (ours) 220 else 0)
@@ -277,7 +283,9 @@ class HelperService : AccessibilityService() {
      * largar a tela, com quem estava atrás de novo na frente.
      */
     private fun ourPanel() {
-        val theirs = board?.takeIf { guest && focused(it) }; val mine = ++turns
+        // Quem estava atrás só conta quando pode mesmo ter o painel: um Voltar dado a um jogo sairia dele.
+        val theirs = board?.takeIf { guest && (it != under || it in rooms || hub.tv.stock(it)) && focused(it) }; val mine = ++turns
+        if (guest && theirs == null) android.util.Log.i("FG", "o painel da TV não está com as teclas ($board, atrás $under)")
         if (theirs == null) { Actions.run(hub, "panel"); return }
         android.util.Log.i("FG", "o painel da TV dá lugar ao do launcher")
         traded = android.os.SystemClock.elapsedRealtime(); guest = false; board = null; back()

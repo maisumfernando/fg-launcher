@@ -73,7 +73,7 @@ if RAPIDO:
     # ---- Os dois se revezam por cima do jogo, sem ele sair da frente nem recomeçar ----
     if ABRE:
         joga(); base = janelas(); c.aperta(RAPIDO); time.sleep(1.8); c.aperta(RAPIDO, segura=1.1); time.sleep(3); foto(f"{API}-h-da-tv"); f = frente(); vale(f not in (T, P), f"com o nosso aberto, segurar abre o da TV ({f})"); vale(janelas() == base, f"e o nosso se recolhe ({janelas()}, antes {base})")
-        c.aperta(RAPIDO); time.sleep(3); foto(f"{API}-h-nosso"); vale(janelas() > base, "um toque recolhe o da TV e mostra o nosso"); segue("com o nosso no lugar do da TV", intocado=False); c.aperta("voltar"); time.sleep(1.5); vale(janelas() == base, "Voltar fecha só ele"); segue("depois do revezamento", intocado=False)
+        c.aperta(RAPIDO); time.sleep(3); foto(f"{API}-h-nosso"); vale(janelas() > base, "um toque recolhe o da TV e mostra o nosso"); segue("com o nosso no lugar do da TV", intocado=False); falhas and print("janelas:", [l[-150:].strip() for l in adb("logcat", "-d", "-v", "time", "-s", "FGJANELA:I", "FG:I").splitlines()][-24:], flush=True); c.aperta("voltar"); time.sleep(1.5); vale(janelas() == base, "Voltar fecha só ele"); segue("depois do revezamento", intocado=False)
     c.aperta("voltar") if janelas() > base else None
 
 # ---- A TV abre o painel dela sem a tecla passar pelo assistente ----
