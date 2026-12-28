@@ -85,7 +85,7 @@ def sozinho():
         vale("allow" in sh(f"appops get {P} {licenca}"), f"{licenca} dada, mesmo com o launcher encerrado"); vale(espera(lambda: P in sh("dumpsys window | grep mCurrentFocus")), "a TV traz o launcher de volta")
         if antes != pid(): vale(espera(lambda: tem("Liberar tudo de uma vez"), 25), f"e a janela reabre de onde parou: {textos()[:12]}")
         foto(f"relatos-{API}-14-{licenca[:7].lower()}")
-if API == 30 and not porta(): sozinho(); fim("relatos"); sys.exit()
+if API == 30 and not porta(): adb("logcat", "-c"); sozinho(); fim("relatos"); sys.exit()
 
 # O primeiro uso, do zero, só com o controle.
 tudo_revogado(); com(onboarded=False, favorites=[]); adb("logcat", "-c"); time.sleep(2); c.aperta("ok"); time.sleep(2); c.aperta("ok"); time.sleep(3); n0 = conta(); foto(f"relatos-{API}-5-primeiro"); vale(n0 is not None and n0[1] == 10 and n0[0] <= 1, f"no primeiro uso, {n0} liberadas")

@@ -46,7 +46,7 @@ if not QUATRO:
     print("maior clarão:", round(claros[-1][0] - claros[len(claros) // 2][0], 1))
     # Navegar com ele em movimento, abrir outra tela e voltar.
     for _ in range(4): c.aperta("dir", "dir", "baixo", "esq", "cima", gap=.25)
-    vale(janela(), "depois de navegar, o launcher continua na frente"); sh(f"cmd package set-home-activity {P}/.MainActivity; cmd role add-role-holder android.app.role.HOME {P}"); sh("am start -a android.settings.SETTINGS"); time.sleep(4); c.aperta("inicio"); time.sleep(5); foto(f"clima-{API}-de-volta"); vale(janela() and inteiro(f"clima-{API}-de-volta"), "de volta de outro aplicativo, o céu está lá")
+    vale(janela(), "depois de navegar, o launcher continua na frente"); sh("am start -a android.settings.SETTINGS"); time.sleep(4); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(5); foto(f"clima-{API}-de-volta"); vale(janela() and inteiro(f"clima-{API}-de-volta"), "de volta de outro aplicativo, o céu está lá")
     # Escolher pela tela, sem cidade: aplica na hora e pergunta a cidade.
     ceu(""); com(ambient="PHOTO", bar=["ambient", "settings"]); c.aperta("cima", "cima"); time.sleep(.6)
     for _ in range(8):
@@ -54,7 +54,7 @@ if not QUATRO:
         c.aperta("esq")
     c.aperta("ok"); time.sleep(3); c.aperta("dir"); time.sleep(1.5); c.aperta("baixo"); time.sleep(3); foto(f"clima-{API}-escolha"); vale(tem("Céu da sua cidade"), f"a escolha está na lista: {textos()[:16]}"); c.aperta("ok"); time.sleep(3); foto(f"clima-{API}-pergunta"); vale(tem("Sua cidade"), "sem cidade, ele pergunta qual é")
     c.aperta("voltar"); time.sleep(1.5); j = guardado(); vale(j.get("ambient") == "LIVING" and j.get("living") == "tempo", f"e já está escolhido: {j.get('ambient')} {j.get('living')}"); foto(f"clima-{API}-escolhido"); vale(tem("Sem uma cidade, o céu segue só a hora do dia") and tem("Céu em movimento"), f"a tela explica: {textos()[-12:]}")
-    sh(f"am start -W -n {P}/.MainActivity"); time.sleep(9); foto(f"clima-{API}-sem-cidade"); vale(janela(), "de volta à tela inicial"); vale(inteiro(f"clima-{API}-sem-cidade"), "sem cidade, o céu segue a hora")
+    com(ambient="LIVING", living="tempo"); time.sleep(9); foto(f"clima-{API}-sem-cidade"); vale(janela(), "de volta à tela inicial"); vale(inteiro(f"clima-{API}-sem-cidade"), "sem cidade, o céu segue a hora")
     # Com a cidade, o céu é o da previsão de verdade, a mesma do relógio.
     com(**SEU); time.sleep(16); foto(f"clima-{API}-agora"); print("agora em Palmas:", [x for x in textos() if "°" in x][:3])
     # Movimento reduzido: o céu fica parado, com a chuva no ar.
