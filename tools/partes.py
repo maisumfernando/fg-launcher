@@ -66,6 +66,8 @@ CAMERAS = {
     "camproblemas": (c("c04_problemas"), "1", 31), "camfoco": (c("c10_foco_volta"), "1", 31), "campeso": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 31), "camidiomas": (c("c07_idiomas"), "1", 31), "cambusca": (c("c14_busca"), "1", 31), "campassa": (c("c11_passagem"), "1", 31), "campassa14": (c("c11_passagem"), "1"), "camteimosas": (c("c12_passagem_teimosas", "c13_congelada"), "1", 31), "camtorta": (c("c15_fora_do_padrao"), "1", 31), "camtorta11": (c("c15_fora_do_padrao"), "1", 30), "camtorta14": (c("c15_fora_do_padrao"), "1"),
     "cam14": (c("c03_previa", "c05_lentes"), "1"), "cam4k": (c("c08_no_palco", "c06_peso_leveza"), "1", 31, "tv_4k"),
     "camfraca": (c("c06_peso_leveza", "c09_engasgada_leveza"), "1", 26, "tv_1080p", 2, 1024),
+    # O guia de câmera, da 1.8: a marca primeiro e um passo por tela.
+    "camguia": (c("c16_guia", "c17_guia_tropecos"), "1", 31), "camguia14": (c("c16_guia", "c17_guia_tropecos"), "1"), "camguiafraca": (c("c16_guia", "c17_guia_tropecos"), "1", 26, "tv_1080p", 2, 1024),
 }
 # Papéis de parede com a internet de verdade, os atalhos um por um e as entradas da TV, da 1.4.
 W = "com.fglauncher.app.PapeisTelasTest"

@@ -335,7 +335,7 @@ class CameraActivity : ScreenActivity() {
         val modals = LocalModals.current
         val one = cams.firstOrNull { it.id == target }
         when {
-            cams.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) { Empty(Ic.camera, t("Suas câmeras na TV"), t("Procuro as câmeras na sua rede e testo o endereço certo de cada marca. Você só digita a senha."), t("Adicionar câmera")) { modals.open { close -> AddCamera(hub, close) } } }
+            cams.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) { Empty(Ic.camera, t("Suas câmeras na TV"), t("Procuro as câmeras na sua rede e testo o endereço certo de cada marca. Você só digita a senha."), t("Adicionar câmera")) { modals.open { close -> CameraGuide(hub, close) } } }
             one != null -> Single(one, cams, onSwitch = { target = it.id }, onBack = { if (intent.hasExtra("id")) finish() else target = null })
             else -> Mosaic(cams)
         }
@@ -363,7 +363,7 @@ class CameraActivity : ScreenActivity() {
                 }
             }
             Row(Modifier.lane(), Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
-                Bud(Ic.plus, t("Adicionar câmera")) { modals.open { close -> AddCamera(hub, close) } }
+                Bud(Ic.plus, t("Adicionar câmera")) { modals.open { close -> CameraGuide(hub, close) } }
                 Bud(Ic.grid, t("Quantas por vez")) { modals.pick(t("Câmeras na tela"), listOf(1, 2, 4, 6, 9).map { it to "$it" }, limit) { v -> hub.store.edit { it.copy(cameraGrid = v) } } }
                 if (pages > 1) Bud(Ic.right, t("Próximas câmeras")) { page++ }
                 Bud(Ic.globe, t("Câmera em outro lugar")) { modals.open { close -> Remote(close) } }
@@ -448,7 +448,7 @@ fun CameraMenu(hub: Hub, start: Camera, close: () -> Unit, onSteer: (() -> Unit)
     }
 }
 
-/** Cadastro em três perguntas: qual câmera, qual marca e a senha. O resto é o launcher quem descobre. */
+/** O cadastro direto, para quem já conhece a câmera: qual delas, qual marca e a senha. Quem não conhece vai pelo guia (CameraGuide). */
 @Composable
 fun AddCamera(hub: Hub, close: () -> Unit) {
     val modals = LocalModals.current
@@ -480,7 +480,7 @@ fun AddCamera(hub: Hub, close: () -> Unit) {
  * achou até agora. No fim, o que aconteceu e o que dá para tentar.
  */
 @Composable
-private fun Search(on: Boolean, part: Float, count: Int, offline: Boolean) {
+internal fun Search(on: Boolean, part: Float, count: Int, offline: Boolean) {
     val c = Fg.c
     val some = when (count) { 0 -> t("Nenhuma encontrada até agora"); 1 -> t("1 câmera encontrada até agora"); else -> t("{0} câmeras encontradas até agora", count) }
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(18.dp)).background(if (on) lerp(c.raised, c.accent, if (c.dark) 0.16f else 0.10f) else c.raised.copy(alpha = 0.6f)).padding(horizontal = 18.dp, vertical = 14.dp), Arrangement.spacedBy(10.dp)) {
@@ -518,12 +518,7 @@ private fun CameraForm(hub: Hub, b: Brand, f: Found?, edit: Camera? = null, onEn
         Setup.keep(hub, done, f?.onvif, edit)
         onEnd(true)
         if (edit != null) hub.toast(t("Câmera atualizada"))
-        else if (done.more.isNotEmpty()) hub.toast(t("{0} câmeras adicionadas", done.more.size + 1))
-        else {
-            // Por baixo fica a pergunta dos favoritos: ela aparece quando a do nome fecha, de qualquer jeito.
-            offerFavorite(hub, modals, done.camera.id)
-            nameCamera(hub, modals, done.camera, if (tested) t("Funcionou. Que nome dar a ela?") else t("Que nome dar à câmera?"))
-        }
+        else welcome(hub, modals, done, tested)
     }
     val fields = remember { FocusRequester() }; val go = remember { FocusRequester() }
     Glass(Modifier.width(820.dp).height(480.dp)) {

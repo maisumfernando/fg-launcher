@@ -181,7 +181,7 @@ fun HomeCameras(hub: Hub, close: () -> Unit) {
     val modals = LocalModals.current
     val first = remember { FocusRequester() }
     Tall(t("Câmeras na tela inicial"), if (conf.cameras.isEmpty()) null else t("OK põe a câmera nos favoritos ou a tira de lá. Segure OK para mudar o nome e o resto."), main = first, foot = {
-        Button(t("Adicionar câmera"), Ic.plus, primary = conf.cameras.isEmpty(), requester = first) { modals.open { c2 -> AddCamera(hub, c2) } }
+        Button(t("Adicionar câmera"), Ic.plus, primary = conf.cameras.isEmpty(), requester = first) { modals.open { c2 -> CameraGuide(hub, c2) } }
         Button(t("Pronto"), primary = conf.cameras.isNotEmpty()) { close() }
     }) {
         if (conf.cameras.isEmpty()) item { Box(Modifier.fillMaxWidth().padding(top = 40.dp), Alignment.Center) { Empty(Ic.camera, t("Nenhuma câmera ainda"), t("Adicione a primeira e ela pode ficar a um OK de distância, junto dos aplicativos.")) } }

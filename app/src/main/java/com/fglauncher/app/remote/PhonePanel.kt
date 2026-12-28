@@ -190,7 +190,7 @@ class PhonePanel(private val hub: Hub) {
         com.fglauncher.app.camera.Brands.all.forEach { b ->
             add(buildJsonObject {
                 put("id", b.id); put("name", t(b.name)); put("user", b.user); put("secret", t(b.secret))
-                put("steps", kotlinx.serialization.json.JsonArray(b.steps.map { kotlinx.serialization.json.JsonPrimitive(t(it)) }))
+                put("steps", kotlinx.serialization.json.JsonArray((b.steps + listOfNotNull(com.fglauncher.app.camera.Guide.BATTERY.takeIf { b.home })).map { kotlinx.serialization.json.JsonPrimitive(t(it)) }))
             })
         }
     }.toString().replace("</", "<\\/")

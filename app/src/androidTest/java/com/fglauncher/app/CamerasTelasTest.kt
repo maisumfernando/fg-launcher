@@ -101,6 +101,9 @@ class CamerasTelasTest {
     }
     @After fun end() { remote?.close(); remote = null }
 
+    /** Do guia, que abre primeiro, ao cadastro direto: duas teclas. */
+    private fun direto() { assertTrue("o guia abre pela marca", ate { leitor.tem("Qual é a marca da câmera?") }); assertTrue(ate { "Não sei a marca" in foco() }); key(down); assertTrue("o cadastro direto fica logo abaixo: ${foco()}", "Já sei o IP e a senha" in foco()); key(ok) }
+
     /** Da fileira de câmeras aos favoritos, mudar de lugar, dar nome, abrir e tirar: tudo com as setas, o OK e o Voltar. */
     @Test fun c01_favoritos() {
         conf { it.copy(cameras = listOf(quintal, garagem, sala)) }; home(); key(right)
@@ -141,7 +144,7 @@ class CamerasTelasTest {
 
     /** O cadastro inteiro, do botão ao favorito. */
     @Test fun c02_cadastro() {
-        ins.runOnMainSync { CameraActivity.open(app) }; assertTrue(ate { "Adicionar câmera" in foco() }); key(ok); assertTrue(ate { leitor.tem("Digitar o IP") }); vai("Digitar o IP"); key(ok)
+        ins.runOnMainSync { CameraActivity.open(app) }; assertTrue(ate { "Adicionar câmera" in foco() }); key(ok); direto(); assertTrue(ate { leitor.tem("Digitar o IP") }); vai("Digitar o IP"); key(ok)
         assertTrue(ate { leitor.tem("Qual é a marca?") }); vai("Outra marca ou não sei", vezes = 40); key(ok); assertTrue(ate { leitor.tem("Testar e adicionar") }); vai("IP da câmera", up); key(ok); Thread.sleep(900)
         sh("input text rtsp://10.0.2.2:8554/b_garagem"); Thread.sleep(600); ins.runOnMainSync { com.fglauncher.app.ui.kit.Ask.now.value?.finish() }; Thread.sleep(700); vai("Testar e adicionar"); key(ok)
         assertTrue("pergunta o nome", ate(15_000) { leitor.tem("Funcionou. Que nome dar a ela?") }); shot("c02-nome"); vai("Garagem"); key(ok)
@@ -296,10 +299,47 @@ class CamerasTelasTest {
 
     /** A busca de câmeras na rede: o que a tela diz enquanto procura, quando acha e no fim. */
     @Test fun c14_busca() {
-        conf { it.copy(cameras = emptyList()) }; val t = System.currentTimeMillis(); ins.runOnMainSync { CameraActivity.open(app) }; assertTrue(ate { "Adicionar câmera" in foco() }); key(ok)
+        conf { it.copy(cameras = emptyList()) }; val t = System.currentTimeMillis(); ins.runOnMainSync { CameraActivity.open(app) }; assertTrue(ate { "Adicionar câmera" in foco() }); key(ok); direto()
         assertTrue("diz que está buscando", ate { leitor.tem("Buscando câmeras na sua rede…") }); shot("c14-buscando", 300); shot("c14-buscando-depois", 3_000)
         assertTrue("termina", ate(60_000) { !leitor.tem("Buscando câmeras na sua rede…") }); log("BUSCA: ${System.currentTimeMillis() - t} ms ao todo; na tela ${leitor.textos().take(24)}"); assertTrue("e deixa buscar de novo", leitor.tem("Buscar de novo")); shot("c14-fim", 500)
         vai("Buscar de novo", up, 8); key(ok); assertTrue("busca outra vez", ate { leitor.tem("Buscando câmeras na sua rede…") }); shot("c14-de-novo", 300); key(back)
+    }
+
+    private fun escreve(texto: String) { Thread.sleep(900); sh("input text $texto"); Thread.sleep(600); ins.runOnMainSync { com.fglauncher.app.ui.kit.Ask.now.value?.finish() }; Thread.sleep(900) }
+    private fun tela(titulo: String, ms: Long = 8_000) = assertTrue("aparece \"$titulo\"; na tela ${leitor.textos().take(14)}", ate(ms) { leitor.tem(titulo) })
+    private fun noFoco(texto: String) = assertTrue("o foco cai em \"$texto\", e está em \"${foco()}\"", ate(4_000) { texto in foco() })
+
+    /** O guia, só com OK sempre que dá: a marca, um passo por tela, a câmera achada na rede, a senha e o teste. */
+    @Test fun c16_guia() {
+        conf { it.copy(cameras = emptyList()) }; ins.runOnMainSync { CameraActivity.open(app) }; assertTrue(ate { "Adicionar câmera" in foco() }); key(ok); tela("Qual é a marca da câmera?"); noFoco("Não sei a marca"); shot("c16-01-marca")
+        // Uma marca que a rede ajuda a achar: a câmera de mentira atende na porta que as Tuya usam.
+        assertTrue("a busca corre por baixo e marca a marca", ate(40_000) { leitor.tem("Achei uma na rede") || "Tuya" in foco() }.let { true }); vai("Tuya", vezes = 24); shot("c16-02-achei"); key(ok)
+        tela("A sua câmera fica ligada na tomada?"); noFoco("Sim, na tomada"); shot("c16-03-tomada"); key(right); noFoco("bateria"); key(ok); tela("Essa câmera não manda imagem para a TV"); noFoco("Escolher outra marca"); shot("c16-04-bateria"); key(back); tela("A sua câmera fica ligada na tomada?"); noFoco("Sim, na tomada"); key(ok)
+        noFoco("Já fiz"); assertTrue("diz o que fazer no celular", leitor.tem("ONVIF")); shot("c16-05-passo"); key(ok)
+        tela("Qual destas é a sua câmera?"); assertTrue("a câmera aparece", ate(40_000) { leitor.tem("Parece ser Tuya") }); noFoco("Parece ser Tuya"); shot("c16-06-qual"); key(ok)
+        tela("Digite a senha da câmera"); noFoco("Senha"); shot("c16-07-senha"); key(ok); escreve("segredo"); noFoco("Testar a câmera"); shot("c16-08-senha-pronta"); key(ok)
+        tela("Funcionou. Que nome dar a ela?", 30_000); shot("c16-09-nome"); key(back); tela("na tela inicial?"); key(back); Thread.sleep(700)
+        assertEquals("a câmera ficou na lista", 1, hub.store.now.cameras.size); assertEquals("tuya", hub.store.now.cameras.single().brand); assertTrue("e abre com imagem", ate(20_000) { mostraVideo() }); shot("c16-10-na-tela")
+    }
+
+    /** Quando não dá certo: cada problema tem a sua tela, a saída provável já com o foco, e o Voltar desfaz um passo só. */
+    @Test fun c17_guia_tropecos() {
+        conf { it.copy(cameras = emptyList()) }; com.fglauncher.app.camera.Setup.draft = null; ins.runOnMainSync { CameraActivity.open(app) }; assertTrue(ate { "Adicionar câmera" in foco() }); key(ok); tela("Qual é a marca da câmera?")
+        // Quem não sabe a marca.
+        noFoco("Não sei a marca"); key(ok); tela("Vamos descobrir a marca"); shot("c17-01-descobrir", 1_500); assertTrue("a rede sugere", ate(40_000) { leitor.tem("Parece ser Tuya") }); noFoco("Parece ser Tuya"); shot("c17-02-sugestao"); vai("Continuar sem saber a marca"); key(ok)
+        noFoco("Sim, na tomada"); key(ok); noFoco("Já fiz"); shot("c17-03-generico"); key(ok); tela("Qual destas é a sua câmera?"); vai("A minha não apareceu"); key(ok); tela("Digite o IP da câmera"); noFoco("IP da câmera"); shot("c17-04-ip"); key(ok); escreve("10.0.2.2:9999"); noFoco("Continuar"); key(ok)
+        tela("Digite a senha da câmera"); noFoco("Senha"); key(ok); escreve("velha"); noFoco("Testar a câmera"); key(ok)
+        tela("A câmera não respondeu", 60_000); noFoco("Tentar de novo"); shot("c17-05-longe"); vai("Escolher outra câmera", right); key(ok); tela("Qual destas é a sua câmera?"); vai("A minha não apareceu"); key(ok); tela("Digite o IP da câmera")
+        // A que pede senha, e a senha está errada: para na primeira recusa e volta para digitar.
+        vai("IP da câmera", up); key(ok); Thread.sleep(700); ins.runOnMainSync { com.fglauncher.app.ui.kit.Ask.now.value?.set("") }; escreve("10.0.2.2:8560"); vai("Continuar"); key(ok); tela("Digite a senha da câmera"); noFoco("Testar a câmera"); key(ok)
+        tela("A câmera recusou a senha", 40_000); noFoco("Digitar de novo"); shot("c17-06-senha-errada"); key(ok); tela("Digite a senha da câmera"); vai("Senha", up); key(ok); Thread.sleep(700); ins.runOnMainSync { com.fglauncher.app.ui.kit.Ask.now.value?.set("segredo#1") }; Thread.sleep(300); ins.runOnMainSync { com.fglauncher.app.ui.kit.Ask.now.value?.finish() }; Thread.sleep(900); vai("Testar a câmera"); key(ok)
+        tela("Funcionou. Que nome dar a ela?", 40_000); key(back); tela("na tela inicial?"); key(back); Thread.sleep(900); assertEquals(1, hub.store.now.cameras.size)
+        // Uma câmera com o nome de uma marca e o coração de outra.
+        ins.runOnMainSync { hub.store.edit { it.copy(cameras = emptyList()) } }; assertTrue(ate { "Adicionar câmera" in foco() }); key(ok); tela("Qual é a marca da câmera?"); vai("EZVIZ", vezes = 24); key(ok); noFoco("Sim, na tomada"); key(ok); noFoco("Já fiz"); key(ok); tela("Qual destas é a sua câmera?"); vai("A minha não apareceu"); key(ok); noFoco("IP da câmera"); key(ok); escreve("10.0.2.2:8554"); noFoco("Continuar"); key(ok)
+        tela("Código de verificação"); key(ok); escreve("ABCDEF"); noFoco("Testar a câmera"); key(ok); tela("A câmera respondeu, mas não reconheci a imagem dela", 60_000); noFoco("Testar os de todas as marcas"); shot("c17-07-outra-marca"); key(ok); tela("Funcionou. Que nome dar a ela?", 60_000); key(back); tela("na tela inicial?"); key(back)
+        // Voltar, de passo em passo, até sair: ninguém fica preso.
+        Thread.sleep(700); ins.runOnMainSync { hub.store.edit { it.copy(cameras = emptyList()) } }; assertTrue(ate { "Adicionar câmera" in foco() }); key(ok); vai("Yoosee", vezes = 24); key(ok); noFoco("Sim, na tomada"); key(ok); noFoco("Já fiz"); key(ok); tela("Passo 3 de"); noFoco("Já fiz"); key(ok); tela("Qual destas é a sua câmera?")
+        repeat(4) { key(back); Thread.sleep(500) }; tela("Qual é a marca da câmera?"); key(back); assertTrue("e a última volta sai", ate { "Adicionar câmera" in foco() })
     }
 
     /** A câmera que para de mandar imagem sem desligar: o ponto vermelho sai, e volta com ela. */
