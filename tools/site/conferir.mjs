@@ -7,6 +7,8 @@ const RAIZ = '/fg-launcher/', CASA = 'http://localhost:8123' + RAIZ; let ruins =
 const casa = http.createServer((q, r) => {
   const u = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (!u.startsWith(RAIZ)) { r.writeHead(404); return r.end() }
   const f = path.join('saida', u.slice(RAIZ.length).replace(/(^|\/)$/, '$1index.html'))
+  // O contador nasce na hora de publicar (numeros.py): aqui, um número de mentira, para o lugar dele também ser conferido.
+  if (u.endsWith('/downloads.json')) { r.writeHead(200, { 'content-type': 'application/json' }); return r.end('{"total":12345}') }
   fs.readFile(f, (e, b) => { if (e) { console.log('ERRADO: não existe ' + u); ruins++; r.writeHead(404); return r.end() } r.writeHead(200, { 'content-type': tipos[path.extname(f)] || 'application/octet-stream' }); r.end(b) })
 }).listen(8123)
 fs.mkdirSync('telas', { recursive: true })
