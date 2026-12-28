@@ -9,7 +9,7 @@ if r("which", "ffmpeg").returncode: r("sudo", "apt-get", "update", "-qq"); r("su
 r("ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=60", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", "/tmp/jogo.mp4"); adb("push", "/tmp/jogo.mp4", "/data/local/tmp/jogo.mp4"); sh("chmod 644 /data/local/tmp/jogo.mp4")
 calma(); instala(); print(adb("install", "-r", "-g", "app/build/outputs/apk/androidTest/completa/debug/app-completa-debug-androidTest.apk").strip()); T = f"{P}.test"
 sh(f"cat /data/local/tmp/jogo.mp4 | run-as {T} sh -c 'mkdir -p files; cat > files/jogo.mp4'"); print("vídeo:", sh(f"run-as {T} ls -l files").strip())
-sh(f"am start -W -n {T}/{P}.OutroJogo --ei fabricante 0"); time.sleep(2); c = Controle(*([RAPIDO] if RAPIDO else [])); com(); assistente(True); time.sleep(3)
+sh(f"am start -n {T}/{P}.OutroJogo --ei fabricante 0"); time.sleep(9 if API < 30 else 5); c = Controle(*([RAPIDO] if RAPIDO else [])); com(); assistente(True); time.sleep(3)
 def ativa(): m = re.search(r"ResumedActivity[=:].*?u0 ([\w.]+)/([\w.$]+)", sh("dumpsys activity activities | grep -E 'ResumedActivity' | head -2")); return m[2].split(".")[-1] if m else "?"
 
 # ---- Quem é quem nesta TV ----
@@ -32,7 +32,7 @@ def anda():
         if len(set(p)) > 2 and p[-1] >= 0: return True
         time.sleep(1.5)
     return False
-def joga(): sh(f"am force-stop {T}; am start -W -n {T}/{P}.OutroJogo"); time.sleep(4); marca()
+def joga(): sh(f"am force-stop {T}; am start -n {T}/{P}.OutroJogo"); time.sleep(8 if API < 30 else 5); marca()
 def janelas(): return int(sh(f"dumpsys window windows | grep -c 'package={P} '").strip() or 0)
 def segue(quando, intocado=True):
     time.sleep(1.5); f = frente(); x = fatos(); vale(f == T, f"{quando}: o jogo está na frente ({f})"); vale(anda(), f"{quando}: o jogo continua andando"); vale("saiu" not in x and "acabou" not in x, f"{quando}: ninguém saiu dele {x}")

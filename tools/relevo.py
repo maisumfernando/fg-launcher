@@ -22,6 +22,8 @@ def tira(n):
     return d
 def minuto(): return sh("date +%M").strip()
 def compara(n, passos=()):
+    viradas = 0
+    def tapa(): print("sem o relógio", flush=True); w, a = fotos["1"].size; [f.paste((0, 0, 0), (0, 0, int(w * .345), int(a * .47))) for f in fotos.values()]
     for vez in range(4):
         m = minuto(); fotos = {}
         for modo in ("1", "0"):
@@ -32,10 +34,10 @@ def compara(n, passos=()):
         outra = sum(ImageChops.difference(fotos["1"], fotos["0"]).convert("L").histogram()[13:]) > 1920 * 1080 * .3
         if outra and vez < 3: print("as duas fotos são de telas diferentes, de novo", flush=True); continue
         if minuto() == m: break
-        print("o minuto virou, de novo", flush=True)
+        print("o minuto virou, de novo", flush=True); viradas += 1
+        if viradas == 2: tapa(); break
     # Numa TV simulada lenta, o minuto sempre vira: aí a comparação deixa de fora o canto do relógio.
-    else:
-        print("sem o relógio", flush=True); w, a = fotos["1"].size; [f.paste((0, 0, 0), (0, 0, int(w * .345), int(a * .47))) for f in fotos.values()]
+    else: tapa()
     d = ImageChops.difference(fotos["1"], fotos["0"]).convert("L"); h = d.histogram(); total = sum(h); muito = sum(h[13:]) / total; pior = max(i for i, v in enumerate(h) if v); media = sum(i * v for i, v in enumerate(h)) / total
     # Um deslocamento ou uma sombra a menos aparece como mancha, de 60 para cima; o arredondamento, com a tela rolada em meio ponto, não passa de 10.
     mancha = max(d.filter(ImageFilter.BoxBlur(6)).getextrema())

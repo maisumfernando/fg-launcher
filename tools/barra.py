@@ -64,7 +64,7 @@ MUITOS = ["net", "tvsound", "tvpicture", "tool:guests", "tool:football", "tool:c
 com(bar=MUITOS); percorre("cheia", len(MUITOS))
 com(hero="SHORT"); percorre("topo-baixo", 5)
 # Aqui cabem à vista oito num domingo e sete numa segunda-feira, que tem o nome mais comprido. Até a 1.7, os que sobravam sumiam calados; agora a barra desliza.
-com(bar=MUITOS, hero="SHORT", textScale=130); foto("apertada"); percorre("apertada", len(MUITOS)); vale("Internet" in foco() or "Wi-Fi" in foco(), f"e o mais novo está na ponta: {foco()!r}")
+com(bar=MUITOS, hero="SHORT", textScale=130); foto("apertada"); percorre("apertada", len(MUITOS)); vale(any(x in foco() for x in ("Internet", "Wi-Fi", "Cabo de rede")), f"e o mais novo está na ponta: {foco()!r}")
 com(bar=[], language="de-DE"); c.aperta("cima"); foto("vazia-alemao"); print("barra vazia:", foco()); c.aperta("ok", segura=1.1); time.sleep(.8); foto("vazia-arrumar"); c.aperta("esq"); print("foco:", foco())
 com(); c.aperta("dir", "cima", *["esq"] * 9); a = foco(); vale(a not in ("Calculadora", "Timer e cronômetro", ""), f"na ponta esquerda, a seta não desce sozinha ({a!r})"); c.aperta(*["dir"] * 12); vale("Apoiar" in (a := foco()), f"nem na direita ({a!r})"); c.aperta("baixo"); vale("Timer" in (a := foco()), f"e dali se desce ao item de antes ({a!r})")
 fim("barra")

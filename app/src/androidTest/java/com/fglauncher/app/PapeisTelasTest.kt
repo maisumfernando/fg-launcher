@@ -226,13 +226,15 @@ class PapeisTelasTest {
             if (fora) { sh(if (id == "tvsettings") "am start -W -f 0x10008000 -n com.fglauncher.app.test/com.fglauncher.app.OutroApp" else "am start -W -f 0x10008000 -a android.settings.SETTINGS"); assertTrue("outro aplicativo na frente", leitor.espera(9_000) { !MainActivity.visible }); Thread.sleep(1_200) }
             parada(); val antes = vista(); val title = com.fglauncher.app.ui.blockTitle(hub, id)
             if (fora) ins.runOnMainSync { HelperService.instance!!.togglePanel() } else open(Place.CENTRAL)
-            val abriu = leitor.espera(9_000) { leitor.foco() != null }; if (!abriu) { shot("$nome-$id-fechado", 0); log("o painel não abriu para $id: à vista ${MainActivity.visible}, com as teclas ${MainActivity.current?.window?.decorView?.hasWindowFocus()}, ${sh("dumpsys window | grep -m3 -E 'mCurrentFocus|mFocusedApp'").trim()}; ${sh("logcat -d -s FG:I | tail -8").trim()}") }
+            val abriu = leitor.espera(9_000) { leitor.foco() != null }; if (!abriu) { shot("$nome-$id-fechado", 0); log("o painel não abriu para $id: à vista ${MainActivity.visible}, com as teclas ${MainActivity.current?.window?.decorView?.hasWindowFocus()}, ${vista()}; ${sh("logcat -d -t 400 -s FG:I").trim().lines().takeLast(8)}") }
             assertTrue("o painel abre para $id", abriu); if (id == ids.first()) shot("$nome-painel-$id", 1_200)
             if (!leitor.espera(2_000) { leitor.focarTitulo(title) }) for (n in 1..10) { key(down, gap = 160); if (leitor.focarTitulo(title)) break }
             if (leitor.foco()?.texto?.startsWith(title) != true) { mudos += "$id: \"$title\" não apareceu no painel"; shot("$nome-$id-sumiu", 0); ins.runOnMainSync { HelperService.instance?.closePanel() }; continue }
             parada(); val aberto = vista(); key(ok)
             // Se o painel só fechou, a tela volta a ser a de antes: isso é não fazer nada.
             var fez = leitor.espera(8_000) { vista().let { it != aberto && it != antes } }; val ficou = fica(id, casa)
+            // Sem o assistente, quem volta antes de 1,5 s é igual a uma tela da TV que se fechou sozinha, e o launcher tenta o jeito seguinte de abri-la.
+            if (id in setOf("tvsound", "tvpicture")) Thread.sleep(5_500)
             log("bloco $id ${if (fora) "por cima de outro" else "na tela inicial"}: faz=$fez fica=$ficou (${Front.now?.javaClass?.simpleName}, ${MainActivity.current?.where}, visível ${MainActivity.visible})")
             if (!fez || !ficou) { mudos += id; shot("$nome-$id-nada", 0) } else if (id in setOf("ambient", "phone", "settings", "screensaver")) shot("$nome-$id")
             if (id == "screensaver" && ficou) { key(back); assertTrue("a tecla seguinte só acorda", leitor.espera { MainActivity.current?.resting == false } && MainActivity.visible) }
