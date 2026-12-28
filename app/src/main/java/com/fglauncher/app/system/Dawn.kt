@@ -117,7 +117,15 @@ class Dawn(private val hub: Hub) {
             val late = before == null && now() > 90_000 && here != null && !home(here)
             val go = !late && Morning.opens(start, slept, before, here, home)
             Log.i("FG", "ao ligar, abrir $start: ${if (go) "sim" else "não"} (antes $before, agora $here)")
-            if (go) { opened = now(); Actions.run(hub, start) }
+            if (!go) return@launch
+            opened = now(); Actions.run(hub, start)
+            // Com a TV ainda se arrumando, o pedido às vezes se perde, ou a tela inicial entra por cima dele. Se ninguém mexeu em nada, ele é refeito.
+            if (start.startsWith("app:")) repeat(2) { n ->
+                delay(4_000)
+                if (!power.isInteractive || !MainActivity.visible || hub.vigil.idle < now() - opened) return@launch
+                if (MainActivity.leftAt > opened && (before != null || n > 0)) return@launch
+                Log.i("FG", "$start não abriu: tenta de novo"); Actions.run(hub, start)
+            }
         }
     }
 }
