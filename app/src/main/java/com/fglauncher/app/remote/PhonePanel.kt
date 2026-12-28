@@ -66,13 +66,26 @@ class PhonePanel(private val hub: Hub) {
     }
 
     fun start() {
-        if (server == null) {
+        if (server?.isClosed != false) {
             val s = (PORT..PORT + 5).firstNotNullOfOrNull { p -> runCatching { ServerSocket(p) }.getOrNull() } ?: return
             server = s
-            scope.launch { while (!s.isClosed) { val c = runCatching { s.accept() }.getOrNull() ?: break; launch { runCatching { serve(c) }; runCatching { c.close() } } } }
-            hub.scope.launch { hub.net.now.collect { refreshAddress() } }
+            // Um celular que desiste no meio, ou a rede que oscila, faz a espera falhar uma vez. Parar por isso deixava o código QR na tela levando a lugar nenhum.
+            scope.launch { while (!s.isClosed) { val c = runCatching { s.accept() }.getOrNull(); if (c == null) { if (!s.isClosed) kotlinx.coroutines.delay(250); continue }; launch { runCatching { serve(c) }; runCatching { c.close() } } } }
+            if (!listening) { listening = true; hub.scope.launch { hub.net.now.collect { refreshAddress() } } }
         }
         refreshAddress()
+    }
+
+    private var listening = false
+
+    /**
+     * A página responde mesmo, pelo endereço que está no código? Quem pergunta é a própria TV. Se não responder, a espera recomeça do zero. Falso quando
+     * nem assim: aí o problema é da TV, e não do celular nem do roteador.
+     */
+    suspend fun check(): Boolean = withContext(Dispatchers.IO) {
+        fun answers(): Boolean = runCatching { val u = java.net.URI(state.value ?: return@runCatching false); Socket().use { it.connect(java.net.InetSocketAddress(u.host, u.port), 2_500); it.soTimeout = 2_500; it.getOutputStream().write("GET /vivo HTTP/1.1\r\n\r\n".toByteArray()); it.getInputStream().read() == 'H'.code } }.getOrDefault(false)
+        if (answers()) return@withContext true
+        runCatching { server?.close() }; server = null; start(); kotlinx.coroutines.delay(300); answers()
     }
 
     private fun refreshAddress() {
@@ -93,7 +106,9 @@ class PhonePanel(private val hub: Hub) {
 
     private suspend fun serve(socket: Socket) {
         val from: InetAddress = socket.inetAddress
-        if (!(from.isSiteLocalAddress || from.isLoopbackAddress || from.isLinkLocalAddress)) return
+        // A rede de alguns provedores usa endereços que o Java não reconhece como de casa: vale também quem está na mesma faixa da TV.
+        val near = from.hostAddress.orEmpty().substringBeforeLast('.', "?") == hub.net.now.value.ip.substringBeforeLast('.', "!")
+        if (!(from.isSiteLocalAddress || from.isLoopbackAddress || from.isLinkLocalAddress || near)) return
         socket.soTimeout = 30_000
         val input = BufferedInputStream(socket.getInputStream(), 64 * 1024)
         fun line(): String { val b = StringBuilder(); while (b.length < 8_192) { val c = input.read(); if (c < 0 || c == '\n'.code) break; if (c != '\r'.code) b.append(c.toChar()) }; return b.toString() }
@@ -111,7 +126,8 @@ class PhonePanel(private val hub: Hub) {
             out.write(body); out.flush()
         }
         val expected = hub.store.now.phoneKey
-        if (expected.isEmpty() || !java.security.MessageDigest.isEqual(path.firstOrNull().orEmpty().toByteArray(), expected.toByteArray())) { kotlinx.coroutines.delay(400); reply(404, "text/plain", ByteArray(0)); return }
+        if (path.firstOrNull() == "vivo") { reply(200, "text/plain", ByteArray(0)); return }
+        if (expected.isEmpty() || !java.security.MessageDigest.isEqual(path.firstOrNull().orEmpty().toByteArray(), expected.toByteArray())) { kotlinx.coroutines.delay(400); reply(404, "text/html; charset=utf-8", if (path.size > 1) ByteArray(0) else stale().toByteArray()); return }
         visits.value = SystemClock.elapsedRealtime()
         val r = Request(first[0], path.drop(1), query, length, input)
         fun text() = String(ByteArray(r.length.coerceAtMost(2_000_000).toInt()).also { b -> var at = 0; while (at < b.size) { val n = input.read(b, at, b.size - at); if (n < 0) break; at += n } })
@@ -151,6 +167,9 @@ class PhonePanel(private val hub: Hub) {
             else -> reply(404, "text/plain", ByteArray(0))
         }
     }
+
+    /** Um endereço guardado no celular com a chave de antes: em vez de uma página em branco, ela diz o que fazer. */
+    private fun stale(): String = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>FG Launcher</title><body style='font:18px/1.5 system-ui,sans-serif;max-width:30em;margin:20vh auto 0;padding:0 24px;background:#16110e;color:#f3e9df' dir=${if (I18n.rtl) "rtl" else "ltr"}><h1 style='font-size:24px'>${t("Este endereço não vale mais")}</h1><p>${t("Abra de novo o código na TV e aponte a câmera do celular para ele.")}</p>"
 
     /** O ícone do launcher num quadrado cheio, para quem guarda esta página na tela inicial do celular. */
     private fun icon(): ByteArray {

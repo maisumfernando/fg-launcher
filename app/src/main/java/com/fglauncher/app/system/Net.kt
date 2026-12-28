@@ -60,13 +60,26 @@ class Net(private val app: Context, private val tv: Tv) {
             link = link,
             online = c?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true,
             name = name ?: when (link) { Link.WIFI -> "Wi-Fi"; Link.CABLE -> k("Cabo de rede"); Link.OTHER -> k("Conectada"); Link.NONE -> "" },
-            ip = p?.linkAddresses?.firstOrNull { it.address is Inet4Address }?.address?.hostAddress.orEmpty(),
+            ip = home(c, p),
             gateway = p?.routes?.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress.orEmpty(),
             dns = p?.dnsServers?.mapNotNull { it.hostAddress }.orEmpty(),
             privateDns = if (android.os.Build.VERSION.SDK_INT >= 28 && p?.isPrivateDnsActive == true) p.privateDnsServerName ?: t("automático") else null,
             level = info?.let { levelOf(it.rssi) } ?: 4,
             mbps = info?.linkSpeed ?: ((c?.linkDownstreamBandwidthKbps ?: 0) / 1000),
         )
+    }
+
+    /**
+     * O endereço da TV na rede da casa, que é o que o celular alcança. Com uma VPN ligada na TV, o endereço da rede em uso é o de dentro da VPN, e o
+     * código QR levava o celular a um lugar que não existe para ele.
+     */
+    private fun home(c: NetworkCapabilities?, p: LinkProperties?): String {
+        fun of(x: LinkProperties?) = x?.linkAddresses?.map { it.address }?.filterIsInstance<Inet4Address>()?.filter { !it.isLoopbackAddress && !it.isLinkLocalAddress }?.let { l -> l.firstOrNull { it.isSiteLocalAddress } ?: l.firstOrNull() }?.hostAddress.orEmpty()
+        val vpn = c?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        if (!vpn) of(p).let { if (it.isNotEmpty()) return it }
+        @Suppress("DEPRECATION")
+        val lan = runCatching { manager.allNetworks.toList() }.getOrDefault(emptyList()).mapNotNull { n -> manager.getNetworkCapabilities(n)?.takeIf { !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && (it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || it.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) }?.let { of(manager.getLinkProperties(n)) } }
+        return lan.firstOrNull { it.isNotEmpty() } ?: of(p)
     }
 
     // ---- Wi-Fi, pela depuração local ----

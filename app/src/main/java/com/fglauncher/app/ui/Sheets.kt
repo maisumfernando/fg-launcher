@@ -60,7 +60,9 @@ fun PhoneSheet(hub: Hub, close: () -> Unit, section: String = "") {
                 Txt(t("Use o celular na TV"), Type.hero)
                 Txt(t("Aponte a câmera do celular para o código. Abre uma página, sem instalar nada."), Type.text, Fg.c.muted)
                 Spacer(Modifier.height(2.dp))
-                listOf(Ic.keyboard to t("Digitar textos e senhas"), Ic.hand to t("Controlar a TV, também como trackpad"), Ic.image to t("Enviar fotos, vídeos e aplicativos"), Ic.camera to t("Cadastrar câmeras e listas"), Ic.headphones to t("Ouvir a TV no fone")).forEach { (g, s) -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(g, 19.dp, Fg.c.accent); Txt(s, Type.label) } }
+                PhoneReach(hub, address, visit > opened) {
+                    listOf(Ic.keyboard to t("Digitar textos e senhas"), Ic.hand to t("Controlar a TV, também como trackpad"), Ic.image to t("Enviar fotos, vídeos e aplicativos"), Ic.camera to t("Cadastrar câmeras e listas"), Ic.headphones to t("Ouvir a TV no fone")).forEach { (g, s) -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(g, 19.dp, Fg.c.accent); Txt(s, Type.label) } }
+                }
                 Spacer(Modifier.height(4.dp))
                 if (address == null) Txt(t("A TV está sem rede. Conecte-a ao mesmo Wi-Fi do celular."), Type.small, Fg.c.danger)
                 else if (visit > opened) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.checkCircle, 20.dp, Fg.c.accent, true); Txt(t("Celular conectado"), Type.label, Fg.c.accent) }
@@ -109,6 +111,26 @@ fun SpeedSheet(hub: Hub, close: () -> Unit) {
     }
 }
 
+/**
+ * O que a página faz e, se nenhum celular chegar em meio minuto, o que conferir. O código QR funciona pela rede da casa, sem servidor no caminho: quando ela
+ * não deixa um aparelho falar com o outro, o celular só diz que a página não está disponível, e a pessoa fica sem saber por quê.
+ */
+@Composable
+private fun PhoneReach(hub: Hub, address: String?, arrived: Boolean, content: @Composable () -> Unit) {
+    var late by remember { mutableStateOf(false) }; var up by remember { mutableStateOf(true) }
+    LaunchedEffect(address, arrived) { if (address == null || arrived) { late = false; return@LaunchedEffect }; kotlinx.coroutines.delay(1_200); up = hub.phone.check(); kotlinx.coroutines.delay(26_000); late = true }
+    if (address != null && !up) { Txt(t("A página da TV não respondeu nem a ela mesma. Reinicie a TV e abra esta janela de novo."), Type.text, Fg.c.danger, lines = 3); return }
+    if (!late) return content()
+    val net by hub.net.now.collectAsState()
+    Txt(t("Não abriu no celular?"), Type.heading)
+    listOf(
+        Ic.wifi to if (net.link == com.fglauncher.app.system.Link.WIFI && net.name != "Wi-Fi") t("A TV está na rede {0}. O celular precisa estar nela, e não na de visitas.", net.name) else t("O celular precisa estar na mesma rede da TV, e não na de visitas."),
+        Ic.phone to t("No celular, desligue a VPN e os dados móveis e abra de novo."),
+        Ic.shield to t("Alguns roteadores não deixam um aparelho falar com o outro. O ajuste costuma se chamar \"Isolamento\"."),
+        Ic.sparkle to t("Outro jeito: ligue o ponto de acesso do celular e conecte a TV a ele. O código passa a funcionar sem o roteador."),
+    ).forEach { (g, s) -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Icon(g, 18.dp, Fg.c.accent, modifier = Modifier.padding(top = 2.dp)); Txt(s, Type.small, lines = 3) } }
+}
+
 /** O celular vira trackpad: o código abre a página dele já nessa parte. */
 @Composable
 fun PadSheet(hub: Hub, close: () -> Unit) {
@@ -123,7 +145,9 @@ fun PadSheet(hub: Hub, close: () -> Unit) {
                 Txt(t("Celular como trackpad"), Type.hero)
                 Txt(t("Aponte a câmera do celular ou do tablet para o código. Abre uma página, sem instalar nada."), Type.text, Fg.c.muted)
                 Spacer(Modifier.height(2.dp))
-                listOf(Ic.pointer to t("Um dedo move e clica"), Ic.sort to t("Dois dedos rolam e aproximam"), Ic.copy to t("Três dedos trocam de janela"), Ic.keyboard to t("O teclado do celular escreve na TV")).forEach { (g, s) -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(g, 19.dp, Fg.c.accent); Txt(s, Type.label) } }
+                PhoneReach(hub, address, on) {
+                    listOf(Ic.pointer to t("Um dedo move e clica"), Ic.sort to t("Dois dedos rolam e aproximam"), Ic.copy to t("Três dedos trocam de janela"), Ic.keyboard to t("O teclado do celular escreve na TV")).forEach { (g, s) -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(g, 19.dp, Fg.c.accent); Txt(s, Type.label) } }
+                }
                 Spacer(Modifier.height(4.dp))
                 if (address == null) Txt(t("A TV está sem rede. Conecte-a ao mesmo Wi-Fi do celular."), Type.small, Fg.c.danger)
                 else if (on) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.checkCircle, 20.dp, Fg.c.accent, true); Txt(t("Celular conectado"), Type.label, Fg.c.accent) }
