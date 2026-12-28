@@ -3,11 +3,24 @@ name: Conferir o site
 on:
   push:
     branches: ['ensaio/**']
+  # Pedido à mão, olha de fora a página que já está no ar (tools/site/fora.mjs).
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  fora:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-cjk > /dev/null
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1
+      - run: node tools/site/fora.mjs "$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)"
+      - if: always()
+        run: pip install --quiet pillow && python3 tools/site/material_no_registro.py fora
   site:
-    if: contains(github.event.head_commit.message, '[site]') || contains(github.event.head_commit.message, '[fotos]') || contains(github.event.head_commit.message, '[material]')
+    if: github.event_name == 'push' && (contains(github.event.head_commit.message, '[site]') || contains(github.event.head_commit.message, '[fotos]') || contains(github.event.head_commit.message, '[material]'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
