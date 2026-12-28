@@ -127,7 +127,8 @@ const fila = [...tags]; await Promise.all([1, 2, 3, 4].map(async () => { for (le
 } }))
 // 5. O aceite no computador e no celular: cada endereço de baixar fica preso até "Li e aceito", e depois baixa o mesmo arquivo de antes.
 for (const [nome, ua, w, h, extra] of [['pc', PC, 1440, 900, {}], ['celular', CEL, 412, 915, { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }]]) {
-  const { p, c, pedidos } = await pagina(ua, { width: w, height: h }, extra), toca = l => extra.hasTouch ? l.tap() : l.click()
+  const { p, c, pedidos } = await pagina(ua, { width: w, height: h }, extra), // O botão preso não conta como "habilitado" para o Playwright: o toque vai mesmo assim, no meio dele e com ele no meio da tela.
+    toca = async l => { await l.evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await p.waitForTimeout(120); return extra.hasTouch ? l.tap({ force: true }) : l.click({ force: true }) }
   const apks = await p.evaluate(() => { document.querySelectorAll('[role=tabpanel]').forEach(e => e.hidden = false); return [...document.querySelectorAll('a[href$=".apk"]')].map((a, i) => { a.dataset.n = i; return [i, a.href.split('/').pop(), !!a.offsetParent] }).filter(x => x[2]) }); vale(apks.length === 5 && apks.filter(x => x[1] === 'FG-Launcher-Leve.apk').length === 1, `${nome}: cinco endereços de baixar à vista (${apks.map(x => x[1]).join(', ')})`)
   for (const [n] of apks) { await toca(p.locator(`a[data-n="${n}"]`)); await p.waitForTimeout(900); const x = await p.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return e.matches('[data-aceite]') && r.top >= 0 && r.bottom <= innerHeight }); vale(x && !baixou(pedidos), `${nome}: antes do aceite, o endereço ${n} leva à caixinha e não baixa`) }
   await p.evaluate(() => document.querySelector('#instalar').scrollIntoView({ behavior: 'instant' })); await p.waitForTimeout(500); await p.screenshot({ path: `telas/aceite-${nome}-instalar.png` })
