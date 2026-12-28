@@ -19,6 +19,14 @@ import java.io.File
  */
 class Covers(app: Context, private val store: Store) {
     private val folder = File(app.filesDir, "capas")
+    /** As imagens enviadas só para servir de capa, sem virar papel de parede. */
+    val sent = File(app.filesDir, "capas-enviadas")
+    private val inbox = File(app.getExternalFilesDir(null) ?: app.filesDir, "recebidos")
+    /** O aplicativo que espera a imagem que está vindo do celular. */
+    @Volatile var awaiting: String? = null
+
+    /** Tudo o que pode ser capa: o que veio para isso, os papéis de parede e as imagens que estão em Recebidos. A mais nova primeiro. */
+    fun choices(photos: File): List<File> = (listOf(sent, photos).flatMap { it.listFiles().orEmpty().toList() } + inbox.listFiles().orEmpty().filter { it.extension.lowercase() in IMAGES }).filter { it.isFile }.sortedByDescending { it.lastModified() }.take(200)
 
     /** O nome da cópia diz de que foto ela veio: a lista sabe qual está em uso, e outra foto com o mesmo nome é outra capa. */
     private fun spot(pkg: String, photo: File) = File(folder, "$pkg~${Integer.toHexString("${photo.name}|${photo.length()}|${photo.lastModified()}".hashCode())}.webp")
@@ -54,6 +62,7 @@ class Covers(app: Context, private val store: Store) {
     }.getOrNull()
 
     companion object {
+        private val IMAGES = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif", "avif")
         /** A imagem já perto do tamanho pedido, e de pé: uma foto de celular aberta inteira ocupa dezenas de megas, e deitada, se a posição dela não for lida. */
         fun read(f: File, w: Int, h: Int): Bitmap? = (if (Build.VERSION.SDK_INT >= 28) runCatching {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(f)) { d, info, _ ->

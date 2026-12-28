@@ -160,9 +160,15 @@ fun AppMenu(hub: Hub, pkg: String, row: RowSpec?, close: () -> Unit, onMove: (()
                 item {
                     Line(t("Trocar a capa"), glyph = Ic.image) {
                         close()
-                        val photos = hub.photos.mine.listFiles().orEmpty().sortedByDescending { it.lastModified() }; val now = conf.covers[pkg]
-                        if (photos.isEmpty() && now == null) hub.toast(t("Envie uma imagem pelo celular e volte aqui"))
-                        else modals.pick(t("Trocar a capa"), listOf("" to t("Capa original")) + photos.map { it.path to it.nameWithoutExtension }, hub.apps.covers.source(pkg, photos)?.path ?: now.orEmpty()) { p -> hub.scope.launch { if (!hub.apps.covers.wear(pkg, p.takeIf { it.isNotEmpty() }?.let { java.io.File(it) })) hub.toast(t("Este arquivo não pôde ser lido")) } }
+                        val photos = hub.apps.covers.choices(hub.photos.mine); val now = conf.covers[pkg]
+                        // Do celular direto para a capa: a imagem não passa pelo papel de parede.
+                        fun receive() { hub.apps.covers.awaiting = pkg; modals.open { done ->
+                            androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (hub.apps.covers.awaiting == pkg) hub.apps.covers.awaiting = null } }
+                            val worn = hub.store.config.collectAsState().value.covers[pkg]
+                            LaunchedEffect(worn) { if (worn != null && worn != now) { done(); hub.toast(t("Esta é a nova capa de {0}", hub.apps.labelOf(pkg))) } }
+                            PhoneSheet(hub, done, "#enviar")
+                        } }
+                        modals.pick(t("Trocar a capa"), listOf("" to t("Capa original"), "+" to t("Enviar do celular")) + photos.map { it.path to it.nameWithoutExtension }, hub.apps.covers.source(pkg, photos)?.path ?: now.orEmpty()) { p -> if (p == "+") receive() else hub.scope.launch { if (!hub.apps.covers.wear(pkg, p.takeIf { it.isNotEmpty() }?.let { java.io.File(it) })) hub.toast(t("Este arquivo não pôde ser lido")) } }
                     }
                 }
                 item {

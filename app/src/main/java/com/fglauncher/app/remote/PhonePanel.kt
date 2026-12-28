@@ -272,6 +272,7 @@ class PhonePanel(private val hub: Hub) {
         if (r.length > hub.app.filesDir.usableSpace - (200L shl 20)) return ok(false, t("A TV está sem espaço para este arquivo"))
         val folder = when (kind) {
             "photo" -> hub.photos.mine
+            "cover" -> hub.apps.covers.sent
             "video" -> File(hub.app.filesDir, "meus-videos")
             "apk" -> File(hub.app.cacheDir, "aplicativos")
             "list" -> File(hub.app.filesDir, "listas")
@@ -289,6 +290,11 @@ class PhonePanel(private val hub: Hub) {
             "photo" -> withContext(Dispatchers.Main) {
                 hub.store.edit { it.copy(photoSource = "mine", photoPinned = "", ambient = com.fglauncher.app.core.AmbientKind.PHOTO) }
                 hub.photos.show(com.fglauncher.app.data.Photo(file.path, file.nameWithoutExtension, "", "", file.path, file.path))
+            }
+            "cover" -> {
+                val pkg = hub.apps.covers.awaiting ?: return ok(true, t("Recebida. Na TV, segure OK num aplicativo e escolha \"Trocar a capa\""))
+                if (!hub.apps.covers.wear(pkg, file)) { file.delete(); return ok(false, t("Este arquivo não pôde ser lido")) }
+                hub.apps.covers.awaiting = null; return ok(true, t("Esta é a nova capa de {0}", hub.apps.labelOf(pkg)))
             }
             "video" -> hub.store.edit { it.copy(aerialSources = it.aerialSources + "mine") }
             "deck" -> { if (com.fglauncher.app.slides.Decks.kindOf(file) == null) return ok(false, t("Este arquivo não é uma apresentação. Servem HTML, PDF, PowerPoint e LibreOffice.")); withContext(Dispatchers.Main) { com.fglauncher.app.ui.StageActivity.show(hub, Front.now ?: hub.app, file) }; return ok(true, t("Abrindo na TV")) }
