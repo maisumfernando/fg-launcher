@@ -28,9 +28,14 @@ def compara(n, passos=()):
             sh(f"settings put global fg_relevo_vivo {modo}"); com(**CASOS[n]); time.sleep(3)
             for p in passos: c.aperta(p, gap=.3)
             time.sleep(1.5); fotos[modo] = tira(f"{API}-{n}-{'-'.join(passos) or 'topo'}-{'na-hora' if modo == '1' else 'pronto'}")
-        # O relógio virou no meio: são duas horas diferentes, e não duas sombras.
+        # O relógio virou no meio: são duas horas diferentes, e não duas sombras. E o launcher reaberto pelo Android antes da hora mostra a primeira configuração.
+        outra = sum(ImageChops.difference(fotos["1"], fotos["0"]).convert("L").histogram()[13:]) > 1920 * 1080 * .3
+        if outra and vez < 3: print("as duas fotos são de telas diferentes, de novo", flush=True); continue
         if minuto() == m: break
         print("o minuto virou, de novo", flush=True)
+    # Numa TV simulada lenta, o minuto sempre vira: aí a comparação deixa de fora o canto do relógio.
+    else:
+        print("sem o relógio", flush=True); w, a = fotos["1"].size; [f.paste((0, 0, 0), (0, 0, int(w * .345), int(a * .47))) for f in fotos.values()]
     d = ImageChops.difference(fotos["1"], fotos["0"]).convert("L"); h = d.histogram(); total = sum(h); muito = sum(h[13:]) / total; pior = max(i for i, v in enumerate(h) if v); media = sum(i * v for i, v in enumerate(h)) / total
     # Um deslocamento ou uma sombra a menos aparece como mancha, de 60 para cima; o arredondamento, com a tela rolada em meio ponto, não passa de 10.
     mancha = max(d.filter(ImageFilter.BoxBlur(6)).getextrema())
