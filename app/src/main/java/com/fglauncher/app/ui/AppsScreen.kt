@@ -232,10 +232,11 @@ fun InputMenu(hub: Hub, x: InputEntry, close: () -> Unit, onMove: () -> Unit) {
  * @param start a aba aberta primeiro: "fixed" são as ações, "apps" os aplicativos.
  * @param blocks o que só existe em quem chama, como os blocos do painel rápido, numa aba própria.
  * @param blocksTitle o nome dessa aba.
+ * @param without o que não serve para quem chama.
  * @param none o texto da linha que tira a função, e [onNone] o que ela faz.
  */
 @Composable
-fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: String = t("O que deve acontecer?"), start: String = "fixed", none: String? = null, onNone: () -> Unit = {}, blocks: List<String> = emptyList(), blocksTitle: String = t("Do painel"), onPick: (String) -> Unit) {
+fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: String = t("O que deve acontecer?"), start: String = "fixed", none: String? = null, onNone: () -> Unit = {}, blocks: List<String> = emptyList(), blocksTitle: String = t("Do painel"), without: (String) -> Boolean = { false }, onPick: (String) -> Unit) {
     val modals = LocalModals.current
     val conf = Fg.conf
     val all by hub.apps.all.collectAsState()
@@ -270,13 +271,13 @@ fun ActionPicker(hub: Hub, close: () -> Unit, withWait: Boolean = false, title: 
                     }
                     "blocks" -> items(blocks, key = { it }) { b -> val a = Actions.info(hub, b); Line(a.title, t(a.hint), a.glyph) { done(b) } }
                     "tools" -> items(com.fglauncher.app.ui.tools.THINGS, key = { it.id }) { x -> Line(t(x.title), t(x.note), x.glyph) { done(Config.TOOL + x.id) } }
-                    "fixed" -> items(Actions.fixed.filter { hub.device.offers(it.id) }, key = { it.id }) { a -> Line(t(a.title), t(a.hint), a.glyph) { done(a.id) } }
+                    "fixed" -> items(Actions.fixed.filter { hub.device.offers(it.id) && !without(it.id) }, key = { it.id }) { a -> Line(t(a.title), t(a.hint), a.glyph) { done(a.id) } }
                     "apps" -> items(apps, key = { it.pkg }) { a -> Line(hub.apps.labelOf(a.pkg), lead = { ActionIcon(hub, "app:" + a.pkg, 26.dp) }) { done("app:" + a.pkg) } }
                     "mine" -> {
                         items(inputs, key = { "i" + it.id }) { x -> Line(conf.nameOf(x), if (x.from.isNotEmpty()) t("Do aplicativo {0}", x.from) else conf.detailOf(x), if (x.hdmi) Ic.input else Ic.tv) { done("input:" + x.id) } }
                         items(conf.cameras, key = { "c" + it.id }) { x -> Line(x.name, t("Tela cheia"), Ic.camera) { done("cam:" + x.id) } }
                         items(conf.cameras, key = { "f" + it.id }) { x -> Line(x.name, t("Janela flutuante sobre o que estiver aberto"), Ic.camera) { done("camfloat:" + x.id) } }
-                        items(conf.macros, key = { "m" + it.id }) { x -> Line(x.name, glyph = Ic.lightning) { done("macro:" + x.id) } }
+                        items(conf.macros.filter { !without("macro:" + it.id) }, key = { "m" + it.id }) { x -> Line(x.name, glyph = Ic.lightning) { done("macro:" + x.id) } }
                         items(conf.learned, key = { "l" + it.id }) { x -> Line(x.title, x.options.joinToString(", ") { it.label }, Ic.faders) { done("learn:" + x.id) } }
                     }
                     "more" -> {

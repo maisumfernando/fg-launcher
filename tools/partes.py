@@ -153,6 +153,8 @@ ANTES.update({"site1": (f"{S}#s01_europa", "1", 31), "site2": (f"{S}#s02_europa"
 # A 1.8: a TV que dorme e acorda, e o que os aplicativos de vídeo contam ao Android.
 TUDO.update({k + s: (k, "", a) for k in ("amanhecer",) for s, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))} | {"assistindo": ("assistindo", "", 31), "assistindo14": ("assistindo", ""), "icone": ("icone", "", 31), "icone14": ("icone", ""), "iconegoogle": ("icone", "", 31), "iconegoogle14": ("icone", ""), "relatos": ("relatos", "", 31), "relatos11": ("relatos", "", 30), "relatos14": ("relatos", "")} | {"voz" + x: ("voz", "", v) for x, v in (("", 31), ("14", 34), ("google", 31), ("google14", 34))} | {k + x: (k, "", v) for k in ("codigo", "ideias") for x, v in (("", 31), ("14", 34))})
 # A sombra pronta das letras sobre a foto contra a de antes, desenhada a cada quadro.
+# "Ao ligar a TV, abrir" e a TV que reinicia sem parar.
+TUDO.update({"partida": ("partida", "", 31), "partida14": ("partida", ""), "partidafraca": ("partida", "", 26, "tv_1080p", 2, 1536)})
 TUDO.update({"relevo": ("relevo", "", 31), "relevo14": ("relevo", ""), "relevofraca": ("relevo", "", 26, "tv_1080p", 2, 1024), "relevo4k": ("relevo", "", 31, "tv_4k")})
 # O papel de parede do tempo, em cada tipo de TV.
 TUDO.update({"clima": ("clima", "", 31), "clima14": ("clima", ""), "climafraca": ("clima", "", 26, "tv_1080p", 2, 1024), "clima4k": ("clima4k", "", 31, "tv_4k")})

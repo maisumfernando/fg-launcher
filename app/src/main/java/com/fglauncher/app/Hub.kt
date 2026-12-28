@@ -129,6 +129,7 @@ class FgApp : Application(), SingletonImageLoader.Factory {
         I18n.load(this, hub.store.now.language)
         if (hub.store.now.phoneNotices) hub.phone.start()
         hub.vigil.start(); hub.dawn.start()
+        hub.scope.launch(Dispatchers.IO) { com.fglauncher.app.system.Falls.stand(this@FgApp) }
         // Quando a versão nova entra com o launcher aberto, o Android também avisa; quem chegar primeiro arruma a casa.
         hub.scope.launch { kotlinx.coroutines.delay(2_500); com.fglauncher.app.system.Upgrade.after(hub, front = false); hub.apps.covers.settle(); kotlinx.coroutines.delay(4_000); if (hub.updater.fresh()) hub.toast(com.fglauncher.app.core.t("FG Launcher atualizado para a {0}. O que mudou está em Ajustes, Atualizações.", BuildConfig.VERSION_NAME)) }
         hub.updater.start()

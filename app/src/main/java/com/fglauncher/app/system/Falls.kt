@@ -8,6 +8,7 @@ import android.util.Log
 import com.fglauncher.app.core.AmbientKind
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.Store
+import com.fglauncher.app.core.Turn
 import com.fglauncher.app.remote.Front
 import java.io.File
 
@@ -23,8 +24,8 @@ object Falls {
         companion object { fun read(line: String): Fall? = line.split('|').let { p -> Fall(p.getOrNull(0)?.toLongOrNull() ?: return null, p.getOrNull(1)?.toLongOrNull() ?: return null, p.getOrNull(2) == "1") } }
     }
 
-    /** Como o launcher voltou depois das quedas: sem o que pesa ou, se nem assim ele abriu, como veio de fábrica. */
-    enum class Mode { LIGHT, FACTORY }
+    /** Como o launcher voltou depois das quedas: sem o que pesa ou, se nem assim ele abriu, como veio de fábrica. [TURNS]: quem caía era a TV. */
+    enum class Mode { LIGHT, FACTORY, TURNS }
     /** O que ficou guardado para a pessoa: o nome da cópia e como o launcher voltou. */
     data class Saved(val copy: String, val mode: Mode)
 
@@ -58,6 +59,31 @@ object Falls {
         return mode
     }
 
+    /** O mesmo, sem nada que comece sozinho quando a TV liga. */
+    fun quiet(c: Config): Config = light(c).copy(startApp = "")
+
+    /** A TV vem reiniciando logo depois de ligar: o launcher volta sem o que poderia estar por trás disso, com tudo guardado. */
+    fun turning(dir: File, save: () -> String?): Boolean {
+        val config = File(dir, "config.json"); val c = runCatching { Store.parse(config.readText()) }.getOrNull() ?: return false
+        if (quiet(c) == c) return false
+        val copy = saved(dir)?.copy ?: save() ?: ""
+        config.writeText(Store.json.encodeToString(Config.serializer(), quiet(c))); File(dir, "config.anterior.json").delete()
+        note(dir).writeText("$copy|${Mode.TURNS.name}")
+        return true
+    }
+
+    private fun turns(dir: File) = File(dir, "partidas")
+    private fun keep(dir: File, t: Turn) = runCatching { val f = File(dir, "partidas.novo"); java.io.FileOutputStream(f).use { it.write(t.toString().toByteArray()); it.fd.sync() }; f.renameTo(turns(dir)) }
+    /** Quantas vezes a TV já ligou, pelo Android. */
+    private fun count(app: Context) = runCatching { android.provider.Settings.Global.getInt(app.contentResolver, android.provider.Settings.Global.BOOT_COUNT) }.getOrDefault(-1)
+    @Volatile private var turn: Turn? = null
+
+    /** Nos primeiros minutos da TV ligada, anota de tempos em tempos que ela continua de pé. Passados três, ninguém mais mexe nisto até ela ligar de novo. */
+    suspend fun stand(app: Context) {
+        var t = turn ?: return; val dir = app.filesDir; keep(dir, t)
+        for (wait in listOf(1_500L, 2_500L, 4_000L, 7_000L, 10_000L, 15_000L, 20_000L) + List(8) { 20_000L }) { if (t.held) return; kotlinx.coroutines.delay(wait); t = t.beat(SystemClock.elapsedRealtime(), System.currentTimeMillis()).copy(count = count(app)); turn = t; keep(dir, t) }
+    }
+
     /** O que está guardado à espera de a pessoa dizer se quer de volta. */
     fun saved(dir: File): Saved? = runCatching { note(dir).takeIf { it.exists() }?.readText()?.trim()?.split('|')?.let { p -> Saved(p[0].ifEmpty { return null }, Mode.entries.firstOrNull { it.name == p.getOrNull(1) } ?: return null) } }.getOrNull()
     fun settled(dir: File) { note(dir).delete() }
@@ -76,6 +102,11 @@ object Falls {
         born = SystemClock.elapsedRealtime(); val dir = app.filesDir
         runCatching { rescue(dir) { Upgrade.adopt(app, it) } }
         runCatching { before(dir, System.currentTimeMillis()) { Upgrade.save(app).let { ok -> if (ok) Upgrade.copies(app).firstOrNull()?.file?.name else null } } }.onSuccess { if (it != null) Log.w("FG", "o launcher caiu ao abrir: volta $it") }
+        runCatching {
+            var t = Turn.next(runCatching { Turn.read(turns(dir).readText()) }.getOrNull(), born, System.currentTimeMillis(), count(app))
+            if (t.looping) { if (turning(dir) { if (Upgrade.save(app)) Upgrade.copies(app).firstOrNull()?.file?.name else null }) Log.w("FG", "a TV reiniciou ${t.short} vezes logo depois de ligar: volta leve"); t = t.copy(short = 0) }
+            turn = t
+        }
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             val home = thread === Looper.getMainLooper().thread

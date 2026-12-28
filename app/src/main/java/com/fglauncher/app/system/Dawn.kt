@@ -13,6 +13,8 @@ import com.fglauncher.app.Hub
 import com.fglauncher.app.MainActivity
 import com.fglauncher.app.UiEvent
 import com.fglauncher.app.core.Morning
+import com.fglauncher.app.core.Power
+import com.fglauncher.app.core.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -104,9 +106,15 @@ class Dawn(private val hub: Hub) {
     }
 
     private fun open(slept: Long, before: String?) {
-        val start = hub.store.now.startApp
-        if (start.isEmpty() || !hub.store.now.onboarded) return
+        val conf = hub.store.now; val start = conf.startApp
+        if (start.isEmpty() || !conf.onboarded) return
         opening?.cancel()
+        // Escolhido numa versão que deixava: a TV desligaria ou reiniciaria toda vez que ligasse. Numa macro, só o passo que faz isso é pulado.
+        if (!start.startsWith("macro:") && Power.cuts(start, conf.macros)) {
+            Log.w("FG", "ao ligar, $start não: prenderia a TV"); hub.store.edit { it.copy(startApp = "") }
+            opening = hub.scope.launch { delay(6_000); hub.toast(t("\"Ao ligar a TV, abrir\" estava em \"{0}\", o que desligaria ou reiniciaria a TV toda vez. Voltou para a tela inicial.", Actions.info(hub, start).title)) }
+            return
+        }
         opening = hub.scope.launch {
             // A TV ainda está se arrumando: o que ela ou um celular for abrir aparece nestes instantes.
             delay(if (before == null) 3_500 else 2_200)
@@ -118,7 +126,7 @@ class Dawn(private val hub: Hub) {
             val go = !late && Morning.opens(start, slept, before, here, home)
             Log.i("FG", "ao ligar, abrir $start: ${if (go) "sim" else "não"} (antes $before, agora $here)")
             if (!go) return@launch
-            opened = now(); Actions.run(hub, start)
+            opened = now(); Actions.run(hub, start, alone = true)
             // Com a TV ainda se arrumando, o pedido às vezes se perde, ou a tela inicial entra por cima dele. Se ninguém mexeu em nada, ele é refeito.
             if (start.startsWith("app:")) repeat(2) { n ->
                 delay(4_000)

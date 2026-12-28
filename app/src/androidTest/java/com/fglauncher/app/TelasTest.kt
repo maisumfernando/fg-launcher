@@ -191,6 +191,10 @@ class TelasTest {
         val undone = runBlocking { hub.tv.undoAll() }
         android.util.Log.i("FGTESTE", "desfazer: antes=$before gravou=$wrote meio=$mid depois=${hub.tv.read(com.fglauncher.app.system.Space.SYSTEM, "screen_off_timeout")} $undone")
         assertTrue("o ajuste volta ao original", hub.tv.read(com.fglauncher.app.system.Space.SYSTEM, "screen_off_timeout") == before)
+        // Um ajuste que não existia antes deixa de existir de novo: um texto vazio no lugar dele não é a TV como estava.
+        sh("pm grant $me android.permission.WRITE_SECURE_SETTINGS"); Thread.sleep(600); ins.runOnMainSync { hub.tv.refresh() }; val space = com.fglauncher.app.system.Space.GLOBAL
+        assertTrue("grava", runBlocking { hub.tv.write(space, "fg_prova", "1") }); assertTrue("gravado", hub.tv.read(space, "fg_prova") == "1")
+        runBlocking { hub.tv.undoAll() }; assertTrue("o que não existia some: ${hub.tv.read(space, "fg_prova")}", hub.tv.read(space, "fg_prova") == null)
         home(); open(Place.CENTRAL); shot("94-painel-completo", 1_500); key(back)
     }
 

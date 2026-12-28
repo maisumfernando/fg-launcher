@@ -288,7 +288,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
     suspend fun restore(space: Space, key: String): Boolean {
         val id = "${space.id}:$key"
         val before = store.now.undo[id] ?: return false
-        if (!put(space, key, if (before == NOTHING) "" else before)) return false
+        if (!put(space, key, before.takeIf { it != NOTHING })) return false
         store.edit { it.copy(undo = it.undo - id) }
         return true
     }
@@ -299,14 +299,15 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         for ((id, before) in store.now.undo) {
             val space = Space.entries.first { it.id == id.substringBefore(':') }
             val key = id.substringAfter(':')
-            val done = if (before == NOTHING) put(space, key, "") else put(space, key, before)
+            val done = put(space, key, before.takeIf { it != NOTHING })
             if (done) ok++ else failed[id] = before
         }
         store.edit { it.copy(undo = failed) }
         return ok to failed.size
     }
 
-    private suspend fun put(space: Space, key: String, value: String): Boolean {
+    /** Nulo apaga o ajuste, que é como a TV estava: um texto vazio no lugar dele pode confundir quem o lê. */
+    private suspend fun put(space: Space, key: String, value: String?): Boolean {
         val direct = runCatching {
             when (space) {
                 Space.SYSTEM -> state.value.write && Settings.System.putString(resolver, key, value)
@@ -314,8 +315,8 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
                 Space.GLOBAL -> state.value.secure && Settings.Global.putString(resolver, key, value)
             }
         }.getOrDefault(false)
-        if (direct) return true
-        val answer = sh("settings put ${space.id} ${quote(key)} ${quote(value)}") ?: return false
+        if (direct && (value != null || read(space, key).isNullOrEmpty())) return true
+        val answer = sh(if (value == null) "settings delete ${space.id} ${quote(key)}" else "settings put ${space.id} ${quote(key)} ${quote(value)}") ?: return value == null && put(space, key, "")
         return "Exception" !in answer && "Error" !in answer
     }
 

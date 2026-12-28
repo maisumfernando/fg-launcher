@@ -132,9 +132,11 @@ object Actions {
         }
     }
 
-    fun run(hub: Hub, id: String) { hub.scope.launch { perform(hub, id, 0) } }
+    /** @param alone ninguém apertou nada: é a TV que acabou de ligar. O que a desligaria ou reiniciaria fica de fora, ou ela não sairia disso. */
+    fun run(hub: Hub, id: String, alone: Boolean = false) { hub.scope.launch { perform(hub, id, 0, alone) } }
 
-    private suspend fun perform(hub: Hub, id: String, depth: Int) {
+    private suspend fun perform(hub: Hub, id: String, depth: Int, alone: Boolean = false) {
+        if (alone && !id.startsWith("macro:") && com.fglauncher.app.core.Power.cuts(id, hub.store.now.macros)) { android.util.Log.w("FG", "$id não se faz sozinho com a TV ligando"); return }
         val app = hub.app
         val tv = hub.tv
         val helper = HelperService.instance
@@ -214,7 +216,7 @@ object Actions {
             "cam" -> com.fglauncher.app.ui.CameraActivity.open(app, arg)
             "camfloat" -> hub.store.now.cameras.firstOrNull { it.id == arg }?.let { helper?.floatCamera(it) ?: needHelper(hub) }
             "learn" -> hub.store.now.learned.firstOrNull { it.id == arg }?.let { Learner.advance(hub, it) }
-            "macro" -> if (depth < 4) hub.store.now.macros.firstOrNull { it.id == arg }?.steps?.forEach { step -> perform(hub, step, depth + 1); if (!step.startsWith("wait:")) delay(120) }
+            "macro" -> if (depth < 4) hub.store.now.macros.firstOrNull { it.id == arg }?.steps?.forEach { step -> perform(hub, step, depth + 1, alone); if (!step.startsWith("wait:")) delay(120) }
             "wait" -> delay(arg.toLongOrNull()?.coerceIn(0, 60_000) ?: 0)
             "url" -> if (!tv.open(Intent(Intent.ACTION_VIEW, Uri.parse(arg)))) hub.toast(t("Nenhum aplicativo abre este endereço"))
             "http" -> webhook(hub, arg)

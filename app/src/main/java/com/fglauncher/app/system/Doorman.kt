@@ -92,7 +92,8 @@ class Doorman(private val hub: Hub, private val service: HelperService) {
             if (stopped || !quiet) for (i in 0 until 8) { delay(110); if (service.front != pkg) break }
             if (service.front == pkg) { if (before.isEmpty() || !hub.apps.launch(before)) Actions.home(hub.app); delay(500) }
             real = service.front?.takeIf { it != hub.tv.me }.orEmpty()
-            if (run && action != null) Actions.run(hub, action)
+            // Um aplicativo que a TV abre sozinha ao ligar não pode desligá-la: ela ligaria e desligaria sem parar.
+            if (run && action != null) Actions.run(hub, action, alone = hub.dawn.litAgo < 60_000)
         }
     }
 
