@@ -162,7 +162,7 @@ private fun Grants(hub: Hub, first: FocusRequester, onNext: () -> Unit) {
                 Line(t("Escolher uma por uma"), t("{0} de {1} liberadas", given, list.size), Ic.checkSquare) { way = "one" }
                 Line(t("Deixar para depois"), t("Fica em Ajustes, Privacidade e código, Permissões do launcher"), Ic.arrowRight) { onNext() }
             }
-            if (android.os.Build.MANUFACTURER.equals("TCL", true)) Txt(t("Na TCL: se o launcher não abrir sozinho ao ligar a TV, abra o Safety Guard, Permission Shield, Auto Launch e libere o FG Launcher."), Type.small, Fg.c.muted, Modifier.padding(start = 16.dp, top = 8.dp))
+            if (android.os.Build.MANUFACTURER.equals("TCL", true)) Txt(t("Na TCL: se o launcher não abrir sozinho ao ligar a TV, abra o Guarda de Segurança (Safety Guard, em inglês), entre nas permissões, procure a inicialização automática e libere o FG Launcher."), Type.small, Fg.c.muted, Modifier.padding(start = 16.dp, top = 8.dp))
         }
     }
 }

@@ -161,7 +161,7 @@ private fun TurnOnHelper(hub: Hub, close: () -> Unit, next: () -> Unit, why: Str
     if (held || access.held) return HelperHeld(hub, close, no)
     // A TV o desliga toda vez: ligar de novo não adianta. O que resolve é a licença para o launcher religá-lo sozinho.
     if (Fg.conf.helperLost >= 2 && !access.secure && !access.helper) return Sheet(t("A TV desligou o assistente de novo"), t("Algumas TVs desligam sozinhas o que foi instalado por arquivo. Libere tudo uma vez só, e o launcher passa a religar o assistente sem você."), width = 620.dp, glyph = Ic.house) {
-        if (android.os.Build.MANUFACTURER.equals("TCL", true)) Txt(t("Na TCL, abra também o Safety Guard, Permission Shield, Auto Launch e libere o FG Launcher."), Type.small, Fg.c.muted, Modifier.padding(bottom = 12.dp))
+        if (android.os.Build.MANUFACTURER.equals("TCL", true)) Txt(t("Na TCL, abra também o Guarda de Segurança (Safety Guard, em inglês), entre nas permissões, procure a inicialização automática e libere o FG Launcher."), Type.small, Fg.c.muted, Modifier.padding(bottom = 12.dp))
         Row(Modifier.keepFocus(), Arrangement.spacedBy(10.dp)) {
             Button(t("Liberar tudo de uma vez"), Ic.lightning, primary = true) { modals.open { done -> com.fglauncher.app.ui.UnlockSheet(hub, done) } }
             Button(t("Ligar agora")) { switchHelper(hub, modals) }
