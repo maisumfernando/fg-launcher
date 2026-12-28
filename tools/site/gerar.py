@@ -155,6 +155,8 @@ def pagina(nome, tag, t, lista, imagens):
     s = "".join(partes) + molde[i:]; curto = tag.split("-")[0]
     direcao = ' dir="rtl"' if curto in RTL else ""
     s = s.replace(f'<html lang="{MOLDE}">', f'<html lang="{tag}"{direcao}>', 1)
+    # O que só interessa a quem lê uma tradução (qual texto vale) não aparece na página em português do Brasil.
+    if tag == MOLDE: s = re.sub(r"\n<(\w+)[^>]* data-traducao>.*?</\1>", "", s)
     if tag != MOLDE: s = s.replace(f'{SITE}"', f'{SITE}{pasta}/"').replace('content="pt_BR"', f'content="{tag.replace("-", "_")}"')
     s = s.replace("<!--cabeca-->", cabeca(nome, tag, lista), 1).replace("<!--idioma-->", html.escape(next(n for x, n, _, _ in lista if x == tag)), 1).replace("<!--idiomas-->", seletor(tag, lista, sobe), 1)
     if tag != MOLDE:
