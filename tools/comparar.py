@@ -45,18 +45,24 @@ def quadros(p, vistos):
             except (KeyError, ValueError, IndexError): pass
     m = re.search(r"Total frames rendered: (\d+)", raw); return int(m[1]) if m else 0
 def q(v, f): v = sorted(v); return round(v[min(len(v) - 1, int(len(v) * f))], 1) if v else None
+def fila():
+    """Espera os toques que a TV ainda não entregou, e diz quanto esperou. Num aparelho lento eles se acumulam, e o Voltar de uma tela acabava fechando a seguinte."""
+    t = time.time()
+    while time.time() - t < 25 and re.search(r"(Inbound|Outbound|Wait)Queue: length=[1-9]", sh("dumpsys input").split("last ANR")[0]): time.sleep(.1)
+    return round(time.time() - t, 1)
+def frente(): m = re.search(r"ResumedActivity[=:].*?u0 [\w.]+/([\w.]+)", sh("dumpsys activity activities | grep ResumedActivity | head -2")); return m[1].split(".")[-1] if m else "?"
 def cena(p, passos, vezes=1, antes=.4):
     sh(f"dumpsys gfxinfo {p} reset"); time.sleep(antes); a = cpu(p); t = time.time(); v = {}; n = 0
     for _ in range(vezes): passos(); n = quadros(p, v)
-    dt = time.time() - t; b = cpu(p); ui = [x[0] for x in v.values()]; gp = [x[1] for x in v.values()]
-    return {"quadros": n, "amostra": len(v), "ui50": q(ui, .5), "ui90": q(ui, .9), "ui99": q(ui, .99), "ui_mais_de_8": round(100 * sum(x > 8 for x in ui) / max(1, len(ui))), "placa50": q(gp, .5), "placa90": q(gp, .9), "cpu_tela": b["tela"] - a["tela"], "cpu_placa": b["placa"] - a["placa"], "cpu_todo": b["todo"] - a["todo"], "s": round(dt, 1)}
+    dt = time.time() - t; b = cpu(p); atraso = fila(); ui = [x[0] for x in v.values()]; gp = [x[1] for x in v.values()]
+    return {"quadros": n, "amostra": len(v), "ui50": q(ui, .5), "ui90": q(ui, .9), "ui99": q(ui, .99), "ui_mais_de_8": round(100 * sum(x > 8 for x in ui) / max(1, len(ui))), "placa50": q(gp, .5), "placa90": q(gp, .9), "cpu_tela": b["tela"] - a["tela"], "cpu_placa": b["placa"] - a["placa"], "cpu_todo": b["todo"] - a["todo"], "s": round(dt, 1), "fila": atraso, "frente": frente()}
 FILEIRAS = [("favorites", "Favoritos", "FAVORITES"), ("recents", "Abertos recentemente", "RECENTS"), ("shortcuts", "Atalhos", "SHORTCUTS"), ("inputs", "Entradas", "INPUTS")]
 def veste(p, fundo="PHOTO"):
     """Uma casa cheia, como a de quem usa: foto de fundo, muitos aplicativos e três grupos."""
     alvo = f"/data/data/{p}/files/config.json"; apps = []
     for l in sh("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER; cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER").splitlines():
         m = re.match(r"\s+([\w.]+)/", l); m and m[1] not in apps and m[1] != p and apps.append(m[1])
-    k = json.loads(sh(f"cat {alvo}") or "{}"); k["ambient"] = fundo; k["calmAfter"] = 0; k["favorites"] = apps[:10]; k["onboarded"] = True; k["rowsWatch"] = True
+    k = json.loads(sh(f"cat {alvo}") or "{}"); k["ambient"] = fundo; k["calmAfter"] = 0; k["favorites"] = apps[:10]; k["onboarded"] = True; k["rowsWatch"] = True; k["photoEvery"] = 120; k["photoSeconds"] = 0  # a foto não troca no meio de uma cena
     k["rows"] = [{"id": i, "title": t, "kind": x} for i, t, x in FILEIRAS] + [{"id": f"g{n}", "title": f"Grupo {n}", "kind": "GROUP", "apps": apps[n:] + apps[:n]} for n in (1, 2, 3)]
     pathlib.Path("/tmp/config.json").write_text(json.dumps(k)); adb("push", "/tmp/config.json", "/data/local/tmp/c.json"); sh(f"cat /data/local/tmp/c.json > {alvo}; rm -f /data/data/{p}/files/config.anterior.json"); print("   aplicativos:", len(apps), flush=True)
 FRACA = bool(os.environ.get("FRACA"))
@@ -103,11 +109,11 @@ def mede(nome, apk, volta):
     def alto(n): sh(casa); time.sleep(1.5); c(*["up"] * 7, gap=.15); c(*["left"] * 7, *["right"] * n, gap=.15); c("ok", gap=2.5)
     if nome != "1.1" and not os.environ.get("SO_INICIO"):
         alto(4); foto(f"{nome}-{volta}-ajustes"); r["ajustes"] = cena(p, lambda: (c(*["down"] * 6), c("right", gap=.4), c(*["down"] * 5, *["up"] * 5), c("back", gap=.4), c(*["up"] * 6)), 2); c("back", "back", gap=.6)
-        alto(1); time.sleep(3); foto(f"{nome}-{volta}-galeria"); r["galeria"] = cena(p, lambda: c(*["down"] * 4, *["right"] * 4, *["down"] * 4, *["up"] * 8, gap=.2), 2); c("back", "back", gap=.6)
-        sh(casa); time.sleep(1); c(*["up"] * 7, gap=.12); c("down", gap=.3); c(*["right"] * 16, gap=.08); c("ok", gap=2); foto(f"{nome}-{volta}-aplicativos"); r["aplicativos"] = cena(p, lambda: c(*["right"] * 4, *["down"] * 3, *["up"] * 3, *["left"] * 4), 3); c("back", gap=.6)
+        fila(); alto(1); time.sleep(3); foto(f"{nome}-{volta}-galeria"); r["galeria"] = cena(p, lambda: c(*["down"] * 4, *["right"] * 4, *["down"] * 4, *["up"] * 8, gap=.2), 2); c("back", "back", gap=.6); fila()
+        sh(casa); time.sleep(1); c(*["up"] * 7, gap=.12); c("down", gap=.3); c(*["right"] * 16, gap=.08); c("ok", gap=2); foto(f"{nome}-{volta}-aplicativos"); r["aplicativos"] = cena(p, lambda: c(*["right"] * 4, *["down"] * 3, *["up"] * 3, *["left"] * 4), 3); c("back", gap=.6); fila()
         if FRACA: r["renasce"] = renasce(p, casa)
         for n, x, teclas in () if FRACA else (("ferramentas", "ui.tools.ToolsActivity", ["down"] * 4 + ["right"] * 3 + ["left"] * 3 + ["up"] * 4), ("jogo 2048", "ui.tools.ToolsActivity --es tool 2048", ["down", "right", "down", "left"] * 5), ("mesa", "desk.DesktopActivity", ["down", "right", "down", "left"] * 5)):
-            sh(casa); time.sleep(1); sh(f"am start -W -n {p}/{A}.{x}"); time.sleep(4); n == "mesa" and c("ok", gap=2); foto(f"{nome}-{volta}-{n.replace(' ', '-')}"); r[n] = cena(p, lambda: c(*teclas), 3); c("back", "back", gap=.6)
+            sh(casa); time.sleep(1); sh(f"am start -W -n {p}/{A}.{x}"); time.sleep(4); n == "mesa" and c("ok", gap=2); foto(f"{nome}-{volta}-{n.replace(' ', '-')}"); r[n] = cena(p, lambda: c(*teclas), 3); c("back", "back", gap=.6); fila()
     print("   desenho:", (re.search(r"Pipeline=.*", sh(f"dumpsys gfxinfo {p}")) or ["?"])[0].strip(), "|", " ; ".join(l[-150:] for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-4:]), flush=True)
     sh(f"am force-stop {p}"); adb("uninstall", p); return r
 COM = __import__("os").environ.get("ASSISTENTE", "1") == "1"

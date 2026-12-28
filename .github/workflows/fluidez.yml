@@ -47,7 +47,7 @@ jobs:
   # aparelho. Repintar só o pedaço que mudou depende de a placa dizer que idade tem cada quadro, e a do emulador só diz isso pelo Vulkan.
   parcial:
     needs: compilar
-    if: always() && contains(github.event.head_commit.message, '[medir') && !contains(github.event.head_commit.message, '[medir:fraca]') && !contains(github.event.head_commit.message, '[medir:perfil]') && !contains(github.event.head_commit.message, '[medir:memoria]') && !contains(github.event.head_commit.message, '[medir:pedacos]')
+    if: always() && contains(github.event.head_commit.message, '[medir') && !contains(github.event.head_commit.message, '[medir:hd]') && !contains(github.event.head_commit.message, '[medir:fraca]') && !contains(github.event.head_commit.message, '[medir:perfil]') && !contains(github.event.head_commit.message, '[medir:memoria]') && !contains(github.event.head_commit.message, '[medir:pedacos]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -78,7 +78,7 @@ jobs:
         run: pip install --quiet pillow && python3 tools/capturas_no_registro.py telas 70 960
   medir:
     needs: compilar
-    if: always() && contains(github.event.head_commit.message, '[medir]')
+    if: always() && (contains(github.event.head_commit.message, '[medir]') || contains(github.event.head_commit.message, '[medir:hd]'))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
