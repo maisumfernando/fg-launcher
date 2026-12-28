@@ -60,12 +60,26 @@ $$('#mao button').forEach(b=>b.onclick=()=>{b.dataset.d==='ok'?dono&&dono.click(
 /* A versão que o botão de baixar entrega, tirada da lista de versões publicadas (versao.json), a mesma que o launcher lê. Sem a lista, a linha não aparece. */
 fetch(new URL('versao.json',$('script[src*="site.js"]').src),{cache:'no-cache'}).then(r=>r.ok?r.json():0).then(d=>{const v=d&&d.versoes.find(x=>!x.recolhida);if(!v)return;$$('[data-versao]').forEach(e=>{e.textContent=T('Versão {0}').replace('{0}',v.nome);e.hidden=false});dispatchEvent(new Event('versao'))}).catch(()=>{});
 
+/* O aceite do termo: os botões e os endereços que baixam o launcher, na edição completa e na leve, só funcionam depois de "Li e aceito". Quem aperta
+   antes vai até a caixinha. A marca vale para a página inteira e enquanto a aba estiver aberta; nada sai do aparelho. Sem este código (um navegador
+   que não o rode), a caixinha não aparece e os botões funcionam, com a frase do termo ao lado. */
+const caixinhas=$$('[data-aceite]'),apks=$$('a[href*="/FG-Launcher"][href$=".apk"]');let aceitou=false;
+/* A página só rola se o destino estiver fora da tela. */
+const avista=e=>{const r=e.getBoundingClientRect();return r.top>=80&&r.bottom<=innerHeight-12};
+const aceita=v=>{aceitou=v;caixinhas.forEach(c=>{c.hidden=false;c.setAttribute('aria-checked',v);c.classList.remove('chama')});apks.forEach(a=>v?a.removeAttribute('aria-disabled'):a.setAttribute('aria-disabled','true'))};
+aceita((()=>{try{return sessionStorage.getItem('aceite')==='1'}catch(e){return false}})());
+caixinhas.forEach(c=>c.onclick=()=>{aceita(!aceitou);try{sessionStorage.setItem('aceite',aceitou?'1':'0')}catch(e){}
+ /* Na TV, o foco segue sozinho para o botão de baixar: um OK aceita, o outro baixa. */
+ if(natv&&aceitou&&c.closest('.aqui')){const b=$('#baixar');b.focus({preventScroll:true});foca(b,!avista(b))}});
+const barra=e=>{if(aceitou)return;e.preventDefault();const s=e.currentTarget.closest('section'),c=$('[data-aceite]',s)||$('#instalar [data-aceite]');c.classList.remove('chama');void c.offsetWidth;c.classList.add('chama');c.focus({preventScroll:true});ultimo=performance.now();foca(c,!avista(c))};
+apks.forEach(a=>{a.addEventListener('click',barra);a.addEventListener('auxclick',barra)});
+
 /* Abas da instalação */
 const abas=$$('[role=tab]');abas.forEach(a=>a.onclick=()=>abas.forEach(b=>{const s=a===b;b.setAttribute('aria-selected',s);$('#'+b.getAttribute('aria-controls')).hidden=!s}));
 if(natv){$('#a2').click();
  /* Os três passos têm de caber na primeira tela em todos os idiomas: onde a frase é mais comprida, a letra encolhe um pouco. */
- const cabe=()=>{let k=1;raiz.style.setProperty('--letra',1);while(k>.62&&$('.aqui .passos').getBoundingClientRect().bottom+scrollY>innerHeight)raiz.style.setProperty('--letra',k-=.03)};cabe();addEventListener('versao',cabe);if(document.fonts)document.fonts.ready.then(cabe);
- const b=$('#baixar');b.focus({preventScroll:true});foca(b)}
+ const cabe=()=>{let k=1;raiz.style.setProperty('--letra',1);while(k>.62&&Math.max($('.aqui .passos').getBoundingClientRect().bottom,$('#baixar').getBoundingClientRect().bottom+8)+scrollY>innerHeight)raiz.style.setProperty('--letra',k-=.03)};cabe();addEventListener('versao',cabe);if(document.fonts)document.fonts.ready.then(cabe);
+ const b=aceitou?$('#baixar'):$('.aqui [data-aceite]');b.focus({preventScroll:true});foca(b)}
 $('#copiar').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText('fjgs@outlook.com');b.textContent=T('Chave copiada')}catch(x){getSelection().selectAllChildren($('#chave'));b.textContent=T('Chave selecionada')}setTimeout(()=>b.textContent=T('Copiar a chave'),2600)};
 
 /* Crema: o mesmo fundo do launcher, com o mesmo código de desenho, em resolução cheia */

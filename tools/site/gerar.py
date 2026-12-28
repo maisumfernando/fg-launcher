@@ -1,6 +1,6 @@
 """Monta o site em todos os idiomas do launcher. Uso: python3 tools/site/gerar.py [pasta de saída, "saida" por padrão]
 
-As três páginas de docs/ estão em português do Brasil e são o molde. Como no aplicativo, o texto em português é a chave da
+As quatro páginas de docs/ estão em português do Brasil e são o molde. Como no aplicativo, o texto em português é a chave da
 tradução: tools/site/textos/<idioma>.json guarda uma frase para cada uma, e as variações por país guardam só o que muda. Se
 faltar ou sobrar uma frase em algum idioma, o site não sai.
 
@@ -15,7 +15,7 @@ import hashlib, html, json, pathlib, re, shutil, sys
 from html.parser import HTMLParser
 
 R = pathlib.Path(__file__).resolve().parents[2]; AQUI = pathlib.Path(__file__).resolve().parent
-SITE = "https://maisumfernando.github.io/fg-launcher/"; PAGINAS = ("index", "ponte", "privacidade")
+SITE = "https://maisumfernando.github.io/fg-launcher/"; PAGINAS = ("index", "ponte", "privacidade", "termo")
 APP = R / "app/src/main/assets/i18n"; MOLDE = "pt-BR"; RTL = {"ar", "fa", "ur", "he"}
 
 
