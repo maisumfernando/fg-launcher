@@ -229,7 +229,8 @@ class FutebolTest {
     private val real = ("Campeonato Acreano de Futebol de 2027;Campeonato Amazonense de Futebol de 2027;Campeonato Baiano de Futebol de 2027;Campeonato Baiano de Futebol de 2027 - Segunda Divisão;Campeonato Brasileiro de Futebol de 2027 - Série A;Campeonato Brasileiro de Futebol de 2027 - Série B;Campeonato Brasileiro de Futebol de 2027 - Série C;Campeonato Brasileiro de Futebol de 2027 - Série D;" +
         "Campeonato Carioca de Futebol de 2027;Campeonato Catarinense de Futebol de 2027 - Série A;Campeonato Colombiano de Futebol de 2027 – Primeira Divisão;Campeonato Gaúcho de Futebol de 2027 - Série A;Campeonato Goiano de Futebol de 2027;Campeonato Mineiro de Futebol de 2027 - Módulo I;Campeonato Paraense de Futebol de 2027;Campeonato Paranaense de Futebol de 2027;Campeonato Paulista de Futebol de 2027;Campeonato Pernambucano de Futebol de 2026–27;Campeonato Sergipano de Futebol de 2027;" +
         "Copa do Brasil de Futebol de 2027;Copa do Nordeste de Futebol de 2027;Supercopa Rei de 2027;Copa Libertadores da América de 2027;Copa Sul-Americana de 2027;Recopa Sul-Americana de 2027;Copa Intercontinental da FIFA de 2027;Copa do Mundo Feminina da FIFA de 2027;" +
-        "Fases preliminares da Copa Libertadores da América de 2027;Primeira fase da Copa Sul-Americana de 2027;Copa do Mundo Feminina FIFA de 2027 – Grupo A;Eliminatórias da Copa do Mundo Feminina da FIFA de 2027;Eleição da sede da Copa do Mundo de Futebol Feminino de 2027;Copa dos Campeões Feminina da FIFA de 2027;Copa do Mundo de Rugby Union de 2027;Copa da Ásia de Futebol de 2027;Copa Ouro da CONCACAF de 2027;Campeonato Mundial de Voleibol Feminino de 2027").split(';')
+        "Fases preliminares da Copa Libertadores da América de 2027;Primeira fase da Copa Sul-Americana de 2027;Copa do Mundo Feminina FIFA de 2027 – Grupo A;Eliminatórias da Copa do Mundo Feminina da FIFA de 2027;Eleição da sede da Copa do Mundo de Futebol Feminino de 2027;Copa dos Campeões Feminina da FIFA de 2027;Copa do Mundo de Rugby Union de 2027;Copa da Ásia de Futebol de 2027;Copa Ouro da CONCACAF de 2027;Campeonato Mundial de Voleibol Feminino de 2027;" +
+        "2027 AFA Liga Profesional de Fútbol;2027 FBF División Profesional;2027 Liga de Primera;2027 Liga DIMAYOR;2027 LigaPro Serie A;2027 Copa de Primera;2027 Liga 1 (Peru);2027 Liga AUF Uruguaya;2027 Liga FUTVE;2027 CONCACAF Champions Cup;2027 Copa Argentina;2027 CONCACAF W Champions Cup").split(';')
 
     @Test fun asPaginasDe2027TemONomeEsperado() {
         val day = d("2027-01-05"); val year = Cups.all.filter { !it.winter && it.every == 1 && !it.rare }.map { Edition(it, 2027) } + ed("copa-feminina", 2027)
@@ -318,10 +319,10 @@ class FutebolTest {
     }
 
     @Test fun zonasEDecisaoDoAno() {
-        val groups = "<h2>Torneo Clausura</h2><h3>Group stage</h3><h4>Zone A</h4>" + english(line(1, "Club A", "A1", "1 1 0 0 2 1 1 3"), line(2, "Club B", "B1", "1 0 0 1 1 2 -1 0")) + "<h4>Zone B</h4>" + english(line(1, "Club C", "C1", "1 1 0 0 2 1 1 3"), line(2, "Club D", "D1", "1 0 0 1 1 2 -1 0"))
-        val end = "<h2>Championship playoff</h2><h3>Finals</h3><table><tbody><tr><th>Team 1</th><th>Agg.</th><th>Team 2</th></tr><tr><td>${link("Club A", "A1")}</td><td>3–1</td><td>${link("Club C", "C1")}</td></tr></tbody></table>"
+        val groups = "<h2>Torneo Clausura</h2><h3>Group stage</h3><h4>Zone A</h4>" + english(line(1, "Club A", "Alfa", "1 1 0 0 2 1 1 3"), line(2, "Club B", "Beta", "1 0 0 1 1 2 -1 0")) + "<h4>Zone B</h4>" + english(line(1, "Club C", "Gama", "1 1 0 0 2 1 1 3"), line(2, "Club D", "Delta", "1 0 0 1 1 2 -1 0"))
+        val end = "<h2>Championship playoff</h2><h3>Finals</h3><table><tbody><tr><th>Team 1</th><th>Agg.</th><th>Team 2</th></tr><tr><td>${link("Club A", "Alfa")}</td><td>3–1</td><td>${link("Club C", "Gama")}</td></tr></tbody></table>"
         val s = read(groups + end); assertEquals(listOf("Clausura · Grupo A", "Clausura · Grupo B"), s.tables.map { it.title }); assertEquals("Final", s.ties.single().phase)
-        val seeds = read("<h2>Semi-finals</h2>" + english(line(1, "Club A", "A1", "1 1 0 0 2 1 1 3"), line(2, "Club B", "B1", "1 0 0 1 1 2 -1 0"))); assertTrue("a lista dos cabeças de chave não é classificação", seeds.tables.isEmpty())
+        val seeds = read("<h2>Semi-finals</h2>" + english(line(1, "Club A", "Alfa", "1 1 0 0 2 1 1 3"), line(2, "Club B", "Beta", "1 0 0 1 1 2 -1 0"))); assertTrue("a lista dos cabeças de chave não é classificação", seeds.tables.isEmpty())
     }
 
     @Test fun osPaisesVizinhosEOMexico() {

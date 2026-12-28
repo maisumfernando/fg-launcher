@@ -62,7 +62,7 @@ class FutebolTelasTest {
     private fun abre() { main { ToolsActivity.open(app, "football") }; assertTrue("o futebol abre com foco", leitor.espera(15_000) { leitor.foco() != null }) }
     private fun toca(texto: String) { assertTrue("há \"$texto\": ${leitor.textos().take(60)}", leitor.espera(9_000) { leitor.focarTitulo(texto) }); Thread.sleep(350); key(ok); Thread.sleep(500) }
     /** Anda pela tela até o cartão de um campeonato e o abre, como quem está no sofá. */
-    private fun vai(texto: String) { for (i in 0..11) { if (leitor.focarTitulo(texto)) { Thread.sleep(400); key(ok); return }; key(if (i < 6) down else up, gap = 350); if (i < 6) for (j in 0..1) if (!leitor.focarTitulo(texto)) key(right, right, right, gap = 160) }; org.junit.Assert.fail("não cheguei a \"$texto\": ${leitor.textos().take(60)}") }
+    private fun vai(texto: String) { for (i in 0..15) { if (leitor.focarTitulo(texto)) { Thread.sleep(400); key(ok); return }; key(if (i < 8) down else up, gap = 350); if (i < 8) for (j in 0..1) if (!leitor.focarTitulo(texto)) key(right, right, right, gap = 160) }; org.junit.Assert.fail("não cheguei a \"$texto\": ${leitor.textos().take(60)}") }
     /** Baixa, sem passar pela tela, o que o teste vai mostrar. */
     private fun baixa(vararg cups: String) = runBlocking { repo.survey(); for (c in cups) { val cup = Cups.of(c)!!; val e = repo.current(cup)!!; repo.load(e); assertTrue("$c responde", repo.season(e) != null) } }
 
@@ -115,6 +115,18 @@ class FutebolTelasTest {
         vai("Premier League"); assertTrue(leitor.espera(40_000) { leitor.tem("PTS") }); shot("f03-3-ingles", 1_500); toca("Simular"); shot("f03-4-simular", 1_500); key(down, down, ok, ok, gap = 400); key(down, ok, gap = 400); key(down, ok, gap = 400); shot("f03-5-simular-escolhas", 900); key(back); Thread.sleep(900)
         vai("Copa do Mundo"); assertTrue(leitor.espera(40_000) { leitor.focarTitulo("Mata-mata") }); toca("Mata-mata"); shot("f03-6-copa-chave", 1_500); key(back); Thread.sleep(900)
         vai("Mundial de Clubes"); assertTrue(leitor.espera(40_000) { leitor.focarTitulo("Tabela") }); shot("f03-7-mundial", 1_500); key(back)
+    }
+
+    /** México e vizinhos: dois campeões por ano, cada turno com a sua tabela e a sua chave. */
+    @Test fun f10_mexico_e_vizinhos() {
+        abre(); leitor.espera(40_000) { leitor.textos().any { "Líder: " in it || "Campeão: " in it } }
+        for ((nome, id) in listOf("Liga MX" to "mexico", "Liga Profesional" to "argentina", "LigaPro" to "equador", "Liga AUF Uruguaya" to "uruguai")) {
+            vai(nome); assertTrue("$nome abre: ${leitor.textos().take(20)}", leitor.espera(40_000) { leitor.tem("PTS") }); shot("f10-$id-1-tabela", 1_500); val abas = leitor.textos()
+            for (aba in listOf("Mata-mata", "Partidas", "Artilharia", "Estatísticas")) if (abas.any { it == aba }) { toca(aba); shot("f10-$id-${aba.lowercase().replace('á', 'a').replace('í', 'i')}", 1_300) }
+            repeat(3) { if (!leitor.tem("Meus campeonatos")) { key(back); Thread.sleep(900) } }
+        }
+        val mx = Cups.of("mexico")!!; val s = repo.season(repo.current(mx)!!)!!; log("Liga MX: ${s.tables.map { it.title }}, campeão ${s.champion}, ${s.games.size} jogos, ${s.ties.map { it.phase }.distinct()}, repescagem do Italiano: ${s.tables[0].rows.map { it.zone }.distinct()}")
+        assertTrue("o turno que vale vem primeiro: ${s.tables.map { it.title }}", s.halves && s.tables[0].title.substringBefore(" · ") in listOf("Apertura", "Clausura")); assertTrue("as datas da fase final vêm da página dela", s.games.isNotEmpty())
     }
 
     /** A pessoa escolhe o time, aceita os avisos e segue outro. */

@@ -22,7 +22,7 @@ def toca(s, **k): sala(B, "toca", **k); time.sleep(s); sala(B, "pausa", **k); ti
 toca(20, titulo="Clipe Rapido", por="Canal Um", n=1); vale(not tem("Clipe Rapido"), "vinte segundos não são assistir")
 toca(72, titulo="Como fazer pao em casa", por="Canal da Padaria", n=2); t = textos(); foto(f"assistindo-{API}-3"); a, b = ordem("Como fazer pao em casa", "A Estrada do Norte"); vale(-1 < a < b, f"o vídeo visto agora vem na frente {a, b}"); vale(tem("Canal da Padaria"), "com o nome do canal")
 toca(66, titulo="Quase no Fim", por="Canal Um", minutos=100, visto=96, n=0); vale(not tem("Quase no Fim"), "o que chegou ao fim não fica")
-if API >= 34: toca(190); t = textos(); foto(f"assistindo-{API}-4"); vale("Continuar no aplicativo" in " ".join(t), f"quem não diz o que passa ganha um cartão que leva ao aplicativo {t[:14]}")
+toca(190); t = textos(); foto(f"assistindo-{API}-4"); vale("Continuar no aplicativo" in " ".join(t), f"quem não diz o que passa ganha um cartão que leva ao aplicativo {t[:14]}")
 # Guardado: o launcher encerrado à força ainda lembra.
 time.sleep(14); sh(f"am force-stop {P}"); casa(8); vale(tem("Como fazer pao em casa"), "a memória sobrevive ao launcher encerrado")
 # O menu do cartão.

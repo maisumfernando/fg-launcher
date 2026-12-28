@@ -105,7 +105,7 @@ def fut(*names): return ",".join(f"{F}#{x}" for x in names)
 MELHORIAS.update({
     "futebol": (fut("f02_a_entrada_e_as_tabelas"), "", 31), "futebolmundo": (fut("f03_europa_e_mundo", "f06_sem_internet"), "", 31), "futeboltime": (fut("f04_time_do_coracao", "f05_avisos"), "", 31), "futebol14": (fut("f04_time_do_coracao", "f05_avisos", "f02_a_entrada_e_as_tabelas"), ""),
     "futeboltodos": (fut("f01_todos_os_campeonatos"), "", 31), "futebolfraca": (fut("f01_todos_os_campeonatos", "f02_a_entrada_e_as_tabelas"), "", 26, "tv_1080p", 2, 1024), "futebol4k": (fut("f02_a_entrada_e_as_tabelas", "f04_time_do_coracao"), "", 31, "tv_4k"),
-    "futebolidiomas": (fut("f07_idiomas"), "", 31), "futeboltemas": (fut("f08_temas"), "", 31), "futebolvirada": (fut("f09_a_virada_do_ano"), "", 31), "futebolvirada14": (fut("f09_a_virada_do_ano"), ""),
+    "futebolvizinhos": (fut("f10_mexico_e_vizinhos"), "", 31), "futebolvizinhos14": (fut("f10_mexico_e_vizinhos"), ""), "futebolidiomas": (fut("f07_idiomas"), "", 31), "futeboltemas": (fut("f08_temas"), "", 31), "futebolvirada": (fut("f09_a_virada_do_ano"), "", 31), "futebolvirada14": (fut("f09_a_virada_do_ano"), ""),
 })
 # O leitor de PDF, na janela do modo desktop e na tela normal da TV.
 P = "com.fglauncher.app.PdfTelasTest"
@@ -149,7 +149,7 @@ ANTES = {"antesfirme": ("firmeantes", "", 31), "antesfirme14": ("firmeantes", ""
 S = "com.fglauncher.app.SiteTelasTest"
 ANTES.update({"site1": (f"{S}#s01_europa", "1", 31), "site2": (f"{S}#s02_europa", "1", 31), "site3": (f"{S}#s03_asia", "1", 31), "site4": (f"{S}#s04_europa", "1", 31), "site5": (f"{S}#s05_estatisticas", "", 31)})
 # A 1.8: a TV que dorme e acorda, e o que os aplicativos de vídeo contam ao Android.
-TUDO.update({k + s: (k, "", a) for k in ("amanhecer",) for s, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))} | {"assistindo": ("assistindo", "", 31), "assistindo14": ("assistindo", "")})
+TUDO.update({k + s: (k, "", a) for k in ("amanhecer",) for s, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))} | {"assistindo": ("assistindo", "", 31), "assistindo14": ("assistindo", ""), "icone": ("icone", "", 31), "icone14": ("icone", "")})
 SONDA18 = {"sonda18" + s: ("sonda18", "", a) for s, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))}
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.

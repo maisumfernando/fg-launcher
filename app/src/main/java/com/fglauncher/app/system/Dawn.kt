@@ -97,6 +97,8 @@ class Dawn(private val hub: Hub) {
         notes.edit().putInt("ligou", turn).commit()
         // Instalado ou atualizado com a TV já em uso.
         if (now() > 300_000) return
+        // Ligar da tomada demora, e o launcher só chega no fim. As janelas que a TV abre sozinha vêm depois disso, e não depois do começo.
+        litAt = now()
         Log.i("FG", "a TV ligou agora: ${now() / 1000} s")
         open(Long.MAX_VALUE, null)
     }

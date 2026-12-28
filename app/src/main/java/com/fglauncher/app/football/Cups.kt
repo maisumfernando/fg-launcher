@@ -26,7 +26,7 @@ data class Edition(val cup: Cup, val year: Int) {
  * [rare] é o campeonato cuja página nem sempre existe: ele só aparece na TV quando alguém a escreve.
  */
 class Cup(val id: String, val name: String, val short: String, val group: Group, val tone: Long, val pages: List<String>, val games: List<String> = emptyList(), val english: Boolean = false, val winter: Boolean = false, zone: String = "America/Sao_Paulo", val since: Int = 0, val every: Int = 1, val where: String = "", val rare: Boolean = false, called: String) {
-    enum class Group(val title: String) { BRAZIL(k("Brasil")), STATES(k("Estaduais")), SOUTH(k("América do Sul")), NORTH(k("América do Norte e Central")), EUROPE(k("Europa")), WORLD(k("Mundo")) }
+    enum class Group(val title: String) { BRAZIL(k("Brasil")), STATES(k("Estaduais")), SOUTH(k("América do Sul")), EUROPE(k("Europa")), NORTH(k("América do Norte e Central")), WORLD(k("Mundo")) }
     val zone: ZoneId = ZoneId.of(zone)
     /** Como os outros artigos chamam este campeonato, já sem acentos. */
     val called = Regex(called)

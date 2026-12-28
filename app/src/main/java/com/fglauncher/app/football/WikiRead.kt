@@ -369,7 +369,7 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         val list = ArrayList<Pair<String, String>>(); var turn = ""
         for (raw in cell.lines) {
             var v = clean(raw); val head = v.substringBefore(':'); if (':' in v) { turn = TURN.find(Club.key(head))?.let { TURNS[it.groupValues[1]] } ?: head.trim(); v = v.substringAfter(':').trim() }
-            v = ASIDE.replace(v, "").trim(); if (v.isEmpty() || OPEN.containsMatchIn(v)) continue
+            v = ASIDE.replace(v, "").trim(); if (v.isEmpty() || name != "partidas" && OPEN.containsMatchIn(v)) continue
             list += turn to v
         }
         if (list.isEmpty() || name in facts) return
