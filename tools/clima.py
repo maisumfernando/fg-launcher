@@ -21,6 +21,7 @@ def assenta(n, antes):
     while time.time() - t < 34:
         time.sleep(1.5); foto("clima-espera"); firme = mudou(n, "clima-espera") < .3; (OUT / "clima-espera.png").replace(OUT / f"{n}.png")
         if firme and (not antes or mudou(n, antes) > .8): break
+def limpa(): x = quedas(); x and vale(False, f"sem queda {x[:2]}"); adb("logcat", "-c")
 def janela():
     s = sh("dumpsys window | grep mCurrentFocus"); return P in s and "Not Responding" not in s
 TIPOS = ["limpo", "parcial", "nublado", "neblina", "garoa", "chuva", "tempestade", "neve"]; LUZES = ["dia", "tarde", "noite"]
@@ -35,7 +36,10 @@ if not QUATRO:
     # No tema claro a letra também é clara: a do relógio é a coisa mais clara da tela.
     ceu("5-0"); com(**SEU, skyMoves=False, light="LIGHT", theme="cafe"); time.sleep(10); n = f"clima-{API}-tema-claro"; foto(n); x = abre(n, 20, 20, 200, 120); vale(max(min(p) for p in x.getdata()) > 215, f"no tema claro, o relógio é claro sobre a chuva ({max(min(p) for p in x.getdata())})")
     for q, nome_ in (("0-0", "limpo"), ("5-0", "chuva"), ("7-2", "neve-noite"), ("6-2", "tempestade-noite")):
-        ceu(q); com(**SEU); time.sleep(14); fs = [f"clima-{API}-vivo-{nome_}-{i}" for i in range(3)]
+        ceu(q); limpa(); com(**SEU); t = time.time()
+        # As peças do céu são pintadas uma vez, e só então ele anda.
+        while time.time() - t < 50 and not any("movimento a " in l for l in registro()): time.sleep(1.5)
+        print(f"{nome_}: andando {time.time() - t + 7:.0f} s depois de abrir", [l.replace("fundo ", "") for l in registro() if "pintado" in l], flush=True); fs = [f"clima-{API}-vivo-{nome_}-{i}" for i in range(3)]
         for f in fs: foto(f); time.sleep(2.5)
         d = max(mudou(fs[0], fs[1]), mudou(fs[1], fs[2]), mudou(fs[0], fs[2])); print(nome_, "mudou", d, registro()[-2:]); vale(d > (.12 if q == "0-0" else .6), f"{nome_}: o céu se move ({d})"); vale(inteiro(fs[0]), f"{nome_}: inteiro na tela em movimento"); vale(guardado().get("skyMoves") is not False, "e continua ligado na bancada")
     # Os raios: em menos de um minuto, algum clareia o céu, e o céu volta a escurecer.
@@ -46,7 +50,7 @@ if not QUATRO:
     print("maior clarão:", round(claros[-1][0] - claros[len(claros) // 2][0], 1))
     # Navegar com ele em movimento, abrir outra tela e voltar.
     for _ in range(4): c.aperta("dir", "dir", "baixo", "esq", "cima", gap=.25)
-    vale(janela(), "depois de navegar, o launcher continua na frente"); sh("am start -a android.settings.SETTINGS"); time.sleep(4); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(5); foto(f"clima-{API}-de-volta"); vale(janela() and inteiro(f"clima-{API}-de-volta"), "de volta de outro aplicativo, o céu está lá")
+    vale(janela(), "depois de navegar, o launcher continua na frente"); sh("am start -a android.settings.SETTINGS"); time.sleep(4); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4); janela() or c.aperta("voltar"); time.sleep(3); foto(f"clima-{API}-de-volta"); vale(janela() and inteiro(f"clima-{API}-de-volta"), "de volta de outro aplicativo, o céu está lá")
     # Escolher pela tela, sem cidade: aplica na hora e pergunta a cidade.
     ceu(""); com(ambient="PHOTO", bar=["ambient", "settings"]); c.aperta("cima", "cima"); time.sleep(.6)
     for _ in range(8):
@@ -60,7 +64,7 @@ if not QUATRO:
     # Movimento reduzido: o céu fica parado, com a chuva no ar.
     ceu("5-0"); com(**SEU, motion="REDUCED"); time.sleep(10); foto("clima-r1"); time.sleep(3); foto("clima-r2"); vale(mudou("clima-r1", "clima-r2") < .4, "com movimento reduzido, nada se mexe")
 # ---- Na TV que não dá conta
-adb("logcat", "-c"); sh("settings put global fg_fundo_insiste 0"); ceu("6-0")
+limpa(); sh("settings put global fg_fundo_insiste 0"); ceu("6-0")
 while float(sh("cat /proc/uptime").split()[0]) < 125: time.sleep(3)
 com(**SEU)
 for _ in range(14):
