@@ -290,4 +290,20 @@ def espanhol():
         n, r = procura("es", b, 40); print("@S", b, " ; ".join(r), sep="|")
 
 
-if __name__ == "__main__": {"tudo": tudo, "virada": virada, "latina": latina, "turnos": turnos, "times": times, "calendarios": calendarios}.get(sys.argv[-1], espanhol)()
+CENTRAL = {"argentina-ap-26": "Anexo:Torneo Apertura 2026 (Argentina)", "argentina-cl-26": "Anexo:Torneo Clausura 2026 (Argentina)", "argentina-cl-25": "Anexo:Torneo Clausura 2025 (Argentina)", "guatemala-ap-26": "Torneo Apertura 2026 (Guatemala)", "guatemala-cl-26": "Torneo Clausura 2026 (Guatemala)", "honduras-cl-26": "Torneo Clausura 2026 (Honduras)",
+           "el-salvador-cl-26": "Torneo Clausura 2026 (El Salvador)", "nicaragua-ap-26": "Torneo Apertura 2026 (Nicaragua)", "nicaragua-cl-26": "Torneo Clausura 2026 (Nicaragua)", "dominicana-26": "Liga Dominicana de Fútbol 2026-27", "venezuela-ap-26": "Torneo Apertura 2026 (Venezuela)", "peru-ap-26": "Torneo Apertura 2026 (Perú)",
+           "colombia-ap-27": "Torneo Apertura 2027 (Colombia)", "chile-27": "Liga de Primera 2027", "bolivia-27": "Primera División de Bolivia 2027", "equador-27": "Serie A de Ecuador 2027", "peru-27": "Liga1 2027 (Perú)", "argentina-27": "Campeonato de Primera División 2027 (Argentina)", "uruguai-27": "Campeonato Uruguayo de Primera División 2027",
+           "mexico-fem-ap-26": "Torneo Apertura 2026 (Liga Femenil)", "mexico-exp-ap-26": "Torneo Apertura 2026 Liga de Expansión", "mexico-exp-cl-27": "Torneo Clausura 2027 Liga de Expansión"}
+
+
+def central():
+    """O que falta das páginas em espanhol, e em que anos cada título existe: o do ano que vem precisa ser previsível."""
+    for nome, t in CENTRAL.items(): guarda("es", t, "es-" + nome)
+    for molde in ("Anexo:Torneo Apertura {a} (Argentina)", "Anexo:Torneo Clausura {a} (Argentina)", "Torneo Apertura {a} (Uruguay)", "Torneo Clausura {a} (Uruguay)", "Campeonato Uruguayo de Primera División {a}", "Liga de Primera {a}", "Campeonato Nacional {a} (Chile)", "Primera División de Chile {a}", "Torneo Apertura {a} (Colombia)", "Torneo Finalización {a} (Colombia)",
+                  "Torneo Apertura {a} (Perú)", "Torneo Clausura {a} (Perú)", "Liga1 {a} (Perú)", "Liga 1 {a} (Perú)", "Serie A de Ecuador {a}", "Primera División de Bolivia {a}", "Torneo Apertura {a} (Paraguay)", "Torneo Clausura {a} (Paraguay)", "Torneo Apertura {a} (Venezuela)", "Torneo Clausura {a} (Venezuela)", "Torneo Apertura {a} (México)", "Torneo Clausura {a} (México)",
+                  "Campeonato de Apertura {a} (Costa Rica)", "Campeonato de Clausura {a} (Costa Rica)", "Torneo Apertura {a} (Guatemala)", "Torneo Clausura {a} (Guatemala)", "Torneo Apertura {a} (Honduras)", "Torneo Clausura {a} (Honduras)", "Torneo Apertura {a} (El Salvador)", "Torneo Clausura {a} (El Salvador)", "Torneo Apertura {a} (Panamá)", "Torneo Clausura {a} (Panamá)",
+                  "Torneo Apertura {a} (Nicaragua)", "Torneo Clausura {a} (Nicaragua)", "Torneo Apertura {a} (Liga Femenil)", "Torneo Clausura {a} (Liga Femenil)", "Torneo Apertura {a} Liga de Expansión", "Torneo Clausura {a} Liga de Expansión", "Liga Dominicana de Fútbol {a}", "Liga Dominicana de Fútbol {a}-{c}"):
+        e = existe("es", [molde.replace("{a}", str(a)).replace("{c}", f"{(a + 1) % 100:02d}") for a in range(2023, 2028)]); print("@A", molde, " ; ".join(f"{t}={'%dK %s' % (v[2] // 1000, v[1][:10]) if v else 'não'}" + (f" (de {v[0]})" if v and v[0] else "") for t, v in e.items()), sep="|")
+
+
+if __name__ == "__main__": {"tudo": tudo, "virada": virada, "latina": latina, "turnos": turnos, "times": times, "calendarios": calendarios, "espanhol": espanhol}.get(sys.argv[-1], central)()
