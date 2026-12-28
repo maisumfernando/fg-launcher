@@ -3,6 +3,7 @@
 ## 1.7
 
 Instala por cima da 1.6
+- A 1.6 não avisa que saiu versão nova: instale a 1.7 uma vez, por arquivo. Daí em diante, o launcher avisa e se atualiza sozinho
 - Temas, fileiras, botões, câmeras, macros e o resto continuam como estavam. Antes de qualquer troca de versão, o launcher guarda uma cópia das configurações, e em Ajustes, Atualizações, dá para voltar a ela
 - Uma configuração que uma versão não entende não derruba mais as outras: cada uma é lida por si, e só a estragada volta ao padrão
 - Depois da troca, o launcher confere o assistente do controle, os avisos e o lugar de tela inicial, e refaz sozinho o que a TV tiver desligado, quando ela deixa

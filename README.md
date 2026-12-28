@@ -53,13 +53,13 @@ O [site](https://maisumfernando.github.io/fg-launcher/#instalar) mostra três ca
 | [FG-Launcher-Leve.apk](https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Launcher-Leve.apk) | Se o Play Protect bloquear a completa. Não tem o assistente do controle nem lê notificações, que são as licenças que ele costuma recusar |
 | [FG-Ponte.apk](https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Ponte.apk) | Opcional, no celular Android: leva as notificações para a TV |
 
-**Quem tem a 1.6:** instale por cima. Nada do que você configurou se perde.
+**Quem tem a 1.6:** ela não avisa que a 1.7 saiu. Instale a 1.7 por cima, uma vez, do mesmo jeito que instalou a primeira. Nada do que você configurou se perde, e da 1.7 em diante o próprio launcher avisa e se atualiza.
 
 **Quem tem a 1.0 ou a 1.1:** a partir da 1.6, a chave de assinatura é outra. Desinstale a versão antiga antes de instalar, na TV e, se usar o FG Ponte, também no celular. Os ajustes precisam ser refeitos.
 
 ### Conferir o arquivo
 
-Os APKs de cada versão são compilados pelo GitHub Actions a partir deste código e assinados ali mesmo com a chave do projeto, que fica cifrada e só é usada quando o autor aprova. Têm cerca de 22 MB, quase tudo das doze paisagens em 4K. A impressão digital do certificado (SHA-256) é:
+Os APKs de cada versão são compilados pelo GitHub Actions a partir deste código e assinados ali mesmo com a chave do projeto, que fica cifrada e só é usada quando o autor aprova. O do launcher tem cerca de 24 MB, quase tudo das doze paisagens em 4K. A impressão digital do certificado (SHA-256) é:
 
 ```
 F2:4C:88:32:CE:93:1C:8D:D5:69:8B:22:41:D9:C9:CA:23:D4:89:68:BA:93:7C:98:6E:45:AA:4D:0B:61:7C:CC
@@ -77,6 +77,7 @@ F2:4C:88:32:CE:93:1C:8D:D5:69:8B:22:41:D9:C9:CA:23:D4:89:68:BA:93:7C:98:6E:45:AA
 - Dividir a tela entre a TV aberta e uma entrada HDMI depende do fabricante: o Android não oferece isso a nenhum aplicativo.
 - As estatísticas do vídeo mostram o que o Android conta. Quando ele não diz se o HDR é HDR10 ou HDR10+, aparece "HDR (PQ)", e o que o aplicativo protege fica de fora.
 - Apresentações no formato antigo do PowerPoint, .ppt, não abrem. Salvas como .pptx, sim.
+- O painel por cima de um videogame no HDMI e a troca de fones Bluetooth foram testados só em TVs emuladas, e as estatísticas em HDR e som Dolby ainda não foram conferidas com um vídeo desses. Se algo sair diferente na sua TV, [conte aqui](https://github.com/maisumfernando/fg-launcher/issues).
 
 ## Compilar
 

@@ -1,7 +1,7 @@
 {
  "FG Launcher: sua TV abre no que você usa": "FG Launcher: tu TV abre en lo que usás",
  "Instale nesta TV": "Instalá en esta TV",
- "O arquivo tem 22 MB. Aperte OK e espere terminar.": "El archivo pesa 22 MB. Presioná OK y esperá a que termine.",
+ "O arquivo tem 24 MB. Aperte OK e espere terminar.": "El archivo pesa 24 MB. Presioná OK y esperá a que termine.",
  "<b>Abra o arquivo que baixou.</b> Ele aparece num aviso no fim do download ou em Downloads, no menu do navegador.": "<b>Abrí el archivo descargado.</b> Aparece en un aviso al terminar la descarga o en Descargas, en el menú del navegador.",
  "<b>Deixe o navegador instalar.</b> Se a TV disser que não pode instalar aplicativos desconhecidos, escolha Configurações e ligue a chave do navegador. A pergunta volta sozinha.": "<b>Dejá que el navegador instale.</b> Si la TV dice que no puede instalar aplicaciones desconocidas, elegí Configuración y activá el interruptor del navegador. La pregunta vuelve sola.",
  "<b>Instale e abra.</b> Escolha Instalar e, no fim, Abrir. Três telas e está pronto.": "<b>Instalá y abrí.</b> Elegí Instalar y, al final, Abrir. Tres pantallas y listo.",
@@ -91,5 +91,5 @@
  "O botão direito do mouse abre as opções de cada coisa, e dá para capturar a tela inteira, uma janela ou só um pedaço.": "El botón derecho del mouse abre las opciones de cada cosa, y podés capturar la pantalla entera, una ventana o solo un pedazo.",
  "A aula do pendrive, sem levar o computador": "La clase en el pendrive, sin llevar la computadora",
  "Um painel mostra, na hora, o que a TV está recebendo: resolução, quadros por segundo, HDR e formato do som. Abra quando quiser, ou deixe um aviso discreto aparecer no começo de cada vídeo.": "Un panel muestra, al momento, lo que la TV está recibiendo: resolución, cuadros por segundo, HDR y formato del sonido. Abrilo cuando quieras, o dejá que un aviso discreto aparezca al comienzo de cada video.",
- "<b>Já tem a 1.6?</b> Instale a nova por cima, sem desinstalar: seus aplicativos, câmeras, botões e ajustes continuam como estão. A partir da 1.7, o próprio launcher avisa quando há versão nova e se atualiza com um OK.": "<b>¿Ya tenés la 1.6?</b> Instalá la nueva encima, sin desinstalar: tus aplicaciones, cámaras, botones y ajustes siguen como están. A partir de la 1.7, el propio launcher avisa cuando hay una versión nueva y se actualiza con un OK."
+ "<b>Já tem a 1.6?</b> Ela não avisa que a 1.7 saiu. Instale a nova uma vez, por cima e sem desinstalar, do mesmo jeito que instalou a primeira: seus aplicativos, câmeras, botões e ajustes continuam como estão. Da 1.7 em diante, o próprio launcher avisa quando há versão nova e se atualiza com um OK.": "<b>¿Ya tenés la 1.6?</b> No avisa que salió la 1.7. Instalá la nueva una vez, encima y sin desinstalar, igual que instalaste la primera: tus aplicaciones, cámaras, botones y ajustes siguen como están. De la 1.7 en adelante, el propio launcher avisa cuando hay una versión nueva y se actualiza con un OK."
 }

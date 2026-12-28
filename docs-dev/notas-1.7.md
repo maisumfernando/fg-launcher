@@ -1,4 +1,6 @@
-O FG Launcher 1.7 instala por cima da 1.6, e tudo o que você configurou continua como estava. Daqui em diante, ele se atualiza pela própria TV.
+O FG Launcher 1.7 instala por cima da 1.6, e tudo o que você configurou continua como estava.
+
+**Quem tem a 1.6:** ela não avisa que saiu versão nova. Instale a 1.7 uma vez, por arquivo, do mesmo jeito que instalou a primeira. Da 1.7 em diante, o próprio launcher avisa e se atualiza com um OK.
 
 **Quem tem a 1.0 ou a 1.1:** a chave de assinatura mudou na 1.6. Desinstale o FG Launcher antes, pelo próprio launcher, em Ajustes, Sistema, e depois instale a 1.7.
 
@@ -44,3 +46,4 @@ Os arquivos com "atualizacao" no nome são os que o launcher baixa sozinho. São
 - Até o Android 11, o próprio sistema pede um OK a mais para instalar a versão nova.
 - As estatísticas do vídeo pedem uma liberação a mais, opcional. Ela liga a depuração por um minuto e a desliga no fim.
 - Apresentações .ppt, o formato antigo do PowerPoint, não abrem. Salve como .pptx.
+- O painel por cima de um videogame no HDMI e a troca de fones Bluetooth foram testados só em TVs emuladas. As estatísticas ainda não foram conferidas com vídeos em HDR, com som Dolby nem em streamings pagos. Se algo sair diferente na sua TV, [conte aqui](https://github.com/maisumfernando/fg-launcher/issues).

@@ -1,4 +1,4 @@
-# Monta o site nos idiomas do launcher e o confere na TV, só com as setas e o OK, no computador e no celular. Só roda quando a mensagem do commit traz [site]. Com [fotos], refaz a foto do celular e a prévia de cada idioma. Não publica nada.
+# Monta o site nos idiomas do launcher e o confere na TV, só com as setas e o OK, no computador e no celular. Só roda quando a mensagem do commit traz [site]. Com [fotos], refaz a foto do celular e a prévia de cada idioma. Com [material], monta o que o Fernando vê antes de publicar: a página, ela na TV e o texto da versão em PDF. Não publica nada.
 name: Conferir o site
 on:
   push:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   site:
-    if: contains(github.event.head_commit.message, '[site]') || contains(github.event.head_commit.message, '[fotos]')
+    if: contains(github.event.head_commit.message, '[site]') || contains(github.event.head_commit.message, '[fotos]') || contains(github.event.head_commit.message, '[material]')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -19,5 +19,14 @@ jobs:
         run: node tools/site/conferir.mjs
       - if: contains(github.event.head_commit.message, '[fotos]')
         run: node tools/site/fotos.mjs
-      - if: always()
+      - if: contains(github.event.head_commit.message, '[material]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          python3 tools/site/numeros.py saida
+          jq -Rs '{text: ., mode: "gfm", context: env.GITHUB_REPOSITORY}' "docs-dev/notas-$V.md" | gh api markdown --input - > notas.html
+          node tools/site/material.mjs "$V"
+          pip install --quiet pillow && python3 tools/site/material_no_registro.py material
+      - if: always() && (contains(github.event.head_commit.message, '[site]') || contains(github.event.head_commit.message, '[fotos]'))
         run: pip install --quiet pillow && python3 tools/capturas_no_registro.py telas 70 1280
