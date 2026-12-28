@@ -271,18 +271,14 @@ def sem_aviso(nome):
     vale(espera(lambda: versao() == "1890", 150), f"sem o aviso, atualizou ({versao()})"); vale("UpgradeReceiver" in sh(f"dumpsys package {P} | grep -A3 disabledComponents:"), "o aviso estava mesmo desligado")
     vale(espera(lambda: frente() == P, 40), f"mesmo assim, o launcher voltou para a tela ({frente()})"); vale(espera(lambda: assistente()["ligado"], 40), f"com o assistente: {assistente()}"); time.sleep(6); demora(nome); foto(nome)
 
-def vai(texto):
-    """Anda pelos ajustes até o item aparecer e aperta nele."""
-    for _ in range(16):
-        n = next((x for x in tela() if (x.get("text") or x.get("content-desc") or "").strip() == texto), None)
-        if n is not None: a = list(map(int, re.findall(r"\d+", n.get("bounds")))); sh(f"input tap {(a[0] + a[2]) // 2} {(a[1] + a[3]) // 2}"); time.sleep(2); return True
-        c.aperta(*["baixo"] * 3)
-    foto(f"{API}-perdido"); print("não achei", texto, textos()[:40], flush=True); return False
 def textos(): return [t.strip() for n in tela() for t in (n.get("text"), n.get("content-desc")) if t and t.strip()]
 def verifica(nome):
-    """Ajustes, Atualizações, Verificar atualizações: o caminho de quem quer saber se há versão nova."""
-    sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(7); vale(vai("Ajustes") and vai("Atualizações"), f"{nome}: achou Ajustes, Atualizações"); foto(f"{API}-{nome}-ajustes")
-    vai("Verificar atualizações"); time.sleep(5); t = textos(); foto(f"{API}-{nome}"); print("   na tela:", [x for x in t if len(x) < 90][-14:], flush=True); return t
+    """Ajustes, Atualizações, Verificar atualizações: o caminho de quem quer saber se há versão nova. Vai só com as teclas, como uma pessoa: na tela
+    inicial, a miniatura de uma câmera não para de se mexer, e o Android 12 só deixa ler uma tela parada."""
+    sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(9); c.aperta("cima"); c.aperta(*["dir"] * 10); c.aperta("esq", "ok"); time.sleep(4)
+    # A lista dos ajustes acaba em Sobre e apoiar; antes dele, de baixo para cima, vêm Avançado, Sistema e Atualizações.
+    c.aperta(*["baixo"] * 30); time.sleep(1); c.aperta("cima", "cima", "cima"); time.sleep(1); c.aperta("dir"); time.sleep(1); foto(f"{API}-{nome}-ajustes"); c.aperta("ok"); time.sleep(6); t = textos(); foto(f"{API}-{nome}")
+    vale("Verificar atualizações" in t, f"{nome}: achou Ajustes, Atualizações, Verificar atualizações"); print("   na tela:", [x for x in t if len(x) < 90][-14:], flush=True); return t
 
 if AOVIVO:
     # Depois de publicar, tudo de verdade: a página que está no ar, o GitHub e os arquivos oficiais. É o que cada pessoa vai viver.
@@ -307,7 +303,7 @@ if PROXIMA:
     print("== a última de teste recebe a estável, com a lista de verdade", flush=True); no_ar(1); dentro(f"{API}-p1"); confere("a estável", "1790"); vale(espera(lambda: assistente()["ligado"], 40), "com o assistente ligado")
     print("== com a 1.7 no ar, verificar diz que está em dia", flush=True); t = verifica("p2-em-dia"); vale("Você já tem a versão mais nova" in t and any("Esta é a 1.7" in x for x in t), "a resposta é que esta é a mais nova")
     vale("Atualizar agora" not in t, "e nada é oferecido"); c.aperta("ok"); time.sleep(1)
-    print("== a 1.8 saiu, mas ainda não chegou a vez desta TV", flush=True); no_ar(2, parte=0); sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(16); t = textos(); foto(f"{API}-p3-sem-vez"); vale(not any("1.8" in x for x in t), "sem a vez dela, nenhum aviso")
+    print("== a 1.8 saiu, mas ainda não chegou a vez desta TV", flush=True); no_ar(2, parte=0); sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(16); foto(f"{API}-p3-sem-vez"); c.aperta("cima"); c.aperta(*["esq"] * 9); c.aperta("ok"); time.sleep(3); t = textos(); foto(f"{API}-p3-primeiro-botao"); vale(t and not any("1.8" in x for x in t), f"sem a vez dela, o primeiro botão do alto não é o da versão nova ({t[:6]})")
     t = verifica("p3-pediu"); vale("FG Launcher 1.8" in t and "Atualizar agora" in t, "quem pede para verificar recebe na hora")
     print("== a 1.8 chegou a todos", flush=True); no_ar(2); DE, PARA = "1790", "1890"; dentro(f"{API}-p4"); confere("a próxima", "1890"); vale(espera(lambda: assistente()["ligado"], 40), "com o assistente ligado"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
     t = verifica("p5-em-dia"); vale("Você já tem a versão mais nova" in t and any("Esta é a 1.8" in x for x in t), "e, já na 1.8, volta a estar em dia")
