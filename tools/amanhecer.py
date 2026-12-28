@@ -20,7 +20,8 @@ abre(); sh(f"am start -W -n {AJ}/.MainSettings"); time.sleep(4); adb("logcat", "
 # Um painel que ficou aberto não está mais lá quando a TV liga.
 abre(); sh("input keyevent 82"); time.sleep(3); a = painel(); dorme(5); acorda(); vale(a and not painel(), f"o painel aberto antes de desligar ({a}) não reaparece")
 # O Google TV só mostra a janela dele quando não é ele a tela inicial escolhida; a engrenagem continua abrindo o nosso.
-sh("input keyevent 83")
+# A leitura da tela, logo acima, desliga o assistente por um instante: sem esta espera, a tecla às vezes chegava antes de ele voltar.
+time.sleep(7); sh("input keyevent 83")
 for _ in range(6):
     time.sleep(2)
     if painel(): break

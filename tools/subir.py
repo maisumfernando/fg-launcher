@@ -59,8 +59,8 @@ def le(so_imagem=False):
     t = [] if so_imagem else [t.strip() for n in tela() for t in (n.get("text"), n.get("content-desc")) if t and t.strip()]
     if not t: t = imagem_lida(); print("   lido da imagem", flush=True)
     return t
-# Só o Android 12 em diante instala sem perguntar; antes dele, essa linha não aparece.
-JANELA = "Instalar sozinho daqui em diante" if API >= 31 else "Atualizar agora"
+# Só o Android 12 em diante instala sem perguntar; antes dele, essa linha não aparece, e a leitura da imagem não vê a letra escura do botão rosa.
+JANELA = "Instalar sozinho daqui em diante" if API >= 31 else "Agora não"
 def junto(t): return re.sub(r"\W+", "", " ".join(t)).lower()
 def tem(t, *frases): return all(junto([f]) in junto(t) for f in frases)
 
@@ -314,8 +314,8 @@ def dentro(nome, volta_de="o launcher voltou sozinho para a tela", casa="só a d
     vale(espera(lambda: pedidos() > n, 60), "o launcher perguntou à página"); time.sleep(4)
     for vez in range(3):
         c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{nome}-aviso"); c.aperta("ok"); time.sleep(4); foto(f"{nome}-janela")
-        if not PIL or tem(le(True), JANELA): break
-        print(f"   {nome}: a tecla se perdeu, e outra coisa abriu ({vez + 1}): {frente()}", flush=True); sh(f"am force-stop com.android.settings; am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(12)
+        if not PIL or tem(t := le(True), JANELA): break
+        print(f"   {nome}: a tecla se perdeu, e outra coisa abriu ({vez + 1}): {frente()} {[x for x in t if len(x) > 3][:24]}", flush=True); sh(f"am force-stop com.android.settings; am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(12)
     if PIL:
         t = le(True); vale(tem(t, "Durante a instala") or tem(t, "Durante a atualiza"), f"antes do OK, avisa que a tela original da TV aparece por um tempo {[x for x in t if len(x) < 120][-8:]}")
         if DE == "1703": vale(tem(t, "de teste da 1.7"), "e a de teste diz por que a final é oferecida")
