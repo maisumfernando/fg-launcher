@@ -4,7 +4,8 @@ Uso: python3 tools/site/numeros.py <pasta> [--mudou]
 
 - downloads.json: quantas vezes o FG Launcher foi baixado, somando a edição completa e a leve de todas as versões. O FG Ponte e as
   atualizações que o próprio launcher baixa, que usam arquivos à parte ("...-atualizacao.apk"), ficam de fora. Saem também os downloads que
-  os testes automáticos do projeto fizeram (NOSSOS): o número da página é só de quem baixou para usar.
+  os testes automáticos do projeto fizeram (NOSSOS): o número da página é só de quem baixou para usar. Os descontos vão junto, porque a página
+  aberta pergunta o número de agora ao GitHub e faz esta mesma conta (docs/site.js): este arquivo é a reserva dela, e o mínimo que ela mostra.
 - versao.json: o que o launcher lê para saber se há versão nova. O que cada versão traz e para quantas TVs ela vai está em docs/atualizacao.json;
   o endereço, o tamanho e a impressão digital de cada arquivo vêm do GitHub, para ninguém errar ao copiar.
 
@@ -67,7 +68,7 @@ def main():
     else:
         total = soma(lista); velho = (antes["downloads.json"] or {}).get("total", 0)
         # O número só anda para a frente: apagar uma versão antiga não pode fazê-lo cair.
-        novos = {"downloads.json": {"total": max(total, velho)}, "versao.json": feed(lista, escritas)}
+        novos = {"downloads.json": {"total": max(total, velho), "descontos": NOSSOS}, "versao.json": feed(lista, escritas)}
         if "--mudou" in sys.argv: print("mudou=" + str(novos != antes).lower()); return
     pasta = pathlib.Path(sys.argv[1]); pasta.mkdir(parents=True, exist_ok=True); (pasta / "atualizacao.json").unlink(missing_ok=True)
     for n, v in novos.items(): (pasta / n).write_text(json.dumps(v, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

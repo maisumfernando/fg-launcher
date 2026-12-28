@@ -4,12 +4,29 @@ on:
   push:
     branches: ['ensaio/**']
   # Pedido à mão, olha de fora a página que já está no ar (tools/site/fora.mjs).
+  # Com "contador", abre só o contador da página, algumas vezes, e vê se o número anda sozinho (tools/site/contador.mjs).
   workflow_dispatch:
+    inputs:
+      contador:
+        description: 'Quantas vezes abrir a página, de dois em dois minutos, só para o contador'
+        default: ''
 permissions:
   contents: read
 jobs:
+  contador:
+    if: inputs.contador != '' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[site]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/site/numeros_teste.py && python3 tools/site/gerar.py saida
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VEZES: ${{ inputs.contador }}
+        run: if [ -n "$VEZES" ]; then node tools/site/contador.mjs no-ar "$VEZES"; else node tools/site/contador.mjs saida; fi
   fora:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.contador == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

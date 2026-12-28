@@ -44,10 +44,18 @@ const teclas={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}
 addEventListener('keydown',e=>{const d=teclas[e.key];if(!d||e.target.closest('input,textarea')||e.altKey||e.ctrlKey||e.metaKey)return;e.preventDefault();vai(d)});
 $$('#mao button').forEach(b=>b.onclick=()=>{b.dataset.d==='ok'?dono&&dono.click():vai(b.dataset.d);b.blur&&dono&&dono.focus({preventScroll:true})});
 
-/* Quantas vezes o launcher já foi baixado: o próprio site publica o número, tirado da página de versões. Sem ele, a linha não aparece. */
-fetch(new URL('downloads.json',$('script[src$="site.js"]').src)).then(r=>r.ok?r.json():0).then(d=>{const n=d&&d.total;if(!(n>0))return;const b=$('#baixados'),diz=v=>b.textContent=Math.round(v).toLocaleString(lingua+'-u-nu-latn');$('#conta').hidden=false;diz(n);if(calmo)return;
- /* Largura já reservada para o número inteiro: a contagem não empurra a frase ao lado. */
- b.style.minWidth=b.offsetWidth+'px';const ini=performance.now(),anda=t=>{const k=Math.min(1,(t-ini)/900);diz(n*(1-(1-k)**4));k<1&&requestAnimationFrame(anda)};requestAnimationFrame(anda)}).catch(()=>{});
+/* Quantas vezes o launcher já foi baixado. O site publica o número de tempos em tempos (downloads.json) e, com a página aberta, ela pergunta o de
+   agora ao próprio GitHub e faz a mesma conta de tools/site/numeros.py. Vale sempre o maior: se o GitHub não responder, fica o publicado, e o número
+   nunca cai. Sem o publicado, a linha não aparece. */
+{const b=$('#baixados');let alvo=0,visto=0,vez=0,menos=null,olhou=0;const diz=v=>b.textContent=(visto=Math.round(v)).toLocaleString(lingua+'-u-nu-latn');
+ const mostra=n=>{if(!(n>alvo))return;const de=visto,eu=++vez;alvo=n;$('#conta').hidden=false;b.style.minWidth='';diz(n);if(calmo)return;
+  /* Largura já reservada para o número inteiro: a contagem não empurra a frase ao lado. */
+  b.style.minWidth=b.offsetWidth+'px';const ini=performance.now(),anda=t=>{if(eu!==vez)return;const k=Math.max(0,Math.min(1,(t-ini)/900));diz(de+(n-de)*(1-(1-k)**4));k<1&&requestAnimationFrame(anda)};requestAnimationFrame(anda)};
+ const agora=()=>{if(!menos||Date.now()-olhou<6e4)return;olhou=Date.now();
+  fetch('https://api.github.com/repos/maisumfernando/fg-launcher/releases?per_page=100').then(r=>r.ok?r.json():[]).then(l=>mostra(l.reduce((s,v)=>s+(v.draft?0:Math.max(0,v.assets.reduce((q,a)=>q+(/^FG-Launcher(-Leve)?(-\d[\d.]*)?\.apk$/.test(a.name)?a.download_count:0),0)-(menos[v.tag_name]||0))),0))).catch(()=>{})};
+ fetch(new URL('downloads.json',$('script[src$="site.js"]').src)).then(r=>r.ok?r.json():0).then(d=>{if(!d)return;mostra(d.total);menos=d.descontos;agora()}).catch(()=>{});
+ /* Quem deixou a página aberta e voltou a ela vê o número de agora, sem recarregar. */
+ document.addEventListener('visibilitychange',()=>document.hidden||agora())}
 
 /* Abas da instalação */
 const abas=$$('[role=tab]');abas.forEach(a=>a.onclick=()=>abas.forEach(b=>{const s=a===b;b.setAttribute('aria-selected',s);$('#'+b.getAttribute('aria-controls')).hidden=!s}));

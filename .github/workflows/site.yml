@@ -1,5 +1,6 @@
 # Monta a pasta docs/ nos idiomas do launcher (tools/site/gerar.py) e a publica em https://maisumfernando.github.io/fg-launcher/
-# De meia em meia hora, vê se o número de downloads ou a lista de versões mudou (tools/site/numeros.py) e só então publica de novo.
+# De tempos em tempos, vê se o número de downloads ou a lista de versões mudou (tools/site/numeros.py) e só então publica de novo. O GitHub atrasa e
+# pula essas rodadas, e às vezes não faz nenhuma: por isso a página aberta pergunta o número de agora por conta própria (docs/site.js).
 name: Publicar o site
 on:
   push:
@@ -8,7 +9,7 @@ on:
   release:
     types: [published, edited, deleted]
   schedule:
-    - cron: '13,43 * * * *'
+    - cron: '8,23,38,53 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
