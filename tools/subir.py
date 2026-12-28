@@ -180,7 +180,13 @@ def compilado(nome):
     return " ".join(re.findall(r"status=[\w-]+", d[i:i + 900].split("\n  [")[0])[:1])
 def volta(nome, aperta):
     """Do Android 14 em diante, a instalação por arquivo guarda o assistente, e nem os ajustes protegidos o ligam. O launcher vem para a frente e o religa com um OK."""
-    vale(espera(lambda: frente() == P, 45), "sem o assistente, o launcher veio sozinho para a frente"); time.sleep(9); vale(acha("Religar o assistente", 5) is not None, "ele explica e oferece religar"); foto(f"{nome}-guardado")
+    veio = espera(lambda: frente() == P, 45)
+    if not veio:
+        # O aviso da troca vem do Android. Se ele não chegou, a fila dele diz onde parou.
+        fila = sh("dumpsys activity broadcasts"); print("a fila de avisos do Android:", flush=True)
+        for l in [l.strip() for l in fila.splitlines() if re.search(r"PACKAGE_REPLACED|PACKAGE_ADDED|MEDIA_SCANNER|fglauncher|(?i:blocked|deferred|dispatch(ing|ed))", l)][:40]: print("     ", l[:240], flush=True)
+        for l in [l for l in adb("logcat", "-d", "-v", "time").splitlines() if re.search(r"fglauncher|UpgradeReceiver|BroadcastQueue|ANR in|Background activity", l)][-25:]: print("     ", l[6:260], flush=True)
+    vale(veio, "sem o assistente, o launcher veio sozinho para a frente"); time.sleep(9); vale(acha("Religar o assistente", 5) is not None, "ele explica e oferece religar"); foto(f"{nome}-guardado")
     print("a depuração da TV:", sh("ss -ltn 2>/dev/null | grep 5555; getprop service.adb.tcp.port; settings get global adb_enabled").split(), assistente(), flush=True)
     aperta(); vale(espera(lambda: assistente()["ligado"], 60), f"com um OK, o assistente voltou: {assistente()}"); foto(f"{nome}-religado")
 
