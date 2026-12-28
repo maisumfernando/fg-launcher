@@ -20,6 +20,8 @@ jobs:
         include:
           - { nome: '1.7', ref: 'v1.7' }
           - { nome: 'agora', ref: '' }
+          # O primeiro arquivo da 1.7 que foi para a TCL: só para a prova de uso, que o compara com as de depois.
+          - { nome: '1.7-primeiro', ref: '9da33227' }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -35,19 +37,21 @@ jobs:
         env:
           REF: ${{ matrix.ref }}
           NOMES: ${{ contains(github.event.head_commit.message, '[medir:perfil]') && '1' || '' }}
+          PULA: ${{ matrix.nome == '1.7-primeiro' && !contains(github.event.head_commit.message, '[medir:uso') && '1' || '' }}
         run: |
+          [ -z "$PULA" ] || { mkdir -p /tmp/sai; exit 0; }
           [ -z "$REF" ] || git checkout -q "$REF"
           # Para achar onde o tempo vai, a compilação que guarda os nomes.
           [ -z "$NOMES" ] || { for v in 1 2 3; do ./gradlew --no-daemon :app:assembleCompletaSaidas -q && break; sleep 40; done; mkdir -p /tmp/sai; cp app/build/outputs/apk/completa/saidas/*.apk "/tmp/sai/${{ matrix.nome }}.apk"; exit; }
           for v in 1 2 3; do ./gradlew --no-daemon :app:assembleCompletaEnsaio -q || ./gradlew --no-daemon :app:assembleEnsaio -q && break; sleep 40; done
           mkdir -p /tmp/sai; cp $(find app/build/outputs/apk -name '*ensaio*.apk' | grep -v leve | head -1) "/tmp/sai/${{ matrix.nome }}.apk"
       - uses: actions/upload-artifact@v4
-        with: { name: 'medir-${{ matrix.nome }}', path: /tmp/sai, retention-days: 3 }
+        with: { name: 'medir-${{ matrix.nome }}', path: /tmp/sai, retention-days: 3, if-no-files-found: ignore }
   # Em 4K, onde a interface é desenhada numa superfície menor. A TV emulada nunca entrega mais de 1920 pontos ao aplicativo: vai noutro
   # aparelho. Repintar só o pedaço que mudou depende de a placa dizer que idade tem cada quadro, e a do emulador só diz isso pelo Vulkan.
   parcial:
     needs: compilar
-    if: always() && contains(github.event.head_commit.message, '[medir') && !contains(github.event.head_commit.message, '[medir:hd]') && !contains(github.event.head_commit.message, '[medir:fraca]') && !contains(github.event.head_commit.message, '[medir:perfil]') && !contains(github.event.head_commit.message, '[medir:memoria]') && !contains(github.event.head_commit.message, '[medir:pedacos]')
+    if: always() && contains(github.event.head_commit.message, '[medir') && !contains(github.event.head_commit.message, '[medir:hd]') && !contains(github.event.head_commit.message, '[medir:uso') && !contains(github.event.head_commit.message, '[medir:fraca]') && !contains(github.event.head_commit.message, '[medir:perfil]') && !contains(github.event.head_commit.message, '[medir:memoria]') && !contains(github.event.head_commit.message, '[medir:pedacos]')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -115,6 +119,52 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'fluidez-${{ matrix.nome }}', path: telas/, retention-days: 7 }
+  # O launcher perde a agilidade com o uso? A mesma navegação, recém-aberto e depois de muito uso, com os dados de um mês, e versão contra versão.
+  # Roda quando a mensagem traz [medir:uso].
+  uso:
+    needs: compilar
+    if: always() && contains(github.event.head_commit.message, '[medir:uso')
+    runs-on: ubuntu-latest
+    timeout-minutes: 85
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Cada versão com a aparência de fábrica dela, e as três com a mesma.
+          - { nome: 'fabrica', modo: aparencia, versoes: '1.7-primeiro 1.7 agora', jeitos: 'café e fundo parado, vidro e foto trocando' }
+          - { nome: 'fabrica-fraca', modo: aparencia, versoes: '1.7-primeiro 1.7 agora', jeitos: 'café e fundo parado, vidro e foto trocando', cota: '15000 10000' }
+          # O que cada parte da aparência custa.
+          - { nome: 'aparencia', modo: aparencia, versoes: 'agora', jeitos: '' }
+          - { nome: 'aparencia-fraca', modo: aparencia, versoes: 'agora', jeitos: '', cota: '15000 10000' }
+          - { nome: 'longo-1.7', modo: uso, versoes: '1.7' }
+          - { nome: 'longo-agora', modo: uso, versoes: 'agora' }
+          - { nome: 'longo-agora-fraca', modo: uso, versoes: 'agora', cota: '15000 10000' }
+          - { nome: 'mes', modo: mes, versoes: '1.7 agora' }
+    name: uso-${{ matrix.nome }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'medir-*', path: /tmp/comparar, merge-multiple: true }
+      - run: |
+          ls -la /tmp/comparar
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install --quiet pillow
+      - name: Medir
+        uses: reactivecircus/android-emulator-runner@v2
+        env: { FRACA: '${{ matrix.cota }}', JEITOS_: '${{ matrix.jeitos }}' }
+        with:
+          api-level: 31
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          cores: ${{ matrix.cota && 2 || 4 }}
+          ram-size: ${{ matrix.cota && '1536M' || '4096M' }}
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: if [ -n "$JEITOS_" ]; then export JEITOS="$JEITOS_"; fi; timeout 4700 python3 tools/duracao.py /tmp/comparar ${{ matrix.modo }} ${{ matrix.versoes }}
+      - if: always()
+        run: python3 tools/capturas_no_registro.py telas 60 800
   # Que partes do código são usadas de verdade: a lista que o Android compila de antemão.
   receita:
     if: contains(github.event.head_commit.message, '[receita]')
