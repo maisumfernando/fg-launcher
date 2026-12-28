@@ -301,7 +301,7 @@ class MainActivity : ComponentActivity() {
         // Soltar um botão que não foi apertado aqui não é um pedido: algumas TVs mandam só isso ao ligar.
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) downKey = if (hub.dawn.groggy) 0 else event.keyCode
         if (event.action == KeyEvent.ACTION_UP && hub.store.now.onboarded && event.keyCode == downKey) when (event.keyCode) {
-            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_NOTIFICATION -> { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)); return true }
+            KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_NOTIFICATION -> { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)); if (event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_NOTIFICATION) onePanel(); return true }
             // Em alguns controles, este é o nome do botão de voz. Entregue ao Android, ele chama o assistente, como na tela de fábrica; a busca do
             // launcher só o atende numa TV sem assistente. Até a 1.7, ela o tomava sempre, e nessas TVs o botão de voz não falava com ninguém.
             KeyEvent.KEYCODE_SEARCH -> if (com.fglauncher.app.system.Original.voices(hub).isEmpty()) { hub.events.tryEmit(UiEvent.Open(Place.SEARCH)); return true }
@@ -354,11 +354,23 @@ class MainActivity : ComponentActivity() {
         current = this
         com.fglauncher.app.remote.Front.enter(this)
         touched = System.currentTimeMillis()
-        hub.tv.refresh(); hub.watch.refresh()
+        hub.tv.refresh(); hub.watch.refresh(); hub.weather.look()
         hub.tv.compile()
         immersive()
         listen(); grip()
         if (hub.calmAt > 0) { if (SystemClock.elapsedRealtime() - hub.calmAt < 6_000 && hub.store.now.onboarded) calm = true; hub.calmAt = 0 }
+    }
+
+    private var yielding: kotlinx.coroutines.Job? = null
+    /**
+     * Sem o assistente, o launcher não segura o botão da engrenagem: algumas TVs o entregam aqui e, ao mesmo tempo, abrem o painel delas, e a pessoa
+     * ficava com dois, um sobre o outro. Se uma janela que não é nossa toma as teclas logo em seguida, o nosso sai.
+     */
+    private fun onePanel() {
+        if (com.fglauncher.app.system.HelperService.instance != null) return
+        yielding?.cancel(); yielding = lifecycleScope.launch {
+            repeat(30) { kotlinx.coroutines.delay(100); if (!window.decorView.hasWindowFocus()) { android.util.Log.i("FG", "a TV abriu o painel dela: o do launcher sai"); hub.events.emit(UiEvent.Fold); return@launch } }
+        }
     }
 
     private var minding: kotlinx.coroutines.Job? = null

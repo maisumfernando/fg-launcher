@@ -7,10 +7,10 @@ def vai(alvo, tecla="baixo", vezes=30):
         c.aperta(tecla, gap=.25)
     print("não cheguei em", alvo, "parei em", foco()); return False
 def alto(alvo): c.aperta("cima", "cima"); time.sleep(.6); return vai(alvo, "esq", 6) or vai(alvo, "dir", 8)
-def ajustes(secao): sh("input keyevent 82"); time.sleep(3); vai(secao); c.aperta("dir"); time.sleep(1)
+def ajustes(secao): alto("Ajustes"); c.aperta("ok"); time.sleep(3); vai(secao); c.aperta("dir"); time.sleep(1)
 calma(); instala(); c = Controle(); assistente(True)
 # ---- 1. A sombra do relógio
-com(); foto(f"ideia1-{API}-com"); ajustes("Tela inicial"); vale(vai("Relógio"), "Relógio, nos ajustes da tela inicial"); c.aperta("ok"); time.sleep(1.5); foto(f"ideia1-{API}-janela"); vale(vai("Sombra nas letras", "baixo", 8), f"a escolha está ali: {foco()!r}"); foto(f"ideia1-{API}-janela-b"); c.aperta("ok"); vale(guardado().get("clockShade") is False, "OK tira a sombra")
+com(bar=["settings"]); foto(f"ideia1-{API}-com"); ajustes("Tela inicial"); vale(vai("Relógio"), "Relógio, nos ajustes da tela inicial"); c.aperta("ok"); time.sleep(1.5); foto(f"ideia1-{API}-janela"); vale(vai("Sombra nas letras", "baixo", 8), f"a escolha está ali: {foco()!r}"); foto(f"ideia1-{API}-janela-b"); c.aperta("ok"); vale(guardado().get("clockShade") is False, "OK tira a sombra")
 for _ in range(3): c.aperta("voltar"); time.sleep(.8)
 time.sleep(2); foto(f"ideia1-{API}-sem")
 # ---- 2. O canto das estatísticas
@@ -19,7 +19,7 @@ for canto in ("", "topright", "bottomright", "bottomleft"):
     c.aperta("voltar"); time.sleep(1); vale(frente() == P, f"{canto or 'automático'}: Voltar fecha o painel e fica no launcher")
 # ---- 3. A capa direto do celular
 def png(w, h, cor): linha = b"\0" + bytes(cor) * w; f = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d)); return b"\x89PNG\r\n\x1a\n" + f(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + f(b"IDAT", zlib.compress(linha * h)) + f(b"IEND", b"")
-S = "com.android.tv.settings"; com(favorites=[S], hideAddresses=0); antes = guardado(); vai("Configurações", "baixo", 3) or vai("Settings", "baixo", 3); print("foco:", foco()); c.aperta("ok", segura=1.2); time.sleep(1.5); vale(vai("Trocar a capa"), f"menu do aplicativo: {foco()!r}"); c.aperta("ok"); time.sleep(1.2); foto(f"ideia3-{API}-lista"); vale(vai("Enviar do celular", "baixo", 4), "a lista oferece enviar do celular"); c.aperta("ok"); time.sleep(3.5); foto(f"ideia3-{API}-codigo")
+S = "com.android.tv.settings"; com(favorites=[S], hideAddresses=0); antes = guardado(); vai("Settings", "cima", 6) or vai("Settings", "baixo", 3); print("foco:", foco()); c.aperta("ok", segura=1.2); time.sleep(1.5); vale(vai("Trocar a capa"), f"menu do aplicativo: {foco()!r}"); c.aperta("ok"); time.sleep(1.2); foto(f"ideia3-{API}-lista"); vale(vai("Enviar do celular", "baixo", 4), "a lista oferece enviar do celular"); c.aperta("ok"); time.sleep(3.5); foto(f"ideia3-{API}-codigo")
 end = next((x for x in textos() if x.startswith("http://")), ""); m = re.search(r":(\d+)/(\w+)", end)
 if vale(m, "a janela do código abre"):
     adb("forward", "tcp:18080", f"tcp:{m[1]}"); r = urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:18080/{m[2]}/upload?kind=cover&name=capa-azul.png", data=png(640, 360, (20, 90, 220)), method="POST"), timeout=20).read().decode(); print("resposta ao celular:", r[:200]); time.sleep(3); foto(f"ideia3-{API}-pronta"); j = guardado()
@@ -27,5 +27,8 @@ if vale(m, "a janela do código abre"):
     # Uma imagem em Recebidos também serve.
     urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:18080/{m[2]}/upload?kind=file&name=capa-verde.png", data=png(640, 360, (30, 170, 80)), method="POST"), timeout=20).read(); time.sleep(1); c.aperta("ok", segura=1.2); time.sleep(1.5); vai("Trocar a capa"); c.aperta("ok"); time.sleep(1.2); t = " ".join(textos()); foto(f"ideia3-{API}-recebidos"); vale("capa-verde" in t and "capa-azul" in t, "a lista mostra a enviada e a de Recebidos"); c.aperta("voltar")
 # ---- 4. O painel original da TV
-com(bar=["tvpanel", "settings"]); vale(alto("Painel original"), f"entra na barra do alto: {foco()!r}"); foto(f"ideia4-{API}-barra"); c.aperta("ok"); time.sleep(4); foto(f"ideia4-{API}-painel"); w = sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").strip(); print("na frente:", frente(), w[-300:]); vale(not re.search(rf"mCurrentFocus=.*{re.escape(P)}/", w), "o painel que abre é o da TV"); time.sleep(3); vale(not re.search(rf"mCurrentFocus=.*{re.escape(P)}/", sh("dumpsys window | grep mCurrentFocus")), "e o launcher não passa à frente dele"); c.aperta("inicio"); time.sleep(2.5); vale(frente() == P, "Início volta ao launcher")
+com(bar=["tvpanel", "settings"]); vale(alto("Painel original"), f"entra na barra do alto: {foco()!r}"); foto(f"ideia4-{API}-barra"); c.aperta("ok"); time.sleep(2.6); foto(f"ideia4-{API}-painel"); w = sh("dumpsys window | grep -E 'mCurrentFocus|mFocusedApp'").strip(); print("na frente:", frente(), w[-300:]); nosso = lambda: bool(re.search(rf"mCurrentFocus=.*{re.escape(P)}/", sh("dumpsys window | grep mCurrentFocus")))
+if nosso(): vale(tem("não mostrou um painel"), f"esta TV não tem painel, e a pessoa fica sabendo: {textos()[-6:]}")
+else:
+    time.sleep(3); vale(not nosso(), "o painel que abre é o da TV, e o launcher não passa à frente dele"); c.aperta("inicio"); time.sleep(2.5); vale(frente() == P and nosso(), f"Início volta ao launcher: {frente()}")
 fim("ideias")

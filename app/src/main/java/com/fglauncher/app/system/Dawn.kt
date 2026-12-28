@@ -65,7 +65,7 @@ class Dawn(private val hub: Hub) {
         val slept = if (darkAt > 0) now() - darkAt else 0L
         litAt = now()
         Log.i("FG", "a TV acendeu depois de ${slept / 1000} s")
-        HelperService.instance?.dawned() ?: stay()
+        HelperService.instance?.dawned() ?: stay(); hub.weather.look()
         if (slept > 0) open(slept, before)
     }
 

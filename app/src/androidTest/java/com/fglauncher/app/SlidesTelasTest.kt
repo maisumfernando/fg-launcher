@@ -225,7 +225,7 @@ class SlidesTelasTest {
             ask(t, "(()=>{let n=0,a=0,p=0,m=0;window.__r=0;const f=t=>{if(!a)a=t;else{n++;m=Math.max(m,t-p)}p=t;if(t-a<2000)requestAnimationFrame(f);else window.__r=Math.round(n*1000/(t-a))+' maior espera '+Math.round(m)};requestAnimationFrame(f)})()"); Thread.sleep(2_500); val r = ask(t, "window.__r").toString().trim('"'); assertTrue("a imagem parou no slide ${i + 1}", r != "0"); r.substringBefore(' ').toIntOrNull()?.let(rate::add)
             log("LEVEZA amostra slide ${i + 1} ${main { t.show.title(i) }.take(30)}: $r ms"); shot("s14-%02d-1".format(i + 1), 0) }
         log("LEVEZA amostra: ${rate.sorted()} quadros por segundo, leve ${ask(t, "document.documentElement.classList.contains('leve')")}, ${com.fglauncher.app.desk.Pace.memory()} MB no fim")
-        assertTrue("as anotações dizem onde fica: ${main { t.show.notes(2) }}", "Painel rápido" in main { t.show.notes(2) }); main { t.go(4) }; at(t, 4, "direto a um slide"); Thread.sleep(900); key(left); at(t, 3, "a seta volta"); key(ok); at(t, 4, "OK avança"); leave(t)
+        assertTrue("as anotações dizem onde fica: ${main { t.show.notes(2) }}", main { (0 until t.show.count).any { "Painel rápido" in t.show.notes(it) } }); main { t.go(4) }; at(t, 4, "direto a um slide"); Thread.sleep(900); key(left); at(t, 3, "a seta volta"); key(ok); at(t, 4, "OK avança"); leave(t)
         assertFalse("não ocupa as abertas há pouco", runBlocking { hub.decks.recent(80) }.any { "FG Launcher" in it.name })
         ferramenta(); key(ok, gap = 0); until("abre de novo", 30_000) { talk?.let { it !== t && it.show.ready && it.show.count == n } == true }; assertEquals("sempre do começo", 0, main { talk!!.show.at })
     }

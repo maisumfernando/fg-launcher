@@ -2,6 +2,7 @@ package com.fglauncher.app.data
 
 import com.fglauncher.app.core.Http
 import com.fglauncher.app.core.I18n
+import com.fglauncher.app.core.Patience
 import com.fglauncher.app.core.Store
 import com.fglauncher.app.core.get
 import com.fglauncher.app.core.k
@@ -11,7 +12,6 @@ import com.fglauncher.app.core.str
 import com.fglauncher.app.ui.kit.Glyph
 import com.fglauncher.app.ui.kit.Ic
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -28,6 +28,7 @@ data class Place(val name: String, val region: String, val lat: Double, val lon:
 
 /** Previsão do Open-Meteo: gratuita, sem cadastro e sem chave. Só a coordenada da cidade escolhida é enviada. */
 class WeatherRepo(private val store: Store, scope: CoroutineScope) {
+    private val patience = Patience(android.os.SystemClock::elapsedRealtime)
     private val state = MutableStateFlow<Weather?>(null)
     val now: StateFlow<Weather?> = state
 
@@ -36,13 +37,17 @@ class WeatherRepo(private val store: Store, scope: CoroutineScope) {
             combine(store.config.map { it.lat to it.lon }.distinctUntilChanged(), I18n.now.map { fahrenheit(it) }.distinctUntilChanged()) { at, _ -> at }.collectLatest { (lat, lon) ->
                 state.value = null
                 if (lat == 0.0 && lon == 0.0) return@collectLatest
+                var fails = 0
                 while (true) {
-                    val ok = runCatching { state.value = fetch(lat, lon) }.isSuccess
-                    delay(if (ok) 20 * 60_000L else 60_000L)
+                    fails = if (runCatching { state.value = fetch(lat, lon) }.isSuccess) 0 else fails + 1
+                    if (patience.rest(Patience.wait(fails, 20 * 60_000L), eager = fails > 0)) fails = 0
                 }
             }
         }
     }
+
+    /** A TV acendeu, ou o launcher voltou à frente: se a previsão já passou da hora, ela é pedida agora. */
+    fun look() = patience.nudge()
 
     private fun fahrenheit(language: String = I18n.now.value) = language == "en-US"
 
