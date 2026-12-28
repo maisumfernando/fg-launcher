@@ -56,7 +56,7 @@ def veste(p, fundo="PHOTO"):
     alvo = f"/data/data/{p}/files/config.json"; apps = []
     for l in sh("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER; cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER").splitlines():
         m = re.match(r"\s+([\w.]+)/", l); m and m[1] not in apps and m[1] != p and apps.append(m[1])
-    k = json.loads(sh(f"cat {alvo}") or "{}"); k["ambient"] = fundo; k["calmAfter"] = 0; k["favorites"] = apps[:10]; k["onboarded"] = True
+    k = json.loads(sh(f"cat {alvo}") or "{}"); k["ambient"] = fundo; k["calmAfter"] = 0; k["favorites"] = apps[:10]; k["onboarded"] = True; k["rowsWatch"] = True
     k["rows"] = [{"id": i, "title": t, "kind": x} for i, t, x in FILEIRAS] + [{"id": f"g{n}", "title": f"Grupo {n}", "kind": "GROUP", "apps": apps[n:] + apps[:n]} for n in (1, 2, 3)]
     pathlib.Path("/tmp/config.json").write_text(json.dumps(k)); adb("push", "/tmp/config.json", "/data/local/tmp/c.json"); sh(f"cat /data/local/tmp/c.json > {alvo}; rm -f /data/data/{p}/files/config.anterior.json"); print("   aplicativos:", len(apps), flush=True)
 FRACA = bool(os.environ.get("FRACA"))

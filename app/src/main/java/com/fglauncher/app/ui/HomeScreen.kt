@@ -61,7 +61,6 @@ import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.RowKind
 import com.fglauncher.app.core.RowSpec
 import com.fglauncher.app.core.t
-import com.fglauncher.app.data.ProgramCard
 import com.fglauncher.app.data.detailOf
 import com.fglauncher.app.data.nameOf
 import com.fglauncher.app.data.shown
@@ -111,9 +110,12 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     val nest = com.fglauncher.app.ui.kit.LocalNest.current
     /** Lembra o item das fileiras em que a pessoa estava. */
     val below = remember(nest) { com.fglauncher.app.ui.kit.Nest(nest) }
-    val continueList by produceState(emptyList<ProgramCard>(), conf.rows) { if (conf.rows.any { it.kind == RowKind.CONTINUE && it.visible }) value = hub.apps.continueWatching() }
+    val continueList by hub.watch.cards.collectAsState()
+    val access by hub.tv.access.collectAsState()
+    val blind = remember(access, active, continueList) { hub.watch.blind(access.notifications) }
 
     val installed = remember(apps) { apps.map { it.pkg }.toSet() }
+    LaunchedEffect(conf.rows, conf.watchOff, conf.watchKeep, conf.hidden, conf.locked, installed) { hub.watch.refresh() }
     val lists = remember(conf.rows, conf.uses, conf.favorites, conf.hidden, conf.cameras, installed) {
         conf.rows.associate { r ->
             r.id to when (r.kind) { RowKind.FAVORITES -> conf.favorites; RowKind.NOW -> hub.apps.forNow(conf); RowKind.RECENTS -> hub.apps.recents(conf); RowKind.GROUP -> r.apps; else -> emptyList() }.filter { it in installed && it !in conf.hidden || conf.cameraOf(it) != null || it.startsWith(Config.TOOL) && thing(it.removePrefix(Config.TOOL)) != null }
@@ -125,7 +127,7 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
             RowKind.NOW -> lists[r.id].orEmpty().size > 1
             RowKind.RECENTS, RowKind.GROUP -> lists[r.id].orEmpty().isNotEmpty()
             RowKind.INPUTS -> inputs.isNotEmpty()
-            RowKind.CONTINUE -> continueList.isNotEmpty()
+            RowKind.CONTINUE -> continueList.isNotEmpty() || blind
             RowKind.SHORTCUTS -> conf.shortcuts.isNotEmpty() || conf.shortcutsBelow.isNotEmpty()
             RowKind.CAMERAS -> conf.cameras.isNotEmpty() || cine != null
         }
@@ -204,7 +206,10 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
                             val place = hand(row, cam.id, conf.cameras.map { it.id }) { c, order -> c.copy(cameras = order(c.cameras.map { it.id }).mapNotNull { id -> c.cameras.firstOrNull { it.id == id } }) }
                             CameraCard(hub, cam, place, height = 94.dp, moving = moving == row.id to cam.id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> CameraMenu(hub, cam, close, onMove = if (conf.cameras.size > 1) ({ moving = row.id to cam.id }) else null) } }) { openCamera(hub, cam.id) }
                         } }
-                        RowKind.CONTINUE -> continueList.map { p -> Piece(p.id) { ProgramTile(p, onFocus = { onGlow(null) }) { hub.apps.openProgram(p) } } }
+                        RowKind.CONTINUE -> if (continueList.isEmpty()) listOf(Piece("ligar") { GlyphCard(Ic.play, t("Mostrar o que você estava assistindo"), width = 164.dp * (conf.cardSize / 100f), height = 92.dp * (conf.cardSize / 100f), onFocus = { onGlow(null) }, onLong = { modals.open { close -> WatchSheet(hub, close) } }) { modals.open { close -> WatchSheet(hub, close) } } })
+                        else continueList.mapIndexed { n, p -> Piece(p.key) {
+                            WatchTile(hub, p, Modifier.glide(), requester = if (i == 0 && n == 0) first else null, onFocus = onGlow, onLong = { modals.open { close -> WatchMenu(hub, p, close) } }) { if (!hub.watch.open(p)) hub.toast(t("Este aplicativo não pôde ser aberto")) }
+                        } }
                     }, below = if (row.kind == RowKind.SHORTCUTS && conf.shortcuts.isNotEmpty() && conf.shortcutsBelow.isNotEmpty()) shortcuts(row, below = true) else null)
                 } } } }
             }
@@ -299,15 +304,3 @@ private fun Hero(hub: Hub, onOpen: (Place) -> Unit, onTip: (String?) -> Unit, mo
 
 /** A largura da faixa do alto antes de a tela dizer a verdadeira: 960, menos as duas margens. */
 private val WIDTH = 864.dp
-
-@Composable
-fun ProgramTile(p: ProgramCard, onFocus: () -> Unit, onClick: () -> Unit) {
-    val touch = rememberTouch()
-    Column(Modifier.width(184.dp), Arrangement.spacedBy(9.dp)) {
-        CardFrame(touch, Modifier.size(184.dp, 103.dp), Fg.conf.corner.dp, onFocus = onFocus, onClick = onClick) {
-            coil3.compose.AsyncImage(p.art, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-            if (p.progress > 0.01f) com.fglauncher.app.ui.kit.Meter(p.progress, Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(8.dp))
-        }
-        Column { Txt(p.title, Type.small, lines = 1, slide = touch.rested); if (p.detail.isNotBlank()) Txt(p.detail, Type.small, Fg.c.muted, lines = 1) }
-    }
-}

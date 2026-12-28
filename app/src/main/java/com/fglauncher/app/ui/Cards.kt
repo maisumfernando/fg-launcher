@@ -134,7 +134,7 @@ fun AppCard(hub: Hub, pkg: String, modifier: Modifier = Modifier, width: Dp = ca
 fun CardLabel(name: String, touch: Touch) = Txt(name, Type.small, Fg.c.text.copy(alpha = if (LocalShade.current != null) 0.94f else if (Fg.c.dark) 0.66f else 0.74f), Modifier.fillMaxWidth().graphicsLayer { translationY = 5.dp.toPx() * touch.heat.value }, lines = 1, align = TextAlign.Center, slide = touch.rested, heat = touch.heat, hot = Fg.c.text)
 
 /** Fundo da capa quando o aplicativo não traz arte larga: a cor do ícone, escurecida até o texto branco ficar legível. */
-private fun cover(c: Color): Brush {
+internal fun cover(c: Color): Brush {
     val argb = android.graphics.Color.rgb((c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt())
     val (_, chroma, hue) = Oklch.of(argb)
     return Brush.linearGradient(listOf(Color(Oklch.argb(0.52, chroma.coerceAtMost(0.17), hue)), Color(Oklch.argb(0.40, chroma.coerceAtMost(0.15), hue + 12))))

@@ -113,6 +113,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
 
         Section("inicio", t("Tela inicial"), Ic.house, t("O que aparece ao ligar a TV e em que ordem."), items = listOf(
             Item(t("Fileiras"), t("Ordem, nomes e o que fica à mostra"), Ic.layout, t("{0} à mostra", c.rows.count { it.visible })) { m.open { close -> RowsEditor(hub, close) } },
+            Item(t("Continuar assistindo"), t("De quais aplicativos, e o que o launcher lembra"), Ic.play) { m.open { close -> com.fglauncher.app.ui.WatchSheet(hub, close) } },
             Item(t("Câmeras na tela inicial"), t("Nos favoritos, com a prévia ao vivo ou a última imagem"), Ic.camera, c.favorites.count { c.cameraOf(it) != null }.let { if (it == 0) null else "$it" }) { m.open { close -> com.fglauncher.app.ui.HomeCameras(hub, close) } },
             Item(t("Ferramentas na tela inicial"), t("Ferramentas e jogos junto dos aplicativos favoritos"), Ic.wrench, c.favorites.count { it.startsWith(Config.TOOL) }.let { if (it == 0) null else "$it" }) { m.open { close -> com.fglauncher.app.ui.tools.HomeTools(hub, close) } },
             Item(t("Botões do alto"), t("Ponha, tire e mude de lugar. Na tela inicial, é só segurar OK num deles"), Ic.dots, "${c.bar.size}") { com.fglauncher.app.ui.barEditing.value = true; hub.events.tryEmit(UiEvent.Open(Place.HOME)) },
@@ -284,7 +285,7 @@ fun sections(hub: Hub, c: Config, m: Modals, refresh: () -> Unit): List<Section>
                 m.pick(t("Esconder endereços"), listOf(1 to t("Só o texto"), 2 to t("Texto e códigos QR"), 0 to t("Desligado")), c.hideAddresses, mapOf(2 to t("O código QR do celular também leva o endereço dentro dele"))) { v -> set { it.copy(hideAddresses = v) } }
             })
             add(Item(t("Permissões do launcher"), t("O que foi liberado e para que serve"), Ic.checkCircle, Permissions.list(hub).let { l -> "${l.count { it.granted }}/${l.size}" }) { m.open { close -> PermissionsSheet(hub, close) } })
-            add(Item(t("Apagar o histórico de uso"), t("É o que alimenta \"Abertos recentemente\" e \"Mais usados neste horário\""), Ic.trash) { set { it.copy(uses = emptyMap()) }; hub.toast(t("Histórico apagado")) })
+            add(Item(t("Apagar o histórico de uso"), t("É o que alimenta \"Continuar assistindo\", \"Abertos recentemente\" e \"Mais usados neste horário\""), Ic.trash) { set { it.copy(uses = emptyMap()) }; hub.watch.forget(); hub.toast(t("Histórico apagado")) })
             add(Item(t("Privacidade da TV"), glyph = Ic.wrench, needs = dev.opens(Settings.ACTION_PRIVACY_SETTINGS, Settings.ACTION_SECURITY_SETTINGS), run = screen(Settings.ACTION_PRIVACY_SETTINGS, Settings.ACTION_SECURITY_SETTINGS)))
         }),
 

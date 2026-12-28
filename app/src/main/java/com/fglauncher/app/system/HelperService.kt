@@ -25,6 +25,7 @@ import com.fglauncher.app.MainActivity
 import com.fglauncher.app.core.Camera
 import com.fglauncher.app.core.Config
 import com.fglauncher.app.core.Keymap
+import com.fglauncher.app.core.Morning
 import com.fglauncher.app.core.Press
 import com.fglauncher.app.core.RemoteButton
 import com.fglauncher.app.core.Taps
@@ -72,7 +73,7 @@ class HelperService : AccessibilityService() {
         instance = this
         if (!hub.store.now.helperOn) hub.store.edit { it.copy(helperOn = true) }
         serviceInfo = serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or (if (Build.VERSION.SDK_INT >= 33) AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR else 0) }
-        hub.tv.refresh(); Reader.check(this)
+        hub.tv.refresh(); Reader.check(this); hub.dawn.booted()
         // Quem está configurando a TV volta sozinho para o launcher assim que liga o assistente.
         if (!hub.store.now.onboarded) Actions.home(this)
         filterJob = hub.scope.launch {
@@ -116,7 +117,19 @@ class HelperService : AccessibilityService() {
         val stock = hub.tv.stock(pkg)
         // O painel da TV e a tela inicial dela são do mesmo aplicativo. Tratar o painel como tela inicial fechava o painel e jogava o foco
         // para o primeiro item do launcher.
-        if (!stock) { if (panelOf(event.className?.toString())) { if (!guest) trade(before); return }; if (pkg !in rooms) guest = false } else if (board(event.className?.toString(), before)) { if (!guest) trade(before); return } else if (guest && homes.isNotEmpty() && event.className?.toString() in homes) guest = false
+        val window = event.className?.toString()
+        if (if (stock) board(window, before) else panelOf(window)) {
+            if (guest) return
+            val now = android.os.SystemClock.elapsedRealtime()
+            when (Morning.judge(!stock || named(window), now - quickAt, hub.store.now.quickSeen, hub.dawn.litAgo, before == null || before == packageName || hub.tv.stock(before) || MainActivity.visible || now - MainActivity.leftAt < 1_200, Morning.wakes(window)).also { android.util.Log.i("FG", "a TV mostrou $window: $it") }) {
+                Morning.Verdict.TRADE -> trade(before)
+                // Uma janela que a TV abriu por conta própria não é um pedido de painel. Sem isto, ligar a TV abria o painel rápido.
+                Morning.Verdict.HOME -> { Actions.home(this); tries = 0; main.removeCallbacks(regain); main.postDelayed(regain, 900) }
+                Morning.Verdict.LEAVE -> guest = true
+            }
+            return
+        }
+        if (!stock) { if (pkg !in rooms) guest = false } else if (guest && homes.isNotEmpty() && window in homes) guest = false
         door.front(pkg, false, hub.apps.all.value.any { it.pkg == pkg })
         if (!hub.tv.stock(pkg) && pkg != before) hub.apps.onFront(pkg)
         // Sem a depuração, o botão Início ainda abre a tela original: o assistente troca de volta na hora.
@@ -163,10 +176,13 @@ class HelperService : AccessibilityService() {
     /** Em algumas TVs, o painel mora num aplicativo só dele, e não no da tela inicial. */
     private fun panelOf(window: String?) = window != null && window in boards && hub.store.now.let { it.quickKey && it.onboarded }
 
+    /** A própria TV chama esta janela de painel. */
+    private fun named(window: String?) = window != null && (window in boards || BOARD.containsMatchIn(window.substringAfterLast('.')))
+
     /** Esta janela da TV é o painel dela? Pelo nome que a TV anuncia ou, se ela não anuncia nenhum, por ter aparecido sem ninguém apertar Início. [behind] é quem estava na frente. */
     private fun board(window: String?, behind: String?): Boolean {
         if (window == null || window in homes || !hub.store.now.quickKey || !hub.store.now.onboarded) return false
-        if (window in boards || BOARD.containsMatchIn(window.substringAfterLast('.'))) return true
+        if (named(window)) return true
         val now = android.os.SystemClock.elapsedRealtime()
         // Por cima de um jogo ou de um aplicativo vale o mesmo: uma tela da TV que não é a inicial dela, sem ninguém apertar Início, é o painel.
         return homes.isNotEmpty() && window.contains('.') && !window.startsWith("android.") && now - homeAt > 2_500 && (MainActivity.visible || now - MainActivity.leftAt < 1_200 || behind.let { it != null && it != packageName && !hub.tv.stock(it) })
@@ -215,14 +231,18 @@ class HelperService : AccessibilityService() {
     private fun arrived(pkg: String) { if (guest && board == null && android.os.SystemClock.elapsedRealtime() - askedAt < 3_000) board = pkg }
 
     private var quickHeld = false
+    private var quickDown = false
+    /** Quando o botão de configurações rápidas foi apertado pela última vez. */
+    private var quickAt = -60_000L
     private val quickLong = Runnable { quickHeld = true; tvPanel() }
 
     /** Um toque abre o painel do launcher; segurar abre o da TV. */
     private fun quick(e: KeyEvent): Boolean {
-        if (e.keyCode != KeyEvent.KEYCODE_NOTIFICATION && e.keyCode != KeyEvent.KEYCODE_SETTINGS || !hub.store.now.let { it.quickKey && it.onboarded }) return false
+        if (e.keyCode !in GEAR || !hub.store.now.let { it.quickKey && it.onboarded }) return false
         when (e.action) {
-            KeyEvent.ACTION_DOWN -> if (e.repeatCount == 0) { quickHeld = false; main.removeCallbacks(quickLong); main.postDelayed(quickLong, 650) }
-            KeyEvent.ACTION_UP -> { main.removeCallbacks(quickLong); if (!quickHeld) ourPanel() }
+            // Nos primeiros instantes depois de a TV acender, este botão não é da pessoa: é a TV se arrumando. E soltar sem ter apertado não conta.
+            KeyEvent.ACTION_DOWN -> if (e.repeatCount == 0) { quickHeld = false; quickDown = !hub.dawn.groggy; main.removeCallbacks(quickLong); if (quickDown) main.postDelayed(quickLong, 650) }
+            KeyEvent.ACTION_UP -> { main.removeCallbacks(quickLong); if (quickDown && !quickHeld) ourPanel(); quickDown = false }
         }
         return true
     }
@@ -295,6 +315,7 @@ class HelperService : AccessibilityService() {
         val conf = hub.store.now
         val here = front.orEmpty()
         if (code == KeyEvent.KEYCODE_HOME) { guest = false; homeAt = android.os.SystemClock.elapsedRealtime() }
+        if (code in GEAR && !hub.dawn.groggy) { quickAt = android.os.SystemClock.elapsedRealtime(); if (!conf.quickSeen && event.deviceId > 0) hub.store.edit { it.copy(quickSeen = true) } }
         val button = Keymap.find(buttons(conf), code, event.scanCode)?.takeIf { !it.paused && here !in conf.plainApps }
         val rules = button?.let { Keymap.rules(conf, it, here) }.orEmpty()
         if (button == null || rules.isEmpty()) {
@@ -332,6 +353,12 @@ class HelperService : AccessibilityService() {
     private var homeHeld = false
     /** Segurar Início abre o painel rápido por cima do que estiver aberto, como nas TVs com Google. */
     private val homeLong = Runnable { homeHeld = true; Actions.run(hub, "panel") }
+
+    /** Recolhe tudo o que está por cima da tela. */
+    fun fold() { closePanel(); closeSheet(); Overs.closeFive(); Overs.closeStrip() }
+
+    /** A TV acendeu. Se ela trouxe a tela de fábrica, o launcher volta ao lugar dele, com ou sem aviso do Android. */
+    fun dawned() { quickDown = false; guest = false; tries = 0; main.removeCallbacks(quickLong); main.removeCallbacks(homeLong); main.removeCallbacks(regain); main.postDelayed(regain, 1_300) }
 
     private fun goHome() {
         closePanel(); closeSheet(); Overs.closeFive(); Overs.closeStrip()
@@ -718,6 +745,8 @@ class HelperService : AccessibilityService() {
         val trading get() = android.os.SystemClock.elapsedRealtime() - traded < 2_500
         /** Como os painéis de TV costumam se chamar por dentro. */
         private val BOARD = Regex("dashboard|quick.?setting|quick.?panel|notification|side.?panel|control.?center", RegexOption.IGNORE_CASE)
+        /** Os nomes que o botão de configurações rápidas tem no Android. */
+        private val GEAR = setOf(KeyEvent.KEYCODE_NOTIFICATION, KeyEvent.KEYCODE_SETTINGS)
         /** As teclas que andam pela tela de escolha de botões. */
         val STEERING = setOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_BACK)
         /** As que abrem ou fecham o que está na tela: depois delas, um aplicativo que aparece foi escolhido pela pessoa. */

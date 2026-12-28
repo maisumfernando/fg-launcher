@@ -1,0 +1,121 @@
+package com.fglauncher.app.system
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.os.PowerManager
+import android.os.SystemClock
+import android.provider.Settings
+import android.util.Log
+import com.fglauncher.app.Hub
+import com.fglauncher.app.MainActivity
+import com.fglauncher.app.UiEvent
+import com.fglauncher.app.core.Morning
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * A TV que liga. Desligada pelo controle, ela quase nunca desliga de verdade: dorme, e ao ligar só acende a tela. O Android não avisa os
+ * aplicativos de que ela ligou, porque para ele nada recomeçou. É preciso olhar para a tela. Aqui se sabe quando ela acendeu, o que estava à mostra
+ * antes, e se abre o que a pessoa escolheu para abrir ao ligar.
+ */
+class Dawn(private val hub: Hub) {
+    private val power by lazy { hub.app.getSystemService(PowerManager::class.java) }
+    private val notes by lazy { hub.app.getSharedPreferences("placa", Context.MODE_PRIVATE) }
+    private fun now() = SystemClock.elapsedRealtime()
+
+    @Volatile private var darkAt = 0L
+    @Volatile private var litAt = -Morning.DAWN
+    private var before: String? = null
+    private var opening: Job? = null
+    private var opened = -120_000L
+
+    /** Há quanto tempo a TV acendeu; zero, com ela apagada. O próprio Android ligando também conta. */
+    val litAgo: Long get() = if (!power.isInteractive) 0 else minOf(now() - litAt, now())
+    /** A TV acabou de acender: um botão que chega agora foi o de ligar. */
+    val groggy: Boolean get() = litAgo < Morning.GROGGY
+
+    /** Quem está na frente, pelo assistente ou, sem ele, pelo registro de uso da TV. */
+    private fun front(): String? = when {
+        com.fglauncher.app.remote.Front.now != null -> hub.app.packageName
+        HelperService.instance != null -> HelperService.instance?.front
+        else -> hub.apps.latest()
+    }
+
+    fun start() {
+        val bell = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { if (i.action == Intent.ACTION_SCREEN_OFF) slept() else woke() } }
+        val what = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) }
+        runCatching { if (Build.VERSION.SDK_INT >= 33) hub.app.registerReceiver(bell, what, Context.RECEIVER_NOT_EXPORTED) else hub.app.registerReceiver(bell, what) }
+        hub.scope.launch { delay(1_500); booted() }
+    }
+
+    private fun slept() {
+        opening?.cancel(); darkAt = now(); before = if (MainActivity.visible || now() - MainActivity.leftAt < 3_000) hub.app.packageName else front()
+        // Um painel que ficou aberto quando a TV foi desligada estaria aberto quando ela ligasse.
+        HelperService.instance?.fold(); hub.events.tryEmit(UiEvent.Fold); hub.watch.rest()
+        Log.i("FG", "a TV apagou, com $before na frente")
+    }
+
+    private fun woke() {
+        val slept = if (darkAt > 0) now() - darkAt else 0L
+        litAt = now()
+        Log.i("FG", "a TV acendeu depois de ${slept / 1000} s")
+        HelperService.instance?.dawned() ?: stay()
+        if (slept > 0) open(slept, before)
+    }
+
+    /**
+     * Sem o assistente, ninguém traz o launcher de volta quando a TV amanhece na tela de fábrica, embora ele estivesse à mostra ao desligar. Quem
+     * deixou o launcher aparecer por cima dos outros aplicativos pode contar com ele aqui.
+     */
+    private fun stay() {
+        if (before != hub.app.packageName || !hub.store.now.let { it.homeGuard && it.onboarded }) return
+        hub.scope.launch {
+            for (wait in listOf(1_300L, 1_500L, 3_000L)) {
+                delay(wait)
+                if (!power.isInteractive || HelperService.instance != null || com.fglauncher.app.remote.Front.now != null) return@launch
+                val here = withContext(Dispatchers.IO) { hub.apps.latest() }
+                if (here != null && here != hub.app.packageName && !hub.tv.stock(here)) return@launch
+                Log.i("FG", "a TV acendeu na tela de fábrica, e sem o assistente: volta")
+                runCatching { Actions.home(hub.app, reset = false) }
+            }
+        }
+    }
+
+    /**
+     * A TV ligou de verdade, da tomada ou de um reinício. O aviso do Android chega tarde numa TV lenta, e algumas nem deixam que ele chegue: quem
+     * notar primeiro, seja esse aviso, o assistente ou a própria tela inicial, cuida disso, uma vez só.
+     */
+    fun booted() {
+        val turn = runCatching { Settings.Global.getInt(hub.app.contentResolver, Settings.Global.BOOT_COUNT) }.getOrDefault(-1)
+        if (notes.getInt("ligou", -2) == turn) return
+        notes.edit().putInt("ligou", turn).commit()
+        // Instalado ou atualizado com a TV já em uso.
+        if (now() > 300_000) return
+        Log.i("FG", "a TV ligou agora: ${now() / 1000} s")
+        open(Long.MAX_VALUE, null)
+    }
+
+    private fun open(slept: Long, before: String?) {
+        val start = hub.store.now.startApp
+        if (start.isEmpty() || !hub.store.now.onboarded) return
+        opening?.cancel()
+        opening = hub.scope.launch {
+            // A TV ainda está se arrumando: o que ela ou um celular for abrir aparece nestes instantes.
+            delay(if (before == null) 3_500 else 2_200)
+            if (!power.isInteractive || now() - opened < 60_000 && slept == Long.MAX_VALUE) return@launch
+            val here = front()
+            val home = { p: String -> p == hub.app.packageName || hub.tv.stock(p) }
+            // Numa TV lenta, o aviso de que ela ligou chega um minuto depois. Quem já abriu outra coisa não é tirado de lá.
+            val late = before == null && now() > 90_000 && here != null && !home(here)
+            val go = !late && Morning.opens(start, slept, before, here, home)
+            Log.i("FG", "ao ligar, abrir $start: ${if (go) "sim" else "não"} (antes $before, agora $here)")
+            if (go) { opened = now(); Actions.run(hub, start) }
+        }
+    }
+}

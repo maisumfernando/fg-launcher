@@ -89,8 +89,8 @@ fun RowsEditor(hub: Hub, close: () -> Unit) {
             Line(t(r.title), if (r.kind == RowKind.GROUP) t("Grupo com {0} aplicativos", r.apps.size) else null, Ic.list, on = r.visible, modifier = Modifier.animateItem(), onKey = { k ->
                 when (k) { KeyEvent.KEYCODE_DPAD_LEFT -> { put(rows.moved(i, -1)); true }; KeyEvent.KEYCODE_DPAD_RIGHT -> { put(rows.moved(i, 1)); true }; else -> false }
             }, onLong = {
-                modals.pick<String>(t(r.title), buildList { add("name" to t("Mudar o nome")); if (r.kind == RowKind.GROUP) add("del" to t("Apagar o grupo")) }, null) { v ->
-                    if (v == "del") put(hub.store.now.rows.filterNot { it.id == r.id }) else modals.type(t("Mudar o nome"), t(r.title)) { n -> if (n.isNotEmpty()) put(hub.store.now.rows.map { if (it.id == r.id) it.copy(title = n) else it }) }
+                modals.pick<String>(t(r.title), buildList { if (r.kind == RowKind.CONTINUE) add("watch" to t("O que aparece aqui")); add("name" to t("Mudar o nome")); if (r.kind == RowKind.GROUP) add("del" to t("Apagar o grupo")) }, null) { v ->
+                    if (v == "watch") modals.open { c -> com.fglauncher.app.ui.WatchSheet(hub, c) } else if (v == "del") put(hub.store.now.rows.filterNot { it.id == r.id }) else modals.type(t("Mudar o nome"), t(r.title)) { n -> if (n.isNotEmpty()) put(hub.store.now.rows.map { if (it.id == r.id) it.copy(title = n) else it }) }
                 }
             }) { put(rows.map { if (it.id == r.id) it.copy(visible = !it.visible) else it }) }
         }

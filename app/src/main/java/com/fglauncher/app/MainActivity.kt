@@ -298,7 +298,9 @@ class MainActivity : ComponentActivity() {
             if (event.action == KeyEvent.ACTION_DOWN) { if (event.repeatCount == 0) waking = event.keyCode } else if (event.action == KeyEvent.ACTION_UP && waking == event.keyCode) { waking = 0; calm = false }
             return true
         }
-        if (event.action == KeyEvent.ACTION_UP && hub.store.now.onboarded) when (event.keyCode) {
+        // Soltar um botão que não foi apertado aqui não é um pedido: algumas TVs mandam só isso ao ligar.
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) downKey = if (hub.dawn.groggy) 0 else event.keyCode
+        if (event.action == KeyEvent.ACTION_UP && hub.store.now.onboarded && event.keyCode == downKey) when (event.keyCode) {
             KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_NOTIFICATION -> { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)); return true }
             KeyEvent.KEYCODE_SEARCH -> { hub.events.tryEmit(UiEvent.Open(Place.SEARCH)); return true }
         }
@@ -322,11 +324,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private var eaten = 0
+    private var downKey = 0
     override fun onStop() { super.onStop(); eaten = 0; hub.previews.landed() }
     override fun onResume() {
         super.onResume()
         if (hub.previews.going?.started == true) hub.previews.landed()
-        hub.tv.keepHelper()
+        hub.dawn.booted(); hub.tv.keepHelper()
         if (HelperService.instance != null) told = false
         hub.scope.launch { com.fglauncher.app.system.Emojis.load(hub.app) }
         minding = lifecycleScope.launch {
@@ -339,7 +342,7 @@ class MainActivity : ComponentActivity() {
         current = this
         com.fglauncher.app.remote.Front.enter(this)
         touched = System.currentTimeMillis()
-        hub.tv.refresh()
+        hub.tv.refresh(); hub.watch.refresh()
         hub.tv.compile()
         immersive()
         listen(); grip()

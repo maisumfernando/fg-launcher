@@ -57,6 +57,8 @@ class Hub(val app: Context) {
     val tv = Tv(app, store, scope)
     val net = Net(app, tv)
     val apps = AppsRepo(app, store, scope)
+    /** O que se assistiu há pouco. */
+    val watch by lazy { com.fglauncher.app.data.WatchRepo(this) }
     val weather = WeatherRepo(store, scope)
     val photos = PhotoRepo(app, store)
     val aerial = AerialRepo(app, store)
@@ -65,6 +67,8 @@ class Hub(val app: Context) {
     val sleep = SleepTimer(app, tv, scope)
     /** Quem diz à TV que ela está em uso, com música tocando ou com os vídeos aéreos na tela. */
     val vigil = com.fglauncher.app.system.Vigil(this)
+    /** A hora em que a TV acende, e o que se abre com ela. */
+    val dawn by lazy { com.fglauncher.app.system.Dawn(this) }
     /** Os fones, as caixas de som e os controles Bluetooth desta TV. */
     val blue by lazy { com.fglauncher.app.system.Blue(this) }
     /** O que este aparelho tem: menus de peças que faltam não aparecem. */
@@ -124,7 +128,7 @@ class FgApp : Application(), SingletonImageLoader.Factory {
         val hub = Hub.get(this)
         I18n.load(this, hub.store.now.language)
         if (hub.store.now.phoneNotices) hub.phone.start()
-        hub.vigil.start()
+        hub.vigil.start(); hub.dawn.start()
         // Quando a versão nova entra com o launcher aberto, o Android também avisa; quem chegar primeiro arruma a casa.
         hub.scope.launch { kotlinx.coroutines.delay(2_500); com.fglauncher.app.system.Upgrade.after(hub, front = false); hub.apps.covers.settle(); kotlinx.coroutines.delay(4_000); if (hub.updater.fresh()) hub.toast(com.fglauncher.app.core.t("FG Launcher atualizado para a {0}. O que mudou está em Ajustes, Atualizações.", BuildConfig.VERSION_NAME)) }
         hub.updater.start()

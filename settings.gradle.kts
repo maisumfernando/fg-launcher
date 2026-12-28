@@ -17,3 +17,5 @@ dependencyResolutionManagement {
 rootProject.name = "fg-launcher"
 include(":app")
 include(":ponte")
+// Aplicativos de vídeo de mentira, só para os testes.
+include(":cinema")

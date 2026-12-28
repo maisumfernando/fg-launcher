@@ -70,14 +70,14 @@ class Vigil(private val hub: Hub) {
     private fun listen() {
         if (hears()) heardAt = now()
         sound.value = now() - heardAt < GRACE
-        settle()
+        settle(); hub.watch.glance(heardAt >= now() - 500)
         if (listening?.isActive == true || !sound.value) return
         listening = hub.scope.launch {
             while (true) {
                 delay(TICK)
                 if (hears()) heardAt = now()
                 sound.value = now() - heardAt < GRACE
-                settle()
+                settle(); hub.watch.glance(heardAt >= now() - 500)
                 if (!sound.value) break
             }
             listening = null

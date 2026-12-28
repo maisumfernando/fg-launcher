@@ -121,6 +121,7 @@ class NoticeService : NotificationListenerService() {
     private fun publish(controllers: List<MediaController>) {
         val best = controllers.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: controllers.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PAUSED && it.metadata != null }
         Notices.setPlaying(best?.let(::describe))
+        runCatching { hub.watch.heard(controllers) }
     }
 
     private fun describe(c: MediaController): NowPlaying? {

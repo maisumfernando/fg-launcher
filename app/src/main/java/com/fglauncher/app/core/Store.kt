@@ -70,7 +70,7 @@ class Store(context: Context, private val scope: CoroutineScope = CoroutineScope
          * fábrica muda, quem já usa o launcher continua vendo o que via.
          */
         private val BEFORE = mapOf("theme" to JsonPrimitive("cafe"), "glass" to JsonPrimitive(0), "glassBlur" to JsonPrimitive(Config.PLAIN_BLUR), "living" to JsonPrimitive("crema"),
-            "ambient" to JsonPrimitive("LIVING"), "photoSource" to JsonPrimitive("bing"), "photoSeconds" to JsonPrimitive(0))
+            "ambient" to JsonPrimitive("LIVING"), "photoSource" to JsonPrimitive("bing"), "photoSeconds" to JsonPrimitive(0), "rowsWatch" to JsonPrimitive(false))
 
         private fun read(all: JsonObject): Config? = runCatching { json.decodeFromJsonElement(Config.serializer(), JsonObject(BEFORE + all)) }.getOrNull() ?: runCatching {
             val good = all.filter { (k, v) -> runCatching { json.decodeFromJsonElement(Config.serializer(), JsonObject(mapOf(k to v))) }.isSuccess }

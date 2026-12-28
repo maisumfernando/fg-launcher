@@ -364,8 +364,8 @@ class NovidadesTest {
                             if (foto) shot("n08-$nome-${luz.name.lowercase()}-$desfoque-$onde-$forca", 0)
                         }
                         val guarda = nome == "xadrez" || nome == "branco" || forca == 100
-                        leitor.espera(4_000) { leitor.tem("Abertos recentemente") }; mede("inicio", guarda && forca != 40)
-                        ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; leitor.espera(4_000) { !leitor.tem("Abertos recentemente") }; Thread.sleep(700); mede("ajustes", guarda)
+                        leitor.espera(4_000) { leitor.tem("Atalhos") }; mede("inicio", guarda && forca != 40)
+                        ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; leitor.espera(4_000) { !leitor.tem("Atalhos") }; Thread.sleep(700); mede("ajustes", guarda)
                         if (forca == 70) { val atras = leitor.textos().toSet(); ins.runOnMainSync { hub.events.tryEmit(UiEvent.Show { close -> Box(Modifier.fillMaxSize(), Alignment.Center) { ClockSheet(hub, close) } }) }; Thread.sleep(1_300); mede("janela", guarda, atras) }
                         ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(600)
                     }
@@ -391,10 +391,10 @@ class NovidadesTest {
                 val c = contrastes(menos); medidos += c.size; log("fábrica $nome $onde: ${c.size} textos, piores ${c.take(4).joinToString { "%.1f \"%s\"".format(it.first, it.second.take(24)) }}")
                 c.filter { it.first < 3.0 }.forEach { falhas += "$nome $onde: %.1f \"%s\"".format(it.first, it.second.take(30)) }; shot("n23-$nome-$onde", 0)
             }
-            leitor.espera(4_000) { leitor.tem("Abertos recentemente") }; mede("inicio")
+            leitor.espera(4_000) { leitor.tem("Atalhos") }; mede("inicio")
             var atras = leitor.textos().toSet(); open(Place.CENTRAL); leitor.espera(6_000) { leitor.tem("Volume") }; Thread.sleep(900); mede("painel", atras); key(back); Thread.sleep(700)
             atras = leitor.textos().toSet(); sh("input keyevent --longpress $ok"); Thread.sleep(1_300); mede("menu", atras); key(back); Thread.sleep(600)
-            ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; leitor.espera(4_000) { !leitor.tem("Abertos recentemente") }; Thread.sleep(700); mede("ajustes")
+            ins.runOnMainSync { hub.pending.value = Place.SETTINGS }; leitor.espera(4_000) { !leitor.tem("Atalhos") }; Thread.sleep(700); mede("ajustes")
             ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(600)
         }
         hub.photos.mine.listFiles().orEmpty().filter { it.name.startsWith("teste-") }.forEach { it.delete() }; conf { it.copy(photoPinned = "") }

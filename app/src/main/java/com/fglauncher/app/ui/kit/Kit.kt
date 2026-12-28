@@ -582,9 +582,8 @@ fun Qr(text: String, size: Dp, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun Meter(part: Float, modifier: Modifier = Modifier, color: Color = Fg.c.accent) {
+fun Meter(part: Float, modifier: Modifier = Modifier, color: Color = Fg.c.accent, back: Color = Fg.c.line) {
     val v = rememberMola(part.coerceIn(0f, 1f), 200f)
-    val back = Fg.c.line
     Canvas(modifier.height(7.dp)) {
         val r = androidx.compose.ui.geometry.CornerRadius(size.height)
         drawRoundRect(back, cornerRadius = r)

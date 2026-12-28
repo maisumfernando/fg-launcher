@@ -14,7 +14,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
-import android.media.tv.TvContract
 import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
 import android.net.Uri
@@ -40,8 +39,6 @@ import java.util.concurrent.ConcurrentHashMap
 enum class AppKind(val label: String) { VIDEO(k("Filmes e séries")), MUSIC(k("Música")), GAME(k("Jogos")), LIVE(k("TV e esportes")), NEWS(k("Notícias")), TOOL(k("Ferramentas")), OTHER(k("Outros")) }
 
 data class AppEntry(val pkg: String, val label: String, val kind: AppKind, val forTv: Boolean, val system: Boolean, val installed: Long, val enabled: Boolean = true)
-
-data class ProgramCard(val id: Long, val title: String, val detail: String, val art: String?, val intent: String?, val pkg: String, val progress: Float)
 
 /** A capa de um aplicativo: a arte larga de TV quando existe; senão, o ícone sobre a cor dele. */
 class AppArt(val banner: Bitmap?, val icon: Bitmap?, val color: Int)
@@ -179,6 +176,9 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
 
     private fun push(pkg: String) { opened.remove(pkg); opened.addFirst(pkg); while (opened.size > 12) opened.removeLast() }
 
+    /** Aberto por outro caminho que não [launch], como um cartão de "Continuar assistindo". */
+    fun used(pkg: String) { opening[pkg] = android.os.SystemClock.uptimeMillis(); note(pkg) }
+
     private fun note(pkg: String) {
         push(pkg)
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -195,6 +195,14 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
         fun ok(p: String) = p != front && all.value.any { it.pkg == p }
         return opened.firstOrNull(::ok) ?: store.now.uses.entries.sortedByDescending { it.value.last }.map { it.key }.firstOrNull(::ok)
     }
+
+    /** O aplicativo que está na frente, pelo registro de uso da TV: só para quando o assistente não está ligado para dizer. */
+    fun latest(): String? = runCatching {
+        val end = System.currentTimeMillis(); val e = android.app.usage.UsageEvents.Event(); var last: String? = null
+        val all = app.getSystemService(UsageStatsManager::class.java).queryEvents(end - 6 * 3_600_000L, end)
+        while (all.hasNextEvent()) { all.getNextEvent(e); if (e.eventType == @Suppress("DEPRECATION") android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) last = e.packageName }
+        last
+    }.getOrNull()
 
     fun recents(c: Config): List<String> = c.uses.entries.sortedByDescending { it.value.last }.map { it.key }.filter { p -> all.value.any { it.pkg == p } }.take(10)
 
@@ -249,27 +257,6 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
     }
 
     fun uninstall(pkg: String) = runCatching { app.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", pkg, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
-
-    // ---- Continuar assistindo ----
-
-    suspend fun continueWatching(): List<ProgramCard> = withContext(Dispatchers.IO) {
-        runCatching {
-            app.contentResolver.query(TvContract.WatchNextPrograms.CONTENT_URI, null, null, null, null)?.use { c ->
-                fun s(n: String) = c.getColumnIndex(n).takeIf { it >= 0 && !c.isNull(it) }?.let(c::getString)
-                fun l(n: String) = c.getColumnIndex(n).takeIf { it >= 0 && !c.isNull(it) }?.let(c::getLong) ?: 0L
-                buildList {
-                    while (c.moveToNext()) {
-                        val length = l(TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS)
-                        add(ProgramCard(l("_id"), s(TvContract.WatchNextPrograms.COLUMN_TITLE).orEmpty(), s(TvContract.WatchNextPrograms.COLUMN_EPISODE_TITLE) ?: s(TvContract.WatchNextPrograms.COLUMN_SHORT_DESCRIPTION).orEmpty(),
-                            s(TvContract.WatchNextPrograms.COLUMN_POSTER_ART_URI), s(TvContract.WatchNextPrograms.COLUMN_INTENT_URI), s(TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME).orEmpty(),
-                            if (length > 0) (l(TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS).toFloat() / length).coerceIn(0f, 1f) else 0f))
-                    }
-                }.filter { it.title.isNotBlank() && it.intent != null }.take(20)
-            }
-        }.getOrNull().orEmpty()
-    }
-
-    fun openProgram(p: ProgramCard): Boolean = runCatching { app.startActivity(Intent.parseUri(p.intent, Intent.URI_INTENT_SCHEME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess || launch(p.pkg)
 
     // ---- Capas ----
 

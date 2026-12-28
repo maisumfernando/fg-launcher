@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.fglauncher.app.Hub
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** O Android acabou de trocar o launcher por uma versão nova dele mesmo. */
@@ -42,8 +41,9 @@ class BootReceiver : BroadcastReceiver() {
             // ele e abriu um aplicativo não é tirado de lá.
             val gone = com.fglauncher.app.MainActivity.leftAt > 0 && HelperService.instance?.front?.let(hub.tv::stock) != true && com.fglauncher.app.remote.Front.now == null
             if (com.fglauncher.app.remote.Front.now == null && !gone) Actions.home(hub.app)
-            val start = hub.store.now.startApp
-            if (start.isNotEmpty() && !gone) { delay(3_000); Actions.run(hub, start) }
+            if (gone) return
+            // Se a própria tela inicial já viu a TV ligar, o aplicativo escolhido já foi aberto.
+            hub.dawn.booted()
         }
     }
 }

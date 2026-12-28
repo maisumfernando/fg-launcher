@@ -151,6 +151,12 @@ data class Config(
     val owner: String = "",
     val hero: HeroSize = HeroSize.TALL,
     val rows: List<RowSpec> = defaultRows,
+    /** "Continuar assistindo" já tomou o lugar de "Abertos recentemente", o que aconteceu na 1.8. */
+    @EncodeDefault val rowsWatch: Boolean = true,
+    /** Aplicativos que a pessoa não quer ver em "Continuar assistindo". */
+    val watchOff: Set<String> = emptySet(),
+    /** O launcher lembra o que se assistiu, só dentro da TV, para os aplicativos que não contam isso a ela. */
+    val watchKeep: Boolean = true,
     /** Aplicativos, pelo nome do pacote, câmeras, como "cam:id", e ferramentas e jogos, como "tool:id", na ordem em que aparecem. */
     val favorites: List<String> = emptyList(),
     val hidden: Set<String> = emptySet(),
@@ -230,6 +236,8 @@ data class Config(
     val mouseSpeed: Int = 100,
     /** O botão de configurações rápidas do controle abre o painel do launcher, e não o da TV. */
     val quickKey: Boolean = true,
+    /** Nesta TV, esse botão passa pelo launcher. Quando ele não foi apertado, uma janela da TV que apareça sozinha não é o painel que a pessoa pediu. */
+    val quickSeen: Boolean = false,
     /** As telas da TV que a pessoa mostrou ao launcher: ver [com.fglauncher.app.system.Original]. */
     val screens: Map<String, String> = emptyMap(),
 
@@ -324,7 +332,7 @@ data class Config(
         communities = communities.filterNot(::retired),
         photoFavorites = photoFavorites.map(::unnamed),
         photoPinned = unnamed(photoPinned),
-        rows = renamed(),
+        rows = renamed().let { if (rowsWatch || it == defaultRows) it else watchFirst(it) }, rowsWatch = true,
         shortcuts = shortcuts.let { if ("tools" !in it && rows.any { r -> r.title == "Para agora" }) it + "tools" + "games" else it }.let { if (!desk.known && "desktop" !in it) it + "desktop" else it },
         // Quem já arrumou os atalhos fica com os dele, numa fileira só; quem não mexeu recebe as duas de fábrica.
         shortcutsBelow = if (shortcutsTwo || shortcuts == defaultShortcuts) shortcutsBelow else emptyList(),
@@ -366,6 +374,17 @@ data class Config(
         return l
     }
 
+    /**
+     * "Continuar assistindo" entra no lugar de "Abertos recentemente", se ela ainda está onde veio de fábrica, logo abaixo dos favoritos. Quem a mudou
+     * de lugar ou a tirou fica com a tela como arrumou.
+     */
+    private fun watchFirst(now: List<RowSpec>): List<RowSpec> {
+        val seen = now.filter { it.visible }; val at = seen.indexOfFirst { it.kind == RowKind.FAVORITES }
+        val old = seen.getOrNull(at + 1)?.takeIf { at >= 0 && it.kind == RowKind.RECENTS } ?: return now
+        val new = (now.firstOrNull { it.kind == RowKind.CONTINUE } ?: defaultRows.first { it.kind == RowKind.CONTINUE }).copy(visible = true)
+        return now.mapNotNull { if (it.id == old.id) new else if (it.id == new.id) null else it } + old.copy(visible = false)
+    }
+
     /** De quantos em quantos segundos a foto troca. Zero: não troca. */
     val photoTurn: Int get() = if (photoSeconds > 0) photoSeconds else photoEvery * 60
     fun turning(seconds: Int): Config = copy(photoEvery = maxOf(1, seconds / 60), photoSeconds = if (seconds < 60) seconds else 0)
@@ -387,12 +406,12 @@ data class Config(
         const val PLAIN_BLUR = 60
         val defaultRows = listOf(
             RowSpec("favorites", RowKind.FAVORITES, k("Favoritos")),
-            RowSpec("recents", RowKind.RECENTS, k("Abertos recentemente")),
+            RowSpec("continue", RowKind.CONTINUE, k("Continuar assistindo")),
             RowSpec("shortcuts", RowKind.SHORTCUTS, k("Atalhos")),
             RowSpec("cameras", RowKind.CAMERAS, k("Câmeras")),
             RowSpec("inputs", RowKind.INPUTS, k("Entradas")),
             RowSpec("now", RowKind.NOW, k("Mais usados neste horário"), visible = false),
-            RowSpec("continue", RowKind.CONTINUE, k("Continuar assistindo"), visible = false),
+            RowSpec("recents", RowKind.RECENTS, k("Abertos recentemente"), visible = false),
         )
         // As listas de fábrica nunca vão para o arquivo (ver encodeDefaults, em Store): quem não mexeu nelas recebe o botão novo ao atualizar, e quem mexeu fica com a sua.
         /** Em cima, o que se procura no meio de um jogo ou de um filme; embaixo, rolando, o que se usa menos. */
