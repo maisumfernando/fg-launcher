@@ -145,6 +145,8 @@ data class Config(
     // Tela inicial
     val clock: ClockStyle = ClockStyle.WIDE,
     val clockSize: Int = 100,
+    /** A sombra em volta da hora e da data, sobre uma foto. Há quem prefira a letra limpa. */
+    val clockShade: Boolean = true,
     val clock24: Boolean = true,
     val showDate: Boolean = true,
     val greeting: Boolean = false,

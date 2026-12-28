@@ -50,6 +50,7 @@ import com.fglauncher.app.ui.kit.Glass
 import com.fglauncher.app.ui.kit.Ic
 import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Line
+import com.fglauncher.app.ui.kit.LocalShade
 import com.fglauncher.app.ui.kit.SliderLine
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.keepFocus
@@ -67,7 +68,7 @@ fun HeroClock(time: String, day: String, weather: Weather?, modifier: Modifier =
     if (conf.clock == ClockStyle.HIDDEN) return
     val short = conf.hero == HeroSize.SHORT
     val stacked = conf.clock == ClockStyle.STACKED
-    Column(modifier.padding(bottom = if (short) 6.dp else 14.dp)) {
+    CompositionLocalProvider(LocalShade provides LocalShade.current?.takeIf { conf.clockShade }) { Column(modifier.padding(bottom = if (short) 6.dp else 14.dp)) {
         if (conf.greeting && !short) Txt(greeting(conf.owner), Type.heading, c.accent)
         val room = when (conf.hero) { HeroSize.TALL -> 1f; HeroSize.MEDIUM -> 0.66f; HeroSize.SHORT -> 0.42f }
         val size = conf.clockSize / 100f * when (conf.clock) { ClockStyle.COMPACT -> 0.36f; ClockStyle.STACKED -> room * 0.84f; else -> room }
@@ -84,7 +85,7 @@ fun HeroClock(time: String, day: String, weather: Weather?, modifier: Modifier =
                 }
             }
         }
-    }
+    } }
 }
 
 /** A tela inicial em miniatura, com as proporções de verdade: o que couber aqui cabe na TV. */
@@ -124,6 +125,7 @@ fun ClockSheet(hub: Hub, close: () -> Unit) {
                 Column(Modifier.keepFocus()) {
                     ClockStyle.entries.forEach { s -> Line(t(s.label), requester = if (s == conf.clock) first else null, onFocus = { look = s }, end = { heat -> if (s == conf.clock) Icon(Ic.check, 18.dp, Fg.c.accent, true, heat = heat, hot = Fg.c.onAccent) }) { hub.store.edit { it.copy(clock = s) }; close() } }
                 }
+                if (conf.clock != ClockStyle.HIDDEN) Line(t("Sombra nas letras"), t("Ajuda a ler a hora sobre uma foto"), on = conf.clockShade) { hub.store.edit { it.copy(clockShade = !it.clockShade) } }
                 SliderLine(t("Tamanho"), conf.clockSize, 60..140, 10, bar = 90.dp) { v -> hub.store.edit { it.copy(clockSize = v) } }
                 Txt(t("Altura do topo"), Type.small, Fg.c.muted, Modifier.padding(start = 16.dp, top = 6.dp))
                 Row(Modifier.padding(start = 10.dp, top = 4.dp).lane(), Arrangement.spacedBy(8.dp)) { HeroSize.entries.forEach { h -> Chip(t(h.label), conf.hero == h) { hub.store.edit { it.copy(hero = h) } } } }
