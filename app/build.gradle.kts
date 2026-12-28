@@ -26,10 +26,10 @@ android {
         applicationId = "com.fglauncher.app"
         minSdk = 26
         targetSdk = 36
-        // O número interno só cresce: 17 é a 1.7, e os dois últimos dizem qual das compilações dela. As de teste vão até 89; a que vai ao
-        // público é a 1790, e por isso entra por cima de qualquer uma delas.
-        versionCode = (project.findProperty("codigo") as String?)?.toInt() ?: 1790
-        versionName = "1.7"
+        // O número interno só cresce: 18 é a 1.8, e os dois últimos dizem qual das compilações dela. As de teste vão até 89; a que vai ao
+        // público é a 1890, e por isso entra por cima de qualquer uma delas.
+        versionCode = (project.findProperty("codigo") as String?)?.toInt() ?: 1890
+        versionName = "1.8"
         // De onde o launcher fica sabendo de uma versão nova, e de onde ele aceita baixá-la. Só os testes no emulador mudam isso.
         buildConfigField("String", "FONTE", "\"${project.findProperty("fonte") ?: "https://maisumfernando.github.io/fg-launcher/versao.json"}\"")
         buildConfigField("String", "ORIGEM", "\"${project.findProperty("origem") ?: "https://github.com/maisumfernando/fg-launcher/releases/download/"}\"")

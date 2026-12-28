@@ -269,14 +269,16 @@ class Updater(private val hub: Hub) {
     /** Esta é a primeira vez que a versão nova abre. */
     internal suspend fun arrived(from: Int) {
         withContext(Dispatchers.IO) { shelf.deleteRecursively() }
-        val r = notes.getString("chegando", null)?.let { runCatching { Store.json.decodeFromString(Release.serializer(), it) }.getOrNull() }?.takeIf { it.code == BuildConfig.VERSION_CODE }
-        notes.edit().remove("achada").remove("chegando").remove("depois").remove("pergunta").remove("tentada").remove("vezes").putString("novidades", r?.let { Store.json.encodeToString(Release.serializer(), it) }).putInt("novo", BuildConfig.VERSION_CODE).apply()
+        notes.edit().remove("achada").remove("chegando").remove("depois").remove("pergunta").remove("tentada").remove("vezes").remove("novidades").putInt("novo", BuildConfig.VERSION_CODE).apply()
         flow.value = State.Rest
         Log.i("FG", "chegou da versão $from para a ${BuildConfig.VERSION_CODE}")
     }
 
-    /** O que mudou nesta versão: o que a página contou ou, se ela veio por arquivo, o que o próprio launcher traz escrito. */
-    fun news(): List<String> = notes.getString("novidades", null)?.let { runCatching { Store.json.decodeFromString(Release.serializer(), it) }.getOrNull() }?.takeIf { it.code == BuildConfig.VERSION_CODE }?.let { Releases.news(it, I18n.current.tag) }?.takeIf { it.isNotEmpty() } ?: NEWS.map { t(it) }
+    /**
+     * O que mudou nesta versão, como o próprio launcher traz escrito. O que a página conta é para antes da troca: ali cabe um aviso, como o de que a tela
+     * original da TV aparece por um instante, que depois não diz mais nada.
+     */
+    fun news(): List<String> = NEWS.map { t(it) }
 
     /** Verdadeiro uma vez, logo depois de uma troca, para o launcher contar que mudou. */
     fun fresh(): Boolean = notes.getInt("novo", 0) == BuildConfig.VERSION_CODE && run { notes.edit().remove("novo").apply(); true }
@@ -290,12 +292,12 @@ class Updater(private val hub: Hub) {
 
         /** As novidades desta versão, para quem a instalou por arquivo. */
         val NEWS = listOf(
-            k("O launcher se atualiza sozinho: a versão nova chega pela própria TV."),
-            k("O botão de configurações rápidas do controle abre o painel do launcher."),
-            k("Segure OK num botão do alto para mudar de lugar, trocar ou pôr outro."),
-            k("Apresentações de PowerPoint, LibreOffice, PDF e HTML abrem na TV."),
-            k("Estatísticas do vídeo: resolução, quadros, HDR e som do que está passando."),
-            k("O modo desktop ganhou botão direito, captura de tela e planilha."),
+            k("Continuar assistindo mostra só o que você viu de verdade e retoma de onde parou."),
+            k("Futebol do México, da Argentina e de mais quinze países, com o seu time do coração."),
+            k("O painel rápido não abre mais sozinho, e o aplicativo escolhido abre sempre que a TV liga."),
+            k("As suas configurações não se perdem se o launcher fechar sozinho."),
+            k("Liberar tudo dá as dez permissões, e nenhum botão some do alto da tela."),
+            k("Câmeras teimosas não derrubam mais o launcher."),
         )
     }
 }

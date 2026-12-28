@@ -60,19 +60,21 @@ jobs:
       - name: Quanto pesa
         if: contains(github.event.head_commit.message, '[peso]')
         run: bash tools/peso.sh
-      # A última de teste, a estável e uma 1.8 de mentira, que perguntam a uma página desta máquina: o caminho que cada versão nova vai fazer até as TVs.
+      # A 1.7 publicada, refeita do código dela, esta e uma 1.9 de mentira, que perguntam a uma página desta máquina: o caminho que cada versão nova vai fazer até as TVs.
       - name: A estável e a que virá depois dela
         if: contains(steps.partes.outputs.partes, 'proxima') || contains(steps.partes.outputs.partes, 'subir') || contains(steps.partes.outputs.partes, 'acorda')
         env:
-          NUMEROS: ${{ contains(steps.partes.outputs.partes, 'proxima') && '1703 1790 1890' || '1790 1890' }}
+          NUMEROS: ${{ contains(steps.partes.outputs.partes, 'proxima') && '1790 1890 1990' || '1790 1890' }}
         run: |
           mkdir -p app/build/outputs/apk/subir
+          git fetch --quiet --depth 1 origin tag v1.7 && git worktree add -q /tmp/v17 v1.7
           for n in $NUMEROS; do
-            [ $n = 1890 ] && sed -i 's/versionName = "1.7"/versionName = "1.8"/' app/build.gradle.kts
-            faz() { ./gradlew --no-daemon -Pemulador -Pcodigo=$n -Pfonte=http://10.0.2.2:8099/versao.json -Porigem=http://10.0.2.2:8099/ :app:assembleCompletaRelease; }
-            faz || { sleep 45; faz; }
-            cp app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk app/build/outputs/apk/subir/$n.apk
-            python3 tools/receita_no_apk.py app/build/outputs/apk/subir/$n.apk app/build/outputs/apk/completa/release/baselineProfiles
+            onde=.; [ $n = 1790 ] && onde=/tmp/v17
+            [ $n = 1990 ] && sed -i 's/versionName = "1.8"/versionName = "1.9"/' app/build.gradle.kts
+            faz() { cd "$onde"; ./gradlew --no-daemon -Pemulador -Pcodigo=$n -Pfonte=http://10.0.2.2:8099/versao.json -Porigem=http://10.0.2.2:8099/ :app:assembleCompletaRelease; }
+            (faz) || { sleep 45; (faz); }
+            cp $onde/app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk app/build/outputs/apk/subir/$n.apk
+            python3 tools/receita_no_apk.py app/build/outputs/apk/subir/$n.apk $onde/app/build/outputs/apk/completa/release/baselineProfiles
           done
           git checkout -q app/build.gradle.kts
       # As versões publicadas, para receber esta por cima. Baixadas uma vez e guardadas: cada download contaria no número que a página mostra.
