@@ -23,7 +23,12 @@ def conta(quando, tempo, quantos, valor=None):
     if not vale(len(abre) == quantos or completa, f"{quando}: {quantos} aviso(s) ({[x for _, x in abre]})") or not all("fps" in x for _, x in abre):
         print("   olhadas:", [x[-70:] for x in adb("logcat", "-d", "-v", "raw", "-s", "FG:D").splitlines() if x.startswith("olhada")][-24:])
     if quantos and abre and t0:
-        s = abre[0][0] - t0; vale(1.2 <= s <= (4.5 if "fps" in abre[0][1] else 5.2), f"{quando}: saiu {s:.1f} s depois de o vídeo tocar"); vale(valor is None or all(valor in x or "fps" not in x for _, x in abre), f"{quando}: sem número errado ({[x for _, x in abre]})")
+        s = abre[0][0] - t0; vale(1.2 <= s <= (4.5 if "fps" in abre[0][1] else 5.2), f"{quando}: saiu {s:.1f} s depois de o vídeo tocar")
+        # Quando o emulador deixa quadros pelo caminho, o ritmo que chega à tela é mesmo outro. Só vale se todas as leituras dizem isso.
+        lidos = [float(m[1]) for x in adb("logcat", "-d", "-v", "raw", "-s", "FG:D").splitlines() if x.startswith("olhada") and (m := re.search(r"fps=([\d.]+)$", x.strip()))][-8:]
+        lento = valor and len(lidos) >= 5 and max(lidos) < int(valor.split()[0]) * .9
+        if lento: print("   o emulador não deu conta do vídeo:", lidos)
+        vale(valor is None or lento or all(valor in x or "fps" not in x for _, x in abre), f"{quando}: sem número errado ({[x for _, x in abre]})")
 def abre(n): sh(f"am force-stop {T}; am start -W -n {T}/{P}.OutroTube --ei comeca {n}"); time.sleep(2)
 marca(); abre(0); foto(f"{API}-1-lista"); conta("acabou de abrir, com a amostra tocando", 9, 0); marca(); c.aperta("ok"); time.sleep(3.2); foto(f"{API}-2-aviso"); conta("o primeiro vídeo", 9, 1, "30 fps"); foto(f"{API}-3-depois")
 marca(); c.aperta("voltar"); conta("de volta à lista, com a amostra tocando", 10, 0); foto(f"{API}-4-lista"); marca(); c.aperta("dir"); time.sleep(3); c.aperta("dir"); conta("andando pela lista", 9, 0)

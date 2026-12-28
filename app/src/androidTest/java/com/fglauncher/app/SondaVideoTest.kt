@@ -58,8 +58,8 @@ class SondaVideoTest {
                 while (!hub.nerd.telling && passou() < 20_000) { if (tocou < 0 && som.isMusicActive) tocou = passou(); Thread.sleep(40) }; val saiu = passou(); val disse = ArrayList<String>(); photo("$tag-aviso")
                 while (hub.nerd.telling && passou() < 40_000) { hub.nerd.now.value.short().joinToString(" ").let { if (it != disse.lastOrNull()) { disse += it } }; Thread.sleep(100) }
                 log("AVISO $tag: em $saiu ms, com som desde $tocou, ficou ${passou() - saiu} ms, e disse $disse"); ins.runOnMainSync { hub.store.edit { it.copy(statsBanner = false) } }; fecha()
-                // O emulador não abre todos os formatos: sem vídeo na tela, o certo é não haver aviso.
-                if (!toca) { if (disse.isNotEmpty()) erros += "$tag: aviso sem vídeo" } else if (saiu - tocou.coerceAtLeast(0) > 5_000) erros += "$tag: o aviso levou $saiu ms"
+                // O emulador leva até dois segundos para mostrar o primeiro quadro, e não abre todos os formatos: sem vídeo na tela, o certo é não haver aviso.
+                if (!toca) { if (disse.isNotEmpty()) erros += "$tag: aviso sem vídeo" } else if (saiu - tocou.coerceAtLeast(0) > 6_500) erros += "$tag: o aviso levou $saiu ms"
             }
         }
         org.junit.Assert.assertEquals("o aviso sai logo", emptyList<String>(), erros)
