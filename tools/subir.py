@@ -80,20 +80,24 @@ def responde():
 
 # ---- Os arquivos ----
 S = sorted(pathlib.Path(os.environ["ANDROID_HOME"], "build-tools").iterdir())[-1]
-roda("keytool", "-genkeypair", "-keystore", "/tmp/k.jks", "-storepass", "ensaio", "-keypass", "ensaio", "-alias", "t", "-keyalg", "RSA", "-keysize", "2048", "-validity", "30", "-dname", "CN=ensaio")
-def assina(de, para): roda("cp", de, para); r = roda(str(S / "apksigner"), "sign", "--ks", "/tmp/k.jks", "--ks-pass", "pass:ensaio", "--key-pass", "pass:ensaio", para); assert r.returncode == 0, r.stderr
-PROXIMA = os.environ.get("PROXIMA"); DE, PARA = ("1703", "1790") if PROXIMA else ("1790", "1890")
-NOVAS = {n: f"/tmp/{n}.apk" for n in ((DE, PARA, "1890") if PROXIMA else (DE, PARA))}
-for n, para in NOVAS.items(): assina(f"app/build/outputs/apk/subir/{n}.apk", para)
-# A 1.6 publicada foi baixada uma vez só, ao compilar, e fica guardada: assim os testes não engordam o contador de downloads da página.
-roda("mkdir", "-p", "/tmp/v16"); r = roda("cp", "app/build/outputs/apk/publicas/v1.6.apk", "/tmp/v16/FG-Launcher.apk"); assert PROXIMA or r.returncode == 0, r.stderr
-if PROXIMA: roda("cp", NOVAS[DE], "/tmp/v16/FG-Launcher.apk")
-print("a 1.6 publicada:" if not PROXIMA else "sem a 1.6:", hashlib.sha256(open("/tmp/v16/FG-Launcher.apk", "rb").read()).hexdigest())
-roda("bash", "-c", f"cd /tmp && rm -rf lib && unzip -qo $OLDPWD/app/build/outputs/apk/subir/{DE}.apk 'lib/x86*/*' && zip -q -d v16/FG-Launcher.apk 'lib/*' 'META-INF/*.SF' 'META-INF/*.RSA'; zip -q -0 -r v16/FG-Launcher.apk lib")
-r = roda(str(S / "zipalign"), "-f", "-p", "4", "/tmp/v16/FG-Launcher.apk", "/tmp/v16/pronta.apk"); assert r.returncode == 0, r.stderr
-assina("/tmp/v16/pronta.apk", "/tmp/16.apk")
-for n in ("/tmp/16.apk", *NOVAS.values()): print(n, os.path.getsize(n) // 1000, "kB", roda(str(S / "aapt2"), "dump", "badging", n).stdout.splitlines()[0])
-pathlib.Path("/tmp/pagina").mkdir(exist_ok=True); roda("cp", NOVAS[PARA], "/tmp/pagina/nova.apk")
+PROXIMA = os.environ.get("PROXIMA"); AOVIVO = os.environ.get("AOVIVO"); DE, PARA = ("1703", "1790") if PROXIMA or AOVIVO else ("1790", "1890")
+if AOVIVO:
+    # Os arquivos oficiais, com a assinatura de verdade: a 1.6 e a 1.7 publicadas e a última de teste que o dono assinou.
+    PASTA = "app/build/outputs/apk/publicas"; NOVAS = {"1703": f"{PASTA}/1703.apk", "1790": f"{PASTA}/1790.apk"}; roda("mkdir", "-p", "/tmp/pagina"); roda("cp", NOVAS[PARA], "/tmp/pagina/nova.apk")
+else:
+    roda("keytool", "-genkeypair", "-keystore", "/tmp/k.jks", "-storepass", "ensaio", "-keypass", "ensaio", "-alias", "t", "-keyalg", "RSA", "-keysize", "2048", "-validity", "30", "-dname", "CN=ensaio")
+    def assina(de, para): roda("cp", de, para); r = roda(str(S / "apksigner"), "sign", "--ks", "/tmp/k.jks", "--ks-pass", "pass:ensaio", "--key-pass", "pass:ensaio", para); assert r.returncode == 0, r.stderr
+    NOVAS = {n: f"/tmp/{n}.apk" for n in ((DE, PARA, "1890") if PROXIMA else (DE, PARA))}
+    for n, para in NOVAS.items(): assina(f"app/build/outputs/apk/subir/{n}.apk", para)
+    # A 1.6 publicada foi baixada uma vez só, ao compilar, e fica guardada: assim os testes não engordam o contador de downloads da página.
+    roda("mkdir", "-p", "/tmp/v16"); r = roda("cp", "app/build/outputs/apk/publicas/v1.6.apk", "/tmp/v16/FG-Launcher.apk"); assert PROXIMA or r.returncode == 0, r.stderr
+    if PROXIMA: roda("cp", NOVAS[DE], "/tmp/v16/FG-Launcher.apk")
+    print("a 1.6 publicada:" if not PROXIMA else "sem a 1.6:", hashlib.sha256(open("/tmp/v16/FG-Launcher.apk", "rb").read()).hexdigest())
+    roda("bash", "-c", f"cd /tmp && rm -rf lib && unzip -qo $OLDPWD/app/build/outputs/apk/subir/{DE}.apk 'lib/x86*/*' && zip -q -d v16/FG-Launcher.apk 'lib/*' 'META-INF/*.SF' 'META-INF/*.RSA'; zip -q -0 -r v16/FG-Launcher.apk lib")
+    r = roda(str(S / "zipalign"), "-f", "-p", "4", "/tmp/v16/FG-Launcher.apk", "/tmp/v16/pronta.apk"); assert r.returncode == 0, r.stderr
+    assina("/tmp/v16/pronta.apk", "/tmp/16.apk")
+    for n in ("/tmp/16.apk", *NOVAS.values()): print(n, os.path.getsize(n) // 1000, "kB", roda(str(S / "aapt2"), "dump", "badging", n).stdout.splitlines()[0])
+    pathlib.Path("/tmp/pagina").mkdir(exist_ok=True); roda("cp", NOVAS[PARA], "/tmp/pagina/nova.apk")
 SHA = hashlib.sha256(open("/tmp/pagina/nova.apk", "rb").read()).hexdigest()
 def pagina(**muda):
     v = {"codigo": 1890, "nome": "1.8", "parte": 100, "minimo": 26, "novidades": {"en-US": ["Um teste do atualizador"], "pt-BR": ["Um teste do atualizador"]}, "arquivos": {"completa": {"url": "http://10.0.2.2:8099/nova.apk", "sha256": SHA, "tamanho": os.path.getsize("/tmp/pagina/nova.apk")}}}; v.update(muda)
@@ -277,6 +281,16 @@ def verifica(nome):
     """Ajustes, Atualizações, Verificar atualizações: o caminho de quem quer saber se há versão nova."""
     sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(7); vale(vai("Ajustes") and vai("Atualizações"), f"{nome}: achou Ajustes, Atualizações"); foto(f"{API}-{nome}-ajustes")
     vai("Verificar atualizações"); time.sleep(5); t = textos(); foto(f"{API}-{nome}"); print("   na tela:", [x for x in t if len(x) < 90][-14:], flush=True); return t
+
+if AOVIVO:
+    # Depois de publicar, tudo de verdade: a página que está no ar, o GitHub e os arquivos oficiais. É o que cada pessoa vai viver.
+    servidor.kill(); print("== a 1.6 oficial recebe a 1.7 oficial, instalada à mão", flush=True); prepara(f"{PASTA}/v1.6.apk", True); vale(assistente()["ligado"], "na 1.6, o assistente está ligado"); r = adb("install", "-r", NOVAS["1790"]); vale("Success" in r, f"a 1.7 instalou por cima ({r.strip()[-80:]})")
+    vale(espera(lambda: assistente()["ligado"], 60), "o assistente continua"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(10); foto(f"{API}-v1"); confere("a 1.7 oficial sobre a 1.6", "1790"); t = verifica("v2-em-dia"); vale("Você já tem a versão mais nova" in t and any("Esta é a 1.7" in x for x in t), "com a página no ar, a resposta é que está em dia")
+    print("== a última de teste acha a 1.7 na página de verdade", flush=True); prepara(NOVAS["1703"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); t = verifica("v3-achou"); vale("FG Launcher 1.7" in t and "Atualizar agora" in t, "a página oferece a 1.7"); espera(lambda: assistente()["ligado"], 20); toca("Atualizar agora", 3)
+    vale(espera(lambda: versao() == "1790", 180), f"baixou do GitHub, conferiu e instalou ({versao()})"); vale(espera(lambda: frente() == P, 40), "e voltou para o launcher"); time.sleep(6); foto(f"{API}-v4-pronto"); confere("pela página de verdade", "1790"); vale(espera(lambda: assistente()["ligado"], 40), "com o assistente ligado")
+    q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-30:])); print("ao vivo:", len(falhas), "falhas", falhas)
+    if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
+    raise SystemExit(0)
 
 if PROXIMA:
     TODAS = [json.loads(pathlib.Path("docs/atualizacao.json").read_text(encoding="utf-8"))["versoes"][0], {"codigo": 1890, "nome": "1.8", "parte": 100, "novidades": {"pt-BR": ["Uma versão de mentira, só para provar o caminho das próximas."], "en-US": ["A pretend version, only to prove the way for the next ones."]}}]

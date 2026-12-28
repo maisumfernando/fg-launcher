@@ -12,6 +12,7 @@ on:
         required: false
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: emulador-${{ github.sha }}-${{ github.event.inputs.teste || 'envio' }}
   cancel-in-progress: true
@@ -76,7 +77,7 @@ jobs:
       # As versões publicadas, para receber esta por cima. Baixadas uma vez e guardadas: cada download contaria no número que a página mostra.
       - name: As publicadas, se já foram baixadas antes
         id: publicas
-        if: contains(steps.partes.outputs.partes, 'subir') || contains(steps.partes.outputs.partes, 'acorda') || contains(steps.partes.outputs.partes, 'atualizar') || contains(steps.partes.outputs.partes, 'ladoalado')
+        if: contains(steps.partes.outputs.partes, 'subir') || contains(steps.partes.outputs.partes, 'acorda') || contains(steps.partes.outputs.partes, 'atualizar') || contains(steps.partes.outputs.partes, 'ladoalado') || contains(steps.partes.outputs.partes, 'aovivo')
         uses: actions/cache@v4
         with:
           path: app/build/outputs/apk/publicas
@@ -88,6 +89,15 @@ jobs:
         run: |
           mkdir -p app/build/outputs/apk/publicas
           for v in v1.1 v1.6; do gh release download $v -p FG-Launcher.apk -O app/build/outputs/apk/publicas/$v.apk -R "$GITHUB_REPOSITORY"; done
+      # Depois de publicar: a 1.7 que está no ar, pelo arquivo que não entra na conta, e a última de teste, com a assinatura do dono.
+      - name: A 1.7 no ar e a última de teste
+        if: contains(steps.partes.outputs.partes, 'aovivo')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app/build/outputs/apk/publicas
+          gh release download v1.7 -p FG-Launcher-atualizacao.apk -O app/build/outputs/apk/publicas/1790.apk -R "$GITHUB_REPOSITORY"
+          gh run download 52193186360 -n assinados -D /tmp/teste -R "$GITHUB_REPOSITORY" && cp /tmp/teste/FG-Launcher.apk app/build/outputs/apk/publicas/1703.apk
       # Ela é sempre a mesma: compilada uma vez, fica guardada, e a rodada não espera dez minutos por ela.
       - name: A prévia da 1.5.1, se já foi compilada antes
         id: anterior
