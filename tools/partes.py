@@ -170,6 +170,9 @@ elif "[cine]" in message: chosen = {"cine": ALL["cine"]}
 else:
     some = re.search(r"\[novo:([\w,]+)\]", message)
     chosen = {k: v for k, v in PEDE.items() if any(k == x or x in ("vidro", "becos", "realce", "firme", "descanso") and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
+# Na rodada completa, o que mudou por último vai na frente: uma falha ali aparece logo.
+PRIMEIRO = ("clima4k", "fundo4k", "clima", "clima14", "climafraca", "fundo", "fundo14", "fundos", "relatos", "relatos11", "relatos14", "ampliar", "ampliar14", "ideias", "ideias14", "subir14")
+chosen = {k: chosen[k] for k in [*[x for x in PRIMEIRO if x in chosen], *[x for x in chosen if x not in PRIMEIRO]]}
 # A página do celular é testada num celular, com o Chrome; o resto, numa TV. A tela de 4K também vai no outro aparelho:
 # a TV emulada do Android nunca entrega mais de 1920 pontos de largura aos aplicativos.
 # Na tela do reprodutor de músicas, e passando depressa por muitas telas, a placa de vídeo de mentira trava e o emulador se encerra sozinho. Com esta outra, não.

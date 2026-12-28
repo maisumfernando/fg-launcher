@@ -115,6 +115,8 @@ object ArtRoom {
     }
 
     private fun paintStill(look: Look, w: Int, h: Int, at: Float): Bitmap? {
+        // Ao abrir o launcher, o primeiro quadro da interface vem antes de qualquer pintura.
+        giveWay(0, 4_000, 4_000)
         if (!ready()) return null
         EGL14.eglMakeCurrent(display, idle, idle, context)
         val ids = IntArray(2)
@@ -130,7 +132,8 @@ object ArtRoom {
             val strips = if (h < 500) 4 else STRIPS; val tall = h / strips + 1
             // Cada faixa é lida assim que fica pronta: há placas que perdem o começo da pintura quando ela demora, e o fundo saía cortado.
             val picture = ByteBuffer.allocateDirect(w * h * 4); val row = ByteArray(w * 4); val strip = ByteBuffer.allocateDirect(w * 4 * tall).order(ByteOrder.nativeOrder())
-            var y0 = 0; var step = tall; var patience = 14_000L; val clock = SystemClock.uptimeMillis()
+            // A primeira faixa é fininha: numa placa fraca, só preparar o desenho já demora.
+            var y0 = 0; var step = maxOf(tall / 8, 3); var patience = 14_000L; val clock = SystemClock.uptimeMillis()
             while (y0 < h) {
                 val y1 = minOf(h, y0 + step); var tries = 0; val began = SystemClock.uptimeMillis()
                 GLES30.glScissor(0, y0, w, y1 - y0); GLES30.glClearColor(0f, 0f, 0f, 0f)
@@ -164,9 +167,9 @@ object ArtRoom {
      * Numa placa fraca, uma faixa demorada prende a interface, que divide a placa com a pintura: com um desenho pesado, a tela inicial levava segundos para
      * responder ao abrir. Aqui a pintura para até a linha principal dar sinal de vida, e ainda descansa um pouco. Devolve quanto esperou.
      */
-    private fun giveWay(spent: Long, patience: Long): Long {
+    private fun giveWay(spent: Long, patience: Long, atMost: Long = 1_500): Long {
         val began = SystemClock.uptimeMillis()
-        if (patience > 0) { val free = java.util.concurrent.CountDownLatch(1); main.post { free.countDown() }; runCatching { free.await(minOf(patience, 1_500L), java.util.concurrent.TimeUnit.MILLISECONDS) } }
+        if (patience > 0) { val free = java.util.concurrent.CountDownLatch(1); main.post { free.countDown() }; runCatching { free.await(minOf(patience, atMost), java.util.concurrent.TimeUnit.MILLISECONDS) } }
         Thread.sleep((spent / 2).coerceIn(3, 120)); return SystemClock.uptimeMillis() - began
     }
 

@@ -16,7 +16,13 @@ def ritmos(): return [float(l.split("movimento a ")[1].split()[0]) for l in regi
 def na_frente(quando):
     q = [l[:160] for l in adb("logcat", "-d", "-s", "ActivityManager:E").splitlines() if "ANR in" in l]; vale(frente() == P and not q, f"{quando}, o launcher continua na frente ({frente()}) {q[-1:]}")
 def registro(): return [l.split("FG      :")[-1].strip()[:140] for l in adb("logcat", "-d", "-s", "FG:*").splitlines() if "fundo" in l]
-com(wallMoves=False); time.sleep(5); foto("fundo0-parado"); time.sleep(2); foto("fundo0-parado-b"); vale(mudou("fundo0-parado", "fundo0-parado-b") < .3, "desligado, o fundo não se mexe")
+com(wallMoves=False); time.sleep(5)
+# Num aparelho lento o desenho ainda está surgindo: a comparação começa depois que ele assentou.
+for _ in range(14):
+    foto("espera-a"); time.sleep(1.5); foto("espera-b")
+    if inteiro("espera-b") and mudou("espera-a", "espera-b") < .3: break
+for x in ("espera-a", "espera-b"): (OUT / f"{x}.png").unlink()
+print("para pintar:", [x for x in registro() if "pintado" in x][-3:], flush=True); foto("fundo0-parado"); time.sleep(2); foto("fundo0-parado-b"); vale(mudou("fundo0-parado", "fundo0-parado-b") < .3, "desligado, o fundo não se mexe")
 def preso():
     """Onde a linha principal estava quando o Android desistiu de esperar por ela."""
     x = sh("dumpsys dropbox --print data_app_anr | grep -A34 '\"main\" prio' | head -40"); x and print(x, flush=True)

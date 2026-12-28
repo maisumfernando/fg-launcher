@@ -17,7 +17,6 @@ O FG Launcher 1.8 conserta o que vocês relataram e refaz o Continuar assistindo
 - **Futebol das Américas:** México, Argentina, Bolívia, Chile, Colômbia, Equador, Paraguai, Peru, Uruguai, Venezuela, Costa Rica, Guatemala, Honduras, El Salvador, Panamá, Nicarágua e República Dominicana. O time do coração pode ser de qualquer um deles.
 - **Apresentações da TV e do pendrive:** as duas opções aparecem sempre, ao lado de "Enviar do celular".
 - **Liberar tudo libera tudo:** as dez permissões de uma vez. Quem já configurou completa as que faltam com um botão, em Ajustes, Privacidade e código, Permissões do launcher.
-
 - **À sua escolha:** a sombra do relógio, o canto da tela em que ficam as estatísticas do vídeo e a capa de um aplicativo enviada direto do celular.
 - **Estatísticas do vídeo mais claras:** o aviso curto e o painel completo têm nome, explicação e jeito de fechar.
 
