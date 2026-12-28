@@ -275,4 +275,19 @@ def calendarios():
         for b in buscas: n, r = procura("es", b, 40); print("@S", pais, b, " ; ".join(r), sep="|")
 
 
-if __name__ == "__main__": {"tudo": tudo, "virada": virada, "latina": latina, "turnos": turnos, "times": times}.get(sys.argv[-1], calendarios)()
+ESPANHOL = {"argentina-26": "Campeonato de Primera División 2026 (Argentina)", "uruguai-ap-26": "Torneo Apertura 2026 (Uruguay)", "uruguai-cl-26": "Torneo Clausura 2026 (Uruguay)", "uruguai-26": "Campeonato Uruguayo de Primera División 2026", "chile-26": "Liga de Primera 2026",
+            "colombia-ap-26": "Torneo Apertura 2026 (Colombia)", "colombia-fi-26": "Torneo Finalización 2026 (Colombia)", "peru-26": "Liga1 2026 (Perú)", "peru-cl-26": "Torneo Clausura 2026 (Perú)", "equador-26": "Serie A de Ecuador 2026", "bolivia-26": "Primera División de Bolivia 2026",
+            "paraguai-ap-26": "Torneo Apertura 2026 (Paraguay)", "paraguai-cl-26": "Torneo Clausura 2026 (Paraguay)", "venezuela-26": "Primera División de Venezuela 2026", "venezuela-cl-26": "Torneo Clausura 2026 (Venezuela)", "mexico-ap-26": "Torneo Apertura 2026 (México)", "mexico-cl-27": "Torneo Clausura 2027 (México)",
+            "costa-rica-cl-26": "Campeonato de Clausura 2026 (Costa Rica)", "costa-rica-ap-26": "Campeonato de Apertura 2026 (Costa Rica)", "guatemala-ap-26": "Torneo Apertura 2026 Primera División (Guatemala)", "el-salvador-ap-26": "Torneo Apertura 2026 (El Salvador)", "honduras-ap-26": "Torneo Apertura 2026 (Honduras)",
+            "panama-ap-26": "Torneo Apertura 2026 (Panamá)", "panama-cl-26": "Torneo Clausura 2026 (Panamá)"}
+
+
+def espanhol():
+    """As páginas em espanhol dos vizinhos e da América Central, inteiras, e os títulos que as outras épocas usam."""
+    for nome, t in ESPANHOL.items(): guarda("es", t, "es-" + nome)
+    for b in ("intitle:2027 intitle:argentina primera división", "intitle:2027 intitle:uruguay", "intitle:2027 liga de primera chile", "intitle:2027 intitle:colombia torneo", "intitle:2027 intitle:perú", "intitle:2027 intitle:ecuador", "intitle:2027 intitle:bolivia", "intitle:2027 intitle:paraguay torneo", "intitle:2027 intitle:venezuela",
+              "intitle:2026 intitle:panamá torneo fútbol", "intitle:2026 intitle:\"costa rica\" campeonato fútbol", "intitle:2026 intitle:guatemala torneo", "intitle:2026 intitle:honduras torneo", "intitle:2026 intitle:\"el salvador\" torneo", "intitle:2026 intitle:nicaragua fútbol torneo", "intitle:2026 intitle:dominicana fútbol liga", "intitle:2027 (intitle:honduras OR intitle:guatemala OR intitle:panamá OR intitle:salvador OR intitle:\"costa rica\" OR intitle:nicaragua) torneo"):
+        n, r = procura("es", b, 40); print("@S", b, " ; ".join(r), sep="|")
+
+
+if __name__ == "__main__": {"tudo": tudo, "virada": virada, "latina": latina, "turnos": turnos, "times": times, "calendarios": calendarios}.get(sys.argv[-1], espanhol)()
