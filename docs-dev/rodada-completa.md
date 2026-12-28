@@ -7,3 +7,9 @@ Os testes de tela costumam rodar só nas partes que mudaram. Antes de `lancar/*`
 3. **O que fica fora das telas:** `[amostra]`, `[site]`, `[futebol]` (as tabelas de verdade) e `[medir]` (a fluidez, contra a versão anterior).
 
 Vale o que passou com o mesmo `app/src/main` do código final. Se um conserto mexer ali depois, a rodada recomeça. Uma prova que falha só pelo jeito de conferir se acerta e se repete sozinha, com `[novo:nome]`.
+
+## O que derruba a prova sem ser defeito
+
+- **A TV simulada do Android 14 se fecha** com o vidro sobre uma foto, na música e no descanso. Essas partes usam a outra placa de vídeo (a lista `OUTRO`, em `tools/partes.py`).
+- **Uma máquina lenta** passa do tempo de espera. A mesma prova, repetida sozinha, passa; se falhar três vezes no mesmo ponto, é para olhar.
+- **O aviso do próprio Android** sobre notificações tapa um pedaço da tela, e o texto dali não se lê. `tools/emulador.sh` desliga esse aviso.
