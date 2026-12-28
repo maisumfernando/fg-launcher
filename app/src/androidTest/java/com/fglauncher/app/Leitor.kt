@@ -96,7 +96,7 @@ class Leitor(private val ins: Instrumentation) {
         return ok
     }
 
-    private fun focar(serve: (String) -> Boolean): Boolean {
+    fun focar(serve: (String) -> Boolean): Boolean {
         var ok = false
         ins.runOnMainSync {
             for (w in janelas()) if (!ok && w.isShown && w.hasWindowFocus()) for (r in roots(w)) for (n in r.semanticsOwner.getAllSemanticsNodes(false)) {
