@@ -349,7 +349,7 @@ class MainActivity : ComponentActivity() {
         // O launcher caiu ao abrir e voltou mais leve: assim que a tela firma, a pessoa fica sabendo e pode ter de volta o que era dela.
         if (!returned && hub.store.now.onboarded) com.fglauncher.app.system.Falls.offer(hub.app)?.let { (copy, mode) -> returned = true; lifecycleScope.launch { kotlinx.coroutines.delay(4_000); hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.RecoverSheet(hub, copy, mode, close) }) } }
         com.fglauncher.app.system.Reader.check(this)
-        visible = true; seen = true
+        visible = true; seen = true; cameAt = SystemClock.elapsedRealtime()
         hub.previews.stage(true)
         current = this
         com.fglauncher.app.remote.Front.enter(this)
@@ -416,6 +416,7 @@ class MainActivity : ComponentActivity() {
             private set
         /** Quando esta tela deixou de estar na frente. */
         @Volatile var leftAt = 0L
+        @Volatile var cameAt = 0L
             private set
         @Volatile var current: MainActivity? = null
             private set

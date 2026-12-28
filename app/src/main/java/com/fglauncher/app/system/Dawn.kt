@@ -123,7 +123,8 @@ class Dawn(private val hub: Hub) {
             if (start.startsWith("app:")) repeat(2) { n ->
                 delay(4_000)
                 if (!power.isInteractive || !MainActivity.visible || hub.vigil.idle < now() - opened) return@launch
-                if (MainActivity.leftAt > opened && (before != null || n > 0)) return@launch
+                // O aplicativo abriu e ficou na tela: quem voltou ao launcher depois disso foi a pessoa. A tela inicial que a TV põe por cima vem logo em seguida.
+                if (MainActivity.leftAt > opened && (before != null || n > 0 || MainActivity.cameAt - MainActivity.leftAt > 2_500)) return@launch
                 Log.i("FG", "$start não abriu: tenta de novo"); Actions.run(hub, start)
             }
         }

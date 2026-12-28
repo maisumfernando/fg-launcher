@@ -41,6 +41,6 @@ if Y in sh("pm list packages"):
             time.sleep(4)
             if frente() == Y: break
         vale(frente() == Y, f"da tomada, {modo} o assistente, o aplicativo escolhido abre ({frente()})"); print("   ", fg()[-8:], flush=True); foto(f"amanhecer-{API}-tomada-{modo}")
-        # E a pessoa que volta ao launcher fica nele.
-        abre(); time.sleep(12); vale(frente() == P, f"e não abre de novo sozinho ({frente()})")
+        # E a pessoa que viu o aplicativo abrir e volta ao launcher fica nele.
+        time.sleep(5); abre(); time.sleep(12); vale(frente() == P, f"e não abre de novo sozinho ({frente()})")
 fim("amanhecer")
