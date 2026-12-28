@@ -13,6 +13,7 @@ import com.fglauncher.app.Hub
 import com.fglauncher.app.MainActivity
 import com.fglauncher.app.UiEvent
 import com.fglauncher.app.core.Morning
+import com.fglauncher.app.core.StartRule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -105,7 +106,8 @@ class Dawn(private val hub: Hub) {
 
     private fun open(slept: Long, before: String?) {
         val start = hub.store.now.startApp
-        if (start.isEmpty() || !hub.store.now.onboarded) return
+        // Aqui ele vale a cada vez que a TV acende: com Desligar a tela, ninguém conseguiria mais usá-la.
+        if (start.isEmpty() || !hub.store.now.onboarded || !StartRule.ok(start, hub.store.now.macros)) return
         opening?.cancel()
         opening = hub.scope.launch {
             // A TV ainda está se arrumando: o que ela ou um celular for abrir aparece nestes instantes.
