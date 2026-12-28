@@ -15,6 +15,7 @@ import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
+import com.fglauncher.app.core.Sky
 import com.fglauncher.app.core.k
 import com.fglauncher.app.system.Fluid
 import com.fglauncher.app.theme.Palette
@@ -33,10 +34,15 @@ val livings = listOf(
     Living("lanternas", k("Lanternas"), k("Luzes fora de foco")),
 )
 
+/** O papel de parede do tempo, que não é um fundo do tema: as cores são as do céu. Ver [SkyWall]. */
+val skyLiving = Living(Sky.ID, k("Céu da sua cidade"), k("Sol, chuva ou tempestade, como está lá fora"))
+
 /** Tudo o que define a aparência de um fundo num instante: qual é, os tons do tema e o véu de leitura. */
 data class Look(val id: String, val dark: Boolean, val deep: Int, val base: Int, val swirl: Int, val accent: Int, val veil: Float, val rtl: Boolean) {
     companion object {
         fun of(id: String, p: Palette, veil: Int, rtl: Boolean) = Look(id, p.dark, p.deep, p.base, p.swirl, p.accent, veil / 100f * if (p.dark) 1f else 0.8f, rtl)
+        /** O céu da cidade tem as cores dele, e não as do tema, e a letra por cima é sempre clara. As peças que se movem recebem o véu depois. */
+        fun of(sky: Sky, part: Sky.Part, veil: Int, rtl: Boolean) = sky.paint.let { p -> Look(sky.id(part), true, p.deep, p.top, p.low, p.glow, if (part.ordinal >= Sky.Part.HEAVEN.ordinal) 0f else veil / 100f, rtl) }
     }
 }
 
@@ -181,8 +187,7 @@ object ArtRoom {
         return true
     }
 
-    private fun program(id: String): Program? = programs.getOrPut(id) {
-        val art = if (livings.any { it.id == id }) id else livings.first().id
+    private fun program(id: String): Program? = (if (Sky.read(id) != null) Sky.ID else if (livings.any { it.id == id }) id else livings.first().id).let { art -> programs.getOrPut(art) {
         fun read(n: String) = app.assets.open("arte/$n.glsl").bufferedReader().use { it.readText() }
         fun shader(kind: Int, text: String): Int { val s = GLES30.glCreateShader(kind); GLES30.glShaderSource(s, text); GLES30.glCompileShader(s); return s }
         val p = GLES30.glCreateProgram()
@@ -191,7 +196,7 @@ object ArtRoom {
         GLES30.glLinkProgram(p)
         val ok = IntArray(1); GLES30.glGetProgramiv(p, GLES30.GL_LINK_STATUS, ok, 0)
         if (ok[0] == 0) { Log.w("FG", "fundo $art: ${GLES30.glGetProgramInfoLog(p)}"); null } else Program(p)
-    }
+    } }
 
     private fun one(l: Look, w: Int, h: Int, at: Float): Boolean {
         val p = program(l.id) ?: return false
@@ -203,6 +208,11 @@ object ArtRoom {
         GLES30.glUniform1f(p.spot("dark"), if (l.dark) 1f else 0f)
         GLES30.glUniform1f(p.spot("veil"), l.veil)
         GLES30.glUniform1f(p.spot("side"), if (l.rtl) 1f else 0f)
+        Sky.read(l.id)?.let { (sky, part) ->
+            val s = sky.paint; val still = part == Sky.Part.STILL; val piece = when (part) { Sky.Part.STILL, Sky.Part.BARE -> 0f; Sky.Part.HEAVEN -> 1f; Sky.Part.CLOUDS -> 2f; Sky.Part.DROPS -> 3f }
+            GLES30.glUniform4f(p.spot("air"), s.cloud, s.fog, s.stars, if (sky.light == Sky.Light.NIGHT) 1f else 0f); GLES30.glUniform2f(p.spot("star"), s.x, s.y)
+            GLES30.glUniform4f(p.spot("fall"), if (still) s.rain else 0f, if (still || part == Sky.Part.DROPS) s.snow else 0f, if (still) s.bolt else 0f, piece)
+        }
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)
         return GLES30.glGetError() == GLES30.GL_NO_ERROR
     }

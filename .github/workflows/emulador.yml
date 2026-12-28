@@ -55,7 +55,7 @@ jobs:
           CINEMA: ${{ contains(steps.partes.outputs.partes, 'assistindo') && ':cinema:assembleDebug' || '' }}
           LEVE: ${{ contains(steps.partes.outputs.partes, 'edicaoleve') && ':app:assembleCompletaEnsaio :app:assembleLeveEnsaio' || '' }}
         run: |
-          faz() { ./gradlew --no-daemon :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $PREVIA $SAIDAS $LEVE $CINEMA :ponte:assembleEnsaio $PUBLICA; }
+          faz() { ./gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx7g -Dfile.encoding=UTF-8" :app:assembleCompletaDebug :app:assembleCompletaDebugAndroidTest $REDUZIDA $PREVIA $SAIDAS $LEVE $CINEMA :ponte:assembleEnsaio $PUBLICA; }
           faz || { sleep 45; faz; } || { sleep 100; faz; }
       - name: Quanto pesa
         if: contains(github.event.head_commit.message, '[peso]')
@@ -71,7 +71,7 @@ jobs:
           for n in $NUMEROS; do
             onde=.; [ $n = 1790 ] && onde=/tmp/v17
             [ $n = 1990 ] && sed -i 's/versionName = "1.8"/versionName = "1.9"/' app/build.gradle.kts
-            faz() { cd "$onde"; ./gradlew --no-daemon -Pemulador -Pcodigo=$n -Pfonte=http://10.0.2.2:8099/versao.json -Porigem=http://10.0.2.2:8099/ :app:assembleCompletaRelease; }
+            faz() { cd "$onde"; ./gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx7g -Dfile.encoding=UTF-8" -Pemulador -Pcodigo=$n -Pfonte=http://10.0.2.2:8099/versao.json -Porigem=http://10.0.2.2:8099/ :app:assembleCompletaRelease; }
             (faz) || { sleep 45; (faz); }
             cp $onde/app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk app/build/outputs/apk/subir/$n.apk
             python3 tools/receita_no_apk.py app/build/outputs/apk/subir/$n.apk $onde/app/build/outputs/apk/completa/release/baselineProfiles
@@ -115,7 +115,7 @@ jobs:
           ENTREGUE: 545a60b0321c7fd2a964e1f0af8c276561dbcfa6
         run: |
           git fetch --quiet --depth 1 origin "$ENTREGUE" && git worktree add /tmp/anterior "$ENTREGUE"
-          cd /tmp/anterior && { ./gradlew --no-daemon :app:assembleCompletaPrevia || { sleep 45; ./gradlew --no-daemon :app:assembleCompletaPrevia; }; }
+          cd /tmp/anterior && { ./gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx7g -Dfile.encoding=UTF-8" :app:assembleCompletaPrevia || { sleep 45; ./gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx7g -Dfile.encoding=UTF-8" :app:assembleCompletaPrevia; }; }
           mkdir -p "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior" && cp app/build/outputs/apk/completa/previa/app-completa-previa.apk "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior/"
       - name: As mesmas saídas na 1.5.1, para comparar
         if: contains(steps.partes.outputs.partes, 'firmeantes') || contains(steps.partes.outputs.partes, 'mortesantes') || contains(steps.partes.outputs.partes, 'sozinhoantes') || contains(steps.partes.outputs.partes, 'servicosantes')
@@ -132,7 +132,7 @@ jobs:
           s = s.replace("    packaging { resources {", '    sourceSets { getByName("saidas").res.directories += "src/previa/res" }\n\n    packaging { resources {', 1)
           open(p, "w").write(s)
           FIM
-          cd /tmp/anterior && { ./gradlew --no-daemon :app:assembleCompletaSaidas || { sleep 45; ./gradlew --no-daemon :app:assembleCompletaSaidas; }; }
+          cd /tmp/anterior && { ./gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx7g -Dfile.encoding=UTF-8" :app:assembleCompletaSaidas || { sleep 45; ./gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx7g -Dfile.encoding=UTF-8" :app:assembleCompletaSaidas; }; }
           mkdir -p "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior" && cp app/build/outputs/apk/completa/saidas/app-completa-saidas.apk "$GITHUB_WORKSPACE/app/build/outputs/apk/anterior/"
       - uses: actions/upload-artifact@v4
         with:

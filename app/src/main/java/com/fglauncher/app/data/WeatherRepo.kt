@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 data class Hour(val hour: Int, val temp: Int, val code: Int, val rain: Int)
 /** Um dia da semana que vem. [date] é ano-mês-dia. */
 data class Day(val date: String, val code: Int, val max: Int, val min: Int, val rain: Int)
-data class Weather(val temp: Int, val feels: Int, val code: Int, val day: Boolean, val max: Int, val min: Int, val rain: Int, val humidity: Int, val hours: List<Hour>, val sunrise: String, val sunset: String, val wind: Int = 0, val days: List<Day> = emptyList())
+data class Weather(val temp: Int, val feels: Int, val code: Int, val day: Boolean, val max: Int, val min: Int, val rain: Int, val humidity: Int, val hours: List<Hour>, val sunrise: String, val sunset: String, val wind: Int = 0, val days: List<Day> = emptyList(), /** Quando chegou, no relógio que não para com a TV em descanso. */ val at: Long = 0)
 data class Place(val name: String, val region: String, val lat: Double, val lon: Double)
 
 /** Previsão do Open-Meteo: gratuita, sem cadastro e sem chave. Só a coordenada da cidade escolhida é enviada. */
@@ -46,6 +46,9 @@ class WeatherRepo(private val store: Store, scope: CoroutineScope) {
         }
     }
 
+    /** O céu de agora, para o papel de parede do tempo. [minute] é a hora do relógio da TV, em minutos. */
+    fun sky(w: Weather?, minute: Int): com.fglauncher.app.core.Sky = com.fglauncher.app.core.Sky.of(w?.code, w?.day, w?.sunrise.orEmpty(), w?.sunset.orEmpty(), minute, if (w == null) 0 else (android.os.SystemClock.elapsedRealtime() - w.at) / 60_000, w?.hours.orEmpty().associate { it.hour to it.code })
+
     /** A TV acendeu, ou o launcher voltou à frente: se a previsão já passou da hora, ela é pedida agora. */
     fun look() = patience.nudge()
 
@@ -60,6 +63,7 @@ class WeatherRepo(private val store: Store, scope: CoroutineScope) {
         val start = times.indexOfFirst { it.startsWith(now) }.coerceAtLeast(0)
         fun h(name: String, i: Int) = j["hourly"][name][i].num?.toInt() ?: 0
         return Weather(
+            at = android.os.SystemClock.elapsedRealtime(),
             temp = c["temperature_2m"].num!!.let(Math::round).toInt(), feels = c["apparent_temperature"].num?.let(Math::round)?.toInt() ?: 0, code = c["weather_code"].num?.toInt() ?: 0, day = c["is_day"].num != 0.0,
             max = j["daily"]["temperature_2m_max"][0].num?.let(Math::round)?.toInt() ?: 0, min = j["daily"]["temperature_2m_min"][0].num?.let(Math::round)?.toInt() ?: 0,
             rain = j["daily"]["precipitation_probability_max"][0].num?.toInt() ?: 0, humidity = c["relative_humidity_2m"].num?.toInt() ?: 0,

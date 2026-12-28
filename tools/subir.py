@@ -211,7 +211,7 @@ def compilado(nome):
     return " ".join(re.findall(r"status=[\w-]+", d[i:i + 900].split("\n  [")[0])[:1])
 def volta(nome, aperta):
     """Do Android 14 em diante, a instalação por arquivo guarda o assistente, e nem os ajustes protegidos o ligam. O launcher vem para a frente e o religa com um OK."""
-    veio = espera(lambda: frente() == P, 45)
+    veio = espera(lambda: frente() == P, 120)
     if not veio:
         # O aviso da troca vem do Android. Se ele não chegou, a fila dele diz onde parou.
         fila = sh("dumpsys activity broadcasts"); print("a fila de avisos do Android:", flush=True)

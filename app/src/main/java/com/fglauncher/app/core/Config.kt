@@ -6,6 +6,9 @@ import kotlinx.serialization.Serializable
 
 enum class LightMode(val label: String) { DARK(k("Escuro")), LIGHT(k("Claro")), AUTO(k("Automático, pelo horário")) }
 
+/** O papel de parede do tempo: o céu da cidade. Ele é um fundo do tema com nome próprio, e não um tipo novo: quem volta a uma versão antiga vê o Brisa no lugar. */
+val Config.skyWall: Boolean get() = ambient == AmbientKind.LIVING && living == Sky.ID
+
 enum class AmbientKind(val label: String) { LIVING(k("Fundo do tema")), PHOTO(k("Fotografia")), AERIAL(k("Vídeo aéreo")), PLAIN(k("Cor lisa")) }
 
 enum class CardShape(val label: String) { BANNER(k("Capa larga")), SQUARE(k("Quadrado")), CIRCLE(k("Círculo")) }
@@ -190,6 +193,8 @@ data class Config(
     val livingKept: String = "",
     /** O fundo do tema se move devagar. Só fica ligado na TV que o mostra sem engasgo: ver [com.fglauncher.app.ui.kit.LiveWall]. */
     val wallMoves: Boolean = false,
+    /** O céu da cidade, em [living], se move: é o que se espera dele. Também se desliga na TV que não dá conta. */
+    val skyMoves: Boolean = true,
     @EncodeDefault val photoSource: String = "lands",
     val photoTopic: String = "",
     /** De quantos em quantos minutos a foto troca. */

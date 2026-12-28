@@ -46,6 +46,8 @@ import coil3.compose.AsyncImage
 import com.fglauncher.app.Hub
 import com.fglauncher.app.UiEvent
 import com.fglauncher.app.core.AmbientKind
+import com.fglauncher.app.core.Sky
+import com.fglauncher.app.core.skyWall
 import com.fglauncher.app.core.t
 import com.fglauncher.app.data.AerialRepo
 import com.fglauncher.app.data.Blank
@@ -96,14 +98,15 @@ fun AmbientScreen(hub: Hub) {
 @Composable
 private fun LivingTab(hub: Hub) {
     val conf = Fg.conf
+    val modals = LocalModals.current
     Column(Modifier.padding(vertical = 10.dp), Arrangement.spacedBy(16.dp)) {
         Pivot(0.10f) { Row(Modifier.fillMaxWidth().keepFocus().horizontalScroll(rememberScrollState()).padding(horizontal = 52.dp, vertical = 8.dp), Arrangement.spacedBy(18.dp)) {
-            livings.forEach { l ->
+            (listOf(skyLiving) + livings).forEach { l ->
                 val touch = rememberTouch()
                 val on = conf.ambient == AmbientKind.LIVING && conf.living == l.id
                 Column(Modifier.width(196.dp), Arrangement.spacedBy(10.dp)) {
-                    CardFrame(touch, Modifier.size(196.dp, 110.dp), conf.corner.dp, onClick = { hub.store.edit { it.copy(ambient = AmbientKind.LIVING, living = l.id) } }) {
-                        val look = rememberLook(l.id)
+                    CardFrame(touch, Modifier.size(196.dp, 110.dp), conf.corner.dp, onClick = { hub.store.edit { it.copy(ambient = AmbientKind.LIVING, living = l.id) }; if (l === skyLiving && conf.lat == 0.0 && conf.lon == 0.0) com.fglauncher.app.ui.settings.askCity(hub, modals) }) {
+                        val look = if (l === skyLiving) rememberSky(hub).let { s -> remember(s) { Look.of(s, Sky.Part.STILL, 0, false) } } else rememberLook(l.id)
                         val still by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, look) { value = ArtRoom.still(look, 588, 330)?.asImageBitmap() }
                         still?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                         if (on) Icon(Ic.checkCircle, 22.dp, Fg.c.accent, true, Modifier.align(Alignment.TopEnd).padding(8.dp))
@@ -114,7 +117,10 @@ private fun LivingTab(hub: Hub) {
             }
         } }
         Column(Modifier.padding(horizontal = 52.dp).width(560.dp), Arrangement.spacedBy(2.dp)) {
-            Txt(t("As cores acompanham o tema escolhido."), Type.small, Fg.c.muted, Modifier.padding(start = 16.dp, bottom = 6.dp))
+            if (conf.skyWall) {
+                Line(t("Sua cidade"), if (conf.city.isEmpty()) t("Sem uma cidade, o céu segue só a hora do dia") else t("Sol, nuvens, chuva, neve ou tempestade, do jeito que está lá agora. Sem internet, o céu segue só a hora do dia"), Ic.cloudSun, value = conf.city.ifEmpty { t("Escolher") }) { com.fglauncher.app.ui.settings.askCity(hub, modals) }
+                Line(t("Céu em movimento"), t("Nuvens, chuva e raios se movem. Desligado, o céu fica parado e pesa menos na TV"), Ic.waves, on = conf.skyMoves && conf.motion != com.fglauncher.app.core.Motion.REDUCED) { hub.store.edit { it.copy(skyMoves = !it.skyMoves) } }
+            } else Txt(t("As cores acompanham o tema escolhido."), Type.small, Fg.c.muted, Modifier.padding(start = 16.dp, bottom = 6.dp))
             Line(t("Usar uma cor lisa"), t("O mais leve para TVs antigas"), Ic.drop, on = conf.ambient == AmbientKind.PLAIN) { hub.store.edit { it.copy(ambient = if (it.ambient == AmbientKind.PLAIN) AmbientKind.LIVING else AmbientKind.PLAIN) } }
         }
     }

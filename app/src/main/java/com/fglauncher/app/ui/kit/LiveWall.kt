@@ -17,6 +17,8 @@ import android.util.Log
 import android.view.Choreographer
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import com.fglauncher.app.core.Sky
+import com.fglauncher.app.core.Thunder
 import com.fglauncher.app.system.Fluid
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -41,6 +43,7 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
     @Volatile private var going = false
     @Volatile private var image: Bitmap? = null
     private var way = Way.of(""); private var ink = 0; private var dark = true
+    private var sky: SkySet? = null; private val more = IntArray(2)
     private var fresh = false
     private val hand = Handler(thread.looper)
 
@@ -48,6 +51,8 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
 
     /** [id] diz de que fundo é a imagem, e [accent] é a cor da luz que passa por ele. */
     fun show(b: Bitmap, id: String, accent: Int, night: Boolean) { hand.post { image = b; way = Way.of(id); ink = accent; dark = night; fresh = true; kick() } }
+    /** O céu da cidade, no lugar de um fundo do tema: as peças dele se movem cada uma do seu jeito. Ver [SkySet]. */
+    fun show(s: SkySet) { hand.post { image = s.heaven; sky = s; fresh = true; if (out != EGL14.EGL_NO_SURFACE) open(holder); kick() } }
     /** Anda ou para. Parado, o último quadro continua na tela. */
     fun run(on: Boolean) { if (going == on) return; going = on; hand.post { kick() } }
 
@@ -80,10 +85,11 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
             out = EGL14.eglCreateWindowSurface(display, conf[0], h.surface, intArrayOf(EGL14.EGL_NONE), 0)
             check(EGL14.eglMakeCurrent(display, out, out, ctx))
             program = GLES30.glCreateProgram()
-            for ((kind, code) in listOf(GLES30.GL_VERTEX_SHADER to VERTEX, GLES30.GL_FRAGMENT_SHADER to FRAGMENT)) { val s = GLES30.glCreateShader(kind); GLES30.glShaderSource(s, code); GLES30.glCompileShader(s); GLES30.glAttachShader(program, s) }
+            val air = sky
+            for ((kind, code) in if (air == null) listOf(GLES30.GL_VERTEX_SHADER to VERTEX, GLES30.GL_FRAGMENT_SHADER to FRAGMENT) else listOf(GLES30.GL_VERTEX_SHADER to SKY_VERTEX, GLES30.GL_FRAGMENT_SHADER to air.fragment(SKY_FRAGMENT))) { val s = GLES30.glCreateShader(kind); GLES30.glShaderSource(s, code); GLES30.glCompileShader(s); GLES30.glAttachShader(program, s) }
             GLES30.glLinkProgram(program); val ok = IntArray(1); GLES30.glGetProgramiv(program, GLES30.GL_LINK_STATUS, ok, 0); check(ok[0] == 1) { GLES30.glGetProgramInfoLog(program) }
-            for (n in listOf("p", "k", "f", "m", "ink", "dark")) at[n] = GLES30.glGetUniformLocation(program, n)
-            val ids = IntArray(1); GLES30.glGenTextures(1, ids, 0); texture = ids[0]; GLES30.glGenBuffers(1, ids, 0); grid = ids[0]
+            for (n in if (air == null) listOf("p", "k", "f", "m", "ink", "dark") else listOf("t", "n", "d", "v", "s", "o", "r", "w", "b", "lit", "shut", "deep", "glow")) at[n] = GLES30.glGetUniformLocation(program, n)
+            val ids = IntArray(1); GLES30.glGenTextures(1, ids, 0); texture = ids[0]; GLES30.glGenBuffers(1, ids, 0); grid = ids[0]; GLES30.glGenTextures(2, more, 0)
             val mesh = ByteBuffer.allocateDirect(COLS * ROWS * 6 * 8).order(ByteOrder.nativeOrder()).asFloatBuffer()
             for (y in 0 until ROWS) for (x in 0 until COLS) for ((a, b) in CORNERS) { mesh.put((x + a) / COLS.toFloat()); mesh.put((y + b) / ROWS.toFloat()) }
             mesh.rewind(); GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, grid); GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, COLS * ROWS * 6 * 8, mesh, GLES30.GL_STATIC_DRAW)
@@ -133,6 +139,7 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
     private fun again(move: Boolean) { if (move || speed > 0f || fresh) kick() else nap() }
 
     private fun paint(): Boolean {
+        sky?.let { return paint(it) }
         val b = image ?: return false
         if (fresh) {
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)
@@ -148,6 +155,35 @@ class LiveWall(context: Context) : SurfaceView(context), SurfaceHolder.Callback2
         GLES30.glUniform1fv(at.getValue("p"), w.size, w, 0); GLES30.glUniform4f(at.getValue("k"), y.swayX, y.swayY, y.band, y.light); GLES30.glUniform4f(at.getValue("f"), y.flowX, y.flowY, y.spin, y.roam)
         GLES30.glUniform3f(at.getValue("m"), a - 0.5f, b2 - 0.5f, if (y.cycle > 0) kotlin.math.abs(2 * a - 1) else 0f)
         GLES30.glUniform3f(at.getValue("ink"), (ink shr 16 and 255) / 255f, (ink shr 8 and 255) / 255f, (ink and 255) / 255f); GLES30.glUniform1f(at.getValue("dark"), if (dark) 1f else 0f)
+        GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, COLS * ROWS * 6)
+        return EGL14.eglSwapBuffers(display, out)
+    }
+
+    private fun load(slot: Int, id: Int, b: Bitmap, wrap: Int) {
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + slot); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, id)
+        for ((k, v) in listOf(GLES30.GL_TEXTURE_MIN_FILTER to GLES30.GL_LINEAR, GLES30.GL_TEXTURE_MAG_FILTER to GLES30.GL_LINEAR, GLES30.GL_TEXTURE_WRAP_S to wrap, GLES30.GL_TEXTURE_WRAP_T to wrap)) GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, k, v)
+        val plain = if (b.config == Bitmap.Config.HARDWARE) b.copy(Bitmap.Config.ARGB_8888, false) else b
+        GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, plain, 0); if (plain !== b) plain.recycle()
+    }
+
+    /** Um quadro do céu: as nuvens andam sobre ele, a chuva ou a neve cai em duas distâncias, o raio cruza, e o véu de leitura vem por cima de tudo. */
+    private fun paint(s: SkySet): Boolean {
+        if (fresh) {
+            load(0, texture, s.heaven, GLES30.GL_CLAMP_TO_EDGE); load(1, more[0], s.clouds, GLES30.GL_REPEAT); s.drops?.let { load(2, more[1], it, GLES30.GL_REPEAT) }
+            GLES30.glUniform1i(at.getValue("t"), 0); GLES30.glUniform1i(at.getValue("n"), 1); GLES30.glUniform1i(at.getValue("d"), 2); fresh = false
+        }
+        GLES30.glViewport(0, 0, W, H)
+        fun turn(speed: Double) = ((time * speed) % 1.0).toFloat()
+        fun wave(k: Double) = kotlin.math.sin((time * k % 1.0) * 2 * PI).toFloat()
+        fun color(n: String, v: FloatArray) = GLES30.glUniform3f(at.getValue(n), v[0], v[1], v[2])
+        val p = s.paint; val x = if (s.rtl) 1f - p.x else p.x
+        GLES30.glUniform4f(at.getValue("v"), s.veil, if (s.rtl) 1f else 0f, turn(0.13), turn(0.047)); GLES30.glUniform4f(at.getValue("s"), x, p.y, if (p.cloud < 0.6f && p.fog < 0.5f) 1f else 0f, p.stars)
+        GLES30.glUniform3f(at.getValue("o"), turn(if (p.bolt > 0) 1 / 120.0 else if (p.rain > 0) 1 / 180.0 else 1 / 260.0), 0f, 1f - 0.7f * p.fog)
+        if (p.snow > 0) GLES30.glUniform4f(at.getValue("r"), 0.016f * wave(0.11), -turn(0.085), 0.022f * wave(0.083) + 0.37f, 0.37f - turn(0.115))
+        else GLES30.glUniform4f(at.getValue("r"), 0f, -turn(2.1), 0.37f, 0.37f - turn(2.7))
+        val z = if (p.bolt > 0) Thunder.at(time) else null
+        GLES30.glUniform4f(at.getValue("w"), p.rain, p.snow, (z?.sky ?: 0f) * p.bolt, (z?.line ?: 0f) * p.bolt); GLES30.glUniform3f(at.getValue("b"), z?.x ?: 0f, if (z?.second == false) 1f else 0f, if (z?.second == true) 1f else 0f)
+        color("lit", s.lit); color("shut", s.shut); color("deep", s.deep); color("glow", s.glow)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, COLS * ROWS * 6)
         return EGL14.eglSwapBuffers(display, out)
     }
@@ -192,7 +228,59 @@ void main() {
   highp float g = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   c = vec4(x + (g - 0.5) / 255.0, 1.0);
 }"""
+
+        /** O véu, o respiro do sol e o piscar das estrelas são contas dos cantos da malha. Medidas e figuras em tools/ceus.py. */
+        private const val SKY_VERTEX = """#version 300 es
+layout(location = 0) in vec2 a; uniform vec4 v; uniform vec4 s; out vec2 uv; out float shade; out float aura; out float blink;
+const float T = 6.2831853;
+void main() {
+  uv = vec2(a.x, 1.0 - a.y);
+  float low = uv.y < 0.42 ? mix(0.55, 0.42, uv.y / 0.42) : mix(0.42, 1.75, (uv.y - 0.42) / 0.58);
+  float x = v.y > 0.5 ? 1.0 - uv.x : uv.x;
+  shade = 1.0 - (1.0 - min(v.x * low, 0.94)) * (1.0 - v.x * 0.85 * clamp(1.0 - x / 0.6, 0.0, 1.0));
+  float d = length((uv - s.xy) * vec2(1.7778, 1.0));
+  aura = s.z * (1.0 - s.w) * (0.5 + 0.5 * sin(T * v.w * 3.0)) * 0.13 * exp(-3.0 * d);
+  blink = s.w * 0.9 * sin(T * (v.z + a.x * 23.7 + a.y * 17.3)) * smoothstep(0.08, 0.16, d);
+  gl_Position = vec4(a * 2.0 - 1.0, 0.0, 1.0);
+}"""
+        private const val SKY_FRAGMENT = """#version 300 es
+//PARTES
+precision mediump float; in highp vec2 uv; in float shade; in float aura; in float blink; uniform sampler2D t; uniform sampler2D n; uniform sampler2D d;
+uniform highp vec3 o; uniform highp vec4 r; uniform vec4 w; uniform highp vec3 b; uniform vec3 lit; uniform vec3 shut; uniform vec3 deep; uniform vec3 glow; out vec4 c;
+void main() {
+  vec3 x = texture(t, uv).rgb; x += max(x - 0.30, 0.0) * blink + glow * aura;
+  vec2 y = texture(n, uv + o.xy).rg; y.r *= o.z;
+  x = mix(x, mix(shut, lit, y.g), y.r);
+#ifdef RAIO
+  x += vec3(0.30, 0.36, 0.48) * w.z * (0.25 + 0.75 * y.g);
+  highp vec2 e = (uv - vec2(b.x, 0.0)) / vec2(0.32, 0.72);
+  x += vec3(0.80, 0.88, 1.0) * dot(texture(d, e).gb, b.yz) * w.w * step(0.0, e.x) * step(e.x, 1.0) * step(e.y, 1.0);
+#endif
+#ifdef PINGOS
+  highp vec2 q = vec2(uv.x * 2.5 + uv.y * 0.16, uv.y * 1.4);
+  float f = texture(d, q + r.xy).r; float g2 = texture(d, q * 1.63 + r.zw).r;
+  x += vec3(0.62, 0.72, 0.84) * (f * 0.44 + g2 * 0.28) * w.x;
+  x = mix(x, vec3(0.95, 0.97, 1.0), min((f * 0.75 + g2 * 0.5) * w.y, 0.85));
+#endif
+  highp float g = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  c = vec4(mix(x, deep, shade) + (g - 0.5) / 255.0, 1.0);
+}"""
     }
+}
+
+/**
+ * As peças do céu da cidade em movimento, pintadas uma vez pelo ateliê: o céu sem nuvens, o mapa das nuvens e, quando chove, neva ou troveja, os pingos
+ * com os raios. São três ou quatro cópias de imagem por ponto da tela, e nenhuma conta de nuvem em movimento.
+ */
+class SkySet(val heaven: Bitmap, val clouds: Bitmap, val drops: Bitmap?, sky: Sky, veil: Int, val rtl: Boolean) {
+    val paint = sky.paint; val veil = veil / 100f; private val night = sky.light == Sky.Light.NIGHT
+    private fun rgb(v: Int) = floatArrayOf((v shr 16 and 255) / 255f, (v shr 8 and 255) / 255f, (v and 255) / 255f)
+    private fun mix(a: FloatArray, b: FloatArray, k: Float) = FloatArray(3) { a[it] + (b[it] - a[it]) * k }
+    val deep = rgb(paint.deep); val glow = rgb(paint.glow)
+    /** As duas cores das nuvens, com as mesmas contas de `cover`, em assets/arte/tempo.glsl. */
+    val lit = rgb(paint.low).let { low -> mix(mix(low, glow, if (night) 0.18f else 0.62f), FloatArray(3) { low.sum() * 0.33f * 1.25f }, paint.cloud * 0.65f) }
+    val shut = mix(rgb(paint.top), rgb(paint.low), 0.35f).let { c -> FloatArray(3) { i -> c[i] * (0.92f - 0.30f * paint.cloud) } }
+    internal fun fragment(code: String) = code.replace("//PARTES", listOfNotNull("#define PINGOS".takeIf { drops != null }, "#define RAIO".takeIf { paint.bolt > 0 }).joinToString("\n"))
 }
 
 /**

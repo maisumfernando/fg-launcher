@@ -64,6 +64,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.fglauncher.app.Hub
 import com.fglauncher.app.core.AmbientKind
+import com.fglauncher.app.core.Sky
+import com.fglauncher.app.core.skyWall
 import com.fglauncher.app.data.AppsRepo
 import com.fglauncher.app.data.Photo
 import com.fglauncher.app.system.Fluid
@@ -74,6 +76,7 @@ import com.fglauncher.app.theme.Themes
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Backing
 import com.fglauncher.app.ui.kit.Mola
+import com.fglauncher.app.ui.kit.SkySet
 import com.fglauncher.app.ui.kit.Tone
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.kit.frost
@@ -104,7 +107,30 @@ val LocalDrawWidth = staticCompositionLocalOf { 0 }
 fun rememberLook(id: String, veil: Int = 0): Look {
     val p = LocalPalette.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    return remember(id, p, veil, rtl) { Look.of(id, p, veil, rtl) }
+    // O céu da cidade tem a sua própria pintura (ver [SkyWall]). Onde ele não cabe, como atrás de uma foto que ainda não chegou, fica o primeiro da lista.
+    return remember(id, p, veil, rtl) { Look.of(if (id == Sky.ID) livings.first().id else id, p, veil, rtl) }
+}
+
+/** O céu de agora na cidade da pessoa, conferido uma vez por minuto enquanto alguém pode ver. */
+@Composable
+fun rememberSky(hub: Hub): Sky {
+    val w by hub.weather.now.collectAsState()
+    val life = LocalLifecycleOwner.current; val screen = LocalContext.current
+    fun look(): Sky {
+        // Só na bancada, para ver todos os céus sem esperar pelo tempo.
+        if (com.fglauncher.app.BuildConfig.DEBUG) android.provider.Settings.Global.getString(screen.contentResolver, "fg_ceu")?.let { Sky.read("${Sky.ID}-$it-0") }?.let { return it.first }
+        return hub.weather.sky(w, java.util.Calendar.getInstance().let { it.get(java.util.Calendar.HOUR_OF_DAY) * 60 + it.get(java.util.Calendar.MINUTE) })
+    }
+    val sky by produceState(look(), w) { while (true) { life.lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }; value = look(); delay(if (com.fglauncher.app.BuildConfig.DEBUG) 5_000 else 60_000) } }
+    return sky
+}
+
+/** O papel de parede do tempo. A letra por cima dele é sempre clara, em qualquer tema. */
+@Composable
+fun SkyWall(hub: Hub, modifier: Modifier = Modifier, veil: Int = 0, backing: MutableState<Backing?>? = null, darkWall: MutableState<Boolean>? = null, moves: (() -> Boolean)? = null, cover: Cover? = null) {
+    val sky = rememberSky(hub); val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    if (darkWall != null) SideEffect { darkWall.value = true }
+    LivingWall(remember(sky, veil, rtl, moves != null) { Look.of(sky, if (moves == null) Sky.Part.STILL else Sky.Part.BARE, veil, rtl) }, modifier, backing, moves, cover = cover, sky = sky, skyVeil = veil)
 }
 
 /**
@@ -133,14 +159,14 @@ private fun DrawScope.wall(image: ImageBitmap, cover: Cover?) {
 @Composable
 fun Backdrop(hub: Hub, veiled: Boolean, glow: () -> Color?, backing: MutableState<Backing?>, darkWall: MutableState<Boolean>, still: () -> Boolean = { false }, onFull: (Boolean) -> Unit = {}) {
     val cover = remember { Cover() }
-    DisposableEffect(Fg.conf.ambient, Fg.conf.wallMoves) { onDispose { cover.test = { false }; onFull(false) } }
+    DisposableEffect(Fg.conf.ambient, Fg.conf.wallMoves, Fg.conf.skyWall, Fg.conf.skyMoves) { onDispose { cover.test = { false }; onFull(false) } }
     LaunchedEffect(Unit) { snapshotFlow { cover.full }.collect(onFull) }
     val moves: () -> Boolean = { !still() }
     val conf = Fg.conf
     val c = Fg.c
     Box(Modifier.fillMaxSize().then(if (conf.ambient == AmbientKind.PLAIN) Modifier.background(c.base) else Modifier)) {
         when (conf.ambient) {
-            AmbientKind.LIVING -> LivingWall(rememberLook(conf.living, conf.veil), Modifier.fillMaxSize(), backing, if (conf.wallMoves && conf.motion != com.fglauncher.app.core.Motion.REDUCED) moves else null, cover = cover)
+            AmbientKind.LIVING -> if (conf.skyWall) SkyWall(hub, Modifier.fillMaxSize(), conf.veil, backing, darkWall, if (conf.skyMoves && conf.motion != com.fglauncher.app.core.Motion.REDUCED) moves else null, cover) else LivingWall(rememberLook(conf.living, conf.veil), Modifier.fillMaxSize(), backing, if (conf.wallMoves && conf.motion != com.fglauncher.app.core.Motion.REDUCED) moves else null, cover = cover)
             AmbientKind.PHOTO -> PhotoWall(hub, conf.veil, backing, darkWall, cover)
             else -> LaunchedEffect(Unit) { backing.value = null }
         }
@@ -214,23 +240,33 @@ private fun paced(fps: Float) {
     if (insists()) return
     slow = 0
     val hub = com.fglauncher.app.MainActivity.current?.let(Hub::get) ?: return
-    if (hub.store.now.wallMoves) { hub.store.edit { it.copy(wallMoves = false) }; hub.toast(com.fglauncher.app.core.t("Nesta TV o movimento não ficou fluido, e o fundo voltou a ficar parado")) }
+    val sky = hub.store.now.skyWall
+    if (if (sky) hub.store.now.skyMoves else hub.store.now.wallMoves) { hub.store.edit { if (sky) it.copy(skyMoves = false) else it.copy(wallMoves = false) }; hub.toast(com.fglauncher.app.core.t("Nesta TV o movimento não ficou fluido, e o fundo voltou a ficar parado")) }
 }
 
 @Composable
-fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<Backing?>? = null, moves: (() -> Boolean)? = null, patience: Long = 0, cover: Cover? = null) {
+fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<Backing?>? = null, moves: (() -> Boolean)? = null, patience: Long = 0, cover: Cover? = null, sky: Sky? = null, skyVeil: Int = 0) {
     val (w, h) = wallSize().let { (w, h) -> if (w > 1920) 1920 to 1920 * h / w else w to h }
     val glass = Fg.conf.glass > 0
     val blur = Fg.conf.glassBlur
     val dim = look.dark
     val layers = remember { mutableStateListOf<Sheet>() }
     var last by remember { mutableStateOf<Bitmap?>(null) }
+    // As peças do céu em movimento, e de que imagem elas são.
+    var parts by remember { mutableStateOf<Pair<Bitmap, SkySet>?>(null) }
     // Só o fundo em movimento precisa da imagem fora da placa de vídeo.
     LaunchedEffect(look, w, h, moves != null) {
         if (patience > 0) delay(patience)
         val b = ArtRoom.still(look, w, h, solid = moves == null) ?: return@LaunchedEffect
         last = b
         layers += Sheet(b.asImageBitmap(), dim, Mola(0f, 60f))
+        if (sky != null && moves != null) {
+            val p = sky.paint
+            suspend fun piece(s: Sky, part: Sky.Part, w: Int, h: Int) = ArtRoom.still(Look.of(s, part, 0, look.rtl), w, h)
+            val heaven = piece(sky, Sky.Part.HEAVEN, 1280, 720); val clouds = piece(sky, Sky.Part.CLOUDS, 1024, 576)
+            val drops = if (p.rain > 0 || p.snow > 0) piece(Sky(if (p.snow > 0) Sky.Kind.SNOW else Sky.Kind.STORM, Sky.Light.DAY), Sky.Part.DROPS, 512, 512) else null
+            if (heaven != null && clouds != null) parts = b to SkySet(heaven, clouds, drops, sky, skyVeil, look.rtl)
+        }
         if (layers.size > 1) { delay(900); while (layers.size > 1) layers.removeAt(0) }
     }
     if (cover != null) SideEffect { cover.test = { moves == null && layers.any { it.dim == dim && it.shown.value >= 1f } } }
@@ -239,9 +275,10 @@ fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<
     val activity = LocalContext.current as? android.app.Activity
     if (moves != null) {
         val palco = remember(activity) { activity?.let(com.fglauncher.app.ui.kit.Palco::of) }
-        DisposableEffect(palco, last) {
+        val set = parts?.takeIf { sky != null && it.first === last }?.second
+        DisposableEffect(palco, last, set) {
             val b = last; var wall: com.fglauncher.app.ui.kit.LiveWall? = null
-            if (palco != null && b != null) palco.wall(b) { w -> wall = w; w.onReady = { live.value = true }; w.onPace = ::paced; w.stubborn = insists(); w.show(b, look.id, look.accent, look.dark); w.run(moves()) }
+            if (palco != null && b != null && (sky == null || set != null)) palco.wall(b) { w -> wall = w; w.onReady = { live.value = true }; w.onPace = ::paced; w.stubborn = insists(); if (set != null) w.show(set) else w.show(b, look.id, look.accent, look.dark); w.run(moves()) }
             walls.value = { on -> wall?.run(on) }
             onDispose { walls.value = null; live.value = false; palco?.wall(null, null) }
         }
@@ -379,7 +416,7 @@ fun CalmScreen(hub: Hub, style: AmbientKind) {
         when (style) {
             AmbientKind.AERIAL -> AerialWall(hub) { place = it }
             AmbientKind.PHOTO -> if (conf.artFrame) Gallery(hub) { place = it } else { PhotoWall(hub); val p by hub.photos.now.collectAsState(); LaunchedEffect(p) { place = p?.let { it.title to listOf(it.author, it.license).filter(String::isNotBlank).joinToString(", ") } } }
-            AmbientKind.LIVING -> LivingWall(rememberLook(conf.living), Modifier.fillMaxSize())
+            AmbientKind.LIVING -> if (conf.living == Sky.ID) SkyWall(hub, Modifier.fillMaxSize()) else LivingWall(rememberLook(conf.living), Modifier.fillMaxSize())
             AmbientKind.PLAIN -> Unit
         }
         if (style != AmbientKind.PHOTO || !conf.artFrame) {

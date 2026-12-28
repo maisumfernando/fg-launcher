@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.fglauncher.app.core.AmbientKind
+import com.fglauncher.app.core.skyWall
 import com.fglauncher.app.core.I18n
 import com.fglauncher.app.core.t
 import com.fglauncher.app.system.Fluid
@@ -235,7 +236,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun OnWall(content: @Composable () -> Unit) {
         val conf = Fg.conf
-        val picture = conf.ambient == AmbientKind.PHOTO
+        val picture = conf.ambient == AmbientKind.PHOTO || conf.skyWall
         val flip = picture && !Fg.c.dark && darkWall.value
         val p = if (flip) remember(conf.theme, conf.photoHue) { Palette.of(Themes.of(conf.theme, conf.photoHue), true) } else LocalPalette.current
         val c = if (flip) remember(p) { Colors.of(p) } else Fg.c
