@@ -123,7 +123,7 @@ class FgApp : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         if (com.fglauncher.app.files.Carrier.here()) return
         com.fglauncher.app.system.Upgrade.before(this)
-        guardCrashes()
+        com.fglauncher.app.system.Falls.watch(this)
         com.fglauncher.app.ui.ArtRoom.attach(this)
         val hub = Hub.get(this)
         I18n.load(this, hub.store.now.language)
@@ -139,30 +139,5 @@ class FgApp : Application(), SingletonImageLoader.Factory {
         hub.scope.launch { kotlinx.coroutines.delay(20_000); hub.pitch.start() }
         // A espera pelo FG Cine começa depois que a tela inicial já está de pé.
         hub.scope.launch { kotlinx.coroutines.delay(1_800); hub.store.config.map { it.cineOn }.distinctUntilChanged().collect { on -> if (on) hub.cine.start() else hub.cine.stop() } }
-    }
-
-    /**
-     * Um launcher que não abre deixa a TV sem saída. Se ele cair três vezes seguidas, a configuração volta ao padrão de
-     * fábrica, com uma cópia guardada.
-     */
-    private fun guardCrashes() {
-        val file = File(filesDir, "quedas")
-        val previous = Thread.getDefaultUncaughtExceptionHandler()
-        val recent = runCatching { file.readLines().map { it.toLong() }.filter { System.currentTimeMillis() - it < 120_000 } }.getOrDefault(emptyList())
-        if (recent.size >= 3) {
-            file.delete()
-            val config = File(filesDir, "config.json")
-            runCatching { config.copyTo(File(filesDir, "config.falhou.json"), overwrite = true) }
-            config.delete()
-            File(filesDir, "config.anterior.json").delete()
-            File(filesDir, "recuperado").writeText("1")
-        }
-        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            runCatching {
-                file.writeText((recent + System.currentTimeMillis()).joinToString("\n"))
-                File(filesDir, "ultima-queda.txt").writeText(error.stackTraceToString().take(12_000))
-            }
-            previous?.uncaughtException(thread, error)
-        }
     }
 }

@@ -103,6 +103,17 @@ fun NewsSheet(hub: Hub, close: () -> Unit) = Sheet(t("O que mudou na {0}", Build
     Row(Modifier.padding(top = 10.dp)) { Button(t("Entendi"), primary = true, requester = go) { close() } }
 }
 
+/** O launcher caiu ao abrir e voltou mais leve, ou como veio de fábrica. O que a pessoa tinha está guardado, e é ela quem decide. */
+@Composable
+fun RecoverSheet(hub: Hub, copy: Upgrade.Copy, mode: com.fglauncher.app.system.Falls.Mode, close: () -> Unit) {
+    val go = remember { FocusRequester() }
+    val day = remember { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT, I18n.locale).format(java.util.Date(copy.at)) }
+    Sheet(t("As suas configurações estão guardadas"), if (mode == com.fglauncher.app.system.Falls.Mode.LIGHT) t("O launcher fechou sozinho três vezes ao abrir. Para a TV não ficar sem tela inicial, ele voltou mais leve: sem o fundo, o vidro e as câmeras ao vivo.") else t("O launcher fechou sozinho várias vezes ao abrir e voltou ao padrão de fábrica, para a TV não ficar sem tela inicial."), width = 620.dp, glyph = Ic.undo) {
+        Line(t("Voltar ao que era"), t("Tudo como em {0}: temas, fileiras, botões e câmeras", day), Ic.undo, requester = go) { hub.scope.launch { com.fglauncher.app.system.Falls.settled(hub.app.filesDir); hub.toast(if (Upgrade.restore(hub, copy)) t("Configurações restauradas") else t("Esta cópia não pôde ser lida")) }; close() }
+        Line(t("Continuar assim"), t("A cópia fica em Ajustes, Atualizações, Cópias das configurações"), Ic.check) { com.fglauncher.app.system.Falls.settled(hub.app.filesDir); close() }
+    }
+}
+
 /** As cópias das configurações, feitas a cada troca de versão. */
 @Composable
 fun CopiesSheet(hub: Hub, close: () -> Unit) {

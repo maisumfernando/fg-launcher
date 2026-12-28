@@ -342,6 +342,10 @@ class MainActivity : ComponentActivity() {
             if (told || calm || com.fglauncher.app.BuildConfig.LEVE || !lost && !(icon && hub.tv.strays())) return@launch
             told = true; hub.events.emit(UiEvent.Show { close -> if (lost) com.fglauncher.app.ui.settings.HelperStopped(hub, close) else com.fglauncher.app.ui.settings.HomeHint(hub, close) })
         }
+        // O Android encerrou o launcher enquanto a TV dava as licenças: a janela volta, e termina de onde parou.
+        if (!resumed && hub.store.now.onboarded) hub.tv.halfway?.let { why -> resumed = true; hub.scope.launch { for (i in 1..40) { if (hub.tv.linked) break; kotlinx.coroutines.delay(250) }; hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.UnlockSheet(hub, { hub.tv.arrivedAll(); close() }, connect = why == "conexao", stats = why == "numeros") }) } }
+        // O launcher caiu ao abrir e voltou mais leve: assim que a tela firma, a pessoa fica sabendo e pode ter de volta o que era dela.
+        if (!returned && hub.store.now.onboarded) com.fglauncher.app.system.Falls.offer(hub.app)?.let { (copy, mode) -> returned = true; lifecycleScope.launch { kotlinx.coroutines.delay(4_000); hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.RecoverSheet(hub, copy, mode, close) }) } }
         com.fglauncher.app.system.Reader.check(this)
         visible = true; seen = true
         hub.previews.stage(true)
@@ -356,6 +360,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private var minding: kotlinx.coroutines.Job? = null
+    /** Uma vez por abertura do launcher basta. */
+    private var returned = false
+    private var resumed = false
     private var gripping: kotlinx.coroutines.Job? = null
 
     /**

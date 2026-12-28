@@ -108,6 +108,14 @@ object Upgrade {
         true
     }.getOrDefault(false)
 
+    /** Um arquivo de configuração que estava solto vira uma cópia, com a data dele. Devolve o nome que ela ganhou, ou nulo se não serve. */
+    fun adopt(app: Context, loose: File): String? = runCatching {
+        if (com.fglauncher.app.core.Store.parse(loose.readText()).let { it == null || it == com.fglauncher.app.core.Store.parse("{}") }) return null
+        val at = loose.lastModified().takeIf { it > 0 } ?: System.currentTimeMillis()
+        // Publicada às 23h03 de 27 de dezembro de 2026: antes disso, a versão era outra.
+        File(shelf(app), "config-$at-${if (at < 1_798_423_380_000) UNKNOWN else 1790}.json").also { loose.copyTo(it, overwrite = true) }.name
+    }.getOrNull()
+
     fun copies(app: Context): List<Copy> = shelf(app).listFiles().orEmpty().mapNotNull { f ->
         val m = Regex("config-(\\d+)-(\\d+)\\.json").matchEntire(f.name) ?: return@mapNotNull null
         Copy(f, m.groupValues[1].toLong(), nameOf(m.groupValues[2].toInt()))
