@@ -53,6 +53,8 @@ data class Look(val id: String, val dark: Boolean, val deep: Int, val base: Int,
  */
 object ArtRoom {
     private const val STRIPS = 40
+    /** Uma faixa que leva mais do que isto, em milissegundos, já atrasa a interface. */
+    private const val SLOW = 45L
     /** O instante do desenho em que cada fundo fica mais bonito. */
     private const val MOMENT = 40f
     private val thread = HandlerThread("FG arte", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
@@ -125,26 +127,30 @@ object ArtRoom {
             GLES30.glDisable(GLES30.GL_SCISSOR_TEST); GLES30.glDisable(GLES30.GL_BLEND)
             // Uma faixa de cada vez, com pausas: a interface nunca espera pela pintura.
             GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
-            val strips = if (h < 500) 4 else STRIPS
+            val strips = if (h < 500) 4 else STRIPS; val tall = h / strips + 1
             // Cada faixa é lida assim que fica pronta: há placas que perdem o começo da pintura quando ela demora, e o fundo saía cortado.
-            val picture = ByteBuffer.allocateDirect(w * h * 4); val row = ByteArray(w * 4); val strip = ByteBuffer.allocateDirect(w * 4 * (h / strips + 1)).order(ByteOrder.nativeOrder())
-            for (s in 0 until strips) {
-                val y0 = h * s / strips; val y1 = h * (s + 1) / strips; var tries = 0
+            val picture = ByteBuffer.allocateDirect(w * h * 4); val row = ByteArray(w * 4); val strip = ByteBuffer.allocateDirect(w * 4 * tall).order(ByteOrder.nativeOrder())
+            var y0 = 0; var step = tall; var patience = 14_000L; val clock = SystemClock.uptimeMillis()
+            while (y0 < h) {
+                val y1 = minOf(h, y0 + step); var tries = 0; val began = SystemClock.uptimeMillis()
                 GLES30.glScissor(0, y0, w, y1 - y0); GLES30.glClearColor(0f, 0f, 0f, 0f)
                 while (true) {
                     GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT); if (!one(look, w, h, at)) return null
                     strip.rewind(); GLES30.glReadPixels(0, y0, w, y1 - y0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, strip)
                     // O desenho é todo opaco: um ponto transparente é uma faixa que a placa não pintou.
                     if ((0 until (y1 - y0)).all { y -> (0..4).all { x -> strip.get((y * w + x * (w - 1) / 4) * 4 + 3) == (-1).toByte() } }) break
-                    if (++tries > 6) { Log.w("FG", "fundo ${look.id}: a placa não pintou a faixa $s"); return null }
+                    if (++tries > 6) { Log.w("FG", "fundo ${look.id}: a placa não pintou a faixa em $y0"); return null }
                     Thread.sleep(40L * tries)
                 }
+                val spent = SystemClock.uptimeMillis() - began
                 // A placa conta as linhas de baixo para cima.
                 for (y in y0 until y1) { strip.position((y - y0) * w * 4); strip.get(row); picture.position((h - 1 - y) * w * 4); picture.put(row) }
+                y0 = y1
                 var waited = 0
                 while (Fluid.busy(260) && waited < 40) { Thread.sleep(50); waited++ }
-                Thread.sleep(3)
+                if (tries == 0 && spent > SLOW) { patience -= giveWay(spent, patience); step = maxOf(step / 2, 3) } else { Thread.sleep(3); if (spent < SLOW / 4) step = minOf(step * 2, tall) }
             }
+            Log.i("FG", "fundo ${look.id} pintado em ${SystemClock.uptimeMillis() - clock} ms; esperou ${14_000L - patience} pela interface")
             GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
             picture.rewind()
             return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(picture); setHasAlpha(false) }
@@ -152,6 +158,16 @@ object ArtRoom {
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
             GLES30.glDeleteFramebuffers(1, ids, 0); GLES30.glDeleteTextures(1, ids, 1)
         }
+    }
+
+    /**
+     * Numa placa fraca, uma faixa demorada prende a interface, que divide a placa com a pintura: com um desenho pesado, a tela inicial levava segundos para
+     * responder ao abrir. Aqui a pintura para até a linha principal dar sinal de vida, e ainda descansa um pouco. Devolve quanto esperou.
+     */
+    private fun giveWay(spent: Long, patience: Long): Long {
+        val began = SystemClock.uptimeMillis()
+        if (patience > 0) { val free = java.util.concurrent.CountDownLatch(1); main.post { free.countDown() }; runCatching { free.await(minOf(patience, 1_500L), java.util.concurrent.TimeUnit.MILLISECONDS) } }
+        Thread.sleep((spent / 2).coerceIn(3, 120)); return SystemClock.uptimeMillis() - began
     }
 
     // ---- A placa de vídeo ----
