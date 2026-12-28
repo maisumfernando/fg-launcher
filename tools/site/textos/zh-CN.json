@@ -126,7 +126,7 @@
  "É uma proteção do Android 13 em diante para tudo o que vem de fora da Play Store. O launcher percebe e mostra dois caminhos: \"Permitir configurações restritas\", nas informações do aplicativo, ou a autorização pela própria TV, nas opções do desenvolvedor. É uma vez só. Depois, desligue a depuração: o launcher oferece o botão, e as permissões continuam valendo.": "这是 Android 13 及更高版本对所有非 Play 商店应用的保护。桌面会发现这一点，并给出两种办法：在应用信息里选择“允许受限制的设置”，或在开发者选项中由电视自身授权。只需做一次。之后请关闭调试：桌面提供了按钮，权限依然有效。",
  "Se preferir um computador, com a depuração ligada: <code>adb shell appops set com.fglauncher.app ACCESS_RESTRICTED_SETTINGS allow</code>": "如果更喜欢用电脑，请在打开调试的情况下运行： <code>adb shell appops set com.fglauncher.app ACCESS_RESTRICTED_SETTINGS allow</code>",
  "TV TCL": "TCL 电视",
- "Se ele não abrir sozinho ao ligar a TV, abra o Safety Guard, entre em Permission Shield, Auto Launch e libere o FG Launcher.": "如果打开电视时它没有自动启动，请打开 Safety Guard，进入 Permission Shield、Auto Launch，允许 FG Launcher。",
+ "Se ele não abrir sozinho ao ligar a TV, abra o Guarda de Segurança (Safety Guard, em inglês), entre nas permissões, procure a inicialização automática e libere o FG Launcher.": "如果打开电视时它没有自动启动，请打开 Safety Guard，进入 Permission Shield、Auto Launch，允许 FG Launcher。",
  "O Android disse que a origem é desconhecida": "Android 提示来源未知",
  "Aparece para todo aplicativo fora da Play Store. Baixe sempre desta página ou do GitHub do projeto, onde dá para ler o código.": "所有非 Play 商店的应用都会出现这个提示。请始终从本页面或项目的 GitHub 下载，那里可以查看代码。",
  "Quero tirar": "我想卸载",
