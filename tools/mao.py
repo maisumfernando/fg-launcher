@@ -48,6 +48,11 @@ def com(**conf):
     grava(); sh(f"am force-stop {P}"); vivo = sh(f"pidof {P}").strip(); grava()
     if vivo: print(f"o Android reabriu o launcher sozinho ({vivo})", flush=True)
     sh(f"am start -W -n {P}/.MainActivity"); time.sleep(7)
+    # Na bancada, o launcher não é a tela inicial padrão: parado, a de fábrica abre, e às vezes ela só chega depois dele, com um tutorial.
+    for vez in range(3):
+        f = sh("dumpsys window | grep mCurrentFocus").strip()
+        if P in f or "null" in f or "/" not in f: break
+        print("na frente, depois de abrir:", f[-90:], "| abre de novo", flush=True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4)
 def guardado(): time.sleep(1.2); return json.loads(adb("shell", f"run-as {P} cat files/config.json") or "{}")
 def quedas(): return [l[-300:] for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]
 def fim(nome):
