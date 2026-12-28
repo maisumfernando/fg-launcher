@@ -29,7 +29,9 @@ data class Entry(val file: File, val kind: FileKind, val size: Long, val modifie
 enum class SortBy(val label: String) { NAME(k("Nome")), DATE(k("Data")), SIZE(k("Tamanho")), KIND(k("Tipo")) }
 
 class FilesRepo(private val app: Context) {
-    val allowed: Boolean get() = if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager() else app.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    /** Só nos testes: tirar a licença de verdade faria o Android encerrar o teste. */
+    internal var staged: Boolean? = null
+    val allowed: Boolean get() = staged ?: if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager() else app.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
     fun volumes(): List<Volume> {
         val manager = app.getSystemService(StorageManager::class.java)

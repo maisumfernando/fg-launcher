@@ -64,6 +64,19 @@ class FutebolTelasTest {
     private fun toca(texto: String) { assertTrue("há \"$texto\": ${leitor.textos().take(60)}", leitor.espera(9_000) { leitor.focarTitulo(texto) }); Thread.sleep(350); key(ok); Thread.sleep(500) }
     /** Anda pela tela até o cartão de um campeonato e o abre, como quem está no sofá. */
     private fun vai(texto: String) { for (i in 0..15) { if (leitor.focarTitulo(texto)) { Thread.sleep(400); key(ok); return }; key(if (i < 8) down else up, gap = 350); if (i < 8) for (j in 0..1) if (!leitor.focarTitulo(texto)) key(right, right, right, gap = 160) }; org.junit.Assert.fail("não cheguei a \"$texto\": ${leitor.textos().take(60)}") }
+    /** Desce fileira por fileira e anda por cada uma até o cartão que tem [texto], no nome ou no país, e o abre. */
+    private fun procura(texto: String) {
+        fun achou() = leitor.focar { it.contains(" | ") && texto in it && !it.startsWith("Escolha") } && run { Thread.sleep(350); texto in foco() }
+        repeat(14) { key(up, gap = 60) }
+        for (i in 0..13) { key(down, gap = 260); for (j in 0..14) { if (achou()) { key(ok); return }; val antes = foco(); key(right, gap = 130); if (foco() == antes) break } }
+        org.junit.Assert.fail("não cheguei a \"$texto\": ${leitor.textos().take(60)}")
+    }
+    /** O país, na fileira de cima da escolha do time: ela rola, e só o que está à vista existe para o leitor. */
+    private fun pais(nome: String) {
+        assertTrue(leitor.espera(6_000) { leitor.focarTitulo("Todos os países") || leitor.textos().any { it == nome } && leitor.focarTitulo(nome) }); Thread.sleep(300)
+        for (i in 0..24) { if (foco() == nome) { key(ok); Thread.sleep(500); return }; key(right, gap = 200) }
+        org.junit.Assert.fail("não cheguei ao país $nome: ${foco()}")
+    }
     /** Baixa, sem passar pela tela, o que o teste vai mostrar. */
     private fun baixa(vararg cups: String) = runBlocking { repo.survey(); for (c in cups) { val cup = Cups.of(c)!!; val e = repo.current(cup)!!; repo.load(e); assertTrue("$c responde", repo.season(e) != null) } }
 
@@ -131,7 +144,7 @@ class FutebolTelasTest {
     private fun passeio(cups: List<Pair<String, String>>, fim: () -> Unit) {
         abre(); leitor.espera(40_000) { leitor.textos().any { "Líder: " in it || "Campeão: " in it } }
         for ((nome, id) in cups) {
-            vai(nome); assertTrue("$nome abre: ${leitor.textos().take(20)}", leitor.espera(40_000) { leitor.tem("PTS") }); shot("f10-$id-1-tabela", 1_500); val abas = leitor.textos()
+            procura(nome); assertTrue("$nome abre: ${leitor.textos().take(20)}", leitor.espera(40_000) { leitor.tem("PTS") }); shot("f10-$id-1-tabela", 1_500); val abas = leitor.textos()
             for (aba in listOf("Mata-mata", "Partidas", "Artilharia", "Estatísticas")) if (abas.any { it == aba }) { toca(aba); shot("f10-$id-${aba.lowercase().replace('á', 'a').replace('í', 'i')}", 1_300) }
             key(back); Thread.sleep(1_000); assertTrue("a volta cai no cartão de $nome: ${foco()}", nome in foco())
         }
@@ -141,8 +154,8 @@ class FutebolTelasTest {
     /** O time do coração de fora: escolhe-se pelo país, sem abrir o campeonato antes, e os homônimos não se misturam. */
     @Test fun f11_time_de_fora() {
         main { repo.heart = null }; abre(); Thread.sleep(1_500); key(ok); assertTrue(leitor.espera { leitor.tem("Qual é o time do coração?") })
-        toca("México"); assertTrue("os times do México: ${leitor.textos().take(40)}", leitor.espera(9_000) { leitor.tem("Guadalajara") && leitor.tem("Toluca") }); assertFalse("só os do México", leitor.textos().any { it == "Flamengo" }); shot("f11-1-mexico", 1_800)
-        toca("Equador"); assertTrue("os do Equador: ${leitor.textos().take(40)}", leitor.espera(9_000) { leitor.tem("Barcelona") && leitor.tem("Emelec") }); shot("f11-2-equador", 1_500); toca("Barcelona")
+        pais("México"); assertTrue("os times do México: ${leitor.textos().take(40)}", leitor.espera(9_000) { leitor.tem("Guadalajara") && leitor.tem("Toluca") }); assertFalse("só os do México", leitor.textos().any { it == "Flamengo" }); shot("f11-1-mexico", 1_800)
+        key(up, up, up, gap = 200); pais("Equador"); assertTrue("os do Equador: ${leitor.textos().take(40)}", leitor.espera(9_000) { leitor.tem("Barcelona") && leitor.tem("Emelec") }); shot("f11-2-equador", 1_500); toca("Barcelona")
         assertTrue(leitor.espera(6_000) { leitor.tem("Avisar dos jogos do Barcelona?") }); assertEquals("o de Guayaquil", "equador", Latin.of(repo.heart!!.id)?.cup); key(ok); Thread.sleep(500)
         assertTrue("traz os jogos ou a posição: ${leitor.textos().take(30)}", leitor.espera(90_000) { leitor.tem("Último: ") || leitor.tem("Próximo: ") }); shot("f11-3-entrada", 2_500)
         val jogos = main2 { repo.agenda(repo.heart!!) }; log("Barcelona de Guayaquil: ${jogos.size} jogos, ${jogos.map { it.title }.distinct()}"); assertTrue("os jogos são os dele: ${jogos.size}", jogos.size >= 20 && jogos.none { j -> listOf("Real Madrid", "Atlético de Madrid", "Girona").any { it == j.game.home.name || it == j.game.away.name } })
@@ -150,7 +163,7 @@ class FutebolTelasTest {
         // Um da América Central, que só existe depois de ler o campeonato, e um argentino com xará no Brasil e no Uruguai.
         for ((pais, time, cup) in listOf(Triple("Honduras", "Olimpia", "honduras"), Triple("Argentina", "River Plate", "argentina"), Triple("Uruguai", "Nacional", "uruguai"))) {
             main { repo.heart = null }; Thread.sleep(700); repeat(6) { if (!foco().startsWith("Escolha o time")) key(up) }; toca("Escolha o time"); assertTrue(leitor.espera { leitor.tem("Qual é o time do coração?") })
-            toca(pais); assertTrue("$time em $pais: ${leitor.textos().take(40)}", leitor.espera(60_000) { leitor.textos().any { it == time } }); shot("f11-5-$cup", 1_200); toca(time); Thread.sleep(700); if (leitor.tem("Avisar dos jogos")) key(back); Thread.sleep(600)
+            pais(pais); assertTrue("$time em $pais: ${leitor.textos().take(40)}", leitor.espera(60_000) { leitor.textos().any { it == time } }); shot("f11-5-$cup", 1_200); toca(time); Thread.sleep(700); if (leitor.tem("Avisar dos jogos")) key(back); Thread.sleep(600)
             val h = repo.heart!!; assertEquals("$time: ${h.id}", cup, repo.homes(h).firstOrNull()?.id); assertTrue("$time tem jogos ou posição", leitor.espera(90_000) { leitor.tem("Último: ") || leitor.tem("Próximo: ") }); shot("f11-6-$cup", 1_800); log("$time ($pais): ${main2 { repo.agenda(h) }.size} jogos")
         }
     }

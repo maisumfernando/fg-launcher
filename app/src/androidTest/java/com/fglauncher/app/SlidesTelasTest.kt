@@ -321,10 +321,10 @@ class SlidesTelasTest {
     /** A primeira tela diz que há apresentações na TV e no pendrive, mesmo sem nenhuma, e leva às pastas só com o controle. */
     @Test fun s17_arquivos_da_tv() {
         val pasta = File(room, "Aulas/Física"); pasta.mkdirs(); doc("aula.pptx").copyTo(File(pasta, "Ondas.pptx"), true); File(pasta, "Lista de compras.txt").writeText("pão"); File(room, "Aulas/Vazia").mkdirs()
-        sh("appops set com.fglauncher.app MANAGE_EXTERNAL_STORAGE deny"); for (p in listOf("READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE")) if (android.os.Build.VERSION.SDK_INT < 30) sh("pm revoke com.fglauncher.app android.permission.$p"); Thread.sleep(600)
+        main { hub.files.staged = false }
         fun ferramenta() { app.startActivity(Intent(app, ToolsActivity::class.java).putExtra("tool", "slides").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); assertTrue("abre com foco", eyes.espera(15_000) { eyes.tem("Enviar do celular") && eyes.foco() != null }) }
         ferramenta(); assertTrue("sem permissão, os caminhos já aparecem: ${eyes.textos()}", eyes.tem("Arquivos da TV") && eyes.tem("Pendrive") && eyes.tem("Permita o acesso aos arquivos")); shot("s17-1-sem-permissao", 900)
-        sh("appops set com.fglauncher.app MANAGE_EXTERNAL_STORAGE allow"); Thread.sleep(600); main { Front.now?.finish() }; Thread.sleep(700); ferramenta()
+        main { hub.files.staged = null; Front.now?.finish() }; Thread.sleep(700); ferramenta()
         assertTrue("diz o que fazer com um pendrive: ${eyes.textos()}", eyes.tem("Ligue um pendrive na entrada USB da TV")); shot("s17-2-com-permissao", 900); lit("Arquivos da TV", down); key(ok); assertTrue("abre as pastas", eyes.espera(9_000) { eyes.tem("Aparecem aqui os arquivos") && eyes.tem("Documents") }); shot("s17-3-pastas", 900)
         lit("Documents", down); key(ok); assertTrue(eyes.espera(6_000) { eyes.tem("Aulas") && eyes.tem("passos") }); shot("s17-4-documentos"); assertFalse("a página comum de internet e o que não é apresentação ficam de fora", eyes.tem("Lista de compras"))
         lit("Aulas", down); key(ok); assertTrue(eyes.espera(6_000) { eyes.tem("Física") && eyes.tem("Vazia") }); lit("Vazia", down); key(ok); assertTrue("a pasta vazia explica", eyes.espera(6_000) { eyes.tem("Nenhuma apresentação nesta pasta") }); Thread.sleep(500); assertNotNull("e tem foco", eyes.foco()); shot("s17-5-vazia")
