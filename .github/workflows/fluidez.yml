@@ -155,8 +155,8 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env: { FRACA: '${{ matrix.cota }}', JEITOS_: '${{ matrix.jeitos }}' }
         with:
-          # Android 14 em Full HD, como a TCL C6K; e só a imagem de telefone deixa vestir a casa como a de quem usa.
-          api-level: 34
+          # Só a imagem de telefone deixa vestir a casa como a de quem usa. No Android 14, a placa simulada caía no meio da medida.
+          api-level: 31
           target: google_apis
           arch: x86_64
           profile: pixel_6

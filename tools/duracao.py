@@ -123,7 +123,7 @@ def uso(lista):
         p, casa = instala(apk); muda(p, **JEITOS["vidro e foto trocando"]); abre(p, casa); i = sh(f"pidof {p}").strip(); passos = int(os.environ.get("USO", "480"))
         for quando in ("recém-aberto", "depois de usar", "depois de usar muito"):
             if quando != "recém-aberto": usa(p, casa, passos)
-            n = f"{apk.stem}, {quando}"; cenas(p, casa, T.setdefault(n, {})); T[n]["estado"] = [estado(p)]; print("   o mesmo processo:", sh(f"pidof {p}").strip() == i, flush=True)
+            n = f"{apk.stem}, {quando}"; cenas(p, casa, T.setdefault(n, {})); T[n]["estado"] = [estado(p)]; print("   o mesmo processo:", sh(f"pidof {p}").strip() == i, flush=True); print("PARCIAL", json.dumps({n: T[n]}), flush=True)
         sh(f"kill -10 $(pidof {p})"); time.sleep(5); n = f"{apk.stem}, depois da limpeza"; cenas(p, casa, T.setdefault(n, {})); T[n]["estado"] = [estado(p)]
         abre(p, casa); n = f"{apk.stem}, aberto de novo"; cenas(p, casa, T.setdefault(n, {})); T[n]["estado"] = [estado(p)]
         print("   os maiores arquivos:", sh(f"cd /data/data/{p}; du -k -a . | sort -rn | head -14").split("\n"), flush=True); sh(f"am force-stop {p}"); adb("uninstall", p)
