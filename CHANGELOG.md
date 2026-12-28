@@ -10,7 +10,7 @@ Ligar a TV
 - "Ao ligar a TV, abrir" funciona também quando a TV só estava dormindo, que é o que acontece quase sempre ao desligar pelo controle. Antes, só valia ao tirar da tomada. Quem liga a TV por outro caminho, como um vídeo mandado pelo celular, não é tirado de lá
 - "Ao ligar a TV, abrir" não aceita mais o que desliga ou reinicia a TV, nem dentro de um comando ou de uma tecla. Até a 1.7 dava para escolher, e a TV reiniciaria ou apagaria a cada vez que ligasse. Quem tinha escolhido volta para a tela inicial, com um aviso, e numa macro só esse passo é pulado
 - Se a TV reiniciar três vezes seguidas logo depois de ligar, seja qual for o motivo, o launcher abre mais leve, sem fundo em movimento, câmeras ao vivo nem aplicativo de partida, explica o que fez e devolve tudo com um OK
-- "Desfazer tudo o que mudei na TV" apaga o ajuste que não existia antes, em vez de deixar um texto vazio no lugar dele
+- "Desfazer tudo o que mudei na TV" apaga o ajuste que não existia antes, em vez de deixar um texto vazio no lugar dele. Nos ajustes do HDMI, o Android 12 não aceita um texto vazio ao ligar; os que a 1.7 deixou assim são apagados quando a 1.8 abre
 
 Continuar assistindo
 - A fileira mostra só o que foi assistido de verdade nos últimos 30 dias, do mais recente para o mais antigo, com a imagem, o episódio e o ponto onde parou, quando o aplicativo conta. Sugestões e novidades dos aplicativos ficam de fora

@@ -24,6 +24,8 @@ O FG Launcher 1.8 conserta o que vocês relataram e refaz o Continuar assistindo
 
 - **O painel rápido não abre mais sozinho** quando a TV liga.
 - **"Ao ligar a TV, abrir" funciona sempre,** também quando a TV só estava dormindo.
+- **Nada que o launcher abre sozinho desliga ou reinicia a TV.** Na 1.7, "Ao ligar a TV, abrir" aceitava Desligar e Reiniciar, e a TV fazia isso a cada vez que ligava. E se ela reiniciar três vezes seguidas, por qualquer motivo, o launcher abre mais leve, guarda tudo e devolve com um OK.
+- **"Desfazer tudo" devolve o HDMI como estava:** antes, um ajuste podia ficar em branco, e o Android 12 não aceita isso ao ligar.
 - **As configurações não se perdem mais:** antes, três quedas seguidas apagavam tudo. Agora o launcher guarda uma cópia, conta o que houve e oferece tudo de volta.
 - **A temperatura não fica mais parada** depois que a TV descansa.
 - **O botão de configurações abre um painel só** nas TVs em que o do launcher e o da TV apareciam juntos.
