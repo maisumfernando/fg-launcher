@@ -91,6 +91,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -221,7 +222,7 @@ private val Pool: ImageBitmap by lazy {
 }
 
 /** Uma imagem de fundo: [dim] diz se ela é do lado escuro do tema, e [shown], quanto dela já apareceu. */
-private class Sheet(val image: ImageBitmap, val dim: Boolean, val shown: Mola)
+private class Sheet(val image: ImageBitmap, val dim: Boolean, val shown: Mola) { /** Saiu mesmo da tela, e não só da lista. */ @Volatile var gone = false }
 
 /**
  * O fundo do tema: uma imagem parada, pintada uma vez pelo [ArtRoom]. Ao trocar de tema, a nova aparece por cima da antiga. Do
@@ -426,15 +427,16 @@ private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? 
     // seguida, custava segundos de trabalho a uma TV lenta.
     if (ready == null) LivingWall(rememberLook(conf.living, veil), Modifier.fillMaxSize(), backing, patience = if (conf.photoSource in setOf("mine", "liked")) 2_500 else 10_000)
     // Duas camadas: a nova aparece por cima da antiga.
-    val layers = remember { mutableStateListOf<Sheet>() }
+    val layers = remember { mutableStateListOf<Sheet>() }; val tidy = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(ready) { ready?.let { r ->
         val s = Sheet(r.image.asImageBitmap(), true, Mola(0f, 40f)); layers += s; delay(1_500)
-        val gone = ArrayList<Sheet>(); while (layers.size > 1 && layers.first() !== s) gone += layers.removeAt(0)
-        // A folha antiga é uma tela inteira na memória da placa de vídeo. Esperando a limpeza do Android, várias delas se juntavam.
-        delay(1_000); gone.forEach { it.image.asAndroidBitmap().recycle() }
+        // A folha antiga é uma tela inteira na memória da placa de vídeo. Esperando a limpeza do Android, várias delas se juntavam. Ela só é devolvida
+        // depois de sair mesmo da tela: com outro aplicativo na frente, isso espera a volta, e uma folha já devolvida não pode ser pintada.
+        while (layers.size > 1 && layers.first() !== s) { val old = layers.removeAt(0); tidy.launch { while (!old.gone) delay(1_000); delay(1_000); old.image.asAndroidBitmap().recycle() } }
     } }
     if (cover != null) SideEffect { cover.test = { layers.any { it.shown.value >= 1f } } }
     layers.forEach { l -> key(l) {
+        DisposableEffect(Unit) { onDispose { l.gone = true } }
         // Enquanto uma foto entra por cima da outra, a tela inteira é pintada a cada quadro. Se a pessoa volta a mexer no meio disso, a troca termina já.
         LaunchedEffect(Unit) { l.shown.to(1f); while (l.shown.value < 1f) { androidx.compose.runtime.withFrameNanos { }; if (Fluid.busy(60)) { l.shown.hurry(1_600f); break } } }
         Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = l.shown.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.drawBehind { wall(l.image, cover) })
