@@ -143,6 +143,8 @@ jobs:
         run: python3 tools/aplicativos_no_registro.py app/build/outputs/apk/completa/previa/app-completa-previa.apk
   telas:
     needs: montar
+    # Sem nenhuma parte pedida, não há o que testar, e a rodada não pode ficar vermelha por isso.
+    if: needs.montar.outputs.partes != '[]' && needs.montar.outputs.partes != ''
     runs-on: ubuntu-latest
     timeout-minutes: 50
     strategy:
