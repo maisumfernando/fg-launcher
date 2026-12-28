@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -76,9 +77,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -95,7 +94,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -140,31 +138,12 @@ fun Txt(text: String, style: TextStyle = Type.text, color: Color = Fg.c.text, mo
     val covered = heat?.takeIf { over != null && hot.copy(alpha = 1f) == Fg.c.onAccent }
     val laid = remember { mutableStateOf<TextLayoutResult?>(null) }
     BasicText(
-        text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 300) else Modifier).then(if (over != null) Modifier.drawBehind { lift(laid.value, over, covered) } else Modifier),
-        style.copy(color = tone, textAlign = align ?: style.textAlign, shadow = style.shadow ?: over.takeIf { covered == null }),
+        text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 300) else Modifier).then(if (over != null) Modifier.relief(laid, over, covered) else Modifier),
+        style.copy(color = tone, textAlign = align ?: style.textAlign),
         onTextLayout = if (over != null) { r -> laid.value = r } else null,
         maxLines = lines, overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis,
         color = if (heat == null) null else ColorProducer { lerp(tone, hot, heat.value.coerceIn(0f, 1f)) },
     )
-}
-
-/**
- * Separa a letra de uma foto clara ou cheia de detalhes: um contorno largo e macio da cor oposta, por baixo dela. Só a sombra
- * da letra, que é fina, não bastava sobre neve, areia ou um céu claro.
- * @param covered o realce que cobre a foto atrás da letra: quanto mais dele chegou, menos se desenha aqui. Nesse caso a sombra
- * fina também sai daqui, porque a do estilo do texto não sabe sumir aos poucos.
- */
-private fun DrawScope.lift(text: TextLayoutResult?, shade: Shadow, covered: Mola? = null) {
-    if (text == null) return
-    // Some um pouco antes de a letra terminar de trocar de cor: no meio do caminho ela tem o tom do próprio contorno.
-    val seen = if (covered == null) 1f else (1f - covered.value / 0.7f).coerceIn(0f, 1f)
-    if (seen < 0.02f) return
-    val type = text.layoutInput.style.fontSize
-    val wide = (type.toPx() * 0.33f).coerceIn(3.dp.toPx(), 9.dp.toPx())
-    // Letra grande já se lê sozinha: nela, o contorno é só um sopro.
-    val big = ((type.value - 20f) / 50f).coerceIn(0f, 1f)
-    drawText(text, shade.color.copy(alpha = (0.30f - 0.22f * big) * seen), shadow = Shadow(shade.color.copy(alpha = (1f - 0.62f * big) * seen), blurRadius = wide * 2.2f), drawStyle = Stroke(wide * (1f - 0.35f * big), join = StrokeJoin.Round))
-    if (covered != null) drawText(text, shade.color.copy(alpha = seen), shadow = Shadow(shade.color.copy(alpha = seen), shade.offset, shade.blurRadius), drawStyle = Fill)
 }
 
 /** Um texto com mais de uma cor. */
@@ -174,7 +153,7 @@ fun Txt(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier, 
     // O contorno é o do texto sem as cores dele: a cor de um trecho vale mais que a do contorno, e os minutos ganhavam uma borda grossa da própria cor.
     val measurer = rememberTextMeasurer(1)
     val plain = if (over != null) remember(text.text, style) { measurer.measure(text.text, style, softWrap = false) } else null
-    BasicText(text, if (over != null) modifier.drawBehind { lift(plain, over) } else modifier, style.copy(color = color, shadow = style.shadow ?: over), softWrap = false)
+    BasicText(text, if (over != null) modifier.relief(rememberUpdatedState(plain), over) else modifier, style.copy(color = color), softWrap = false)
 }
 
 @Composable
@@ -349,7 +328,7 @@ class Modals {
         var back: (() -> Boolean)? = null
     }
     val stack = mutableStateListOf<Entry>()
-    fun open(content: @Composable BoxScope.(close: () -> Unit) -> Unit) { stack += Entry(content) }
+    fun open(content: @Composable BoxScope.(close: () -> Unit) -> Unit) { com.fglauncher.app.system.Diary.mark("janela aberta"); stack += Entry(content) }
     /** Uma tecla chegou a quem está atrás de uma janela: ela não vale, e o foco vai para a janela da frente. */
     internal fun guard(key: Int): Boolean {
         val top = stack.lastOrNull() ?: return false
@@ -469,7 +448,7 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
     val behind = remember { mutableStateOf<Backing?>(null) }
     val seen = remember { derivedStateOf { behind.value ?: base.value } }
     val activity = LocalContext.current as? android.app.Activity
-    if (glass) LaunchedEffect(Unit) { if (activity != null && base.value != null) Palco.shot(activity)?.let { b -> behind.value = withContext(Dispatchers.Default) { frost(b, blur) } } }
+    if (glass) LaunchedEffect(Unit) { if (activity != null && base.value != null) Palco.shot(activity)?.let { b -> com.fglauncher.app.system.Diary.mark("foto da tela para o vidro"); behind.value = withContext(Dispatchers.Default) { frost(b, blur) } } }
     val shade = if (Fg.c.dark || glass) Color.Black.copy(alpha = if (glass) 0.22f else 0.60f) else lerp(Fg.c.text, Fg.c.accent, 0.2f).copy(alpha = 0.34f)
     CompositionLocalProvider(LocalSolid provides true, LocalBacking provides seen, LocalEntry provides entry) { Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
         // O Compose usa Voltar para sair de grupos de foco; aqui Voltar fecha a janela, sempre.

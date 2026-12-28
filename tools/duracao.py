@@ -71,6 +71,8 @@ def cenas(p, casa, r, quais=None):
     m("segurando a seta", lambda: (c("right", hold=1.2, gap=.3), c("left", hold=1.2, gap=.3)), 3)
     # Quem lê a tela anda aos poucos: as pausas são a hora em que o launcher aproveita para trabalhar.
     m("com pausas", lambda: c("right", "left", gap=1.45), 14 if CURTO else 20)
+    # O passo de quem escolhe um aplicativo: uma tecla a cada meio segundo, ora mais, ora menos. O que o launcher faz logo depois de o foco parar cai na tecla seguinte.
+    esperas = [.32, .55, .74, .41, .93, .62, .38, .81, .50, .68]; m("no passo de quem escolhe", lambda: [c(k, gap=g) for k, g in zip(["right"] * 4 + ["down"] + ["left"] * 3 + ["up", "left"], esperas)], 5)
     sh(casa); time.sleep(1.5); m("painel", lambda: (c("menu", gap=.8), c("down", "down", "up"), c("back", gap=.7)), 4)
     alto(casa, 4); time.sleep(.6); m("abrir ajustes e voltar", lambda: (c("ok", gap=1.1), c("down", "down"), c("back", gap=1)), 4)
     def sai(): sh("am start -W -a android.settings.SETTINGS"); time.sleep(1.5); sh(casa); time.sleep(.25); c("right", "right", "left", "left", gap=.18)
@@ -80,10 +82,11 @@ def instala(apk):
     print("==", apk.stem, p, adb("install", "-r", "-g", str(apk), limite=240).strip()[-20:], flush=True); casa = f"am start -W -n {p}/{A}.MainActivity"; compila(p, apk.stem, casa); sh(casa); time.sleep(9)
     for t in ("23", "23", "20 20 23"): sh(f"input keyevent {t}"); time.sleep(2)
     sh(casa); time.sleep(3); sh(f"am force-stop {p}"); print("   de fábrica:", {k: v for k, v in json.loads(sh(f"cat /data/data/{p}/files/config.json") or "{}").items() if k in ("theme", "ambient", "living", "wallMoves", "glass", "glassBlur", "photoSource", "photoSeconds", "photoEvery")}, flush=True)
-    veste_como = sh(f"cat /data/data/{p}/files/config.json"); veste(p); velho = json.loads(veste_como or "{}"); muda(p, **{k: velho.get(k) for k in ("ambient", "photoEvery", "photoSeconds")}); fotos(p); return p, casa
-CAFE = {"theme": "cafe", "glass": 0, "glassBlur": 60}; VIDRO = {"theme": "vidro", "glass": 95, "glassBlur": 10}
+    veste_como = sh(f"cat /data/data/{p}/files/config.json"); assert "theme" in veste_como or "1.7-primeiro" in apk.stem, "sem acesso de dono, a casa não se veste"; veste(p); velho = json.loads(veste_como or "{}"); muda(p, **{k: velho.get(k) for k in ("ambient", "photoEvery", "photoSeconds")}); fotos(p); return p, casa
+CAFE = {"tintFromApp": True, "theme": "cafe", "glass": 0, "glassBlur": 60}; VIDRO = {"tintFromApp": True, "theme": "vidro", "glass": 95, "glassBlur": 10}
 PARADO = {"ambient": "LIVING", "living": "crema", "wallMoves": False}; FOTO = {"ambient": "PHOTO", "photoSource": "mine", "photoSeconds": 0, "photoEvery": 120}
-JEITOS = {"café e fundo parado": {**CAFE, **PARADO}, "café e foto parada": {**CAFE, **FOTO}, "vidro e fundo parado": {**VIDRO, **PARADO}, "vidro e foto parada": {**VIDRO, **FOTO}, "vidro e foto trocando": {**VIDRO, **FOTO, "photoSeconds": 6}, "café e fundo que anda": {**CAFE, **PARADO, "wallMoves": True}}
+JEITOS = {"café e fundo parado": {**CAFE, **PARADO}, "café e foto parada": {**CAFE, **FOTO}, "vidro e fundo parado": {**VIDRO, **PARADO}, "vidro e foto parada": {**VIDRO, **FOTO}, "vidro e foto trocando": {**VIDRO, **FOTO, "photoSeconds": 6}, "café e fundo que anda": {**CAFE, **PARADO, "wallMoves": True},
+    "vidro sem reflexo": {**VIDRO, **FOTO, "tintFromApp": False}}
 def tabela(T):
     nomes = list(dict.fromkeys(k for r in T.values() for k in r if k != "estado"))
     for s in nomes:

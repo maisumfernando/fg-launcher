@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -187,7 +188,10 @@ class MainActivity : ComponentActivity() {
                 OnBack(place != Place.HOME && modals.stack.isEmpty()) { place = Place.HOME }
                 // O Voltar que o assistente dá para tirar o painel da TV não é um pedido de voltar ao começo.
                 OnBack(place == Place.HOME && modals.stack.isEmpty()) { if (!com.fglauncher.app.system.HelperService.trading) homeAgain = System.nanoTime() }
-                Rooms(place, ::go)
+                // Com uma janela por cima, a tela de trás não muda: ela vira uma imagem pronta, e abrir a janela e andar por ela não custam pintar tudo o que
+                // está atrás a cada quadro. Numa tela de 4K, essa imagem pesaria mais do que poupa.
+                val whole = remember { resources.displayMetrics.widthPixels <= 2100 }
+                Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = if (whole && covered.value) CompositingStrategy.Offscreen else CompositingStrategy.ModulateAlpha }) { Rooms(place, ::go) }
                 Palco.of(this@MainActivity)?.let { MouseMenu(hub, it) { place == Place.HOME } }
             }
             com.fglauncher.app.ui.Growing(hub)
@@ -210,9 +214,9 @@ class MainActivity : ComponentActivity() {
         val kept = remember { mutableStateListOf(Place.HOME) }
         val now = if (place in SCREENS) place else Place.HOME
         LaunchedEffect(Unit) {
-            for (p in listOf(Place.APPS, Place.SETTINGS)) { delay(1_600); while (Fluid.busy(1_400) || !visible) delay(350); if (p !in kept) kept += p }
+            for (p in listOf(Place.APPS, Place.SETTINGS)) { delay(1_600); while (Fluid.busy(1_400) || !visible) delay(350); if (p !in kept) { com.fglauncher.app.system.Diary.mark("montagem de ${p.name.lowercase()} nos bastidores"); kept += p } }
         }
-        LaunchedEffect(now) { if (now !in kept) kept += now; delay(600); kept.removeAll { it != now && (it == Place.AMBIENT || it == Place.SEARCH) } }
+        LaunchedEffect(now) { com.fglauncher.app.system.Diary.mark("tela ${now.name.lowercase()}"); if (now !in kept) kept += now; delay(600); kept.removeAll { it != now && (it == Place.AMBIENT || it == Place.SEARCH) } }
         (kept + now).distinct().forEach { where ->
             key(where) {
                 Room(where == now) {
@@ -350,7 +354,7 @@ class MainActivity : ComponentActivity() {
         // O launcher caiu ao abrir e voltou mais leve: assim que a tela firma, a pessoa fica sabendo e pode ter de volta o que era dela.
         if (!returned && hub.store.now.onboarded) com.fglauncher.app.system.Falls.offer(hub.app)?.let { (copy, mode) -> returned = true; lifecycleScope.launch { kotlinx.coroutines.delay(4_000); hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.RecoverSheet(hub, copy, mode, close) }) } }
         com.fglauncher.app.system.Reader.check(this)
-        visible = true; seen = true; cameAt = SystemClock.elapsedRealtime()
+        visible = true; seen = true; cameAt = SystemClock.elapsedRealtime(); com.fglauncher.app.system.Diary.mark("de volta à frente")
         hub.previews.stage(true)
         current = this
         com.fglauncher.app.remote.Front.enter(this)

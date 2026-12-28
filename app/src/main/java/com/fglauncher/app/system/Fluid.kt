@@ -17,6 +17,9 @@ object Fluid {
     /** A pessoa está navegando agora: nada além da navegação deve gastar a placa de vídeo. */
     fun busy(ms: Long = 650): Boolean = SystemClock.uptimeMillis() - last < ms
 
+    /** Há quantos milésimos foi a última tecla. */
+    fun since(): Long = SystemClock.uptimeMillis() - last
+
     @Volatile private var key = 0L
     /** Uma tecla em qualquer lugar da TV, vista pelo assistente: não diz que o launcher está ocupado. */
     fun pressed() { key = SystemClock.uptimeMillis() }

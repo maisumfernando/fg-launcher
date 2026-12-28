@@ -355,9 +355,9 @@ class PhotoRepo(private val app: Context, private val store: Store) {
         f.takeIf { it.exists() && it.length() > 0 }
     }
 
-    suspend fun bitmap(p: Photo, width: Int, height: Int): Bitmap? = file(p)?.let { f ->
-        withContext(Dispatchers.IO) {
-            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    suspend fun bitmap(p: Photo, width: Int, height: Int, room: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO): Bitmap? = file(p)?.let { f ->
+        withContext(room) {
+            com.fglauncher.app.system.Diary.mark("foto aberta"); val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeFile(f.path, o)
             if (o.outWidth <= 0) { f.takeIf { it.parentFile == folder }?.delete(); return@withContext null }
             var s = 1

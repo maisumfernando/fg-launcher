@@ -43,7 +43,7 @@ object Rhythm {
         day.add(gap / 1e6f, frame / 1e6f)
         // A cada meio minuto de movimento, confere.
         if (day.came < WINDOW) return
-        val c = day; day = Count(); calls++
+        val c = day; day = Count(); calls++; Diary.round(c.came, c.missing, c.worst)
         // Logo depois de instalar ou de ligar a TV, tudo atrasa: a primeira conta não vale.
         if (calls > 1 && c.missing > LIMIT) MainActivity.current?.let { ease(it, c.missing) }
     }
@@ -113,6 +113,8 @@ object Rhythm {
                 val eased = whole && r.missing > LIMIT && ease(a, r.missing)
                 last = r.copy(eased = eased); Log.i("FG", "fluidez: $r")
                 if (parts.isNotEmpty()) { delay(if (whole) 700 else 0); done(last!!) }
+                // Só nos arquivos de teste: o diário dos engasgos vai junto, para quem investiga.
+                if (whole && Diary.on) Diary.save(hub)?.let { hub.toast(com.fglauncher.app.core.t("Relatório guardado junto das capturas")) }
             }
         }
     }

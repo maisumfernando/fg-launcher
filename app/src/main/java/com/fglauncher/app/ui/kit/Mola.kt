@@ -42,6 +42,7 @@ object Pulse : Choreographer.FrameCallback {
 
     override fun doFrame(now: Long) {
         val gap = if (last == 0L) frame else (now - last).coerceAtLeast(1_000_000L)
+        com.fglauncher.app.system.Diary.frame(gap, frame, last == 0L)
         if (last != 0L) com.fglauncher.app.system.Rhythm.beat(gap, frame)
         last = now
         val dt = (gap / 1e9f).coerceAtMost(0.05f) / pace.coerceAtLeast(0.05f)
@@ -53,7 +54,7 @@ object Pulse : Choreographer.FrameCallback {
 }
 
 /** Um número preso a uma mola. Deve ser lido só ao desenhar ou posicionar. */
-class Mola(start: Float = 0f, private val stiff: Float = 900f, private val damp: Float = 1f, private val rest: Float = 0.002f) : Moving {
+class Mola(start: Float = 0f, private var stiff: Float = 900f, private val damp: Float = 1f, private val rest: Float = 0.002f) : Moving {
     private val held = mutableFloatStateOf(start)
     val value: Float get() = held.floatValue
     var goal = start
@@ -67,6 +68,9 @@ class Mola(start: Float = 0f, private val stiff: Float = 900f, private val damp:
     }
 
     fun jump(v: Float) { goal = v; speed = 0f; held.floatValue = v }
+
+    /** Daqui até o destino, com mais pressa: a mola endurece no meio do caminho, sem salto. */
+    fun hurry(k: Float) { if (k > stiff) stiff = k }
 
     /** Desloca o ponto atual sem mudar o destino: serve a itens que trocaram de lugar. */
     fun push(by: Float) { if (Pulse.pace <= 0f) return; held.floatValue += by; Pulse.wake(this) }

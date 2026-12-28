@@ -103,6 +103,7 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
 
     suspend fun load() {
         if (frozen) return
+        com.fglauncher.app.system.Diary.mark("lista de aplicativos lida")
         val list = withContext(Dispatchers.IO) {
             val tv = query(Intent.CATEGORY_LEANBACK_LAUNCHER).associateBy { it.activityInfo.packageName }
             val phone = query(Intent.CATEGORY_LAUNCHER).associateBy { it.activityInfo.packageName }

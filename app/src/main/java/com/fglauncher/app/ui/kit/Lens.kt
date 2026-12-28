@@ -96,12 +96,38 @@ private class Lens {
         fill.colorFilter = filter; bend.colorFilter = filter
     }
 
-    fun DrawScope.paint(b: Backing?, at: Offset, root: Offset, corner: Float, level: Float, strong: Boolean, c: Colors, inside: Boolean) {
+    // As cores da placa e da borda só mudam com o tamanho, o tema e a intensidade. Montadas a cada quadro, para cada placa, elas pesavam na rolagem.
+    private var toneKey: List<Any>? = null
+    private var gloss: LinearGradient? = null
+    private var shine: LinearGradient? = null
+
+    /**
+     * A camada de cor e a luz que entra por cima e escorre, mas acaba antes de chegar às letras: uma pintura só, com a conta das duas já feita. São o
+     * mesmo tom, ponto a ponto, porque o Android mistura as cores de um degradê já com a transparência.
+     */
+    private fun tones(w: Float, h: Float, level: Float, flat: Color, c: Colors, fall: Float) {
+        val id = listOf(w, h, level, flat, c.dark); if (id == toneKey) return
+        toneKey = id
+        val top = if (c.dark) 0.15f else 0.55f
+        fun over(a: Float): Int {
+            val light = (a * level).coerceIn(0f, 1f); val under = flat.alpha * (1 - light); val whole = light + under
+            fun mix(v: Float): Float = ((light + v * under) / whole).coerceIn(0f, 1f)
+            return if (whole <= 0f) 0 else Color(mix(flat.red), mix(flat.green), mix(flat.blue), whole.coerceIn(0f, 1f)).toArgb()
+        }
+        gloss = LinearGradient(0f, 0f, 0f, h, intArrayOf(over(top), over(top * 0.12f), over(0f), over(top * 0.25f)), floatArrayOf(0f, fall, 0.7f, 1f), Shader.TileMode.CLAMP)
+        val e = if (c.dark) 0.62f else 0.95f
+        shine = LinearGradient(0f, 0f, w, h, intArrayOf(white(e * lerp(0.4f, 1f, level)), white(e * 0.18f), white(e * 0.10f), white(e * 0.75f * lerp(0.4f, 1f, level))), floatArrayOf(0f, 0.32f, 0.66f, 1f), Shader.TileMode.CLAMP)
+    }
+
+    /** @param seen quanto da placa aparece: em foco, ela dá lugar ao realce. Cada pintura some por igual, sem uma folha à parte só para isso. */
+    fun DrawScope.paint(b: Backing?, at: Offset, root: Offset, corner: Float, level: Float, strong: Boolean, c: Colors, inside: Boolean, seen: Float) {
         val canvas = drawContext.canvas.nativeCanvas
         val w = size.width; val h = size.height
         val r = min(corner, min(w, h) / 2)
         val tint = Tone.tint(level, strong)
+        val a = (seen * 255).toInt().coerceIn(0, 255)
         if (b != null && root.x > 0) {
+            fill.alpha = a; bend.alpha = a
             settle(b, at, w, h, root, c, tint, level)
             if (shadeOf !== b.image) { shadeOf = b.image; fill.shader = BitmapShader(b.image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); bend.shader = BitmapShader(b.image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
             val sx = b.image.width / root.x; val sy = b.image.height / root.y
@@ -109,19 +135,13 @@ private class Lens {
             canvas.drawRoundRect(0f, 0f, w, h, r, r, fill)
             if (Build.VERSION.SDK_INT >= 29 && level > 0.05f && canvas.isHardwareAccelerated) rim(canvas, w, h, r, level, at, sx, sy)
         }
-        flat.shader = null; flat.color = (if (inside) c.raised.copy(alpha = lerp(0.62f, 0.34f, level)) else c.surface.copy(alpha = if (b == null) max(tint, if (strong) 0.86f else 0.5f) else tint)).toArgb()
-        canvas.drawRoundRect(0f, 0f, w, h, r, r, flat)
-        // A luz entra por cima e escorre, mas acaba antes de chegar às letras.
-        val shine = if (c.dark) 0.15f else 0.55f; val fall = min(0.22f, 20.dp.toPx() / h)
-        flat.shader = LinearGradient(0f, 0f, 0f, h, intArrayOf(white(shine * level), white(shine * 0.12f * level), white(0f), white(shine * 0.25f * level)), floatArrayOf(0f, fall, 0.7f, 1f), Shader.TileMode.CLAMP)
-        flat.color = -1; canvas.drawRoundRect(0f, 0f, w, h, r, r, flat)
+        tones(w, h, level, if (inside) c.raised.copy(alpha = lerp(0.62f, 0.34f, level)) else c.surface.copy(alpha = if (b == null) max(tint, if (strong) 0.86f else 0.5f) else tint), c, min(0.22f, 20.dp.toPx() / h))
+        flat.shader = gloss; flat.alpha = a; canvas.drawRoundRect(0f, 0f, w, h, r, r, flat)
         // Contorno: uma linha clara que acende nos dois cantos opostos, e por fora dela um fio escuro que a separa do fundo.
         val e = 1.25f.dp.toPx()
-        edge.strokeWidth = e
-        val top = if (c.dark) 0.62f else 0.95f
-        edge.shader = LinearGradient(0f, 0f, w, h, intArrayOf(white(top * lerp(0.4f, 1f, level)), white(top * 0.18f), white(top * 0.10f), white(top * 0.75f * lerp(0.4f, 1f, level))), floatArrayOf(0f, 0.32f, 0.66f, 1f), Shader.TileMode.CLAMP)
+        edge.strokeWidth = e; edge.shader = shine; edge.color = -1; edge.alpha = a
         canvas.drawRoundRect(e / 2, e / 2, w - e / 2, h - e / 2, r - e / 2, r - e / 2, edge)
-        edge.strokeWidth = 0.6f.dp.toPx(); edge.shader = null; edge.color = Color.Black.copy(alpha = if (c.dark) 0.34f else 0.10f).toArgb()
+        edge.strokeWidth = 0.6f.dp.toPx(); edge.shader = null; edge.color = Color.Black.copy(alpha = (if (c.dark) 0.34f else 0.10f) * seen).toArgb()
         canvas.drawRoundRect(0f, 0f, w, h, r, r, edge)
     }
 
@@ -192,10 +212,7 @@ fun Modifier.pane(corner: Dp, strong: Boolean = true, heat: Mola? = null): Modif
             // Em foco, a placa sai da frente do realce: a letra muda de cor contando com ele por baixo.
             val seen = 1f - (heat?.value?.coerceIn(0f, 1f) ?: 0f)
             if (seen < 0.01f) return@drawBehind
-            val canvas = drawContext.canvas.nativeCanvas
-            val layer = if (seen < 0.99f) canvas.saveLayerAlpha(0f, 0f, size.width, size.height, (seen * 255).toInt()) else -1
-            with(lens) { paint(if (inside) null else backing.value, at.value, root.value, corner.toPx(), level, strong, c, inside) }
-            if (layer >= 0) canvas.restoreToCount(layer)
+            with(lens) { paint(if (inside) null else backing.value, at.value, root.value, corner.toPx(), level, strong, c, inside, if (seen > 0.99f) 1f else seen) }
         }.clip(shape)
 }
 

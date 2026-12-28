@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -83,6 +84,7 @@ import com.fglauncher.app.ui.kit.frost
 import com.fglauncher.app.ui.kit.rememberMola
 import kotlin.math.ceil
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -195,6 +197,7 @@ private fun BoxScope.Reflection(glow: () -> Color?, cover: Cover) {
         snapshotFlow { glow() }.collectLatest { c ->
             delay(260)
             while (Fluid.busy(240)) delay(80)
+            com.fglauncher.app.system.Diary.mark("reflexo")
             if (c == null) k.to(0f) else { if (k.goal > 0f && shown.value != c) { k.to(0f); delay(170) }; shown.value = c; k.to(1f) }
         }
     }
@@ -305,6 +308,18 @@ fun LivingWall(look: Look, modifier: Modifier = Modifier, backing: MutableState<
     }
 }
 
+/**
+ * Espera a tela estar à vista e em descanso há [ms]. Quem acaba de voltar de um aplicativo vai apertar uma seta: o tempo que a TV passou fora daqui não
+ * conta como descanso, e a primeira coisa que se via na volta era a tela arrastar.
+ */
+private suspend fun Lifecycle.still(ms: Long) {
+    while (true) {
+        currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }
+        if (!Fluid.busy(ms) && SystemClock.elapsedRealtime() - com.fglauncher.app.MainActivity.cameAt > ms) return
+        delay(150)
+    }
+}
+
 /** A foto da vez, trocada de tempos em tempos. */
 @Composable
 private fun rememberTurn(hub: Hub): Photo? {
@@ -322,12 +337,11 @@ private fun rememberTurn(hub: Hub): Photo? {
             if (lent && !quick) { val was = hub.net.now.value.link; withTimeoutOrNull(minOf(60_000L * ++misses, 600_000L)) { hub.net.now.first { it.link != was && it.link != com.fglauncher.app.system.Link.NONE } } }
             else {
                 // A seguinte chega antes da hora dela, sem pressa: a troca não espera pela internet.
-                delay(minOf(5_000L, turn * 200L)); life.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }; runCatching { hub.photos.ready(turn) }
+                delay(minOf(5_000L, turn * 200L)); life.still(1_200); runCatching { hub.photos.ready(turn) }
                 delay((turn * 1_000L - (SystemClock.elapsedRealtime() - from)).coerceAtLeast(0))
             }
             // Só troca à vista de alguém, e nunca no meio da navegação. Com outro aplicativo na frente, nada se baixa nem se desenha.
-            life.currentStateFlow.first { it.isAtLeast(Lifecycle.State.STARTED) }
-            var waited = 0; while (Fluid.busy(1_200) && waited++ < 100) delay(300)
+            life.still(1_200)
         }
     }
     return photo
@@ -340,8 +354,17 @@ private fun rememberPhoto(hub: Hub, w: Int = 1920, h: Int = 1080): Pair<Photo, B
     return shown
 }
 
+/**
+ * Onde a próxima foto é aberta, recortada e borrada para o vidro: uma linha só, que passa a vez à interface. Nas de costume, ela disputava o processador
+ * da TV com a navegação a cada troca, que de fábrica é de meio em meio minuto. É um degrau antes do grupo dos serviços de fundo, que só recebe sobras.
+ */
+private val darkroom by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread({ runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND - 1) }; r.run() }, "FG foto") }.asCoroutineDispatcher() }
+
+/** Uma foto pronta para a tela, e a cópia dela que o vidro usa, feita com o desfoque [blur]. */
+private class Print(val id: String, val image: Bitmap, val glass: Backing?, val blur: Int)
+
 /** Recorta a foto no tamanho da tela e pinta o véu nela de uma vez: na hora de desenhar, é uma imagem só. */
-private suspend fun bake(photo: Bitmap, w: Int, h: Int, deep: Int, veil: Float, rtl: Boolean, even: Float = 0f): Bitmap = withContext(Dispatchers.Default) {
+private fun bake(photo: Bitmap, w: Int, h: Int, deep: Int, veil: Float, rtl: Boolean, even: Float = 0f): Bitmap {
     val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(out)
     val k = maxOf(w / photo.width.toFloat(), h / photo.height.toFloat())
@@ -358,7 +381,7 @@ private suspend fun bake(photo: Bitmap, w: Int, h: Int, deep: Int, veil: Float, 
         canvas.drawPaint(paint)
     }
     out.setHasAlpha(false)
-    out.copy(Bitmap.Config.HARDWARE, false)?.also { out.recycle() } ?: out
+    return out
 }
 
 @Composable
@@ -375,34 +398,51 @@ private fun PhotoWall(hub: Hub, veil: Int = 0, backing: MutableState<Backing?>? 
     // A foto como veio do arquivo. Fica à mão só por um instante, para quem está mexendo no véu: guardada, ela pesaria mais do que a tela inteira.
     val raw = remember { arrayOfNulls<Pair<String, Bitmap>>(1) }
     // Foto escura ou de meio-tom ganha véu escuro e letra clara; só as bem claras ficam com letra escura.
-    val ready by produceState<Bitmap?>(null, photo, w, h, light, night, always, v, rtl) {
+    val life = LocalLifecycleOwner.current.lifecycle
+    val ready by produceState<Print?>(null, photo, w, h, light, night, always, v, rtl) {
         val p = photo ?: return@produceState
-        val b = raw[0]?.takeIf { it.first == p.id }?.second ?: hub.photos.bitmap(p, w, h) ?: return@produceState
+        // A troca de tempos em tempos, com outra foto na tela: ninguém a espera, e tudo o que ela custa pode esperar.
+        val turn = value?.let { it.id != p.id } ?: false; val room = if (turn) darkroom else Dispatchers.Default
+        val b = raw[0]?.takeIf { it.first == p.id }?.second ?: hub.photos.bitmap(p, w, h, if (turn) darkroom else Dispatchers.IO) ?: return@produceState
         raw[0] = p.id to b
-        val shine = withContext(Dispatchers.Default) { AppsRepo.brightness(b) }
+        val shine = withContext(room) { AppsRepo.brightness(b) }
         val dim = always || shine < 0.66f
         // Neve, nuvens e praia pedem mais véu para a letra clara, que vale na tela toda: os nomes ficam em qualquer lugar.
-        value = bake(b, w, h, if (dim) night else light, v, rtl, if (dim) ((shine - 0.34f) * 1.15f).coerceIn(0f, 0.44f) else 0f)
+        val soft = withContext(room) { bake(b, w, h, if (dim) night else light, v, rtl, if (dim) ((shine - 0.34f) * 1.15f).coerceIn(0f, 0.44f) else 0f) }
+        // A cópia do vidro sai daqui, e não da imagem já entregue à placa de vídeo: lê-la de volta parava a linha que desenha a tela.
+        val blur = hub.store.now.glassBlur; val glass = if (backing != null && hub.store.now.glass > 0) withContext(room) { frost(soft, blur) } else null
+        if (turn) life.still(QUIET)
+        com.fglauncher.app.system.Diary.mark("troca de foto")
+        value = Print(p.id, withContext(room) { ArtRoom.firm(soft) }, glass, blur)
         darkWall?.value = dim
         // O matiz da foto alimenta o tema "Da foto".
         // Com a foto trocando a toda hora, ele só é procurado para quem o usa: seriam uma conta e uma escrita no armazenamento da TV a cada troca.
-        if (hub.store.now.let { it.theme == "papel" || it.photoPinned.isNotEmpty() || it.photoTurn >= 900 }) { val hue = withContext(Dispatchers.Default) { AppsRepo.hueOf(b) }; if (hue >= 0 && hue != hub.store.now.photoHue) hub.store.edit { it.copy(photoHue = hue) } }
+        if (hub.store.now.let { it.theme == "papel" || it.photoPinned.isNotEmpty() || it.photoTurn >= 900 }) { val hue = withContext(room) { AppsRepo.hueOf(b) }; if (hue >= 0 && hue != hub.store.now.photoHue) hub.store.edit { it.copy(photoHue = hue) } }
         // Devolvida na hora: parada à espera da limpeza do Android, ela ocupava por minutos o mesmo que uma tela inteira.
-        delay(6_000); if (raw[0]?.second === b) { raw[0] = null; b.recycle() }
+        if (!turn) delay(6_000); if (raw[0]?.second === b) { raw[0] = null; b.recycle() }
     }
-    LaunchedEffect(ready, conf.glass > 0, conf.glassBlur) { ready?.let { r -> backing?.value = if (conf.glass > 0) withContext(Dispatchers.Default) { frost(r, conf.glassBlur) } else null } }
+    LaunchedEffect(ready, conf.glass > 0, conf.glassBlur) { ready?.let { r -> backing?.value = if (conf.glass > 0) r.glass?.takeIf { r.blur == conf.glassBlur } ?: withContext(Dispatchers.Default) { frost(r.image, conf.glassBlur) } else null } }
     // Até a foto chegar, um degradê nas cores do tema. O fundo desenhado só entra se ela demorar: pintá-lo a cada abertura, para ser coberto em
     // seguida, custava segundos de trabalho a uma TV lenta.
     if (ready == null) LivingWall(rememberLook(conf.living, veil), Modifier.fillMaxSize(), backing, patience = if (conf.photoSource in setOf("mine", "liked")) 2_500 else 10_000)
     // Duas camadas: a nova aparece por cima da antiga.
     val layers = remember { mutableStateListOf<Sheet>() }
-    LaunchedEffect(ready) { ready?.let { b -> val s = Sheet(b.asImageBitmap(), true, Mola(0f, 40f)); layers += s; delay(1_500); while (layers.size > 1 && layers.first() !== s) layers.removeAt(0) } }
+    LaunchedEffect(ready) { ready?.let { r ->
+        val s = Sheet(r.image.asImageBitmap(), true, Mola(0f, 40f)); layers += s; delay(1_500)
+        val gone = ArrayList<Sheet>(); while (layers.size > 1 && layers.first() !== s) gone += layers.removeAt(0)
+        // A folha antiga é uma tela inteira na memória da placa de vídeo. Esperando a limpeza do Android, várias delas se juntavam.
+        delay(1_000); gone.forEach { it.image.asAndroidBitmap().recycle() }
+    } }
     if (cover != null) SideEffect { cover.test = { layers.any { it.shown.value >= 1f } } }
     layers.forEach { l -> key(l) {
-        LaunchedEffect(Unit) { l.shown.to(1f) }
+        // Enquanto uma foto entra por cima da outra, a tela inteira é pintada a cada quadro. Se a pessoa volta a mexer no meio disso, a troca termina já.
+        LaunchedEffect(Unit) { l.shown.to(1f); while (l.shown.value < 1f) { androidx.compose.runtime.withFrameNanos { }; if (Fluid.busy(60)) { l.shown.hurry(1_600f); break } } }
         Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = l.shown.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.drawBehind { wall(l.image, cover) })
     } }
 }
+
+/** Quanto tempo sem ninguém mexer no controle até a foto trocar à vista. */
+private const val QUIET = 2_500L
 
 /** O modo calmo: a imagem toma a tela, só com a hora e o lugar. É também a proteção de tela da TV. */
 @Composable

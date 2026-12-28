@@ -133,9 +133,10 @@ jobs:
           # Cada versão com a aparência de fábrica dela, e as três com a mesma.
           - { nome: 'fabrica', modo: aparencia, versoes: '1.7-primeiro 1.7 agora', jeitos: 'café e fundo parado, vidro e foto trocando' }
           - { nome: 'fabrica-fraca', modo: aparencia, versoes: '1.7-primeiro 1.7 agora', jeitos: 'café e fundo parado, vidro e foto trocando', cota: '15000 10000' }
-          # O que cada parte da aparência custa.
-          - { nome: 'aparencia', modo: aparencia, versoes: 'agora', jeitos: '' }
-          - { nome: 'aparencia-fraca', modo: aparencia, versoes: 'agora', jeitos: '', cota: '15000 10000' }
+          # O que cada parte da aparência custa, antes e agora.
+          - { nome: 'aparencia', modo: aparencia, versoes: '1.7 agora', jeitos: 'café e fundo parado, café e foto parada, vidro e foto parada, vidro e foto trocando' }
+          - { nome: 'aparencia-fraca', modo: aparencia, versoes: '1.7 agora', jeitos: 'café e fundo parado, vidro e foto parada, vidro e foto trocando', cota: '15000 10000' }
+          - { nome: 'reflexo', modo: aparencia, versoes: 'agora', jeitos: 'vidro e foto parada, vidro sem reflexo, vidro e fundo parado, café e fundo que anda' }
           - { nome: 'longo-1.7', modo: uso, versoes: '1.7' }
           - { nome: 'longo-agora', modo: uso, versoes: 'agora' }
           - { nome: 'longo-agora-fraca', modo: uso, versoes: 'agora', cota: '15000 10000' }
@@ -154,12 +155,13 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env: { FRACA: '${{ matrix.cota }}', JEITOS_: '${{ matrix.jeitos }}' }
         with:
-          api-level: 31
-          target: android-tv
-          arch: x86
-          profile: tv_1080p
+          # Android 14 em Full HD, como a TCL C6K; e só a imagem de telefone deixa vestir a casa como a de quem usa.
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
           cores: ${{ matrix.cota && 2 || 4 }}
-          ram-size: ${{ matrix.cota && '1536M' || '4096M' }}
+          ram-size: ${{ matrix.cota && '2560M' || '4096M' }}
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: if [ -n "$JEITOS_" ]; then export JEITOS="$JEITOS_"; fi; timeout 4700 python3 tools/duracao.py /tmp/comparar ${{ matrix.modo }} ${{ matrix.versoes }}

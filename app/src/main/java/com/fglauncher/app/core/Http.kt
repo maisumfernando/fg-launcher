@@ -53,7 +53,7 @@ object Http {
     /** Pergunta e devolve a resposta aberta. Quem desiste da espera corta a conexão na hora, em vez de deixá-la presa ao fundo. */
     private suspend fun <T> ask(url: String, headers: Map<String, String>, read: (Response) -> T): T = suspendCancellableCoroutine { wait ->
         val request = try { Request.Builder().url(url).apply { headers.forEach { (k, v) -> header(k, v) } }.build() } catch (e: IllegalArgumentException) { wait.resumeWithException(IOException(e.message)); return@suspendCancellableCoroutine }
-        val call = client.newCall(request)
+        com.fglauncher.app.system.Diary.mark("rede"); val call = client.newCall(request)
         wait.invokeOnCancellation { runCatching { call.cancel() } }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) { if (wait.isActive) wait.resumeWithException(e) }

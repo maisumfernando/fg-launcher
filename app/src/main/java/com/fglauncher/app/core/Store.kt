@@ -42,6 +42,7 @@ class Store(context: Context, private val scope: CoroutineScope = CoroutineScope
 
     @Synchronized
     private fun write(value: Config) {
+        com.fglauncher.app.system.Diary.mark("configuração gravada")
         runCatching {
             val temp = File(file.path + ".novo")
             // Há quem desligue a TV na tomada. Sem esperar o texto chegar ao armazenamento, o arquivo novo podia tomar o lugar do bom ainda vazio.

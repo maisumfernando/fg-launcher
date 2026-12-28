@@ -80,6 +80,7 @@ class WatchRepo(private val hub: Hub) {
     }
 
     private fun build(): List<WatchCard> {
+        com.fglauncher.app.system.Diary.mark("Continuar assistindo refeito")
         if (!listening) listening = runCatching { app.contentResolver.registerContentObserver(TvContract.WatchNextPrograms.CONTENT_URI, true, bell) }.isSuccess
         if (stale || !listening) { stale = false; rows = runCatching { read(COLUMNS) }.recoverCatching { read(null) }.getOrElse { stale = true; emptyList() } }
         val c = conf; val m = known(); val here = hub.apps.all.value.mapTo(HashSet()) { it.pkg }
