@@ -9,15 +9,15 @@
 
 **Tela inicial.** Favoritos em foco assim que a TV liga, "Continuar assistindo" com o ponto em que você parou, "Mais usados neste horário", atalhos, entradas da TV, câmeras e grupos. Uma câmera também pode ficar entre os favoritos. Tudo muda de lugar, some ou volta.
 
-**Aparência.** Dezenove temas, cada um claro e escuro, um acabamento de vidro líquido com intensidade e desfoque ajustáveis, fundos nas cores do tema, foto do dia do Bing, paisagens em 4K por tema, fotografias e pinturas de acervos abertos, vídeos aéreos (inclusive os da Apple TV) e modo galeria com moldura. O relógio tem prévia de cada formato antes de aplicar.
+**Aparência.** Dezenove temas, cada um claro e escuro, um acabamento de vidro líquido com intensidade e desfoque ajustáveis, fundos nas cores do tema, o céu da sua cidade com o sol ou a chuva de agora, foto do dia do Bing, paisagens em 4K por tema, fotografias e pinturas de acervos abertos, vídeos aéreos (inclusive os da Apple TV) e modo galeria com moldura. O relógio tem prévia de cada formato antes de aplicar.
 
 **Ajustes da TV.** Rede, Bluetooth, imagem e som, energia, acessibilidade e outros num lugar só. O valor original de cada ajuste fica anotado, e "Desfazer tudo" devolve a TV ao que era.
 
-**Controle.** Qualquer botão abre o que você escolher, inclusive os de aplicativo, como o do Globoplay. Cada um aceita um toque, dois, três e segurar, em qualquer lugar ou só dentro de um aplicativo. Um painel de cinco funções aparece por cima da TV, com uma em cada seta e outra no OK. Há captura de tela, macros e um ponteiro que clica nos itens da TV como um mouse. Início volta ao começo de qualquer lugar.
+**Controle.** Qualquer botão abre o que você escolher, inclusive os de aplicativo, como o do Globoplay. Cada um aceita um toque, dois, três e segurar, em qualquer lugar ou só dentro de um aplicativo. Um painel de cinco funções aparece por cima da TV, com uma em cada seta e outra no OK. Um deles pode ampliar a tela em qualquer aplicativo, para quem precisa enxergar maior. Há captura de tela, macros e um ponteiro que clica nos itens da TV como um mouse. Início volta ao começo de qualquer lugar.
 
-**Botões do alto.** Segure OK num deles para mudar de lugar, trocar, tirar ou pôr outro: ferramentas, atalhos, Wi-Fi, ajustes da TV, macros e aplicativos. Só entra o que cabe com o nome inteiro à mostra.
+**Botões do alto.** Segure OK num deles para mudar de lugar, trocar, tirar ou pôr outro: ferramentas, atalhos, Wi-Fi, ajustes da TV, macros e aplicativos. Quando falta lugar, a barra desliza, e nenhum some.
 
-**Estatísticas do vídeo.** Por cima de qualquer aplicativo: resolução, quadros por segundo, HDR, formato do vídeo e do som e modo da tela. Nenhum número é inventado: o que a TV esconde não aparece.
+**Estatísticas do vídeo.** Por cima de qualquer aplicativo: resolução, quadros por segundo, HDR, formato do vídeo e do som e modo da tela. Um aviso curto quando o vídeo começa, ou o painel completo quando você pedir. Nenhum número é inventado: o que a TV esconde não aparece.
 
 **Atualizações.** Uma vez por dia, o launcher vê se há versão nova num arquivo público da página do projeto. Um OK baixa, confere e instala, com uma cópia das configurações guardada antes. Também dá para deixar que ele faça tudo sozinho, ou só quando você pedir.
 
@@ -31,7 +31,7 @@
 
 **Leitor de PDF.** Apostilas, livros e documentos do pendrive, da TV e da internet abrem no modo desktop e também na tela normal da TV, com ferramentas feitas para o controle: tela cheia, zoom, girar, ir para uma página, sumário, busca de palavras, marcas e fundo escuro. Ele lembra onde você parou, e nada sai da TV.
 
-**Câmeras.** Procura câmeras na rede, mostra o passo a passo de cada marca e testa o endereço RTSP. Suporta duas lentes, mosaico e janela flutuante. Na tela inicial, a miniatura mostra a câmera ao vivo ou, se você preferir, a última imagem vista. No OK, ela cresce até a tela inteira na mesma hora.
+**Câmeras.** Um guia pergunta a marca, mostra um passo por tela, procura a câmera na rede e testa a imagem. Suporta duas lentes, mosaico e janela flutuante. Na tela inicial, a miniatura mostra a câmera ao vivo ou, se você preferir, a última imagem vista. No OK, ela cresce até a tela inteira na mesma hora.
 
 **FG Cine na TV.** Quando o [FG Cine](https://github.com/maisumfernando/fg-cine) abre no celular, a TV reconhece e oferece a imagem limpa da câmera, com o perfil de cor, em tela cheia ou numa janela por cima dos outros aplicativos. Os botões aparecem com qualquer tecla do controle e somem sozinhos: gravar, parar, trocar a cor, espelhar e ouvir o som num fone. Precisa do FG Cine 0.7, que ainda não foi publicado.
 
