@@ -34,7 +34,7 @@ foco, textos = sem_assistente(foco), sem_assistente(textos)
 S = sorted(pathlib.Path(os.environ["ANDROID_HOME"], "build-tools").iterdir())[-1]
 def assina(de, para): roda("cp", de, para); r = roda(str(S / "apksigner"), "sign", "--ks", "/tmp/k.jks", "--ks-pass", "pass:ensaio", "--key-pass", "pass:ensaio", para); assert r.returncode == 0, r.stderr
 roda("keytool", "-genkeypair", "-keystore", "/tmp/k.jks", "-storepass", "ensaio", "-keypass", "ensaio", "-alias", "t", "-keyalg", "RSA", "-keysize", "2048", "-validity", "30", "-dname", "CN=ensaio")
-r = roda("gh", "release", "download", "v1.1", "-p", "FG-Launcher.apk", "-D", "/tmp/v11", "--clobber", "-R", os.environ["GITHUB_REPOSITORY"]); assert r.returncode == 0, r.stderr
+roda("mkdir", "-p", "/tmp/v11"); r = roda("cp", "app/build/outputs/apk/publicas/v1.1.apk", "/tmp/v11/FG-Launcher.apk"); assert r.returncode == 0, r.stderr
 # A publicada só traz as bibliotecas dos processadores de TV; o emulador precisa da dele, que é a mesma nas duas versões.
 roda("bash", "-c", "cd /tmp && rm -rf lib && unzip -qo $OLDPWD/app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk 'lib/x86*/*' && zip -q -d v11/FG-Launcher.apk 'lib/*' 'META-INF/*.SF' 'META-INF/*.RSA'; zip -q -0 -r v11/FG-Launcher.apk lib")
 r = roda(str(S / "zipalign"), "-f", "-p", "4", "/tmp/v11/FG-Launcher.apk", "/tmp/v11/pronta.apk"); assert r.returncode == 0, r.stderr

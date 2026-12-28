@@ -3,7 +3,8 @@
 Uso: python3 tools/site/numeros.py <pasta> [--mudou]
 
 - downloads.json: quantas vezes o FG Launcher foi baixado, somando a edição completa e a leve de todas as versões. O FG Ponte e as
-  atualizações que o próprio launcher baixa, que usam arquivos à parte ("...-atualizacao.apk"), ficam de fora.
+  atualizações que o próprio launcher baixa, que usam arquivos à parte ("...-atualizacao.apk"), ficam de fora. Saem também os downloads que
+  os testes automáticos do projeto fizeram (NOSSOS): o número da página é só de quem baixou para usar.
 - versao.json: o que o launcher lê para saber se há versão nova. O que cada versão traz e para quantas TVs ela vai está em docs/atualizacao.json;
   o endereço, o tamanho e a impressão digital de cada arquivo vêm do GitHub, para ninguém errar ao copiar.
 
@@ -12,6 +13,9 @@ FG_VERSOES, nos testes, é um arquivo com a resposta do GitHub."""
 import json, os, pathlib, re, subprocess, sys, time, urllib.request
 R = pathlib.Path(__file__).resolve().parents[2]; REPO = os.environ.get("GITHUB_REPOSITORY", "maisumfernando/fg-launcher"); SITE = os.environ.get("FG_SITE", "https://maisumfernando.github.io/fg-launcher/")
 CONTA = re.compile(r"FG-Launcher(-Leve)?(-\d[\d.]*)?\.apk"); EDICOES = {"completa": "FG-Launcher-atualizacao.apk", "leve": "FG-Launcher-Leve-atualizacao.apk"}
+# Quantas vezes os nossos testes baixaram o FG-Launcher.apk de cada versão, contadas uma a uma nas execuções do GitHub até 28/12/2026. Desde então, eles
+# usam uma cópia guardada (.github/workflows/emulador.yml), e estes números não mudam mais. Na dúvida, desconta-se a mais, nunca a menos.
+NOSSOS = {"v1.1": 41, "v1.6": 49}
 
 
 def versoes():
@@ -28,7 +32,7 @@ def versoes():
     return tudo
 
 
-def soma(lista): return sum(a["download_count"] for v in lista if not v["draft"] for a in v["assets"] if CONTA.fullmatch(a["name"]))
+def soma(lista): return sum(max(0, sum(a["download_count"] for a in v["assets"] if CONTA.fullmatch(a["name"])) - NOSSOS.get(v["tag_name"], 0)) for v in lista if not v["draft"])
 
 
 def feed(lista, escritas):

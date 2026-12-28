@@ -1,1 +1,147 @@
-{"versoes": []}
+{
+ "versoes": [
+  {
+   "codigo": 1790,
+   "nome": "1.7",
+   "parte": 100,
+   "novidades": {
+    "pt-BR": [
+     "O launcher se atualiza sozinho: a versão nova chega pela própria TV.",
+     "O botão de configurações rápidas do controle abre o painel do launcher.",
+     "Segure OK num botão do alto para mudar de lugar, trocar ou pôr outro.",
+     "Apresentações de PowerPoint, LibreOffice, PDF e HTML abrem na TV.",
+     "Estatísticas do vídeo: resolução, quadros, HDR e som do que está passando.",
+     "O modo desktop ganhou botão direito, captura de tela e planilha."
+    ],
+    "ar": [
+     "يحدّث اللانشر نفسه: يصل الإصدار الجديد عبر التلفاز مباشرة.",
+     "زر الإعدادات السريعة في جهاز التحكم يفتح لوحة اللانشر.",
+     "اضغط مطولًا على OK فوق زر في الأعلى لنقله أو تبديله أو إضافة غيره.",
+     "تُفتح عروض PowerPoint وLibreOffice وPDF وHTML على التلفاز.",
+     "إحصاءات الفيديو: الدقة والإطارات وHDR والصوت لما يُعرض الآن.",
+     "أصبح في وضع سطح المكتب زر أيمن والتقاط للشاشة وجدول بيانات."
+    ],
+    "de-DE": [
+     "Der Launcher aktualisiert sich selbst: Die neue Version kommt über den Fernseher.",
+     "Die Taste für Schnelleinstellungen auf der Fernbedienung öffnet das Menü des Launchers.",
+     "Halte OK auf einer Taste oben gedrückt, um sie zu verschieben, zu tauschen oder eine neue hinzuzufügen.",
+     "Präsentationen aus PowerPoint, LibreOffice, PDF und HTML öffnen sich auf dem Fernseher.",
+     "Videostatistik: Auflösung, Bilder, HDR und Ton von dem, was gerade läuft.",
+     "Der Desktop-Modus hat jetzt Rechtsklick, Bildschirmaufnahme und Tabelle."
+    ],
+    "en-GB": [
+     "The launcher updates itself: the new version arrives through the TV.",
+     "The remote's quick settings button opens the launcher's panel.",
+     "Hold OK on a button at the top to move it, swap it or add another.",
+     "PowerPoint, LibreOffice, PDF and HTML presentations open on the TV.",
+     "Video statistics: resolution, frames, HDR and sound of what is playing.",
+     "Desktop mode now has a right-click menu, screen capture and a spreadsheet."
+    ],
+    "en-US": [
+     "The launcher updates itself: the new version arrives through the TV.",
+     "The remote's quick settings button opens the launcher's panel.",
+     "Hold OK on a button at the top to move it, swap it or add another.",
+     "PowerPoint, LibreOffice, PDF and HTML presentations open on the TV.",
+     "Video statistics: resolution, frames, HDR and sound of what is playing.",
+     "Desktop mode now has a right click menu, screen capture and a spreadsheet."
+    ],
+    "es-419": [
+     "El launcher se actualiza solo: la versión nueva llega por la propia TV.",
+     "El botón de ajustes rápidos del control abre el panel del launcher.",
+     "Mantén OK en un botón de arriba para moverlo, cambiarlo o poner otro.",
+     "Las presentaciones de PowerPoint, LibreOffice, PDF y HTML se abren en la TV.",
+     "Estadísticas del video: resolución, cuadros, HDR y sonido de lo que se está viendo.",
+     "El modo escritorio ahora tiene botón derecho, captura de pantalla y hoja de cálculo."
+    ],
+    "es-AR": [
+     "El launcher se actualiza solo: la versión nueva llega por la propia TV.",
+     "El botón de ajustes rápidos del control abre el panel del launcher.",
+     "Mantené OK en un botón de arriba para moverlo, cambiarlo o poner otro.",
+     "Las presentaciones de PowerPoint, LibreOffice, PDF y HTML se abren en la TV.",
+     "Estadísticas del video: resolución, cuadros, HDR y sonido de lo que se está viendo.",
+     "El modo escritorio ahora tiene botón derecho, captura de pantalla y hoja de cálculo."
+    ],
+    "es-ES": [
+     "El launcher se actualiza solo: la versión nueva llega por la propia TV.",
+     "El botón de ajustes rápidos del mando abre el panel del launcher.",
+     "Mantén OK en un botón de arriba para moverlo, cambiarlo o poner otro.",
+     "Las presentaciones de PowerPoint, LibreOffice, PDF y HTML se abren en la TV.",
+     "Estadísticas del vídeo: resolución, fotogramas, HDR y sonido de lo que se está viendo.",
+     "El modo escritorio ahora tiene botón derecho, captura de pantalla y hoja de cálculo."
+    ],
+    "fr-FR": [
+     "Le launcher se met à jour tout seul : la nouvelle version arrive par la TV.",
+     "La touche des réglages rapides de la télécommande ouvre le panneau du launcher.",
+     "Maintenez OK sur un bouton du haut pour le déplacer, le changer ou en ajouter un.",
+     "Les présentations PowerPoint, LibreOffice, PDF et HTML s'ouvrent sur la TV.",
+     "Statistiques de la vidéo : résolution, images, HDR et son de ce qui passe.",
+     "Le mode bureau a maintenant le clic droit, la capture d'écran et un tableur."
+    ],
+    "hi-IN": [
+     "लॉन्चर अपने आप अपडेट होता है: नया संस्करण सीधे TV पर आता है।",
+     "रिमोट का क्विक सेटिंग बटन लॉन्चर का पैनल खोलता है।",
+     "ऊपर के किसी बटन पर OK दबाए रखें, ताकि उसे हटाकर दूसरी जगह रखें, बदलें या नया जोड़ें।",
+     "PowerPoint, LibreOffice, PDF और HTML प्रेज़ेंटेशन TV पर खुलते हैं।",
+     "वीडियो के आँकड़े: चल रहे वीडियो का रिज़ॉल्यूशन, फ़्रेम, HDR और आवाज़।",
+     "डेस्कटॉप मोड में अब राइट क्लिक, स्क्रीन कैप्चर और स्प्रेडशीट है।"
+    ],
+    "id-ID": [
+     "Launcher memperbarui diri sendiri: versi baru datang lewat TV.",
+     "Tombol pengaturan cepat di remote membuka panel launcher.",
+     "Tahan OK pada tombol di atas untuk memindahkan, mengganti, atau menambah tombol lain.",
+     "Presentasi PowerPoint, LibreOffice, PDF, dan HTML terbuka di TV.",
+     "Statistik video: resolusi, frame, HDR, dan suara dari yang sedang diputar.",
+     "Mode desktop kini punya klik kanan, tangkapan layar, dan lembar kerja."
+    ],
+    "it-IT": [
+     "Il launcher si aggiorna da solo: la nuova versione arriva dalla TV stessa.",
+     "Il tasto delle impostazioni rapide del telecomando apre il pannello del launcher.",
+     "Tieni premuto OK su un pulsante in alto per spostarlo, cambiarlo o aggiungerne un altro.",
+     "Le presentazioni PowerPoint, LibreOffice, PDF e HTML si aprono sulla TV.",
+     "Statistiche del video: risoluzione, fotogrammi, HDR e audio di ciò che è in riproduzione.",
+     "La modalità desktop ora ha il tasto destro, la cattura dello schermo e un foglio di calcolo."
+    ],
+    "ja-JP": [
+     "ランチャーは自分で更新します。新しいバージョンはテレビに直接届きます。",
+     "リモコンのクイック設定ボタンで、ランチャーのパネルが開きます。",
+     "上のボタンで OK を長押しすると、移動、入れ替え、追加ができます。",
+     "PowerPoint、LibreOffice、PDF、HTML のプレゼンテーションをテレビで開けます。",
+     "動画の統計：再生中の解像度、フレーム、HDR、音声。",
+     "デスクトップモードに、右クリック、画面の撮影、表計算が加わりました。"
+    ],
+    "pt-PT": [
+     "O launcher atualiza-se sozinho: a versão nova chega pela própria TV.",
+     "O botão de definições rápidas do comando abre o painel do launcher.",
+     "Mantenha OK premido num botão do topo para mudar de lugar, trocar ou pôr outro.",
+     "Apresentações de PowerPoint, LibreOffice, PDF e HTML abrem na TV.",
+     "Estatísticas do vídeo: resolução, fotogramas, HDR e som do que está a passar.",
+     "O modo desktop ganhou botão direito, captura de ecrã e folha de cálculo."
+    ],
+    "ru-RU": [
+     "Лаунчер обновляется сам: новая версия приходит прямо на телевизор.",
+     "Кнопка быстрых настроек на пульте открывает панель лаунчера.",
+     "Удерживайте OK на кнопке наверху, чтобы передвинуть её, заменить или добавить другую.",
+     "Презентации PowerPoint, LibreOffice, PDF и HTML открываются на телевизоре.",
+     "Статистика видео: разрешение, кадры, HDR и звук того, что идёт сейчас.",
+     "В режиме рабочего стола появились правая кнопка, снимок экрана и таблица."
+    ],
+    "tr-TR": [
+     "Launcher kendini günceller: yeni sürüm TV'nin kendisinden gelir.",
+     "Kumandanın hızlı ayarlar tuşu launcher'ın panelini açar.",
+     "Üstteki bir düğmeyi taşımak, değiştirmek veya yenisini eklemek için OK'e basılı tutun.",
+     "PowerPoint, LibreOffice, PDF ve HTML sunumları TV'de açılır.",
+     "Video istatistikleri: oynatılanın çözünürlüğü, kareleri, HDR'si ve sesi.",
+     "Masaüstü moduna sağ tık, ekran yakalama ve hesap tablosu geldi."
+    ],
+    "zh-CN": [
+     "桌面会自行更新：新版本直接送到电视上。",
+     "遥控器的快捷设置键会打开桌面的面板。",
+     "在顶部的按钮上长按 OK，可以移动、更换或添加按钮。",
+     "PowerPoint、LibreOffice、PDF 和 HTML 演示文稿可在电视上打开。",
+     "视频统计：正在播放内容的分辨率、帧数、HDR 和声音。",
+     "桌面模式新增了右键菜单、屏幕截图和表格。"
+    ]
+   }
+  }
+ ]
+}

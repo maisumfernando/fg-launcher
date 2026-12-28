@@ -24,7 +24,7 @@ def religa():
         time.sleep(3)
     sh("wm dismiss-keyguard"); return firme(75)
 S = sorted(pathlib.Path(os.environ["ANDROID_HOME"], "build-tools").iterdir())[-1]; NOVA = "app/build/outputs/apk/completa/previa/app-completa-previa.apk"; OFICIAL = "app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk"
-r = roda("gh", "release", "download", "v1.1", "-p", "FG-Launcher.apk", "-D", "/tmp/v11", "--clobber", "-R", os.environ["GITHUB_REPOSITORY"]); assert r.returncode == 0, r.stderr
+roda("mkdir", "-p", "/tmp/v11"); r = roda("cp", "app/build/outputs/apk/publicas/v1.1.apk", "/tmp/v11/FG-Launcher.apk"); assert r.returncode == 0, r.stderr
 for f in ("/tmp/v11/FG-Launcher.apk", NOVA):
     print(roda(str(S / "aapt2"), "dump", "badging", f).stdout.splitlines()[0]); print(roda(str(S / "apksigner"), "verify", "--print-certs", f).stdout.splitlines()[1:2], roda("sha256sum", f).stdout.split()[0])
 roda("keytool", "-genkeypair", "-keystore", "/tmp/k.jks", "-storepass", "ensaio", "-keypass", "ensaio", "-alias", "t", "-keyalg", "RSA", "-keysize", "2048", "-validity", "30", "-dname", "CN=ensaio")

@@ -114,6 +114,10 @@ jobs:
           for a in FG-Launcher FG-Launcher-Leve; do cp "$a.apk" "$a-atualizacao.apk"; done
           gh release create "v$V" FG-Launcher.apk FG-Launcher-Leve.apk FG-Ponte.apk FG-Launcher-atualizacao.apk FG-Launcher-Leve-atualizacao.apk SOMAS.txt -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "FG Launcher $V" --notes-file "../docs-dev/notas-$V.md" --latest
           sleep 5
-          for a in FG-Launcher FG-Launcher-Leve FG-Ponte; do curl -fsSL -o /tmp/x.apk "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$a.apk"; cmp /tmp/x.apk "$a.apk"; done
+          # A conferência não baixa nada, para não contar no número da página: o GitHub diz a impressão digital do que guardou, e o endereço da página leva a esta versão.
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$V" --jq '.assets[] | select(.name | endswith(".apk")) | (.digest | ltrimstr("sha256:")) + "  " + .name' > /tmp/no-ar.txt
+          test "$(wc -l < /tmp/no-ar.txt)" = 5
+          sha256sum -c /tmp/no-ar.txt
+          for a in FG-Launcher FG-Launcher-Leve FG-Ponte; do curl -fsS -o /dev/null -w '%{redirect_url}\n' "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/$a.apk" | grep -qx "https://github.com/$GITHUB_REPOSITORY/releases/download/v$V/$a.apk"; done
           for p in "" ponte.html privacidade.html assets/pix.svg assets/telas/02-inicio-foco.webp; do curl -fsS -o /dev/null -w "%{http_code} $p\n" "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/$p"; done
           cd .. && git push origin --delete "publicar/$V" "lancar/$V" || true

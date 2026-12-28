@@ -2,7 +2,10 @@
 do Android, como quem baixa pelo navegador; e pelo próprio launcher, com uma página de mentira nesta máquina. Depois de cada troca, sem
 ninguém mexer em nada, o assistente do controle, as licenças e as configurações têm de estar como antes.
 
-O arquivo do GitHub é assinado aqui com uma chave de teste, a mesma das versões novas, porque a de verdade só existe com o dono."""
+O arquivo do GitHub é assinado aqui com uma chave de teste, a mesma das versões novas, porque a de verdade só existe com o dono.
+
+Com PROXIMA, o que se prova é o futuro: a última de teste recebe a estável, a estável diz que está em dia e, quando sai uma 1.8 de mentira, ela
+a encontra, baixa, confere e instala. Quem escreve a página é o mesmo programa que escreve a de verdade, com o docs/atualizacao.json do projeto."""
 import hashlib, json, os, pathlib, re, subprocess, time, xml.etree.ElementTree as ET
 P = "com.fglauncher.app"; OUT = pathlib.Path("telas"); OUT.mkdir(exist_ok=True); falhas = []; SERV = f"{P}/{P}.system.HelperService"; D = f"/data/data/{P}/files"
 def roda(*a, **k): return subprocess.run(a, capture_output=True, text=True, errors="replace", **k)
@@ -79,18 +82,21 @@ def responde():
 S = sorted(pathlib.Path(os.environ["ANDROID_HOME"], "build-tools").iterdir())[-1]
 roda("keytool", "-genkeypair", "-keystore", "/tmp/k.jks", "-storepass", "ensaio", "-keypass", "ensaio", "-alias", "t", "-keyalg", "RSA", "-keysize", "2048", "-validity", "30", "-dname", "CN=ensaio")
 def assina(de, para): roda("cp", de, para); r = roda(str(S / "apksigner"), "sign", "--ks", "/tmp/k.jks", "--ks-pass", "pass:ensaio", "--key-pass", "pass:ensaio", para); assert r.returncode == 0, r.stderr
-NOVAS = {n: f"/tmp/{n}.apk" for n in ("1701", "1702")}
+PROXIMA = os.environ.get("PROXIMA"); DE, PARA = ("1703", "1790") if PROXIMA else ("1790", "1890")
+NOVAS = {n: f"/tmp/{n}.apk" for n in ((DE, PARA, "1890") if PROXIMA else (DE, PARA))}
 for n, para in NOVAS.items(): assina(f"app/build/outputs/apk/subir/{n}.apk", para)
-r = roda("gh", "release", "download", "v1.6", "-p", "FG-Launcher.apk", "-D", "/tmp/v16", "--clobber", "-R", os.environ["GITHUB_REPOSITORY"]); assert r.returncode == 0, r.stderr
-print("a 1.6 publicada:", hashlib.sha256(open("/tmp/v16/FG-Launcher.apk", "rb").read()).hexdigest())
-roda("bash", "-c", "cd /tmp && rm -rf lib && unzip -qo $OLDPWD/app/build/outputs/apk/subir/1701.apk 'lib/x86*/*' && zip -q -d v16/FG-Launcher.apk 'lib/*' 'META-INF/*.SF' 'META-INF/*.RSA'; zip -q -0 -r v16/FG-Launcher.apk lib")
+# A 1.6 publicada foi baixada uma vez só, ao compilar, e fica guardada: assim os testes não engordam o contador de downloads da página.
+roda("mkdir", "-p", "/tmp/v16"); r = roda("cp", "app/build/outputs/apk/publicas/v1.6.apk", "/tmp/v16/FG-Launcher.apk"); assert PROXIMA or r.returncode == 0, r.stderr
+if PROXIMA: roda("cp", NOVAS[DE], "/tmp/v16/FG-Launcher.apk")
+print("a 1.6 publicada:" if not PROXIMA else "sem a 1.6:", hashlib.sha256(open("/tmp/v16/FG-Launcher.apk", "rb").read()).hexdigest())
+roda("bash", "-c", f"cd /tmp && rm -rf lib && unzip -qo $OLDPWD/app/build/outputs/apk/subir/{DE}.apk 'lib/x86*/*' && zip -q -d v16/FG-Launcher.apk 'lib/*' 'META-INF/*.SF' 'META-INF/*.RSA'; zip -q -0 -r v16/FG-Launcher.apk lib")
 r = roda(str(S / "zipalign"), "-f", "-p", "4", "/tmp/v16/FG-Launcher.apk", "/tmp/v16/pronta.apk"); assert r.returncode == 0, r.stderr
 assina("/tmp/v16/pronta.apk", "/tmp/16.apk")
 for n in ("/tmp/16.apk", *NOVAS.values()): print(n, os.path.getsize(n) // 1000, "kB", roda(str(S / "aapt2"), "dump", "badging", n).stdout.splitlines()[0])
-pathlib.Path("/tmp/pagina").mkdir(exist_ok=True); roda("cp", NOVAS["1702"], "/tmp/pagina/nova.apk")
+pathlib.Path("/tmp/pagina").mkdir(exist_ok=True); roda("cp", NOVAS[PARA], "/tmp/pagina/nova.apk")
 SHA = hashlib.sha256(open("/tmp/pagina/nova.apk", "rb").read()).hexdigest()
 def pagina(**muda):
-    v = {"codigo": 1702, "nome": "1.7.2", "parte": 100, "minimo": 26, "novidades": {"en-US": ["Um teste do atualizador"], "pt-BR": ["Um teste do atualizador"]}, "arquivos": {"completa": {"url": "http://10.0.2.2:8099/nova.apk", "sha256": SHA, "tamanho": os.path.getsize("/tmp/pagina/nova.apk")}}}; v.update(muda)
+    v = {"codigo": 1890, "nome": "1.8", "parte": 100, "minimo": 26, "novidades": {"en-US": ["Um teste do atualizador"], "pt-BR": ["Um teste do atualizador"]}, "arquivos": {"completa": {"url": "http://10.0.2.2:8099/nova.apk", "sha256": SHA, "tamanho": os.path.getsize("/tmp/pagina/nova.apk")}}}; v.update(muda)
     pathlib.Path("/tmp/pagina/versao.json").write_text(json.dumps({"esquema": 1, "versoes": [v]}))
 pagina(); servidor = subprocess.Popen(["python3", "-m", "http.server", "8099", "-d", "/tmp/pagina"], stdout=open("/tmp/pagina.log", "w"), stderr=subprocess.STDOUT)
 
@@ -193,7 +199,7 @@ if os.environ.get("CAPA"):
     def poe(): sh(f"mkdir -p {D}/minhas-fotos; cp /data/local/tmp/capa.png {FOTO}; chown -R $(stat -c %u:%g {D}) {D}/minhas-fotos; restorecon -R {D}/minhas-fotos")
     poe(); morre(); ve("na 1.6, a capa escolhida aparece"); foto("capa-1.6")
     sh(f"rm {FOTO}"); abre(); print("sem a foto, antes de reiniciar:", verdes(), flush=True); morre(); ve("o defeito relatado, repetido: na 1.6, sem a foto, a capa some ao reiniciar", False); foto("capa-1.6-sumiu")
-    print("== a mesma capa, com a foto ainda na TV, na versão nova", flush=True); poe(); morre(); ve("de novo com a foto"); r = adb("install", "-r", NOVAS["1701"]); vale("Success" in r and versao() == "1701", "a versão nova entrou por cima"); abre()
+    print("== a mesma capa, com a foto ainda na TV, na versão nova", flush=True); poe(); morre(); ve("de novo com a foto"); r = adb("install", "-r", NOVAS["1790"]); vale("Success" in r and versao() == "1790", "a versão nova entrou por cima"); abre()
     def capas(): return json.loads(sh(f"cat {D}/config.json") or "{}").get("covers", {})
     vale(espera(lambda: "/capas/" in capas().get(APPS, ""), 40), f"a capa ganhou uma cópia só dela: {capas()}"); ve("e continua na tela"); foto("capa-1.7")
     sh(f"rm {FOTO}"); morre(); ve("sem a foto, a capa fica com o launcher aberto de novo")
@@ -207,17 +213,17 @@ SO = os.environ.get("SO")
 if not SO:
     # ---- 1. Por arquivo, com tudo liberado ----
     print("== por arquivo, com as licenças de quem liberou tudo", flush=True); prepara("/tmp/16.apk", True); a0 = assistente(); r0 = responde(); print("na 1.6:", a0, "responde", r0, flush=True); vale(a0["ligado"], "na 1.6, o assistente está ligado"); foto(f"{API}-a-1.6")
-    if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu"):
-        vale(espera(lambda: versao() == "1701", 90), "instalou"); time.sleep(2); logo = assistente(); print("logo depois:", logo, flush=True); foto(f"{API}-a-logo")
+    if vale(por_arquivo(NOVAS["1790"]), "a tela de instalação do Android abriu"):
+        vale(espera(lambda: versao() == "1790", 90), "instalou"); time.sleep(2); logo = assistente(); print("logo depois:", logo, flush=True); foto(f"{API}-a-logo")
         volta(f"{API}-a", lambda: c.aperta("ok")) if API >= 34 else vale(espera(lambda: assistente()["ligado"], 40), f"sem abrir nada, o assistente voltou: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
-        sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); foto(f"{API}-a-1.7"); print("com o launcher aberto:", assistente(), flush=True); confere("por arquivo", "1701"); compilado("por arquivo, com tudo liberado")
+        sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); foto(f"{API}-a-1.7"); print("com o launcher aberto:", assistente(), flush=True); confere("por arquivo", "1790"); compilado("por arquivo, com tudo liberado")
 
     # ---- 2. Por arquivo, sem a licença dos ajustes protegidos ----
     print("== por arquivo, sem os ajustes protegidos", flush=True); prepara("/tmp/16.apk", False); print("na 1.6:", assistente(), flush=True)
-    if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu (2)"):
-        vale(espera(lambda: versao() == "1701", 90), "instalou (2)"); time.sleep(12); a = assistente(); print("depois:", a, flush=True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(14); foto(f"{API}-b-1.7"); pede = acha("Falta ligar o assistente do controle|A TV desligou o assistente de novo", 3) is not None
+    if vale(por_arquivo(NOVAS["1790"]), "a tela de instalação do Android abriu (2)"):
+        vale(espera(lambda: versao() == "1790", 90), "instalou (2)"); time.sleep(12); a = assistente(); print("depois:", a, flush=True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(14); foto(f"{API}-b-1.7"); pede = acha("Falta ligar o assistente do controle|A TV desligou o assistente de novo", 3) is not None
         # Do Android 14 em diante, uma instalação por arquivo desmarca o assistente de quem não liberou a depuração. O launcher não tem como impedir: ele avisa e oferece ligar.
-        vale(a["marcado"] or (API >= 34 and pede), f"a troca por arquivo não desmarca o assistente, ou o launcher oferece ligar de novo (oferece: {pede})"); print("com o launcher aberto:", assistente(), flush=True); confere("sem os protegidos", "1701")
+        vale(a["marcado"] or (API >= 34 and pede), f"a troca por arquivo não desmarca o assistente, ou o launcher oferece ligar de novo (oferece: {pede})"); print("com o launcher aberto:", assistente(), flush=True); confere("sem os protegidos", "1790")
 
 # ---- 3. Pelo próprio launcher, com a pessoa apertando OK ----
 def estado(quando):
@@ -237,31 +243,67 @@ def demora(nome):
         m = re.match(r"(\d+) pid=([\d,]*) (\d*) tela=(\d+) ?(.*)", l)
         if m: q.append((int(m[1]), m[2], m[3], int(m[4]), m[5]))
     if not q: print("   sem medida"); return
-    nova = next((x[0] for x in q if x[2] == "1702"), None); viva = next((x[0] for x in q if x[2] == "1702" and x[1]), None); cheia = max(x[3] for x in q); volta = next((x[0] for x in q if nova and x[0] >= nova and x[3] > cheia * .35 and P in x[4]), None)
-    saiu = max((x[0] for x in q if nova and x[0] <= (volta or nova) and x[2] != "1702" and x[3] > cheia * .35 and P in x[4]), default=None); dif = lambda a, b: "?" if a is None or b is None else f"{(b - a) / 1000:.1f} s"
+    nova = next((x[0] for x in q if x[2] == PARA), None); viva = next((x[0] for x in q if x[2] == PARA and x[1]), None); cheia = max(x[3] for x in q); volta = next((x[0] for x in q if nova and x[0] >= nova and x[3] > cheia * .35 and P in x[4]), None)
+    saiu = max((x[0] for x in q if nova and x[0] <= (volta or nova) and x[2] != PARA and x[3] > cheia * .35 and P in x[4]), default=None); dif = lambda a, b: "?" if a is None or b is None else f"{(b - a) / 1000:.1f} s"
     print(f"   {nome}: da última imagem à versão nova {dif(saiu, nova)}, até o processo novo {dif(nova, viva)}, até a tela dele {dif(nova, volta)}; sem o launcher na tela {dif(saiu, volta)}", flush=True); antes = None
     for x in q:
         if x[1:3] + (x[3] > cheia * .35, x[4]) != antes and nova and x[0] > nova - 12_000: antes = x[1:3] + (x[3] > cheia * .35, x[4]); print("     ", f"{(x[0] - nova) / 1000:+.1f}", x[1] or "sem processo", x[2], x[3], x[4][-60:])
     for l in [l for l in adb("logcat", "-d", "-b", "events,system,main", "-v", "time").splitlines() if re.search(r"am_proc_start|am_proc_died|am_kill|am_proc_bound|Start proc|frozen|Background start|broadcast.*(?:timeout|slow)|a versão mudou|respondeu", l) and P in l or "a versão mudou" in l][-14:]: print("       ", l[6:210], flush=True)
 
 def dentro(nome, volta_de="o launcher voltou sozinho para a tela", casa="só a do launcher"):
-    pedidos = lambda: open("/tmp/pagina.log").read().count("GET /versao.json"); n = pedidos(); prepara(NOVAS["1701"], True, casa=casa); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
+    pedidos = lambda: open("/tmp/pagina.log").read().count("GET /versao.json"); n = pedidos(); prepara(NOVAS[DE], True, casa=casa); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
     vale(espera(lambda: pedidos() > n, 60), "o launcher perguntou à página"); time.sleep(4)
     c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{nome}-aviso"); c.aperta("ok"); time.sleep(3); foto(f"{nome}-janela"); antes = versao(); cronometro(); c.aperta("ok"); time.sleep(4); foto(f"{nome}-baixando")
     if API < 31: vale(toca("update|install|atualizar|instalar", 12), "o Android pede um OK"); foto(f"{nome}-pergunta")
-    if not vale(espera(lambda: versao() == "1702", 90), f"passou da {antes} para a {versao()}, {'sem perguntar nada' if API >= 31 else 'com um OK'}"): estado("não atualizou"); foto(f"{nome}-parado")
+    if not vale(espera(lambda: versao() == PARA, 90), f"passou da {antes} para a {versao()}, {'sem perguntar nada' if API >= 31 else 'com um OK'}"): estado("não atualizou"); foto(f"{nome}-parado")
     if not vale(espera(lambda: frente() == P, 25), f"{volta_de} ({frente()})"): estado("não voltou")
-    time.sleep(4); foto(f"{nome}-depois"); time.sleep(16); demora(nome); foto(f"{nome}-pronto"); return versao() == "1702"
+    time.sleep(4); foto(f"{nome}-depois"); time.sleep(16); demora(nome); foto(f"{nome}-pronto"); return versao() == PARA
 
 def sem_aviso(nome):
     """O recado do Android sobre a troca nunca chega, como o caso extremo de uma TV lenta, em que o assistente acorda o launcher antes dele."""
-    print("== sem o aviso do Android", flush=True); pagina(); prepara(NOVAS["1701"], True, {"updates": "AUTO"}, f"pm disable {P}/.system.UpgradeReceiver"); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); cronometro()
-    vale(espera(lambda: versao() == "1702", 150), f"sem o aviso, atualizou ({versao()})"); vale("UpgradeReceiver" in sh(f"dumpsys package {P} | grep -A3 disabledComponents:"), "o aviso estava mesmo desligado")
+    print("== sem o aviso do Android", flush=True); pagina(); prepara(NOVAS["1790"], True, {"updates": "AUTO"}, f"pm disable {P}/.system.UpgradeReceiver"); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); cronometro()
+    vale(espera(lambda: versao() == "1890", 150), f"sem o aviso, atualizou ({versao()})"); vale("UpgradeReceiver" in sh(f"dumpsys package {P} | grep -A3 disabledComponents:"), "o aviso estava mesmo desligado")
     vale(espera(lambda: frente() == P, 40), f"mesmo assim, o launcher voltou para a tela ({frente()})"); vale(espera(lambda: assistente()["ligado"], 40), f"com o assistente: {assistente()}"); time.sleep(6); demora(nome); foto(nome)
+
+def vai(texto):
+    """Anda pelos ajustes até o item aparecer e aperta nele."""
+    for _ in range(16):
+        n = next((x for x in tela() if (x.get("text") or x.get("content-desc") or "").strip() == texto), None)
+        if n is not None: a = list(map(int, re.findall(r"\d+", n.get("bounds")))); sh(f"input tap {(a[0] + a[2]) // 2} {(a[1] + a[3]) // 2}"); time.sleep(2); return True
+        c.aperta(*["baixo"] * 3)
+    foto(f"{API}-perdido"); print("não achei", texto, textos()[:40], flush=True); return False
+def textos(): return [t.strip() for n in tela() for t in (n.get("text"), n.get("content-desc")) if t and t.strip()]
+def verifica(nome):
+    """Ajustes, Atualizações, Verificar atualizações: o caminho de quem quer saber se há versão nova."""
+    sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(7); vale(vai("Ajustes") and vai("Atualizações"), f"{nome}: achou Ajustes, Atualizações"); foto(f"{API}-{nome}-ajustes")
+    vai("Verificar atualizações"); time.sleep(5); t = textos(); foto(f"{API}-{nome}"); print("   na tela:", [x for x in t if len(x) < 90][-14:], flush=True); return t
+
+if PROXIMA:
+    TODAS = [json.loads(pathlib.Path("docs/atualizacao.json").read_text(encoding="utf-8"))["versoes"][0], {"codigo": 1890, "nome": "1.8", "parte": 100, "novidades": {"pt-BR": ["Uma versão de mentira, só para provar o caminho das próximas."], "en-US": ["A pretend version, only to prove the way for the next ones."]}}]
+    assert (TODAS[0]["codigo"], TODAS[0]["nome"]) == (1790, "1.7"), "a lista do projeto traz a 1.7 estável"
+    def no_ar(quantas, **muda):
+        """A página de verdade, em miniatura: o que o GitHub responderia sobre as versões passa pelo programa que monta o site."""
+        saem = [dict(TODAS[0]), {**TODAS[1], **muda}][:quantas]; f = pathlib.Path("/tmp/fonte"); roda("mkdir", "-p", str(f / "docs"), str(f / "tools/site")); roda("cp", "tools/site/numeros.py", str(f / "tools/site/")); (f / "docs/atualizacao.json").write_text(json.dumps({"versoes": saem}), encoding="utf-8"); lista = []
+        for v in saem:
+            d = pathlib.Path(f"/tmp/pagina/v{v['nome']}"); d.mkdir(parents=True, exist_ok=True); roda("cp", NOVAS[str(v["codigo"])], str(d / "FG-Launcher-atualizacao.apk")); roda("cp", NOVAS[str(v["codigo"])], str(d / "FG-Launcher-Leve-atualizacao.apk"))
+            lista.append({"tag_name": f"v{v['nome']}", "draft": False, "published_at": "2026-12-28T12:00:00Z", "assets": [{"name": a.name, "download_count": 5, "digest": "sha256:" + hashlib.sha256(a.read_bytes()).hexdigest(), "size": a.stat().st_size, "browser_download_url": f"http://10.0.2.2:8099/v{v['nome']}/{a.name}"} for a in sorted(d.glob("*.apk"))]})
+        pathlib.Path("/tmp/versoes.json").write_text(json.dumps(lista)); r = roda("python3", str(f / "tools/site/numeros.py"), "/tmp/pagina", env={**os.environ, "FG_VERSOES": "/tmp/versoes.json", "FG_SITE": "http://127.0.0.1:9/"}); assert r.returncode == 0, r.stderr; print("no ar:", r.stdout.strip(), flush=True)
+    print("== a última de teste recebe a estável, com a lista de verdade", flush=True); no_ar(1); dentro(f"{API}-p1"); confere("a estável", "1790"); vale(espera(lambda: assistente()["ligado"], 40), "com o assistente ligado")
+    print("== com a 1.7 no ar, verificar diz que está em dia", flush=True); t = verifica("p2-em-dia"); vale("Você já tem a versão mais nova" in t and any("Esta é a 1.7" in x for x in t), "a resposta é que esta é a mais nova")
+    vale("Atualizar agora" not in t, "e nada é oferecido"); c.aperta("ok"); time.sleep(1)
+    print("== a 1.8 saiu, mas ainda não chegou a vez desta TV", flush=True); no_ar(2, parte=0); sh(f"am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(16); t = textos(); foto(f"{API}-p3-sem-vez"); vale(not any("1.8" in x for x in t), "sem a vez dela, nenhum aviso")
+    t = verifica("p3-pediu"); vale("FG Launcher 1.8" in t and "Atualizar agora" in t, "quem pede para verificar recebe na hora")
+    print("== a 1.8 chegou a todos", flush=True); no_ar(2); DE, PARA = "1790", "1890"; dentro(f"{API}-p4"); confere("a próxima", "1890"); vale(espera(lambda: assistente()["ligado"], 40), "com o assistente ligado"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
+    t = verifica("p5-em-dia"); vale("Você já tem a versão mais nova" in t and any("Esta é a 1.8" in x for x in t), "e, já na 1.8, volta a estar em dia")
+    print("== um arquivo trocado no caminho", flush=True); v = json.loads(pathlib.Path("/tmp/pagina/versao.json").read_text()); v["versoes"][-1]["arquivos"]["completa"]["sha256"] = "0" * 64; pathlib.Path("/tmp/pagina/versao.json").write_text(json.dumps(v)); prepara(NOVAS["1790"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(16)
+    c.aperta("cima"); c.aperta(*["esq"] * 9); c.aperta("ok"); time.sleep(3); c.aperta("ok"); time.sleep(16); foto(f"{API}-p6-recusado"); vale(versao() == "1790", "com a impressão digital errada, nada é instalado")
+    q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-30:])); print("próxima:", len(falhas), "falhas", falhas)
+    if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
+    servidor.kill(); raise SystemExit(0)
 
 if os.environ.get("ACORDA"):
     # O launcher nasce muitas vezes seguidas, com a TV ocupada, e a primeira tecla tem de valer.
-    print("== as teclas de quem acabou de abrir", flush=True); pagina(versoes=[]); prepara(NOVAS["1701"], True); perdidas = refeitas = 0
+    print("== as teclas de quem acabou de abrir", flush=True); pagina(versoes=[]); prepara(NOVAS["1790"], True); perdidas = refeitas = 0
     for i in range(14):
         adb("logcat", "-c"); sh(f"am force-stop {P}; am start -n {P}/.MainActivity" if i % 2 else f"kill -9 $(pidof {P})"); time.sleep(1 if i % 2 else 2); sh(f"am start -n {P}/.MainActivity"); time.sleep(6.5); refeitas += "está sem as teclas" in adb("logcat", "-d", "-s", "FG:*")
         c.aperta("dir"); time.sleep(.8); r = adb("logcat", "-d"); caiu = "Dropping event (no window focus)" in r; perdidas += caiu; print(f"   {i + 1}: {'a tecla se perdeu' if caiu else 'a tecla valeu'}, {r.count('está sem as teclas')} pedidos de novo, na frente {frente()}", flush=True)
@@ -277,23 +319,23 @@ if os.environ.get("DENTRO"):
     servidor.kill(); raise SystemExit(0)
 
 print("== pelo próprio launcher", flush=True); dentro(f"{API}-c"); print("\n".join(open("/tmp/pagina.log").read().strip().splitlines()[-3:]), flush=True)
-vale(espera(lambda: assistente()["ligado"], 40), f"o assistente continua: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher (3): {r}"); confere("pelo launcher", "1702"); como = compilado("pelo launcher"); vale(API < 28 or como == "status=speed-profile", f"a versão nova já chega compilada, pela lista que ela traz ({como})"); vale("apk" not in sh(f"ls /data/data/{P}/cache/atualizacao 2>&1"), "o arquivo baixado foi apagado")
+vale(espera(lambda: assistente()["ligado"], 40), f"o assistente continua: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher (3): {r}"); confere("pelo launcher", "1890"); como = compilado("pelo launcher"); vale(API < 28 or como == "status=speed-profile", f"a versão nova já chega compilada, pela lista que ela traz ({como})"); vale("apk" not in sh(f"ls /data/data/{P}/cache/atualizacao 2>&1"), "o arquivo baixado foi apagado")
 
 # ---- 4. Um arquivo trocado no caminho não entra ----
-print("== arquivo trocado", flush=True); pagina(arquivos={"completa": {"url": "http://10.0.2.2:8099/nova.apk", "sha256": "0" * 64, "tamanho": 10}}); prepara(NOVAS["1701"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(16)
-c.aperta("cima"); c.aperta(*["esq"] * 9); c.aperta("ok"); time.sleep(3); c.aperta("ok"); time.sleep(14); foto(f"{API}-d-recusado"); vale(versao() == "1701", "o arquivo com a impressão digital errada não foi instalado")
+print("== arquivo trocado", flush=True); pagina(arquivos={"completa": {"url": "http://10.0.2.2:8099/nova.apk", "sha256": "0" * 64, "tamanho": 10}}); prepara(NOVAS["1790"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(16)
+c.aperta("cima"); c.aperta(*["esq"] * 9); c.aperta("ok"); time.sleep(3); c.aperta("ok"); time.sleep(14); foto(f"{API}-d-recusado"); vale(versao() == "1790", "o arquivo com a impressão digital errada não foi instalado")
 
 # ---- 5. Sozinho, com a TV parada ----
 if API >= 31:
-    print("== sozinho", flush=True); pagina(); prepara(NOVAS["1701"], True, {"updates": "AUTO"}); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
-    vale(espera(lambda: versao() == "1702", 150), f"atualizou sem ninguém apertar nada ({versao()})"); vale(espera(lambda: frente() == P, 25), "e continua no launcher"); time.sleep(5); vale(assistente()["ligado"], f"com o assistente: {assistente()}"); foto(f"{API}-e-sozinho")
+    print("== sozinho", flush=True); pagina(); prepara(NOVAS["1790"], True, {"updates": "AUTO"}); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
+    vale(espera(lambda: versao() == "1890", 150), f"atualizou sem ninguém apertar nada ({versao()})"); vale(espera(lambda: frente() == P, 25), "e continua no launcher"); time.sleep(5); vale(assistente()["ligado"], f"com o assistente: {assistente()}"); foto(f"{API}-e-sozinho")
     sem_aviso(f"{API}-sem-aviso")
 q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}")
 print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-60:])); servidor.kill()
 
 # ---- A lista do que se usa, entregue direto ao instalador: diz se o problema, quando há, é dela ou do caminho ----
 import shutil, zipfile
-os.makedirs("/tmp/dm", exist_ok=True); shutil.copy(NOVAS["1702"], "/tmp/dm/fg.apk"); achada = [n for n in zipfile.ZipFile("/tmp/dm/fg.apk").namelist() if n == f"assets/receita/{31 if API >= 31 else 28}.dm"]
+os.makedirs("/tmp/dm", exist_ok=True); shutil.copy(NOVAS["1890"], "/tmp/dm/fg.apk"); achada = [n for n in zipfile.ZipFile("/tmp/dm/fg.apk").namelist() if n == f"assets/receita/{31 if API >= 31 else 28}.dm"]
 if achada and API >= 28:
     open("/tmp/dm/fg.dm", "wb").write(zipfile.ZipFile("/tmp/dm/fg.apk").read(achada[0])); adb("logcat", "-c"); print("direto:", adb("install-multiple", "-r", "/tmp/dm/fg.apk", "/tmp/dm/fg.dm", limite=300).strip()[-60:]); time.sleep(3); compilado("direto")
     print(sh(f"ls -l /data/misc/profiles/ref/{P}/ /data/misc/profiles/cur/0/{P}/ 2>&1; cmd package compile -m speed-profile -f {P}"), flush=True); compilado("pedido na mão")
@@ -307,8 +349,8 @@ settings put global development_settings_enabled 1; settings put global adb_enab
 """
 if API >= 34:
     print("== com a depuração desligada", flush=True); pagina(versoes=[]); prepara("/tmp/16.apk", True)
-    if vale(por_arquivo(NOVAS["1701"]), "a tela de instalação do Android abriu (6)"):
-        vale(espera(lambda: versao() == "1701", 90) and espera(lambda: frente() == P, 45), "instalou, e o launcher veio para a frente (6)"); time.sleep(9); vale(acha("Religar o assistente", 5) is not None, "oferece religar (6)")
+    if vale(por_arquivo(NOVAS["1790"]), "a tela de instalação do Android abriu (6)"):
+        vale(espera(lambda: versao() == "1790", 90) and espera(lambda: frente() == P, 45), "instalou, e o launcher veio para a frente (6)"); time.sleep(9); vale(acha("Religar o assistente", 5) is not None, "oferece religar (6)")
         pathlib.Path("/tmp/ciclo.sh").write_text(CICLO); adb("push", "/tmp/ciclo.sh", "/data/local/tmp/ciclo.sh"); sh("setsid nohup sh /data/local/tmp/ciclo.sh > /dev/null 2>&1 < /dev/null &"); time.sleep(50)
         try: adb("wait-for-device", limite=120)
         except subprocess.TimeoutExpired: print("o emulador não voltou a responder")
