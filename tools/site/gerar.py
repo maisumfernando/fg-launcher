@@ -7,8 +7,11 @@ faltar ou sobrar uma frase em algum idioma, o site não sai.
 A lista de idiomas vem do próprio launcher (I18n.kt e a pasta i18n): um idioma novo no aplicativo cobra a página dele aqui.
 O português fica no endereço principal, e os outros em /en/, /es/, /ar/ e assim por diante. Quem abre o endereço principal vai
 sozinho para o idioma da TV, do celular ou do computador, e o botão do globo troca.
+
+No fim, cada página ganha o selo do site inteiro e chama os arquivos dela pelo nome e pela versão: é o que deixa quem guardou uma cópia
+velha chegar à nova (docs/em-dia.js).
 """
-import html, json, pathlib, re, shutil, sys
+import hashlib, html, json, pathlib, re, shutil, sys
 from html.parser import HTMLParser
 
 R = pathlib.Path(__file__).resolve().parents[2]; AQUI = pathlib.Path(__file__).resolve().parent
@@ -166,6 +169,23 @@ def pagina(nome, tag, t, lista, imagens):
     return s
 
 
+def carimbar(saida):
+    """O selo é a impressão digital do que as pessoas veem. Os números de downloads e a lista de versões (.json) mudam sozinhos e ficam de fora:
+    por eles, ninguém precisa recarregar. Os arquivos continuam com o mesmo nome, porque as páginas já guardadas por aí os chamam assim."""
+    def digital(b): return hashlib.sha256(b).hexdigest()[:12]
+    temas_js = saida / "temas.js"; em_dia = saida / "em-dia.js"
+    temas_js.write_text(em_dia.read_text(encoding="utf-8") + temas_js.read_text(encoding="utf-8"), encoding="utf-8"); em_dia.unlink()
+    nomes = {n: digital((saida / n).read_bytes()) for n in ("estilo.css", "temas.js", "idiomas.js", "site.js", "entrada.js")}; paginas = sorted(saida.rglob("*.html"))
+    for f in paginas:
+        s, n = re.subn(r'(\b(?:href|src)="(?:\.\./)?)(' + "|".join(map(re.escape, nomes)) + ')"', lambda m: f'{m[1]}{m[2]}?v={nomes[m[2]]}"', f.read_text(encoding="utf-8"))
+        assert n >= 3, f"{f}: não achei os arquivos da página"; f.write_text(s, encoding="utf-8")
+    selo = digital("\n".join(f"{f.relative_to(saida).as_posix()} {digital(f.read_bytes())}" for f in sorted(saida.rglob("*")) if f.is_file() and f.suffix != ".json").encode())
+    for f in paginas:
+        s = f.read_text(encoding="utf-8"); assert s.count('<meta charset="utf-8">') == 1, f"{f}: sem lugar para o selo"
+        f.write_text(s.replace('<meta charset="utf-8">', f'<meta charset="utf-8">\n<meta name="selo" content="{selo}">'), encoding="utf-8")
+    (saida / "selo.txt").write_text(selo + "\n", encoding="utf-8"); return selo
+
+
 def main():
     if "--frases" in sys.argv: print("\n".join(frases())); return
     saida = pathlib.Path(next((a for a in sys.argv[1:] if not a.startswith("-")), "saida")).resolve(); lista = idiomas(); chaves = frases(); falhas = []
@@ -178,7 +198,8 @@ def main():
     for t, _, _, p in lista:
         (saida / p).mkdir(exist_ok=True)
         for n in PAGINAS: (saida / p / f"{n}.html").write_text(pagina(n, t, textos[t], lista, R / "docs/assets/telas"), encoding="utf-8")
-    print(f"{len(lista)} idiomas, {len(lista) * len(PAGINAS)} páginas, {len(chaves)} frases em cada: {saida}")
+    selo = carimbar(saida)
+    print(f"{len(lista)} idiomas, {len(lista) * len(PAGINAS)} páginas, {len(chaves)} frases em cada, selo {selo}: {saida}")
 
 
 main()

@@ -53,7 +53,7 @@ $$('#mao button').forEach(b=>b.onclick=()=>{b.dataset.d==='ok'?dono&&dono.click(
   b.style.minWidth=b.offsetWidth+'px';const ini=performance.now(),anda=t=>{if(eu!==vez)return;const k=Math.max(0,Math.min(1,(t-ini)/900));diz(de+(n-de)*(1-(1-k)**4));k<1&&requestAnimationFrame(anda)};requestAnimationFrame(anda)};
  const agora=()=>{if(!menos||Date.now()-olhou<6e4)return;olhou=Date.now();
   fetch('https://api.github.com/repos/maisumfernando/fg-launcher/releases?per_page=100').then(r=>r.ok?r.json():[]).then(l=>mostra(l.reduce((s,v)=>s+(v.draft?0:Math.max(0,v.assets.reduce((q,a)=>q+(/^FG-Launcher(-Leve)?(-\d[\d.]*)?\.apk$/.test(a.name)?a.download_count:0),0)-(menos[v.tag_name]||0))),0))).catch(()=>{})};
- fetch(new URL('downloads.json',$('script[src$="site.js"]').src)).then(r=>r.ok?r.json():0).then(d=>{if(!d)return;mostra(d.total);menos=d.descontos;agora()}).catch(()=>{});
+ fetch(new URL('downloads.json',$('script[src*="site.js"]').src)).then(r=>r.ok?r.json():0).then(d=>{if(!d)return;mostra(d.total);menos=d.descontos;agora()}).catch(()=>{});
  /* Quem deixou a página aberta e voltou a ela vê o número de agora, sem recarregar. */
  document.addEventListener('visibilitychange',()=>document.hidden||agora())}
 

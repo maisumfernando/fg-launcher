@@ -13,6 +13,21 @@ on:
 permissions:
   contents: read
 jobs:
+  # Quem tem a página antiga guardada no navegador chega à nova? Usa as que já estiveram no ar, a da 1.1 e a da 1.6 (tools/site/em_dia.mjs).
+  em_dia:
+    if: github.event_name == 'push' && (contains(github.event.head_commit.message, '[site]') || contains(github.event.head_commit.message, '[emdia]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 tools/site/gerar.py saida
+          mkdir -p velhas/src-1.6 velhas/src-1.7 velhas/site-1.1 outra && git fetch -q --depth 1 origin tag v1.1 tag v1.6 tag v1.7
+          git archive v1.1 docs | tar -x -C velhas/site-1.1 --strip-components 1
+          for v in 1.6 1.7; do git archive v$v docs tools/site app/src/main | tar -x -C velhas/src-$v && python3 velhas/src-$v/tools/site/gerar.py velhas/site-$v; done
+          git archive HEAD docs tools/site app/src/main | tar -x -C outra && echo '/* a seguinte */' >> outra/docs/estilo.css && python3 outra/tools/site/gerar.py seguinte
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1
+      - run: node tools/site/em_dia.mjs saida seguinte velhas/site-1.6 velhas/site-1.7 velhas/site-1.1
   contador:
     if: inputs.contador != '' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[site]'))
     runs-on: ubuntu-latest
