@@ -44,7 +44,13 @@ def ligada(ate=300):
         if sh("getprop sys.boot_completed", 15).strip() == "1" and "package:" in sh("pm path android", 15): return True
         time.sleep(2)
     return False
-def raiz(): adb("root"); time.sleep(3); adb("wait-for-device", limite=200)
+def raiz():
+    """Só a versão de telefone deixa mexer no sistema do Android 11 em diante; a de TV recusa. Recém-ligado, ele demora a responder."""
+    for _ in range(8):
+        r = adb("root", limite=40).strip(); time.sleep(3); adb("wait-for-device", limite=200)
+        if sh("id -u", 15).strip() == "0": return
+        time.sleep(3)
+    diz("sem acesso ao sistema:", r)
 def reinicia(o):
     diz("desliga e liga:", o); adb("reboot"); time.sleep(12); adb("wait-for-device", limite=300); ok = ligada(260); time.sleep(8); raiz(); diz("   ligou" if ok else "   NÃO LIGOU"); return ok
 def servidor(): return sh("pidof system_server", 15).strip()
@@ -67,7 +73,9 @@ def quedas(o, n=26):
 API = 0
 def comeca():
     global API
-    raiz(); assert sh("id -u").strip() == "0"; API = int(sh("getprop ro.build.version.sdk").strip())
+    ligada(200); raiz(); assert sh("id -u").strip() == "0", "sem acesso ao sistema: o teste não vale"
+    if "leanback" not in sh("pm list features"): sh("wm size 1920x1080; wm density 320; locksettings set-disabled true; settings put secure immersive_mode_confirmations confirmed; settings put global hide_error_dialogs 1; settings put global heads_up_notifications_enabled 0; pm disable-user --user 0 com.google.android.gms"); time.sleep(8); sh("wm dismiss-keyguard")
+    API = int(sh("getprop ro.build.version.sdk").strip())
     diz("Android", API, sh("getprop ro.build.fingerprint").strip(), "| CEC:", "hdmi.cec" in sh("pm list features"), "|", sh("service list | grep -i hdmi").strip(), "| peça:", sh("ls /vendor/bin/hw | grep -i cec; lshal 2>/dev/null | grep -i 'tv.cec\\|hdmi' | head -3").split())
     for k in CHAVES: print("     ", k, "=", repr(sh("settings get " + k.replace(":", " ")).strip()), flush=True)
 CHAVES = ["global:hdmi_control_enabled", "global:hdmi_control_auto_device_off_enabled", "global:hdmi_control_auto_wakeup_enabled"]
