@@ -73,8 +73,10 @@ class FutebolTelasTest {
     }
     /** O país, na fileira de cima da escolha do time: ela rola, e só o que está à vista existe para o leitor. */
     private fun pais(nome: String) {
-        assertTrue(leitor.espera(6_000) { leitor.focarTitulo("Todos os países") || leitor.textos().any { it == nome } && leitor.focarTitulo(nome) }); Thread.sleep(300)
-        for (i in 0..24) { if (foco() == nome) { key(ok); Thread.sleep(500); return }; key(right, gap = 200) }
+        // A janela põe o foco no primeiro time logo depois de abrir: quem anda antes disso é levado de volta para ele.
+        Thread.sleep(1_200); fun sobe() = leitor.focarTitulo("Todos os países") || leitor.textos().any { it == nome } && leitor.focarTitulo(nome)
+        assertTrue("a fileira de países: ${leitor.textos().take(40)}", leitor.espera(6_000) { sobe() }); Thread.sleep(300)
+        for (i in 0..60) { val f = foco(); if (f == nome) { key(ok); Thread.sleep(500); return }; if (" | " in f) { key(up); sobe(); Thread.sleep(200) } else key(if (i < 24) right else left, gap = 200) }
         org.junit.Assert.fail("não cheguei ao país $nome: ${foco()}")
     }
     /** Baixa, sem passar pela tela, o que o teste vai mostrar. */
