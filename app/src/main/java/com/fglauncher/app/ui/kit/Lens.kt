@@ -138,10 +138,11 @@ private class Lens {
         tones(w, h, level, if (inside) c.raised.copy(alpha = lerp(0.62f, 0.34f, level)) else c.surface.copy(alpha = if (b == null) max(tint, if (strong) 0.86f else 0.5f) else tint), c, min(0.22f, 20.dp.toPx() / h))
         flat.shader = gloss; flat.alpha = a; canvas.drawRoundRect(0f, 0f, w, h, r, r, flat)
         // Contorno: uma linha clara que acende nos dois cantos opostos, e por fora dela um fio escuro que a separa do fundo.
-        val e = 1.25f.dp.toPx()
-        edge.strokeWidth = e; edge.shader = shine; edge.color = -1; edge.alpha = a
+        val e = 1.25f.dp.toPx(); val thread = Color.Black.copy(alpha = (if (c.dark) 0.34f else 0.10f) * seen).toArgb()
+        // A luz do contorno tem a força do fio escuro: é assim que o vidro sempre apareceu, um brilho discreto, e não uma moldura.
+        edge.strokeWidth = e; edge.shader = shine; edge.color = thread
         canvas.drawRoundRect(e / 2, e / 2, w - e / 2, h - e / 2, r - e / 2, r - e / 2, edge)
-        edge.strokeWidth = 0.6f.dp.toPx(); edge.shader = null; edge.color = Color.Black.copy(alpha = (if (c.dark) 0.34f else 0.10f) * seen).toArgb()
+        edge.strokeWidth = 0.6f.dp.toPx(); edge.shader = null
         canvas.drawRoundRect(0f, 0f, w, h, r, r, edge)
     }
 
