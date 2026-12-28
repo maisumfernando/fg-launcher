@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nome: '1.6', ref: 'v1.6' }
+          - { nome: '1.7', ref: 'v1.7' }
           - { nome: 'agora', ref: '' }
     steps:
       - uses: actions/checkout@v4
