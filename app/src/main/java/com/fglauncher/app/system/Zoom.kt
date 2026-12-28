@@ -69,7 +69,7 @@ class Zoom(private val service: HelperService, private val hub: Hub) {
         scale = 1f; x = w / 2; y = h / 2; toX = x; toY = y
         // Pedir o tamanho de verdade logo de saída diz se a TV obedece, antes de a pessoa ver qualquer coisa mudar de modo.
         if (!put(1.02f, x, y)) return refuse()
-        began = SystemClock.elapsedRealtime(); runCatching { control.addListener(watcher, main) }
+        began = SystemClock.elapsedRealtime(); undone.clear(); runCatching { control.addListener(watcher, main) }
         toScale = Magnify.tidy(hub.store.now.zoomScale); size = toScale; mode = Mode.MOVE
         hub.scope.launch { focus()?.let { r -> if (on) { toX = Magnify.hold(r.exactCenterX(), w, toScale); toY = Magnify.hold(r.exactCenterY(), h, toScale) } }; run() }
     }
@@ -99,8 +99,8 @@ class Zoom(private val service: HelperService, private val hub: Hub) {
      */
     private val watcher = MagnificationController.OnMagnificationChangedListener { _, _, s, cx, cy ->
         val now = SystemClock.elapsedRealtime()
-        if (!on || now - began < 900) return@OnMagnificationChangedListener
-        if (s > 1.01f || toScale <= 1f) { if (!running) { scale = s; x = cx; y = cy; toX = cx; toY = cy }; return@OnMagnificationChangedListener }
+        if (!on) return@OnMagnificationChangedListener
+        if (s > 1.01f || toScale <= 1f) { if (!running && now - began >= 900) { scale = s; x = cx; y = cy; toX = cx; toY = cy }; return@OnMagnificationChangedListener }
         // Este aviso pode chegar atrasado, com a imagem já refeita pelo movimento: vale o que está na tela agora.
         undone.addLast(now); while (undone.size > 1 && now - undone.first() > 4_000) undone.removeFirst()
         if (com.fglauncher.app.BuildConfig.DEBUG) android.util.Log.i("FGLUPA", "o Android desfez a ampliação: TV acesa $awake, vezes ${undone.size}")

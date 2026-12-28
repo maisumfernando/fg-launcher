@@ -15,15 +15,21 @@ def inteiro(n):
     """Nenhuma faixa preta: a placa pintou a tela toda."""
     x = abre(n, 0, 0, 480, 270).resize((24, 27)); return all(max(max(x.getpixel((i, j))) for i in range(24)) > 7 for j in range(27))
 def ceu(q): sh(f"settings put global fg_ceu {q}" if q else "settings delete global fg_ceu")
+def assenta(n, antes):
+    """A TV simulada leva vários segundos para pintar um céu: espera ele ser outro, e parar de mudar."""
+    t = time.time(); time.sleep(6); foto(n)
+    while time.time() - t < 34:
+        time.sleep(1.5); foto("clima-espera"); firme = mudou(n, "clima-espera") < .3; (OUT / "clima-espera.png").replace(OUT / f"{n}.png")
+        if firme and (not antes or mudou(n, antes) > .8): break
 def janela():
     s = sh("dumpsys window | grep mCurrentFocus"); return P in s and "Not Responding" not in s
 TIPOS = ["limpo", "parcial", "nublado", "neblina", "garoa", "chuva", "tempestade", "neve"]; LUZES = ["dia", "tarde", "noite"]
 sh("settings put global fg_fundo_insiste 1"); CIDADE = dict(city="Palmas", lat=-10.18, lon=-48.33); SEU = dict(ambient="LIVING", living="tempo", **CIDADE)
 # ---- Os céus, em movimento e parados, no tema escuro e no claro
 if not QUATRO:
-    ceu("0-0"); com(**SEU, skyMoves=False); time.sleep(8); vistos = {}
+    ceu("0-0"); com(**SEU, skyMoves=False); time.sleep(8); vistos = {}; antes = None
     for k, l in [(k, 0) for k in range(8)] + [(0, 1), (1, 1), (0, 2), (1, 2), (3, 2), (5, 2), (6, 2), (7, 2)]:
-        ceu(f"{k}-{l}"); n = f"clima-{API}-parado-{TIPOS[k]}-{LUZES[l]}"; time.sleep(9 if API >= 31 else 14); foto(n); vistos[k, l] = n; vale(inteiro(n), f"{TIPOS[k]} de {LUZES[l]}: inteiro na tela (luz {luz(n):.0f})")
+        ceu(f"{k}-{l}"); n = f"clima-{API}-parado-{TIPOS[k]}-{LUZES[l]}"; assenta(n, antes); antes = n; vistos[k, l] = n; vale(inteiro(n), f"{TIPOS[k]} de {LUZES[l]}: inteiro na tela (luz {luz(n):.0f})")
     vale(luz(vistos[0, 0]) > luz(vistos[0, 2]) + 25, "o dia é mais claro que a noite"); vale(mudou(vistos[0, 0], vistos[6, 0]) > 15, "o céu limpo e a tempestade não se parecem"); vale(janela(), "o launcher continua na frente")
     a, b = f"clima-{API}-firme-a", f"clima-{API}-firme-b"; foto(a); time.sleep(3); foto(b); vale(mudou(a, b) < .4, f"parado, ele não se mexe ({mudou(a, b)})")
     # No tema claro a letra também é clara: a do relógio é a coisa mais clara da tela.
@@ -40,7 +46,7 @@ if not QUATRO:
     print("maior clarão:", round(claros[-1][0] - claros[len(claros) // 2][0], 1))
     # Navegar com ele em movimento, abrir outra tela e voltar.
     for _ in range(4): c.aperta("dir", "dir", "baixo", "esq", "cima", gap=.25)
-    vale(janela(), "depois de navegar, o launcher continua na frente"); sh("am start -a android.settings.SETTINGS"); time.sleep(4); c.aperta("inicio"); time.sleep(5); foto(f"clima-{API}-de-volta"); vale(inteiro(f"clima-{API}-de-volta"), "de volta de outro aplicativo, o céu está lá")
+    vale(janela(), "depois de navegar, o launcher continua na frente"); sh(f"cmd package set-home-activity {P}/.MainActivity; cmd role add-role-holder android.app.role.HOME {P}"); sh("am start -a android.settings.SETTINGS"); time.sleep(4); c.aperta("inicio"); time.sleep(5); foto(f"clima-{API}-de-volta"); vale(janela() and inteiro(f"clima-{API}-de-volta"), "de volta de outro aplicativo, o céu está lá")
     # Escolher pela tela, sem cidade: aplica na hora e pergunta a cidade.
     ceu(""); com(ambient="PHOTO", bar=["ambient", "settings"]); c.aperta("cima", "cima"); time.sleep(.6)
     for _ in range(8):
@@ -48,7 +54,7 @@ if not QUATRO:
         c.aperta("esq")
     c.aperta("ok"); time.sleep(3); c.aperta("dir"); time.sleep(1.5); c.aperta("baixo"); time.sleep(3); foto(f"clima-{API}-escolha"); vale(tem("Céu da sua cidade"), f"a escolha está na lista: {textos()[:16]}"); c.aperta("ok"); time.sleep(3); foto(f"clima-{API}-pergunta"); vale(tem("Sua cidade"), "sem cidade, ele pergunta qual é")
     c.aperta("voltar"); time.sleep(1.5); j = guardado(); vale(j.get("ambient") == "LIVING" and j.get("living") == "tempo", f"e já está escolhido: {j.get('ambient')} {j.get('living')}"); foto(f"clima-{API}-escolhido"); vale(tem("Sem uma cidade, o céu segue só a hora do dia") and tem("Céu em movimento"), f"a tela explica: {textos()[-12:]}")
-    c.aperta("inicio"); time.sleep(9); foto(f"clima-{API}-sem-cidade"); vale(inteiro(f"clima-{API}-sem-cidade"), "sem cidade, o céu segue a hora")
+    sh(f"am start -W -n {P}/.MainActivity"); time.sleep(9); foto(f"clima-{API}-sem-cidade"); vale(janela(), "de volta à tela inicial"); vale(inteiro(f"clima-{API}-sem-cidade"), "sem cidade, o céu segue a hora")
     # Com a cidade, o céu é o da previsão de verdade, a mesma do relógio.
     com(**SEU); time.sleep(16); foto(f"clima-{API}-agora"); print("agora em Palmas:", [x for x in textos() if "°" in x][:3])
     # Movimento reduzido: o céu fica parado, com a chuva no ar.
@@ -62,8 +68,14 @@ for _ in range(14):
     if guardado().get("skyMoves") is False: break
 r = [float(l.split("movimento a ")[1].split()[0]) for l in registro() if "movimento a " in l]; j = guardado(); off = j.get("skyMoves") is False; pico = max(r[-3:], default=0); lento = off if 26 <= pico <= 27.5 else len(r) > 1 and pico < 26.5; print("quadros por segundo:", r); foto(f"clima-{API}-fim"); vale(off == lento, f"desliga-se só quando é lento (desligou: {off}, lento: {lento})"); vale(j.get("living") == "tempo", "e continua sendo o céu, agora parado"); vale(janela(), "o launcher continua na frente"); vale(inteiro(f"clima-{API}-fim"), "inteiro")
 q = [l[:160] for l in adb("logcat", "-d", "-s", "ActivityManager:E").splitlines() if "ANR in" in l]; vale(not q, f"sem travar {q[-1:]}")
+def preso():
+    """Onde cada linha do launcher estava quando o Android desistiu de esperar por ele."""
+    t = sh("dumpsys dropbox --print data_app_anr"); t = t[t.rfind(f"Process: {P}"):]
+    for nome in ('"main" prio', '"RenderThread"', '"FG fundo"', '"FG arte"', '"hwuiTask', '"GLThread'):
+        k = t.find(nome); print("\n".join(l[:190] for l in t[k:k + 6000].split("\n\n")[0].splitlines()[:45]) if k >= 0 else f"sem {nome}", flush=True)
 if q:
-    # Onde a linha principal estava quando a TV desistiu de esperar.
-    adb("root"); time.sleep(4); adb("wait-for-device"); a = sh("ls -t /data/anr | head -1").strip(); t = sh(f"cat /data/anr/{a}") if a else ""; i = t.find('"main" prio='); print("\n".join(l[:200] for l in t[:1500].splitlines()[:14])); print("\n".join(l[:200] for l in t[i:i + 9000].splitlines()[:60])); print("\n".join(l[:200] for l in t.splitlines() if l.startswith('"RenderThread"') or l.startswith('"FG') or l.startswith('"fundo')))
-    j = t.find('"RenderThread"'); print("\n".join(l[:200] for l in t[j:j + 3500].splitlines()[:30]))
+    preso()
+    # O mesmo começo a frio, com um fundo do tema: é do céu, ou de qualquer fundo em movimento numa TV assim?
+    for nome, extra in (("lanternas", dict(ambient="LIVING", living="lanternas", wallMoves=True)), ("parado", dict(ambient="LIVING", living="tempo", skyMoves=False, **CIDADE)), ("o céu de novo", SEU)):
+        sh(f"pm clear {P}"); adb("logcat", "-c"); com(**extra); time.sleep(18); print("a frio,", nome, [l[:120] for l in adb("logcat", "-d", "-s", "ActivityManager:E").splitlines() if "ANR in" in l], registro()[-3:], "na frente", janela(), flush=True)
 fim("clima")
