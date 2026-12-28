@@ -232,6 +232,8 @@ class HelperService : AccessibilityService() {
             // Quem estava atrás voltou à frente, e nem sempre avisa: uma entrada HDMI não avisa. Sem anotar, o launcher ainda se acharia atrás da tela da TV.
             if (!stays && front == board && behind != null) front = behind
             when {
+                // A TV dormiu ou acordou no meio da troca: nenhum painel abre sozinho.
+                tradeAt != now -> Unit
                 instance == null || panel != null -> swapping = false
                 stays && step < 5 -> { if (step == 3) back(); swap(step + 1) }
                 // O launcher ainda está voltando à frente: aberto agora, o painel iria para uma janela à parte, por cima de um que já podia estar aberto nele.
@@ -244,6 +246,7 @@ class HelperService : AccessibilityService() {
         // cegas sairia do jogo ou da entrada HDMI.
         var since = -1
         fun push(step: Int) {
+            if (tradeAt != now) return
             if (instance == null) { swapping = false; return }
             if (board == behind || !focused(board)) since = -1 else if (since < 0) since = step
             when {
@@ -430,7 +433,7 @@ class HelperService : AccessibilityService() {
     fun fold() { closePanel(); closeSheet(); Overs.closeFive(); Overs.closeStrip() }
 
     /** A TV acendeu. Se ela trouxe a tela de fábrica, o launcher volta ao lugar dele, com ou sem aviso do Android. */
-    fun dawned() { quickDown = false; guest = false; tries = 0; main.removeCallbacks(quickLong); main.removeCallbacks(homeLong); main.removeCallbacks(regain); main.postDelayed(regain, 1_300) }
+    fun dawned() { quickDown = false; guest = false; swapping = false; tradeAt = -10_000L; turns++; tries = 0; main.removeCallbacks(quickLong); main.removeCallbacks(homeLong); main.removeCallbacks(regain); main.postDelayed(regain, 1_300) }
 
     private fun goHome() {
         closePanel(); closeSheet(); Overs.closeFive(); Overs.closeStrip()
