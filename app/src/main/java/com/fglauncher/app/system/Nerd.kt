@@ -57,6 +57,8 @@ class Nerd(private val hub: Hub) {
     private var badge: OverlayWindow? = null
     private var reading: Job? = null
     val open: Boolean get() = card != null
+    /** O Voltar fecha o painel: dentro do launcher ele é uma janela comum, e por cima dos outros aplicativos quem ouve o botão é o assistente. */
+    val backs: Boolean get() = card == null || HelperService.instance != null
     /** O aviso do vídeo está na tela. */
     val telling: Boolean get() = badge != null
 

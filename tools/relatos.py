@@ -16,14 +16,17 @@ def vai(alvo, tecla="baixo", vezes=30):
         if alvo in foco(): return True
         c.aperta(tecla, gap=.25)
     return False
+def alto(alvo): c.aperta("cima", "cima"); time.sleep(.6); return vai(alvo, "esq", 8) or vai(alvo, "dir", 9)
+def ajustes(): alto("Ajustes"); c.aperta("ok"); time.sleep(3)
 calma(); instala(); c = Controle(); parte = sys.argv[1] if len(sys.argv) > 1 else "tudo"
-GUARDADAS = "As suas configurações estão guardadas"; DELE = dict(theme="cafe", favorites=["com.android.settings"], bar=["tool:calc", "net", "search", "settings"], names={"com.android.settings": "Meus ajustes"}, cameraLive=True, glass=60)
+GUARDADAS = "As suas configurações estão guardadas"; DELE = dict(theme="cafe", favorites=["com.android.settings"], bar=["tool:calc", "net", "cameras", "settings"], names={"com.android.settings": "Meus ajustes"}, cameraLive=True, glass=60)
 def dele(j): return all(j.get(k) == v for k, v in DELE.items() if k not in ("glass", "cameraLive"))
 
 # ---- Quedas
 com(**DELE); abre(9); base = guardado(); vale(dele(base), f"o que a pessoa arrumou está gravado: {sorted(base)[:12]}")
 # Numa tela opcional, quantas forem: nada muda.
-for i in range(4): sh(f"am start -W -n {P}/.MainActivity"); time.sleep(2); sh(f"run-as {P} am start --user 0 -n {P}/.ui.CameraActivity"); time.sleep(3); print("na frente:", sh("dumpsys activity activities | grep -m1 ResumedActivity").strip()[-60:]); derruba()
+for i in range(4):
+    sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4); alto("Câmeras"); c.aperta("ok"); time.sleep(3); na = sh("dumpsys activity activities | grep -m1 ResumedActivity").strip()[-60:]; vale("CameraActivity" in na, f"a tela da câmera está na frente: {na}"); derruba()
 abre(8); j = guardado(); vale(dele(j) and not tem(GUARDADAS), f"quatro quedas na tela da câmera não mudam nada: {j.get('bar')}, tema {j.get('theme')}"); foto(f"relatos-{API}-1-camera")
 # Ao abrir, três vezes: volta mais leve, com o que é da pessoa, e oferece o resto de volta.
 time.sleep(4); sh(f"am force-stop {P}")
@@ -61,7 +64,8 @@ def libera(s=120):
         if not aceita() and any(x in foco() for x in ("Continuar", "Tentar de novo")): c.aperta("ok")
         time.sleep(1.5)
     return False
-def faltam(): return [x for x in (*PERTO, "RECORD_AUDIO", "READ_TV_LISTINGS", "WRITE_SECURE_SETTINGS") if f"android.permission.{x}: granted=true" not in sh(f"dumpsys package {P}")] + [x for x in ("SYSTEM_ALERT_WINDOW", "WRITE_SETTINGS", "GET_USAGE_STATS", "REQUEST_INSTALL_PACKAGES", "MANAGE_EXTERNAL_STORAGE") if "allow" not in sh(f"appops get {P} {x}")]
+# A de ficar por cima dos outros aplicativos o emulador já dá a quem é instalado com -g, sem dizer "allow": quem a confere é a contagem do launcher.
+def faltam(): return [x for x in (*PERTO, "RECORD_AUDIO", "READ_TV_LISTINGS", "WRITE_SECURE_SETTINGS") if f"android.permission.{x}: granted=true" not in sh(f"dumpsys package {P}")] + [x for x in ("WRITE_SETTINGS", "GET_USAGE_STATS", "REQUEST_INSTALL_PACKAGES", "MANAGE_EXTERNAL_STORAGE") if "allow" not in sh(f"appops get {P} {x}")]
 def matou(): return [l[-150:] for l in adb("logcat", "-d").splitlines() if "Killing" in l and P in l and "force stop" not in l and "stop com.fg" not in l][:4]
 
 # O primeiro uso, do zero, só com o controle.
@@ -71,13 +75,13 @@ ok = libera(); depois = pid(); foto(f"relatos-{API}-7-fim"); print("o Android en
 vai("Manter ligada", "dir", 2); c.aperta("ok"); time.sleep(2.5); n1 = conta(); foto(f"relatos-{API}-8-dez"); vale(n1 == (10, 10) and tem("Está tudo liberado"), f"a tela do primeiro uso mostra {n1}")
 
 # Quem já configurou na 1.7 tem oito: completa as duas que faltam sem refazer os passos.
-revoga(*PERTO, "RECORD_AUDIO"); com(); sh("input keyevent 82"); time.sleep(3); vai("Privacidade"); c.aperta("dir"); time.sleep(1); vale(vai("Permissões do launcher") and "8/10" in foco(), f"Ajustes mostram oito: {foco()!r}"); c.aperta("ok"); time.sleep(1.5); foto(f"relatos-{API}-9-oito")
+revoga(*PERTO, "RECORD_AUDIO"); com(); ajustes(); vai("Privacidade"); c.aperta("dir"); time.sleep(1); vale(vai("Permissões do launcher") and "8/10" in foco(), f"Ajustes mostram oito: {foco()!r}"); c.aperta("ok"); time.sleep(1.5); foto(f"relatos-{API}-9-oito")
 vale(vai("Liberar as que faltam", "baixo", 14), f"há um botão para o que falta: {foco()!r}"); c.aperta("ok"); t = time.time(); ok = libera(60); print(f"levou {time.time() - t:.0f} s"); foto(f"relatos-{API}-10-completou"); vale(ok and not faltam(), f"completa sozinho: {faltam()}")
 c.aperta("voltar"); time.sleep(1); c.aperta("voltar"); time.sleep(1.5); vale("10/10" in " ".join(textos()), f"e Ajustes passam a mostrar 10/10: {foco()!r}"); foto(f"relatos-{API}-11-dez")
 
 # A conexão avançada, que no Android 11 sumia da tela e não ativava.
 sh(f"am force-stop {P}; pm revoke {P} android.permission.WRITE_SECURE_SETTINGS; appops set {P} REQUEST_INSTALL_PACKAGES default; appops set {P} MANAGE_EXTERNAL_STORAGE default; run-as {P} rm -f files/chave-depuracao"); com(); adb("logcat", "-c")
-antes = pid(); sh("input keyevent 82"); time.sleep(3); vai("Avançado"); c.aperta("dir"); time.sleep(1)
+antes = pid(); ajustes(); vai("Avançado"); c.aperta("dir"); time.sleep(1)
 vale(vai("Conexão avançada"), f"chega à conexão avançada: {foco()!r}"); foto(f"relatos-{API}-12-avancado"); c.aperta("ok"); time.sleep(3)
 ok = libera(); depois = pid(); foto(f"relatos-{API}-13-fim"); print("o Android encerrou o launcher no meio:", antes != depois, matou()); vale(ok, f"termina e diz que está tudo liberado: {textos()[:16]}"); vale(not faltam(), f"tudo dado: {faltam()}")
 vai("Manter ligada", "dir", 2); c.aperta("ok"); time.sleep(1.5); sh(f"am force-stop {P}"); abre(12); vale(not tem("Liberar tudo de uma vez") and not tem("Tudo liberado"), "aberto de novo, a janela não insiste")

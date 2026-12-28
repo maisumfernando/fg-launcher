@@ -42,7 +42,7 @@ fun rowsOf(s: Stats): List<Pair<String, String>> = listOfNotNull(
     s.mbps?.let { t("Internet da TV") to t("{0} Mbps, estimativa", if (it < 10) "%.1f".format(it) else "%.0f".format(it)) },
 )
 
-/** O painel completo, no canto de cima, por cima do vídeo. Não recebe foco: o controle continua no aplicativo. */
+/** O painel completo, no canto de cima, por cima do vídeo. Não recebe foco: o controle continua no aplicativo. No pé, ele diz como sair. */
 @Composable
 fun StatsCard(hub: Hub) {
     val conf by hub.store.config.collectAsState()
@@ -53,6 +53,7 @@ fun StatsCard(hub: Hub) {
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Ic.chart, 18.dp, Fg.c.accent, true); Txt(s.app ?: t("Estatísticas do vídeo"), Type.heading, lines = 1) }
                 rowsOf(s).forEach { (k, v) -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Txt(k, Type.small, Fg.c.muted, Modifier.width(126.dp), lines = 1); Txt(v, Type.small, Fg.c.text, Modifier.weight(1f), lines = 2) } }
                 if (!hub.nerd.allowed) Txt(t("Resolução, formato e som do vídeo: libere uma vez em Ajustes, Imagem e som"), Type.small, Fg.c.muted, Modifier.padding(top = 3.dp))
+                Txt(if (hub.nerd.backs) t("Voltar fecha este painel") else t("Para fechar, abra as Estatísticas do vídeo de novo"), Type.small, Fg.c.accent, Modifier.padding(top = 3.dp), lines = 2)
             }
         }
     }
@@ -70,16 +71,17 @@ fun StatsBadge(hub: Hub) {
 
 private val CORNERS = listOf("" to com.fglauncher.app.core.k("Automático"), "topright" to com.fglauncher.app.core.k("Em cima, à direita"), "topleft" to com.fglauncher.app.core.k("Em cima, à esquerda"), "bottomright" to com.fglauncher.app.core.k("Embaixo, à direita"), "bottomleft" to com.fglauncher.app.core.k("Embaixo, à esquerda"))
 
-/** Os ajustes das estatísticas: ver agora, o aviso, a licença opcional e o relatório. */
+/** Os ajustes das estatísticas: o painel completo, o aviso curto, para que serve cada um, a licença opcional e o relatório. */
 @Composable
 fun StatsSheet(hub: Hub, close: () -> Unit) {
     val modals = LocalModals.current
     val conf = Fg.conf
     val access by hub.tv.access.collectAsState()
     val free = androidx.compose.runtime.remember(access, modals.stack.size) { hub.nerd.allowed }
-    Sheet(t("Estatísticas do vídeo"), glyph = Ic.chart) {
-        Line(t("Abrir ou fechar o painel"), t("Também serve num botão do controle, num atalho ou na barra do alto: procure por \"Estatísticas do vídeo\""), Ic.eye) { close(); hub.nerd.toggle() }
-        Line(t("Avisar quando um vídeo começar"), if (free) t("Resolução, quadros, HDR e som, por alguns segundos. Voltar dispensa") else t("Precisa da liberação abaixo"), Ic.bell, on = conf.statsBanner && free) { if (free) hub.store.edit { it.copy(statsBanner = !it.statsBanner) } else modals.open { c -> UnlockSheet(hub, c, stats = true) } }
+    val open = hub.nerd.open
+    Sheet(t("Estatísticas do vídeo"), t("Mostram se o que você vê é mesmo 4K e HDR, e se algum quadro se perde. Há duas formas, e cada uma se usa quando quiser."), width = 600.dp, glyph = Ic.chart) {
+        Line(if (open) t("Fechar o painel completo") else t("Abrir o painel completo"), t("Todos os números, num quadro sobre o vídeo. Só abre quando você pede e fica até você fechar. Ponha \"Estatísticas do vídeo\" num botão do controle, e ele abre e fecha"), Ic.eye) { close(); hub.nerd.toggle() }
+        Line(t("Aviso curto quando um vídeo começar"), if (free) t("Uma faixa com o essencial, que some sozinha em alguns segundos. Voltar dispensa") else t("Precisa da liberação abaixo"), Ic.bell, on = conf.statsBanner && free) { if (free) hub.store.edit { it.copy(statsBanner = !it.statsBanner) } else modals.open { c -> UnlockSheet(hub, c, stats = true) } }
         Line(t("Canto da tela"), t("Onde o painel e o aviso aparecem"), Ic.frame, value = CORNERS.first { it.first == conf.statsSpot || it.first.isEmpty() && CORNERS.none { x -> x.first == conf.statsSpot } }.let { t(it.second) }) { modals.pick(t("Canto da tela"), CORNERS.map { it.first to t(it.second) }, conf.statsSpot) { v -> hub.store.edit { it.copy(statsSpot = v) }; hub.nerd.moved() } }
         if (free) Line(t("Liberação completa"), t("Resolução, quadros, formato e som do vídeo já aparecem"), Ic.check) { hub.toast(t("Já está liberado, e a depuração pode ficar desligada")) }
         else Line(t("Ver também resolução, formato e som"), t("Opcional. Liga a depuração por um minuto, só para dar esta licença, e a desliga no fim"), Ic.lockOpen) { modals.open { c -> UnlockSheet(hub, c, stats = true) } }
