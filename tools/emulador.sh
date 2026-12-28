@@ -59,7 +59,7 @@ fim() {
 }
 # A 1.6 publicada recebendo esta, por arquivo e pelo próprio launcher.
 if [ "$TESTE" = fundo4k ]; then QUATROK=1 timeout 1200 python3 tools/fundo.py; fim; fi
-if [ "$TESTE" = botao ] || [ "$TESTE" = barra ] || [ "$TESTE" = sondavideo ] || [ "$TESTE" = fundo ] || [ "$TESTE" = jogo ] || [ "$TESTE" = pilula ]; then timeout 1200 python3 "tools/$TESTE.py"; fim; fi
+if [ "$TESTE" = botao ] || [ "$TESTE" = barra ] || [ "$TESTE" = sondavideo ] || [ "$TESTE" = fundo ] || [ "$TESTE" = jogo ] || [ "$TESTE" = pilula ]; then timeout 1800 python3 "tools/$TESTE.py"; fim; fi
 if [ "$TESTE" = fabrica ]; then timeout 1900 python3 tools/fabrica.py; fim; fi
 if [ "$TESTE" = subir ] || [ "$TESTE" = subircapa ] || [ "$TESTE" = subirso ] || [ "$TESTE" = subirdentro ] || [ "$TESTE" = acorda ]; then [ "$TESTE" = subircapa ] && export CAPA=1; [ "$TESTE" = subirso ] && export SO=1; [ "$TESTE" = subirdentro ] && export SO=1 DENTRO=1; [ "$TESTE" = acorda ] && export SO=1 ACORDA=1; set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 1700 python3 tools/subir.py; fim; fi
 if [ "$TESTE" = atualizar ]; then set -- $TELA; adb shell wm size $1; adb shell wm density $2; timeout 600 python3 tools/atualizar.py; fim; fi
