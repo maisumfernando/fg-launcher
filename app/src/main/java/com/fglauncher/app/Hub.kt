@@ -38,6 +38,8 @@ sealed class UiEvent {
     data object Calm : UiEvent()
     /** Recolhe o painel rápido, se ele estiver aberto. */
     data object Fold : UiEvent()
+    /** Mostra o painel rápido. Se ele já estiver aberto, fica como está: [Open] o fecharia. */
+    data object Board : UiEvent()
     /** Uma janela pronta, para abrir por cima da tela em que a pessoa estiver. */
     class Show(val content: @androidx.compose.runtime.Composable (close: () -> Unit) -> Unit) : UiEvent()
 }

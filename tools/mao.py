@@ -24,6 +24,10 @@ class Controle:
             return
         for k in q:
             n = s.MAPA.get(k, k); s.diz({"id": 1, "command": "inject", "events": [1, n, 1, 0, 0, 0]}); time.sleep(segura); s.diz({"id": 1, "command": "inject", "events": [1, n, 0, 0, 0, 0]}); time.sleep(gap)
+def engrenagem():
+    """O código com que a engrenagem do controle chega ao Android, nesta TV."""
+    kl = sh("cat /system/usr/keylayout/Generic.kl"); a = {n: int(m[1], 0) for n in ("NOTIFICATION", "SETTINGS") if (m := re.search(rf"^key\s+(\w+)\s+{n}\b", kl, re.M))}
+    return a.get("NOTIFICATION") or a.get("SETTINGS")
 def tela():
     for _ in range(6):
         sh("rm -f /sdcard/t.xml; uiautomator dump /sdcard/t.xml"); x = sh("cat /sdcard/t.xml")

@@ -1,7 +1,7 @@
 """A TV que ligaria e desligaria sem parar. Até a 1.7, "Ao ligar a TV, abrir" deixava escolher "Desligar a tela" e "Reiniciar a TV". Aqui se vê o defeito na 1.7,
 que a versão nova não o tem nem com a escolha antiga guardada, e que uma TV que reinicia três vezes seguidas encontra um launcher leve, com tudo guardado."""
 import os, sys; sys.path.insert(0, "tools"); from mao import *
-AJ = "com.android.tv.settings"; D = f"/data/data/{P}/files"; ANTIGA = pathlib.Path("app/build/outputs/apk/subir/1790.apk")
+D = f"/data/data/{P}/files"; ANTIGA = pathlib.Path("app/build/outputs/apk/subir/1790.apk")
 def acordada(): return "mWakefulness=Awake" in sh("dumpsys power | grep mWakefulness=")
 def fg(): return [l.split("): ", 1)[-1][:170] for l in adb("logcat", "-d", "-s", "FG:*").splitlines() if "beginning" not in l and "sem as teclas" not in l]
 def casa(): sh(f"cmd package set-home-activity {P}/.MainActivity"); time.sleep(2)
@@ -22,6 +22,8 @@ def olha(segundos):
         if not acordada(): return round(time.time() - t0)
         time.sleep(1.5)
     return None
+def abre_se(p): return "/" in sh(f"cmd package resolve-activity --brief -c android.intent.category.LEANBACK_LAUNCHER {p}")
+AJ = next((p for p in ("com.android.tv.settings", "com.google.android.youtube.tv", "com.android.vending", "com.google.android.videos", "com.google.android.play.games") if abre_se(p)), "com.android.vending"); print("o aplicativo escolhido:", AJ)
 calma(); sh("svc power stayon false; settings put system screen_off_timeout 1800000"); print("Android", API, flush=True)
 
 if ANTIGA.exists():
@@ -30,7 +32,8 @@ if ANTIGA.exists():
     for c in (["keytool", "-genkeypair", "-keystore", "/tmp/k.jks", "-storepass", "ensaio", "-keypass", "ensaio", "-alias", "t", "-keyalg", "RSA", "-keysize", "2048", "-validity", "30", "-dname", "CN=ensaio"],
               [str(S / "apksigner"), "sign", "--ks", "/tmp/k.jks", "--ks-pass", "pass:ensaio", "--key-pass", "pass:ensaio", "--out", "/tmp/1790.apk", str(ANTIGA)]): subprocess.run(c, check=True, capture_output=True)
     adb("root"); time.sleep(4); adb("wait-for-device"); raiz = sh("id -u").strip() == "0"; print("raiz:", raiz)
-    if raiz:
+    # Antes do Android 9, o launcher só apaga a tela com a conexão avançada, e o defeito não aparece sem ela.
+    if raiz and API >= 28:
         r = adb("install", "-g", "/tmp/1790.apk", limite=200); vale("Success" in r, f"instala a 1.7 {r[-80:]}"); abre(); sh(f"am force-stop {P}")
         adb("shell", f"cat > {D}/config.json", entra=json.dumps({**BASE, "startApp": "off"}).encode()); sh(f"rm -f {D}/config.anterior.json; chown $(stat -c %u:%g {D}) {D}/config.json; restorecon -R {D}; appops set {P} SYSTEM_ALERT_WINDOW allow")
         abre(); assistente(True); casa(); reinicia(0); q = olha(60); vale(q is not None, f"o defeito aparece: a 1.7 apaga a tela sozinha depois de ligar (aos {q} s)"); print("   ", fg()[-6:], flush=True)

@@ -1,27 +1,38 @@
-"""A engrenagem do controle, com o launcher na frente. Um toque abre o painel, sempre: também logo depois de a TV acender, e também numa TV tão ocupada que o
-Android desiste de esperar pelo assistente e entrega a tecla à tela. Nesse caso, o painel abria e se fechava no mesmo toque. Segurar abre só o da TV."""
+"""A engrenagem do controle abre o painel do launcher, e só ele, sempre: com a TV à vontade, logo depois de ela acender, e também quando o toque chega aos dois. Isso
+acontece numa TV ocupada, porque o Android só espera meio segundo pelo assistente, e nas que mandam o toque ao launcher e ao painel delas ao mesmo tempo. Na 1.7,
+sobravam os dois painéis, um por cima do outro, ou nenhum. Segurar abre só o da TV."""
 import sys; sys.path.insert(0, "tools"); from mao import *
-kl = sh("cat /system/usr/keylayout/Generic.kl"); achados = {n: int(m[1], 0) for n in ("NOTIFICATION", "SETTINGS") if (m := re.search(rf"^key\s+(\w+)\s+{n}\b", kl, re.M))}; TECLA = achados.get("NOTIFICATION") or achados.get("SETTINGS")
-print("Android", API, "| teclas:", achados, flush=True); calma(); sh("svc power stayon false"); instala(); com(); assistente(True); c = Controle(TECLA); time.sleep(3)
+TECLA = engrenagem(); print("Android", API, "| tecla:", TECLA, flush=True); calma(); sh("svc power stayon false"); instala(); com(); assistente(True); c = Controle(TECLA); time.sleep(3)
+def lancavel(p): r = sh(f"cmd package resolve-activity --brief -c android.intent.category.LEANBACK_LAUNCHER {p}").strip().splitlines(); return r[-1] if r and "/" in r[-1] else None
+OUTRO = next((x for p in ("com.android.vending", "com.google.android.youtube.tv", "com.android.tv.settings") if (x := lancavel(p))), None); print("o outro aplicativo:", OUTRO)
 def painel(): t = " ".join(textos()); return "Escurecer" in t and "Adormecer" in t
 def registro(): return [l.strip()[-230:] for l in adb("logcat", "-d", "-v", "time", "-s", "FG:I", "FGTECLA:I", "FGJANELA:I").splitlines() if "beginning" not in l]
-def casa(): sh(f"am start -W -n {P}/.MainActivity"); time.sleep(2); sh("input keyevent 4"); time.sleep(8)
-def prova(o, fn, quer=True):
+def casa():
+    for _ in range(3): sh("input keyevent 4"); time.sleep(.6)
+    sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8)
+def outro(): casa(); sh(f"am start -W -n {OUTRO}"); time.sleep(6)
+def prova(o, fn, quer="nosso", onde=casa):
     # A leitura da tela desliga o assistente por um instante: por isso a pausa antes de cada toque.
-    casa(); adb("logcat", "-c"); fn(); time.sleep(3.5); l = registro(); v = painel(); f = frente()
-    if not vale(v == quer, f"{o}: {'o painel está aberto' if quer else 'o painel do launcher não abriu junto'} ({v}, na frente {f})"): print("\n      ".join(["   registro:", *l[-26:]]), flush=True); foto(f"engrenagem-{API}-{len(falhas)}")
-    return v
-def ocupada(s, fn):
-    """O launcher fica parado por [s] segundos, como numa TV sem fôlego, e a tecla chega enquanto isso."""
+    onde(); antes = frente(); adb("logcat", "-c"); fn(); time.sleep(5); l = registro(); f = frente(); foto("engrenagem-agora"); v = painel()
+    certo = v and f == antes if quer == "nosso" else not v and f != antes if quer == "da TV" else not v and f == antes
+    if not vale(certo, f"{o}: {'só o nosso painel' if quer == 'nosso' else 'só o painel da TV' if quer == 'da TV' else 'nenhum painel'} (o nosso {'aberto' if v else 'fechado'}, na frente {f}, antes {antes})"):
+        print("\n      ".join(["   registro:", *l[-26:]]), flush=True); (OUT / "engrenagem-agora.png").replace(OUT / f"engrenagem-{API}-{len(falhas)}.png")
+def ocupada(fn, s=1.6):
+    """O launcher fica parado, como numa TV sem fôlego, e a tecla chega enquanto isso."""
     p = sh(f"pidof {P}").split()[0]; sh(f"run-as {P} kill -STOP {p}")
     try: fn(); time.sleep(s)
     finally: sh(f"run-as {P} kill -CONT {p}")
-toque = lambda: c.aperta(TECLA)
-for i in range(3): prova(f"um toque, vez {i + 1}", toque)
-for i in range(4): prova(f"um toque com a TV ocupada, vez {i + 1}", lambda: ocupada(1.6, toque)); print("     a tela também recebeu a tecla:", any("na tela inicial" in l for l in registro()), flush=True)
-for i in range(2): prova(f"segurar com a TV ocupada, vez {i + 1}", lambda: ocupada(1.6, lambda: c.aperta(TECLA, segura=1.1)), quer=False); sh("input keyevent 4"); time.sleep(1); sh("input keyevent 4")
-def dorme_e(como, espera):
-    sh("input keyevent 82"); time.sleep(3); sh("input keyevent 223"); time.sleep(5); sh("input keyevent 224"); time.sleep(espera); como()
-for espera in (4, 7, 10):
-    prova(f"{espera} s depois de acender, pelo controle", lambda: dorme_e(toque, espera)); prova(f"{espera} s depois de acender, sem passar pelo assistente", lambda: dorme_e(lambda: sh("input keyevent 83"), espera))
-fim("engrenagem")
+toque = lambda: c.aperta(TECLA, gap=.05)
+def aos_dois(): toque(); sh("input keyevent 83")
+def dorme_e(como, espera): sh("input keyevent 82"); time.sleep(3); sh("input keyevent 223"); time.sleep(5); sh("input keyevent 224"); time.sleep(espera); como()
+prova("um toque", toque)
+for i in (1, 2, 3): prova(f"um toque com a TV ocupada, vez {i}", lambda: ocupada(toque))
+for i in (1, 2): prova(f"um toque que chega aos dois, vez {i}", aos_dois)
+prova("segurar", lambda: c.aperta(TECLA, segura=1.1), "da TV"); prova("segurar com a TV ocupada", lambda: ocupada(lambda: c.aperta(TECLA, segura=1.1)), "da TV")
+if OUTRO:
+    prova("por cima de outro aplicativo, um toque", toque, onde=outro)
+    for i in (1, 2): prova(f"por cima de outro aplicativo, com a TV ocupada, vez {i}", lambda: ocupada(toque), onde=outro)
+    prova("por cima de outro aplicativo, um toque que chega aos dois", aos_dois, onde=outro)
+for espera in (4, 9): prova(f"{espera} s depois de acender", lambda: dorme_e(toque, espera))
+prova("a TV que abre o painel dela sozinha logo depois de acender", lambda: dorme_e(lambda: sh("input keyevent 83"), 5), "nenhum")
+(OUT / "engrenagem-agora.png").unlink(missing_ok=True); fim("engrenagem")

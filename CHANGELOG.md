@@ -35,6 +35,7 @@ Estatísticas do vídeo
 
 Botão de configurações do controle
 - Em TVs que mandam o toque ao launcher e ao Google TV ao mesmo tempo, abria-se o painel do launcher e o da TV, um sobre o outro. Agora fica só um. Um toque continua abrindo o do launcher, e segurar, o da TV
+- Com a TV ocupada, o Android manda o toque da engrenagem ao launcher e à TV, e os dois painéis se atrapalhavam: ficavam os dois, ou nenhum. Agora fica só o do launcher
 
 Atualizações
 - Antes do OK e durante a instalação, o launcher avisa que a tela original da TV aparece por um tempo, que é normal e que é só esperar
@@ -73,7 +74,6 @@ Apresentações
 Botão Início
 - Quando a TV desliga o assistente do controle com outro aplicativo aberto, ele volta sozinho em poucos segundos, e o botão Início com ele. Até a 1.7, era preciso abrir o launcher de novo. Vale para quem liberou as permissões
 - Se a TV fecha o launcher à força mais de uma vez, ele conta isso e mostra onde resolver, com o caminho da TCL
-- Numa TV ocupada, um toque na engrenagem não abre e fecha o painel ao mesmo tempo, nem abre dois painéis
 - Quem volta ao launcher pelo ícone, sem nunca ter ligado o assistente do controle, fica sabendo, duas vezes no máximo, que o botão Início pode fazer isso
 - Quando a TV desliga o assistente, o aviso traz o caminho da TCL já na primeira vez, com o nome que aparece no Brasil: Guarda de Segurança
 

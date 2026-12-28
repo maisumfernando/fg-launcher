@@ -116,7 +116,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
             delay(1_500); refresh()
             // Ainda marcado como ligado: é o próprio Android trocando de mãos, e ele mesmo o religa.
             if (HelperService.instance != null || state.value.helper || !state.value.secure || !store.now.helperOn) return@launch
-            if (front != null && (front.endsWith(".settings") || front == "com.android.settings")) { android.util.Log.i("FG", "o assistente foi desligado nos ajustes da TV"); return@launch }
+            if (front != null && "setting" in front.lowercase()) { android.util.Log.i("FG", "o assistente foi desligado nos ajustes da TV"); return@launch }
             val t = com.fglauncher.app.core.Shut.again(turns, android.os.SystemClock.elapsedRealtime())
             android.util.Log.i("FG", "a TV desligou o assistente, com $front na frente: ${if (t == null) "ela insiste" else "volta"}")
             turns = t ?: return@launch; keepHelper()

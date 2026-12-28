@@ -17,7 +17,7 @@ Desde o Android 13, um aplicativo instalado por arquivo não pode ligar o assist
 
 Desde a 1.8, `Tv.dropped` o religa também com outro aplicativo na frente, alguns segundos depois de a TV o desligar, no máximo três vezes em dez minutos, e nunca quando foi a pessoa, nas telas de ajustes. Uma TV que fecha o launcher à força (`forceStopPackage`, comum nas limpezas de memória) desliga o assistente junto, e nada do launcher roda até alguém o abrir: aí só a pessoa resolve, e `Tv.shut` lê do Android 11 em diante por que ele terminou e abre `ShutByTv`.
 
-O Android espera meio segundo pela resposta do assistente a cada tecla. Numa TV ocupada, ele desiste e a entrega também ao aplicativo da frente: `HelperService.serve` faz o mesmo toque da engrenagem valer uma vez só.
+O Android espera meio segundo pela resposta do assistente a cada tecla. Numa TV ocupada, ele desiste e a entrega também à TV, que abre o painel dela, ou ao aplicativo da frente. `HelperService.late` percebe a demora, e `tardy` espera o painel da TV aparecer para trocá-lo pelo nosso, em vez de abrir os dois; `trade` recolhe o nosso, se já estiver por cima, antes de dar o Voltar; e `serve` faz o mesmo toque valer uma vez só.
 
 ## Testes
 

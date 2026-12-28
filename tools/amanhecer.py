@@ -9,7 +9,7 @@ def painel(): t = textos(); return "Escurecer" in " ".join(t) and "Adormecer" in
 def casa(v): sh(f"cmd package set-home-activity {P + '/.MainActivity' if v else X + '/.home.HomeActivity'}"); time.sleep(2)
 def abre(): sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4)
 calma(); sh("svc power stayon false"); instala(); print("Android", API, "Google TV", X in sh("pm list packages"), flush=True)
-com(); assistente(True); c = Controle()
+com(); assistente(True); ENGRENAGEM = engrenagem(); c = Controle(ENGRENAGEM)
 for h in (False, True):
     casa(h)
     for s in (3, 14):
@@ -21,7 +21,7 @@ abre(); sh(f"am start -W -n {AJ}/.MainSettings"); time.sleep(4); adb("logcat", "
 abre(); sh("input keyevent 82"); time.sleep(3); a = painel(); dorme(5); acorda(); vale(a and not painel(), f"o painel aberto antes de desligar ({a}) não reaparece")
 # O Google TV só mostra a janela dele quando não é ele a tela inicial escolhida; a engrenagem continua abrindo o nosso.
 # A leitura da tela, logo acima, desliga o assistente por um instante: sem esta espera, a tecla às vezes chegava antes de ele voltar.
-time.sleep(7); sh("input keyevent 83")
+time.sleep(7); c.aperta(ENGRENAGEM) if c.p else sh("input keyevent 83")
 for _ in range(6):
     time.sleep(2)
     if painel(): break

@@ -206,14 +206,22 @@ class HelperService : AccessibilityService() {
     }
 
     private var tradeAt = -10_000L
+    /** O painel da TV está saindo para o nosso entrar. */
+    private var swapping = false
+    private fun shows(pkg: String?) = pkg != null && runCatching { getWindows().any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.packageName?.toString() == pkg } }.getOrDefault(false)
+    /** Mostra o nosso painel, sem fechá-lo se ele já estiver aberto. */
+    private fun showPanel() { if (MainActivity.visible) hub.events.tryEmit(com.fglauncher.app.UiEvent.Board) else if (panel == null) togglePanel() }
+
     /**
      * O painel da TV abriu no lugar do nosso: sai um, entra o outro, e quem estava atrás continua onde estava. A TV avisa duas vezes da mesma
      * janela, e um segundo Voltar fecharia o aplicativo de trás: por isso só o primeiro aviso conta.
      */
     private fun trade(behind: String?) {
         val now = android.os.SystemClock.elapsedRealtime()
-        if (now - tradeAt < 1_500) return
-        tradeAt = now
+        if (swapping || now - tradeAt < 1_500) return
+        // Numa TV ocupada, o toque chega aos dois, e o nosso já pode estar aberto numa janela por cima do dela: o Voltar cairia nele. Ele sai, e volta no fim.
+        if (panel != null) { if (!shows(front)) return; closePanel() }
+        tradeAt = now; swapping = true
         android.util.Log.i("FG", "o painel da TV abriu: entra o do launcher")
         traded = now
         val board = front
@@ -223,14 +231,20 @@ class HelperService : AccessibilityService() {
             val stays = board != behind && ahead() == board
             // Quem estava atrás voltou à frente, e nem sempre avisa: uma entrada HDMI não avisa. Sem anotar, o launcher ainda se acharia atrás da tela da TV.
             if (!stays && front == board && behind != null) front = behind
-            when { instance == null || panel != null -> Unit; !stays || step >= 5 -> Actions.run(hub, "panel"); else -> { if (step == 3) back(); swap(step + 1) } }
+            when {
+                instance == null || panel != null -> swapping = false
+                stays && step < 5 -> { if (step == 3) back(); swap(step + 1) }
+                // O launcher ainda está voltando à frente: aberto agora, o painel iria para uma janela à parte, por cima de um que já podia estar aberto nele.
+                !stays && step < 14 && (behind == null || behind == packageName) && !MainActivity.visible && com.fglauncher.app.remote.Front.now == null && (ahead() ?: packageName) == packageName -> swap(step + 1)
+                else -> { swapping = false; showPanel() }
+            }
         }, 250) }
         // O aviso chega antes de a janela ouvir as teclas, e o Voltar dado nessa hora cai no aplicativo de trás: espera-se o painel estar com o foco
         // das teclas, e por um tempo, maior numa TV que demorou mais a mostrá-lo. Se ele não aparece em mais de um segundo, já se foi: um Voltar às
         // cegas sairia do jogo ou da entrada HDMI.
         var since = -1
         fun push(step: Int) {
-            if (instance == null) return
+            if (instance == null) { swapping = false; return }
             if (board == behind || !focused(board)) since = -1 else if (since < 0) since = step
             when {
                 board == behind && step >= 3 || since >= 0 && step - since >= maxOf(2, since / 2) -> { back(); swap(0) }
@@ -257,6 +271,31 @@ class HelperService : AccessibilityService() {
     /** Quando o botão de configurações rápidas foi apertado pela última vez. */
     private var quickAt = -60_000L
     private var quickDownAt = -1L
+    private var quickLate = false
+    /** A tecla esperou tanto por nós que o Android desistiu, e a TV também a recebeu. Ele espera meio segundo. */
+    private fun late(e: KeyEvent) = android.os.SystemClock.uptimeMillis() - e.eventTime > 450
+
+    /**
+     * Numa TV ocupada, a engrenagem chega ao launcher e à TV, e ela abre o painel dela. Abrir o nosso na mesma hora deixava os dois disputando o
+     * Voltar, e sobrava um por cima do outro, ou nenhum. Espera-se o dela aparecer: num toque, ele dá lugar ao nosso; ao segurar, fica. Se ele não
+     * vem, vale o que a pessoa pediu, como sempre.
+     */
+    private fun tardy(long: Boolean) {
+        android.util.Log.i("FG", "a engrenagem chegou tarde: a TV também a recebeu")
+        val asked = android.os.SystemClock.elapsedRealtime(); val mine = ++turns
+        if (long) { under = front; guest = true; board = null; askedAt = asked }
+        fun wait(step: Int) { main.postDelayed({
+            when {
+                instance == null || mine != turns || swapping || asked - tradeAt < 2_500 -> Unit
+                long && board != null -> Unit
+                step < 9 -> wait(step + 1)
+                long -> { guest = false; tvPanel() }
+                else -> ourPanel()
+            }
+        }, 100) }
+        wait(0)
+    }
+
     private val quickLong = Runnable { quickHeld = true; if (serve(quickDownAt)) tvPanel() }
 
     /** Um toque abre o painel do launcher; segurar abre o da TV. */
@@ -264,8 +303,12 @@ class HelperService : AccessibilityService() {
         if (e.keyCode !in GEAR || !hub.store.now.let { it.quickKey && it.onboarded }) return false
         when (e.action) {
             // Nos primeiros instantes depois de a TV acender, este botão não é da pessoa: é a TV se arrumando. E soltar sem ter apertado não conta.
-            KeyEvent.ACTION_DOWN -> if (e.repeatCount == 0) { quickHeld = false; quickDown = !hub.dawn.groggy; quickDownAt = e.downTime; main.removeCallbacks(quickLong); if (quickDown) main.postDelayed(quickLong, 650) }
-            KeyEvent.ACTION_UP -> { main.removeCallbacks(quickLong); if (quickDown && !quickHeld && serve(e.downTime)) ourPanel(); quickDown = false }
+            KeyEvent.ACTION_DOWN -> if (e.repeatCount == 0) { quickHeld = false; quickDown = !hub.dawn.groggy; quickDownAt = e.downTime; quickLate = late(e); main.removeCallbacks(quickLong); if (quickDown) main.postDelayed(quickLong, 650) }
+            KeyEvent.ACTION_UP -> {
+                main.removeCallbacks(quickLong)
+                if (quickDown && !quickHeld && serve(e.downTime)) { val long = e.eventTime - e.downTime >= 650; if (quickLate || late(e)) tardy(long) else if (long) tvPanel() else ourPanel() }
+                quickDown = false
+            }
         }
         return true
     }
@@ -290,6 +333,8 @@ class HelperService : AccessibilityService() {
         // Quem estava atrás só conta quando pode mesmo ter o painel: um Voltar dado a um jogo sairia dele.
         val theirs = board?.takeIf { guest && (it != under || it in rooms || hub.tv.stock(it)) && focused(it) }; val mine = ++turns
         if (guest && theirs == null) android.util.Log.i("FG", "o painel da TV não está com as teclas ($board, atrás $under)")
+        // O painel da TV já está saindo, e o nosso entra no lugar dele.
+        if (swapping) return
         if (theirs == null) { Actions.run(hub, "panel"); return }
         android.util.Log.i("FG", "o painel da TV dá lugar ao do launcher")
         traded = android.os.SystemClock.elapsedRealtime(); guest = false; board = null; back()
@@ -302,7 +347,7 @@ class HelperService : AccessibilityService() {
                 stays && step < 30 -> wait(step + 1)
                 // O launcher ainda está voltando à frente: aberto agora, o painel iria para uma janela à parte.
                 !stays && step < 30 && !MainActivity.visible && (ahead() ?: packageName) == packageName && com.fglauncher.app.remote.Front.now == null -> wait(step + 1)
-                else -> { if (front == theirs) front = ahead() ?: front; Actions.run(hub, "panel") }
+                else -> { if (front == theirs) front = ahead() ?: front; showPanel() }
             }
         }, 60) }
         wait(0)
