@@ -16,7 +16,7 @@ def inteiro(n):
     x = abre(n, 0, 0, 480, 270).resize((24, 27)); return all(max(max(x.getpixel((i, j))) for i in range(24)) > 7 for j in range(27))
 def ceu(q): sh(f"settings put global fg_ceu {q}" if q else "settings delete global fg_ceu")
 def janela():
-    s = sh("dumpsys window | grep mCurrentFocus"); return P in s
+    s = sh("dumpsys window | grep mCurrentFocus"); return P in s and "Not Responding" not in s
 TIPOS = ["limpo", "parcial", "nublado", "neblina", "garoa", "chuva", "tempestade", "neve"]; LUZES = ["dia", "tarde", "noite"]
 sh("settings put global fg_fundo_insiste 1"); CIDADE = dict(city="Palmas", lat=-10.18, lon=-48.33); SEU = dict(ambient="LIVING", living="tempo", **CIDADE)
 # ---- Os céus, em movimento e parados, no tema escuro e no claro
@@ -62,4 +62,8 @@ for _ in range(14):
     if guardado().get("skyMoves") is False: break
 r = [float(l.split("movimento a ")[1].split()[0]) for l in registro() if "movimento a " in l]; j = guardado(); off = j.get("skyMoves") is False; lento = len(r) > 1 and max(r[-3:]) < 26.5; print("quadros por segundo:", r); foto(f"clima-{API}-fim"); vale(off == lento, f"desliga-se só quando é lento (desligou: {off}, lento: {lento})"); vale(j.get("living") == "tempo", "e continua sendo o céu, agora parado"); vale(janela(), "o launcher continua na frente"); vale(inteiro(f"clima-{API}-fim"), "inteiro")
 q = [l[:160] for l in adb("logcat", "-d", "-s", "ActivityManager:E").splitlines() if "ANR in" in l]; vale(not q, f"sem travar {q[-1:]}")
+if q:
+    # Onde a linha principal estava quando a TV desistiu de esperar.
+    adb("root"); time.sleep(4); adb("wait-for-device"); a = sh("ls -t /data/anr | head -1").strip(); t = sh(f"cat /data/anr/{a}") if a else ""; i = t.find('"main" prio='); print("\n".join(l[:200] for l in t[:1500].splitlines()[:14])); print("\n".join(l[:200] for l in t[i:i + 9000].splitlines()[:60])); print("\n".join(l[:200] for l in t.splitlines() if l.startswith('"RenderThread"') or l.startswith('"FG') or l.startswith('"fundo')))
+    j = t.find('"RenderThread"'); print("\n".join(l[:200] for l in t[j:j + 3500].splitlines()[:30]))
 fim("clima")
