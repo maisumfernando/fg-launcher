@@ -78,20 +78,24 @@ internal fun Crest(name: String, size: Dp, modifier: Modifier = Modifier) {
 
 /** O que uma posição na tabela vale. A cor e o nome são daqui; o texto da fonte serve para reconhecer qual é. */
 internal enum class Zone(val tone: Long, val title: String) {
-    CHAMPION(0xFFE0B040, k("Campeão")), CONTINENT(0xFF3F8CE8, k("Libertadores")), EARLY(0xFF7AB4F0, k("Pré-Libertadores")), SECOND(0xFF4FB3A5, k("Sul-Americana")), CHAMPIONS(0xFF4A62D8, k("Liga dos Campeões")), EUROPA(0xFFE8803A, k("Liga Europa")), CONFERENCE(0xFF4CB86A, k("Liga Conferência")),
+    CHAMPION(0xFFE0B040, k("Campeão")), CONTINENT(0xFF3F8CE8, k("Libertadores")), EARLY(0xFF7AB4F0, k("Pré-Libertadores")), SECOND(0xFF4FB3A5, k("Sul-Americana")), CHAMPIONS(0xFF4A62D8, k("Liga dos Campeões")), EUROPA(0xFFE8803A, k("Liga Europa")), CONFERENCE(0xFF4CB86A, k("Liga Conferência")), NORTH(0xFF4A62D8, k("Copa dos Campeões da CONCACAF")),
     UP(0xFF2FA866, k("Acesso")), NEXT(0xFF3F8CE8, k("Próxima fase")), PLAYOFF(0xFF8FA8C8, k("Repescagem")), DOWN(0xFFE05A5A, k("Rebaixamento"));
 
     companion object {
         fun of(text: String): Zone? {
             val s = Club.key(text); if (s.isBlank()) return null
             return when {
+                "relegation play" in s || "play-in" in s -> PLAYOFF
+                // "Advance to the Playoffs": é a fase seguinte do próprio campeonato, com o nome que ela tiver.
+                s.startsWith("advance to") && "qualification" !in s || "championship playoff" in s && "copa" !in s -> NEXT
+                "concacaf" in s -> NORTH
                 "rebaix" in s || "descenso" in s || "relegat" in s -> DOWN
                 "eliminad" in s || "eliminated" in s -> null
-                ("champions" in s || "liga dos campeoes" in s) && "libertadores" !in s -> if ("play" in s || "qualific" in s || "round" in s) PLAYOFF else CHAMPIONS
+                ("champions" in s || "liga dos campeoes" in s) && "libertadores" !in s -> if ("fase de liga" in s || "fase de grupos" in s || "league phase" in s || "league stage" in s || "group stage" in s) CHAMPIONS else if ("play" in s || "qualific" in s || "qualifying" in s || "round" in s) PLAYOFF else CHAMPIONS
                 "europa league" in s || "liga europa" in s -> EUROPA
                 "conference" in s || "conferencia" in s -> CONFERENCE
                 "vice" !in s && "campeao" in s && "libertadores" !in s -> CHAMPION
-                "libertadores" in s -> if ("preliminar" in s || "segunda fase" in s || "terceira fase" in s || "primeira fase" in s || "pre-" in s) EARLY else CONTINENT
+                "libertadores" in s -> if ("preliminar" in s || "segunda fase" in s || "terceira fase" in s || "primeira fase" in s || "pre-" in s || "first stage" in s || "second stage" in s || "third stage" in s || "play-off" in s) EARLY else CONTINENT
                 "sul-americana" in s || "sudamericana" in s -> if ("playoff" in s) PLAYOFF else SECOND
                 "promo" in s || "acesso" in s || "serie a de" in s || "serie b de" in s || "serie c de" in s && "copa" !in s -> UP
                 "playoff" in s || "play-off" in s || "repescagem" in s || "partida extra" in s -> PLAYOFF
@@ -117,7 +121,7 @@ internal fun phaseWords(phase: String): String = phase.split(" · ").filter { it
     }
 }
 
-private val WORDS = setOf(k("16 avos de final"), k("Oitavas de final"), k("Quartas de final"), k("Semifinais"), k("Disputa do 3º lugar"), k("Final"), k("Playoffs"), k("Mata-mata"), k("Fase de grupos"), k("Fase de liga"), k("Fase final"), k("Classificação"), k("Classificação geral"), k("Amistosos"))
+private val WORDS = setOf(k("16 avos de final"), k("Oitavas de final"), k("Quartas de final"), k("Semifinais"), k("Disputa do 3º lugar"), k("Final"), k("Playoffs"), k("Mata-mata"), k("Fase de grupos"), k("Fase de liga"), k("Fase final"), k("Classificação"), k("Classificação geral"), k("Amistosos"), k("Repescagem"), k("Pré-Libertadores"), k("Disputa do título"), k("Vaga na Sul-Americana"), k("Disputa contra o rebaixamento"))
 
 /** Há quanto tempo, em poucas letras. */
 internal fun ago(at: Long, now: Long = Moment.now()): String { val s = (now - at).coerceAtLeast(0); return when { s < 90 -> t("agora mesmo"); s < 3600 -> t("há {0} min", s / 60); s < 48 * 3600 -> t("há {0} h", s / 3600); else -> t("há {0} dias", s / 86_400) } }

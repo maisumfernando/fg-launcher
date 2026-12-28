@@ -248,7 +248,7 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
             val ok = survey(if (force) 20 else 240)
             val main = page(e)
             if (main == null) { if (ok) lost.remove(key) else if (old == null) lost[key] = true; return old to old }
-            val extra = e.games.mapNotNull { t -> index.en[t]?.takeIf { Turn.fits(e, it.title) } }
+            val extra = e.games.mapNotNull { t -> index.en[t]?.takeIf { Turn.extra(e, it.title) } }
             val stamp = (listOf(main) + extra).joinToString("|") { it.touched }
             if (old != null && old.changed == stamp) { checked[key] = index.at; lost.remove(key); return old to old }
             val lang = if (e.cup.english) "en" else "pt"
@@ -289,9 +289,9 @@ class FootballRepo(private val app: Context, private val scope: CoroutineScope) 
         var s = withContext(on) { WikiRead(text, first, e.last, zone).season(e.cup.id, label, main.title) }
         if (lang == "en") s = home(s)
         var partial = false
-        for (m in more) {
+        for ((p, m) in extra.zip(more)) {
             val h = m.await().getOrNull(); if (h == null) { partial = true; continue }
-            val x = home(withContext(on) { WikiRead(h, first, e.last, zone).season(e.cup.id, label, "") }, s)
+            val x = home(withContext(on) { WikiRead(h, first, e.last, zone).season(e.cup.id, label, p.title) }, s)
             s = s.copy(games = Diff.merge(s.games, x.games), ties = s.ties.ifEmpty { x.ties }, articles = x.articles + s.articles)
         }
         // Sem uma das páginas, a marca fica incompleta, e a próxima abertura tenta de novo.

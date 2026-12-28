@@ -291,8 +291,11 @@ private fun CupCard(repo: FootballRepo, cup: Cup, requester: FocusRequester?, on
 
 /** Quem está na frente ou já ganhou, para o cartão do campeonato. */
 private fun leader(s: Season): String? {
-    s.champion?.takeIf { it.isNotBlank() }?.let { return t("Campeão: {0}", it) }
-    val r = s.tables.singleOrNull()?.rows?.firstOrNull()?.takeIf { it.played > 0 }
+    val half = s.tables.firstOrNull()?.title?.substringBefore(" · ").orEmpty()
+    // Com dois campeões por ano, o do turno que passou dá a vez a quem está na frente deste.
+    s.champion?.takeIf { it.isNotBlank() && (!s.halves || !it.endsWith(")") || it.endsWith("($half)")) }?.let { return t("Campeão: {0}", it) }
+    if (s.halves) s.ties.lastOrNull { it.phase.startsWith("$half · ") && it.total.isNotEmpty() }?.let { return phaseWords(it.phase) }
+    val r = (s.tables.singleOrNull() ?: s.tables.firstOrNull()?.takeIf { s.halves && it.title == half })?.rows?.firstOrNull()?.takeIf { it.played > 0 }
     if (r != null) return t("Líder: {0}", r.club.name)
     val now = Moment.now()
     s.games.filter { !it.done && it.day.isNotEmpty() && Diff.stamp(it) > now }.minByOrNull(Diff::stamp)?.let { return "${it.home.name} × ${it.away.name}" }
@@ -550,7 +553,7 @@ private fun TiesTab(hub: Hub, cup: Cup, s: Season, games: List<Game>) {
     val main = remember(s) { bracket(s.ties, "") }
     val views = remember(s) { sets.filter { bracket(s.ties, it).isNotEmpty() }.map { "#$it" } + s.ties.map { it.phase }.distinct().filter { WikiRead.rank(it) < 10 } }
     var pick by remember(s.cup, s.label) { mutableStateOf<String?>(null) }
-    val at = pick?.takeIf { it in views } ?: if (main.isNotEmpty() && main.any { l -> l.any { it.total.isNotEmpty() } }) "#" else views.lastOrNull { v -> !v.startsWith("#") } ?: views.firstOrNull() ?: return
+    val at = pick?.takeIf { it in views } ?: if (main.isNotEmpty() && main.any { l -> l.any { it.total.isNotEmpty() } }) "#" else if (s.halves) views.first() else views.lastOrNull { v -> !v.startsWith("#") } ?: views.firstOrNull() ?: return
     val open: (Tie) -> Unit = { x -> modals.open { close -> TieSheet(hub, cup, x, games, close) } }
     val mine: (Club) -> Boolean = { cl -> repo.teams.any { it.isIt(cl) } }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

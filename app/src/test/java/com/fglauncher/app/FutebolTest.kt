@@ -292,6 +292,46 @@ class FutebolTest {
         for (g in Cup.Group.entries) assertTrue("$g", Cups.all.any { it.group == g })
     }
 
+    // ---- México e América do Sul: dois campeões por ano ----
+
+    private fun english(vararg rows: String) = "<table class=\"wikitable\"><tbody><tr>" + listOf("Pos", "Team", "Pld", "W", "D", "L", "GF", "GA", "GD", "Pts", "Qualification").joinToString("") { "<th>$it</th>" } + "</tr>" + rows.joinToString("") + "</tbody></table>"
+    private fun line(pos: Int, to: String, name: String, n: String, zone: String = "") = "<tr><td>$pos</td><td>${link(to, name)}</td>" + n.split(' ').joinToString("") { "<td>$it</td>" } + "<td>$zone</td></tr>"
+    private fun grid(vararg cells: Pair<String, List<String>>) = "<table class=\"wikitable\"><tbody><tr><th>Home \\ Away</th>" + cells.joinToString("") { (c, _) -> "<th>${link("Club $c", c.take(3).uppercase())}</th>" } + "</tr>" + cells.joinToString("") { (c, r) -> "<tr><th>${link("Club $c", c)}</th>" + r.joinToString("") { "<td>$it</td>" } + "</tr>" } + "</tbody></table>"
+    private fun turn(name: String, first: String, second: String, played: Int, score: String, scorer: String) = "<h2>Torneo $name</h2><h3>Regular phase</h3><h4>League table</h4>" + english(line(1, "Club $first", first, "$played 1 0 0 2 1 1 3", "Advance to the semi-finals"), line(2, "Club $second", second, "$played 0 0 1 1 2 -1 0")) +
+        "<h4>Results</h4>" + grid(first to listOf("—", score), second to listOf(score, "—")) + "<h3>Regular season statistics</h3><table><tbody><tr><th>Rank</th><th>Player</th><th>Club</th><th>Goals</th></tr>" + (if (scorer.isEmpty()) "<tr><td>1</td><td>TBD</td><td>TBD</td><td>0</td></tr>" else "<tr><td>1</td><td>$scorer</td><td>$first</td><td>9</td></tr>") + "</tbody></table>" +
+        "<h3>Final phase</h3><h4>Finals</h4>" + (if (scorer.isEmpty()) "" else "<table><tbody><tr><th>Team 1</th><th>Agg.</th><th>Team 2</th><th>1st leg</th><th>2nd leg</th></tr><tr><td>${link("Club $first", first)}</td><td>3–1</td><td>${link("Club $second", second)}</td><td>1–0</td><td>2–1</td></tr></tbody></table>")
+    private val info = "<table class=\"infobox\"><tbody><tr><th>Champions</th><td>Apertura: Toluca (12th title)<br>Clausura: Cruz Azul (10th title)</td></tr><tr><th>Champions Cup</th><td>León</td></tr><tr><th>Matches</th><td>306</td></tr><tr><th>Relegated</th><td>Estudiantes (RC)</td></tr></tbody></table>"
+    private val sum = "<h2>Aggregate tables</h2><h3>2026 aggregate table</h3>" + english(line(1, "Club Toluca", "Toluca", "34 9 0 0 9 1 8 27"), line(2, "Club Cruz Azul", "Cruz Azul", "34 8 0 0 8 1 7 24"))
+
+    @Test fun oTurnoQueValeVemNaFrente() {
+        val s = read(info + turn("Apertura", "Toluca", "Cruz Azul", 1, "2–1", "Paulinho") + turn("Clausura", "Cruz Azul", "Toluca", 1, "0–0", "João Pedro") + sum, winter = true)
+        assertEquals(listOf("Clausura", "Classificação geral · 2026", "Apertura"), s.tables.map { it.title }); assertTrue(s.halves)
+        assertEquals("cada turno tem a sua chave, a mais nova antes", listOf("Clausura · Final", "Apertura · Final"), s.ties.map { it.phase }); assertEquals("a mesma final, trocada, não se confunde", listOf(1, 1), s.ties.map { it.ahead })
+        assertEquals("a artilharia é a do turno mais novo", "João Pedro", s.scorers.single().name)
+        assertEquals("os dois turnos são de ida e volta: ficam os resultados do que vale", listOf(0, 0), s.cross.map { it.homeGoals }); assertEquals(2, s.cross.size)
+        assertEquals("Cruz Azul (Clausura)", s.champion); assertEquals("Cruz Azul (Clausura)\nToluca (Apertura)", s.facts["campeao"]); assertEquals("306", s.facts["partidas"]); assertEquals("a sigla que separa dois clubes de mesmo nome fica", "Estudiantes (RC)", s.facts["rebaixados"])
+    }
+
+    @Test fun oTurnoQueNaoComecouFicaPorUltimo() {
+        val s = read(turn("Apertura", "Toluca", "Cruz Azul", 1, "2–1", "Paulinho") + turn("Clausura", "Cruz Azul", "Toluca", 0, "", "") + sum, winter = true)
+        assertEquals(listOf("Apertura", "Classificação geral · 2026", "Clausura"), s.tables.map { it.title }); assertEquals("Paulinho", s.scorers.single().name); assertEquals(2, s.cross.size); assertNull("ninguém é campeão do ano no meio dele", s.champion)
+    }
+
+    @Test fun zonasEDecisaoDoAno() {
+        val groups = "<h2>Torneo Clausura</h2><h3>Group stage</h3><h4>Zone A</h4>" + english(line(1, "Club A", "A1", "1 1 0 0 2 1 1 3"), line(2, "Club B", "B1", "1 0 0 1 1 2 -1 0")) + "<h4>Zone B</h4>" + english(line(1, "Club C", "C1", "1 1 0 0 2 1 1 3"), line(2, "Club D", "D1", "1 0 0 1 1 2 -1 0"))
+        val end = "<h2>Championship playoff</h2><h3>Finals</h3><table><tbody><tr><th>Team 1</th><th>Agg.</th><th>Team 2</th></tr><tr><td>${link("Club A", "A1")}</td><td>3–1</td><td>${link("Club C", "C1")}</td></tr></tbody></table>"
+        val s = read(groups + end); assertEquals(listOf("Clausura · Grupo A", "Clausura · Grupo B"), s.tables.map { it.title }); assertEquals("Final", s.ties.single().phase)
+        val seeds = read("<h2>Semi-finals</h2>" + english(line(1, "Club A", "A1", "1 1 0 0 2 1 1 3"), line(2, "Club B", "B1", "1 0 0 1 1 2 -1 0"))); assertTrue("a lista dos cabeças de chave não é classificação", seeds.tables.isEmpty())
+    }
+
+    @Test fun osPaisesVizinhosEOMexico() {
+        for (id in listOf("argentina", "bolivia", "chile", "colombia", "equador", "paraguai", "peru", "uruguai", "venezuela")) { val c = Cups.of(id)!!; assertEquals(Cup.Group.SOUTH, c.group); assertTrue(c.english); assertTrue(c.where.isNotEmpty()); assertTrue(Turn.fits(Edition(c, 2027), Edition(c, 2027).pages[0])) }
+        val mx = Edition(Cups.of("mexico")!!, 2026); assertEquals(listOf("2026–27 Liga MX season"), mx.pages); assertEquals(listOf("Apertura 2026 Liga MX final phase", "Clausura 2027 Liga MX final phase"), mx.games)
+        assertTrue(mx.games.all { Turn.extra(mx, it) }); assertFalse("a do ano passado não serve", Turn.extra(mx, "Clausura 2025 Liga MX final phase")); assertFalse(Turn.fits(mx, mx.games[0]))
+        assertEquals("mexico", Cups.named("Liga MX")!!.id); assertEquals("mexico-feminino", Cups.named("Liga MX Femenil")!!.id); assertNull("Apertura há em sete países: sozinho, não diz de qual se fala", Cups.named("Torneo Apertura"))
+        assertEquals("peru", Cups.named("Liga 1 (Peru)")!!.id); assertEquals("franca", Cups.named("Ligue 1")!!.id); assertEquals("concacaf", Cups.named("CONCACAF Champions Cup")!!.id); assertEquals("champions", Cups.named("UEFA Champions League")!!.id)
+    }
+
     @Test fun cadaClubeTemCoresELetras() {
         val b = Badges.popular; assertEquals(b.size, b.map { it.id }.toSet().size); assertEquals("FLA", Badges.of("Flamengo").letters); assertEquals("Sao Paulo sem acento é o mesmo", Badges.of("São Paulo").one, Badges.of("Sao Paulo").one)
         for (n in listOf("Clube Inventado", "FC X", "", "1º de Maio")) assertTrue(n, Badges.of(n).letters.length <= 3); assertTrue(b.all { Badges.of(it.name).letters.length in 2..3 })

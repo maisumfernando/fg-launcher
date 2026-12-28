@@ -82,8 +82,10 @@ data class Season(
 ) {
     val started: Boolean get() = tables.any { t -> t.rows.any { it.played > 0 } } || games.any { it.done } || ties.any { t -> t.total.any(Char::isDigit) }
     val empty: Boolean get() = tables.isEmpty() && games.isEmpty() && ties.isEmpty() && scorers.isEmpty()
+    /** Um campeonato de dois campeões por ano, como o Apertura e o Clausura. A primeira tabela é sempre a do turno que vale agora. */
+    val halves: Boolean get() = tables.any { WikiRead.turnOf(it.title) > 0 }
     /** O campeão: o que o quadro da página diz ou, sem ele, o marcado na tabela. Com uma fase inteira por jogar, essa marca é só de quem venceu um turno. */
-    val champion: String? get() = facts["campeao"]?.ifBlank { null } ?: if (tables.any { t -> t.rows.all { it.played == 0 } }) null else tables.firstNotNullOfOrNull { t -> t.rows.firstOrNull { 'C' in it.mark }?.club?.name }
+    val champion: String? get() = facts["campeao"]?.lines()?.first()?.ifBlank { null } ?: if (halves || tables.any { t -> t.rows.all { it.played == 0 } }) null else tables.firstNotNullOfOrNull { t -> t.rows.firstOrNull { 'C' in it.mark }?.club?.name }
 
     val clubs: List<Club> get() = (tables.flatMap { t -> t.rows.map { it.club } } + games.flatMap { listOf(it.home, it.away) } + ties.flatMap { listOf(it.one, it.two) }).distinctBy { it.id }
     fun row(club: String): Pair<Standings, Standing>? = tables.firstNotNullOfOrNull { t -> t.rows.firstOrNull { it.club.id == club }?.let { t to it } }
@@ -119,5 +121,5 @@ data class Score(val home: Club, val away: Club, val homeGoals: Int, val awayGoa
 data class Team(val id: String, val name: String, val article: String = "") {
     /** O mesmo clube pode estar com outro endereço noutra página; o nome igual vale, a não ser nos que se repetem pelo mundo. */
     fun isIt(c: Club): Boolean { if (c.id == id) return true; val n = Club.key(c.name); return n == Club.key(name) && n !in SHARED && ("feminino" in c.id) == ("feminino" in id) }
-    companion object { private val SHARED = setOf("nacional", "guarani", "america", "santa cruz", "sao jose", "independiente", "atletico", "racing", "river plate", "libertad", "barcelona", "everton", "internacional", "operario", "confianca", "vitoria", "portuguesa", "santa fe", "liverpool", "nacional-am") }
+    companion object { private val SHARED = setOf("nacional", "guarani", "america", "santa cruz", "sao jose", "independiente", "atletico", "racing", "river plate", "libertad", "barcelona", "everton", "internacional", "operario", "confianca", "vitoria", "portuguesa", "santa fe", "liverpool", "nacional-am", "universidad catolica", "olimpia", "san lorenzo", "union", "huracan", "platense", "alianza", "juventud", "universitario", "san martin", "talleres", "zamora", "victoria", "leon", "estudiantes", "municipal", "cerro", "aurora", "san jose", "real espana") }
 }

@@ -195,10 +195,13 @@ class WatchRepo(private val hub: Hub) {
     /** Falso: nem o aplicativo abriu. */
     fun open(card: WatchCard): Boolean {
         val go = card.intent?.let { text -> runCatching { Intent.parseUri(text, Intent.URI_INTENT_SCHEME) }.getOrNull() }?.let(::safe)?.let { i -> if (i.component != null || i.`package` != null) i else i.setPackage(card.pkg).takeIf(::opens) ?: i.setPackage(null).takeIf(::opens) }
-            ?: card.link?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)).setPackage(card.pkg) }
+            ?: (card.link ?: search(card))?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)).setPackage(card.pkg) }
         if (go != null && runCatching { app.startActivity(go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) { hub.apps.used(card.pkg); return true }
         return hub.apps.launch(card.pkg)
     }
+
+    /** O YouTube da TV diz o nome do vídeo e não o endereço: a busca por esse nome traz o vídeo em primeiro, e ele retoma de onde parou. */
+    private fun search(c: WatchCard): String? = if (c.pkg != "com.google.android.youtube.tv" || c.title == hub.apps.labelOf(c.pkg)) null else "https://www.youtube.com/results?search_query=" + Uri.encode("${c.title} ${c.detail}".trim())
 
     /** O pedido foi escrito por outro aplicativo: não pode abrir o que é só do launcher, nem emprestar acesso a arquivos. */
     private fun safe(i: Intent): Intent? = i.takeIf { it.component?.packageName != app.packageName && it.`package` != app.packageName }?.apply {

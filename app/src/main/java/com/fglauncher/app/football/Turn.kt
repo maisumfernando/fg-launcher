@@ -66,6 +66,9 @@ object Turn {
     /** A página é mesmo a dessa edição? Um endereço que leva ao artigo geral do campeonato, ou ao de outro ano, não serve. */
     fun fits(e: Edition, title: String): Boolean { val s = span(title) ?: return false; return if (e.cup.winter) s.first == e.year && s.last == e.year + 1 else s.last == e.year }
 
+    /** Uma página só de jogos também pode ser a de um turno: "Clausura 2027 Liga MX final phase" é da temporada de 2026–27. */
+    fun extra(e: Edition, title: String): Boolean = fits(e, title) || e.cup.winter && WikiRead.half(title) > 0 && span(title)?.let { it.first == it.last && it.first in e.year..e.year + 1 } == true
+
     /** O que se escreve de muitos jeitos e não muda de que campeonato se fala. */
     private val LOOSE = setOf("de", "da", "do", "das", "dos", "futebol", "football", "uefa", "fifa", "conmebol", "masculino")
     /** Os nomes da primeira divisão. Todo o resto depois do nome do campeonato é outra coisa: feminino, sub-20, segunda divisão, final. */

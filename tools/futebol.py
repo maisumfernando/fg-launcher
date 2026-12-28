@@ -224,4 +224,9 @@ def latina():
                 if a in anos and (l, a) not in feitas and anos[a][0] > 8: feitas.add((l, a)); guarda(l, anos[a][1] or troca(p, a), f"{i}-{l}-{a}")
 
 
-if __name__ == "__main__": {"tudo": tudo, "virada": virada}.get(sys.argv[-1], latina)()
+def turnos():
+    """As páginas da fase final do México, as de 2027 que já existem e uma da Europa, inteiras, para as provas de leitura."""
+    for nome, t in {"mx-ap-2026": "Apertura 2026 Liga MX final phase", "mx-ap-2025": "Apertura 2025 Liga MX final phase", "mx-cl-2026": "Clausura 2026 Liga MX final phase", "argentina-2027": "2027 AFA Liga Profesional de Fútbol", "colombia-2027": "2027 Liga DIMAYOR", "uruguai-2027": "2027 Liga AUF Uruguaya", "concacaf-2027": "2027 CONCACAF Champions Cup", "italia-2026": "2026–27 Serie A", "portugal-2026": "2026–27 Primeira Liga", "italia-2025": "2025–26 Serie A", "river-2026": "2026 Club Atlético River Plate season", "america-2026": "2026–27 Club América season"}.items(): guarda("en", t, nome)
+
+
+if __name__ == "__main__": {"tudo": tudo, "virada": virada, "latina": latina}.get(sys.argv[-1], turnos)()
