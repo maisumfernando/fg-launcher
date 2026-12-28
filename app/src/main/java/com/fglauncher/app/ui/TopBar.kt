@@ -7,8 +7,15 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,16 +25,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
@@ -43,10 +52,10 @@ import com.fglauncher.app.system.Link
 import com.fglauncher.app.system.Notices
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
-import com.fglauncher.app.ui.kit.lamp
 import com.fglauncher.app.ui.kit.Bud
 import com.fglauncher.app.ui.kit.Glyph
 import com.fglauncher.app.ui.kit.Ic
+import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.Line
 import com.fglauncher.app.ui.kit.LocalModals
 import com.fglauncher.app.ui.kit.LocalNest
@@ -55,11 +64,13 @@ import com.fglauncher.app.ui.kit.OnBack
 import com.fglauncher.app.ui.kit.Sheet
 import com.fglauncher.app.ui.kit.confirm
 import com.fglauncher.app.ui.kit.keepFocus
+import com.fglauncher.app.ui.kit.lamp
 import com.fglauncher.app.ui.tools.thing
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 /** Os botões do alto estão sendo arrumados. Mora fora da tela porque os Ajustes também entram nesse modo. */
 val barEditing = MutableStateFlow(false)
@@ -134,22 +145,27 @@ fun TopBar(hub: Hub, room: Dp, onOpen: (Place) -> Unit, onTip: (String?) -> Unit
     val widest = remember(names, density) { names.maxOf(::wide) }
     val others = 1 + if (offer != null || editing) 1 else 0
     val fit = Bar.fit(knobs.size + others, room.value, widest)
-    val seen = knobs.takeLast((fit.seen - others).coerceAtLeast(0))
-    val free = Bar.left(seen.size + others, room.value, fit)
+    // Todo botão que a pessoa pôs continua na barra. Até a 1.7, quando faltava lugar, o mais novo sumia calado: bastava a data ficar mais comprida ao lado
+    // dela, ou aparecer o aviso de uma versão nova. Agora, se não cabem todos, a barra desliza.
+    val seen = knobs
+    val slides = fit.seen < knobs.size + others
+    val free = if (slides) room.value * 0.45f else Bar.left(seen.size + others, room.value, fit)
     val loose = seen.filter { it.loose }.map { it.label }
     val short = remember(loose, free.toInt(), density) { loose.associateWith { l -> if (wide(l) <= free) l else { var s = l; while (s.length > 6 && wide("$s…") > free) s = s.dropLast(1).trimEnd(); "$s…" } } }
 
-    /** Cabe mais um botão com este nome? O "+" já ocupa o lugar que o novo vai tomar enquanto se arruma, e ele continua ali. */
-    fun wide(id: String, old: String?) = knob(id).let { k -> if (k?.loose == true) 0f else wide(k?.label ?: Actions.info(hub, id).title.take(Bar.NAME + 6)) }.let { w -> maxOf(w, if (old == null) widest else 0f, LOOSE) }
-    fun spare(id: String?, old: String? = null) = Bar.fits(knobs.size + others + if (old == null) 1 else 0, room.value, if (id == null) maxOf(widest, LOOSE) else wide(id, old))
+    /** Grava já: quem arruma a barra e desliga a TV na tomada em seguida encontra tudo no lugar. */
+    fun keep() { hub.scope.launch(kotlinx.coroutines.Dispatchers.IO) { hub.store.flush() } }
     fun go(id: String) { follow = id; nest?.then(track) }
     fun pick(title: String, old: String?) = modals.open { close ->
         ActionPicker(hub, close, title = title, blocks = (listOf(Bar.NET) + Config.defaultBar + listOf("sleep", "tvsound", "tvpicture", "speed")).filter { it !in conf.bar }, blocksTitle = t("Sugestões")) { new ->
             when {
                 new == "none" || new == old -> Unit
                 old == null && new in hub.store.now.bar -> { go(new); hub.toast(t("Este botão já está na barra")) }
-                !spare(new, old) -> hub.toast(t("Não cabe: com ele em foco, o nome não apareceria inteiro. Tire um botão antes"))
-                else -> { hub.store.edit { it.copy(bar = if (old == null) Bar.plus(it.bar, new) else Bar.swap(it.bar, old, new)) }; go(new) }
+                else -> {
+                    hub.store.edit { it.copy(bar = if (old == null) Bar.plus(it.bar, new) else Bar.swap(it.bar, old, new)) }; go(new); keep()
+                    // Já está posto: não é preciso confirmar nada nem sair de um jeito certo.
+                    hub.toast(if (new == Bar.PLAYING) t("Pronto. Este botão aparece quando há música ou vídeo tocando") else t("Pronto: {0} fica aqui no alto", Actions.info(hub, new).title.take(Bar.NAME)))
+                }
             }
         }
     }
@@ -158,7 +174,7 @@ fun TopBar(hub: Hub, room: Dp, onOpen: (Place) -> Unit, onTip: (String?) -> Unit
         modals.open { close -> Sheet(k.label, glyph = k.glyph) {
             if (seen.size > 1) Line(t("Mudar de lugar"), glyph = Ic.move) { close(); moving = k.id }
             Line(t("Trocar por outro"), glyph = Ic.swap) { close(); pick(t("O que pôr no lugar?"), k.id) }
-            Line(t("Tirar da barra"), glyph = Ic.trash) { Bar.next(seen.map { it.id }, k.id).let { n -> if (n != null) go(n) else nest?.then(end) }; hub.store.edit { it.copy(bar = it.bar - k.id) }; close() }
+            Line(t("Tirar da barra"), glyph = Ic.trash) { Bar.next(seen.map { it.id }, k.id).let { n -> if (n != null) go(n) else nest?.then(end) }; hub.store.edit { it.copy(bar = it.bar - k.id) }; keep(); close() }
             if (conf.bar != Config.defaultBar) Line(t("Botões de fábrica"), t("Volta aos que vêm prontos"), Ic.undo) { close(); modals.factoryBar(hub) { nest?.then(end) } }
         } }
     }
@@ -170,29 +186,35 @@ fun TopBar(hub: Hub, room: Dp, onOpen: (Place) -> Unit, onTip: (String?) -> Unit
         if (!editing) been[0] = false else if (inside) been[0] = true
         else if (been[0] && modals.stack.isEmpty()) { delay(500); barEditing.value = false }
     }
-    val out = knobs.size - seen.size
     // A resposta de "Apoiar o projeto" toma o lugar da dica por um instante, para não haver dois avisos um sobre o outro.
     var stays by remember { mutableStateOf(false) }
     LaunchedEffect(stays) { if (stays) { kotlinx.coroutines.delay(3_200); stays = false } }
-    LaunchedEffect(editing, moving, out, stays) { onTip(when { stays && editing && moving == null -> t("Este fica sempre aqui. Os outros, você muda como quiser"); moving != null -> t("Setas para mover, OK para soltar"); editing && out > 0 -> t("Não couberam: {0}. Diminua a letra ou o relógio, ou tire um botão", knobs.dropLast(seen.size).joinToString(", ") { it.label }); editing -> t("OK num botão para mudar, + para pôr outro, Voltar para terminar"); else -> null }) }
+    LaunchedEffect(editing, moving, stays) { onTip(when { stays && editing && moving == null -> t("Este fica sempre aqui. Os outros, você muda como quiser"); moving != null -> t("Setas para mover, OK para soltar"); editing -> t("OK num botão para mudar, + para pôr outro, Voltar para terminar"); else -> null }) }
     OnBack(editing && modals.stack.isEmpty()) { if (moving != null) moving = null else barEditing.value = false }
 
     val sway = if (editing && conf.motion != Motion.REDUCED) rememberInfiniteTransition(label = "arrumar").animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(760, easing = LinearEasing)), label = "balanço") else null
     // Na ponta da barra, a seta para o lado não leva a lugar nenhum: antes, ela caía num aplicativo lá embaixo. O grupo de fora é só para esta regra.
-    Row(modifier.occupies("botoes").onFocusChanged { inside = it.hasFocus }.focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange() } }.focusGroup().keepFocus(), Arrangement.spacedBy(fit.gap.dp), Alignment.CenterVertically) {
+    val slide = rememberScrollState(Int.MAX_VALUE)
+    if (slides && slide.value > 4) Icon(Ic.left, 17.dp, Fg.c.muted, true, modifier.padding(top = ((fit.side - 17) / 2).dp).offset(x = -(room - 20.dp)))
+    Row((if (slides) modifier.widthIn(max = room - 22.dp).horizontalScroll(slide) else modifier).occupies("botoes").onFocusChanged { inside = it.hasFocus }.focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange() } }.focusGroup().keepFocus(), Arrangement.spacedBy(fit.gap.dp), Alignment.CenterVertically) {
         if (offer != null) key("offer") { Bud(Ic.download, offered!!, on = true, tall = fit.side.dp, onLong = hold) { modals.open { close -> UpdateSheet(hub, close) } } }
-        if (editing) key("+") { Bud(Ic.plus, add, on = true, tall = fit.side.dp) { if (spare(null)) pick(t("O que pôr no alto?"), null) else hub.toast(t("A barra está cheia. Tire ou troque um botão")) } }
+        if (editing) key("+") { Bud(Ic.plus, add, on = true, tall = fit.side.dp) { if (conf.bar.size < Bar.MOST) pick(t("O que pôr no alto?"), null) else hub.toast(t("A barra está cheia. Tire ou troque um botão")) } }
         seen.forEachIndexed { i, k -> key(k.id) {
             val place = Modifier.carried(moving == k.id, i, { by -> seen.getOrNull(i + by)?.let { other -> hub.store.edit { c -> c.copy(bar = swapped(c.bar, k.id, other.id)) } } }) { moving = null }
-            Bud(k.glyph, short[k.label] ?: k.label, k.on && !editing, k.badge, requester = if (follow == k.id || editing && follow == null && i == seen.lastIndex) track else null, tall = fit.side.dp, onLong = hold, modifier = place.sways(sway, i, editing && moving != k.id), face = if (k.face) ({ ActionIcon(hub, k.id, 22.dp) }) else null) { press(k) }
+            Bud(k.glyph, short[k.label] ?: k.label, k.on && !editing, k.badge, requester = if (follow == k.id || editing && follow == null && i == seen.lastIndex) track else null, tall = fit.side.dp, onLong = hold, modifier = place.stays(slides).sways(sway, i, editing && moving != k.id), face = if (k.face) ({ ActionIcon(hub, k.id, 22.dp) }) else null) { press(k) }
         } }
         key("support") { Bud(Ic.coffee, help, requester = end, tall = fit.side.dp, onLong = hold) { if (editing) stays = true else onOpen(Place.SUPPORT) } }
     }
-    LaunchedEffect(editing) { if (!editing) { moving = null; withFrameNanos { }; follow = null } }
+    LaunchedEffect(editing) { if (!editing) { if (moving != null) keep(); moving = null; withFrameNanos { }; follow = null } }
 }
 
-/** O lugar que a barra guarda para um nome que vem de fora, mesmo quando não há nenhum. */
-private const val LOOSE = 130f
+/** Numa barra que desliza, o nome se abre depois de o foco chegar: a barra acompanha até ele aparecer inteiro. */
+@Composable
+private fun Modifier.stays(on: Boolean): Modifier {
+    if (!on) return this
+    val view = remember { BringIntoViewRequester() }; val scope = rememberCoroutineScope(); val held = remember { booleanArrayOf(false) }
+    return bringIntoViewRequester(view).onFocusChanged { held[0] = it.hasFocus }.onSizeChanged { if (held[0]) scope.launch { view.bringIntoView() } }
+}
 
 /** O balanço discreto de quem pode ser mudado. O botão em foco fica parado: ali se lê o nome. Tudo acontece no desenho, sem recompor nada. */
 @Composable

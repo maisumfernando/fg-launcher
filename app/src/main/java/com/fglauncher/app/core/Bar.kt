@@ -22,6 +22,9 @@ object Bar {
 
     private fun need(count: Int, side: Float, gap: Float, name: Float) = count * side + (count - 1).coerceAtLeast(0) * gap + name + AIR
 
+    /** Quantos botões a pessoa pode pôr. Os que não cabem à vista ficam a uma seta de distância, e a barra desliza até eles. */
+    const val MOST = 20
+
     /** Cabem [count] botões do tamanho normal em [room], com o nome mais comprido ([name]) aberto? */
     fun fits(count: Int, room: Float, name: Float) = need(count, STEPS[0].first, STEPS[0].second, name) <= room
 
