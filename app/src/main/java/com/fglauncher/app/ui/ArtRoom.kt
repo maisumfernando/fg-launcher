@@ -15,7 +15,9 @@ import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
+import com.fglauncher.app.core.SLOW
 import com.fglauncher.app.core.Sky
+import com.fglauncher.app.core.Slices
 import com.fglauncher.app.core.k
 import com.fglauncher.app.system.Fluid
 import com.fglauncher.app.theme.Palette
@@ -53,8 +55,8 @@ data class Look(val id: String, val dark: Boolean, val deep: Int, val base: Int,
  */
 object ArtRoom {
     private const val STRIPS = 40
-    /** Uma faixa que leva mais do que isto, em milissegundos, já atrasa a interface. */
-    private const val SLOW = 45L
+    /** Quanto uma pintura espera pela interface, ao todo. */
+    private const val PATIENCE = 6_000L
     /** O instante do desenho em que cada fundo fica mais bonito. */
     private const val MOMENT = 40f
     private val thread = HandlerThread("FG arte", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }
@@ -132,10 +134,9 @@ object ArtRoom {
             val strips = if (h < 500) 4 else STRIPS; val tall = h / strips + 1
             // Cada faixa é lida assim que fica pronta: há placas que perdem o começo da pintura quando ela demora, e o fundo saía cortado.
             val picture = ByteBuffer.allocateDirect(w * h * 4); val row = ByteArray(w * 4); val strip = ByteBuffer.allocateDirect(w * 4 * tall).order(ByteOrder.nativeOrder())
-            // A primeira faixa é fininha: numa placa fraca, só preparar o desenho já demora.
-            var y0 = 0; var step = maxOf(tall / 8, 3); var patience = 14_000L; val clock = SystemClock.uptimeMillis()
+            var y0 = 0; val pace = Slices(tall); var patience = PATIENCE; val clock = SystemClock.uptimeMillis()
             while (y0 < h) {
-                val y1 = minOf(h, y0 + step); var tries = 0; val began = SystemClock.uptimeMillis()
+                val y1 = minOf(h, y0 + pace.step); var tries = 0; val began = SystemClock.uptimeMillis()
                 GLES30.glScissor(0, y0, w, y1 - y0); GLES30.glClearColor(0f, 0f, 0f, 0f)
                 while (true) {
                     GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT); if (!one(look, w, h, at)) return null
@@ -148,12 +149,13 @@ object ArtRoom {
                 val spent = SystemClock.uptimeMillis() - began
                 // A placa conta as linhas de baixo para cima.
                 for (y in y0 until y1) { strip.position((y - y0) * w * 4); strip.get(row); picture.position((h - 1 - y) * w * 4); picture.put(row) }
-                y0 = y1
                 var waited = 0
                 while (Fluid.busy(260) && waited < 40) { Thread.sleep(50); waited++ }
-                if (tries == 0 && spent > SLOW) { patience -= giveWay(spent, patience); step = maxOf(step / 2, 3) } else { Thread.sleep(3); if (spent < SLOW / 4) step = minOf(step * 2, tall) }
+                if (tries > 0 || spent <= SLOW) Thread.sleep(3) else patience -= giveWay(spent, patience)
+                if (tries == 0) pace.took(y1 - y0, spent)
+                y0 = y1
             }
-            Log.i("FG", "fundo ${look.id} pintado em ${SystemClock.uptimeMillis() - clock} ms; esperou ${14_000L - patience} pela interface")
+            Log.i("FG", "fundo ${look.id} pintado em ${SystemClock.uptimeMillis() - clock} ms; esperou ${PATIENCE - patience} pela interface")
             GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
             picture.rewind()
             return Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(picture); setHasAlpha(false) }
@@ -167,7 +169,7 @@ object ArtRoom {
      * Numa placa fraca, uma faixa demorada prende a interface, que divide a placa com a pintura: com um desenho pesado, a tela inicial levava segundos para
      * responder ao abrir. Aqui a pintura para até a linha principal dar sinal de vida, e ainda descansa um pouco. Devolve quanto esperou.
      */
-    private fun giveWay(spent: Long, patience: Long, atMost: Long = 1_500): Long {
+    private fun giveWay(spent: Long, patience: Long, atMost: Long = 700): Long {
         val began = SystemClock.uptimeMillis()
         if (patience > 0) { val free = java.util.concurrent.CountDownLatch(1); main.post { free.countDown() }; runCatching { free.await(minOf(patience, atMost), java.util.concurrent.TimeUnit.MILLISECONDS) } }
         Thread.sleep((spent / 2).coerceIn(3, 120)); return SystemClock.uptimeMillis() - began
