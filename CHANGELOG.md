@@ -47,7 +47,7 @@ Botões do alto
 Estatísticas do vídeo
 - Um painel por cima de qualquer aplicativo, aberto por um botão do controle, um atalho ou a barra do alto: resolução, quadros por segundo e quadros perdidos, SDR, HDR10, HLG ou Dolby Vision, formato do vídeo, formato e canais do som, saída e modo da tela
 - O consumo da internet aparece como estimativa, e com esse nome
-- Um aviso curto no começo de cada vídeo, para quem quiser. Aparece uma vez, de dois a três segundos depois do começo, com o valor já firme. Se a TV não conta bem os quadros, ele sai sem esse número. Volta se o vídeo passar de 30 para 60 quadros ou de SDR para HDR. Nas listas, com as amostras tocando sozinhas, ele não aparece. Vem desligado
+- Um aviso curto no começo de cada vídeo, para quem quiser. Aparece uma vez, de dois a três segundos depois do começo, com o valor já firme. Se a TV não conta bem os quadros, ele sai sem esse número. Volta se o vídeo passar de 30 para 60 quadros ou de SDR para HDR. Nas listas, com as amostras tocando sozinhas, ele não aparece; num canal que já abre tocando, vem depois de vinte segundos. Vem desligado
 - Resolução, formato e som pedem uma liberação a mais, opcional, que liga a depuração por um minuto e a desliga no fim
 - O que o aplicativo ou a TV esconde não aparece. Nenhum número é inventado
 

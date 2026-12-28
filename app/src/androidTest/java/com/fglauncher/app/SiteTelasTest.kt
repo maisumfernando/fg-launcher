@@ -115,7 +115,7 @@ class SiteTelasTest {
         main { hub.store.edit { it.copy(ambient = AmbientKind.LIVING, living = "dunas") } }; shot("$tag+54-dunas", 5_000)
         // As câmeras em mosaico e o reprodutor de músicas.
         main { CameraActivity.open(app) }; shot("$tag+62-mosaico", 10_000); main { Front.now?.finish() }; Thread.sleep(900)
-        val music = File("/sdcard/Midia").listFiles().orEmpty().filter { it.extension == "mp3" }.map { it.path }.sorted(); main { PlayerActivity.play(app, FileKind.MUSIC, music, 0) }; shot("$tag+81-musica", 5_000); main { Front.now?.finish() }; Thread.sleep(900)
+        val music = File("/sdcard/Midia").listFiles().orEmpty().filter { it.extension == "mp3" }.map { it.path }.sorted(); main { PlayerActivity.play(app, FileKind.MUSIC, music, 0) }; shot("$tag+81-musica", 9_000); main { Front.now?.finish() }; Thread.sleep(900)
         // Uma aula em slides, com o apontador sobre o gráfico.
         val talkFile = File("/sdcard/Documents/${d[0]}.html"); talkFile.writeText(aula(d, tag)); main { StageActivity.open(app, talkFile) }; until("a apresentação") { (Front.now as? StageActivity)?.open?.show?.let { it.ready && it.count > 1 } == true }; Thread.sleep(6_500)
         main { (Front.now as? StageActivity)?.open?.let { it.go(1) } }; Thread.sleep(1_800); main { (Front.now as? StageActivity)?.open?.let { it.aim(Aim.DOT); it.point(if (tag == "ar") 0.27f else 0.795f, 0.36f) } }; shot("$tag+apresentacao", 500); main { Front.now?.finish() }; Thread.sleep(900)
