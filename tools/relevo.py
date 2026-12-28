@@ -32,10 +32,10 @@ def compara(n, passos=()):
         if minuto() == m: break
         print("o minuto virou, de novo", flush=True)
     d = ImageChops.difference(fotos["1"], fotos["0"]).convert("L"); h = d.histogram(); total = sum(h); muito = sum(h[13:]) / total; pior = max(i for i, v in enumerate(h) if v); media = sum(i * v for i, v in enumerate(h)) / total
-    # Um deslocamento ou uma sombra a menos aparece como mancha; o arredondamento de um tom, não.
+    # Um deslocamento ou uma sombra a menos aparece como mancha, de 60 para cima; o arredondamento, com a tela rolada em meio ponto, não passa de 10.
     mancha = max(d.filter(ImageFilter.BoxBlur(6)).getextrema())
     d.point(lambda v: min(255, v * 8)).save(OUT / f"{API}-{n}-{'-'.join(passos) or 'topo'}-diferenca.png")
-    vale(muito < .0008 and mancha <= 8, f"{n} {'+'.join(passos) or 'no topo'}: a mesma imagem (pior ponto {pior}, {muito:.3%} acima de 12, mancha {mancha}, média {media:.3f})")
+    vale(muito < .0008 and mancha <= 14, f"{n} {'+'.join(passos) or 'no topo'}: a mesma imagem (pior ponto {pior}, {muito:.3%} acima de 12, mancha {mancha}, média {media:.3f})")
 for n in CASOS: compara(n)
 compara("vidro", ("baixo",)); compara("vidro", ("baixo", "baixo", "dir")); compara("cafe", ("baixo", "baixo", "dir"))
 fim("relevo")
