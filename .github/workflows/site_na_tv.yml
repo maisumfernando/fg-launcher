@@ -48,7 +48,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-cjk > /dev/null
       - run: npm install --no-save --no-audit --no-fund playwright-core@1.49.1
-      - run: node tools/site/fora.mjs "$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)"
+      - run: |
+          mkdir -p velhas/src-1.6 velhas/site-1.1 && git fetch -q --depth 1 origin tag v1.1 tag v1.6 && git archive v1.1 docs | tar -x -C velhas/site-1.1 --strip-components 1
+          git archive v1.6 docs tools/site app/src/main | tar -x -C velhas/src-1.6 && python3 velhas/src-1.6/tools/site/gerar.py velhas/site-1.6
+          node tools/site/fora.mjs "$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)" velhas/site-1.6 velhas/site-1.1
       - if: always()
         run: pip install --quiet pillow && python3 tools/site/material_no_registro.py fora
   site:

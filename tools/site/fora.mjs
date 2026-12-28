@@ -19,4 +19,13 @@ for (const t of ['pt-BR', 'ar', 'ja-JP']) for (const [nome, ua, w, h, k] of [['p
   for (const u of nome === 'pc' ? x.baixar : []) { const r = await fetch(u, { method: 'HEAD', redirect: 'manual' }), f = u.split('/').pop(); vale(r.headers.get('location') === `${GH}download/v${V}/${f}`, `${t}: ${f} leva à ${V}`) }
   await c.close()
 }
+// A página em dia (docs/em-dia.js): o mesmo selo em todos os idiomas, por quanto tempo o navegador pode guardar a página, e a da 1.6 se trocando sozinha.
+const selo = (await (await fetch(CASA + 'selo.txt?' + Date.now())).text()).trim(); vale(/^[0-9a-f]{12}$/.test(selo), `o selo está no ar: ${selo}`)
+for (const onde of [...Object.values(IDIOMAS).map(x => x ? x + '/' : ''), 'ponte.html', 'privacidade.html', '?v=1.7']) { const r = await fetch(CASA + onde), x = await r.text(); vale(x.includes(`<meta name="selo" content="${selo}">`), `${onde || 'principal'}: é a página nova (guardar: ${r.headers.get('cache-control')}, idade ${r.headers.get('age')})`) }
+if (process.argv[3]) for (const [nome, ua, w, h] of [['pc', PC, 1440, 900], ['tv', TV, 960, 540]]) for (const pasta of process.argv.slice(3)) {
+  // A primeira resposta é a página velha, como a cópia que o navegador guardou; tudo o mais vem do ar.
+  const c = await b.newContext({ userAgent: ua, viewport: { width: w, height: h }, locale: 'pt-BR' }), p = await c.newPage(); let vezes = 0; await c.route(u => u.href === CASA, r => vezes++ ? r.continue() : r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fs.readFileSync(pasta + '/index.html', 'utf8') }))
+  await p.goto(CASA, { waitUntil: 'load' }).catch(() => {}); let v; for (let i = 0; i < 40 && v !== selo; i++) { await p.waitForTimeout(250); v = await p.evaluate(() => document.querySelector('meta[name=selo]')?.content).catch(() => null) }
+  await p.waitForTimeout(2500); vale(v === selo && p.url() === CASA && vezes <= 4, `${nome}: a página ${pasta.split('/').pop()}, guardada sem os arquivos, virou a nova sozinha (${v}, ${vezes} pedidos dela)`); await p.screenshot({ path: `fora/troca-${nome}.png` }); await c.close()
+}
 await b.close(); console.log(ruins ? `${ruins} ERROS` : 'TUDO CERTO, VISTO DE FORA'); process.exit(ruins ? 1 : 0)
