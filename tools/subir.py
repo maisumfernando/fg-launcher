@@ -298,6 +298,9 @@ def dentro(nome, volta_de="o launcher voltou sozinho para a tela", casa="só a d
         c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{nome}-aviso"); c.aperta("ok"); time.sleep(4); foto(f"{nome}-janela")
         if not PIL or tem(le(True), "Instalar sozinho daqui em diante"): break
         print(f"   {nome}: a tecla se perdeu, e outra coisa abriu ({vez + 1}): {frente()}", flush=True); sh(f"am force-stop com.android.settings; am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(12)
+    if PIL:
+        t = le(True); vale(tem(t, "Durante a instala"), f"antes do OK, avisa que a tela original da TV aparece por um tempo {[x for x in t if len(x) < 120][-8:]}")
+        if DE == "1703": vale(tem(t, "de teste da 1.7"), "e a de teste diz por que a final é oferecida")
     antes = versao(); cronometro(); c.aperta("ok"); time.sleep(4); foto(f"{nome}-baixando")
     if API < 31: vale(toca("update|install|atualizar|instalar", 12), "o Android pede um OK"); foto(f"{nome}-pergunta")
     if not vale(espera(lambda: versao() == PARA, 90), f"passou da {antes} para a {versao()}, {'sem perguntar nada' if API >= 31 else 'com um OK'}"): estado("não atualizou"); foto(f"{nome}-parado")
