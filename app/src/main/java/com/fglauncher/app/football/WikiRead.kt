@@ -185,7 +185,7 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         val f = b.fevent ?: return; val top = f.rows.firstOrNull() ?: return; if (top.size < 3) return
         val home = club(top[0]) ?: return; val away = club(top[2]) ?: return
         val m = SCORE.find(top[1].text); val low = f.rows.getOrNull(1)
-        val day = runCatching { LocalDate.parse(b.day) }.getOrNull() ?: return
+        val day = runCatching { LocalDate.parse(b.day) }.getOrNull() ?: day(b.side.toString()) ?: return
         val g0 = m?.groupValues
         games += Game(home, away, stage(b.path, "", "").first, "", day.toString(), at(day, b.time.toString()), g0?.get(1)?.toInt(), g0?.get(2)?.toInt(), null, null,
             if (m == null) emptyList() else goals(low?.getOrNull(0), true) + goals(low?.getOrNull(2), false), b.place.toString().trim().lines().firstOrNull().orEmpty().trim(), if (top[1].text.startsWith("Postp", true)) "Adiado" else "")
@@ -222,8 +222,8 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         for (l in lay.drop(1)) {
             if (l.filterNotNull().distinct().size < 3) continue
             val a = l.getOrNull(one)?.let { c -> club(c)?.let { it to c } } ?: continue; val b = l.getOrNull(two)?.let { c -> club(c)?.let { it to c } } ?: continue
-            val total = l.getOrNull(sum)?.text.orEmpty().let { if (it.any(Char::isDigit)) result(it) else "" }
-            ties += Tie(phase, a.first, b.first, total, legs.map { result(l.getOrNull(it)?.text.orEmpty()) }.filter { it.any(Char::isDigit) }, ahead(total, a.second.strong.isNotBlank(), b.second.strong.isNotBlank()))
+            val total = l.getOrNull(sum)?.text.orEmpty().let { if (it.any(Char::isDigit) && !CODE.containsMatchIn(it)) result(it) else "" }
+            ties += Tie(phase, a.first, b.first, total, legs.map { result(l.getOrNull(it)?.text.orEmpty()) }.filter { it.any(Char::isDigit) && !CODE.containsMatchIn(it) }, ahead(total, a.second.strong.isNotBlank(), b.second.strong.isNotBlank()))
         }
         return true
     }
@@ -451,8 +451,10 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         private val NOTE = Regex("\\[[^\\]]{0,20}\\]")
         private val MARK = Regex("\\s*\\((?:C|R|P|X|Q|E|T|CL|S|A|N)\\)|\\s*\\(\\d+\\)")
         private val MARKS = Regex("\\((C|R|P)\\)")
-        private val OPEN = Regex("(?i)a definir|^vencedor|^perdedor|^winner|^loser|^tbd|^tba|^\\?+$|^[A-Z]?\\d+[ºª°]?$|colocado")
+        private val OPEN = Regex("(?i)a definir|^vencedor|^perdedor|^winner|^loser|^tbd|^tba|^\\?+$|^[A-Z]?\\d+[ºª°]?$|colocado|(?:winners?|losers?)$|-placed ")
         private val SCORE = Regex("(?<![\\d(])(\\d{1,2})\\s*[–—−-]\\s*(\\d{1,2})(?!\\d)")
+        /** "R16-1" no lugar do placar é o número do confronto que ainda não foi jogado. */
+        private val CODE = Regex("^[A-Z]{1,3}\\d")
         private val SHOOT = Regex("(\\d{1,2})\\s*[–—−×x-]\\s*(\\d{1,2})")
         private val VERSUS = Regex("(?i)v|vs\\.?|x|×|[–—−-]|adiad[oa]|suspens[oa]|cancelad[oa]|w\\.?o\\.?")
         private val SHOOTOUT = Regex("(?i)penalidades|p[êe]naltis|disputa por p[êe]naltis|penalty shoot-out|penalties")
@@ -492,7 +494,7 @@ internal class WikiRead(html: String, private val first: LocalDate, private val 
         private val LETTER = Regex("^(?:group|grupo|chave|zone|zona) [a-z]\\d{0,2}$")
         private val PHASES = listOf(
             Regex("oitavas|round of 16") to "Oitavas de final", Regex("quartas|quarter") to "Quartas de final", Regex("semi") to "Semifinais", Regex("terceiro|3.*lugar|third place") to "Disputa do 3º lugar",
-            Regex("^play-in|^no\\. 8 seed|^reclassif|promotion/relegation play-?offs?") to "Repescagem", Regex("^(?:championship|first) (?:hexagonal|round|group)$") to "Disputa do título", Regex("^copa sudamericana group$|^second hexagonal$") to "Vaga na Sul-Americana", Regex("^relegation (?:hexagonal|round|group)$") to "Disputa contra o rebaixamento",
+            Regex("^play-in|^(?:no\\. )?8(?:th)? seed|^reclassif|^(?:promotion/)?relegation play-?offs?") to "Repescagem", Regex("^(?:championship|first) (?:hexagonal|round|group)$") to "Disputa do título", Regex("^copa sudamericana group$|^second hexagonal$") to "Vaga na Sul-Americana", Regex("^relegation (?:hexagonal|round|group)$") to "Disputa contra o rebaixamento",
             Regex("^copa libertadores play-?off$") to "Pré-Libertadores", Regex("^grand finals?$") to "Final", Regex("^knockout|^mata-mata") to "Mata-mata", Regex("^group (stage|phase)$") to "Fase de grupos", Regex("^league (stage|phase)$") to "Fase de liga", Regex("16.*avos|^dezes?s[ae]?is avos|^deza?s?seis avos|round of 32|segundas? de final") to "16 avos de final", Regex("^(?:a )?(?:grande )?fina(?:l|is|ls)$") to "Final", Regex("knockout.*play|play-?offs? da (?:fase|final)|playoffs? das oitavas|^play-?offs?(?: round)?$") to "Playoffs",
         )
         private val OVERALL = setOf("classificacao geral", "classificacao final", "estatisticas")

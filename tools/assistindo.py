@@ -13,10 +13,10 @@ vale(not tem("Continuar assistindo"), "sem ter assistido a nada, a fileira não 
 sala(A, "limpa"); time.sleep(1)
 for n, k in enumerate((dict(titulo="A Estrada do Norte", minutos=120, visto=50, atras=130), dict(titulo="Casa de Vidro", episodio="O Retorno", tipo=1, atras=1500), dict(titulo="Sugestao Qualquer", tipo=3, atras=5), dict(titulo="Novidade da Semana", tipo=2, atras=5), dict(titulo="Velharia", minutos=90, visto=20, atras=60 * 24 * 400), dict(titulo="Ja Terminado", minutos=100, visto=97, atras=20), dict(titulo="Sem Data", minutos=90, visto=20, atras=29000000))): sala(A, "escreve", n=n, **k); time.sleep(.6)
 casa(6); t = textos(); print("   ", t[:40]); foto(f"assistindo-{API}-1")
-vale(tem("Continuar assistindo"), "a fileira aparece"); a, b, d, e, f = ordem("Continuar assistindo", "A Estrada do Norte", "Casa de Vidro", "T2 E5", "Atalhos"); vale(-1 < a < b < d < f and e > d, f"logo abaixo dos Favoritos, o mais recente primeiro {a, b, d, e, f}")
+vale(tem("Continuar assistindo"), "a fileira aparece"); a, b, d = ordem("Continuar assistindo", "A Estrada do Norte", "Casa de Vidro"); vale(-1 < a < b < d, f"o mais recente primeiro {a, b, d}")
 for x in ("Sugestao Qualquer", "Novidade da Semana", "Velharia", "Ja Terminado", "Sem Data"): vale(not any(x in v for v in t), f"\"{x}\" fica de fora")
 # O cartão volta ao ponto certo dentro do aplicativo.
-c.aperta("baixo"); time.sleep(1); foto(f"assistindo-{API}-2-foco"); vale("Estrada" in foco(), f"o foco chega ao primeiro cartão: {foco()!r}"); c.aperta("ok"); time.sleep(4); vale(frente() == A and tem("Abriu cinema://ver/0"), f"OK volta ao filme ({frente()}, {textos()[:3]})")
+c.aperta("baixo"); time.sleep(1); foto(f"assistindo-{API}-2-foco"); a, d, e, f = ordem("Calculadora", "Casa de Vidro", "T2 E5", "Atalhos"); vale(-1 < a < d < e < f, f"logo abaixo dos Favoritos e antes dos Atalhos, com a temporada e o episódio {a, d, e, f}"); vale("Estrada" in foco(), f"o foco chega ao primeiro cartão: {foco()!r}"); c.aperta("ok"); time.sleep(4); vale(frente() == A and tem("Abriu cinema://ver/0"), f"OK volta ao filme ({frente()}, {textos()[:3]})")
 # ---- O que não conta nada à TV ----
 def toca(s, **k): sala(B, "toca", **k); time.sleep(s); sala(B, "pausa", **k); time.sleep(1); sala(B, "para"); casa()
 toca(20, titulo="Clipe Rapido", por="Canal Um", n=1); vale(not tem("Clipe Rapido"), "vinte segundos não são assistir")
