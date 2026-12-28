@@ -130,7 +130,7 @@ class FgApp : Application(), SingletonImageLoader.Factory {
         hub.updater.start()
         hub.nerd.watch()
         hub.blue.listen()
-        hub.scope.launch(Dispatchers.IO) { kotlinx.coroutines.delay(4_000); hub.device.warm() }
+        hub.scope.launch(Dispatchers.IO) { kotlinx.coroutines.delay(4_000); hub.tv.mend(); hub.device.warm() }
         // Os avisos de futebol só trabalham para quem os ligou, e nunca atrasam a abertura.
         hub.scope.launch { kotlinx.coroutines.delay(20_000); hub.pitch.start() }
         // A espera pelo FG Cine começa depois que a tela inicial já está de pé.

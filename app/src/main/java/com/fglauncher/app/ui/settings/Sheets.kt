@@ -201,7 +201,7 @@ fun LearnedSheet(hub: Hub, l: LearnedSetting, close: () -> Unit) {
     val modals = LocalModals.current
     val now = hub.tv.read(Space.entries.first { it.id == l.space }, l.key)
     Sheet(l.title, glyph = Ic.faders) {
-        l.options.forEach { o -> Line(o.label, on = o.value == now) { hub.scope.launch { Learner.apply(hub, l, o) }; close() } }
+        l.options.forEach { o -> Line(o.label, on = Learner.real(o.value) == Learner.real(now)) { hub.scope.launch { Learner.apply(hub, l, o) }; close() } }
         Line(t("Guardar o valor atual como nova opção"), t("Mude no menu original e volte aqui"), Ic.plus) { if (now != null && l.options.none { it.value == now }) { close(); modals.type(t("Nome desta opção")) { n -> hub.store.edit { c -> c.copy(learned = c.learned.map { if (it.id == l.id) it.copy(options = it.options + LearnedOption(n.ifBlank { now }, now)) else it }) } } } else hub.toast(t("O valor atual já está na lista")) }
         Line(t("Esquecer este ajuste"), glyph = Ic.trash) { hub.store.edit { c -> c.copy(learned = c.learned.filterNot { it.id == l.id }) }; close() }
     }
