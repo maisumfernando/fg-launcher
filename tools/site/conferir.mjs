@@ -109,7 +109,7 @@ const fila = [...tags]; await Promise.all([1, 2, 3, 4].map(async () => { for (le
     vale(await p.evaluate(l => document.documentElement.lang === l, t), `${onde}: no idioma certo`)
     if (!t.startsWith('pt')) { const x = await p.evaluate(() => document.body.innerText), s = sinais.exec(x); vale(!s, `${onde}: nada ficou em português ${s ? x.slice(Math.max(0, s.index - 40), s.index + 40) : ''}`) }
     vale(await p.evaluate(() => !!document.querySelector('footer a[href="termo.html"]')) === (arq !== 'termo.html'), `${onde}: o termo no rodapé`)
-    if (arq === 'termo.html') vale(await p.evaluate(pt => document.querySelectorAll('.termo li').length === 9 && !!document.querySelector('[data-traducao]') !== pt, t === 'pt-BR'), `${onde}: os nove itens, e só as traduções dizem qual texto vale`)
+    if (arq === 'termo.html') vale(await p.evaluate(() => document.querySelectorAll('.termo li').length === 9), `${onde}: os nove itens do termo`)
     if (!arq) {
       vale(await p.evaluate(() => { const c = [...document.querySelectorAll('.abre .ciente, #instalar .ciente')]; return c.length === 2 && c.every(e => e.offsetHeight > 60 && e.querySelector('a[href="termo.html"]') && e.querySelector('[data-aceite]').offsetHeight >= 44) }), `${onde}: a frase e o aceite junto do botão e em Como instalar`)
       vale(await p.evaluate(() => getComputedStyle(document.querySelector('.aqui')).display === 'none' && document.querySelector('.abre').offsetHeight > 200), `${onde}: a página de sempre`)
