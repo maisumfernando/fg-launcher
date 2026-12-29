@@ -4,6 +4,8 @@ import { chromium } from 'playwright-core'
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'
 const versao = process.argv[2], tipos = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' }
 const casa = http.createServer((q, r) => {
+  // A lista de versões do ar ainda termina na anterior: aqui a página já aparece como vai ficar.
+  if (q.url.split('?')[0].endsWith('/versao.json')) { r.writeHead(200, { 'content-type': 'application/json' }); return r.end(JSON.stringify({ esquema: 1, versoes: [{ nome: versao, recolhida: false }] })) }
   const f = path.join('saida', decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/^\/fg-launcher\//, '').replace(/(^|\/)$/, '$1index.html'))
   fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); return r.end() } r.writeHead(200, { 'content-type': tipos[path.extname(f)] || 'application/octet-stream' }); r.end(b) })
 }).listen(8123)
