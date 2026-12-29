@@ -2,7 +2,7 @@
 
 ## 1.8
 
-Instala por cima da 1.7, pela própria TV
+Instala por cima da 1.7 e da 1.7.1, pela própria TV
 - O launcher avisa e se atualiza com um OK. Durante a troca, a tela original da TV aparece por alguns segundos, e ele volta sozinho
 
 Termo de uso

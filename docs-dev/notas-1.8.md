@@ -1,6 +1,6 @@
 O FG Launcher 1.8 conserta o que vocês relataram e refaz o Continuar assistindo. Tudo o que você configurou continua como estava.
 
-**Quem tem a 1.7:** o launcher avisa sozinho, com um botão no alto da tela inicial. Aperte OK nele e em "Atualizar agora". Durante a troca, a tela original da TV aparece por alguns segundos: é normal, é só esperar.
+**Quem tem a 1.7 ou a 1.7.1:** o launcher avisa sozinho, com um botão no alto da tela inicial. Aperte OK nele e em "Atualizar agora". Durante a troca, a tela original da TV aparece por alguns segundos: é normal, é só esperar.
 
 **Na primeira vez que abrir,** a 1.8 mostra o [Termo de uso](https://maisumfernando.github.io/fg-launcher/termo.html), uma vez só. Leia e escolha "Li e aceito" para continuar. Quem não aceitar volta à tela original da TV e vê como desinstalar.
 
@@ -26,7 +26,7 @@ O FG Launcher 1.8 conserta o que vocês relataram e refaz o Continuar assistindo
 
 - **O painel rápido não abre mais sozinho** quando a TV liga.
 - **"Ao ligar a TV, abrir" funciona sempre,** também quando a TV só estava dormindo.
-- **Nada que o launcher abre sozinho desliga ou reinicia a TV.** Na 1.7, "Ao ligar a TV, abrir" aceitava Desligar e Reiniciar, e a TV fazia isso a cada vez que ligava. E se ela reiniciar três vezes seguidas, por qualquer motivo, o launcher abre mais leve, guarda tudo e devolve com um OK.
+- **Nada que o launcher abre sozinho desliga ou reinicia a TV.** Na 1.7, "Ao ligar a TV, abrir" aceitava Desligar e Reiniciar, e a TV fazia isso a cada vez que ligava; quem tem a 1.7.1 já está livre disso. E, agora, se ela reiniciar três vezes seguidas, por qualquer motivo, o launcher abre mais leve, guarda tudo e devolve com um OK.
 - **"Desfazer tudo" devolve o HDMI como estava:** antes, um ajuste podia ficar em branco, e o Android 12 não aceita isso ao ligar.
 - **As configurações não se perdem mais:** antes, três quedas seguidas apagavam tudo. Agora o launcher guarda uma cópia, conta o que houve e oferece tudo de volta.
 - **A temperatura não fica mais parada** depois que a TV descansa.
@@ -37,6 +37,8 @@ O FG Launcher 1.8 conserta o que vocês relataram e refaz o Continuar assistindo
 - **O código do celular abre mais vezes,** também com VPN na TV, e a janela explica o que conferir quando não abre.
 - **Botão de voz:** nos controles que o chamam de "busca", ele volta a chamar o assistente da TV.
 - **Botão Início:** quando a TV desliga o assistente do controle com outro aplicativo aberto, ele volta sozinho em segundos, para quem liberou as permissões. Se a TV fecha o launcher à força toda hora, ele conta isso e mostra o caminho para a TCL: Guarda de Segurança.
+- **Os ícones saem certos:** uns cinquenta, como o do volume e o dos vídeos, tinham um pedaço do desenho fora do lugar.
+- **O launcher não fecha mais sozinho** quando a TV desliga o assistente do controle, no Android 13 e no 14.
 - **No Futebol, descer cai sempre no Brasileirão.**
 
 A lista completa está em [Novidades](https://github.com/maisumfernando/fg-launcher/blob/main/CHANGELOG.md).
