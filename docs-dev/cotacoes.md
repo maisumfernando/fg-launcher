@@ -5,7 +5,7 @@ A ferramenta de mercado financeiro, da 1.9. Fica em Ferramentas e nos atalhos da
 ## As regras
 
 - Informação, e não recomendação. O aviso está no rodapé de todas as abas, e nenhuma frase diz compre ou venda.
-- Todo preço diz de quando é e de quanto em quanto tempo a fonte muda. Um preço que passou do prazo da fonte aparece como "Parado", em cinza e sem a variação. Nunca "tempo real".
+- Todo preço diz de quando é e de quanto em quanto tempo a fonte muda. Um preço que passou do prazo da fonte (dez minutos, nas criptomoedas) aparece como "Parado", em cinza e sem a variação, também com a tela aberta e assim que a TV acende (`MarketRepo.mature` e `look`). Nunca "tempo real".
 - A lista, a carteira e os avisos ficam só na TV. Ela fala direto com as fontes, que recebem no máximo o nome do ativo. O arquivo dos fundos é o do Brasil inteiro: a CVM não sabe quais a pessoa segue.
 - Com outro aplicativo na frente, nenhuma pergunta sai, a não ser a dos avisos de preço que a pessoa ligou.
 
@@ -40,7 +40,7 @@ Não servem, lidos os termos em 29/12/2026: OKX, Coinbase, Kraken, Gemini, CoinD
 
 ## As provas
 
-`CotacoesTest` (unidade) e `CotacoesTelasTest` (TV simulada) usam respostas verdadeiras de 29/12/2026, guardadas em `cotacoes.zip`, por meio de `MercadoFalso`. As partes são `cotacoes`, `cotacoesmais`, `cotacoescasa`, `cotacoes14`, `cotacoesfraca`, `cotacoesidiomas`, `cotacoestemas`, `cotacoesleve` e `cotacoes4k`. `cotacoesfontes` e `cotacoesfontes8` falam com as fontes de verdade: uma falha ali pode ser só a fonte fora do ar.
+`CotacoesTest` (unidade) e `CotacoesTelasTest` (TV simulada) usam respostas verdadeiras de 29/12/2026, guardadas em `cotacoes.zip`, por meio de `MercadoFalso`. As partes são `cotacoes`, `cotacoesmais`, `cotacoescasa`, `cotacoes14`, `cotacoesfraca`, `cotacoesidiomas`, `cotacoestemas`, `cotacoesleve` e `cotacoes4k`. `cotacoesfontes` e `cotacoesfontes8` falam com as fontes de verdade: uma falha ali pode ser só a fonte fora do ar. `cotacoesvivo` e `cotacoesvivo14` ficam cinco minutos e meio com a tela aberta e preços ao vivo, conferem se a hora avança sozinha, cortam a internet e esperam o "Parado". Em 29/12/2026, no pior momento, o preço na tela tinha 152 segundos. As fotos das outras partes usam respostas guardadas: nelas, o relógio do canto é o da TV simulada, e a hora do preço, a do dia em que a resposta foi guardada.
 
 O Android 12 simulado às vezes derruba o launcher quando se fecha uma lista que rolava depressa ("Impossible totalDuration 0", dentro do próprio Android, sem nada do launcher na pilha). Não é das Cotações: em 29/12/2026 a mesma prova derrubou o Futebol na oitava volta e deixou as Cotações passarem as 24. Por isso a medida de leveza roda no Android 14 e no 8.
 

@@ -424,12 +424,13 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
     fun source(a: Asset, q: Quote?): Source = when (a.kind) { Kind.COIN -> Source.COINLORE; Kind.MONEY -> if (q != null && !q.day) Source.BACEN else Source.FRANKFURTER; Kind.METAL -> Source.FRANKFURTER; Kind.RATE -> if (Rates.of(a.code)?.from == Rate.From.TREASURY) Source.TREASURY else Source.BACEN; Kind.BOND -> Source.TESOURO; Kind.FUND -> Source.CVM }
     /** Um preço que já devia ter mudado e não mudou: a internet caiu ou a fonte parou. */
     fun stale(a: Asset, q: Quote, now: Long = Moment.now()): Boolean { age; return gone(a.kind, a.code, q, now) }
-    private fun gone(kind: Kind, code: String, q: Quote, now: Long): Boolean = when (kind) { Kind.COIN -> now - q.at > 15 * 60; Kind.MONEY, Kind.METAL, Kind.BOND -> now - q.at > 6 * 86_400; Kind.RATE -> now - q.at > (if (Rates.of(code)?.monthly == true) 100 else 12) * 86_400L; Kind.FUND -> now - q.at > 12 * 86_400 }
+    private fun gone(kind: Kind, code: String, q: Quote, now: Long): Boolean = when (kind) { Kind.COIN -> now - q.at > 10 * 60; Kind.MONEY, Kind.METAL, Kind.BOND -> now - q.at > 6 * 86_400; Kind.RATE -> now - q.at > (if (Rates.of(code)?.monthly == true) 100 else 12) * 86_400L; Kind.FUND -> now - q.at > 12 * 86_400 }
     /** Muda quando um preço passa da hora sem ter chegado outro, e quando vira o dia: sem isto, numa tela aberta, um preço parado continuaria com cara de novo. */
     private var age by mutableIntStateOf(0)
-    private var elders: Set<String> = emptySet(); private var today: LocalDate? = null
+    private var elders: Set<String> = emptySet(); private var today: LocalDate? = null; private var latest = 0L
     internal fun mature() {
-        val now = Moment.now(); val old = quotes.entries.filter { (key, q) -> val tag = key.substringBefore(':'); Kind.entries.firstOrNull { it.tag == tag }?.let { gone(it, key.substringAfter(':'), q, now) } == true }.mapTo(HashSet()) { it.key }
+        // Uma TV que ligou com a hora adiantada e a acertou para trás ficaria esperando uma hora que já não vem: tudo volta a ser pedido.
+        val now = Moment.now(); if (now < latest - 60) due.clear(); latest = now; val old = quotes.entries.filter { (key, q) -> val tag = key.substringBefore(':'); Kind.entries.firstOrNull { it.tag == tag }?.let { gone(it, key.substringAfter(':'), q, now) } == true }.mapTo(HashSet()) { it.key }
         val day = Moment.today(); if (old != elders || day != today) { elders = old; today = day; age++ }
     }
 

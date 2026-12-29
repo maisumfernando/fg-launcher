@@ -112,7 +112,12 @@ class CotacoesTest {
 
     @Test fun `com a tela aberta e a fonte calada o preco passa a parado sem ninguem mexer`() = runBlocking {
         val r = repo(); r.refresh(listOf("coin:90")); val q = r.quotes["coin:90"]!!; val vi = naTela { r.stale(moeda("90"), q) }; logo("começa em dia") { vi.toList() == listOf(false) }
-        falso.fora = true; Moment.clock = { MercadoFalso.AGORA + 16 * 60 }; r.refresh(listOf("coin:90")); logo("a tela percebe: $vi") { vi.lastOrNull() == true }
+        falso.fora = true; Moment.clock = { MercadoFalso.AGORA + 11 * 60 }; r.refresh(listOf("coin:90")); logo("a tela percebe: $vi") { vi.lastOrNull() == true }
+    }
+
+    @Test fun `a TV que acerta o relogio para tras nao fica com o preco preso`() = runBlocking {
+        val r = repo(); Moment.clock = { MercadoFalso.AGORA + 86_400 }; r.refresh(listOf("coin:90")); val n = falso.perguntas.size; Moment.clock = { MercadoFalso.AGORA }; r.refresh(listOf("coin:90")); assertTrue("pergunta de novo", falso.perguntas.size > n)
+        val m = falso.perguntas.size; r.refresh(listOf("coin:90")); assertEquals("uma vez só", m, falso.perguntas.size)
     }
 
     @Test fun `a TV acende e o preco da vespera aparece parado na hora e um novo e pedido`() = runBlocking {
