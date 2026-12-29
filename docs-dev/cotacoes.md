@@ -21,6 +21,8 @@ A ferramenta de mercado financeiro, da 1.9. Fica em Ferramentas e nos atalhos da
 | Tesouro dos Estados Unidos | Juros americanos | Um valor por dia | Domínio público |
 | Alternative.me | Medo e ganância | Um valor por dia | Crédito ao lado do número |
 
+O ritmo da CoinLore, medido em 29/12/2026 com `[cotacoes:ritmo]`: carimbo novo a cada minuto, preço novo minuto sim, minuto não, e uma cópia de cada resposta guardada na internet por dois minutos. Por isso `MarketRepo.pace` pergunta logo depois da virada do minuto e só volta quando a cópia vence, e a lista das cotações alterna a pergunta grande e a pequena. Assim, o preço novo aparece uns 6 a 20 segundos depois de existir; antes, levava de meio minuto a dois.
+
 Não servem, lidos os termos em 29/12/2026: OKX, Coinbase, Kraken, Gemini, CoinDesk e Binance proíbem ou exigem contrato; Bitfinex, Bitstamp, Bybit e Mercado Bitcoin não dão permissão clara por escrito; a CoinMarketCap permite, mas pede conta e uma chave secreta que não pode ir dentro do aplicativo.
 
 `[cotacoes]` na mensagem do commit pergunta a cada fonte o que ela responde hoje. `[cotacoes:certificados]` confere se cada Android, do 8 ao 14, reconhece os certificados delas: foi assim que se viu que o do Tesouro só é reconhecido do 14 em diante, e por isso a autoridade dele vai no aplicativo, válida só para aquele endereço.

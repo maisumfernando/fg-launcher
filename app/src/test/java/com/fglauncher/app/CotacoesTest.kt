@@ -156,6 +156,24 @@ class CotacoesTest {
         assertTrue("nenhuma pergunta leva o que a pessoa tem", falso.perguntas.none { "0.05" in it })
     }
 
+    /**
+     * A CoinLore como ela é: um carimbo por minuto, um preço novo a cada dois, e a internet guardando dois minutos cada resposta dela. Uma hora
+     * com a tela aberta: em quantos segundos cada preço novo aparece, um por um.
+     */
+    private fun demora(todas: Boolean, comeca: Long): List<Long> = runBlocking {
+        val r = repo(); val copias = HashMap<String, Pair<Long, String>>(); val l = listOf("coin:90"); var visto = -1L; val vi = ArrayList<Long>()
+        falso.troca = { u, j -> if ("/ticker" !in u) j else copias[u]?.takeIf { Moment.now() - it.first < 120 }?.second ?: run { val m = (Moment.now() - 2) / 60
+            j.replace(Regex("\"synced_at\":\"[^\"]+\""), "\"synced_at\":\"${java.time.Instant.ofEpochSecond(m * 60 + 2)}\"").replace(Regex("(\"id\":\"90\".*?\"price_usd\":)\"[^\"]+\""), "$1\"${m / 2}\"").also { copias[u] = Moment.now() to it } } }
+        for (s in 0L until 3600) { val now = MercadoFalso.AGORA + comeca + s; Moment.clock = { now }; r.refresh(l, todas); val q = r.quotes["coin:90"]!!.usd.toLong(); if (q != visto) { if (s > 300) { assertTrue("um preço nunca volta atrás: $visto e $q", q > visto); vi += now - (q * 120 + 2) }; visto = q } }
+        falso.troca = { _, j -> j }; vi
+    }
+    @Test fun `o preco novo de uma criptomoeda aparece segundos depois de existir`() {
+        for (comeca in listOf(0L, 17L, 55L, 71L, 104L)) {
+            val todas = demora(true, comeca); val uma = demora(false, comeca)
+            assertTrue("na lista: $todas", todas.size >= 26 && todas.sorted()[todas.size / 2] <= 25 && todas.max() <= 90); assertTrue("num ativo só: $uma", uma.size >= 25 && uma.sorted()[uma.size / 2] <= 85)
+        }
+    }
+
     @Test fun `os fundos so sao baixados por quem segue um e so as linhas dele ficam`() = runBlocking {
         val r = repo(); r.refresh(r.mine); assertTrue("sem fundo na lista, nada da CVM", falso.perguntas.none { "cvm.gov.br" in it })
         r.funds.open(); assertTrue(r.funds.all().size > 3_000); val f = r.funds.all().first { it.code == "47178058000193" }; assertEquals("Bradesco Ações", f.name)

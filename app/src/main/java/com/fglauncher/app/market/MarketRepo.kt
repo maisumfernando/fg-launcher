@@ -163,21 +163,33 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
         val ids = keys.filter { it.startsWith("coin:") }.map { it.substringAfter(':') }
         if (all && ready("maiores")) {
             val u = money; val r = ask(Source.COINLORE) { CoinRead.top(json("$LORE/tickers/?start=0&limit=100&currency=${coinUnit(u)}"), coinUnit(u)) }
-            if (r != null && u == money) { take(r); top = r.map { it.first }.filter { !Assets.shadow(it.symbol, it.name) }; pace("maiores", r); again("cripto", (due["maiores"] ?: 0) - Moment.now()) } else settle("maiores", false, 0, 20)
+            if (r != null && u == money) { take(r); top = r.map { it.first }.filter { !Assets.shadow(it.symbol, it.name) }; pace("maiores", r) } else settle("maiores", false, 0, 20)
         }
-        val left = ids.filter { !all || quotes["coin:$it"].let { q -> q == null || top.none { a -> a.code == it } } }
-        if (left.isNotEmpty() && (ready("cripto") || left.any { quotes["coin:$it"] == null })) {
+        // Com a lista grande na tela, a pequena só busca na hora o que falta nela: a vez dela é um minuto depois.
+        if (all && due["cripto"] == null) due["maiores"]?.let { due["cripto"] = if (it - 60 >= Moment.now() + 8) it - 60 else it + 60 }
+        val left = if (ready("cripto")) ids else ids.filter { quotes["coin:$it"] == null }
+        if (left.isNotEmpty()) {
             val u = money; var got = emptyList<Pair<Asset, Quote>>()
             for (part in left.distinct().chunked(40)) { val r = ask(Source.COINLORE) { CoinRead.some(json("$LORE/ticker/?id=${part.joinToString(",")}&currencies=${coinUnit(u)}"), coinUnit(u)) } ?: break; got = got + r }
-            if (got.isNotEmpty() && u == money) { take(got); pace("cripto", got) } else settle("cripto", false, 0, 20)
+            if (got.isNotEmpty() && u == money) { take(got); if (ready("cripto")) pace("cripto", got) } else settle("cripto", false, 0, 20)
         }
+        // As duas nunca na mesma vez.
+        if (all) due["maiores"]?.let { a -> due["cripto"]?.let { b -> if (Math.floorMod(b - a + 30, 120L) < 60) due["cripto"] = b + 60 } }
     }
-    /** A fonte junta os preços a cada dois minutos: pergunta-se poucos segundos depois de cada vez, e não num ritmo próprio, que os mostraria sempre atrasados. */
-    private fun pace(what: String, got: List<Pair<Asset, Quote>>) { val at = got.maxOf { it.second.at }; val next = at + LORE_STEP + 7 - Moment.now(); again(what, if (next < 8) 25 else next.coerceAtMost(LORE_STEP + 10L)) }
-    private fun take(got: List<Pair<Asset, Quote>>) { got.forEach { (a, q) -> quotes[a.key] = quotes[a.key]?.let { old -> since(old, q) } ?: q }; turn++ }
     /**
-     * A CoinLore carimba a lista grande um minuto depois da pequena, com os mesmos números: quando o preço e o volume são idênticos, vale a hora
-     * em que eles apareceram pela primeira vez. Entre as cem maiores, o volume nunca fica igual: se ficou, é a fonte que parou, mesmo dizendo que não.
+     * A CoinLore carimba tudo de minuto em minuto, com preço novo num sim e no outro não, e a internet guarda por dois minutos cada resposta dela.
+     * Perguntar antes disso traz a mesma cópia; perguntar no meio do minuto prende a TV num atraso que se repete. Então: logo depois da virada, e
+     * de novo quando a cópia vence. Na lista das cotações, a grande e a pequena se alternam, cada uma num minuto, e uma delas pega o preço no começo.
+     */
+    private fun pace(what: String, got: List<Pair<Asset, Quote>>) {
+        val now = Moment.now(); val at = got.maxOf { it.second.at }; if (now - at in 0..20) return again(what, LORE_STEP + 1L)
+        var turn = maxOf(at, now - 3_600) + LORE_STEP + 6; while (turn < now + 8) turn += 60; again(what, (turn - now).coerceAtMost(LORE_STEP + 70L))
+    }
+    /** Um preço que já se tem não é trocado por uma cópia mais velha dele. */
+    private fun take(got: List<Pair<Asset, Quote>>) { got.forEach { (a, q) -> quotes[a.key] = quotes[a.key]?.let { old -> if (old.unit == q.unit && old.at - q.at in 1..600) old else since(old, q) } ?: q }; turn++ }
+    /**
+     * Um minuto depois, a CoinLore põe um carimbo novo nos mesmos números: quando o preço e o volume são idênticos, vale a hora em que eles
+     * apareceram pela primeira vez. Entre as cem maiores, o volume nunca fica igual: se ficou, é a fonte que parou, mesmo dizendo que não.
      */
     private fun since(old: Quote, q: Quote): Quote? = if (old.unit == q.unit && q.volume > 0 && old.usd == q.usd && old.volume == q.volume && (q.at - old.at <= LORE_STEP || q.rank in 1..100)) q.copy(at = minOf(old.at, q.at)) else null
     /** A CoinLore não conhece todas as moedas do mundo: nas que faltam, os preços aparecem em dólar. */
