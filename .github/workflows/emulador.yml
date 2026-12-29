@@ -115,8 +115,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p app/build/outputs/apk/publicas
-          gh release download v1.7.1 -p FG-Launcher-atualizacao.apk -O app/build/outputs/apk/publicas/1791.apk -R "$GITHUB_REPOSITORY"
-          gh release download v1.8 -p FG-Launcher-atualizacao.apk -O app/build/outputs/apk/publicas/1890.apk -R "$GITHUB_REPOSITORY"
+          gh release download v1.7.1 -p FG-Launcher-atualizacao.apk -O app/build/outputs/apk/publicas/1791.apk --clobber -R "$GITHUB_REPOSITORY"
+          gh release download v1.8 -p FG-Launcher-atualizacao.apk -O app/build/outputs/apk/publicas/1890.apk --clobber -R "$GITHUB_REPOSITORY"
       # Ela é sempre a mesma: compilada uma vez, fica guardada, e a rodada não espera dez minutos por ela.
       - name: A prévia da 1.5.1, se já foi compilada antes
         id: anterior
