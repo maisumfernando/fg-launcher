@@ -327,7 +327,7 @@ def dentro(nome, volta_de="o launcher voltou sozinho para a tela", casa="só a d
 
 def sem_aviso(nome):
     """O recado do Android sobre a troca nunca chega, como o caso extremo de uma TV lenta, em que o assistente acorda o launcher antes dele."""
-    print("== sem o aviso do Android", flush=True); pagina(); prepara(NOVAS["1790"], True, {"updates": "AUTO"}, f"pm disable {P}/.system.UpgradeReceiver"); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); cronometro()
+    print("== sem o aviso do Android", flush=True); pagina(); prepara(NOVAS[DE], True, {"updates": "AUTO"}, f"pm disable {P}/.system.UpgradeReceiver"); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); cronometro()
     vale(espera(lambda: versao() == "1890", 150), f"sem o aviso, atualizou ({versao()})"); vale("UpgradeReceiver" in sh(f"dumpsys package {P} | grep -A3 disabledComponents:"), "o aviso estava mesmo desligado")
     vale(espera(lambda: frente() == P, 40), f"mesmo assim, o launcher voltou para a tela ({frente()})"); vale(espera(lambda: assistente()["ligado"], 40), f"com o assistente: {assistente()}"); time.sleep(6); demora(nome); foto(nome)
 
