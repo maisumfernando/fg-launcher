@@ -28,13 +28,19 @@ def assenta(n, antes):
 def limpa(): x = quedas(); x and vale(False, f"sem queda {x[:2]}"); adb("logcat", "-c")
 def janela():
     s = sh("dumpsys window | grep mCurrentFocus"); return P in s and "Not Responding" not in s
+def na_frente(vezes=3):
+    """Na bancada, o launcher não é a tela inicial da TV. Parado para trocar a configuração, a de fábrica abre, e às vezes ela só chega muito depois dele."""
+    for _ in range(vezes):
+        if janela(): return True
+        print("na frente:", sh("dumpsys window | grep mCurrentFocus").strip()[-90:], "| abre de novo", flush=True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(5)
+    return janela()
 TIPOS = ["limpo", "parcial", "nublado", "neblina", "garoa", "chuva", "tempestade", "neve"]; LUZES = ["dia", "tarde", "noite"]
 sh("settings put global fg_fundo_insiste 1"); CIDADE = dict(city="Palmas", lat=-10.18, lon=-48.33); SEU = dict(ambient="LIVING", living="tempo", **CIDADE)
 # ---- Os céus, em movimento e parados, no tema escuro e no claro
 if not QUATRO:
     ceu("0-0"); com(**SEU, skyMoves=False); time.sleep(8); vistos = {}; antes = None
     for k, l in [(k, 0) for k in range(8)] + [(0, 1), (1, 1), (0, 2), (1, 2), (3, 2), (5, 2), (6, 2), (7, 2)]:
-        ceu(f"{k}-{l}"); n = f"clima-{API}-parado-{TIPOS[k]}-{LUZES[l]}"; assenta(n, antes); antes = n; vistos[k, l] = n; vale(inteiro(n), f"{TIPOS[k]} de {LUZES[l]}: inteiro na tela (luz {luz(n):.0f})")
+        ceu(f"{k}-{l}"); n = f"clima-{API}-parado-{TIPOS[k]}-{LUZES[l]}"; assenta(n, antes); (janela() or not na_frente()) or assenta(n, antes); antes = n; vistos[k, l] = n; vale(inteiro(n), f"{TIPOS[k]} de {LUZES[l]}: inteiro na tela (luz {luz(n):.0f})")
     vale(luz(vistos[0, 0]) > luz(vistos[0, 2]) + 25, "o dia é mais claro que a noite"); vale(mudou(vistos[0, 0], vistos[6, 0]) > 15, "o céu limpo e a tempestade não se parecem"); vale(janela(), "o launcher continua na frente")
     a, b = f"clima-{API}-firme-a", f"clima-{API}-firme-b"; foto(a); time.sleep(3); foto(b); vale(mudou(a, b) < .4, f"parado, ele não se mexe ({mudou(a, b)})")
     # No tema claro a letra também é clara: a do relógio é a coisa mais clara da tela.
@@ -63,7 +69,7 @@ if not QUATRO:
         c.aperta("esq")
     c.aperta("ok"); time.sleep(3); c.aperta("dir"); time.sleep(1.5); c.aperta("baixo"); time.sleep(3); foto(f"clima-{API}-escolha"); vale(tem("Céu da sua cidade"), f"a escolha está na lista: {textos()[:16]}"); c.aperta("ok"); time.sleep(3); foto(f"clima-{API}-pergunta"); vale(tem("Sua cidade"), "sem cidade, ele pergunta qual é")
     c.aperta("voltar"); time.sleep(1.5); j = guardado(); vale(j.get("ambient") == "LIVING" and j.get("living") == "tempo", f"e já está escolhido: {j.get('ambient')} {j.get('living')}"); foto(f"clima-{API}-escolhido"); vale(tem("Sem uma cidade, o céu segue só a hora do dia") and tem("Céu em movimento"), f"a tela explica: {textos()[-12:]}")
-    com(ambient="LIVING", living="tempo"); time.sleep(9); foto(f"clima-{API}-sem-cidade"); vale(janela(), "de volta à tela inicial"); vale(inteiro(f"clima-{API}-sem-cidade"), "sem cidade, o céu segue a hora")
+    com(ambient="LIVING", living="tempo"); time.sleep(9); na_frente(); foto(f"clima-{API}-sem-cidade"); vale(janela(), "de volta à tela inicial"); vale(inteiro(f"clima-{API}-sem-cidade"), "sem cidade, o céu segue a hora")
     # Com a cidade, o céu é o da previsão de verdade, a mesma do relógio.
     com(**SEU); time.sleep(16); foto(f"clima-{API}-agora"); print("agora em Palmas:", [x for x in textos() if "°" in x][:3])
     # Movimento reduzido: o céu fica parado, com a chuva no ar.
