@@ -1,6 +1,115 @@
 {
  "versoes": [
   {
+   "codigo": 1791,
+   "nome": "1.7.1",
+   "parte": 100,
+   "novidades": {
+    "pt-BR": [
+     "Durante a atualização, a tela original da TV aparece por alguns segundos. É normal: é só esperar o launcher voltar.",
+     "Correção importante: em alguns casos, a TV podia reiniciar sem parar ou não ligar mais.",
+     "“Ao ligar a TV, abrir” não aceita mais reiniciar nem desligar a TV.",
+     "“Desfazer tudo” e desinstalar pelo launcher deixam os ajustes de HDMI como eram antes."
+    ],
+    "ar": [
+     "أثناء التحديث تظهر شاشة التلفاز الأصلية لبضع ثوانٍ. هذا طبيعي: انتظر فقط حتى يعود اللانشر.",
+     "إصلاح مهم: في بعض الحالات كان التلفاز قد يعيد التشغيل بلا توقف أو لا يعمل بعدها.",
+     "لم يعد خيار «عند تشغيل التلفاز افتح» يقبل إعادة تشغيل التلفاز أو إطفاءه.",
+     "«التراجع عن كل شيء» وإلغاء التثبيت من اللانشر يعيدان إعدادات HDMI كما كانت."
+    ],
+    "de-DE": [
+     "Während des Updates erscheint für ein paar Sekunden der eigene Startbildschirm des TVs. Das ist normal: Warte einfach, bis der Launcher zurück ist.",
+     "Wichtige Korrektur: In manchen Fällen konnte der TV endlos neu starten oder nicht mehr angehen.",
+     "„Beim Einschalten öffnen“ lässt Neustarten und Ausschalten des TVs nicht mehr zu.",
+     "„Alles rückgängig machen“ und das Deinstallieren im Launcher stellen die HDMI-Einstellungen wieder her, wie sie waren."
+    ],
+    "en-GB": [
+     "During the update, the TV's own home screen shows up for a few seconds. That's normal: just wait for the launcher to come back.",
+     "Important fix: in some cases, the TV could restart endlessly or no longer turn on.",
+     "“When the TV turns on, open” no longer accepts restarting or turning off the TV.",
+     "“Undo everything” and uninstalling from the launcher put the HDMI settings back as they were."
+    ],
+    "en-US": [
+     "During the update, the TV's own home screen shows up for a few seconds. That's normal: just wait for the launcher to come back.",
+     "Important fix: in some cases, the TV could restart endlessly or no longer turn on.",
+     "“When the TV turns on, open” no longer accepts restarting or turning off the TV.",
+     "“Undo everything” and uninstalling from the launcher put the HDMI settings back as they were."
+    ],
+    "es-419": [
+     "Durante la actualización, la pantalla original de la TV aparece unos segundos. Es normal: solo espera a que el launcher vuelva.",
+     "Corrección importante: en algunos casos, la TV podía reiniciarse sin parar o no volver a encender.",
+     "“Al encender la TV, abrir” ya no acepta reiniciar ni apagar la TV.",
+     "“Deshacer todo” y desinstalar desde el launcher dejan los ajustes de HDMI como estaban antes."
+    ],
+    "es-AR": [
+     "Durante la actualización, la pantalla original de la TV aparece unos segundos. Es normal: solo esperá a que el launcher vuelva.",
+     "Corrección importante: en algunos casos, la TV podía reiniciarse sin parar o no volver a encender.",
+     "“Al encender la TV, abrir” ya no acepta reiniciar ni apagar la TV.",
+     "“Deshacer todo” y desinstalar desde el launcher dejan los ajustes de HDMI como estaban antes."
+    ],
+    "es-ES": [
+     "Durante la actualización, la pantalla original de la TV aparece unos segundos. Es normal: solo hay que esperar a que el launcher vuelva.",
+     "Corrección importante: en algunos casos, la TV podía reiniciarse sin parar o no volver a encender.",
+     "“Al encender la TV, abrir” ya no acepta reiniciar ni apagar la TV.",
+     "“Deshacer todo” y desinstalar desde el launcher dejan los ajustes de HDMI como estaban antes."
+    ],
+    "fr-FR": [
+     "Pendant la mise à jour, l’écran d’origine de la TV apparaît quelques secondes. C’est normal : attendez que le launcher revienne.",
+     "Correction importante : dans certains cas, la TV pouvait redémarrer sans fin ou ne plus s’allumer.",
+     "« À l’allumage de la TV, ouvrir » n’accepte plus de redémarrer ni d’éteindre la TV.",
+     "« Tout annuler » et la désinstallation depuis le launcher remettent les réglages HDMI comme avant."
+    ],
+    "hi-IN": [
+     "अपडेट के दौरान टीवी की अपनी स्क्रीन कुछ सेकंड के लिए दिखती है। यह सामान्य है: बस लॉन्चर के लौटने का इंतज़ार करें।",
+     "ज़रूरी सुधार: कुछ मामलों में टीवी बार-बार रीस्टार्ट हो सकता था या फिर चालू ही नहीं होता था।",
+     "“टीवी चालू होने पर खोलें” में अब टीवी को रीस्टार्ट या बंद करना नहीं चुना जा सकता।",
+     "“सब वापस करें” और लॉन्चर से अनइंस्टॉल करने पर HDMI सेटिंग्स पहले जैसी हो जाती हैं।"
+    ],
+    "id-ID": [
+     "Selama pembaruan, layar asli TV muncul beberapa detik. Itu wajar: tunggu saja sampai launcher kembali.",
+     "Perbaikan penting: dalam beberapa kasus, TV bisa terus memulai ulang atau tidak menyala lagi.",
+     "“Saat TV dinyalakan, buka” tidak lagi menerima mulai ulang atau mematikan TV.",
+     "“Batalkan semuanya” dan menghapus lewat launcher mengembalikan pengaturan HDMI seperti semula."
+    ],
+    "it-IT": [
+     "Durante l’aggiornamento, la schermata originale della TV compare per qualche secondo. È normale: basta aspettare che il launcher torni.",
+     "Correzione importante: in alcuni casi la TV poteva riavviarsi di continuo o non accendersi più.",
+     "“All’accensione della TV, apri” non accetta più di riavviare o spegnere la TV.",
+     "“Annulla tutto” e la disinstallazione dal launcher riportano le impostazioni HDMI com’erano prima."
+    ],
+    "ja-JP": [
+     "更新中、テレビ本来のホーム画面が数秒表示されます。正常な動作ですので、ランチャーが戻るまでお待ちください。",
+     "重要な修正：場合によって、テレビが再起動を繰り返したり、電源が入らなくなったりすることがありました。",
+     "「テレビをつけたら開く」で、テレビの再起動や電源オフを選べなくなりました。",
+     "「すべて元に戻す」とランチャーからのアンインストールで、HDMI の設定が元の状態に戻ります。"
+    ],
+    "pt-PT": [
+     "Durante a atualização, o ecrã original da TV aparece por alguns segundos. É normal: basta esperar que o launcher volte.",
+     "Correção importante: em alguns casos, a TV podia reiniciar sem parar ou deixar de ligar.",
+     "“Ao ligar a TV, abrir” já não aceita reiniciar nem desligar a TV.",
+     "“Desfazer tudo” e desinstalar pelo launcher deixam as definições de HDMI como eram antes."
+    ],
+    "ru-RU": [
+     "Во время обновления на несколько секунд появляется родной экран ТВ. Это нормально: просто подождите, пока лаунчер вернётся.",
+     "Важное исправление: в некоторых случаях ТВ мог бесконечно перезагружаться или больше не включаться.",
+     "«При включении ТВ открывать» больше не позволяет выбрать перезапуск или выключение ТВ.",
+     "«Отменить всё» и удаление через лаунчер возвращают настройки HDMI такими, какими они были."
+    ],
+    "tr-TR": [
+     "Güncelleme sırasında TV'nin kendi ekranı birkaç saniye görünür. Bu normaldir: launcher'ın dönmesini bekleyin.",
+     "Önemli düzeltme: bazı durumlarda TV durmadan yeniden başlayabiliyor ya da bir daha açılmayabiliyordu.",
+     "“TV açılınca aç” artık TV'yi yeniden başlatmayı veya kapatmayı kabul etmiyor.",
+     "“Hepsini geri al” ve launcher'dan kaldırma, HDMI ayarlarını eski hâline döndürüyor."
+    ],
+    "zh-CN": [
+     "更新期间，电视自带的主屏幕会出现几秒钟。这是正常的：等启动器回来即可。",
+     "重要修复：在某些情况下，电视可能会不停重启，或再也无法开机。",
+     "“开机时打开”不再允许选择重启或关闭电视。",
+     "“全部撤销”和从启动器中卸载，都会把 HDMI 设置恢复原样。"
+    ]
+   }
+  },
+  {
    "codigo": 1790,
    "nome": "1.7",
    "parte": 100,

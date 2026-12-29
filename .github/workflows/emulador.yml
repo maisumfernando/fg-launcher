@@ -59,15 +59,23 @@ jobs:
       - name: Quanto pesa
         if: contains(github.event.head_commit.message, '[peso]')
         run: bash tools/peso.sh
-      # A última de teste, a estável e uma 1.8 de mentira, que perguntam a uma página desta máquina: o caminho que cada versão nova vai fazer até as TVs.
+      # A 1.7 publicada, a 1.7.1 e uma 1.8 de mentira, que perguntam a uma página desta máquina: o caminho que cada versão nova vai fazer até as TVs.
       - name: A estável e a que virá depois dela
         if: contains(steps.partes.outputs.partes, 'proxima') || contains(steps.partes.outputs.partes, 'subir') || contains(steps.partes.outputs.partes, 'acorda')
         env:
-          NUMEROS: ${{ contains(steps.partes.outputs.partes, 'proxima') && '1703 1790 1890' || '1790 1890' }}
+          NUMEROS: ${{ contains(steps.partes.outputs.partes, 'proxima') && '1790 1791 1890' || '1791 1890' }}
         run: |
           mkdir -p app/build/outputs/apk/subir
           for n in $NUMEROS; do
-            [ $n = 1890 ] && sed -i 's/versionName = "1.7"/versionName = "1.8"/' app/build.gradle.kts
+            [ $n = 1890 ] && sed -i 's/versionName = "1.7.1"/versionName = "1.8"/' app/build.gradle.kts
+            # A 1.7 sai do código publicado, sem mudança nenhuma: é ela que está nas TVs e que vai receber esta.
+            if [ $n = 1790 ]; then
+              git fetch -q --depth 1 origin tag v1.7 && git worktree add -q /tmp/v17 v1.7
+              publicada() { (cd /tmp/v17 && ./gradlew --no-daemon -Pemulador -Pcodigo=1790 -Pfonte=http://10.0.2.2:8099/versao.json -Porigem=http://10.0.2.2:8099/ :app:assembleCompletaRelease); }
+              publicada || { sleep 45; publicada; }
+              cp /tmp/v17/app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk app/build/outputs/apk/subir/1790.apk
+              python3 tools/receita_no_apk.py app/build/outputs/apk/subir/1790.apk /tmp/v17/app/build/outputs/apk/completa/release/baselineProfiles; continue
+            fi
             faz() { ./gradlew --no-daemon -Pemulador -Pcodigo=$n -Pfonte=http://10.0.2.2:8099/versao.json -Porigem=http://10.0.2.2:8099/ :app:assembleCompletaRelease; }
             faz || { sleep 45; faz; }
             cp app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk app/build/outputs/apk/subir/$n.apk
@@ -89,15 +97,15 @@ jobs:
         run: |
           mkdir -p app/build/outputs/apk/publicas
           for v in v1.1 v1.6; do gh release download $v -p FG-Launcher.apk -O app/build/outputs/apk/publicas/$v.apk -R "$GITHUB_REPOSITORY"; done
-      # Depois de publicar: a 1.7 que está no ar, pelo arquivo que não entra na conta, e a última de teste, com a assinatura do dono.
-      - name: A 1.7 no ar e a última de teste
+      # Depois de publicar: a 1.7 e a 1.7.1 que estão no ar, pelos arquivos que não entram na conta.
+      - name: A 1.7 e a 1.7.1 no ar
         if: contains(steps.partes.outputs.partes, 'aovivo')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p app/build/outputs/apk/publicas
           gh release download v1.7 -p FG-Launcher-atualizacao.apk -O app/build/outputs/apk/publicas/1790.apk -R "$GITHUB_REPOSITORY"
-          gh run download 52193186360 -n assinados -D /tmp/teste -R "$GITHUB_REPOSITORY" && cp /tmp/teste/FG-Launcher.apk app/build/outputs/apk/publicas/1703.apk
+          gh release download v1.7.1 -p FG-Launcher-atualizacao.apk -O app/build/outputs/apk/publicas/1791.apk -R "$GITHUB_REPOSITORY"
       # Ela é sempre a mesma: compilada uma vez, fica guardada, e a rodada não espera dez minutos por ela.
       - name: A prévia da 1.5.1, se já foi compilada antes
         id: anterior

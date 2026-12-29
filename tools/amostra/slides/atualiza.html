@@ -15,7 +15,7 @@
 [dir=rtl] .s-atualiza .av1{direction:rtl}[dir=rtl] .s-atualiza .av1 .ic{margin:0 0 0 20px}
 </style>
 <script>
-  var v=R.getAttribute('data-versao'),p=v.split('.'),u=+p[p.length-1],antes=u>0?p.slice(0,-1).concat(u-1).join('.'):v,or=q('.orbita',el),nu=q('.nucleo',el),av=q('.av1',el),n;
+  var v=R.getAttribute('data-versao'),p=v.split('.'),u=+p[p.length-1],antes=u>0?p.slice(0,-1).concat(p.length>2&&u==1?[]:u-1).join('.'):v,or=q('.orbita',el),nu=q('.nucleo',el),av=q('.av1',el),n;
   q('.fr',el).textContent=antes;q('.ci',el).textContent=v;q('.di',el).textContent=q('.es',el).textContent='';nu.classList.remove('nova');av.classList.remove('liga');q('b',av).textContent=t('l:Atualizar para a {0}').replace('{0}',v);
   if(!or.firstChild)[[ic('palette'),'#b5543c'],[ic('camera'),'#2e8b57'],[ic('keyboard'),'#3f6fb5'],[ic('house'),'#c27a2c'],[ic('star!'),'#9a4f86'],[ic('sliders'),'#2f8f7f'],[ic('heart!'),'#bf4a5e'],[ic('image'),'#5f7f3a']].forEach(function(x){novo('i','',or,x[0]).style.background=x[1]});
   var o=qq('i',or),a=0,raio=1,meta=1,giro=.00052;n=o.length;
