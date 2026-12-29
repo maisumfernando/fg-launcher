@@ -146,7 +146,7 @@ private fun Refused(hub: Hub, onRead: () -> Unit) {
                 t("Para desinstalar agora, escolha \"Desinstalar\" aqui embaixo e confirme na janela da TV. Os ajustes que o launcher mudou voltam antes a ser como eram."),
                 t("Para desinstalar depois, abra os ajustes da TV, entre em Aplicativos, escolha FG Launcher e Desinstalar."),
                 t("Se mudar de ideia, abra o FG Launcher pelo ícone dele e aceite o termo."),
-            ).forEachIndexed { i, s -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Txt("${i + 1}", Type.heading, Fg.c.accent); Txt(s, Type.text.copy(fontSize = 16.sp, lineHeight = 23.sp)) } }
+            ).forEachIndexed { i, s -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Txt("${i + 1}", Type.heading, Fg.c.accent, Modifier.widthIn(min = 13.dp)); Txt(s, Type.text.copy(fontSize = 16.sp, lineHeight = 23.sp)) } }
         }
         Row(Modifier.padding(top = 14.dp).keepFocus(), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
             Button(t("Abrir a tela original da TV"), Ic.house, primary = true, requester = go) { leave() }
