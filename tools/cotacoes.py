@@ -150,6 +150,47 @@ def amostras():
     print("@@FIM")
 
 
+def longe():
+    """Até onde vai a história das moedas digitais, o petróleo dos Estados Unidos e o tamanho dos fundos."""
+    import base64, gzip
+    C = "https://api.coinlore.net/api/v2"
+    for u in ("/coin/ohlcv/?coin=90&limit=366", "/coin/ohlcv/?coin=90&limit=500", "/coin/ohlcv/?coin=90&limit=1000", "/coin/ohlcv/?coin=90&limit=365&offset=365", "/coin/ohlcv/?coin=90&limit=365&start=365", "/coin/ohlcv/?coin=90&limit=365&end=2025-12-01", "/coin/ohlcv/?coin=90&limit=365&before=2025-12-01", "/coin/ohlcv/?coin=90&limit=365&interval=1w", "/coin/ohlcv/?coin=90&start_date=2020-01-01&end_date=2020-12-31", "/sparklines/?ids=90&period=all", "/sparklines/?ids=90&period=5y", "/sparklines/?ids=90&period=max", "/coin/history/?id=90&interval=1d", "/coin/history/?id=90&interval=1h&limit=168"):
+        s, b, h, t = pede(C + u); print(f"### {u}: {s}, {len(b)} bytes | {b[:130].decode('utf-8', 'replace')} ... {b[-170:].decode('utf-8', 'replace')}"); time.sleep(1.1)
+    for nome, u in {"eia-diario.html": "https://www.eia.gov/todayinenergy/prices.php", "eia-brent.xls": "https://www.eia.gov/dnav/pet/hist_xls/RBRTEd.xls", "eia-wti.xls": "https://www.eia.gov/dnav/pet/hist_xls/RWTCd.xls", "eia-brent.htm": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=RBRTE&f=D", "eia-gas.htm": "https://www.eia.gov/dnav/ng/hist/rngwhhdD.htm"}.items():
+        s, b, h, t = pede(u); print(f"### {nome}: {s}, {len(b)} bytes, {h.get('Last-Modified')}")
+        if s == 200:
+            print("@@INICIO " + nome); z = base64.b64encode(gzip.compress(b, 9)).decode()
+            for i in range(0, len(z), 3000): print("@@" + z[i:i + 3000])
+            print("@@FIM")
+    r = urllib.request.Request("https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/resource/796d2059-14e9-44e3-80c9-2d9e30b405c1/download/precotaxatesourodireto.csv", headers={"User-Agent": APP, "Accept-Encoding": "gzip"}, method="HEAD")
+    with urllib.request.urlopen(r, timeout=60) as x: print("### tesouro comprimido:", x.status, dict(x.headers))
+    d = datetime.date.today(); m = d.strftime("%Y%m"); u = f"https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS/inf_diario_fi_{m}.zip"
+    s, b, h, t = pede(u); z = zipfile.ZipFile(io.BytesIO(b)); print(f"### fundos do mês: {s}, {len(b)} bytes em {t:.1f} s, {h}", [(i.filename, i.file_size) for i in z.infolist()])
+    with z.open(z.namelist()[0]) as f:
+        linhas = f.read().decode("latin1").splitlines()
+    print("   ", *linhas[:6], sep="\n    ")
+    s, b2, h, t = pede("https://dados.cvm.gov.br/dados/FI/CAD/DADOS/registro_fundo_classe.zip"); z2 = zipfile.ZipFile(io.BytesIO(b2)); print(f"### registro: {s}, {len(b2)} bytes", [(i.filename, i.file_size) for i in z2.infolist()])
+    for n in z2.namelist():
+        with z2.open(n) as f: print("   ", n, *f.read(1500).decode("latin1").splitlines()[:3], sep="\n      ")
+    # Os fundos com mais gente: nome, CNPJ, classe e cotistas, para a busca funcionar sem baixar o registro.
+    cab = linhas[0].split(";"); ultimo = {}
+    for l in linhas[1:]:
+        c = dict(zip(cab, l.split(";"))); ultimo[c["CNPJ_FUNDO_CLASSE"]] = c
+    nomes = {}
+    for n in z2.namelist():
+        with z2.open(n) as f:
+            for c in csv.DictReader(io.TextIOWrapper(f, "latin1"), delimiter=";"):
+                k = c.get("CNPJ_Classe") or c.get("CNPJ_Fundo") or ""
+                if k: nomes.setdefault(re.sub(r"\D", "", k).zfill(14), (c.get("Denominacao_Social", ""), c.get("Classificacao") or c.get("Tipo_Classe") or "", c.get("Situacao", ""), c.get("Publico_Alvo", "")))
+    top = sorted(ultimo.values(), key=lambda c: -int(c["NR_COTST"] or 0)); fora = []
+    for c in top:
+        k = re.sub(r"\D", "", c["CNPJ_FUNDO_CLASSE"]); n = nomes.get(k, ("?", "", "", "")); fora.append(f"{k}|{n[0]}|{n[1]}|{n[2]}|{n[3]}|{c['NR_COTST']}|{c['VL_QUOTA']}|{c['DT_COMPTC']}|{c['VL_PATRIM_LIQ']}")
+        if len(fora) >= 6000: break
+    b = "\n".join(fora).encode(); print("### fundos.txt", len(top), len(b)); print("@@INICIO fundos.txt"); z = base64.b64encode(gzip.compress(b, 9)).decode()
+    for i in range(0, len(z), 3000): print("@@" + z[i:i + 3000])
+    print("@@FIM")
+
+
 
 quais = re.findall(r"\[cotacoes:([a-z0-9,]+)\]", " ".join(sys.argv[1:])); quais = quais[0].split(",") if quais else ["cripto", "moedas", "juros", "tesouro", "fundos", "mundo"]
 for q in quais:
