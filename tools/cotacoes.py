@@ -191,6 +191,44 @@ def longe():
     print("@@FIM")
 
 
+def lista():
+    """As respostas de cada endereço que o aplicativo pede, para as provas dele: tools/cotacoes_lista.txt tem um por linha."""
+    import base64, gzip, hashlib, threading
+    fora = {}; tranca = threading.Lock()
+    def guarda(nome, b):
+        z = base64.b64encode(gzip.compress(b, 9)).decode()
+        with tranca: print("@@INICIO " + nome + "\n" + "\n".join("@@" + z[i:i + 3000] for i in range(0, len(z), 3000)) + "\n@@FIM")
+    def fila(us, pausa):
+        for u in us:
+            for vez in range(3):
+                s, b, h, t = pede(u.replace(" ", "%20"))
+                if s == 200 and not (b.lstrip()[:1] == b"<" and "treasury" not in u): break
+                time.sleep(4)
+            else:
+                with tranca: print("### FALHOU", s, u, b[:120])
+                continue
+            guarda(hashlib.sha1(u.encode()).hexdigest()[:16], b); time.sleep(pausa)
+    us = [l.strip() for l in open("tools/cotacoes_lista.txt") if l.startswith("http") and ".zip" not in l]; casas = {}
+    for u in us: casas.setdefault(u.split("/")[2], []).append(u)
+    ts = [threading.Thread(target=fila, args=(l, 1.1 if "coinlore" in c else 0.2)) for c, l in casas.items()]
+    for t in ts: t.start()
+    for t in ts: t.join()
+
+
+def cotas():
+    """Um pedaço dos arquivos da CVM, só com alguns fundos, no mesmo formato."""
+    import base64
+    quero = {b"47.178.058/0001-93", b"54.603.259/0001-56", b"29.224.634/0001-00", b"42.699.466/0001-77", b"05.943.661/0001-74", b"54.486.055/0001-82", b"26.199.519/0001-34", b"29.546.256/0001-80"}
+    for m in ("202609", "202610", "202611", "202612"):
+        s, b, h, t = pede(f"https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS/inf_diario_fi_{m}.zip"); z = zipfile.ZipFile(io.BytesIO(b)); n = z.namelist()[0]; l = z.read(n).split(b"\n")
+        fica = [l[0]] + [x for i, x in enumerate(l[1:]) if x.split(b";")[1:2] and (x.split(b";")[1] in quero or i % 4000 == 0)]
+        f = io.BytesIO(); w = zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED); w.writestr(n, b"\n".join(fica) + b"\n"); w.close(); print(f"### {m}: {len(l)} linhas, {len(fica)} ficam, {len(f.getvalue())} bytes")
+        import gzip
+        g = base64.b64encode(gzip.compress(f.getvalue())).decode(); print(f"@@INICIO inf_diario_fi_{m}.zip")
+        for i in range(0, len(g), 3000): print("@@" + g[i:i + 3000])
+        print("@@FIM")
+
+
 
 quais = re.findall(r"\[cotacoes:([a-z0-9,]+)\]", " ".join(sys.argv[1:])); quais = quais[0].split(",") if quais else ["cripto", "moedas", "juros", "tesouro", "fundos", "mundo"]
 for q in quais:
