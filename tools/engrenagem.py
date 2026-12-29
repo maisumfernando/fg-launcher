@@ -31,6 +31,9 @@ def aos_dois(): toque(); sh("input keyevent 83")
 def dorme_e(como, espera): sh("input keyevent 82"); time.sleep(3); sh("input keyevent 223"); time.sleep(5); sh("input keyevent 224"); time.sleep(espera); como()
 # Esta TV simulada tem um painel próprio?
 donos = [x for a in ("com.android.tv.action.OPEN_NOTIFICATIONS_PANEL", "com.google.android.apps.tv.launcherx.DASHBOARD") if "/" in (x := sh(f"cmd package resolve-activity --brief -a {a}").strip().splitlines()[-1])]
+# Num Google TV 14, a procura pela ação não acha o painel, e mesmo assim ele existe: o que vale é o que a tecla abre sem o nosso assistente.
+if not donos:
+    assistente(False); casa(); sh("input keyevent 83"); time.sleep(4); donos = [x for x in [frente()] if x and x != P]; print("sem o assistente, a tecla abre:", donos); assistente(True); time.sleep(4)
 DELA = "da TV" if donos else "nenhum"; print("o painel próprio desta TV:", donos)
 prova("um toque", toque)
 for i in (1, 2, 3): prova(f"um toque com a TV ocupada, vez {i}", lambda: ocupada(toque))

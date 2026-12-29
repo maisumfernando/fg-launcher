@@ -22,7 +22,9 @@ import java.security.MessageDigest
 class Store(context: Context, private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)) {
     private val file = File(context.filesDir, "config.json")
     private val backup = File(context.filesDir, "config.anterior.json")
-    private val state = MutableStateFlow(read(file) ?: read(backup) ?: Config())
+    /** Há uma configuração no armazenamento que não abriu: ela não pode ser trocada pela de fábrica sem antes ficar guardada. */
+    @Volatile private var unread = false
+    private val state = MutableStateFlow(load())
     val config: StateFlow<Config> = state
 
     init {
@@ -44,6 +46,7 @@ class Store(context: Context, private val scope: CoroutineScope = CoroutineScope
     private fun write(value: Config) {
         com.fglauncher.app.system.Diary.mark("configuração gravada")
         runCatching {
+            if (unread) { keepUnread(); unread = false }
             val temp = File(file.path + ".novo")
             // Há quem desligue a TV na tomada. Sem esperar o texto chegar ao armazenamento, o arquivo novo podia tomar o lugar do bom ainda vazio.
             temp.outputStream().use { o -> o.write(json.encodeToString(Config.serializer(), value).toByteArray()); o.flush(); runCatching { o.fd.sync() } }
@@ -52,7 +55,28 @@ class Store(context: Context, private val scope: CoroutineScope = CoroutineScope
         }
     }
 
-    private fun read(from: File): Config? = runCatching { parse(from.readText())?.current() }.getOrNull()
+    /** Logo depois de uma troca de versão, ou com a TV sem fôlego, abrir o arquivo pode falhar uma vez: antes de desistir dele, o launcher tenta de novo. */
+    private fun load(): Config {
+        repeat(4) { turn ->
+            if (turn > 0) runCatching { Thread.sleep(150L * turn) }
+            (read(file) ?: read(backup))?.let { return it }
+            if (!file.exists() && !backup.exists()) return Config()
+        }
+        unread = true
+        android.util.Log.w("FG", "a configuração não abriu em quatro tentativas: ${file.length()} e ${backup.length()} bytes; ela fica guardada")
+        return Config()
+    }
+
+    /** O arquivo que não abriu vira, na próxima vez que o launcher abrir, uma cópia como as outras, oferecida de volta: ver [com.fglauncher.app.system.Falls.rescue]. */
+    private fun keepUnread() = runCatching {
+        val from = if (file.exists()) file else backup
+        if (from.length() < 3) return@runCatching
+        from.copyTo(File(file.parentFile, "config.falhou.json"), overwrite = true)
+        File(file.parentFile, "recuperado").let { if (!it.exists()) it.createNewFile() }
+    }
+
+    private fun read(from: File): Config? = runCatching { parse(from.readText())?.current() }
+        .onFailure { if (from.exists()) android.util.Log.w("FG", "a configuração não abriu: ${from.name}, ${from.length()} bytes", it) }.getOrNull()
 
     companion object {
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; coerceInputValues = true; prettyPrint = true }
