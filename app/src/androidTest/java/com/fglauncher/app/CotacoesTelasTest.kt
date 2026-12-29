@@ -71,7 +71,7 @@ class CotacoesTelasTest {
     private fun abre(id: String = "market") { main { ToolsActivity.open(app, id) }; ate("as cotações abrem com foco", 20_000) { leitor.foco() != null } }
     private fun toca(texto: String) { ate("há \"$texto\"", 9_000) { leitor.focarTitulo(texto) }; Thread.sleep(350); key(ok); Thread.sleep(500) }
     /** O que estava à mostra só é lido depois da espera: antes, a tela ainda está mudando. */
-    private fun ate(o_que: String, prazo: Long = 25_000, f: () -> Boolean) { val veio = leitor.espera(prazo) { f() }; if (!veio) shot("falha-" + o_que.filter { it.isLetterOrDigit() || it == ' ' }.trim().replace(' ', '-').take(40)); assertTrue("$o_que: ${textos().take(70)}; sem resposta guardada: ${falso.falta}", veio) }
+    private fun ate(o_que: String, prazo: Long = 25_000, f: () -> Boolean) { val veio = leitor.espera(prazo) { f() }; if (!veio) shot("falha-" + o_que.filter { it.isLetterOrDigit() || it == ' ' }.trim().replace(' ', '-').take(40)); assertTrue("$o_que; foco em ${foco()}: ${textos().take(70)}; sem resposta guardada: ${falso.falta}", veio) }
     /** O telão não tem botões: o que prova que ele abriu são os preços. */
     private fun telao() { fecha(); main { ToolsActivity.open(app, "market:wall") }; ate("o telão abre com os preços", 40_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && textos().any { "272" in it } } }
     /** Volta à tela inicial das Cotações numa aba, sem depender de onde o teste anterior parou. */
@@ -95,7 +95,7 @@ class CotacoesTelasTest {
         toca("6 meses"); ate("o período muda") { textos().any { it.startsWith("6 meses: ") } }; toca("Velas"); toca("Médias"); toca("Força"); shot("q01-4-velas", 2_000)
         assertTrue(leitor.focarTitulo("3 meses")); key(down); ate("o gráfico recebe o foco e mostra o último ponto") { tem("abriu") || tem("OK marca este ponto") }; repeat(6) { key(left, gap = 90) }; shot("q01-5-cursor"); key(ok); repeat(9) { key(left, gap = 90) }; ate("mede entre dois pontos") { textos().any { it.startsWith("de ") && " para " in it } }; shot("q01-6-medida")
         key(ok); repeat(30) { if (leitor.foco()?.texto?.startsWith("Faixa") != true) key(right, gap = 60) }; assertTrue("na ponta, a seta vai para os números: ${foco()}", leitor.foco()!!.texto.isNotEmpty()); repeat(16) { if (!foco().startsWith("Quanto balança")) key(down, gap = 200) }; toca("Quanto balança"); ate("explica o número") { tem("A volatilidade") }; shot("q01-7-explica"); key(back)
-        key(back); ate("a volta cai no mesmo ativo") { foco().startsWith("XRP") }; key(up, up); key(up); assertTrue("para cima, a aba acesa: ${foco()}", foco() == "Minha lista"); key(back); ate("sai para onde estava") { com.fglauncher.app.remote.Front.now !is ToolsActivity }
+        key(back); ate("a volta cai no mesmo ativo") { foco().startsWith("XRP") }; for (x in listOf("Ethereum", "Bitcoin", "Minha lista")) { key(up); ate("para cima, $x", 6_000) { foco().startsWith(x) } }; key(back); ate("sai para onde estava") { com.fglauncher.app.remote.Front.now !is ToolsActivity }
     }
 
     /** Cada aba, com o que ela tem de verdade. */
