@@ -3,7 +3,7 @@
 
 Não faz parte do aplicativo. Roda no GitHub com [cotacoes] na mensagem do commit; com [cotacoes:nome], só aquela parte.
 """
-import csv, datetime, io, json, re, sys, time, urllib.error, urllib.request, zipfile
+import csv, datetime, io, json, pathlib, re, sys, time, urllib.error, urllib.request, zipfile
 
 APP = "FGLauncher/1.9 (https://github.com/maisumfernando/fg-launcher)"
 
@@ -107,6 +107,19 @@ def sonda():
     s, b, h, t = pede("https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/3?formato=json"); print(re.sub(r"<[^>]+>", " ", b.decode("utf-8", "replace"))[:1500])
 
 
-quais = re.findall(r"\[cotacoes:([a-z,]+)\]", " ".join(sys.argv[1:])); quais = quais[0].split(",") if quais else ["cripto", "moedas", "juros", "tesouro", "fundos", "mundo"]
+def cripto2():
+    """A segunda versão da CoinLore, a documentada hoje."""
+    b = "https://api.coinlore.net/api/v2"; onde = pathlib.Path("telas"); onde.mkdir(exist_ok=True)
+    for nome, u in {"tickers": "/tickers/?start=0&limit=100&currency=BRL", "price": "/price/?ids=90,80,58&vs=brl,usd", "ticker": "/ticker/?id=90,58&currencies=BRL,USD", "ohlcv": "/coin/ohlcv/?coin=90&limit=365", "history": "/coin/history/?id=90&interval=30m", "spark24": "/sparklines/?ids=90,80,58&period=24h", "spark30": "/sparklines/?ids=90&period=30d", "spark1y": "/sparklines/?ids=90&period=1y", "movers": "/movers/?sort=24h", "medo": "/fear-and-greed/", "tecnicos": "/coin/technicals/?id=90", "desempenho": "/performance/?id=90", "ficha": "/coin/info/?id=90", "busca": "/search/?q=xrp", "moedas": "/currencies/", "global": "/global/", "setores": "/sectors/", "mercados": "/coin/markets/?id=90"}.items():
+        s, x, h, t = pede(b + u); print(f"\n### {nome} {u}: {s} em {t:.2f} s, {len(x)} bytes, idade {h.get('Age')}, {h.get('Last-Modified') or h.get('last-modified')}, {h.get('Cache-Control')}, limite {[(k, v) for k, v in h.items() if 'limit' in k.lower() or 'retry' in k.lower()]}\n    {x[:1500].decode('utf-8', 'replace')}\n    ... {x[-300:].decode('utf-8', 'replace')}"); time.sleep(1)
+    print("\n### de quanto em quanto tempo o preço muda, em dez minutos")
+    antes = None
+    for i in range(20):
+        s, x, h, t = pede(b + "/price/?ids=90,58&vs=usd"); y = x.decode("utf-8", "replace")
+        if y != antes: print("   ", time.strftime("%H:%M:%S"), y[:400])
+        antes = y; time.sleep(30)
+
+
+quais = re.findall(r"\[cotacoes:([a-z0-9,]+)\]", " ".join(sys.argv[1:])); quais = quais[0].split(",") if quais else ["cripto", "moedas", "juros", "tesouro", "fundos", "mundo"]
 for q in quais:
     if q in globals(): print("\n\n==================", q); globals()[q]()
