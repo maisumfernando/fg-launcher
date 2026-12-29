@@ -23,7 +23,11 @@ def olha(segundos):
         time.sleep(1.5)
     return None
 def abre_se(p): return "/" in sh(f"cmd package resolve-activity --brief -c android.intent.category.LEANBACK_LAUNCHER {p}")
-AJ = next((p for p in ("com.android.tv.settings", "com.google.android.youtube.tv", "com.android.vending", "com.google.android.videos", "com.google.android.play.games") if abre_se(p)), "com.android.vending"); print("o aplicativo escolhido:", AJ)
+AJ = next((p for p in ("com.android.tv.settings", "com.google.android.youtube.tv", "com.android.vending", "com.google.android.videos", "com.google.android.play.games") if abre_se(p)), None)
+if not AJ:
+    # A TV simulada do Android 8 não traz nenhum desses: vale qualquer um que ela tenha e que se abra.
+    achados = [m[1] for k in ("LEANBACK_LAUNCHER", "LAUNCHER") for m in re.finditer(r"([\w.]+)/[\w.$]+", sh(f"cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.{k}")) if m[1] != P]; print("os que se abrem:", achados[:12]); AJ = next(iter(achados), "com.android.vending")
+print("o aplicativo escolhido:", AJ)
 calma(); sh("svc power stayon false; settings put system screen_off_timeout 1800000"); print("Android", API, flush=True)
 
 if ANTIGA.exists():
@@ -47,7 +51,7 @@ com(startApp="macro:m1", macros=[{"id": "m1", "name": "Noite", "steps": ["off", 
 # Numa TV fraca, a loja leva vários segundos para abrir, e sem conta ela às vezes se fecha em seguida: vale o Android ter recebido o pedido.
 pediu = lambda: bool(re.search(rf"START u0 .*{re.escape(AJ)}", adb("logcat", "-d", "-s", "ActivityManager:I", "ActivityTaskManager:I"))); t0 = time.time()
 while time.time() - t0 < 25 and not (frente() == AJ or pediu()): time.sleep(1.5)
-vale(acordada() and (frente() == AJ or pediu()), f"numa macro, só o passo que desliga a TV é pulado (acesa: {acordada()}, na frente {frente()}, pedido ao Android: {pediu()})"); vale(guardado().get("startApp") == "macro:m1", "e a macro continua escolhida"); print("   ", fg()[-6:], flush=True)
+vale(acordada() and (frente() == AJ or pediu()), f"numa macro, só o passo que desliga a TV é pulado (acesa: {acordada()}, na frente {frente()}, pedido ao Android: {pediu()})"); foto(f"partida-{API}-macro"); print("   pedidos:", [l[-150:] for l in adb("logcat", "-d", "-s", "ActivityManager:I", "ActivityTaskManager:I").splitlines() if "START u0" in l][-4:]); vale(guardado().get("startApp") == "macro:m1", "e a macro continua escolhida"); print("   ", fg()[-6:], flush=True)
 
 print("== os ajustes do HDMI que a 1.7 deixava em branco", flush=True)
 CEC = ["hdmi_control_enabled", "hdmi_control_auto_device_off_enabled", "hdmi_control_auto_wakeup_enabled"]
