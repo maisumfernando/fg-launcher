@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Pergunta às fontes de verdade das Cotações o que elas trazem, com que atraso, de que tamanho e com que licença.
+
+Não faz parte do aplicativo. Roda no GitHub com [cotacoes] na mensagem do commit; com [cotacoes:nome], só aquela parte.
+"""
+import csv, datetime, io, json, re, sys, time, urllib.error, urllib.request, zipfile
+
+APP = "FGLauncher/1.9 (https://github.com/maisumfernando/fg-launcher)"
+
+
+def pede(url, limite=None, corpo=None):
+    r = urllib.request.Request(url, headers={"User-Agent": APP, "Accept": "*/*"}, data=corpo)
+    t = time.time()
+    try:
+        with urllib.request.urlopen(r, timeout=60) as x: b = x.read(limite) if limite else x.read(); return x.status, b, dict(x.headers), time.time() - t
+    except urllib.error.HTTPError as e: return e.code, e.read()[:300], dict(e.headers), time.time() - t
+    except Exception as e: return 0, str(e).encode(), {}, time.time() - t
+
+
+def mostra(nome, url, n=700, limite=None):
+    s, b, h, t = pede(url, limite); quando = {k: v for k, v in h.items() if k.lower() in ("cache-control", "age", "last-modified", "content-length", "content-type", "x-ratelimit-limit", "x-ratelimit-remaining", "retry-after", "access-control-allow-origin")}
+    print(f"\n### {nome}\n    {url}\n    {s} em {t:.2f} s, {len(b)} bytes, {quando}\n    {b[:n].decode('utf-8', 'replace')}"); time.sleep(1.1); return s, b
+
+
+def cripto():
+    for base in ("https://api.coinlore.net/api", "https://api.coinlore.net/api/v3", "https://api.coinlore.com/api", "https://api.coinlore.com/v3"):
+        mostra("coinlore global em " + base, base + "/global/", 300)
+    b = "https://api.coinlore.net/api"
+    for nome, u in {"tickers em reais": "/tickers/?start=0&limit=3&currency=BRL", "price": "/price/?ids=90,80&vs=brl,usd&include=change_24h", "ticker": "/ticker/?id=90&currency=BRL", "ohlcv": "/coin/ohlcv/?coin=90&limit=3", "history": "/coin/history/?id=90&interval=30m&limit=4",
+                    "sparklines": "/sparklines/?ids=90,80&period=24h", "sparklines 1y": "/sparklines/?ids=90&period=1y", "movers": "/movers/?sort=24h", "medo": "/fear-and-greed/", "tecnicos": "/coin/technicals/?id=90", "desempenho": "/performance/?id=90", "ficha": "/coin/info/?id=90", "busca": "/search/?q=xrp", "moedas": "/currencies/", "setores": "/sectors/", "liquidez": "/coin/liquidity/?id=90", "todas": "/assets/"}.items(): mostra("coinlore " + nome, b + u, 1200)
+
+
+def moedas():
+    d = datetime.date.today(); ini = (d - datetime.timedelta(days=6)).strftime("%m-%d-%Y"); fim = d.strftime("%m-%d-%Y")
+    p = "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/"
+    mostra("PTAX, moedas", p + "Moedas?$top=100&$format=json", 1500)
+    mostra("PTAX do dólar com os boletins do dia", p + f"CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?@moeda='USD'&@dataInicial='{ini}'&@dataFinalCotacao='{fim}'&$top=100&$orderby=dataHoraCotacao%20desc&$format=json", 2500)
+    mostra("BCE hoje", "https://api.frankfurter.dev/v1/latest?base=USD", 900)
+    s, b = mostra("BCE, um ano de euro e dólar em reais", f"https://api.frankfurter.dev/v1/{d.replace(year=d.year - 1)}..?base=USD&symbols=BRL", 300)
+    mostra("frankfurter v2", "https://api.frankfurter.dev/v2/rates?base=USD", 600)
+    mostra("frankfurter, moedas", "https://api.frankfurter.dev/v1/currencies", 900)
+
+
+def juros():
+    for n, c in {"Selic meta": 432, "Selic do dia": 11, "Selic ao ano": 1178, "CDI do dia": 12, "CDI ao ano": 4389, "IPCA mês": 433, "IPCA 12 meses": 13522, "INPC": 188, "IGP-M": 189, "IGP-DI": 190, "IPCA-15": 7478, "Poupança": 195, "TR": 226, "TLP": 27572, "Dólar venda": 1, "Euro venda": 21619, "Ibovespa": 7, "Ouro BM&F": 4, "Reservas": 13621, "PIB 12 meses": 4382, "Desemprego": 24369, "Dívida/PIB": 13762, "Índice de commodities": 27574}.items():
+        mostra(f"BCB {c} {n}", f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{c}/dados/ultimos/3?formato=json", 260)
+    d = datetime.date.today()
+    mostra("BCB, dez anos de Selic", f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados?formato=json&dataInicial=01/01/2017&dataFinal={d.strftime('%d/%m/%Y')}", 200)
+    mostra("Focus", "https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/ExpectativasMercadoAnuais?$top=8&$orderby=Data%20desc&$format=json&$filter=Indicador%20eq%20'Selic'", 1500)
+    mostra("Focus top", "https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/ExpectativasMercadoAnuais?$top=60&$orderby=Data%20desc&$format=json&$filter=baseCalculo%20eq%200", 3000)
+
+
+def tesouro():
+    s, b = mostra("Tesouro, ficha", "https://www.tesourotransparente.gov.br/ckan/api/3/action/package_show?id=taxas-dos-titulos-ofertados-pelo-tesouro-direto", 100)
+    if s == 200:
+        r = json.loads(b)["result"]; print("   LICENÇA:", r.get("license_id"), r.get("license_title"), r.get("license_url"), "atualizado", r.get("metadata_modified")); print("   ", [(x["name"], x["format"], x.get("size"), x["url"]) for x in r["resources"]])
+        print("    notas:", (r.get("notes") or "")[:600])
+        u = next(x["url"] for x in r["resources"] if x["format"].upper() == "CSV")
+        s, c, h, t = pede(u); print(f"   CSV: {s}, {len(c)} bytes em {t:.1f} s, {h.get('Last-Modified')} {h.get('ETag')} aceita pedaços: {h.get('Accept-Ranges')}")
+        if s == 200:
+            l = c.decode("latin1").splitlines(); print("   ", l[0]); print("    primeira:", l[1:3], "\n    última:", l[-2:]); datas = [x.split(";")[2] for x in l[1:]]; d = max(datas, key=lambda x: x.split("/")[::-1]); print("    dia mais novo:", d, "linhas:", len(l)); [print("     ", x) for x in l if x.split(";")[2:3] == [d]]
+    mostra("Tesouro Direto, preços do dia no site", "https://www.tesourodireto.com.br/json/br/com/b3/tesourodireto/service/api/treasurybondsinfo.json", 600)
+    mostra("Tesouro Direto, rendimento do dia", "https://www.tesourodireto.com.br/documents/d/guest/rendimento-resgatar-csv", 600)
+
+
+def fundos():
+    for i in ("fi-doc-inf_diario", "fi-cad", "fii-doc-inf_mensal", "cia_aberta-doc-dfp", "cia_aberta-cad"):
+        s, b, h, t = pede("https://dados.cvm.gov.br/api/3/action/package_show?id=" + i)
+        if s == 200: r = json.loads(b)["result"]; print("\n### CVM", i, "| LICENÇA:", r.get("license_id"), r.get("license_title"), "|", (r.get("notes") or "")[:500].replace("\n", " ")); print("   ", [(x["name"], x.get("size"), x["url"]) for x in r["resources"]][-4:])
+        else: print("\n### CVM", i, s, b[:200])
+    d = datetime.date.today(); m = d.strftime("%Y%m")
+    s, b, h, t = pede(f"https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS/inf_diario_fi_{m}.zip"); print(f"\n### cotas de {m}: {s}, {len(b)} bytes em {t:.1f} s, {h.get('Last-Modified')}")
+    if s == 200:
+        z = zipfile.ZipFile(io.BytesIO(b)); n = z.namelist()[0]; linhas = list(csv.DictReader(io.TextIOWrapper(z.open(n), "latin1"), delimiter=";")); print("   ", n, len(linhas), "linhas;", linhas[0]); dias = sorted({x["DT_COMPTC"] for x in linhas}); print("    dias:", dias)
+        ult = {}; [ult.__setitem__(x.get("CNPJ_FUNDO_CLASSE") or x.get("CNPJ_FUNDO"), x) for x in linhas]
+        for corte in (1, 50, 100, 500, 1000, 5000): print("    fundos com ao menos", corte, "cotistas:", sum(int(float(x["NR_COTST"] or 0)) >= corte for x in ult.values()))
+        for x in dias[-4:]: print("    com cota em", x, sum(l["DT_COMPTC"] == x for l in linhas))
+    s, b, h, t = pede("https://dados.cvm.gov.br/dados/FI/CAD/DADOS/"); print("\n### cadastro:", s, re.findall(r'href="([^"]+)"', b.decode("latin1"))[:30])
+    s, b, h, t = pede("https://dados.cvm.gov.br/dados/FI/CAD/DADOS/registro_fundo_classe.zip"); print("\n### registro:", s, len(b))
+    if s == 200:
+        z = zipfile.ZipFile(io.BytesIO(b))
+        for n in z.namelist(): t = z.read(n).decode("latin1").splitlines(); print("   ", n, len(t), t[0], "\n      ", t[1][:400])
+    s, b, h, t = pede("https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS/"); print("\n### FII:", s, re.findall(r'href="([^"]+zip)"', b.decode("latin1")))
+    s, b, h, t = pede(f"https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS/inf_mensal_fii_{d.year}.zip"); print("### FII do ano:", s, len(b))
+    if s == 200:
+        z = zipfile.ZipFile(io.BytesIO(b))
+        for n in z.namelist(): t = z.read(n).decode("latin1").splitlines(); print("   ", n, len(t), t[0], "\n      ", t[-1][:600])
+
+
+def mundo():
+    d = datetime.date.today()
+    mostra("Tesouro dos EUA, curva", f"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month={d.strftime('%Y%m')}", 1500)
+    mostra("BCE, taxas", "https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV?lastNObservations=2&format=csvdata", 600)
+    mostra("Fed de Nova York, SOFR", "https://markets.newyorkfed.org/api/rates/all/latest.json", 900)
+    mostra("Banco Mundial, matérias-primas", "https://thedocs.worldbank.org/en/doc/18675f1d1639c7a34d463f59263ba0a2-0050012025/world-bank-commodities-price-data-the-pink-sheet.html", 200)
+
+
+quais = re.findall(r"\[cotacoes:([a-z,]+)\]", " ".join(sys.argv[1:])); quais = quais[0].split(",") if quais else ["cripto", "moedas", "juros", "tesouro", "fundos", "mundo"]
+for q in quais:
+    if q in globals(): print("\n\n==================", q); globals()[q]()

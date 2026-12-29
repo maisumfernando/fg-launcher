@@ -1,0 +1,28 @@
+# Pergunta às fontes de verdade das Cotações o que elas trazem e com que atraso. Só roda quando a mensagem do commit traz [cotacoes]
+# (ou [cotacoes:cripto,juros], só essas), e [cotacoes:grafico] abre os componentes do TradingView e guarda as imagens.
+name: Conferir as cotações
+on:
+  push:
+    branches: ['ensaio/**']
+permissions:
+  contents: read
+jobs:
+  fontes:
+    if: contains(github.event.head_commit.message, '[cotacoes')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          MENSAGEM: ${{ github.event.head_commit.message }}
+        run: python3 -u tools/cotacoes.py "$MENSAGEM"
+  grafico:
+    if: contains(github.event.head_commit.message, '[cotacoes]') || contains(github.event.head_commit.message, '[cotacoes:grafico')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/ver && cp tools/cotacoes_grafico/ver.mjs /tmp/ver/ && cd /tmp/ver && npm init -y > /dev/null && npm i --silent playwright@1.55.0 && npx playwright install --with-deps chromium > /dev/null
+          node ver.mjs
+          pip install --quiet pillow; cd "$GITHUB_WORKSPACE" && python3 tools/capturas_no_registro.py /tmp/ver/telas 70 1280
