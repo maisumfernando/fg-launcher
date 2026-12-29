@@ -183,7 +183,7 @@ def prepara(apk, protegidos, muda=None, logo=None, casa="só a do launcher"):
         sh(f"am start -W -n {P}/.MainActivity"); time.sleep(3)
         if '"acai"' in sh(f"cat {D}/config.json"): break
         # No Android 14 emulado, logo depois de desinstalar e instalar de novo, o sistema às vezes põe a tela na fila e não cria o processo: a pasta do launcher nem existe. Abrir outra vez resolve.
-        print("a configuração não pegou; de novo", flush=True); sh(f"am force-stop {P}; sleep 2; cp /data/local/tmp/config.json {D}/config.json; rm -f {D}/config.anterior.json; chown $(stat -c %u:%g {D}) {D}/config.json; restorecon -R {D}")
+        print("a configuração não pegou; de novo", flush=True); sh(f"am force-stop {P}; sleep 2; cp /data/local/tmp/config.json {D}/config.json; rm -f {D}/config.anterior.json; chown $(stat -c %u:%g {D}) {D}/config.json; restorecon -R {D}; p=$(pidof {P}); [ -n \"$p\" ] && kill -9 $p")
     # Sem a configuração, o launcher está na primeira abertura, e aí volta sozinho para a frente cada vez que o assistente liga: o resto do teste não valeria.
     print("com a configuração:", '"acai"' in sh(f"cat {D}/config.json"), flush=True)
     for _ in range(5):
