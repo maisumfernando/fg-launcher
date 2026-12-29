@@ -1,8 +1,8 @@
 // Abre os componentes gratuitos do TradingView numa tela de 1080p e guarda o que aparece, quanto pesa e quanto demora. Não faz parte do aplicativo.
-import { chromium } from 'playwright'
+import { chromium } from 'playwright-core'
 import { mkdirSync } from 'fs'
 mkdirSync('telas', { recursive: true })
-const b = await chromium.launch()
+const b = await chromium.launch({ channel: 'chrome' })
 const peca = (nome, c) => `<!doctype html><meta name=viewport content="width=device-width"><style>html,body{margin:0;height:100%;background:#17110d}.tradingview-widget-container{height:100%}</style><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget" style="height:calc(100% - 32px)"></div><div class="tradingview-widget-copyright"><a href="https://br.tradingview.com/" rel="noopener nofollow" target="_blank">TradingView</a></div><script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-${nome}.js" async>${JSON.stringify(c)}</script></div>`
 const base = { colorTheme: 'dark', isTransparent: true, locale: 'br', width: '100%', height: '100%' }
 const simbolos = ['BMFBOVESPA:PETR4', 'BMFBOVESPA:IBOV', 'BMFBOVESPA:HGLG11', 'BMFBOVESPA:BOVA11', 'BMFBOVESPA:AAPL34', 'BMFBOVESPA:WIN1!', 'BMFBOVESPA:WDO1!', 'BMFBOVESPA:BGI1!', 'BMFBOVESPA:ICF1!', 'BMFBOVESPA:DI1F2029', 'NASDAQ:AAPL', 'SP:SPX', 'TVC:GOLD', 'TVC:USOIL', 'TVC:US10Y', 'CBOT:ZS1!', 'FX_IDC:USDBRL', 'BITSTAMP:BTCUSD', 'BINANCE:BTCBRL', 'EURONEXT:MC', 'LSE:VOD', 'TSE:7203', 'HKEX:700', 'INDEX:DXY', 'BMFBOVESPA:IFIX']
