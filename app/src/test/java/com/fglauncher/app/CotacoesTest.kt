@@ -115,6 +115,14 @@ class CotacoesTest {
         falso.fora = true; Moment.clock = { MercadoFalso.AGORA + 11 * 60 }; r.refresh(listOf("coin:90")); logo("a tela percebe: $vi") { vi.lastOrNull() == true }
     }
 
+    @Test fun `o mesmo preco com um carimbo mais novo continua com a hora em que apareceu`() = runBlocking {
+        val r = repo(); val l = listOf("coin:90"); r.refresh(l); val at = r.quotes["coin:90"]!!.at
+        fun depois(s: Long, preco: String? = null) { Moment.clock = { MercadoFalso.AGORA + s }; falso.troca = { u, j -> if ("/ticker/" !in u) j else j.replace("19:16:02Z", java.time.Instant.ofEpochSecond(at + s).toString().substringAfter('T')).let { if (preco == null) it else it.replace("47918.571578947", preco) } }; r.hurry() }
+        depois(60); r.refresh(l); assertEquals("os mesmos números, um minuto depois", at, r.quotes["coin:90"]!!.at)
+        depois(11 * 60); r.refresh(l); assertTrue("a fonte responde, mas parou", r.stale(moeda("90"), r.quotes["coin:90"]!!)); assertTrue(r.lost.isEmpty())
+        depois(13 * 60, "47920.5"); r.refresh(l); assertEquals("um preço novo leva a hora nova", at + 13 * 60, r.quotes["coin:90"]!!.at); assertFalse(r.stale(moeda("90"), r.quotes["coin:90"]!!))
+    }
+
     @Test fun `entre uma pergunta e a outra a idade do preco tambem e conferida`() = runBlocking {
         val r = repo(); r.beat = 1; scope.launch { r.follow(listOf("coin:90")) }; logo("o primeiro preço") { r.quotes["coin:90"] != null }
         val q = r.quotes["coin:90"]!!; val tela = naTela { r.stale(moeda("90"), q) }; logo("em dia") { tela.toList() == listOf(false) }; val n = falso.perguntas.size

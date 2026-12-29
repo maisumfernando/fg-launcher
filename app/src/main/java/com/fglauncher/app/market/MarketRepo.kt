@@ -174,7 +174,12 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
     }
     /** A fonte junta os preços a cada dois minutos: pergunta-se poucos segundos depois de cada vez, e não num ritmo próprio, que os mostraria sempre atrasados. */
     private fun pace(what: String, got: List<Pair<Asset, Quote>>) { val at = got.maxOf { it.second.at }; val next = at + LORE_STEP + 7 - Moment.now(); again(what, if (next < 8) 25 else next.coerceAtMost(LORE_STEP + 10L)) }
-    private fun take(got: List<Pair<Asset, Quote>>) { got.forEach { (a, q) -> quotes[a.key] = q }; turn++ }
+    private fun take(got: List<Pair<Asset, Quote>>) { got.forEach { (a, q) -> quotes[a.key] = quotes[a.key]?.let { old -> since(old, q) } ?: q }; turn++ }
+    /**
+     * A CoinLore carimba a lista grande um minuto depois da pequena, com os mesmos números: quando o preço e o volume são idênticos, vale a hora
+     * em que eles apareceram pela primeira vez. Entre as cem maiores, o volume nunca fica igual: se ficou, é a fonte que parou, mesmo dizendo que não.
+     */
+    private fun since(old: Quote, q: Quote): Quote? = if (old.unit == q.unit && q.volume > 0 && old.usd == q.usd && old.volume == q.volume && (q.at - old.at <= LORE_STEP || q.rank in 1..100)) q.copy(at = minOf(old.at, q.at)) else null
     /** A CoinLore não conhece todas as moedas do mundo: nas que faltam, os preços aparecem em dólar. */
     private fun coinUnit(u: String) = if (u in LORE_MONEY) u else "USD"
 
