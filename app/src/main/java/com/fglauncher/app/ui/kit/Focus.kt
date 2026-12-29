@@ -238,7 +238,7 @@ private fun HaloSheet(halo: Halo, under: Boolean, modifier: Modifier) {
     Layout({ Spacer(Modifier.drawBehind { with(halo) { paint(under, margin, c, glow, glass) } }) }, modifier) { m, _ ->
         val box = halo.sheet(under, margin)
         val p = if (box == null) null else m[0].measure(Constraints.fixed(box.width, box.height))
-        layout(0, 0) { if (box != null) p?.placeWithLayer(box.left, box.top) }
+        layout(0, 0) { if (box != null) p?.placeWithLayer(box.left, box.top) { if (Cut.on("recorte")) clip = true } }
     }
 }
 

@@ -159,7 +159,9 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
     fun light(change: (com.fglauncher.app.core.Config) -> com.fglauncher.app.core.Config) { hub.store.edit(change); if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) }
 
     // Flutua no canto de cima e tem a altura do que há nele: só vai de ponta a ponta quando a pessoa pôs blocos para isso.
-    Glass(Modifier.padding(vertical = 18.dp, horizontal = 22.dp).occupies("painel").width(BOARD).heightIn(max = tall).graphicsLayer { translationX = ahead * x.value * (BOARD + 30.dp).toPx(); alpha = (1.35f - x.value).coerceIn(0f, 1f); if (com.fglauncher.app.ui.kit.Cut.on("folha") && x.value == 0f) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.onPreviewKeyEvent { bench.keys(it.nativeKeyEvent, ahead) }, corner = 26.dp) {
+    val snug = com.fglauncher.app.ui.kit.Cut.on("bloco")
+    val slide: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit = { translationX = ahead * x.value * (BOARD + 30.dp).toPx(); alpha = (1.35f - x.value).coerceIn(0f, 1f); if (snug) clip = true; if (com.fglauncher.app.ui.kit.Cut.on("folha") && x.value == 0f) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    Glass((if (snug) Modifier.graphicsLayer(slide) else Modifier).padding(vertical = 18.dp, horizontal = 22.dp).occupies("painel").width(BOARD).heightIn(max = tall).then(if (snug) Modifier else Modifier.graphicsLayer(slide)).onPreviewKeyEvent { bench.keys(it.nativeKeyEvent, ahead) }, corner = 26.dp) {
         Column(Modifier.fillMaxWidth().keepFocus()) {
             var above by remember { mutableStateOf(false) }
             val seat = c.raised.copy(alpha = if (c.dark) 0.85f else 0.95f)
