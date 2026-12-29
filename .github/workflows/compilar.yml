@@ -30,4 +30,4 @@ jobs:
       - name: A amostra do leitor de apresentações
         run: python3 tools/amostra/montar.py --conferir
       - name: Compilar e testar
-        run: ./gradlew --no-daemon --continue assembleCompletaDebug :ponte:assembleDebug testCompletaDebugUnitTest
+        run: ./gradlew --no-daemon --continue assembleCompletaDebug :app:compileCompletaDebugAndroidTestKotlin :ponte:assembleDebug testCompletaDebugUnitTest

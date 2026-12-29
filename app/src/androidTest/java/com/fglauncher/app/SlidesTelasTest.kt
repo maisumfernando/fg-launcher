@@ -306,10 +306,20 @@ class SlidesTelasTest {
         } finally { main { runCatching { stage.windowManager.removeViewImmediate(frame); web!!.destroy() } } }
     }
 
+    /** O pendrive de mentira. Numa TV simulada lenta ele demora a aparecer, e às vezes é preciso pedi-lo de novo. */
+    private fun disco(): String? {
+        for (i in 0..20) {
+            sh("sm list-disks").trim().lines().lastOrNull { it.startsWith("disk:") }?.let { return it }
+            if (i % 7 == 6) { sh("sm set-virtual-disk false"); Thread.sleep(800); sh("sm set-virtual-disk true") }
+            Thread.sleep(1_500)
+        }
+        return null
+    }
+
     @Test fun s10_do_pendrive() {
         // A tela já aberta percebe o pendrive que acabou de ser ligado.
         app.startActivity(Intent(app, ToolsActivity::class.java).putExtra("tool", "slides").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); assertTrue("diz o que fazer com um pendrive", eyes.espera(25_000) { eyes.tem("Ligue um pendrive na entrada USB da TV") })
-        log("disco: " + sh("sm set-virtual-disk true")); Thread.sleep(2_500); fun disco() = sh("sm list-disks").trim().lines().lastOrNull { it.startsWith("disk:") }; for (i in 0..20) { if (disco() != null) break; if (i % 7 == 6) { sh("sm set-virtual-disk false"); Thread.sleep(800); sh("sm set-virtual-disk true") }; Thread.sleep(1_500) }; val disk = disco() ?: error("sem disco"); sh("sm partition $disk public"); var v: com.fglauncher.app.files.Volume? = null
+        log("disco: " + sh("sm set-virtual-disk true")); Thread.sleep(2_500); val disk = disco() ?: error("sem disco"); sh("sm partition $disk public"); var v: com.fglauncher.app.files.Volume? = null
         for (i in 0 until 60) { v = hub.files.volumes().firstOrNull { it.removable && it.root.canRead() }; if (v != null) break; Thread.sleep(400) }; assertNotNull("pendrive", v); Thread.sleep(800); val f = File(v!!.root, "Aula do pendrive.pptx"); doc("aula.pptx").copyTo(f, true); sh("sync")
         assertTrue("a tela aberta percebeu: ${eyes.textos()}", eyes.espera(15_000) { eyes.tem("Escolha uma apresentação do pendrive") }); shot("s10-0-percebeu", 500); main { Front.now?.finish() }; Thread.sleep(700)
         app.startActivity(Intent(app, ToolsActivity::class.java).putExtra("tool", "slides").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); assertTrue("aparece na ferramenta", eyes.espera(25_000) { eyes.tem("Aula do pendrive") }); shot("s10-1-ferramenta", 500)

@@ -136,8 +136,18 @@ class PdfTelasTest {
         val p = main { r.page }; assertEquals("nada aberto por cima", 69, p); key(back); until("um Voltar sai do documento") { Front.now !is PdfActivity }; Thread.sleep(1_000); main { PdfActivity.open(app, book) }; until("abriu de novo", 20_000) { (Front.now as? PdfActivity)?.open?.let { it !== r } == true }; until("de onde parou") { (Front.now as PdfActivity).open!!.page == p }; shot("p02-11-de-volta", 1_300)
     }
 
+    /** O pendrive de mentira. Numa TV simulada lenta ele demora a aparecer, e às vezes é preciso pedi-lo de novo. */
+    private fun disco(): String? {
+        for (i in 0..20) {
+            sh("sm list-disks").trim().lines().lastOrNull { it.startsWith("disk:") }?.let { return it }
+            if (i % 7 == 6) { sh("sm set-virtual-disk false"); Thread.sleep(800); sh("sm set-virtual-disk true") }
+            Thread.sleep(1_500)
+        }
+        return null
+    }
+
     @Test fun p03_do_pendrive() {
-        log("disco: " + sh("sm set-virtual-disk true")); Thread.sleep(2_500); fun disco() = sh("sm list-disks").trim().lines().lastOrNull { it.startsWith("disk:") }; for (i in 0..20) { if (disco() != null) break; if (i % 7 == 6) { sh("sm set-virtual-disk false"); Thread.sleep(800); sh("sm set-virtual-disk true") }; Thread.sleep(1_500) }; val disk = disco() ?: error("sem disco"); sh("sm partition $disk public"); var v: com.fglauncher.app.files.Volume? = null
+        log("disco: " + sh("sm set-virtual-disk true")); Thread.sleep(2_500); val disk = disco() ?: error("sem disco"); sh("sm partition $disk public"); var v: com.fglauncher.app.files.Volume? = null
         for (i in 0 until 60) { v = hub.files.volumes().firstOrNull { it.removable && it.root.canRead() }; if (v != null) break; Thread.sleep(400) }; assertNotNull("pendrive", v); val f = File(v!!.root, "Livro do pendrive.pdf"); Thread.sleep(800); book.copyTo(f, true); sh("sync")
         main { PdfActivity.open(app, f) }; until("abriu do pendrive", 25_000) { (Front.now as? PdfActivity)?.open != null }; val r = (Front.now as PdfActivity).open!!; shot("p03-1-do-pendrive", 1_500)
         log("retirar: " + sh("sm set-virtual-disk false")); Thread.sleep(6_000); assertTrue("o launcher continua de pé e o documento, aberto", Front.now is PdfActivity)
