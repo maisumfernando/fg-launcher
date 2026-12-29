@@ -405,6 +405,20 @@ class NovidadesTest {
         assertTrue("mediu: $medidos", medidos > 150); assertEquals("todo texto se lê", emptyList<String>(), falhas.take(8))
     }
 
+    /** A imagem do aviso no canal: Ajustes, Aparência, como vem de fábrica, com a grade de temas inteira, sobre paisagens que vêm no launcher. Só neste ramo. */
+    @Test fun n90_post() {
+        val d = Config(); conf { it.copy(theme = d.theme, glass = d.glass, glassBlur = d.glassBlur, veil = d.veil, light = d.light, ambient = AmbientKind.PHOTO) }
+        home()
+        for (nome in listOf("aurora", "kungsleden", "geiranger", "bisajarvi", "reine", "svalbard")) {
+            ins.runOnMainSync { val c = "file:///android_asset/paisagens/$nome.webp"; hub.photos.pin(com.fglauncher.app.data.Photo(c, "", "", "", c, c)) }; Thread.sleep(3_600)
+            com.fglauncher.app.ui.settings.openAt.value = "aparencia"; open(Place.SETTINGS); leitor.espera(6_000) { leitor.tem("Claro ou escuro") || leitor.tem("Café") }
+            Thread.sleep(2_500); shot("post-$nome-lista", 0)
+            for ((i, t) in listOf("Vidro líquido", "Café").withIndex()) { log("foco em $t: ${leitor.focar(t)}"); shot("post-$nome-tema$i", 1_600) }
+            ins.runOnMainSync { MainActivity.current?.press(KeyEvent.KEYCODE_HOME) }; Thread.sleep(900)
+        }
+        conf { it.copy(photoPinned = "") }
+    }
+
     /** Guarda, numa imagem só, os itens medidos, ampliados, para olhar de perto. */
     private fun folha(nome: String, cortes: List<android.graphics.Bitmap>) {
         if (cortes.isEmpty()) return; val z = 3; val w = 1800; val at = ArrayList<Pair<Int, Int>>(); var x = 12; var y = 12; var tall = 0

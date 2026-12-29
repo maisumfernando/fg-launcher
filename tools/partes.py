@@ -167,6 +167,8 @@ TUDO.update({"clima": ("clima", "", 31), "clima14": ("clima", ""), "climafraca":
 # A ampliação da tela: cada roteiro começa do zero, no Android 12 e no 14, na TV comum e no Google TV.
 P8 = "com.fglauncher.app.AmpliarTelasTest"
 TUDO.update({"ampliar" + s: (P8, "", a) for s, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))})
+# A imagem do aviso da 1.8 no canal.
+ANTES["post"] = (n("n90_post"), "", 31)
 SONDA18 = {"sonda18" + s: ("sonda18", "", a) for s, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))}
 FONE = {"celular": ("com.fglauncher.app.CelularTest", "")}
 # A TCL C6K saiu de fábrica com o Android 12 e recebe o 14 por atualização. O que depende do controle, do foco e do sistema passa nos dois.
