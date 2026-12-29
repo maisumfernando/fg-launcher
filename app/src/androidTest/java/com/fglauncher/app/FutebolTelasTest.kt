@@ -80,7 +80,9 @@ class FutebolTelasTest {
         org.junit.Assert.fail("não cheguei ao país $nome: ${foco()}")
     }
     /** Baixa, sem passar pela tela, o que o teste vai mostrar. */
-    private fun baixa(vararg cups: String) = runBlocking { repo.survey(); for (c in cups) { val cup = Cups.of(c)!!; val e = repo.current(cup)!!; repo.load(e); assertTrue("$c responde", repo.season(e) != null) } }
+    private fun baixa(vararg cups: String) = runBlocking { repo.survey(); for (c in cups) { val cup = Cups.of(c)!!
+        // A rede da TV simulada às vezes ainda está subindo.
+        var e = repo.current(cup); for (vez in 1..6) { if (e != null) break; kotlinx.coroutines.delay(3_000); repo.survey(); e = repo.current(cup) }; e!!; repo.load(e); assertTrue("$c responde", repo.season(e) != null) } }
 
     private val palmeiras = Badges.popular.first { it.name == "Palmeiras" }; private val flamengo = Badges.popular.first { it.name == "Flamengo" }
 
