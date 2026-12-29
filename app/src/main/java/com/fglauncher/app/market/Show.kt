@@ -32,7 +32,8 @@ internal object Show {
     fun money(v: Double, unit: String, tight: Boolean = false, places: Int = places(v, tight)): String {
         val f = NumberFormat.getCurrencyInstance(I18n.locale) as? DecimalFormat ?: return "$unit ${number(v, places)}"
         runCatching { f.currency = Currency.getInstance(unit) }
-        f.decimalFormatSymbols = f.decimalFormatSymbols.apply { zeroDigit = '0'; currencySymbol = symbol(unit) }
+        f.decimalFormatSymbols = f.decimalFormatSymbols.apply { zeroDigit = '0'; currencySymbol = symbol(unit).let { if (rtl) MARK + it + MARK else it } }
+        // Em árabe, sem a marca dos dois lados, R$ aparece ao contrário, com o cifrão antes do R.
         f.minimumFractionDigits = if (abs(v) >= 0.1) minOf(places, 2) else places.coerceAtMost(2); f.maximumFractionDigits = places; f.roundingMode = RoundingMode.HALF_EVEN
         // Um preço de quatro casas mostra as quatro: 5,6800 e não 5,68, para a coluna não dançar.
         if (places in 3..4 && abs(v) >= 0.1) f.minimumFractionDigits = places
