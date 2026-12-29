@@ -31,7 +31,8 @@ Papel de parede
 - "Céu da sua cidade": sol, nuvens, neblina, garoa, chuva, tempestade ou neve, de dia, ao entardecer e à noite, conforme o tempo que o relógio já mostra. Não pede nada a mais à internet, pode ficar parado para pesar menos e, sem internet, segue só a hora do dia. O papel de parede de fábrica continua o mesmo
 - A temperatura e a previsão se atualizam quando a TV volta do descanso. Antes, podiam ficar horas paradas no valor de quando ela dormiu
 
-Relógio e capas
+Ícones, relógio e capas
+- Cerca de cinquenta ícones, como o do volume, o dos vídeos e o do celular, tinham um pedaço do desenho fora do lugar. Agora saem certos
 - A sombra das letras do relógio pode ser desligada em Ajustes, Tela inicial, Relógio. De fábrica, ela continua
 - "Trocar a capa" ganhou "Enviar do celular": a imagem chega e já vira a capa daquele aplicativo. Os outros caminhos seguem iguais
 
