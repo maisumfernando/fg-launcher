@@ -110,6 +110,9 @@ class SiteTelasTest {
         val book = File("/sdcard/Documents/${j.getString("livro")}.pdf"); if (!book.exists()) livro(book, j.getString("capitulo"), j.getString("texto"), tag == "ar"); File(app.filesDir, "leituras.json").delete()
         main { hub.readings.of(book)?.let(hub.readings::forget); PdfActivity.open(app, book) }; until("o leitor") { (Front.now as? PdfActivity)?.open != null }; Thread.sleep(1_800); key(ok); shot("$tag+leitor", 1_100); main { Front.now?.finish() }; Thread.sleep(800)
         // A tela inicial, com o foco no primeiro favorito, e com o fundo de dunas.
+        // Abaixo dos favoritos, o que ficou pela metade. As imagens são as paisagens que a página já credita.
+        fun watched(app: String, title: String, detail: String, art: String?, progress: Float) = com.fglauncher.app.core.WatchCard("$app|$title", "demo.$app", title, detail, art?.let { "file:///android_asset/paisagens/mini/$it.webp" }, null, null, progress, 0, System.currentTimeMillis())
+        main { hub.watch.demo(listOf(watched("cine", d[0], "", "geiranger", 0.62f), watched("serie", j.getString("livro"), j.getString("capitulo"), "ryten", 0.28f), watched("infantil", apps[7].label, "", null, 0.45f))) }
         main { app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }; until("a tela inicial") { MainActivity.visible }; Thread.sleep(3_500)
         shot("$tag+02-inicio-foco", 2_500)
         main { hub.store.edit { it.copy(ambient = AmbientKind.LIVING, living = "dunas") } }; shot("$tag+54-dunas", 5_000)
