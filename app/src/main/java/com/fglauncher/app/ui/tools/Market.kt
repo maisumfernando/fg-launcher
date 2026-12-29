@@ -138,13 +138,15 @@ private fun Lists(hub: Hub, shelf: Shelf, onShelf: (Shelf) -> Unit, last: String
 /** A linha de baixo: o que não respondeu, e o lembrete de que isto é informação. */
 @Composable
 private fun Foot(repo: MarketRepo, shelf: Shelf) {
-    val c = Fg.c; val lost = repo.lost.keys.toList()
+    val c = Fg.c
+    val from = when (shelf) { Shelf.COINS -> listOf(Source.COINLORE); Shelf.MONEY -> listOf(Source.FRANKFURTER) + if (repo.money == "BRL") listOf(Source.BACEN) else emptyList(); Shelf.RATES -> listOf(Source.BACEN, Source.TREASURY); Shelf.BONDS -> listOf(Source.TESOURO); Shelf.FUNDS -> listOf(Source.CVM); Shelf.MINE -> repo.mine.mapNotNull(Assets::of).map { repo.source(it, repo.quotes[it.key]) }.distinct(); Shelf.VIEW -> listOf(Source.COINLORE, Source.FRANKFURTER) + if (repo.brazil) listOf(Source.BACEN) else emptyList(); Shelf.PLAY -> emptyList() }
+    // Só quem esta aba usa: a falta do Tesouro não muda nada em quem olha as criptomoedas.
+    val lost = from.filter { repo.lost[it] == true }
     val busy = repo.busy.isNotEmpty() || repo.funds.loading
     Row(Modifier.fillMaxWidth().height(18.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         if (busy) Busy(13.dp)
-        val text = if (repo.funds.loading) t("Lendo o arquivo do mês da CVM, que tem uns 10 MB…") else if (lost.isNotEmpty()) t("Sem resposta de {0}. O que aparece é o último valor lido, com a hora dele.", lost.joinToString(", ") { it.title }) else t("Informação, e não recomendação de investimento.")
+        val text = if (repo.funds.loading) t("Lendo o arquivo do mês da CVM, que tem uns 10 MB…") else if (lost.size > 1 && lost.size == from.size) t("Nenhuma fonte respondeu. Confira a internet da TV.") else if (lost.isNotEmpty()) t("Sem resposta de {0}. O que aparece é o último valor lido, com a hora dele.", lost.joinToString(", ") { it.title }) else t("Informação, e não recomendação de investimento.")
         Txt(text, Type.small, if (lost.isNotEmpty() && !repo.funds.loading) c.danger else c.muted, Modifier.weight(1f), lines = 1)
-        val from = when (shelf) { Shelf.COINS -> listOf(Source.COINLORE); Shelf.MONEY -> listOf(Source.FRANKFURTER) + if (repo.money == "BRL") listOf(Source.BACEN) else emptyList(); Shelf.RATES -> listOf(Source.BACEN, Source.TREASURY); Shelf.BONDS -> listOf(Source.TESOURO); Shelf.FUNDS -> listOf(Source.CVM); Shelf.MINE -> repo.mine.mapNotNull(Assets::of).map { repo.source(it, repo.quotes[it.key]) }.distinct(); Shelf.VIEW -> listOf(Source.COINLORE, Source.FRANKFURTER) + if (repo.brazil) listOf(Source.BACEN) else emptyList(); Shelf.PLAY -> emptyList() }
         if (from.isNotEmpty()) Txt((if (from == listOf(Source.COINLORE)) Source.COINLORE.terms else t("Fontes: {0}", from.joinToString(", ") { it.title })), Type.small, c.muted, lines = 1)
     }
 }

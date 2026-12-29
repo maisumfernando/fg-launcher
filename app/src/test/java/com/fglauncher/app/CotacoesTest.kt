@@ -136,7 +136,8 @@ class CotacoesTest {
     }
 
     @Test fun `quem ja arrumou os atalhos nao ganha o das cotacoes ao atualizar`() {
-        fun le(text: String) = Store.parse(text)!!.current(); fun volta(c: Config) = le(Store.json.encodeToString(Config.serializer(), c))
+        fun le(text: String) = Store.parse(text)!!.current()
+        fun volta(c: Config) = le(Store.json.encodeToString(Config.serializer(), c))
         val base = """"onboarded":true,"desk":{"known":true,"bare":true},"panelGrid":true,"panelTrio":true,"rowsWatch":true,"shortcutsTwo":true"""
         val fabrica = le("{$base}"); assertEquals("quem nunca mexeu recebe", "tool:market", fabrica.shortcutsBelow.last()); assertEquals(fabrica, volta(fabrica))
         val cima = le("""{$base,"shortcuts":["games","tools"]}"""); assertFalse("quem arrumou a fileira de cima fica com a de baixo como era", "tool:market" in cima.shortcutsBelow); assertEquals(Config.defaultBelow - "tool:market", cima.shortcutsBelow); assertEquals("e continua assim", cima, volta(cima))

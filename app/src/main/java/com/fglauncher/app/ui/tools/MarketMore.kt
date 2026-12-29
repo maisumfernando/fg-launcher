@@ -94,7 +94,7 @@ import kotlin.math.pow
 internal fun Panorama(hub: Hub, last: String, go: (Stop) -> Unit) {
     val repo = hub.market; val c = Fg.c; val modals = LocalModals.current
     val heads = (if (repo.money == "BRL") listOf("fx:USD", "fx:EUR", "coin:90", "metal:XAU", "rate:selic", "rate:ipca12") else listOf("coin:90", "coin:80", "metal:XAU", if (repo.money == "EUR") "fx:USD" else "fx:EUR", "metal:XAG", "rate:us10y")).mapNotNull(Assets::of)
-    LaunchedEffect(repo.money) { repo.follow(heads.map { it.key }, true) { repo.picture() } }
+    LaunchedEffect(repo.money) { repo.follow(heads.map { it.key }, true) { repo.picture(); repo.lines(heads.map { it.key }) } }
     val start = rememberStart(repo.top.isEmpty()); val turn = repo.turn
     val coins = remember(turn, repo.top) { repo.top.filter { it.symbol.uppercase() !in Assets.steady }.mapNotNull { a -> repo.quotes[a.key]?.let { a to it } } }
     val open: (Asset) -> Unit = { Assets.keep(it); go(Stop.Page(it.key)) }
@@ -103,7 +103,7 @@ internal fun Panorama(hub: Hub, last: String, go: (Stop) -> Unit) {
         item(key = "mapa") { Row(Modifier.fillMaxWidth().height(284.dp), Arrangement.spacedBy(18.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) { Txt(t("Mapa das criptomoedas"), Type.heading, lines = 1); Txt(t("O tamanho é o valor de mercado; a cor, a variação em 24 horas"), Type.small, c.muted, Modifier.padding(bottom = 3.dp), lines = 1) }
-                if (coins.isEmpty()) Box(Modifier.fillMaxSize(), Alignment.Center) { if (repo.lost.isNotEmpty()) Txt(t("Sem resposta de {0}.", com.fglauncher.app.market.Source.COINLORE.title), Type.text, c.muted) else Busy() } else CoinMap(coins.take(26), Modifier.fillMaxSize(), open)
+                if (coins.isEmpty()) Box(Modifier.fillMaxSize(), Alignment.Center) { if (repo.lost[com.fglauncher.app.market.Source.COINLORE] == true) Txt(t("Sem resposta de {0}.", com.fglauncher.app.market.Source.COINLORE.title), Type.text, c.muted) else Busy() } else CoinMap(coins.take(26), Modifier.fillMaxSize(), open)
             }
             Column(Modifier.width(226.dp).fillMaxHeight(), Arrangement.spacedBy(10.dp)) {
                 Mood(repo, Modifier.fillMaxWidth().weight(1f)) { modals.info(t("Medo e ganância"), t("Um índice de 0 a 100 que resume o humor de quem negocia criptomoedas, feito com a volatilidade, o volume, as redes sociais e o peso do Bitcoin. Perto de zero, há medo; perto de cem, euforia. Descreve o momento, e não diz o que o preço vai fazer.")) }

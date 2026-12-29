@@ -32,7 +32,6 @@ import com.fglauncher.app.ui.kit.Glass
 import com.fglauncher.app.ui.kit.Mola
 import com.fglauncher.app.ui.kit.Txt
 import com.fglauncher.app.ui.tools.AssetMark
-import com.fglauncher.app.ui.tools.Move
 import com.fglauncher.app.ui.tools.Spark
 import com.fglauncher.app.ui.tools.value
 import kotlinx.coroutines.delay
@@ -53,8 +52,8 @@ private fun PriceBand(hub: Hub, a: Asset, q: Quote, said: String, now: String, s
         Glass(Modifier.fillMaxWidth().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); translationY = (k.value - 1) * 46.dp.toPx() }, corner = 24.dp) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) {
                 AssetMark(a, 42.dp)
-                Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Txt(said, Type.label, lines = 2); Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Txt(now, Type.small, Fg.c.muted, lines = 1); Move(a, q, Type.small) } }
-                Spark(hub.market.sparks[a.key].orEmpty(), Modifier.size(56.dp, 26.dp))
+                Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { Txt(said, Type.label, lines = 2); Txt(now, Type.small, Fg.c.muted, lines = 1) }
+                hub.market.sparks[a.key]?.let { Spark(it, Modifier.size(56.dp, 26.dp), neutral = true) }
             }
         }
     }

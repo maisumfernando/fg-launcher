@@ -42,7 +42,7 @@ internal object Show {
     fun number(v: Double, places: Int = 2, least: Int = places): String = DecimalFormat("#,##0", signs(I18n.locale)).apply { minimumFractionDigits = least; maximumFractionDigits = places; roundingMode = RoundingMode.HALF_EVEN }.format(v)
     fun percent(v: Double, places: Int = 2): String = number(v, places) + "%"
     /** Uma variação, sempre com o sinal: a cor sozinha não chega a quem não distingue o verde do vermelho. */
-    fun move(v: Double, places: Int = 2, unit: String = "%"): String { val r = number(abs(v), if (abs(v) >= 1000) 0 else if (abs(v) >= 100) 1 else places); val zero = r.none { it in '1'..'9' }; return (if (rtl) MARK else "") + (if (zero) "" else if (v > 0) "+" else "−") + r + unit }
+    fun move(v: Double, places: Int = 2, unit: String = "%"): String { val r = number(abs(v), if (abs(v) >= 1000) 0 else if (abs(v) >= 100) minOf(places, 1) else places); val zero = r.none { it in '1'..'9' }; return (if (rtl) MARK else "") + (if (zero) "" else if (v > 0) "+" else "−") + r + unit }
 
     /** Um valor grande, abreviado: 5,4 tri. As palavras são as do próprio Android, em cada língua. */
     var brief: (Double) -> String = { v -> android.icu.text.CompactDecimalFormat.getInstance(I18n.locale, android.icu.text.CompactDecimalFormat.CompactStyle.SHORT).apply { maximumSignificantDigits = 3; decimalFormatSymbols = decimalFormatSymbols.apply { zeroDigit = '0' } }.format(v) }

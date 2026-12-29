@@ -13,6 +13,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - env:
+      - if: ${{ !contains(github.event.head_commit.message, '[cotacoes:certificados') }}
+        env:
           MENSAGEM: ${{ github.event.head_commit.message }}
         run: python3 -u tools/cotacoes.py "$MENSAGEM"
+      - if: contains(github.event.head_commit.message, '[cotacoes:certificados')
+        run: bash tools/cotacoes_certificados.sh

@@ -70,8 +70,7 @@ internal suspend fun showBand(hub: Hub, words: String, force: Boolean = false, c
     }) { content(seconds) }
     if (window == null) { hub.toast(words); if (!force) delay(3_500); return }
     showing?.close(); showing = window
-    delay(seconds * 1000L)
-    window.close(); if (showing === window) showing = null
+    try { delay(seconds * 1000L) } finally { window.close(); if (showing === window) showing = null }
 }
 
 /** O lugar livre mais alto da metade de cima da tela, de preferência à direita, como o espaço ao lado do relógio. Sem nenhum, vale o canto que cobre menos. */

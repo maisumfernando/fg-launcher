@@ -34,10 +34,11 @@ class MarketWatch(private val hub: Hub) {
     /** Confere os preços e dá os avisos que valem, um de cada vez. Cada aviso toca uma vez e some da lista. */
     internal suspend fun check(keys: List<String> = repo.bells.map { it.key }.distinct()) {
         repo.refresh(keys)
-        for ((b, q) in rung(repo.bells, repo.quotes.toMap()) { a, q -> repo.stale(a, q) }) {
-            repo.bells = repo.bells.filter { it.id != b.id }; if (hub.pact.refused) continue
-            val h = heard; if (h != null) h(b, q) else showPriceNow(hub, b, q)
-        }
+        val rang = rung(repo.bells, repo.quotes.toMap()) { a, q -> repo.stale(a, q) }; if (rang.isEmpty()) return
+        repo.bells = repo.bells.filter { b -> rang.none { it.first.id == b.id } }; if (hub.pact.refused) return
+        val h = heard; if (h != null) { rang.forEach { (b, q) -> h(b, q) }; return }
+        // Noutra tarefa: tirar o aviso da lista recomeça a vigia, e a faixa interrompida no meio ficaria presa na tela.
+        hub.scope.launch { for ((b, q) in rang) showPriceNow(hub, b, q) }
     }
     companion object {
         /** Os avisos cujo preço chegou. Um preço parado, ou noutra moeda, não toca nada: seria um alarme com um número velho. */
