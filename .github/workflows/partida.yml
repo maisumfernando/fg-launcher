@@ -19,10 +19,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { nome: gravado12, caso: gravado, api: 31, versao: '1.7', de: '52403640092' }
+          - { nome: corrida12, caso: corrida, api: 31, versao: '1.7', de: '52403640092' }
+          - { nome: desfaz12, caso: desfaz, api: 31, versao: '1.7', de: '52403640092' }
           - { nome: desfaz12-desligar, caso: desfaz, api: 31, versao: '1.7', de: '52403640092', so: desligar }
           - { nome: desfaz12-existia, caso: desfaz, api: 31, versao: '1.7', de: '52403640092', so: existia }
-          - { nome: desfaz12-desligar-conserto, caso: desfaz, api: 31, versao: 'conserto', de: '52406397583', so: desligar }
-          - { nome: desfaz12-existia-conserto, caso: desfaz, api: 31, versao: 'conserto', de: '52406397583', so: existia }
+          - { nome: desfaz11, caso: desfaz, api: 30, versao: '1.7', de: '52403640092' }
+          - { nome: reinicia12, caso: reinicia, api: 31, versao: '1.7', de: '52403640092', seguro: '1' }
+          - { nome: apaga12, caso: apaga, api: 31, versao: '1.7', de: '52403640092' }
+          - { nome: apaga12-1.8, caso: apaga, api: 31, versao: '1.8', de: '52403640092' }
+          - { nome: desfaz12-conserto, caso: desfaz, api: 31, versao: 'conserto', de: '52406397583' }
+          - { nome: desfaz11-conserto, caso: desfaz, api: 30, versao: 'conserto', de: '52406397583' }
+          - { nome: desfaz14-conserto, caso: desfaz, api: 34, versao: 'conserto', de: '52406397583' }
+          - { nome: desfaz12-conserto-1.8, caso: desfaz, api: 31, versao: 'conserto-1.8', de: '52406397583' }
+          - { nome: reinicia12-conserto, caso: reinicia, api: 31, versao: 'conserto', de: '52406397583' }
+          - { nome: apaga12-conserto, caso: apaga, api: 31, versao: 'conserto', de: '52406397583' }
+          - { nome: apaga12-conserto-1.8, caso: apaga, api: 31, versao: 'conserto-1.8', de: '52406397583' }
+          - { nome: recusa12-conserto, caso: recusa, api: 31, versao: 'conserto', de: '52406397583' }
+          - { nome: recusa12-conserto-1.8, caso: recusa, api: 31, versao: 'conserto-1.8', de: '52406397583' }
     name: ${{ matrix.nome }}
     steps:
       - uses: actions/checkout@v4
