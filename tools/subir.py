@@ -125,10 +125,10 @@ def responde():
 
 # ---- Os arquivos ----
 S = sorted(pathlib.Path(os.environ["ANDROID_HOME"], "build-tools").iterdir())[-1]
-PROXIMA = os.environ.get("PROXIMA"); AOVIVO = os.environ.get("AOVIVO"); DE, PARA = ("1703", "1790") if AOVIVO else (os.environ.get("DE") or "1790", "1890")
+PROXIMA = os.environ.get("PROXIMA"); AOVIVO = os.environ.get("AOVIVO"); DE, PARA = ("1791", "1890") if AOVIVO else (os.environ.get("DE") or "1790", "1890")
 if AOVIVO:
-    # Os arquivos oficiais, com a assinatura de verdade: a 1.6 e a 1.7 publicadas e a última de teste que o dono assinou.
-    PASTA = "app/build/outputs/apk/publicas"; NOVAS = {"1703": f"{PASTA}/1703.apk", "1790": f"{PASTA}/1790.apk"}; roda("mkdir", "-p", "/tmp/pagina"); roda("cp", NOVAS[PARA], "/tmp/pagina/nova.apk")
+    # Os arquivos oficiais, com a assinatura de verdade: a 1.6, a 1.7.1 e a 1.8 publicadas.
+    PASTA = "app/build/outputs/apk/publicas"; NOVAS = {"1791": f"{PASTA}/1791.apk", "1890": f"{PASTA}/1890.apk"}; roda("mkdir", "-p", "/tmp/pagina"); roda("cp", NOVAS[PARA], "/tmp/pagina/nova.apk")
 else:
     roda("keytool", "-genkeypair", "-keystore", "/tmp/k.jks", "-storepass", "ensaio", "-keypass", "ensaio", "-alias", "t", "-keyalg", "RSA", "-keysize", "2048", "-validity", "30", "-dname", "CN=ensaio")
     def assina(de, para): roda("cp", de, para); r = roda(str(S / "apksigner"), "sign", "--ks", "/tmp/k.jks", "--ks-pass", "pass:ensaio", "--key-pass", "pass:ensaio", para); assert r.returncode == 0, r.stderr
@@ -348,10 +348,14 @@ def oferece(t, v): return tem(t, f"FG Launcher {v}", "Instalar sozinho daqui em 
 
 if AOVIVO:
     # Depois de publicar, tudo de verdade: a página que está no ar, o GitHub e os arquivos oficiais. É o que cada pessoa vai viver.
-    servidor.kill(); print("== a 1.6 oficial recebe a 1.7 oficial, instalada à mão", flush=True); prepara(f"{PASTA}/v1.6.apk", True); vale(assistente()["ligado"], "na 1.6, o assistente está ligado"); r = adb("install", "-r", NOVAS["1790"]); vale("Success" in r, f"a 1.7 instalou por cima ({r.strip()[-80:]})")
-    vale(espera(lambda: assistente()["ligado"], 60), "o assistente continua"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(10); foto(f"{API}-v1"); confere("a 1.7 oficial sobre a 1.6", "1790"); t = verifica("v2-em-dia"); vale(em_dia(t, "1.7"), "com a página no ar, a resposta é que está em dia")
-    print("== a última de teste acha a 1.7 na página de verdade", flush=True); prepara(NOVAS["1703"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); t = verifica("v3-achou"); vale(oferece(t, "1.7"), "a página oferece a 1.7"); espera(lambda: assistente()["ligado"], 20); time.sleep(2); c.aperta("ok")
-    vale(espera(lambda: versao() == "1790", 180), f"baixou do GitHub, conferiu e instalou ({versao()})"); vale(espera(lambda: frente() == P, 40), "e voltou para o launcher"); time.sleep(6); foto(f"{API}-v4-pronto"); confere("pela página de verdade", "1790"); religou("com o assistente ligado")
+    # No arquivo oficial o termo aparece sem ninguém pedir: aqui ele é lido e aceito, como a pessoa faz.
+    def aceita(nome):
+        t = le(True); foto(f"{nome}-termo"); vale(tem(t, "Termo de uso e isen") and tem(t, "Li e aceito", "o aceito"), f"{nome}: a primeira tela é a do termo {[x for x in t if len(x) > 3][:4]}")
+        c.aperta(*["baixo"] * 24); time.sleep(1); c.aperta("ok"); time.sleep(6); t = le(True); vale(not tem(t, "Termo de uso e isen"), f"{nome}: aceito, o termo sai da frente"); foto(f"{nome}-depois")
+    servidor.kill(); print("== a 1.6 oficial recebe a 1.8 oficial, instalada à mão", flush=True); prepara(f"{PASTA}/v1.6.apk", True); vale(assistente()["ligado"], "na 1.6, o assistente está ligado"); r = adb("install", "-r", NOVAS["1890"]); vale("Success" in r, f"a 1.8 instalou por cima ({r.strip()[-80:]})")
+    vale(espera(lambda: assistente()["ligado"], 60), "o assistente continua"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(10); foto(f"{API}-v1"); aceita(f"{API}-v1"); confere("a 1.8 oficial sobre a 1.6", "1890"); t = verifica("v2-em-dia"); vale(em_dia(t, "1.8"), "com a página no ar, a resposta é que está em dia")
+    print("== a 1.7.1 publicada acha a 1.8 na página de verdade", flush=True); prepara(NOVAS["1791"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); t = verifica("v3-achou"); vale(oferece(t, "1.8"), "a página oferece a 1.8"); espera(lambda: assistente()["ligado"], 20); time.sleep(2); c.aperta("ok")
+    vale(espera(lambda: versao() == "1890", 180), f"baixou do GitHub, conferiu e instalou ({versao()})"); vale(espera(lambda: frente() == P, 40), "e voltou para o launcher"); time.sleep(6); foto(f"{API}-v4-pronto"); aceita(f"{API}-v4"); confere("pela página de verdade", "1890"); religou("com o assistente ligado")
     q = quedas(); vale(not q, f"sem queda {q[:3]}"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-30:])); print("ao vivo:", len(falhas), "falhas", falhas)
     if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
     raise SystemExit(0)

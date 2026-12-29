@@ -108,15 +108,15 @@ jobs:
         run: |
           mkdir -p app/build/outputs/apk/publicas
           for v in v1.1 v1.6; do gh release download $v -p FG-Launcher.apk -O app/build/outputs/apk/publicas/$v.apk -R "$GITHUB_REPOSITORY"; done
-      # Depois de publicar: a 1.7 que está no ar, pelo arquivo que não entra na conta, e a última de teste, com a assinatura do dono.
-      - name: A 1.7 no ar e a última de teste
+      # Depois de publicar: a 1.8 que está no ar, e a 1.7.1, que vai recebê-la. Pelo arquivo que não entra na conta.
+      - name: A 1.7.1 e a 1.8 que estão no ar
         if: contains(steps.partes.outputs.partes, 'aovivo')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p app/build/outputs/apk/publicas
-          gh release download v1.7 -p FG-Launcher-atualizacao.apk -O app/build/outputs/apk/publicas/1790.apk -R "$GITHUB_REPOSITORY"
-          gh run download 52193186360 -n assinados -D /tmp/teste -R "$GITHUB_REPOSITORY" && cp /tmp/teste/FG-Launcher.apk app/build/outputs/apk/publicas/1703.apk
+          gh release download v1.7.1 -p FG-Launcher-atualizacao.apk -O app/build/outputs/apk/publicas/1791.apk -R "$GITHUB_REPOSITORY"
+          gh release download v1.8 -p FG-Launcher-atualizacao.apk -O app/build/outputs/apk/publicas/1890.apk -R "$GITHUB_REPOSITORY"
       # Ela é sempre a mesma: compilada uma vez, fica guardada, e a rodada não espera dez minutos por ela.
       - name: A prévia da 1.5.1, se já foi compilada antes
         id: anterior
