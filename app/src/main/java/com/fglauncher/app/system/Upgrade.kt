@@ -135,6 +135,7 @@ object Upgrade {
     fun nameOf(code: Int): String = when {
         code <= UNKNOWN -> t("1.6 ou anterior")
         code == BuildConfig.VERSION_CODE -> BuildConfig.VERSION_NAME
-        else -> "${code / 1000}.${code / 100 % 10}"
+        // A 1.7.1 é a 1791: a publicada termina em 90, e as correções dela vêm logo depois.
+        else -> "${code / 1000}.${code / 100 % 10}" + (code % 100 - 90).let { if (it > 0) ".$it" else "" }
     }
 }

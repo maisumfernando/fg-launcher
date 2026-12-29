@@ -125,7 +125,7 @@ def responde():
 
 # ---- Os arquivos ----
 S = sorted(pathlib.Path(os.environ["ANDROID_HOME"], "build-tools").iterdir())[-1]
-PROXIMA = os.environ.get("PROXIMA"); AOVIVO = os.environ.get("AOVIVO"); DE, PARA = ("1703", "1790") if AOVIVO else ("1790", "1890")
+PROXIMA = os.environ.get("PROXIMA"); AOVIVO = os.environ.get("AOVIVO"); DE, PARA = ("1703", "1790") if AOVIVO else (os.environ.get("DE") or "1790", "1890")
 if AOVIVO:
     # Os arquivos oficiais, com a assinatura de verdade: a 1.6 e a 1.7 publicadas e a última de teste que o dono assinou.
     PASTA = "app/build/outputs/apk/publicas"; NOVAS = {"1703": f"{PASTA}/1703.apk", "1790": f"{PASTA}/1790.apk"}; roda("mkdir", "-p", "/tmp/pagina"); roda("cp", NOVAS[PARA], "/tmp/pagina/nova.apk")
@@ -380,7 +380,7 @@ if PROXIMA:
 
 if os.environ.get("ACORDA"):
     # O launcher nasce muitas vezes seguidas, com a TV ocupada, e a primeira tecla tem de valer.
-    print("== as teclas de quem acabou de abrir", flush=True); pagina(versoes=[]); prepara(NOVAS["1790"], True); perdidas = refeitas = 0
+    print("== as teclas de quem acabou de abrir", flush=True); pagina(versoes=[]); prepara(NOVAS[DE], True); perdidas = refeitas = 0
     for i in range(14):
         adb("logcat", "-c"); sh(f"am force-stop {P}; am start -n {P}/.MainActivity" if i % 2 else f"kill -9 $(pidof {P})"); time.sleep(1 if i % 2 else 2); sh(f"am start -n {P}/.MainActivity"); time.sleep(6.5); refeitas += "está sem as teclas" in adb("logcat", "-d", "-s", "FG:*")
         c.aperta("dir"); time.sleep(.8); r = adb("logcat", "-d"); caiu = "Dropping event (no window focus)" in r; perdidas += caiu; print(f"   {i + 1}: {'a tecla se perdeu' if caiu else 'a tecla valeu'}, {r.count('está sem as teclas')} pedidos de novo, na frente {frente()}", flush=True)
@@ -391,7 +391,7 @@ if os.environ.get("ACORDA"):
 if os.environ.get("ACORDATROCA"):
     # A troca por dentro, seis vezes, olhando o assistente segundo a segundo por quase um minuto: ele volta sempre, e fica?
     for i in range(6):
-        print(f"== troca {i + 1}", flush=True); adb("logcat", "-c"); pagina(); prepara(NOVAS["1790"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(14)
+        print(f"== troca {i + 1}", flush=True); adb("logcat", "-c"); pagina(); prepara(NOVAS[DE], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(14)
         for vez in range(3):
             c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); c.aperta("ok"); time.sleep(4)
             if tem(le(True), JANELA): break
@@ -411,7 +411,7 @@ if os.environ.get("TERMO"):
         c.aperta(*["baixo"] * 24); time.sleep(1); foto(f"{nome}-fim"); c.aperta("ok"); time.sleep(6); t = le(True); foto(f"{nome}-aceito"); vale(not tem(t, "o aceito"), f"{nome}: aceito, ele sai"); confere(nome, codigo); return t
     print("== no botão da 1.7", flush=True); dentro(f"{API}-t1"); t = le_termo("no botão"); vale(tem(t, "Meus ajustes"), f"no botão: a tela inicial é a da pessoa {[x for x in t if len(x) > 3][:8]}"); vale(espera(lambda: assistente()["ligado"], 40), f"no botão: o assistente continua {assistente()}"); r = responde(); vale(r is not False, f"no botão: o Início leva ao launcher {r}")
     sh(f"kill -9 $(pidof {P})"); time.sleep(3); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); t = le(True); vale(not termo(t) and tem(t, "Meus ajustes"), "no botão: aberto de novo, o termo não volta")
-    print("== por arquivo", flush=True); pagina(versoes=[]); prepara(NOVAS["1790"], True)
+    print("== por arquivo", flush=True); pagina(versoes=[]); prepara(NOVAS[DE], True)
     if vale(por_arquivo(NOVAS["1890"]), "por arquivo: a tela de instalação do Android abriu"):
         vale(espera(lambda: versao() == "1890", 90), "por arquivo: instalou")
         if not espera(lambda: frente() == P, 45): print("   o launcher não veio sozinho:", frente(), flush=True); sh(f"am start -W -n {P}/.MainActivity")
@@ -419,7 +419,7 @@ if os.environ.get("TERMO"):
         # Do Android 14 em diante, a instalação por arquivo guarda o assistente. O launcher tem isso a dizer, e só diz depois do termo.
         if API >= 34: vale(acha("Religar o assistente", 12) is not None, "por arquivo: depois do termo, oferece religar o assistente"); foto(f"{API}-t2-religar")
     if API >= 31:
-        print("== sozinha, com a TV apagada", flush=True); pagina(); prepara(NOVAS["1790"], True, {"updates": "AUTO"}); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow; appops set {P} GET_USAGE_STATS allow"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4); print("   na tela, antes de apagar:", frente(), flush=True); sh("input keyevent 223")
+        print("== sozinha, com a TV apagada", flush=True); pagina(); prepara(NOVAS[DE], True, {"updates": "AUTO"}); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow; appops set {P} GET_USAGE_STATS allow"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4); print("   na tela, antes de apagar:", frente(), flush=True); sh("input keyevent 223")
         vale(espera(lambda: versao() == "1890", 240), f"sozinha: atualizou com a TV apagada ({versao()})"); time.sleep(25); vale("mWakefulness=Awake" not in sh("dumpsys power | grep mWakefulness="), "sozinha: a TV continua apagada"); sh("input keyevent 224"); time.sleep(3); sh("wm dismiss-keyguard"); time.sleep(9)
         vale(frente() == P, f"sozinha: ao ligar a TV, o launcher está lá ({frente()})"); le_termo("sozinha")
     sh("settings delete global fg_termo"); q = quedas(); vale(not q, f"sem queda {q[:3]}"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-30:])); print("subirtermo:", len(falhas), "falhas", falhas)
@@ -437,12 +437,12 @@ print("== pelo próprio launcher", flush=True); dentro(f"{API}-c"); print("\n".j
 vale(espera(lambda: assistente()["ligado"], 40), f"o assistente continua: {assistente()}"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher (3): {r}"); confere("pelo launcher", "1890"); como = compilado("pelo launcher"); vale(API < 28 or como == "status=speed-profile", f"a versão nova já chega compilada, pela lista que ela traz ({como})"); vale("apk" not in sh(f"ls /data/data/{P}/cache/atualizacao 2>&1"), "o arquivo baixado foi apagado")
 
 # ---- 4. Um arquivo trocado no caminho não entra ----
-print("== arquivo trocado", flush=True); pagina(arquivos={"completa": {"url": "http://10.0.2.2:8099/nova.apk", "sha256": "0" * 64, "tamanho": 10}}); prepara(NOVAS["1790"], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(16)
-c.aperta("cima"); c.aperta(*["esq"] * 9); c.aperta("ok"); time.sleep(3); c.aperta("ok"); time.sleep(14); foto(f"{API}-d-recusado"); vale(versao() == "1790", "o arquivo com a impressão digital errada não foi instalado")
+print("== arquivo trocado", flush=True); pagina(arquivos={"completa": {"url": "http://10.0.2.2:8099/nova.apk", "sha256": "0" * 64, "tamanho": 10}}); prepara(NOVAS[DE], True); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(16)
+c.aperta("cima"); c.aperta(*["esq"] * 9); c.aperta("ok"); time.sleep(3); c.aperta("ok"); time.sleep(14); foto(f"{API}-d-recusado"); vale(versao() == DE, "o arquivo com a impressão digital errada não foi instalado")
 
 # ---- 5. Sozinho, com a TV parada ----
 if API >= 31:
-    print("== sozinho", flush=True); pagina(); prepara(NOVAS["1790"], True, {"updates": "AUTO"}); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
+    print("== sozinho", flush=True); pagina(); prepara(NOVAS[DE], True, {"updates": "AUTO"}); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
     vale(espera(lambda: versao() == "1890", 150), f"atualizou sem ninguém apertar nada ({versao()})"); vale(espera(lambda: frente() == P, 25), "e continua no launcher"); time.sleep(5); vale(assistente()["ligado"], f"com o assistente: {assistente()}"); foto(f"{API}-e-sozinho")
     sem_aviso(f"{API}-sem-aviso")
 q = quedas(); vale(not q, f"sem queda {q[:3]}")

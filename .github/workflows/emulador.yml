@@ -64,14 +64,16 @@ jobs:
       - name: A estável e a que virá depois dela
         if: contains(steps.partes.outputs.partes, 'proxima') || contains(steps.partes.outputs.partes, 'subir') || contains(steps.partes.outputs.partes, 'acorda') || contains(steps.partes.outputs.partes, 'partida')
         env:
-          NUMEROS: ${{ contains(steps.partes.outputs.partes, 'proxima') && '1790 1890 1990' || '1790 1890' }}
+          NUMEROS: ${{ contains(steps.partes.outputs.partes, 'proxima') && '1790 1890 1990' || contains(steps.partes.outputs.partes, '171') && '1790 1791 1890' || '1790 1890' }}
         run: |
           mkdir -p app/build/outputs/apk/subir
           # A de mentira sai no mesmo lugar desta e, por último, ficava no lugar dela para as outras provas.
           cp -r app/build/outputs/apk/completa /tmp/esta
           git fetch --quiet --depth 1 origin tag v1.7 && git worktree add -q /tmp/v17 v1.7
+          # A 1.7.1, só com a correção da TV que não ligava: publicada, é a da etiqueta; antes disso, a do ramo dela.
+          case " $NUMEROS " in *" 1791 "*) { git fetch --quiet --depth 1 origin tag v1.7.1 && git worktree add -q /tmp/v171 v1.7.1; } || { git fetch --quiet --depth 1 origin ensaio/1.7.1 && git worktree add -q --detach /tmp/v171 FETCH_HEAD; };; esac
           for n in $NUMEROS; do
-            onde=.; [ $n = 1790 ] && onde=/tmp/v17
+            onde=.; [ $n = 1790 ] && onde=/tmp/v17; [ $n = 1791 ] && onde=/tmp/v171
             [ $n = 1990 ] && sed -i 's/versionName = "1.8"/versionName = "1.9"/' app/build.gradle.kts
             faz() { cd "$onde"; ./gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx7g -Dfile.encoding=UTF-8" -Pemulador -Pcodigo=$n -Pfonte=http://10.0.2.2:8099/versao.json -Porigem=http://10.0.2.2:8099/ :app:assembleCompletaRelease; }
             (faz) || { sleep 45; (faz); }
@@ -181,7 +183,7 @@ jobs:
           TESTE: ${{ matrix.parte.teste }}
           MIDIA: ${{ matrix.parte.midia }}
           TELA: ${{ matrix.parte.tela }}
-          GH_TOKEN: ${{ contains(fromJSON('["atualizar", "ladoalado", "subir", "subirso", "subircapa", "subirdentro", "subirtermo", "acorda"]'), matrix.parte.teste) && github.token || '' }}
+          GH_TOKEN: ${{ contains(fromJSON('["atualizar", "ladoalado", "subir", "subirso", "subircapa", "subirdentro", "subirtermo", "subirtermo171", "subirdentro171", "acorda"]'), matrix.parte.teste) && github.token || '' }}
         with:
           api-level: ${{ matrix.parte.api }}
           target: ${{ matrix.parte.alvo }}
