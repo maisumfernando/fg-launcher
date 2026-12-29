@@ -193,13 +193,13 @@ class CotacoesTelasTest {
         aba("VIEW"); ate("o panorama", 60_000) { tem("Mapa das criptomoedas") }; shot("q12-6-panorama", 6_000); fecha(); abre("market:coin:58"); ate("a página", 60_000) { tem("Faixa de um ano") }; toca("6 meses"); ate("o período muda", 60_000) { textos().any { it.startsWith("6 meses: ") } }; toca("Velas"); toca("Médias"); toca("Força"); shot("q12-7-velas", 2_000); telao(); shot("q12-8-telao", 6_000); aba("MINE"); ate("de volta à lista") { tem("Preço das ") }
         val antes = repo.quotes["coin:90"]!!.at; main { repo.web = { throw java.io.IOException("sem internet") }; Moment.clock = { System.currentTimeMillis() / 1000 + 20 * 60 } }
         ate("com a tela aberta, o preço velho diz que parou", 75_000) { tem("Parado: preço das") }; shot("q12-3-parado", 300)
-        deVerdade(); ate("e volta sozinho quando a fonte volta", 120_000) { !tem("Parado: ") && repo.quotes["coin:90"]!!.at > antes }; shot("q12-4-de-volta", 300); fecha()
+        deVerdade(); ate("o aviso some quando a fonte volta", 60_000) { !tem("Parado: ") }; ate("e o próximo preço da fonte chega sozinho", 240_000) { repo.quotes["coin:90"]!!.at > antes }; shot("q12-4-de-volta", 300); fecha()
         // O mesmo num cartão da tela inicial.
         conf { it.copy(favorites = listOf("tool:market:coin:90", "tool:market:fx:USD", "tool:market:metal:XAU", "tool:market:rate:selic", "tool:market") + it.favorites) }; home(); ate("o cartão com o preço e a variação", 60_000) { textos().any { it.startsWith("R$ ") } && textos().any { Show.change(Assets.of("coin:90")!!, repo.quotes["coin:90"]!!)!! in it } }; shot("q12-9-inicio", 5_000)
         main { repo.web = { throw java.io.IOException("sem internet") }; Moment.clock = { System.currentTimeMillis() / 1000 + 20 * 60 } }; val muda = Show.change(Assets.of("coin:90")!!, repo.quotes["coin:90"]!!)!!; ate("o cartão deixa de dizer $muda", 90_000) { textos().none { muda in it } }; shot("q12-5-cartao-parado", 300)
         assertTrue("e o do dólar, que muda uma vez por dia, continua inteiro: ${textos()}", textos().any { Show.change(Assets.of("fx:USD")!!, repo.quotes["fx:USD"]!!)!! in it })
         // De volta: assim que há internet, o cartão também volta, sem ninguém apertar nada.
-        deVerdade(); ate("e o cartão volta", 120_000) { !repo.stale(Assets.of("coin:90")!!, repo.quotes["coin:90"]!!) && textos().any { Show.change(Assets.of("coin:90")!!, repo.quotes["coin:90"]!!)!! in it } }
+        deVerdade(); ate("e o cartão volta", 240_000) { !repo.stale(Assets.of("coin:90")!!, repo.quotes["coin:90"]!!) && textos().any { Show.change(Assets.of("coin:90")!!, repo.quotes["coin:90"]!!)!! in it } }
     }
 
     /** As fontes de verdade, agora, desta TV. Uma que mudou de jeito aparece aqui; uma que recusa os computadores do GitHub só é anotada. */

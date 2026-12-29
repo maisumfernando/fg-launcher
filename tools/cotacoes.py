@@ -215,6 +215,22 @@ def lista():
     for t in ts: t.join()
 
 
+def ritmo():
+    """Quando cada lista da CoinLore troca de preço: seis minutos e meio, perguntando a cada seis segundos. É o que diz quando vale perguntar."""
+    b = "https://api.coinlore.net/api/v2"; antes = {}; fim = time.time() + 390
+    while time.time() < fim:
+        for nome, u in (("pequena", b + "/ticker/?id=90&currencies=BRL"), ("grande", b + "/tickers/?start=0&limit=100&currency=BRL")):
+            s, corpo, h, t = pede(u); agora = datetime.datetime.now(datetime.timezone.utc)
+            try:
+                j = json.loads(corpo); d = next(x for x in j["data"] if x["id"] == "90"); m = [j["meta"]["synced_at"], d["price_usd"], d["volume_24h_usd"]]
+            except Exception as e:
+                print("###", nome, s, type(e).__name__, corpo[:160]); m = None
+            if m and antes.get(nome) != m:
+                print("### RITMO", nome, agora.strftime("%H:%M:%S"), m, {k: v for k, v in dict(h).items() if k.lower() in ("age", "cf-cache-status", "cache-control", "last-modified", "date")}); antes[nome] = m
+            time.sleep(1.2)
+        time.sleep(3)
+
+
 def cotas():
     """Um pedaço dos arquivos da CVM, só com alguns fundos, no mesmo formato."""
     import base64
