@@ -51,6 +51,7 @@ Configurações que não se perdem
 - Até a 1.7, três quedas do launcher em dois minutos, em qualquer tela, apagavam temas, botões, fileiras e câmeras, sem aviso. Agora só quedas ao abrir contam, o launcher volta mais leve em vez de zerado, e uma janela conta o que houve e oferece tudo de volta
 - Quem perdeu as configurações numa versão anterior recebe a oferta de recuperá-las, quando a cópia ainda está na TV
 - Se a TV não deixar abrir o arquivo das configurações, o launcher tenta de novo e, se ainda assim não der, guarda o arquivo e o oferece de volta. Antes, o de fábrica tomava o lugar dele
+- No Android 13 e no 14, o launcher podia fechar sozinho no instante em que a TV desligava o assistente do controle, com a luz quente ou uma câmera flutuante na tela. Não fecha mais
 
 Permissões
 - "Liberar tudo de uma vez" libera mesmo tudo: as dez da lista, com Dispositivos por perto e Som da TV, que ficavam de fora. A janela diz antes para que serve a que o Android chama de microfone

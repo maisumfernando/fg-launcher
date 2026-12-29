@@ -163,7 +163,7 @@ object Overs {
         return true
     }
 
-    fun light() { dark?.let { v -> runCatching { v.context.getSystemService(WindowManager::class.java).removeView(v) } }; dark = null }
+    fun light() { dark?.let { v -> OverlayWindow.leave(v.context.getSystemService(WindowManager::class.java), v) }; dark = null }
 
     /** Espera a tela ficar limpa antes de fotografá-la ou de escrever nela. */
     suspend fun clear() { val left = 420 - (SystemClock.uptimeMillis() - gone); if (left > 0) delay(left) }

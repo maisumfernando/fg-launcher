@@ -62,7 +62,7 @@ jobs:
         run: bash tools/peso.sh
       # A 1.7 publicada, refeita do código dela, esta e uma 1.9 de mentira, que perguntam a uma página desta máquina: o caminho que cada versão nova vai fazer até as TVs.
       - name: A estável e a que virá depois dela
-        if: contains(steps.partes.outputs.partes, 'proxima') || contains(steps.partes.outputs.partes, 'subir') || contains(steps.partes.outputs.partes, 'acorda') || contains(steps.partes.outputs.partes, 'partida')
+        if: contains(steps.partes.outputs.partes, 'proxima') || contains(steps.partes.outputs.partes, 'subir') || contains(steps.partes.outputs.partes, 'acorda') || contains(steps.partes.outputs.partes, 'partida') || contains(steps.partes.outputs.partes, 'despedida')
         env:
           NUMEROS: 1790 ${{ contains(steps.partes.outputs.partes, '171') && '1791' || '' }} 1890 ${{ contains(steps.partes.outputs.partes, 'proxima') && '1990' || '' }}
         run: |

@@ -64,6 +64,7 @@ if [ "$TESTE" = clima ]; then timeout 2000 python3 tools/clima.py; fim; fi
 if [ "$TESTE" = termo ]; then timeout 1500 python3 tools/termo.py; fim; fi
 if [ "$TESTE" = termoidiomas ]; then IDIOMAS=1 timeout 2000 python3 tools/termo.py; fim; fi
 if [ "$TESTE" = inicio ]; then timeout 1500 python3 tools/inicio_perdido.py; fim; fi
+if [ "$TESTE" = despedida ]; then timeout 1900 python3 tools/despedida.py; fim; fi
 if [ "$TESTE" = partida ]; then timeout 2300 python3 tools/partida.py; fim; fi
 if [ "$TESTE" = relevo ]; then timeout 1500 python3 tools/relevo.py; fim; fi
 if [ "$TESTE" = botao ] || [ "$TESTE" = barra ] || [ "$TESTE" = sondavideo ] || [ "$TESTE" = fundo ] || [ "$TESTE" = jogo ] || [ "$TESTE" = pilula ] || [ "$TESTE" = sonda18 ] || [ "$TESTE" = amanhecer ] || [ "$TESTE" = engrenagem ] || [ "$TESTE" = assistindo ] || [ "$TESTE" = icone ] || [ "$TESTE" = relatos ] || [ "$TESTE" = voz ] || [ "$TESTE" = codigo ] || [ "$TESTE" = ideias ]; then timeout 1800 python3 "tools/$TESTE.py"; fim; fi

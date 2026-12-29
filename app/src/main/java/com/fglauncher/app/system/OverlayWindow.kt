@@ -2,6 +2,8 @@ package com.fglauncher.app.system
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
@@ -80,6 +82,22 @@ class OverlayWindow(context: Context, private val windows: WindowManager, privat
     fun close() {
         if (owner.registry.currentState == Lifecycle.State.DESTROYED) return
         owner.registry.currentState = Lifecycle.State.DESTROYED
-        runCatching { windows.removeView(root) }
+        leave(windows, root)
+    }
+
+    companion object {
+        /**
+         * O assistente está sendo desligado. Nas TVs com o Android 13 e o 14, o Android manda a cada janela um recado disso, e a janela que se fechou antes
+         * de o recado chegar derruba o launcher inteiro: ele procura nela o que já não existe (ViewRootImpl.getAccessibilityFocusedRect). Por isso, na
+         * despedida, as janelas somem da tela na hora e só são devolvidas ao Android depois do recado.
+         */
+        internal var parting = false
+
+        /** Tira uma janela da tela: ver [parting]. */
+        internal fun leave(windows: WindowManager, view: View) {
+            if (!parting) { runCatching { windows.removeView(view) }; return }
+            view.visibility = View.GONE
+            Handler(Looper.getMainLooper()).postDelayed({ runCatching { windows.removeView(view) } }, 600)
+        }
     }
 }

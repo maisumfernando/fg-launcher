@@ -93,12 +93,16 @@ class HelperService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        Overs.closeAll(); zoom.gone()
-        instance = null
-        filterJob?.cancel()
-        listOfNotNull(panel, camera, notice, rehearsal, sheet).forEach { it.close() }; sheet = null
-        listOfNotNull<View>(filter, pointer).forEach { runCatching { windows.removeView(it) } }
-        filter = null; pointer = null
+        OverlayWindow.parting = true
+        runCatching {
+            Overs.closeAll(); zoom.gone()
+            instance = null
+            filterJob?.cancel()
+            listOfNotNull(panel, camera, notice, rehearsal, sheet).forEach { it.close() }; sheet = null
+            listOfNotNull<View>(filter, pointer).forEach { OverlayWindow.leave(windows, it) }
+            filter = null; pointer = null
+        }.onFailure { android.util.Log.w("FG", "a despedida do assistente", it) }
+        OverlayWindow.parting = false; instance = null
         hub.tv.dropped(front)
         return super.onUnbind(intent)
     }

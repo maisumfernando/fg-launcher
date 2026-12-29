@@ -158,6 +158,8 @@ TUDO.update({k + s: (k, "", a) for k in ("amanhecer", "engrenagem") for s, a in 
 TUDO.update({"inicio" + s: ("inicio", "", a) for s, a in (("", 31), ("14", 34), ("11", 30), ("google", 31), ("google14", 34))})
 # O termo de uso dentro do launcher: quem instala, quem vem da 1.7 e quem não aceita, em cada tipo de TV e em cada idioma.
 TUDO.update({"termo" + n: ("termo", "", a) for n, a in (("", 31), ("14", 34), ("google", 31), ("google14", 34))} | {"termofraca": ("termo", "", 26, "tv_1080p", 2, 1024), "termoidiomas": ("termoidiomas", "", 31), "subirtermo": ("subirtermo", "", 31), "subirtermo14": ("subirtermo", ""), "subirtermo8": ("subirtermo", "", 26), "subirtermo171": ("subirtermo171", "", 31), "subirtermo17114": ("subirtermo171", ""), "subirtermo1718": ("subirtermo171", "", 26), "subirdentro171": ("subirdentro171", "", 31)})
+# O assistente desligado muitas vezes, com janelas dele na tela.
+TUDO.update({"despedida": ("despedida", "", 31), "despedida13": ("despedida", "", 33), "despedida14": ("despedida", ""), "despedidagoogle14": ("despedida", "")})
 TUDO.update({"partida": ("partida", "", 31), "partida14": ("partida", ""), "partidafraca": ("partida", "", 26, "tv_1080p", 2, 1536)})
 TUDO.update({"relevo": ("relevo", "", 31), "relevo14": ("relevo", ""), "relevofraca": ("relevo", "", 26, "tv_1080p", 2, 1024), "relevo4k": ("relevo", "", 31, "tv_4k")})
 # O papel de parede do tempo, em cada tipo de TV.
