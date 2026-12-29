@@ -619,7 +619,7 @@ class NovidadesTest {
         janela("Permissões", listOf("Fechar")) { close -> com.fglauncher.app.ui.settings.PermissionsSheet(hub, close) }
         janela("Wi-Fi", listOf("Fechar")) { close -> com.fglauncher.app.ui.settings.WifiSheet(hub, close) }
         janela("DNS", listOf("Fechar")) { close -> com.fglauncher.app.ui.settings.DnsSheet(hub, close) { } }
-        janela("Bluetooth", listOf("Ajustes originais", "Fechar")) { close -> com.fglauncher.app.ui.settings.BluetoothSheet(hub, close) }
+        janela("Bluetooth", listOf("Tela de Bluetooth da TV", "Fechar")) { close -> com.fglauncher.app.ui.settings.BluetoothSheet(hub, close) }
         janela("Tempo de tela", listOf("Hoje", "7 dias", "30 dias", "Fechar")) { close -> com.fglauncher.app.ui.settings.ScreenTime(hub, close) }
         janela("FG Cine", listOf("Fechar")) { close -> com.fglauncher.app.ui.CineSheet(hub, close) }
         c.close()
