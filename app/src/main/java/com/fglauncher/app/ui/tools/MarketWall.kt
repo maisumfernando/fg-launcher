@@ -78,19 +78,21 @@ internal fun WallScreen(hub: Hub) {
             if (all.isEmpty()) Box(Modifier.fillMaxWidth().weight(1f), Alignment.Center) { Empty(Ic.star, t("Sua lista está vazia"), t("Ponha ativos na Minha lista, e eles aparecem aqui.")) }
             else if (single) Box(Modifier.fillMaxWidth().weight(1f)) { key(at) { WallOne(repo, all[at.coerceIn(all.indices)]) } }
             else { val list = all.drop(at * 8).take(8); val cols = if (list.size <= 2) list.size else if (list.size <= 4) 2 else if (list.size <= 6) 3 else 4
-                Column(Modifier.fillMaxWidth().weight(1f), Arrangement.spacedBy(12.dp)) { list.chunked(cols).forEach { row -> Row(Modifier.fillMaxWidth().weight(1f), Arrangement.spacedBy(12.dp)) { row.forEach { WallCard(repo, it, Modifier.weight(1f).fillMaxHeight(), cols) }; repeat(cols - row.size) { Spacer(Modifier.weight(1f)) } } } }
+                val long = list.maxOfOrNull { priceOf(repo, it).length } ?: 1 // Todos do tamanho que cabe no maior: os preços ficam na mesma linha.
+                Column(Modifier.fillMaxWidth().weight(1f), Arrangement.spacedBy(12.dp)) { list.chunked(cols).forEach { row -> Row(Modifier.fillMaxWidth().weight(1f), Arrangement.spacedBy(12.dp)) { row.forEach { WallCard(repo, it, Modifier.weight(1f).fillMaxHeight(), cols, long) }; repeat(cols - row.size) { Spacer(Modifier.weight(1f)) } } } }
             }
             Tape(repo)
         }
     }
 }
 
+private fun priceOf(repo: MarketRepo, a: Asset) = repo.quotes[a.key]?.let { Show.main(a, it, true) } ?: "–"
 @Composable
-private fun WallCard(repo: MarketRepo, a: Asset, modifier: Modifier, cols: Int) {
+private fun WallCard(repo: MarketRepo, a: Asset, modifier: Modifier, cols: Int, long: Int) {
     val c = Fg.c; val q = repo.quotes[a.key]; val stale = q != null && repo.stale(a, q)
     Column(modifier.drawBehind { drawRoundRect(c.glassLow, cornerRadius = CornerRadius(20.dp.toPx())) }.padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) { AssetMark(a, 28.dp); Txt(a.title, Type.label, c.muted, Modifier.weight(1f), lines = 1) }
-        val text = q?.let { Show.main(a, it, true) } ?: "–"; val k = (if (cols >= 4) 8.6f else if (cols == 3) 12.2f else 19f) / text.length
+        val text = priceOf(repo, a); val k = (if (cols >= 4) 8.6f else if (cols == 3) 12.2f else 19f) / long
         Txt(text, Type.hero.copy(fontSize = Type.hero.fontSize * k.coerceIn(0.5f, if (cols <= 2) 1.5f else if (cols == 3) 1.2f else 1f), fontFeatureSettings = "tnum"), if (stale) c.muted else c.text, lines = 1)
         if (q != null) if (stale) Txt(Show.stamp(q, Fg.conf.clock24, Moment.now()), Type.label, c.danger, lines = 1) else if (a.kind == Kind.RATE) Txt(since(a, q), Type.label, c.muted, lines = 1) else Move(a, q, Type.heading.copy(fontFeatureSettings = "tnum"))
         Spark(repo.sparks[a.key].orEmpty(), Modifier.fillMaxWidth().weight(1f), a.kind != Kind.COIN, wash = true)

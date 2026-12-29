@@ -64,6 +64,8 @@ class CotacoesTelasTest {
     // Entre "R$" e o número vai um espaço que não quebra a linha: aqui, ele se lê como o comum.
     private fun textos() = leitor.textos().map { it.replace('\u00A0', ' ') }
     private fun tem(texto: String) = textos().any { texto in it }
+    /** O Android 8 ainda põe São Paulo no horário de verão: a hora dele, na tela, é uma a mais, no relógio da TV também. */
+    private fun das1616() = tem("16:16") || tem("17:16")
     private fun foco() = leitor.foco()?.texto.orEmpty().replace('\u00A0', ' ')
     private fun main(f: () -> Unit) = ins.runOnMainSync(f)
     private fun abre(id: String = "market") { main { ToolsActivity.open(app, id) }; ate("as cotações abrem com foco", 20_000) { leitor.foco() != null } }
@@ -89,10 +91,10 @@ class CotacoesTelasTest {
     @Test fun q01_lista_e_pagina() {
         abre(); ate("os preços chegam") { tem("R$ 272.211") && tem("R$ 656,53") }; assertTrue("começa no primeiro: ${foco()}", foco().startsWith("Bitcoin")); shot("q01-1-lista", 2_000)
         key(down, down); assertTrue("a seta desce: ${foco()}", foco().startsWith("XRP")); ate("e o lado mostra o que está em foco") { tem("R$ 4,2427") }; shot("q01-2-lista-xrp", 2_000)
-        key(ok); ate("a página abre no período") { foco() == "1 dia" && tem("Faixa de um ano") }; shot("q01-3-pagina", 2_200); assertTrue("diz de quando é o preço", tem("muda a cada 2 minutos") && tem("Preço das 16:16"))
+        key(ok); ate("a página abre no período") { foco() == "1 dia" && tem("Faixa de um ano") }; shot("q01-3-pagina", 2_200); assertTrue("diz de quando é o preço", tem("muda a cada 2 minutos") && (tem("Preço das 16:16") || tem("Preço das 17:16")))
         toca("6 meses"); ate("o período muda") { textos().any { it.startsWith("6 meses: ") } }; toca("Velas"); toca("Médias"); toca("Força"); shot("q01-4-velas", 2_000)
         assertTrue(leitor.focarTitulo("3 meses")); key(down); ate("o gráfico recebe o foco e mostra o último ponto") { tem("abriu") || tem("OK marca este ponto") }; repeat(6) { key(left, gap = 90) }; shot("q01-5-cursor"); key(ok); repeat(9) { key(left, gap = 90) }; ate("mede entre dois pontos") { textos().any { it.startsWith("de ") && " para " in it } }; shot("q01-6-medida")
-        key(ok); repeat(30) { if (leitor.foco()?.texto?.startsWith("Faixa") != true) key(right, gap = 60) }; assertTrue("na ponta, a seta vai para os números: ${foco()}", leitor.foco()!!.texto.isNotEmpty()); toca("Quanto balança"); ate("explica o número") { tem("A volatilidade") }; shot("q01-7-explica"); key(back)
+        key(ok); repeat(30) { if (leitor.foco()?.texto?.startsWith("Faixa") != true) key(right, gap = 60) }; assertTrue("na ponta, a seta vai para os números: ${foco()}", leitor.foco()!!.texto.isNotEmpty()); repeat(16) { if (!foco().startsWith("Quanto balança")) key(down, gap = 200) }; toca("Quanto balança"); ate("explica o número") { tem("A volatilidade") }; shot("q01-7-explica"); key(back)
         key(back); ate("a volta cai no mesmo ativo") { foco().startsWith("XRP") }; key(up, up); key(up); assertTrue("para cima, a aba acesa: ${foco()}", foco() == "Minha lista"); key(back); ate("sai para onde estava") { com.fglauncher.app.remote.Front.now !is ToolsActivity }
     }
 
@@ -142,7 +144,7 @@ class CotacoesTelasTest {
 
     @Test fun q07_sem_internet() {
         falso.fora = true; abre(); ate("sem nada guardado, diz que ninguém respondeu") { tem("Nenhuma fonte respondeu") }; shot("q07-1-nada", 1_500); for (a in listOf("VIEW", "COINS", "BONDS", "PLAY")) { aba(a); Thread.sleep(2_500); assertTrue("$a abre com foco", leitor.foco() != null); shot("q07-2-$a", 300) }
-        falso.fora = false; main { repo.hurry() }; aba("MINE"); ate("a internet voltou", 60_000) { tem("R$ 272.211") }; runBlocking { repo.save(true) }; falso.fora = true; Moment.clock = { MercadoFalso.AGORA + 40 * 60 }; main { repo.hurry() }; fecha(); abre(); ate("o preço velho leva a hora dele") { tem("16:16") && tem("Nenhuma fonte respondeu") }; shot("q07-3-parado", 1_500); key(ok); ate("e a página diz que parou") { tem("Parado: ") }; shot("q07-4-pagina-parada", 1_500)
+        falso.fora = false; main { repo.hurry() }; aba("MINE"); ate("a internet voltou", 60_000) { tem("R$ 272.211") }; runBlocking { repo.save(true) }; falso.fora = true; Moment.clock = { MercadoFalso.AGORA + 40 * 60 }; main { repo.hurry() }; fecha(); abre(); ate("o preço velho leva a hora dele") { das1616() && tem("Nenhuma fonte respondeu") }; shot("q07-3-parado", 1_500); key(ok); ate("e a página diz que parou") { tem("Parado: ") }; shot("q07-4-pagina-parada", 1_500)
         conf { it.copy(favorites = listOf("tool:market:coin:90", "tool:market:fx:USD") + it.favorites) }; home(); shot("q07-5-inicio-parado", 2_000)
     }
 

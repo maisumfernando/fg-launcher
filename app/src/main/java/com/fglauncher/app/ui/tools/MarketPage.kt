@@ -123,7 +123,8 @@ internal fun AssetScreen(hub: Hub, id: String, go: (Stop) -> Unit) {
             if (track?.daily == true && a.kind != Kind.RATE && (track?.bars?.size ?: 0) > 25) { Chip(t("Médias"), layers.averages) { layers = layers.copy(averages = !layers.averages); keep(layers) }; Chip(t("Força"), layers.strength) { layers = layers.copy(strength = !layers.strength); keep(layers) } }
         }
         Row(Modifier.fillMaxWidth().weight(1f), Arrangement.spacedBy(18.dp)) {
-            Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(6.dp)) {
+            // O espaço deixa o contorno do foco passar sem encostar no que o cursor lê.
+            Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(12.dp)) {
                 Reading(a, l, span, pin.value)
                 Box(Modifier.fillMaxWidth().weight(1f), Alignment.Center) {
                     if (l == null) { if (busy) Busy() else Empty(Ic.wifiOff, t("Sem gráfico agora"), t("A fonte não respondeu. O gráfico aparece quando ela voltar.")) }
