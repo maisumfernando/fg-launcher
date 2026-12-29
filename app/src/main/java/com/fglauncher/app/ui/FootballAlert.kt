@@ -39,7 +39,7 @@ import com.fglauncher.app.ui.tools.phaseWords
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** A faixa do futebol que está na tela, para uma nova tomar o lugar dela. */
+/** A faixa que está na tela, do futebol ou das cotações, para uma nova tomar o lugar dela. */
 private var showing: OverlayWindow? = null
 /** Só nos testes: onde está a faixa. */
 internal fun scoreShown() = showing != null
@@ -54,6 +54,11 @@ internal fun alertTitle(a: Alert): String = when (a.kind) { Alert.Kind.RESULT ->
 internal suspend fun showScoreNow(hub: Hub, a: Alert, force: Boolean = false) {
     val line = listOf(a.home, a.score.ifEmpty { "×" }, a.away).joinToString(" "); val where = listOf(t(a.cup), phaseWords(a.phase)).filter(String::isNotEmpty).joinToString(" · ")
     if (!force) { Notices.add(hub, Notice("futebol:" + a.id, t("Futebol"), alertTitle(a) + ": " + line, where, System.currentTimeMillis(), true), popup = false); if (Notices.quiet(hub)) return }
+    showBand(hub, alertTitle(a) + ": " + line, force) { seconds -> ScoreBand(hub, a, where, seconds) }
+}
+
+/** Uma faixa por uns segundos, por cima do que estiver aberto. Se a TV não deixa, vira um aviso curto com [words]. */
+internal suspend fun showBand(hub: Hub, words: String, force: Boolean = false, content: @Composable (seconds: Int) -> Unit) {
     val conf = hub.store.now; val d = hub.app.resources.displayMetrics; val here = Front.now != null && conf.noticeSpot == "auto"
     val seconds = conf.noticeSeconds.coerceAtLeast(5)
     val window = Floats.open(hub, place = {
@@ -62,8 +67,8 @@ internal suspend fun showScoreNow(hub: Hub, a: Alert, force: Boolean = false) {
         gravity = when (conf.noticeSpot) { "topleft" -> Gravity.TOP or Gravity.LEFT; "bottomright" -> Gravity.BOTTOM or Gravity.RIGHT; "bottomleft" -> Gravity.BOTTOM or Gravity.LEFT; else -> Gravity.TOP or Gravity.RIGHT }
         // Numa tela do launcher, a faixa procura um lugar onde não cobre nenhum botão.
         if (here) { gravity = Gravity.TOP or Gravity.LEFT; val (px, py) = spot(width.toFloat(), 80 * d.density, d.widthPixels.toFloat(), d.heightPixels.toFloat(), Vacant.taken(), 24 * d.density); x = px.toInt(); y = py.toInt() }
-    }) { ScoreBand(hub, a, where, seconds) }
-    if (window == null) { hub.toast(alertTitle(a) + ": " + line); if (!force) delay(3_500); return }
+    }) { content(seconds) }
+    if (window == null) { hub.toast(words); if (!force) delay(3_500); return }
     showing?.close(); showing = window
     delay(seconds * 1000L)
     window.close(); if (showing === window) showing = null

@@ -168,6 +168,8 @@ data class Config(
     /** Os atalhos, em duas fileiras: a de cima, com o que mais se usa, e a de baixo. Um atalho está numa ou na outra. */
     val shortcuts: List<String> = defaultShortcuts,
     val shortcutsBelow: List<String> = defaultBelow,
+    /** Este arquivo já é de uma versão com o atalho das Cotações: ver [current]. */
+    val shortcutsMarket: Boolean = false,
     /** Um resumo do vídeo (resolução, quadros, HDR e som) aparece por uns segundos quando ele começa. */
     val statsBanner: Boolean = false,
     /** O canto das estatísticas do vídeo. Vazio: o painel à esquerda, no alto, e o aviso curto no meio. */
@@ -347,8 +349,9 @@ data class Config(
         rows = renamed().let { if (rowsWatch || it == defaultRows) it else watchFirst(it) }, rowsWatch = true,
         shortcuts = shortcuts.let { if ("tools" !in it && rows.any { r -> r.title == "Para agora" }) it + "tools" + "games" else it }.let { if (!desk.known && "desktop" !in it) it + "desktop" else it },
         // Quem já arrumou os atalhos fica com os dele, numa fileira só; quem não mexeu recebe as duas de fábrica.
-        shortcutsBelow = if (shortcutsTwo || shortcuts == defaultShortcuts) shortcutsBelow else emptyList(),
-        shortcutsTwo = true,
+        // O mesmo com o atalho das Cotações, da 1.9: a fileira de baixo que não foi mexida não está no arquivo, e quem só arrumou a de cima a vê como era.
+        shortcutsBelow = if (!shortcutsTwo && shortcuts != defaultShortcuts) emptyList() else if (!shortcutsMarket && shortcuts != defaultShortcuts && shortcutsBelow == defaultBelow) defaultBelow - "tool:market" else shortcutsBelow,
+        shortcutsTwo = true, shortcutsMarket = true,
         desk = desk.copy(known = true, bare = true, floor = if (desk.bare) desk.floor else desk.floor?.filterNot { it.id == 10 && it.what == "w:clock" }),
         panel = trio(if (panelGrid || panel == defaultPanel || panel == oldPanel) panel else (listOf("volume", "warm", "dim", "playing") + panel + "notices").distinct()),
         panelGrid = true, panelTrio = true,
@@ -433,6 +436,6 @@ data class Config(
         val defaultBar = listOf(Bar.PLAYING, "search", "ambient", "phone", "panel", "settings")
         // A busca não está aqui: ela já fica no alto da tela.
         val defaultShortcuts = listOf("tool:football", "tools", "games", "tool:guests", "tool:calendar", "phone", "desktop")
-        val defaultBelow = listOf("screensaver", "ambient", "sleep", "warm", "speed", "clean")
+        val defaultBelow = listOf("screensaver", "ambient", "sleep", "warm", "speed", "clean", "tool:market")
     }
 }

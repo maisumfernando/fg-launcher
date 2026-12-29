@@ -83,6 +83,9 @@ object Http {
         check(temp.renameTo(to))
     }
 
+    /** Um arquivo grande lido enquanto chega, sem passar pelo disco nem caber na memória. */
+    suspend fun pour(url: String, read: (java.io.InputStream) -> Unit) = ask(url, emptyMap()) { r -> read((r.body ?: throw IOException("sem conteúdo")).byteStream()) }
+
     fun open(url: String, headers: Map<String, String>): HttpURLConnection = (URL(url).openConnection() as HttpURLConnection).apply {
         connectTimeout = 12_000
         readTimeout = 25_000

@@ -93,6 +93,9 @@ class Hub(val app: Context) {
     /** Os campeonatos de futebol, e quem avisa dos jogos. */
     val football by lazy { com.fglauncher.app.football.FootballRepo(app, scope) }
     val pitch by lazy { com.fglauncher.app.football.FootballWatch(this) }
+    /** As cotações, e quem avisa dos preços. */
+    val market by lazy { com.fglauncher.app.tools.Drawer.open(app); com.fglauncher.app.market.MarketRepo({ app.filesDir }, scope).apply { awake = { com.fglauncher.app.remote.Front.now != null }; funds.shelf = { app.assets.open("fundos.txt").bufferedReader().use { it.readText() } } } }
+    val bells by lazy { com.fglauncher.app.market.MarketWatch(this) }
     /** As câmeras de segurança em miniatura, na tela inicial. */
     val previews by lazy { com.fglauncher.app.camera.Previews(this) }
     /** A câmera do FG Cine nesta TV. */
@@ -148,8 +151,8 @@ class FgApp : Application(), SingletonImageLoader.Factory {
         hub.nerd.watch()
         hub.blue.listen()
         hub.scope.launch(Dispatchers.IO) { kotlinx.coroutines.delay(4_000); hub.tv.mend(); hub.device.warm() }
-        // Os avisos de futebol só trabalham para quem os ligou, e nunca atrasam a abertura.
-        hub.scope.launch { kotlinx.coroutines.delay(20_000); hub.pitch.start() }
+        // Os avisos de futebol e os de preço só trabalham para quem os ligou, e nunca atrasam a abertura.
+        hub.scope.launch { kotlinx.coroutines.delay(20_000); hub.pitch.start(); hub.bells.start() }
         // A espera pelo FG Cine começa depois que a tela inicial já está de pé.
         hub.scope.launch { kotlinx.coroutines.delay(1_800); hub.store.config.map { it.cineOn }.distinctUntilChanged().collect { on -> if (on) hub.cine.start() else hub.cine.stop() } }
     }

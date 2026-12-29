@@ -1,0 +1,3282 @@
+47178058000193|A|Bradesco Ações
+54603259000156|R|BB Renda Fixa Simples Reserva
+29224634000100|R|BB Renda Fixa Longo Prazo High
+29546256000180|A|Itaú Ações Blue
+05943661000174|R|BB Renda Fixa Referenciado DI Plus Ágil
+54486055000182|A|Itaú Ações IBRX Ativo
+26199519000134|R|Itaú Privilège Renda Fixa Referenciado DI
+05114716000133|R|Caixa Fácil Renda Fixa Simples
+42699466000177|R|Nu Reserva Imediata Renda Fixa Referenciado DI
+47177894000153|A|Bradesco Ba Ações
+43617343000102|R|BB Renda Fixa Simples Ágil
+37910132000160|R|Trend Inb Renda Fixa Simples
+46610180000124|R|Mercado Pago Milos Segurança Renda Fixa
+40386403000135|M|Nu Seleção Cautela Multimercado
+17502869000137|R|Caixa Giro Imediato Renda Fixa Referenciado DI Longo Prazo
+88002696000136|A|Santander Ônix Ações
+51998694000139|R|Itaú Crédito Bancário Renda Fixa Crédito Privado
+47177431000191|A|Alfa Ações
+51253495000100|R|Mapfre Confianza Renda Fixa Referenciado DI Crédito Privado
+32312124000107|R|Bradesco Renda Fixa Referenciada DI Max
+22791329000150|R|Caixa E-Simples Renda Fixa Longo Prazo
+21287436000183|A|Acumulação 157 Ações
+45823918000179|R|Trend Cash Classes Renda Fixa Simples
+61749775000159|R|Trend Inb V Renda Fixa Simples
+00812433000141|R|BNB Automático Renda Fixa Curto Prazo
+04857834000179|R|BB Renda Fixa Longo Prazo Tesouro Selic
+47178405000188|A|Bradesco Maxi Ações
+42592315000115|R|BB Renda Fixa Curto Prazo Automático
+44459200000182|R|BB Renda Fixa Simples Cashback
+10551370000170|R|Caixa Giro Mpe Renda Fixa Referenciado DI Longo Prazo
+20335522000151|R|Itaú Renda Fixa Diferenciado Crédito Privado
+07667259000130|R|Bradesco Renda Fixa Simples Automático
+09636393000107|R|BNP Paribas Match Renda Fixa Referenciada DI CP
+09720710000160|R|Inter Conservador Plus Renda Fixa Crédito Privado Longo Prazo
+45278833000157|R|Trend DI Renda Fixa Simples
+22051699000151|R|BB Renda Fixa Simples
+03766575000108|R|Bradesco Renda Fixa Referenciada DI Hiperfundo
+00756851000169|R|BB Renda Fixa Referenciado DI Ágil
+52286231000107|R|ARX Fuji Renda Fixa Crédito Privado
+27717359000130|R|BTG Pactual CDB Plus Renda Fixa
+05102500000158|R|BB Renda Fixa Mais Automático Simples
+55052563000115|R|BB Renda Fixa Bancos Crédito Privado Longo Prazo
+06015368000100|M|BB Multimercado Longo Prazo Juros e Moedas
+26559284000144|R|Trend Pós-Fixado Renda Fixa Simples
+39342722000160|R|BB Renda Fixa Longo Prazo Tesouro Prefixado
+32387924000189|R|Bradesco Renda Fixa Crédito Privado Plus
+45088717000175|R|Trend Inb Rico Renda Fixa Simples
+10731794000117|R|Caixa Sigma Singular Renda Fixa Referenciado DI Longo Prazo
+40156155000136|M|Nu Seleção Potencial Multimercado
+40121890000104|M|Nu Seleção Equilíbrio Multimercado
+01627516000123|R|Sicredi Renda Fixa Curto Prazo Resgate Fácil
+32972925000190|R|Itaú Global Dinâmico Renda Fixa Longo Prazo
+10843445000197|R|XP Referenciado DI Renda Fixa Crédito Privado
+04288966000127|R|BB Renda Fixa Curto Prazo Automático Setor Público
+35690218000108|M|BB Multimercado Ouro
+13966586000195|A|Milos Potencial Ações
+45160183000140|A|Caixa Fundo Mútuo de Privatização - FGTS - Eletrobrás
+55577828000107|R|24 Horas Renda Fixa
+22963439000152|M|Trend Ouro Multimercado
+14508652000146|R|Caixa Movimentações Automáticas Renda Fixa Simples
+47176334000184|A|Bradesco IV Ações
+26507128000130|R|Santander Advanced Renda Fixa Referenciado DI
+68599141000106|R|BB Renda Fixa Longo Prazo Automático
+18799585000117|A|MB Ações
+36443522000105|R|Inter Corporate Renda Fixa Crédito Privado
+10783480000168|R|Daycoval Classic Renda Fixa Crédito Privado
+32388007000119|R|Bradesco Renda Fixa Referenciada DI Plus
+24634254000120|R|Sicredi - Estratégia Conservadora Renda Fixa Longo Prazo
+53191473000180|R|BB Espelho Régia Equilíbrio IS Renda Fixa Crédito Privado Longo Prazo
+09300207000156|R|Santander Equilíbrio Ultra Renda Fixa Referenciado DI Crédito Privado
+29562673000117|R|BTG Pactual Digital Tesouro Selic Simples Renda Fixa
+49647466000172|R|Bradesco Solaro Renda Fixa Crédito Privado LP
+26324298000189|R|Kinea Infra de Fundos Incentivados de Investimento em Infra Renda Fixa Crédito Privado
+08610270000126|R|Mapfre Renda Fixa
+51488342000133|R|XP Liquidez Renda Fixa Referenciado DI Crédito Privado
+02910278000121|R|Santander Vip Renda Fixa Referenciado DI
+07277931000180|R|Sicredi em Renda Fixa LP Taxa Selic
+02543811000164|R|Santander Centrum Renda Fixa Referenciado DI
+46610198000126|M|Mercado Pago Milos Balanceado Multimercado
+10322633000170|R|Caixa Mega Renda Fixa Referenciado DI Longo Prazo
+28320756000137|R|Western Asset Total Credit Advanced Renda Fixa Crédito Privado
+36498670000127|R|Riza Lotus Renda Fixa
+35690521000100|M|BB Multimercado Longo Prazo Carteira de Investimentos
+44345473000104|R|BB Renda Fixa Ativa Plus Longo Prazo
+18719154000101|R|Porto Seguro Renda Fixa Referenciado DI Crédito Privado
+36986672000165|M|Hashdex Bitcoin Multimercado
+09215250000113|R|BTG Pactual Tesouro Selic Renda Fixa Referenciado DI
+03069104000140|R|Santander Premium Renda Fixa Referenciado DI
+02185027000121|R|Bradesco Fundo de Aposentadoria Programada Individual FAPI Fix
+49920157000124|M|Itaú Index Bitcoin USD Multimercado
+17453850000148|M|Western Asset US Index 500 Multimercado
+10740508000180|R|Caixa Pleno Renda Fixa Referenciado DI Longo Prazo
+43121002000141|R|Nu Reserva Planejada Renda Fixa Longo Prazo Crédito Privado
+12796232000187|R|Safra Agilité Renda Fixa Crédito Privado
+21407385000186|M|Itaú Global Dinâmico Multimercado
+32388058000140|R|Bradesco Renda Fixa Simples
+45088790000147|A|XP Fundo Mútuo de Privativação - FGTS Eletrobrás
+34109809000178|R|Bradesco Zupo Renda Fixa Crédito Privado LP
+07287126000138|R|Bradesco Renda Fixa Referenciada DI Liquidez Ágora
+42468330000156|A|Bradesco BJ 157 Ações
+19320686000126|R|BNB Conta Reserva Renda Fixa Referenciado DI
+39255695000198|A|BB Ações Bolsas Globais Ativo
+18959094000196|M|Bradesco Bolsa Americana - Multimercado
+42698158000127|R|Itaú Kinea Andes Renda Fixa Crédito Privado LP
+54829603000120|R|Bradesco Debêntures Incentivadas CDI II Renda Fixa Incentivado de Inv em Infra LP
+21170347000152|R|Sicredi Renda Fixa LP Crédito Privado Bancário Baixo Risco
+52239457000157|R|Itaú Janeiro Renda Fixa Longo Prazo
+20879578000177|R|Inter Conservador Renda Fixa Crédito Privado
+19782311000188|R|AZ Quest Valore Renda Fixa Crédito Privado
+32893503000120|R|Trend DI Simples Renda Fixa Simples
+28851710000144|R|Itaú Kinea Renda Fixa Absoluto Longo Prazo
+58897741000105|R|Inter Resgate 24H Renda Fixa Crédito Privado
+17322725000107|R|Caixa Maxi Renda Fixa Crédito Privado Longo Prazo
+10646888000198|R|Caixa Expertise Renda Fixa Crédito Privado Longo Prazo
+21185984000100|R|BNP Paribas Rubi Renda Fixa Crédito Privado
+26803233000116|R|XP Deb Incent CDI Crédito Privado Incentivado de Investimento em Infraestrutura Renda Fixa
+19831126000136|A|Western Asset Ações BDR Nível I
+34633510000118|R|Itaú - Incentivados em Infra Renda Fixa Crédito Privado
+01129004000137|R|Itaú Empresa Trust Renda Fixa Referenciado DI
+02536364000116|R|Safra DI Master Renda Fixa Referenciada CDI
+46133643000104|R|BB Renda Fixa Longo Prazo Crédito Privado Plus
+56944017000151|R|Safra Soberano Max Renda Fixa Simples
+01996007000178|R|BB Renda Fixa Referenciado DI Longo Prazo Plus
+30518554000146|A|BB Ações Petrobras I
+10320188000109|M|AZ Quest Low Vol Multimercado
+11046179000134|R|XP Corporate Light Renda Fixa Crédito Privado Longo Prazo
+42520416000180|A|Itaú Fundo Mútuo de Privatização FGTS Eletrobras
+39354713000199|R|BB Renda Fixa Longo Prazo Tesouro Inflação Curta
+10546592000103|R|Sicredi FAPI Renda Fixa - Fundo de Aposentadoria Programada Individual
+53318048000109|R|Inter Liquidez Renda Fixa Crédito Privado
+33520968000106|M|Kapitalo K10 Advisory Multimercado
+30877528000104|R|Inter Hedge Incentivado de Investimento em Infra Renda Fixa
+09601190000177|M|Milos Ouro Multimercado
+03564809000134|R|Sicredi Renda Fixa LP CDI
+39354724000179|R|BB Renda Fixa Longo Prazo Tesouro Inflação
+54401649000143|M|Safra Inteligência Artificial Fundo de Inv Classe de Inv Multi
+46098897000139|R|Occam Liquidez Renda Fixa Crédito Privado
+10500884000105|A|Real Investor Ações
+04061224000164|R|BB Renda Fixa Referenciado DI Longo Prazo Vip
+32319627000104|R|ARX Elbrus Advisory de Fundos Incentivados em Infra Renda Fixa
+42691990000100|A|Inter Dividendos Ações
+35408329000170|R|Compass Credit Selection de Invest Renda Fixa
+49983964000196|R|Western Asset Crédito Bancário Plus Renda Fixa Crédito Privado
+53828243000189|R|BB Renda Fixa Debêntures Incentivadas CDI Infraestrutura Crédito Privado
+36347721000110|R|Itaú Index Simples Selic Renda Fixa
+57032645000123|R|BB Renda Fixa Debêntures Incentivadas CDI Plus em Infraestrutura
+26673556000132|A|Alaska Institucional Long Only Ações
+61749622000101|R|Trend Inb IV Renda Fixa Simples
+68623479000156|R|Caixa Ideal Renda Fixa Longo Prazo
+61748056000113|R|Trend Inb III Renda Fixa Simples
+47388398000149|R|BB Cash Renda Fixa Simples Fundo Investimento
+42847926000167|R|BNB Fácil Renda Fixa Simples
+00071477000168|R|BB Renda Fixa Automático Empresa Simples
+50197313000150|R|Inter BB FC Renda Fixa Longo Prazo
+10577485000134|R|Caixa Geração Jovem Renda Fixa Crédito Privado Longo Prazo
+38267929000154|A|Itaú Index Petrobrás Ações
+34803938000161|M|Itaú Dual Private Markets Multimercado Crédito Privado
+10304401000199|R|BB Renda Fixa Referenciado DI Longo Prazo Premium
+39959025000152|R|Sparta Deb Inc Inflação de Fundos Incent de Invest em Infraest Renda Fixa
+03897077000102|A|Bahia Am II Ações
+03618256000155|M|Itaú Global Dinâmico Baixa Vol Multimercado
+30910199000156|R|ARX Elbrus de Fundo Incentivado em Infra Renda Fixa
+09134614000130|A|BB Ações BB
+38000771000151|R|Itaú Active Fix All Renda Fixa Crédito Privado Longo Prazo
+04885818000190|A|Caixa Fundo Mútuo de Privatização - FGTS - Vale do Rio Doce I
+28947266000165|M|Absolute Vertex Advisory Multimercado
+36318479000156|R|Compass Yield 30 Renda Fixa
+42717960000117|M|Itaú Sinfonia Multimercado Crédito Privado
+32388012000121|R|Bradesco Debêntures Incentivadas CDI Infra - Incentivada de Inv em Infra Renda Fixa
+36966636000130|M|Itaú Gold Distribuidores Multimercado
+04237578000117|R|Bradesco Renda Fixa Simples Brilhante
+39303195000184|R|Itaú Kinea IPCA Dinâmico II Renda Fixa
+54496707000160|R|Itaú Deb Inc Pós-Fixado Fundo Incentivado de Invest Fin em Infra Renda Fixa Crédito Privado
+35492154000122|M|Itaú Index Gold Multimercado
+00840011000180|R|BTG Pactual Yield DI Renda Fixa
+42774627000140|R|V8 Cash Platinum Renda Fixa Crédito Privado
+02908347000162|R|Santander Max Renda Fixa Curto Prazo
+45081538000106|A|BB Fundo Mútuo de Privatização - FGTS Eletrobras
+61750134000114|R|Trend Inb VI Renda Fixa Simples
+51672063000125|R|Santander Fundo Incentivado CDI Investimento em Infra Renda Fixa Crédito Privado
+41771670000199|R|Bocaina Infra Incentivados de Investimento em Infraestrutura Renda Fixa
+58943835000165|R|Giant Cash Renda Fixa
+04899128000190|R|Sulamérica Excellence Renda Fixa Crédito Privado
+35650636000163|M|Carteira Itaú Asset de Investimento Multimercado
+05962491000175|M|BB Multimercado Macro Longo Prazo
+09005823000184|A|BB Ações Bolsa Brasileira
+42380161000106|R|Itaú Debêntures Incentivadas CDI em Infra Renda Fixa Crédito Privado
+51811576000170|R|Inter Simples Renda Fixa
+04621721000170|R|XP Corporate Top Crédito Privado Renda Fixa Longo Prazo
+54252360000100|R|Mercado Pago Milos Fundo Incentivado de Investimento em Infraestrutura Renda Fixa
+31145826000172|A|Trend S&P 500 BRL Ações
+16916063000122|R|Caixa Giro Empresas Renda Fixa Referenciado DI Longo Prazo
+11447124000136|R|Safra Vitesse Renda Fixa Crédito Privado
+21287464000109|A|Ibovespa 157 - Cia
+44315938000176|M|BB Multimercado Criptoativos Full Longo Prazo
+44360670000194|A|Bradesco Fundo Mútuo de Privatização - FGTS - Ci Eletrobras
+53556099000179|R|Itaú de Fundos Incentivados de Invest em Infraestr CDI Renda Fixa Crédito Privado
+30509221000150|R|V8 Cash Renda Fixa
+24572219000123|R|Selection Renda Fixa Light Renda Fixa Crédito Privado Longo Prazo
+05100191000187|A|BB Ações Dividendos
+35816893000122|R|Empiricus Selic Renda Fixa
+47046855000117|R|Mag Cash 10 Renda Fixa
+29197055000115|R|Itaú Legend Renda Fixa Longo Prazo
+47612105000165|M|ACE Capital Multicenários Multimercado
+42519896000160|A|Itaú Eletrobras Ações
+12082452000149|A|Ip Participações Ipg Ações
+03515596000150|R|Master Renda Fixa Referenciado DI
+48122126000165|R|Absolute Creta Advisory Renda Fixa
+13823084000105|R|Sul América Crédito Ativo Renda Fixa Crédito Privado Longo Prazo
+35364125000185|M|Itaú Kinea Apolo Multimercado
+52324414000170|R|Absolute Delfos Renda Fixa Longo Prazo
+49706433000156|R|Absolute Hidra Seleção CDI Incentivados de Inv em Infra Renda Fixa Crédito Privado
+42550188000191|R|Amw Cash Clash Renda Fixa Longo Prazo
+19303792000100|R|BB Renda Fixa Referenciado DI Cash Private
+47612737000129|R|Absolute Hidra CDI Incentivados de Investimento em Infraestrutura Renda Fixa
+51293148000100|R|Bradesco Bancos II Renda Fixa Crédito Privado
+03504010000152|R|BB Renda Fixa Referenciado DI Longo Prazo Mega
+36178569000199|A|BB Ações Bolsa Americana
+32319351000156|A|Trend Tecnologia Americana Ações
+41888219000156|R|ARX Denali Advisory Renda Fixa Crédito Privado
+48969881000180|R|Suno Infra Debêntures Incentivados de Investimento em Infra Renda Fixa
+05523348000187|M|Itaú Seleção Multifundos Multimercado
+03564825000127|R|Sicredi FAPI Composto - Fundo de Aposentadoria Programada Individual
+40054275000122|R|Eqi Liquidez Renda Fixa
+01165781000137|R|Caixa Executivo Renda Fixa Longo Prazo
+00834072000134|R|Caixa Beta Renda Fixa Referenciado DI Longo Prazo
+47611958000182|R|Itaú Kinea Dakar Renda Fixa Longo Prazo
+35609786000123|M|Trend Ouro Dólar Multimercado
+13455174000190|A|Santander Dividendos Ações
+00785365000179|R|Itaú Money Market Renda Fixa
+35648999000164|R|SPX Seahawk Advisory Renda Fixa Crédito Privado LP
+14287871000142|R|Sicoob DI Renda Fixa Referenciado DI
+02367527000184|R|Santander Master Renda Fixa Referenciado DI
+18990750000113|M|Sicredi - Estratégia Moderada Multimercado Longo Prazo
+00822059000165|A|BB Ações Ibovespa Ativo
+17899612000160|R|Mag Cash Renda Fixa
+02177812000132|R|Itaú FAPI Fundo de Aposentadoria Programada Individual Renda Fixa - Crédito Privado
+52342951000142|R|Itaú Janeiro Distribuidores da Classe de Inv Renda Fixa Longo Prazo
+03308718000138|R|BB Renda Fixa Automático Estilo Simples
+45756473000151|A|XP Balanceado Fundo Mútuo de Privativação - FGTS Carteira Livre
+14120488000103|R|Caixa Oab Renda Fixa Crédito Privado Longo Prazo
+37553464000135|A|Trend Bolsas Globais Ações
+16938231000180|R|Sicredi Renda Fixa Longo Prazo CDI +
+11898280000113|A|Plural Dividendos Ações
+33736873000116|M|Hashdex 20 Nasdaq Crypto Index
+49995610000161|R|Inter Instituições Financeiras Renda Fixa Crédito Privado
+08830947000131|A|Guepardo Institucional Ações
+36249379000115|M|Itaú Index Multimercado Estratégia SP 500 USD
+32225663000109|R|ARX Hedge de Fundo Incentivado em Infra Renda Fixa
+13911703000113|M|Bradesco Multimercado Alocação Arrojada
+37235773000167|M|Bradesco Ouro - Multimercado
+40498539000137|R|Itaú Optimus Renda Fixa Longo Prazo
+08080680000102|R|BB Renda Fixa Longo Prazo Prefixado
+04881682000140|A|BB Ações Vale
+31145851000156|R|Trend Pré-Fixado Renda Fixa Longo Prazo
+53828511000162|R|BB Espelho Régia Institucional Equilíbrio 30 IS Renda Fixa Crédito Privado LP
+02887948000136|R|Itaú Renda Fixa Referenciado DI Maxime
+24325096000126|R|Sul América Premium Renda Fixa Referenciado DI Crédito Privado
+47715703000160|R|Sulamérica Premium Plus Renda Fixa Ref DI Crédito Privado
+10347493000194|R|Tivio Banks Renda Fixa Crédito Privado
+09300201000189|R|Santander Max Renda Fixa Referenciado DI
+24633818000100|M|Sicredi Multimercado Bolsa Americana Longo Prazo
+24773832000109|R|Artesanal Renda Fixa
+41672453000141|M|Carbon Ouro Master Multimercado
+36017731000197|M|Genoa Capital Radar Advisory Multimercado
+03914671000156|A|Caixa Petrobras Ações
+04831907000153|R|Bradesco Referenciada DI SKY Renda Fixa
+03920413000182|A|BB Ações Petrobras
+47562149000128|R|Persevera Trinity Renda Fixa
+64201861000110|R|BTG Pactual Crédito Bancário Renda Fixa
+41888492000180|R|ARX Vinson Advisory Renda Fixa Crédito Privado
+48948713000108|R|Trend Pe Xviii Renda Fixa Simples
+15154319000149|R|Caixa Exclusivo Funcionários Renda Fixa Crédito Privado LP
+20335176000101|R|Itaú Active Fix 5 Renda Fixa Crédito Privado
+46134050000162|A|BB Ações Eletrobras
+26978438000132|R|Iridium Apollo Renda Fixa Crédito Privado Longo Prazo
+05786938000100|R|BB Renda Fixa Longo Prazo Empresa
+31874833000105|A|Do Trend S&P 500 Dolar Ações
+36249317000103|A|Itaú Index US Tech Ações
+36348138000123|M|Itaú Tesouro Americano USD 10 Anos Multimercado
+28911549000157|M|Real Investor Multimercado
+50891130000130|R|Legacy Capital Compound Investimento em Deb de Infra CDI Ativo Renda Fixa Crédito Privado LP
+40653167000176|M|Itaú Optimus Titan Multimercado
+13400050000108|R|Bradesco Renda Fixa Inflação Longa
+41721399000187|A|Santander Ações Globais Reais BDR ETF Ações
+55239865000105|R|Bradesco Renda Fixa Incentivado de Investimento em Infraestrutura CDI Crédito Privado
+29250121000173|R|Daycoval Classic 30
+31403572000145|A|Selection Ações
+50091007000134|R|Nu Selic Simples Renda Fixa
+37307475000135|R|Itaú Index Juros Reais Renda Fixa
+02430487000178|R|Banrisul Super Renda Fixa Curto Prazo
+58729502000138|M|XP Strategy Multimercado Crédito Privado
+08336054000134|A|Sicredi Ações Petrobras
+12092501000124|R|Bradesco H Novo Executivo Renda Fixa Referenciada DI Crédito Privado
+04699653000161|R|Itaú Plus Renda Fixa Curto Prazo
+34309551000153|M|Dahlia Total Return Advisory Multimercado
+45322541000174|A|Santander Fundo Mútuo de Privatização - FGTS Eletrobras
+07364099000150|R|Bradesco Renda Fixa Prefixado Curto
+08545860000112|R|Santander Vintage Renda Fixa Crédito Privado Longo Prazo
+58390457000130|R|Sparta Infra Inflação Longa em Infraestrutura Renda Fixa
+54853464000170|R|Bradesco Debêntures Incentivadas Inflação II Renda Fixa Incentivado Inv em Infra LP
+10397617000146|R|Itaú Premium Renda Fixa Referenciado DI
+01606543000110|M|Bradesco Alocação Moderada - Multimercado
+24634187000143|R|Sicredi Renda Fixa Liquidez Empresarial DI
+06866051000187|R|Tivio Institucional Renda Fixa Crédito Privado
+48084411000139|R|Absolute Atenas Seleção Renda Fixa Crédito Privado
+30566221000192|M|Legacy Capital Advisory Multimercado
+44431925000162|A|Trend Inteligencia Artificial Ações
+26269983000150|M|Itaú Global Dinâmico Plus Multimercado
+65347730000109|M|Safra Segurança Digital - Cybersecurity Classe de Inv Multimercado
+30068049000147|A|Caixa Seguridade Ações
+38027135000113|M|Trend Prata Multimercado
+57027655000170|R|Absolute Hidra CDI Plus P Incentivados de Investimento em Infra Renda Fixa
+03593195000119|R|Safra Capital Market Special Renda Fixa Referenciada DI Crédito Privado
+00885760000123|R|Bradesco H FC de Renda Fixa Ref DI Longo Prazo 50
+26089666000151|R|Inter Selection Debent Incent FC de Incent de Invest em Infra Renda Fixa Crédito Privado
+37231046000121|M|Santander Sevilha Equilíbrio Multimercado Crédito Privado
+31455879000190|R|Polo Crédito Corporativo Advisory Renda Fixa
+22428807000162|M|Itaú Aurora Yield Plus Multimercado
+54022134000132|R|Legato Renda Fixa
+10646885000154|R|Caixa Rubi Renda Fixa Referenciado DI Longo Prazo
+42336900000154|R|Itaú Action Deb Incentivadas Incentivado Infra Renda Fixa Crédito Privado LP
+21720791000102|M|Genial Performance Multimercado
+44211851000159|R|Mag Renda Fixa Referenciada DI Premium Crédito Privado
+50803936000129|R|Caixa Automático Polis Renda Fixa Curto Prazo
+18185829000171|R|Itaú Renda Fixa Simples
+17332083000119|M|Sicredi - Estratégia Arrojada Multimercado LP
+04128562000176|R|BB Renda Fixa Referenciado DI Longo Prazo Private
+60489595000112|A|First Trust Megatrend Ações
+02939538000191|R|Itaú Prêmio Renda Fixa Referenciado DI
+40916758000199|M|BTG Pactual Reference Bitcoin 20 Multimercado
+07882792000114|A|BB Ações Seleção Fatorial
+53633558000170|A|Itaú Ibovespa Select Ações
+54517219000191|R|BTG Pactual Total Fundo Incentivado de Investimento em Infraestrutura Renda Fixa
+31145833000174|R|Trend Inflação Curta Renda Fixa
+51681664000102|R|BB Espelho Sulamérica Crédito Asg Renda Fixa Crédito Privado IS
+45089346000146|R|Trend Pe X Renda Fixa Simples
+60365845000102|R|Itaú Isento Março 29 em Infra Renda Fixa
+53464565000196|R|Safra Building Block Incentivado CDI II Invest em Infra de Invest em Infra Renda Fixa
+40021803000147|A|BB Ações Games
+41734846000132|M|Itaú Active Fix ESG Crédito Privado Multimercado Investimento Sustentável
+30493349000173|M|Ibiuna Hedge ST Advisory Multimercado
+37310657000165|M|Ibiuna Credit Multimercado Crédito Privado
+27826059000190|R|Inter Premium Renda Fixa Crédito Privado Longo Prazo
+05775723000186|R|BB Renda Fixa Curto Prazo Empresa Ágil
+04885820000169|A|Caixa Vale do Rio Doce Ações
+19657463000159|R|XP Deb Incent IMAB Crédito Privado Fundo Incentivado de Inv em Infra Renda Fixa
+01578474000188|A|BB Ações Tecnologia
+63829969000190|R|BTG Pactual Yield 24 Horas Renda Fixa
+36498594000150|M|BTG Pactual Reference Ouro Multimercado
+37306536000140|A|Itaú Index Ações Estratégia S&P500 ®
+29549598000154|M|Santander Sevilha Crescimento Multimercado Crédito Privado
+35505971000178|R|SPX Seahawk Renda Fixa Crédito Privado Longo Prazo
+42294971000131|R|Inter Infra FC de Incentiv de Invest em Infra Renda Fixa Crédito Privado
+30934757000113|R|BTG Pactual Crédito Corporativo Incentivado CDI de Investimento em Infra Renda Fixa
+29152383000103|R|Itaú Private Wealth Iq Renda Fixa
+37235748000183|M|Bradesco Ouro USD - Multimercado
+26759909000111|R|Sparta Deb Inc de Fundos Incentivados de Invest em Infraest Renda Fixa
+10474514000132|R|Itaú Excellence Renda Fixa Referenciado DI
+29813596000120|R|XP Crédito Estruturado 15 Renda Fixa Crédito Privado Longo Prazo
+39344840000107|A|Inter Ações Valor Ações
+61294253000100|R|Mapfre Confianza Plus Renda Fixa Referenciado DI Crédito Privado
+16575255000112|A|XP Investor Dividendos Ações
+55276939000175|R|Jivemauá Bossanova de Fundos Incentivados de Investimento em Infraestrutura Renda Fixa
+51225288000133|R|Vinland Renda Fixa Infra Seleção FC de Incentivado em Deb de Infra Crédito Privado LP
+04882637000100|A|Bradesco Fundo Mútuo de Privatização - FGTS - Ci Vale
+61883434000171|R|Itaú Debentures Incentivadas Pós-Fixado II Incentivado Infra Renda Fixa Crédito Privado
+26978199000110|M|Kapitalo Kappa Advisory Multimercado
+60365430000139|R|Itaú Isento Março 28 em Infra Renda Fixa
+29177024000100|A|Trígono Delphos Income Ações
+40634839000104|R|Trend Pe V Renda Fixa Simples
+28280961000116|M|Absolute Hedge Seleção Multimercado
+04682022000130|R|Santander Renda Fixa Simples Advanced
+34187244000147|R|AZ Quest Luce Advisory Renda Fixa Crédito Privado Longo Prazo
+61351720000196|R|Itaú Isento Setembro 29 de Fundos Incentivados de Inv em Infra Renda Fixa
+41722136000192|M|Santander Valência Global Multimercado
+00888897000131|R|BTG Pactual Hedge Renda Fixa
+24582449000173|M|Selection Multimercado
+40692052000190|M|Kapitalo K10 Seleção Multimercado
+57021822000176|R|Legacy Capital Portfolio Renda Mais Fundo Incentivado de Investimento Infraestrutura Renda Fixa LP
+26648868000196|A|Alaska Black II Ações
+36352361000144|R|Sparta Debêntures Incentivadas 45 em Infraestrutura Renda Fixa
+01822655000108|R|Banrisul Master Renda Fixa Referenciado DI Longo Prazo Responsabili
+43984537000146|M|Access Kapitalo K10 Multimercado
+65379212000177|R|Santander Fundo Incentivado de Investimento em Infra CDI 8 Renda Fixa Crédito Privado
+34172497000147|M|Armor Axe Multimercado
+67258207000131|M|Pre Recovery CBD II Multimercado Crédito Privado
+23556185000110|R|AZ Quest Luce Renda Fixa Crédito Privado Longo Prazo
+14188162000100|R|Sparta Top Renda Fixa Crédito Privado Longo Prazo
+02290048000107|R|Itauvest Renda Fixa Curto Prazo Plus
+05575465000194|R|Itaú Renda Fixa Referenciado DI Premium
+24571992000175|A|Itaú Ações Dunamis
+32387966000110|A|Bradesco Ações Ibovespa
+38026926000129|R|Sparta Top Inflação Renda Fixa Crédito Privado Longo Prazo
+10326625000100|R|Valora Absolute Renda Fixa Crédito Privado Longo Prazo
+58340943000143|R|BB Renda Fixa Ultra High Crédito Privado Longo Prazo
+51825326000199|R|SVN Renda Fixa Crédito Privado
+52116227000109|M|Itaú Janeiro Multimercado
+44315932000107|R|BB Asset Renda Fixa Ativa Plus Longo Prazo
+36259192000100|M|Nu Ultravioleta Multiestratégia Multimercado
+31024343000110|M|Absolute Vertex Seleção Multimercado
+03184103000147|R|Itaú Prêmio Renda Fixa
+07351138000184|R|BRB Simples Tesouro Renda Fixa LP
+30317454000151|M|Dahlia Total Return Multimercado
+47716590000117|R|Trend Pe Xvi Renda Fixa Simples
+40978416000101|A|Itaú Index Blockchain Ações FX Investimento no Exterior
+37406920000114|R|BRB Rende Facil em Renda Fixa CP Automático
+50088190000119|R|XP Bancos Renda Fixa Referenciado DI Crédito Privado
+10740552000190|R|Caixa Transferências Voluntárias Polis Renda Fixa Curto Prazo
+32158410000151|R|Bradesco Asset Renda Fixa Referenciada DI
+04885824000147|A|Caixa Fundo Mútuo de Privatização - FGTS - Vale do Rio Doce II
+30530779000118|A|BB Ações Equidade IS
+52248139000152|R|Capitania Infra Renda 90 Fundo Incentivado de Investimento em Infraestrutura Renda Fixa Crédito Privado
+22918359000185|M|Quantitas Multimercado Mallorca
+06015361000198|M|BB Multimercado Longo Prazo Arbitragem
+43104966000181|R|Oby Ágil Renda Fixa
+46422205000166|R|Itaú Artax Renda Fixa Longo Prazo
+03618607000128|R|Itaú Renda Fixa Maxime
+31132386000119|C|Trend Dolar Cambial
+42246750000198|R|Safra Capital Market Infra Profit II Inv em Infra de Inv em Infra Renda Fixa
+55649203000103|R|Itaú Crédito Bancário Empresas Renda Fixa Crédito Privado
+15350679000116|R|Plural High Grade Renda Fixa Crédito Privado
+16916060000199|M|Caixa Indexa Ouro Multimercado Longo Prazo
+22003930000131|M|XP Crédito Estruturado 120 Multimercado Crédito Privado
+04839017000198|R|Sulamérica Exclusive Renda Fixa Referenciado DI
+22918180000128|R|Santander Top Renda Fixa Referenciado DI
+32388052000173|R|Bradesco Renda Fixa Prefixado Longo
+03917778000158|A|Itaú Ações Petrobras
+31963249000126|R|BB Renda Fixa Longo Prazo Crédito Privado
+48096589000108|R|Absolute Atenas Advisory de Renda Fixa
+03915910000192|A|Caixa Fundo Mútuo de Privatização - FGTS - Petrobras II
+50877951000111|R|BTG Pactual Crédito Corporativo Dinamico Renda Fixa
+32846811000102|R|Sparta Top Advisory Renda Fixa Crédito Privado Longo Prazo
+31031274000171|A|Next Ações Ibovespa
+40181400000165|M|BB Multimercado Multigestor Plus
+32742742000189|R|Bradesco Renda Fixa Inflação Curta
+32292528000178|M|Itaú Precision Advanced Private Markets Multimercado Crédito Privado
+13902266000171|M|Bradesco Multimercado Alocação Dinâmica
+28386255000153|M|BB Multimercado Multigestor
+04435076000109|A|Santander Seleção Max Ações
+05080623000135|R|BB Renda Fixa Referenciado DI 50
+13396703000122|M|Vinci Valorem Multimercado
+64964327000166|R|Classe a de Cotas do Bradesco Isento 2031 em Infraestrutura Renda Fixa
+57832914000136|R|A1 High Grade Pós Fixado Feeder 2 Renda Fixa Crédito Privado
+54996629000162|R|BTG Pactual Tesouro Selic Black Renda Fixa - Simples
+52915104000120|M|JGP Ecossistema de Fundos Incentivados de Investimento em Infra Renda Fixa CP
+09648050000154|A|BB Ações Setor Imobiliário
+40212883000118|A|Trend Nasdaq 100 Ações
+01960341000171|R|Bradesco Renda Fixa Curto Prazo Versátil
+07861571000160|R|BB Renda Fixa Longo Prazo Bancos
+64441517000107|R|BB Renda Fixa Debêntures Incentivadas CDI II em Infraestrutura
+33144687000198|C|BTG Pactual Digital Dolar Cambial
+42922205000174|A|Tarpon GT 90 Ações
+55390412000177|A|Itaú Sabesp Ações
+63437000000173|R|Bradesco Debêntures Incentivadas CDI III Renda Fixa de Investimento em Infra LP
+35471498000155|A|Trígono Flagship 60 Small Caps Ações
+30036235000102|M|Caixa Indexa Bolsa Americana Multimercado LP
+45560774000105|A|BTG Pactual Reference Fundo Mútuo de Privatização do FGTS Eletrobras
+35088108000162|M|Hashdex 40 Nasdaq Crypto Index Multimercado
+52285727000166|M|Itaú Janeiro Distribuidores da Classe de Inv Multimercado
+22632237000128|A|BB Ações Globais Ações
+42698615000183|M|Itaú Artax Multimercado
+53561905000105|R|Santander Crescimento Mega Renda Fixa Crédito Privado LP
+00834074000123|R|Caixa Prático Renda Fixa Curto Prazo
+18060364000122|R|BB Renda Fixa Longo Prazo Corporate Bancos
+21917184000129|A|Forpus Ações
+55994151000102|R|XP Debentures Incentivadas IMAB5 Crédito Privado Renda Fixa Investimento em Infraestrutura
+45088539000182|R|Trend Pe IX Renda Fixa Simples
+41745741000189|R|Itaú Privilège Referenciado DI Distribuidores Renda Fixa
+07539298000151|R|BTG Pactual Tesouro IPCA Curto Renda Fixa
+31820901000153|R|Itaú Itubers Renda Fixa Referenciado DI
+06349816000101|A|BB Ações Sustentabilidade IS
+45443475000190|A|Caixa Eletrobras Ações
+48977962000121|R|Santander Global Renda Fixa Longo Prazo
+36854581000176|M|Amw Vênus Crédito Multimercado
+08980715000160|R|BB Renda Fixa Longo Prazo Inflação
+50786035000176|R|Trend Pe Xix Renda Fixa Simples
+04881177000103|A|Itaú Ações Vale
+03737211000108|R|Caixa Preferencial Renda Fixa Referenciado DI Longo Prazo
+36233904000104|R|Santander Crescimento Top Renda Fixa
+30921203000181|R|ARX Denali Renda Fixa Crédito Privado
+08973951000159|A|BB Ações Siderurgia
+39272865000142|A|BB Ações Bolsas Asiáticas Ex-Japão
+40212817000148|M|Trend Commodities Multimercado
+58341429000122|R|BB Asset Renda Fixa Longo Prazo High
+46965443000118|A|XP Investor Fundo Mútuo de Privativação - FGTS Carteira Livre
+61605300000199|M|Leste Renda BTS Multimercado
+39586858000115|R|Kinea IPCA Dinâmico II Renda Fixa
+12004203000135|A|Equitas Selection Ações
+45604985000100|M|Hashdex Crypto Selection Multimercado
+51681561000134|A|BB Ações Diversidade IS
+30910553000142|R|ARX Vinson Renda Fixa Crédito Privado
+34475424000124|R|Trend Inflação Geral Renda Fixa
+09620860000100|M|Angá Portfólio Multimercado Crédito Privado
+61141240000109|R|BB Renda Fixa Infra Linear em Infraestrutura
+32892827000143|A|Absolute Pace Long Biased Advisory Ações
+52285852000176|R|Augme 30 II Renda Fixa
+19769018000180|R|Caixa Top Private Renda Fixa Referenciado DI Longo Prazo
+34606424000116|R|BB Renda Fixa Longo Prazo Estratégia Ativa
+23970201000117|R|Ouro Preto Real Renda Fixa Longo Prazo
+32240069000189|M|AZ Quest Advisory Total Return Multimercado
+04128893000106|C|BB Cambial Dolar Longo Prazo
+68911074000113|M|BTG Pactual Total Strategy Multimercado
+39401219000138|R|Itaú Index Pré IRFM 1+ Renda Fixa
+34028054000187|R|Bradesco em Renda Fixa LP Multi-Índices Plus
+43105341000134|M|Trend Cripto Dólar Multimercado
+23731781000190|M|Itaú Personnalité Kinea Chronos Multimercado
+38417126000139|A|Empiricus Tech Growth Ações
+10474810000133|R|Itaú Renda Fixa Excellence
+08935364000175|R|Safra Soberano Institucional Renda Fixa Simples
+11714716000177|M|Santander Alocação Multimercado Macro
+32245930000100|R|Itaú Seleção Multifundos Renda Fixa Longo Prazo
+61769286000169|M|XP Alocação Moderada Multimercado Crédito Privado
+18860059000115|M|Absolute Hedge Multimercado
+10397571000165|R|Itaú a Referenciado DI Renda Fixa
+30056825000199|R|Safra Polaris Renda Fixa Crédito Privado
+57075941000101|M|Empiricus Essential Criptomoedas Ativo Multimercado
+34109663000160|A|Ágora Dividendos Index Ações
+23714047000112|R|Safra Grand Vitesse Ci Renda Fixa Crédito Privado
+44489429000160|A|Carbon Brasil Dividendos Ações
+36347678000192|A|Itaú Index Itaú Unibanco Ações
+50034452000162|M|C6 Carbon Portfólio Global 2 Multimercado
+29813769000100|M|Absolute Alpha Global Advisory Multimercado
+28747733000103|M|Bahia Am Maraú Advisory Multimercado
+33736767000132|M|Empiricus Criptomoedas Multimercado
+03182559000178|R|Itaú Renda Fixa Referenciado DI Super
+02020528000158|A|BB Ações Energia
+44951924000149|M|Jive Distressed & Special Sits IV Advisory (qualificado) Cotas Multimercado - Crédito Privado
+34370777000160|M|AZ Quest Altro Advisory Multimercado Crédito Privado
+20146294000171|R|Capitânia Premium 45 Renda Fixa Crédito Privado Longo Prazo
+54890958000124|M|Trend Fixed Income US Target Duration Multimercado Invest no Exterior
+47047294000170|R|Trend Pe Xiii Renda Fixa Simples
+12154412000165|M|Ibiuna Hedge Multimercado
+51693641000100|R|Persevera Yield Renda Fixa Longo Prazo
+48349314000120|A|BB Ações BRL Global X Superdividendos
+46479577000129|M|Itaú Optimus Long Bias Multimercado
+38026814000178|R|Trend Inflação Longa Renda Fixa
+52834346000199|R|Inter Renda Fixa Ativa
+30568495000110|R|Augme 30 Advisory Renda Fixa
+36499594000174|M|BTG Pactual S&P 500 BRL Multimercado
+44283966000159|M|Amw Alternativos Multimercado Crédito Privado
+32743313000126|R|Bradesco Renda Fixa Longo Prazo Multi-Índices Max
+03164294000185|R|Caixa Investidor Renda Fixa Longo Prazo
+17687735000138|R|Caixa Indexa Tesouro Selic Renda Fixa Longo Prazo
+57106143000108|R|Amw Multigestores Crédito Incentivado em Infraestrutura
+08815386000100|A|Inter Evolution ETF Ações
+22344843000148|R|Butiá Top Renda Fixa
+41266134000136|M|BTG Autoinvest Moderado Multimercado
+03168062000103|A|ARX Income Ações
+34430477000129|A|Brasil Capital 30 Advisory Ações
+16565016000181|R|BTG Pactual CDB I Renda Fixa
+37306507000188|A|Itaú BDR Nível 1 Ações
+51197110000126|R|Milos DI Plus Referenciado DI Renda Fixa Longo Prazo
+16403465000123|R|Sicredi Renda Fixa LP IPCA +
+18623722000168|R|Safra Debêntures Incentivadas Crédito Privado Inv em Infra Renda Fixa em Infra
+11311874000186|R|Banrisul Soberano Renda Fixa Simples Longo Prazo
+61768641000185|M|XP Alocação Conservadora Multimercado Crédito Privado
+32889197000158|R|Selection Debêntures Incentivadas Renda Fixa Investimento em Infra
+03765626000187|R|Santander Flexível Ultra Renda Fixa Longo Prazo
+48096240000168|R|Absolute Creta Renda Fixa
+25213405000139|R|AZ Quest Deb Incentivadas de Incentivado de Investimento em Infra Renda Fixa Crédito Privado
+34109690000133|A|Ágora Arrojada Index Ações
+47033388000190|A|Trend Valor Brasil Ações
+35717740000128|A|Trend Bolsa Chinesa Ações
+41036490000163|A|Inter Access Arbor FC Ações BDR Nível I
+00819915000123|R|Western Asset DI Excellent Renda Fixa Referenciado
+30353590000105|R|Toro Selic Renda Fixa Simples
+02201163000168|R|Caixa Personal Renda Fixa Longo Prazo
+37555088000118|M|Itaú Index Gold USD Multimercado Investimento no Exterior
+28581109000189|M|Vinland Macro Advisory Multimercado
+35495418000100|A|Kinea Gama Ações
+30178843000143|R|Plural Debentures Incentivadas Hedge 30 Renda Fixa Crédito Privado - RL
+04881687000172|A|BB Fundo Mútuo de Privatização - FGTS Vale do Rio Doce
+68670512000107|A|CSN Invest Ações
+50862124000154|R|Vinland Fundo Incentivado em Investimento em Deb de Infra Ativo Renda Fixa Crédito Privado LP
+57027498000101|R|Absolute Hidra CDI Plus Advisory Incent de Invest em Infra Renda Fixa
+11616354000181|R|Plural Yield Renda Fixa Referenciado DI
+33913562000185|A|MS Global Opportunities Dólar Advisory Classe de Ie
+43917493000131|R|Riza Lotus Plus Advisory Renda Fixa
+31204199000101|A|Trend Ibovespa Ações
+36346391000148|M|Carteira Itaú Asset Internacional de Investimento Multimercado Ie
+14171644000157|R|BTG Pactual Crédito Corporativo I Renda Fixa
+42405028000159|M|Root Capital Crédito HG Plus Multimercado Crédito Privado
+36350655000137|A|Itaú Index Vale Ações
+41727080000169|A|BB Ações Vale I
+22232927000190|A|Tarpon GT Ações
+52243510000193|R|Safra Soberano Special Renda Fixa Simples
+58897493000194|A|Nu Smart Etfs Global Ações
+52890602000165|R|Bancários DI Renda Fixa
+34774662000130|M|ACE Capital Multimercado
+21983042000160|M|Absolute Alpha Global Multimercado
+30271177000193|M|Amw Multimercado
+53191612000175|R|BB Espelho Renda Fixa Occam Crédito Corporativo 30 Crédito Privado Longo Prazo
+36017669000133|A|Empiricus Tech Select Ações
+59590770000184|M|Trend Bitcoin Dólar Multimercado
+10474356000110|R|Itaú Renda Fixa Master
+11858554000140|R|Itaú Renda Fixa Mix Crédito Privado
+60372788000199|R|Trend Pe XXX Renda Fixa Simples
+17593934000187|A|BB Ações BB Seguridade
+64450966000103|R|BB Renda Fixa Crédito Privado Asg Longo Prazo Investimento Sustentável
+57341740000109|R|Trend Pe Xxvii Renda Fixa Simples
+04823412000182|R|Bradesco H Renda Fixa Curto Prazo
+63438007000100|R|Santander Fundo Incentivado de Inv em Infra CDI 7 Renda Fixa Crédito Privado
+54518925000158|R|Ibiuna Credit Master - Ci Renda Fixa Incentivado Investimento em Infraestrutura
+04061359000120|R|BB Renda Fixa Longo Prazo 90 Mil
+30509286000104|M|Empiricus Fof Melhores Fundos Multimercado
+00068305000135|R|Caixa Empreender Renda Fixa Longo Prazo
+35343590000130|R|SPX Seahawk Renda Fixa Access
+06051151000155|A|Sicredi Ibovespa Ações
+37306612000117|C|Itaú Index Cambial Dólar
+16718302000130|A|Itaú Ações Momento 30
+23565840000105|R|RB Capital de Fundo Incentivado em Infra Renda Fixa
+34687441000125|R|Vinland Advisory Renda Fixa Longo Prazo
+20977663000178|R|Santander Equilíbrio Top Renda Fixa Referenciado DI Crédito Privado
+37174205000101|M|BB Multimercado Longo Prazo Carteira de Investimentos Plus
+64442790000148|M|BB Espelho Multimercado Artesanal D+2
+47612663000120|R|Absolute Atenas P Renda Fixa
+61623000000132|R|Santander Fundo Incentivado de Investimento em Infra CDI 6 Renda Fixa Crédito Privado
+32291936000105|M|Absolute Vertex Ágora Multimercado
+50038992000114|R|Sparta Deb Inc Estrat Fundos Incentivados de Invest em Infra Renda Fixa
+58666203000100|R|Itaú Debêntures Incentivadas IMAB 5 Mix Incentivado em Infra Renda Fixa Crédito Privado
+01606546000153|R|Bradesco Renda Fixa Mercúrio
+44761636000121|M|Amw Multigestores Crédito
+12088861000152|R|Bradesco Renda Fixa Crédito Privado LP IS Perfomance Sri 20
+60906179000172|R|Bradesco Special Renda Fixa Referenciada DI
+39354762000121|M|V8 Speedway Long Short Multimercado
+41517570000130|M|Amw Multigestores Multimercado
+50034163000163|M|C6 Carbon Portfólio Global 1 Multimercado
+59046429000162|R|YVY Capital II Finan Incent de Invest em Infra Renda Fixa
+02294024000126|C|Bradesco H - Cambial Longo Prazo Dólar
+03319016000150|C|Tivio Dólar Cambial - Cambial
+34028082000102|A|Bradesco Ações BDR Nível I Plus
+29853005000149|M|Oaktree Global Credit BRL Multimercado
+05100221000155|A|BB Ações Small Caps
+20441483000177|R|Safra Extra Bancos Renda Fixa Crédito Privado
+23729512000199|M|Pimco Income Multimercado Investimento no Exterior Longo Prazo
+39913648000194|A|BTG Pactual Income Ações
+16607821000120|R|Santander Pré Master Renda Fixa
+61770321000160|M|XP Alocação Sofisticada Multimercado Crédito Privado
+38377290000160|R|Trend Pe II Renda Fixa Simples
+28767162000179|M|Leto Advisory Multimercado Crédito Privado
+41994687000105|R|Itaú Deb Incentivadas IMA-B Incentivado em Infra Renda Fixa Crédito Privado
+04148140000162|R|Itaú Super Premium Renda Fixa PRS
+52282978000197|R|Drys Shelter Renda Fixa Crédito Privado Longo Prazo
+47179288000177|A|Santander Ibovespa Ativo Senior Ações
+44748856000115|A|Amw Global Ações-Bdr Nível I
+32073525000143|A|Absolute Pace Long Biased Ações
+34246534000114|R|Santander Dinâmico Vip Renda Fixa Crédito Privado
+14812722000155|M|AZ Quest Total Return Multimercado RL
+36443587000150|M|Inter Access Legacy Capital Multi
+37307077000119|R|Itaú Index Juros Reais B5+ Renda Fixa
+66984679000109|R|XP Exclusive Debentures Incentivadas CDI Renda Fixa Crédito Privado Invest em Infra
+15334585000153|A|SPX Patriot Ações
+05381809000124|M|Itaú Capital Performance Fix Multimercado
+54278393000129|M|Itaú Sinfonia All Multimercado Crédito Privado
+62573018000130|R|Itaú Isento Julho 28 de Fundos Incentivados de Inv em Infra Renda Fixa
+60762973000190|R|Legacy Capital Credit Horizon Sênior XP Fina In de Inv em Infra Renda Fixa
+11046635000146|M|BB Multimercado Balanceado Longo Prazo
+61734698000163|R|Sicredi Incentivado em Debêntures de Infraestrutura CDI Renda Fixa Crédito Privado
+47628864000116|R|Absolute Atenas Renda Fixa
+29177012000178|M|Absolute Vertex Multimercado Access
+37703536000183|A|Amw Multigestores Ações
+39958460000162|R|M8 Capital Plus Renda Fixa
+42592357000156|R|BB Renda Fixa Simples Solidez Automatico Fundo Investimento
+34109668000193|A|Ágora Top 10 Index Ações
+54030009000174|M|Barracuda Multimercado
+50235197000116|R|Daycoval Classic Títulos Bancários Renda Fixa
+37287419000186|M|Genoa Capital Radar Multimercado Access
+47684408000193|M|Vinland Crédito Multimercado Crédito Privado
+45121022000148|A|Daycoval Fundo Mútuo de Privatização do FGTS Eletrobras (fmp-Fgts)
+63465257000139|M|Leste Crédito Internacional Multimercado
+30493692000118|R|Santander Fundo Incentivado Inflação Investimento em Infra Renda Fixa
+12987743000186|A|Alaska Black Ações
+01776200000101|A|Clic Ações
+60365671000188|R|Itaú Isento Setembro 28 em Infra Renda Fixa
+52280036000170|R|AZ Quest Luce Advisory II Renda Fixa Crédito Privado Longo Prazo
+36249245000102|M|Vinland Macro Seleção Multimercado
+22662135000155|A|Hix Capital Institucional Ações
+22428762000126|M|Ibiuna Hedge Seleção Multimercado
+31340838000158|R|Atena Yield D30 Renda Fixa
+25244537000128|R|BB Renda Fixa Referenciado DI Longo Prazo Soberano Private
+61542326000135|M|Sicredi Ouro Multimercado
+02998275000191|A|Bradesco Fundo Mútuo de Privatização - FGTS - Ci Petrobras
+39800632000175|A|BTG Pactual Diversificacao Ações Globais BDR Nivel 1 em Ações
+26718169000175|A|XP Investor 30 Ações
+02539921000152|R|BNP Paribas Renda Fixa Renda Fixa
+48573062000119|R|Amw Bancos Renda Fixa
+40040714000148|M|Kapitalo K10 Ágora Multimercado
+22100009000107|M|AZ Quest Altro Multimercado Crédito Privado
+23502654000119|R|Sulamérica Retorno Total Renda Fixa Longo Prazo de Responsabilidade
+61516572000112|M|Gama Pearl Diver Crédito Estruturado Global Multimercado
+66034762000117|R|Caixa Sigma Funcionários Renda Fixa Referenciado DI Longo Prazo
+36249200000120|R|Itaú Kinea Oportunidade Renda Fixa Crédito Privado
+44104852000102|R|Inter Inflação Curta Renda Fixa
+06301947000119|M|Novus Institucional Multimercado
+42698907000116|R|Legacy Renda Fixa Seleção Longo Prazo
+60022798000102|R|RBR Infra DI Renda Mais Fundo Incentivado de Investimento em Infraestrutura Renda Fixa
+04881191000107|A|Itaú Fundo Mútuo de Privatização FGTS Vale
+44315861000134|R|Bradesco Deb Incentivadas Inflação - Incentivada de Investimento em Infra Renda Fixa LP
+47628957000140|R|Absolute Creta P Renda Fixa
+63601093000120|R|XP Exclusive Renda Fixa High Grade Renda Fixa Crédito Privado Longo Prazo
+63285513000106|R|XP Exclusive Debêntures Incentivadas Renda Fixa Investimento em Infra
+54699979000167|R|Legacy Cap com Ad de Fundo Incententivado em Investimento em Debêntures de Infra IPCA Renda Fixa RL
+30568854000130|M|Empiricus Carteira Universa Multimercado
+39959422000124|A|Absolute Endurance Ações
+39773639000145|R|Itaú Global Dinâmico Distribuidores Renda Fixa Longo Prazo
+35551330000150|R|Trend Pe VII Renda Fixa Simples
+27717045000138|R|RB Vitória de Fundos Incentivado em Infraestrutura Renda Fixa - RL
+41491605000100|A|Itaú Ações SP 500 Distribuidores
+52969671000169|R|Itaú Artax Infra Incentivado Infra Renda Fixa Crédito Privado LP
+02201164000102|R|Caixa Absoluto Pré Renda Fixa Longo Prazo
+10577512000179|A|Caixa Consumo Ações
+26786661000188|R|BB Renda Fixa Fluxo Automático Simples
+37347946000139|M|Itaú Hunter Total Return Multimercado
+45598817000141|A|Genial Fundo Mútuo de Privatização - FGTS Eletrobras
+00856755000192|R|Santander Mais Renda Fixa Referenciado DI
+66792088000130|R|Safra Infra CDI III Inv em Infraestrutura de Inv em Infra Renda Fixa
+04237569000126|R|Bradesco Renda Fixa Referenciada DI Safira
+05222545000166|R|Bradesco Prime Renda Fixa Plus
+38954217000103|M|Patria Long Biased Multimercado
+34774642000160|M|ACE Capital Advisory Multimercado
+11060594000142|A|Caixa Petrobras Pré-Sal Ações
+45683300000150|M|Leto Ecossistema 360 Advisory Multimercado Crédito Privado
+17804792000150|M|Santander Global Equities Dólar Master Multimercado Investimento no Exterior
+30338679000194|M|Legacy Capital Multimercado Access
+42431531000189|R|SPX Seahawk Renda Fixa Crédito Privado Longo Prazo Seleção
+20394372000157|M|Safra S&P Reais Classe de Inv Multimercado
+53095152000181|R|XP Income Debentures Incentivadas CDI em Infraestrutura Renda Fixa CP RL
+47612274000103|M|Hashdex Crypto Dinâmico Long-Biased Multimercado Longo Prazo
+18993924000100|M|XP Investor Long Biased Multimercado
+19418031000195|R|Icatu Vanguarda Pré-Fixado Renda Fixa Longo Prazo
+34431610000161|M|Root Capital High Yield Advisory Multimercado Crédito Privado
+32158430000122|A|Bradesco Centurion Dividendos Ações
+44982118000138|R|RBR Infra Crédito de Fundos Incentivados de Investimento de Infraestrutura Renda Fixa
+07645498000199|M|Santander Alocação Multiestratégia Crescimento Multimercado
+23379125000170|R|Santander PB IMA-B 5 Renda Fixa Longo Prazo
+31403590000127|M|Verde Am X60 Advisory Multimercado
+57829732000106|R|Safra Infra Renda Fixa Ativo Invest em Infra de Inv em Infra Renda Fixa Longo Prazo
+49650409000142|R|Ram Cash Renda Fixa
+17804757000130|M|Santander Diversificação Global Multimercado
+36348176000186|A|Itaú Index Ações Ibovespa
+29549642000126|A|Santander Seleção Crescimento Ações
+21307581000189|R|BNB Institucional Renda Fixa
+18000606000192|R|Bradesco Renda Fixa IRFM Ágora
+36380409000128|M|Empiricus Cripto Metals Blend Multimercado
+49272086000109|R|Kilima Bancos Renda Fixa Crédito Privado
+40457904000165|R|Itaú Index Simples Selic Emp Renda Fixa
+14866273000128|A|Brasil Capital Institucional 30 Ações
+46539506000174|R|Wise Cash Renda Fixa
+07104788000125|R|Itaú Max Renda Fixa Referenciado DI
+23731371000149|R|Itaú Renda Fixa Juros Reais
+45103742000180|R|BB Renda Fixa Simples Automático Fluxo Mais
+13322192000102|M|BB Multimercado Longo Prazo Multiestratégia
+38110562000160|A|BB Ações US Biotech
+50821045000103|R|Galapagos Pinzon Renda Fixa
+50100094000149|M|BB Espelho Multimercado Itaú Optimus Titan
+57134507000155|R|ARX Infra Renda CDI Incentivado Renda Fixa Invest em Infraest Crédito Privado
+55138792000157|R|Santander Investimento em Infraestrutura Multiestratégia Renda Fixa Crédito Privado
+29732926000153|M|Ibiuna Long Short Advisory Multimercado
+47409927000143|R|Tropico Cash Plus Renda Fixa Longo Prazo
+58398452000153|R|V8 Mercury Renda Fixa Crédito Privado Longo Prazo
+03916081000162|A|Bradesco Ações Petrobras
+06124241000129|R|BNB Plus Renda Fixa
+31238370000195|M|Itaú Kinea Atlas Multimercado
+13033721000140|A|Sam Seleção Dinâmico Ações BDR Nível 1
+73899759000121|A|BB Ações Ibovespa Indexado
+10551375000101|A|Caixa Construção Civil Ações
+34431415000131|M|Root Capital High Yield Multimercado Crédito Privado
+57439794000101|R|Itaú Diferenciado Empresas Renda Fixa Crédito Privado
+35492361000187|A|Itaú Ações Asgard
+15799713000134|M|Ibiuna Hedge STH Multimercado
+04882617000139|A|Bradesco Ações Vale
+17554200000199|M|Ibiuna Long Biased Multimercado
+10347184000114|R|Safra Soberano DI Renda Fixa Referenciada DI
+62298816000109|R|Occam Infra Sênior I Renda Fixa em Infraestr
+22652091000182|M|Empirica Lotus IPCA Multimercado
+38597349000125|R|Trend Pe III Renda Fixa Simples
+61080452000115|M|Arz Alpine Bain Capital Private Credit Multimercado
+09136668000135|R|Safra Capital Market Renda Fixa Crédito Privado
+27347367000132|R|BNB Funcionário Renda Fixa
+01353260000103|R|Banrisul Automático Renda Fixa Curto Prazo
+17329627000193|M|Itaú Seleção Multifundos Plus Multimercado
+48369494000102|A|BB Ações FX Global Select Equity Value Investimento no Exterior
+41594333000173|R|Leto Deb Incent Juros Reais Classe de Invest de Financ Incent de Invest em Infra Renda Fixa - RL
+55347224000166|M|Itaú Sinfonia All Distribuidores Multimercado Crédito Privado
+64437581000106|R|BB Renda Fixa Infra Linear III em Infraestrutura
+42730726000120|A|BTG Pactual Reference Global Tech Ações
+43761934000159|M|XP Investor Equity Hedge Multimercado
+32990051000102|R|Kinea Oportunidade Renda Fixa Crédito Privado
+34979818000110|M|BTG Pactual Reference Ouro USD Multimercado
+33599991000120|M|BTG Pactual Crédito Corporativo Plus Multimercado
+22681798000117|R|AZ Quest Termo Renda Fixa Longo Prazo
+36727910000118|M|BTG Pactual Reference Ouro USD Multimercado
+36017289000107|R|V8 Vanquish Termo Renda Fixa
+54941294000185|R|Safra Building Block Incentivado CDI I Invest em Infra de Invest em Infra Renda Fixa
+38236242000151|A|BB Ações Bolsas Europeias
+69488841000196|M|Arz Alpine Bain Capital Private Credit IV Multimercado
+05862906000139|R|BNP Paribas Targus Renda Fixa CP
+58370839000100|R|Itaú Gca Wealth Renda Fixa Referenciado DI
+28122142000140|A|XP Investor Ibovespa Ativo Ações
+33617774000115|M|BB Multimercado Longo Prazo Long Bias Quantitativo
+52304477000164|M|Alphakey Long Short Multimercado
+00306278000191|R|Bradesco Renda Fixa Referenciada DI
+04602186000100|A|Caixa Fundo Mútuo de Privatização - FGTS Carteira Livre - FGTS CL Absoluto
+55667045000106|R|Itaú Janeiro Infra Incentivado em Infra Renda Fixa Crédito Privado LP
+10551353000133|R|Caixa Qualificado Renda Fixa Crédito Privado LP
+64026723000142|R|Bocaina Infra CDI de Fundos Incentivados de Investimento em Infra Renda Fixa
+24769058000162|R|TG Liquidez I Renda Fixa
+35378376000119|R|Porto Seguro Ipê Renda Fixa Crédito Privado Longo Prazo
+42315695000140|M|Inter Acess Absolute Vertex FC Multimercado
+38376759000146|M|Bradesco Equity Hedge - Multimercado
+59065792000125|R|Santander Fundo Incentivado de Investimento em Infra CDI 5 Renda Fixa Crédito Privado
+48969198000142|R|Riza Évora Deb Incentivadas Juros Ativos de Investimento em Infra Renda Fixa
+59376795000180|R|Prinz Liquidez Renda Fixa Crédito Privado
+05222538000164|R|Bradesco Prime Renda Fixa Referenciada DI Plus
+30190210000150|M|JGP Strategy Advisory Multimercado
+13417364000113|R|Itaú Empresa Renda Fixa Mix Crédito Privado
+24633789000186|C|Sicredi em Cambial Dólar LP
+50098505000109|R|BNP Paribas Match Plus 30 Advisory Renda Fixa CP Longo Prazo
+10474352000132|R|Itaú Uniclass Renda Fixa Premium
+53109923000142|R|SPX Seahawk Deb Incentivadas - Investimento em Infra Renda Fixa Crédito Privado LP
+06175696000173|R|Itaú Soberano Renda Fixa Simples
+19273198000105|R|BNB Essencial Renda Fixa Referenciado DI
+13079634000123|M|BB Multimercado Quantitativo Longo Prazo
+15029147000181|R|BB Renda Fixa Incentivado Investimento em Infraestrutura
+33925149000130|M|Empiricus Ouro Multimercado
+29291519000158|M|BB Multimercado BRL Income Investimento no Exterior
+31820924000168|M|JGP Strategy Seleção Multimercado
+08973948000135|A|BB Ações Setor
+03737188000143|M|Caixa RV 30 Multimercado Longo Prazo
+01063897000165|A|Itaú Small Cap Valuation Ações
+53828131000128|R|BB Renda Fixa Debêntures Incentivadas CDI Private Infraestrutura Crédito Privado
+57065462000104|R|Absolute Hidra IPCA Seleção Incentivado em Infraestrutura Renda Fixa Crédito Privado
+62869550000107|R|Seven Incentivado Renda Fixa Investimento em Infraestrutura
+00539553000117|M|Safra Building Block Liquidez I Multimercado Crédito Privado
+65028081000183|R|Capitânia Feeder Infra Geral Advisory Renda Fixa em Infraestrutura RL
+51250345000134|R|Legacy Capital Renda Fixa Infra Seleção FC de Fii em Deb de Infra Crédito Privado LP
+63608245000116|R|Itaú Solutions Gca Crédito Isento CDI Incentivado em Debêntures de Infra Renda Fixa
+10397614000102|R|Itaú Maxi Renda Fixa Referenciado DI
+12105940000124|M|Kapitalo Kappa Fin Multimercado
+42887856000170|R|Galapagos Iguana Renda Fixa
+11435287000107|R|Mag Renda Fixa
+58371770000120|R|Itaú Gca Deb Incentivadas CDI Incentivado em Infra Renda Fixa Crédito Privado Longo Prazo
+68681856000103|M|Arz Alpine Bain Capital Private Credit III Multimercado
+36352498000107|M|AZ Quest Supra Multimercado Crédito Privado
+59016158000100|R|Santander Fundo Incentivado de Investimento em Infra Inflação 2 Renda Fixa Crédito Privado
+00838267000152|R|Banestes Investidor Automático Renda Fixa Curto Prazo
+42902399000146|A|SPX Falcon 2 Ações
+05100213000109|A|BB Ações Exportação
+40815071000167|R|Itaú IPCA Action Renda Fixa Longo Prazo
+03917096000145|A|Santander Petrobras Ações
+29044189000104|R|AF Invest Geraes 30 Renda Fixa
+35625840000124|A|Trend XP Inc Ações
+09720734000110|R|AF Invest Geraes Renda Fixa
+48329694000131|A|BTG Pactual Reference Absoluto Moderado Fundo Mútuo de Privatização - FGTS Carteira Livre
+13401715000106|A|Ibiuna Equities Ações
+29577706000100|A|Amw Usa Ações
+47542846000117|R|BB Renda Fixa Ativa Plus Longo Prazo Funci
+41721833000129|M|Santander Gestão Ativa Internacional Reais Multimercado Ie
+35556444000192|A|Wellington Ventura Advisory Ações Ie
+32892615000166|M|JGP Select Multimercado Crédito Privado Iu
+42501967000105|M|Icatu Vanguarda Crédito Privado PG Multimercado Seleção
+34803891000136|M|Itaú Seleção Multifundos Genesis Multimercado
+03184233000180|R|Itaú Premium Renda Fixa Referenciado DI
+51112363000150|R|Absolute Hidra IPCA Incentivados de Investimento em Infra Renda Fixa
+55763285000104|R|Sulamérica Excellence Plus Renda Fixa Crédito Privado Longo Prazo
+33600729000158|M|BTG Pactual Reference Ouro Multimercado
+04331424000190|R|Safra Capital Market Corporate Renda Fixa Referenciada DI Crédito Privado
+43274439000115|M|BTG Pactual Nomura Tech Select Multimercado
+04061548000100|R|BB Renda Fixa Referenciado DI Longo Prazo 90 Mil
+07104761000132|R|Itaú Renda Fixa Pré Longo Prazo
+27928186000108|M|Quantitas Multimercado Galápagos
+43761750000199|M|Principal Claritas Liquidez Multimercado
+37487351000189|M|Encore Long Bias Multimercado
+34475592000110|M|Occam Retorno Absoluto Advisory Multimercado
+11952873000110|R|BTG Pactual Hedge Sigma Renda Fixa
+17503172000180|A|Caixa BDR Nível I Ações
+34081022000145|R|BNP Paribas Rubi Ágora Renda Fixa Crédito Privado
+08960971000195|R|Banrisul Premium Renda Fixa de Longo Prazo
+37348037000115|M|Genoa Capital Radar Seleção Multimercado
+46467345000150|M|Carteira Itaú Asset de Investimento Moderado Multimercado
+37487500000100|M|Encore Long Bias Advisory Multimercado
+18810900000160|M|Bradesco H - Multimercado Global
+38443120000136|A|Wellington Asia Technology Advisory Ações Ie
+51973414000138|M|Itaú Index Pré Idka 3A Alavancado Multimercado
+40526664000103|A|Itaú Index China Tech Ações CNY HKD Investimento no Exterior
+23956069000199|R|Leto Corporate Renda Fixa Crédito Privado Longo Prazo - Feeder III
+39594941000136|R|Caixa Turquesa PJ Renda Fixa Curto Prazo
+11328904000167|A|BB Ações Infraestrutura
+40575693000165|M|Távola Equity Hedge 15 Multimercado
+04889781000178|A|Santander Vale 4 Ações
+42263927000164|M|Itaú High Yield All Multimercado Crédito Privado
+24193691000155|M|SPX Nimitz Gripen Advisory Multimercado
+32225478000106|M|Pimco Income Dólar Multimercado Investimento no Exterior Longo Prazo
+02297533000102|R|Bradesco Fundo de Aposentadoria Programada Individual FAPI Renda Fixa Plus
+39958394000120|A|BTG Pactual Reference ETF Ações
+39375554000109|R|Kilima Maji Renda Fixa
+68056988000144|M|Arz Bridge Inv Real Estate Credit Multimercado Investimento no Exterior Crédito Privado RL
+41771697000181|M|BTG Pactual Reference Bitcoin 100 Multimercado
+06251554000148|A|BB Ações Alocação ETF Ações
+01114310000108|R|Bradesco H Renda Fixa Longo Prazo Plus
+58516787000129|R|Absolute Hidra CDI Plus Seleção Incentivado em Infra Renda Fixa Crédito Privado
+34096235000140|R|BTG Pactual Cred Corp Incentivado IPCA de Ffi de Investimento em Infra Renda Fixa
+53858453000110|R|Itaú Itubers Debêntures Incentivadas CDI Incentivado Infra Renda Fixa Crédito Privado
+08973942000168|A|BB Ações Consumo
+17517577000178|R|Western Asset IMAB5 Ativo Renda Fixa
+56992930000123|R|Sparta Pré 2028 em Infraestrutura Renda Fixa Crédito Privado
+15154220000147|A|Caixa Small Caps Ativo Ações
+36249375000137|A|Itaú Index Ações Emergentes FX Investimento no Exterior
+02323746000161|R|Caixa Soberano Renda Fixa Longo Prazo
+62770076000153|M|Do MNH Private Income Multimercado Ie Longo Prazo
+00793947000105|R|Bradesco Vênus Renda Fixa
+34687633000131|M|Kinea Apolo Multimercado
+58561451000188|R|Sicredi Renda Fixa Crédito Privado Corporativo Longo Prazo
+04895190000103|A|Santander Fundo Mútuo de Privatização - FGTS Vale
+41283741000104|A|Sicredi Ações Sustentáveis ESG IS
+01525057000177|A|Caixa Ibovespa Classe Ações
+52901554000163|R|Empiricus Cash Yield Renda Fixa
+97519703000162|R|Itaú Private Active Fix 5 Renda Fixa Crédito Privado
+31933918000117|A|Itaú Seleção Brasil Capital 30 Ações
+63734091000109|R|Vinland Debênture Inc XP Feeder Fundo Incentivado em Investimento em Debêntures de Infraestrutura
+17797493000135|M|Sulamérica Apollo Multimercado
+13401510000112|R|Bradesco Renda Fixa Curto Prazo Rio de Janeiro
+35828684000107|M|Genoa Capital Radar Multimercado
+35744790000102|M|Gama Schroder Gaia Contour Tech Equity Long & Short BRL - Multimercado Ie
+39723660000136|M|Inter Selection Global Multimercado
+47529572000126|M|Empiricus Macro Select Multimercado
+46331231000189|A|Suno Ações
+33270063000117|R|Plural Tesouro Selic Renda Fixa Simples
+62361073000166|R|BB Renda Fixa Infra Linear II em Infraestrutura
+09093883000104|R|Itaú High Grade Renda Fixa Crédito Privado
+34109756000195|M|Conexão AZ Quest Altro - Multimercado Crédito Privado
+21502318000140|M|BB Multimercado LP Global Innovation Private
+15578417000103|M|Occam Institucional Multimercado II
+50268936000176|R|Safra Infra CDI Inv em Infraestrutura de Inv em Infra Renda Fixa Longo Prazo
+37751417000104|A|Clube do Valor Ações Baratas Ações
+04305193000140|C|BB Cambial Euro Longo Prazo
+07187591000105|M|Mapfre Inversion Multimercado
+34258351000119|M|Santander Go Global Equity Reais IS Multimercado Ie
+15154422000199|R|Caixa E-Fundo Renda Fixa Longo Prazo
+44853229000144|M|Audacitas Iq Multimercado
+48899234000149|R|Mag Renda Fixa Ativo Longo Prazo
+31964159000150|M|Tyton Crédito Multimercado
+28515996000197|M|Bradesco de Ci Multimercado - S&P 500 Ágora
+08828888000167|A|Santander Petrobrás 2 Ações
+62253563000149|R|Vinland Infraestrutura em Infraestrutura Renda Fixa
+17335646000122|A|Indie Ações
+51974730000124|R|Itaú Lumina Plus Deb Incentivadas Renda Fixa Crédito Privado LP
+40054357000177|A|BB Ações Agro
+21689246000192|A|Arbor Ações
+40526710000174|R|Manager Sulamérica Excellence Classe de Inv Renda Fixa Crédito Privado
+04237583000120|R|Bradesco Renda Fixa Referenciada DI Platinum
+30057258000195|M|Vista Hedge Multimercado
+41266158000195|M|BTG Autoinvest Sofisticado Multimercado
+07967589000140|M|Itaú Multi Hedge Fund 30 Multimercado
+40503169000189|M|Empiricus Urânio Multimercado
+69516203000131|R|Caixa Sigma Renda Fixa Referenciado DI Longo Prazo
+24623412000146|R|Plural Debêntures Incentivadas 30 Crédito Privado Renda Fixa - RL
+68668554000103|R|Itaú Gca Debêntures Incentivadas Low Duration Infra Renda Fixa CP
+57027347000145|R|Absolute Hidra CDI Plus Incentivados de Investimento em Infra Renda Fixa
+16599968000116|R|AZ Quest Yield Renda Fixa Ativo Renda Fixa Longo Prazo
+13974750000106|A|AZ Quest Top Long Biased Ações
+48997077000104|M|Genoa Capital Sagres I Multimercado
+14237118000142|R|Augme 30 Renda Fixa
+03555959000181|A|Caixa Fundo Mútuo de Privatização - FGTS - Petrobras IV
+08968733000126|A|Trígono Verbier Ações
+24623392000103|M|Guepardo Long Bias RV Multimercado
+05900798000141|A|Caixa Dividendos Ações
+03499367000190|R|Western Asset Ativo Renda Fixa
+47033348000149|A|Trend Qualidade Brasil Ações
+54321911000140|R|Seleção High Grade Renda Fixa Longo Prazo
+00777815000181|R|Bradesco H FC de Renda Fixa Ref DI LP Funcionário
+03218183000104|R|Caixa Capital Índice de Preços Renda Fixa Longo Prazo
+32246546000113|A|Itaú Olimpo Ações
+01587403000141|R|Banestes Vip DI Renda Fixa Referenciado DI
+61184038000156|M|Arz Alpine Bain Capital Private Credit II Multimercado
+31339342000164|A|Sicoob Ações
+17891926000117|M|Legacy Capital Absoluto Multimercado
+13615411000133|R|Capitânia Top Crédito Privado Renda Fixa
+08915927000163|R|Bem TPF - Ci Renda Fixa Simples
+47586648000155|R|Occam Crédito Corporativo 30 Renda Fixa
+32102131000176|R|ARX Everest Renda Fixa Crédito Privado
+28856743000187|M|Constância Absoluto Multimercado
+44934934000176|A|Safra Fundo Mútuo de Privatização FGTS Eletrobras Ações
+42298665000173|R|Safra Capital Market Infra Vip II Inv em Infraestrutura de Inv em Infra Renda Fixa
+54237051000160|R|Leto Debêntures Incentivadas Juros Reais 60 Renda Fixa Invest em Infra Crédito Privado
+28747685000153|A|Kapitalo Tarkus Ações
+13198960000150|R|Santander Crescimento Master Renda Fixa Crédito Privado LP
+38120941000131|M|BTG Pactual Reference Prata Multimercado
+10347249000121|M|Safra Galileo Multimercado
+53799009000170|R|Daycoval Classic Advisory Renda
+03298200000160|R|BB Renda Fixa Longo Prazo Corporate Crédito Privado
+08070841000187|M|Caixa Alocação Macro Classe Multimercado LP
+30068271000140|A|Caixa Banco do Brasil Plus Ações
+03737190000112|R|Caixa Especial Renda Fixa Longo Prazo
+57553569000100|R|Bocaina Incent de Invest em Infra Renda Fixa
+47756349000111|A|Arbor II Ações
+48107119000194|R|BTG Pactual Explorer Renda Fixa Ativa Seleção Longo Prazo
+63131420000127|R|Trend Ifix Multimercado
+19436835000117|A|Safra Consumo Americano Bdr-Ações
+63640014000190|R|XP Exclusive Multimercado
+52652358000100|A|Clube do Valor Multifatores EUA Ações
+14504196000166|R|Santander Inflação Curta Max Renda Fixa
+46965426000180|R|Trend Pe XII Renda Fixa Simples
+04299610000199|R|UBS Evolution DI Private Renda Fixa Referenciado
+52242738000169|R|Safra Extra Bancos Special Classe de Inv Renda Fixa Crédito Privado
+28075485000100|M|Itaú Multimercado Hedge Plus
+04385278000185|R|Santander Inflação Vip Renda Fixa
+09344799000108|R|Tivio Inflation Renda Fixa
+03184134000106|R|Itaú Super Renda Fixa
+42814895000148|R|Itaú CDI Mais Renda Fixa Crédito Privado
+42402249000173|R|Trend Pe VI Renda Fixa Simples
+02603461000184|R|Porto Seguro Clássico Renda Fixa Longo Prazo
+09498697000147|M|Sicredi Sulamérica Multimercado Multi Classes Longo Prazo
+68284213000126|M|JS Estratégia Bolsa Americana IPCA Multimercado
+39247602000183|A|BB Ações Bolsas Emergentes
+68020362000188|R|Safra Building Block Incentivado CDI Conservador II Inv em Infra Inv Infra Renda Fixa
+35789436000196|R|ARX Everest Advisory Renda Fixa Crédito Privado
+42860699000100|R|ARX Denali Renda Fixa Crédito Privado Iu
+55342176000113|R|Trend Pe Xxvi Renda Fixa Simples
+41722064000183|M|Santander Sevilha Dinâmico Multimercado Crédito Privado
+17627210000107|R|Atena Tapyr Renda Fixa
+48094354000179|R|Absolute Creta Seleção Renda Fixa Crédito Privado
+34218678000167|M|Augme 180 Multimercado
+54026669000181|M|Tríade Multimercado
+05983641000127|R|Bradesco Topázio Renda Fixa Referenciada DI
+60449267000192|R|Bocaina Infra DI Renda Mais Fundo Incentivado de Investimento em Infraestrutura Renda Fixa CP RL
+05114733000170|C|Caixa Indexa Dolar Cambial
+14196835000173|M|BB Multimercado LP Allocation Private
+24048538000134|M|Verde Am Scena Advisory Multimercado
+22003346000186|R|Devant Solidus Cash
+26386658000177|M|Kapitalo Kappa Seleção Multimercado
+33701828000126|R|Sulamérica Crédito ESG Renda Fixa Crédito Privado LP Invest Sustentável
+34109636000198|M|Bradesco Alocação Moderada Ágora FC - Multimercado
+34462109000162|A|Constellation Institucional Advisory Ações
+32246789000151|C|Trend Short Dolar Cambial
+05073650000180|R|Itaú Renda Fixa Referenciado DI Vip
+29157485000103|M|Caixa Juros e Moedas Plus Multimercado Longo Prazo
+68006572000111|R|Safra Building Block Incentivado CDI Conservador Inv em Infra Inv em Infra Renda Fixa
+31159166000189|R|ARX Vinson Renda Fixa Access
+31963396000104|R|Devant Magna
+29613915000154|M|Fator Macro Multimercado
+00813342000120|R|Santander Mais 2 Renda Fixa Referenciado DI
+11351449000110|R|BB Renda Fixa Curto Prazo Corporate Ágil
+37093442000130|M|Safra Kepler Advanced Multimercado
+09412694000149|M|Kadima Master Multimercado
+34957512000162|M|Selection Renda Fixa High Yield Multimercado Crédito Privado Longo Prazo
+02546749000164|R|Safra DI Premiere Classe de Invest Renda Fixa Referenciada DI Longo Prazo
+18391138000124|M|Ibiuna Long Short Stls Multimercado
+14146491000198|R|XP Inflação Renda Fixa Longo Prazo
+00979181000140|R|Bradesco Renda Fixa Soma
+35191056000155|A|Itaú Smart Ações Low Vol Ações
+55153488000189|A|Alphakey Long Short Plus Ações
+15037554000130|R|BB Renda Fixa Longo Prazo Private
+04891399000107|A|Bradesco H Fundo Mútuo de Privatização - FGTS - Ci Vale do Rio Doce
+11108013000103|A|BNP Paribas Small Caps Ações
+28320626000102|A|Franklin Royce Ações Small Caps EUA Ações Investimento no Exterior
+33824951000134|A|BB Asset Ações Equidade IS
+52279563000164|R|AZ Quest Luce II Renda Fixa Crédito Privado Longo Prazo
+23711486000171|C|Occam Cambial
+00322699000106|R|Bradesco H Renda Fixa Referenciada DI Crédito Privado LP Executivo
+45081757000195|R|BB Asset Renda Fixa Crédito Privado Longo Prazo
+04881158000179|A|Itaubanco Fundo Mútuo de Privatização FGTS Vale
+52031441000154|R|Carbon Fundos Renda Fixa Master Renda Fixa Crédito Privado
+10397618000190|R|Itaú Renda Fixa
+68636013000195|R|Absolute Hidra CDI Faseado Advisory Incentivados de Investimento em Infra Renda Fixa
+28206220000195|R|Somma Torino - Ci Renda Fixa Crédito Privado LP
+05164358000173|R|Caixa Aliança Títulos Públicos Renda Fixa CP
+31341469000118|M|Legacy Capital Seleção Multimercado
+50697486000137|R|Mag High Grade Plus 30 Renda Fixa Crédito Privado Longo Prazo
+32892264000193|M|JGP Corporate Plus Multimercado Crédito Privado Iu
+41235137000102|M|Itaú Index Commodities FX Multimercado Invest no Exterior Classe Invest
+35110510000104|A|Itaú Smart Ações Brasil 50 Ações
+17408524000119|M|Btgp Access SPX Nimitz em Quotas Multimercado
+02436763000105|A|Santander Seleção Crescimento Senior Ações
+05635774000102|R|Bradesco H 1 000 Renda Fixa Referenciada DI Longo Prazo
+28840420000103|M|Itaú Multimercado Crédito Privado High Yield
+35780039000153|A|Empiricus Microcap Alert Ações
+33952939000105|C|Empiricus Dólar Cambial
+41888464000163|R|XP Termo Renda Fixa Longo Prazo
+32704998000100|M|Amw Omaha Multimercado
+51697128000197|R|BTG Pactual Hedge Fundo Incentivado em Infraestrutura Renda Fixa
+53206640000119|M|Safra Building Block Crédito 30 IV Classe de Inv Multi Crédito Privado
+37532786000106|R|Bradesco Ultra Renda Fixa Crédito Privado LP
+20077065000142|C|Mapfre Cambial
+03737208000186|R|Caixa Liquidez Polis Renda Fixa Curto Prazo
+26315539000123|A|Bradesco Estratégia Ibovespa Ativo Ações
+47947725000155|M|Autem Independência Financeira Multimercado
+61160298000191|R|Caixa Azulzinha Renda Fixa Simples
+41721467000108|R|Santander Pro Renda Fixa Crédito Privado Longo Prazo
+55177071000156|R|Trend Pe XXV Renda Fixa Simples
+42698112000108|A|Itaú Seleção Blackrock Next Generation Technology Ações USD Ie
+46422299000173|R|Itaú Itubers Global Dinâmico Renda Fixa Longo Prazo
+23186354000178|R|Butiá Debêntures Fundo Incentivado de Investimento em Infraestrutura Renda Fixa
+05554339000153|R|Renda Fixa BRB Mais
+27467895000125|R|Itaú Clássico Renda Fixa Referenciado DI
+09143435000160|A|Gti Dimona Brasil Ações
+10418335000188|A|BB Ações Governança IS
+10396367000120|R|Itaú Renda Fixa IMA-B 5
+69729640000133|R|Safra Infra Hedge Tático Inv em Infraestrutura de Inv em Infra Renda Fixa
+06258544000134|A|Itaú ACE Dividendos Ações
+30830162000118|M|Truxt Long Bias Advisory de Multimercados
+00819889000133|M|Western Asset Hedge Dolar Cambial
+07104783000100|R|Itaú Max Renda Fixa
+68311917000140|M|Gama Oaktree Asset Backed Income Fund BRL Multimercado
+53922651000103|R|PSL Fundos Incentivados de Investimento em Infra Renda Fixa
+50860990000106|A|Clube do Valor Momentum Ações
+36347706000171|R|Banestes Invest Public Automático Renda Fixa Curto Prazo
+40212899000120|M|Trend Bolsas Emergentes Multimercado
+04889791000103|A|Santander Fundo Mútuo de Privatização - FGTS Vale II
+31024283000135|M|Verde 60 Multimercado Seleção
+36233817000157|M|Acesso Absolute Macro 2 Multimercado
+47729760000106|R|Vlgi Asset DI Renda Fixa Crédito Privado
+40209436000100|M|Safra Building Block Ouro USD Multimercado
+36436794000188|M|Riza Daikon Advisory Multimercado
+55169240000106|R|Bocaina Infra 60 CDI Incentivados de Investimento em Infra Renda Fixa
+60865885000113|R|Itaú Fof Solutions Ca Renda Fixa Longo Prazo
+32312094000120|M|Conexão Legacy Capital Multimercado
+55225719000112|A|Sicoob Dividendos Ações
+54344616000109|R|Occam Ativo 30 Renda Fixa Invest em Infra Crédito Privado
+33401080000146|M|Oceana Long Biased Advisory Multimercado
+10577509000155|R|Caixa Relacionamento Personal Renda Fixa Longo Prazo
+39959156000130|R|ARX Elbrus Pro Advisory I em Infraestrutura Renda Fixa
+32665773000183|A|Equitas Selection Seleção Ações
+47936719000100|M|Compass High Yield 180 Advisory Multimercado
+11419569000102|R|Itaú Private Crédito Diferenciado Renda Fixa Crédito Privado
+17759799000105|A|Itaú Ações Estratégia S&P500®
+38267707000131|M|Occam Equity Hedge Advisory Multimercado
+54904328000161|R|Safra Building Block Incent Juros Reais Exclusive Invest Infra Invest Infra Renda Fixa
+35940266000107|M|Giant Zarathustra Advisory Multimercado
+44434922000182|R|Cartor Insignia Renda Fixa
+30522013000191|M|Santander Seleção Long Biased Multimercado
+23999611000190|M|XP Corporate Plus Multimercado Crédito Privado
+48373538000178|A|BTG Pactual Reference Absoluto Fundo Mútuo de Privatização do FGTS - Carteira Livre
+48658548000150|M|Jive Distressed & Special Sits IV Advisory (qualificado) II Multimercado CP
+40194309000184|R|Caixa Plus Renda Fixa Crédito Privado Longo Prazo
+34096201000156|M|Tavola Absoluto Advisory Multimercado
+35088117000153|M|Kapitalo Zeta II Multimercado Access
+41409761000189|A|WHG Global Long Biased Ações
+55315627000123|R|Bradesco Ultra II Renda Fixa Crédito Privado Longo Prazo
+52701369000125|M|Galapagos WM US Real Estate
+07400556000114|R|Icatu Vanguarda Inflação Longa Renda Fixa Longo Prazo
+36327455000163|A|Trend Bolsa Americana Alavancado Ações
+36249328000193|A|Itaú Index Ações Globais FX Ações
+09300166000106|R|Santander Vip 2 Renda Fixa Referenciado DI
+37511023000170|M|Conexão Genoa Capital Radar Multimercado
+18316558000146|R|Plural Crédito Corporativo II Renda Fixa Crédito Privado LP
+04616277000102|A|Santander Ethical Sustentabilidade Special IS Ações
+01430938000104|C|BTG Pactual Dólar Cambial
+11802604000178|M|BB Multimercado Longo Prazo Global Vita Private
+70001055000100|R|BTG Pactual Auvp Infra CDI Fundo Incentivado em Infraestrutura Renda Fixa
+26344729000179|M|Sicredi Multimercado Multi Classes Crédito Privado LP
+63399183000180|M|BTG Pactual Volt Multimercado
+55630600000125|A|Trend Dividendos Brasil Ações
+36619752000182|M|Conexão ACE Capital Multimercado
+20374752000120|R|BTG Pactual Tesouro IPCA Longo Renda Fixa
+14120511000151|R|Caixa Objetivo Pré Renda Fixa Longo Prazo
+05448587000110|M|Opportunity Total Multimercado
+40575765000174|M|VTR Verde Am 60 Multimercado
+54484843000130|R|Novus Incentivados de Investimento em Infraestrutura Renda Fixa
+06288668000162|A|Itaú Private Multi Ações
+17400251000166|A|Organon Ações
+62893297000119|R|Itaú Gca Active Fix 5 Renda Fixa Crédito Privado
+57032921000153|R|BB Renda Fixa Debêntures Incentivadas CDI Plus Private em Infraestrutura
+63338283000104|R|Itaú Gca Crédito Diferenciado Renda Fixa Crédito Privado
+30586677000114|M|Legacy Capital Multimercado
+63335417000125|R|Itaú Gca Crédito Bancário Renda Fixa Crédito Privado
+04895210000146|A|Santander Vale Ações
+00829288000101|R|Itaú Private Renda Fixa Referenciado DI Exclusive
+12923387000137|R|Sparta Premium Renda Fixa
+11061230000187|R|Caixa Topázio Corporativo Renda Fixa Ref DI LP
+58528770000191|A|SPX Patriot Seleção Ações
+32273503000127|M|Bradesco Ibiuna Hedge STH Multimercado
+34109677000184|A|Ágora Small Caps Index Ações
+30568193000142|R|BNB Soberano Renda Fixa
+26605199000175|R|Capitânia Infra 30 IPCA Renda Fixa Investimento em Infraestrutura
+04220338000100|R|Itaú Especial Renda Fixa Referenciado DI
+07381653000107|R|Sul América Ativo Renda Fixa Longo Prazo
+48349420000104|C|Carbon Dólar Cambial
+01615744000183|R|Santander Equilibrio Advanced Renda Fixa Referenciado DI Crédito Privado
+53878348000142|M|Itaú Itubers Artax Multimercado
+17251743000137|M|Empirica Lotus Multimercado
+15390811000113|A|Bogari Value D Ações
+37495383000126|M|Genoa Capital Arpa Multimercado
+31932715000106|R|NC Exclusive Renda Fixa
+02567997000191|R|Bradesco Renda Fixa Marte
+53110230000170|R|SPX Seahawk Deb Incentivadas Advisory - Incentivado em Infra Renda Fixa Crédito Privado LP
+69389733000166|M|Leste Crédito Internacional 2 Multimercado
+69019261000150|R|Trend Pe Xxxiii Renda Fixa Simples
+30593403000152|A|Vinland Long Only Ações
+13060032000124|R|Tivio IRF-M 1+ Renda Fixa Longo Prazo
+34616836000137|M|BB Espelho Multimercado Kapitalo Kappa
+39227204000103|A|Trend Bolsas Europeias Ações
+04882647000145|A|Bradesco Fundo Mútuo de Privatização - FGTS - Ci Vale do Rio Doce - Private
+38318335000125|A|Empiricus WB Ações Globais Ações
+05563613000150|M|Santander Macro Crescimento Special Multimercado
+11209172000196|A|AF Invest Minas Ações
+31608422000178|M|ASA Hedge Classes de Investimento Multimercado CP
+15174629000125|R|Integral Renda Fixa
+35727276000150|M|Itaú Optimus Titan Distribuidores Multimercado
+50493115000133|A|Encore Fundo Mútuo de Privativação - FGTS Carteira Livre
+02895694000106|A|Franklin Valor e Liquidez Ações
+39255834000183|M|BB Espelho Multimercado Legacy Capital
+51323039000180|R|Absolute Hiker Renda Fixa Infra Seleção Incentivado em Debêntures de Infra Crédito Privado LP
+49692303000101|M|Solutions Optimum CDI Multimercado
+44835126000151|A|Carbon Brasil Mid&small Ações
+55717378000100|R|Prinz Cash Plus Renda Fixa Crédito Privado
+48628616000138|M|BB Multimercado BRL Blackrock Multi-Asset ESG Investimento no Exterior
+88198056000143|A|Banrisul Ações
+03917776000169|A|Itaú Petrobrás Fundo Mútuo de Privatização FGTS Fundo
+11392165000172|A|AZ Quest Small Mid Caps Ações
+11714770000112|M|Santander Alocação Long & Short Multimercado
+08749127000110|A|Itaú Unibanco Ações
+28851728000146|M|SPX Nimitz Seleção Multimercado
+51148019000110|M|Manager Armor Axe Multimercado
+10225709000149|A|Safra Equity Portfolio Ações
+14213331000114|A|BB Ações Dividendos Midcaps
+38281467000120|M|Oaktree Global Credit USD Advisory Multimercado
+54810787000186|M|Monte Bravo Portfolio Multimercado
+54747911000106|R|Credaluga para Garantia de Locação Imobiliária
+15636949000150|R|WM Renda Fixa Renda Fixa Crédito Privado
+24078037000109|M|Adam Macro Advisory Multimercado
+20216336000101|R|Bradesco Renda Fixa Crédito Privado LP Performance 22
+13397466000114|R|Bradesco Poder Público Renda Fixa CP
+18466245000174|R|Banrisul Foco IRF-M 1 Renda Fixa
+45681795000189|R|Carbon Juros Master Renda Fixa
+42379878000120|M|ACE Capital Multimercado Seleção
+24140256000162|M|Moat Capital Equity Hedge Multimercado
+64127321000134|R|Trend DI II Renda Fixa Simples
+48069005000105|R|Icatu Vanguarda Crédito Privado Liquidez Seleção Renda Fixa Longo Prazo
+46082225000135|M|SVN Fof Long Biased Multimercado
+23863573000144|R|Banrisul Renda Fixa Simples Resp
+46351969000108|A|Opportunity Global Equity em Real Ações Investimento no Exterior
+44417431000123|M|Hashdex Ethereum Multimercado
+36368646000173|R|Safra Cash Bancos Renda Fixa Referenciada DI
+35956046000163|A|Trend Small Caps Ações
+55136061000172|R|BRB Rende Mais Tesouro Renda Fixa Simple
+55573077000142|R|Safra Infra CDI Carteira Inv em Infra de Inv em Infra Renda Fixa
+60219712000128|R|Safra Building Block Incentivado IMA-B I Inv em Infra de Inv em Infra Renda Fixa
+29574952000109|M|Versa Fit Long Biased Multimercado
+20824446000148|R|Leto Corporate Renda Fixa Crédito Privado Longo Prazo
+52151906000100|R|Itaú Lumina Soberano Renda Fixa Longo Prazo
+28651424000135|R|Artemis
+07098360000117|A|Itaú em Pibbs Ações
+46329524000121|A|Access Atmos II Ações
+33435693000102|M|Manager Absolute Vertex S Multimercado
+42698666000105|M|Itaú Artax Ultra Multimercado
+17420140000111|M|JGP Max Seleção Multimercado
+17414721000140|M|ARX Macro Multimercado
+31120420000135|R|Journey Capital Endurance Fundo Incentivado em Infraestrutura Renda Fixa
+00280302000160|R|Bradesco H Renda Fixa Crédito Privado LP Tipo
+52204330000100|M|Jive Distressed & Special Sits IV Advisory (qualificado) III Crédito Privado
+53304657000109|R|Itaú Lumina Platinum Renda Fixa Longo Prazo
+29577652000175|A|Amw Brasil Ações
+35535700000165|M|Manager JSS Sustainable Equity Global Thematic Classe de Inv Multimercado
+46438904000102|M|Itaú Inflação Multiestratégia Multimercado
+32892819000105|R|Itaú Optimus Distribuidores Renda Fixa LP
+67976449000160|A|Itaú Ações Index Ibovespa
+38077221000130|A|Wellington European Equity Advisory Ações Ie
+61584974000154|M|BB Multimercado Bitcoin
+05104498000156|R|BNP Paribas Inflação de Classes de Investimento Renda Fixa
+50223269000105|R|Mag High Grade Renda Fixa Crédito Privado Longo Prazo
+32265518000143|A|Moat Capital Seleção Ações
+44162645000104|M|Carbon Sistematico Master Multimercado
+64322634000143|M|Canuma Capital US Real Estate Private Credit Multimercado Investimento no Exterior
+05222547000155|R|Bradesco Prime Renda Fixa
+23960625000109|M|Safari 30 Multimercado II
+35578709000153|A|Wellington Ventura Dólar Advisory Classe de Classes Ações Ie
+36619783000133|M|GAP Absoluto Ágora Multimercado
+03187084000102|R|Itaú PP Renda Fixa Simples
+08046355000123|A|Caixa Ibovespa Ativo Ações
+13973228000100|R|Sicoob Inflação Renda Fixa IMA-B
+61794417000168|M|Gama Pearl Diver Crédito Estruturado Global II Multimercado
+30518346000147|M|Selection Multimercado Plus Multimercado
+34186116000189|M|Giant Sigma Advisory Multimercado
+58516864000140|R|Safra Infra Prefixado Carteira Master Inv em Infraestrutura Ci em Infra Renda Fixa
+58288004000105|R|Sulamérica Infra CDI em Infraestr Renda Fixa
+01165796000103|R|Caixa Clássico Renda Fixa Longo Prazo
+60573726000145|R|Vinci Premium Liquidez - Classe Renda Fixa
+57183830000119|R|Manager Absolute Hidra CDI Investimento em Infra de Inv em Infra Renda Fixa
+39970084000121|M|Wit Genesis Multimercado Crédito Privado
+41721904000193|M|Santander Gestão Ativa Internacional Dólar Multimercado Ie
+28912451000114|M|Itaú Estratégia S&P500® USD Multimercado
+36249300000156|A|Itaú Index Ações Europa Eur Investimento no Exterior
+09326708000101|R|Sul América Inflatie Renda Fixa Longo Prazo
+02498204000120|C|Santander Cambial Master
+42826922000100|R|Itaú Action Deb Incentivadas Dist de Inv em Infra Renda Fixa Crédito Privado LP
+63953556000112|R|Polo Renda Fixa Investimento em Infraestrutura
+06028596000114|A|Itaú Unibanco Ações Holding
+67258159000181|M|Pre Recovery CBD I Multimercado Crédito Privado
+51713266000112|A|Santander Small Caps Ações
+24029438000160|M|Adam Macro II Multimercado
+00807777000162|R|Daycoval Renda Fixa Crédito Privado
+05222533000131|R|Bradesco Prime Renda Fixa Multi-Índices Longo Prazo
+12287682000144|A|Vinci Seleção Ações
+05983558000158|R|Bradesco Prime Renda Fixa Special
+53923144000186|R|Pso Incentivados de Investimento em Infraestrutura Renda Fixa
+14120520000142|M|Caixa Juros e Moedas Multimercado Longo Prazo
+55362588000115|R|Bocaina Infra 60 IPCA Incentivados de Investimento em Infra Renda Fixa
+50297020000144|A|Safra Long Bias Bdr-Ações
+43617507000100|M|BB Multimercado Carbono Longo Prazo
+07279657000189|A|AZ Quest Açoes Ações
+66918548000123|R|Itaú Seleção Kinea Atacama Renda Fixa Longo Prazo
+10551382000103|A|Caixa Infraestrutura Ações
+19226446000167|M|Safra Global Equities Multimercado
+26262363000199|M|Truxt Long Short Advisory Multimercado
+69772332000190|R|Experience IV Infra Sênior Renda Fixa - Infra
+00360293000118|R|BB Renda Fixa Divida Externa Mil
+19727078000130|A|Stoxos Ações
+05513332000193|R|Bradesco Private Renda Fixa Referenciada DI Portifólio
+31936857000141|A|Trend Ibovespa Alavancado Ações
+04240128000183|R|Tivio Institucional 15 - Ci Renda Fixa Crédito Privado Longo Prazo
+39800501000198|M|BDR Avarga Multimercado
+32312071000116|A|Bradesco Estratégia Dividendos Ações
+26142614000100|R|Daycoval Debêntures Incentivadas
+54402012000171|A|Bradesco Maple Valor Ações
+35372771000194|A|Kinea Gama Ações
+53644172000164|R|Speciale Pós Fixado Renda Fixa Referenciado Ima-S
+58755276000160|R|Itaú Deb Incentivada CDI Mix Incentivado Classe Invest Infra Renda Fixa Crédito Privado
+49996302000150|R|Bocom BBM Corporate Credit II - Rfcred Priv
+39573883000164|A|Kapitalo Tarkus Advisory Ações
+67750488000145|M|Itaú Seleção Kapitalo Strata Low Vol Multimercado
+35415852000124|A|Itaú Seleção Multifundos Global Equities USD Ie Ações
+42299229000119|M|Itaú Global Dinâmico Ultra Multimercado
+29177013000112|A|Trígono Flagship Small Caps Ações
+59065914000183|R|Santander Fundo Incentivado de Investimento em Infra CDI 5 PB Renda Fixa Crédito Privado
+54383407000174|R|Itaú Kinea Debêntures Incentivadas Incentivado Infra Renda Fixa Crédito Privado LP
+61169265000102|M|ACE Capital Seleção Multicenários Feeder Multimercado
+68022830000153|R|Safra Building Block Corporate Liquidez Classe de Inv Renda Fixa Crédito Privado
+03915903000190|A|Caixa Fundo Mútuo de Privatização - FGTS - Petrobras III
+32743215000199|A|BTG Pactual Reference Ibovespa Indexado Ações
+02297087000136|R|BB Renda Fixa Longo Prazo Índice de Preço
+27580533000146|M|Bahia Am Maraú Seleção Multimercado
+41163578000146|M|Kapitalo Zeta Seleção Multimercado
+07152170000130|A|XP Investor Ações
+02838578000147|A|BB Fundo Mútuo de Privatização - FGTS Petrobras
+17816013000136|M|Btgp Access Gavea Macro em Quotas Multimercado
+34109840000109|A|Bradesco Brasil Capital 30 Ações
+10320151000180|A|Leblon Ações
+55225565000169|A|Sicoob Small Caps Ações
+28259415000101|R|Iridium Pioneer Deb Incentivadas Fundo Incent de Invest em Infra Renda Fixa
+35927302000194|R|ARX Soberano Renda Fixa Referenciado DI
+09518581000122|R|BTG Pactual em Quotas Renda Fixa Inflation
+30068205000170|A|Caixa Petrobras Plus Ações
+18772290000157|M|Itaú Solana Long And Short Multimercado
+12682783000110|R|Icatu Vanguarda Inflação Curta Renda Fixa LP
+24572061000191|M|Conexão SPX Nimitz Multimercado
+00743026000120|R|Banrisul Vip Renda Fixa Longo Prazo
+41124628000186|M|Itaú Megatrends FX Multimercado
+41075713000100|M|Giant Darius Advisory Multimercado
+02010147000198|R|BB Renda Fixa Curto Prazo Clássico
+00832588000140|R|Renda Fixa BRB Liquidez
+35432385000140|M|Dahlia Macro Global Multimercado
+28557904000131|R|Bradesco IMA-B Ágora Renda Fixa
+11328882000135|R|BB Previdenciário Renda Fixa IRF-M1 Títulos Públicos
+17898543000170|R|BNY Mellon ARX Liquidez Renda Fixa Referenciado DI
+63342714000106|M|Franklin BSP Crédito Estruturado Global I Multimercado Investimento no Exterior
+38428156000140|A|J China Equity Advisory Ações Investimento no Exterior
+69245741000139|R|Experience III Infra Sênior Renda Fixa - Infra
+56973849000104|R|Sulamérica Debêntures Incentivadas CDI Ativo de Inv em Infraestrutura Renda Fixa de RL
+03922006000104|A|Bradesco H Petrobras Ações
+05090757000137|R|Western Asset DI Max Excellent Renda Fixa Referenciado
+51681170000110|A|Nord Select LT Ações
+11447136000160|R|Principal Claritas Renda Fixa
+53678015000170|R|Vinland Crédito 10 Renda Fixa
+03737206000197|R|Caixa Brasil Renda Fixa Referenciado DI Longo Prazo
+05756488000103|R|Renda Fixa Longo Prazo
+07190429000138|M|Itaú Fix Plus Multimercado
+19170160000107|R|Banestes Valores Renda Fixa Referenciado DI
+28581166000168|M|Vinland Macro Multimercado
+42280143000144|A|M Global BDR Advisory Dólar Ações
+40755318000105|A|M Global Opportunity Advisory Classe Ações Ie
+41063457000122|A|Trígono Dynamic Long Biased Ações
+48931854000118|M|Avantgarde Multifatores Absoluto Multimercado
+59550812000153|R|Trend Pe Xxix Renda Fixa Simples
+06215101000166|A|Itaú Excelência Social Ações Sustentável
+04455632000109|M|AZ Quest Multi Multimercado
+42831231000197|M|Kapitalo Zeta Merídia Multimercado
+30521581000178|M|Kapitalo Zeta Advisory Multimercado
+00817677000117|R|Western Asset Alpha Credit Renda Fixa Crédito Privado
+09548729000171|R|Caixa Foco Índice de Preços Renda Fixa Longo Prazo
+37368116000198|R|ARX Elbrus Pro de Fundos Incentivados de Invest em Infra Renda Fixa
+04528776000130|R|BB Renda Fixa Referenciado DI Longo Prazo Classe 200
+51133792000103|M|Mar Absoluto II Multimercado
+04892107000142|A|Bradesco H Ações Vale do Rio Doce
+10740670000106|R|Caixa Brasil IRF-M 1 Títulos Públicos Renda Fixa
+10388059000152|R|Itaú Personnalité Special Renda Fixa Referenciado DI
+35377390000106|R|XP Bancos Renda Fixa Referenciado DI Crédito Privado
+02887434000180|R|Itaú High Yield Renda Fixa Crédito Privado Longo Prazo
+43985508000107|M|Vista Hedge Advisory Multimercado
+15603945000175|A|Vinci Selection Equities Ações
+06916397000142|A|Bradesco Prime Ações Dividendos
+13077418000149|R|BB Previdenciário Renda Fixa Referenciado DI Longo Prazo Perfil
+54904544000107|R|Safra Building Block Incentivado CDI PJ Invest em Infra de Invest em Infra Renda Fixa
+61297226000190|R|Trend Pe Xxxi Renda Fixa Simples
+04260468000176|R|BB Renda Fixa Longo Prazo Ativo Multigestor Private
+22759995000101|R|Sulamérica Infra Incentivado de Infraestrutura Renda Fixa
+63189884000194|R|BB Espelho Renda Fixa Occam Infra Linear em Infraestrutura
+60594084000160|R|Occam Liquidez Baixa Volatilidade Renda Fixa Crédito Privado
+04890401000115|A|Safra Fundo Mútuo de Privatização FGTS Vale do Rio Doce Classe de Invest Ações
+34774288000173|M|Dahlia Total Return Seleção Multimercado
+55597712000121|A|Sicoob Asg Ações IS
+31416575000113|M|Principal Claritas Quant Multimercado
+07667620000128|M|Bradesco Multigestores - Multimercado
+29993579000112|M|Itaú Global Dinâmico Plus Distribuidores Multimercado
+46929688000190|M|AZ Quest Bayes Long Short Sistemático Multimercado
+58702918000162|R|Heritage Ruby CDI Renda Fixa Infra CP
+08960978000107|R|Banrisul Flex Crédito Privado Renda Fixa de Longo Prazo Respons Limitada
+55052709000122|R|BB Renda Fixa Corporate Bancos Crédito Privado Longo Prazo
+20977499000107|R|Santander Top Renda Fixa Crédito Privado Longo Prazo
+54518783000129|R|BTG Pactual Hedge II Fundo Incentivado de Investimento em Infraestrutura Renda Fixa
+39317019000100|A|Genoa Capital Arpa Advisory Ações
+09814233000100|R|BTG Pactual Tesouro IPCA Geral Renda Fixa
+52026419000116|M|Itaú Global Dinâmico Ultra Distribuidores Multimercado
+05090778000152|M|BTG Pactual Multistrategies Multimercado
+05983569000138|R|Bradesco Prime Special Renda Fixa Referenciada DI
+36352376000102|R|Sparta Max a 60 Renda Fixa Crédito Privado Longo Prazo
+35602471000154|A|Ashmore Emerging Markets Equity Advisory de Classes Ações - Ie
+34660333000169|M|Caixa Estratégia Livre Classe de Multimercado LP
+17412460000120|M|Legacy Absoluto Multimercado Seleção
+62360872000118|R|BB Espelho Renda Fixa JGP Sênior Layers em Infraestrutura
+02763602000126|A|Bradesco Prime Ações Small Cap
+23243536000133|A|Verde Am Ações
+07184920000156|A|Santander PIBB Ações
+53273544000193|M|Itaú Kinea Nepal Multimercado Crédito Privado
+34081041000171|R|Bradesco Corporate Renda Fixa Referenciada DI Plus
+28428211000149|M|Bradesco Gávea Macro Multimercado
+35822736000120|A|Itaú Itubers Ações Dunamis
+24633875000199|A|Sicredi Sulamérica Valor Ações
+35822752000112|M|Itaú Itubers Global Dinâmico Plus Multimercado
+42887842000157|A|Trígono Horizon Microcap em Açõe
+07317588000150|A|Hix Capital Ações
+44417598000194|M|Persevera Nemesis Total Return Multimercado
+54090484000136|R|Tenax Infra Seleção Fundo Inc Invest Finan em Deb Infra Renda Fixa Crédito Privado LP
+05164361000197|A|Caixa Indexa PIBB IBRX-50 Ações
+35939847000110|A|Ip Atlas USD Ações
+47102627000117|M|Signal Capital Special Opportunities Access Multimercado
+05222510000127|R|Bradesco Prime Renda Fixa Referenciada DI
+26323079000185|M|AZ Quest Multi Max Multimercado
+42814955000122|A|Absolute Pace Seleção Ações
+12483978000130|R|Safra Top Renda Fixa Ativo Plus Classe de Inv Renda Fixa Longo Prazo
+09296022000115|A|Mapfre Ações Small
+09543255000175|R|Rio Bravo - Ci Renda Fixa Crédito Privado
+11182064000177|A|Constância Fundamento Ações - Responsab
+33952911000178|M|Empiricus Fof Melhores Fundos Ações Multimercado
+13401188000121|R|Bradesco Renda Fixa Títulos do Tesouro
+29157511000101|M|Caixa Indexa Short Dolar Multimercado Longo Prazo
+29197177000101|A|Itaú Ações Petrobras I
+57813069000151|R|Match Point Brasil Renda Fixa
+45443993000104|M|Novus Crédito High Grade Multimercado Longo Prazo
+30887013000195|M|Versa Tracker Multimercado
+32905802000137|A|Kapitalo Tarkus Seleção Ações
+40905462000172|M|Vista Multiestrategia D60 Multimercado
+40920005000157|M|Vista Multiestratégia Advisory Multimercado
+37307534000175|R|Itaú Index Pré Longo Prazo Renda Fixa
+30858733000122|A|Dahlia Ações
+41249600000175|A|Itaú Seleção Blackrock Global Unconstrained Ações USD Ie
+54217470000130|R|Virtus Fundo Incentivado de Investimento em Infraestrutura Renda Fixa
+13106983000197|A|Opportunity Selection Ações
+55380290000138|M|Itaú Sinfonia Distribuidores Multimercado Crédito Privado
+60950125000104|R|Itaú Gca Debêntures Incentivadas IMAB 5 em Infra Renda Fixa Crédito Privado LP
+63607906000199|R|Itaú Solutions Gca Crédito Isento IMAB5 Incentivado em Deb de Infra Renda Fixa
+37322097000169|A|Plural BDR Ações
+40697810000163|M|PS Verde Multimercado
+36348109000161|A|Itaú Ações Small Cap Index
+01135345000115|A|Itaú Índice Ações Ibovespa
+35495706000156|A|Itaú Hunter Long Only II Ações
+54886474000101|M|Axa WF US Dynamic High Yield Bonds Classe de Classes Crédito Privado Ie
+06041290000106|M|ARX Extra Multimercado
+37663456000141|M|Itaú Seleção Morgan Stanley US Advantage Equity USD Multimercado Ie
+04103968000102|C|Safra Carteira Cambial
+30877865000100|M|VGR Multigestores Multimercado
+42774252000118|R|Monte Bravo High Grade Renda Fixa
+34781162000126|M|SPX Seahawk Plus Multimercado Crédito Privado
+21144577000147|M|Safra Kepler Multimercado
+69590670000101|M|Gama Oaktree Asset Backed Income Fund II BRL Multimercado
+28849744000102|R|Bradesco Renda Fixa Referenciada DI Vip
+37843177000160|M|BTG Pactual Reference Prata USD Multimercado
+01197545000100|R|Bradesco Renda Fixa Saturno
+60532872000122|M|Bradesco Bitcoin Multimercado
+44157044000103|M|Studio Long Bias Multimercado
+03068246000193|R|Western Asset Renda Fixa Ativo Top Renda Fixa
+05084445000110|R|Bradesco Renda Fixa Multi-Índices Longo Prazo
+32756812000158|R|Iridium Titan Advisory Renda Fixa Crédito Privado
+10199934000158|A|Banrisul Dividendos Ações
+10239877000193|A|Itaú Index Ibovespa 1 Ações
+50980211000106|M|Vinland Crédito Seleção Multimercado Crédito Privado
+44345532000136|R|BB Renda Fixa Ativa Plus Private Longo Prazo
+36498149000190|M|Riza Meyenii 180 Advisory Multimercado
+32386581000138|M|Morgan Stanley Risco Dinâmico Adv de Classes Multimercado - Ie
+07013315000112|M|Polo Norte I Long Short Multimercado
+29726019000100|M|Kapitalo Kappa D Multimercado
+47388308000110|M|BB Multimercado BRL Allspring Climate Transition IS Ie
+48349305000130|M|BB Multigestor Crédito Privado Multimercado
+28516058000101|C|Bradesco de Cambial Ágora
+61964220000120|R|Itaú Debêntures Incentivadas IMA-B II Incentivado em Infra Renda Fixa Crédito Privado
+02998773000134|R|BB Convir Renda Fixa Curto Prazo
+35002927000145|A|Btgp Aqr Long-Biased Equities Ações
+33755672000166|A|Dahlia Ações Advisory Ações
+35354967000156|A|Moat Capital Advisory Ações
+35939801000100|M|Selection Multimercado Internacional Multimercado
+23600995000127|R|More Premium Crédito Corporativo Renda Fixa Longo Prazo
+05164356000184|R|Caixa Brasil Títulos Públicos Renda Fixa LP
+11458144000102|A|Sul América Equities Ações
+14115118000170|R|Mag Inflação Referenciado IMA-B - Ci Renda Fixa LP
+45963889000140|R|Milos Cash Renda Fixa Simples Longo Prazo
+01214092000175|M|BTG Pactual Discovery Multimercado
+58939722000196|R|Itaú Crédito Bancário Renda Fixa Distribuidores Renda Fixa Crédito Privado
+07192386000120|M|Bradesco Multimercado Multiestratégia
+13812165000100|M|JGP Strategy Multimercado
+15862830000103|A|Apex Ações 30 Ações
+49266400000132|A|Itaú Balanceado Ativo Fundo Mútuo de Privatização FGTS Carteira Livre
+46685167000134|M|BB Espelho Multimercado Vinland Macro
+20147389000100|A|Itaú Ações BDR Nível I
+45089460000176|A|At Advisory II Ações
+32890800000111|A|Hix Capital Advisory Ações
+07214377000192|R|BB Renda Fixa Curto Prazo Diferenciado
+10243362000167|R|Safra Capital Market Max Renda Fixa Referenciada DI Crédito Privado
+32273554000159|M|Ibiuna Hedge STH Imercado Ágora Multimercado
+13401224000157|A|Bradesco Ações
+26768800000140|A|Leblon Ações II Institucional
+40226091000100|M|Western Asset US Index 500 Ágora Multimercado
+42221434000161|R|Safra Capital Market Infra Premium II Inv em Infraestrutura de Inv em Infra Renda Fixa
+01606545000109|R|Bradesco Renda Fixa Macro
+52805557000101|A|Mos Quartzo Pipe
+00832414000187|R|Itaú Renda Fixa Referenciado DI Plus
+44870150000121|R|Riza High Grade Vintage a Renda Fixa Crédito Privado
+50622383000108|R|Panamby High Grade D5 Renda Fixa
+35690647000177|M|BB Espelho Multimercado JGP Strategy
+45512169000169|R|Itaú Debêntures Incentivadas de Fii em Infra Dist Renda Fixa Crédito Privado
+06124253000153|R|BNB Máximo Renda Fixa
+17420064000144|M|Itaú Multimercado Long And Short 30
+21065857000160|M|B2V Crypto 20 Multimercado
+45295108000197|A|Trópico Ações
+01599628000118|R|Itaú Corp Plus Renda Fixa Referenciado DI
+11052478000181|M|Giant Zarathustra Multimercado
+50357861000108|R|Grão Renda Fixa Crédito Privado
+40936530000160|M|Empiricus Petróleo Multimercado
+28320600000156|A|Franklin Clearbridge Ações EUA Growth Ações Investimento no Exterior
+67633846000130|M|Safra Building Block T Fundo de Inv Multimercado
+35848011000100|A|Conexão Absolute Pace Long Biased Ações
+59901268000147|C|Sicoob Cambial Dólar
+36346343000150|M|Itaú Macro Opportunities Multimercado
+09577447000100|R|Santander Títulos Públicos Premium Renda Fixa Referenciado DI
+62115490000129|R|Econ Private Incentivados de Investimento em Infraestrutura Renda Fixa
+69328062000123|M|Santander US Equity Reais Multimercado Investimento no Exterior
+04501865000192|R|BTG Pactual Capital Markets Renda Fixa
+41994525000177|M|Schroder CT Tech Long & Short BRL Seleção Multimercado Investimento no Exterior
+48564628000146|M|Safra Building Block Long Biased I Multimercado
+29066331000106|M|Pimco Global Financials Credit Multimercado Ie Longo Prazo
+35002482000101|A|Axa WF Framlington Digital Economy Advisory Cia - Ie
+50902854000131|M|Safra Building Block Long Only I Multimercado
+54483566000140|M|Caixa Indexa Euro Multimercado Longo Prazo
+56706789000155|R|Safra Extra Bancos Max Renda Fixa Crédito Privado
+04589516000174|R|Western Asset DI Max Premium Renda Fixa Referenciado em Cota
+32387983000157|A|Bradesco Estratégia Small Caps Ações
+42494899000196|A|Mag Selection Ações
+36671831000132|R|Daycoval Titulos Publicos III
+26822047000124|M|Btgp Access Ibiuna Hedge STH Multimercado
+47729527000115|M|Oby Ibira Crédito 30 Multimercado
+30521961000102|M|Acesso JGP Strategy 2 Multimercado
+57976525000184|R|VRB Liquidez Renda Fixa Crédito Privado Referenciado DI
+40660810000199|M|Oaktree Global Credit USD Multimercado
+44978453000162|R|Safra Extra Bancos Premium Classe de Invest Renda Fixa Crédito Privado
+47548659000140|A|Market Makers Ações
+57922672000171|A|Morada Ações
+23682485000146|R|Santander Mega Renda Fixa Referenciado DI
+00222816000160|R|Safra Executive Renda Fixa Ativo Renda Fixa
+04348384000199|A|Itaú Ações Seleção Multifundos
+18416618000100|R|BNY Mellon ARX Liquidez Renda Fixa Referenciado DI II
+23720500000101|M|AZ Quest Mistral Multimercado Crédito Privado
+18418874000129|R|BNY Mellon ARX Liquidez Renda Fixa Referenciado DI VIII
+18416553000195|R|BNY Mellon ARX Liquidez Renda Fixa Referenciado DI III
+18418812000117|R|BNY Mellon ARX Liquidez Renda Fixa Referenciado DI IV
+18418825000196|R|BNY Mellon ARX Liquidez Renda Fixa Referenciado DI VI
+18418851000114|R|BNY Mellon ARX Liquidez Renda Fixa Referenciado DI V
+18418894000108|R|BNY Mellon ARX Liquidez Renda Fixa Referenciado DI X
+18418915000187|R|BNY Mellon ARX Liquidez Renda Fixa Referenciado DI IX
+18428603000154|R|BNY Mellon ARX Liquidez Renda Fixa Referenciado DI VII
+37555151000116|M|Kadima Seleção Multimercado
+52242659000158|A|Organon 60 Ações
+26112046000196|M|Access Jpmorgan Global Income Multimercado Ie Classe a
+41835883000137|A|Manager Absolute Pace Long Biased Ações
+64963538000184|R|Absolute Hidra Pré 2 Anos Seleção em Infra Renda Fixa Crédito Privado
+05164370000188|A|Caixa IBRX Ativo Ações
+41360263000199|A|Zeno Global Dólar Advisory Ações
+08669394000187|R|Tivio Federal Ref Renda Fixa Referenciada DI
+57038991000119|R|Itaú Legend Infra Incentivado em Infra Renda Fixa Crédito Privado Longo Prazo
+29258294000138|A|BB Ações Valor
+40194314000197|R|Caixa Plus Qualificado Renda Fixa Crédito Privado Longo Prazo
+02131724000108|A|Banrisul Infra Estrutura Ações
+55382237000176|M|Gama Man GLG Global Investment Grade Opportunities BRL Multimercado
+37008704000110|R|PS Tesouro Selic Renda Fixa
+62890286000185|R|Caixa Expert RB Asset CDI Debêntures Incentivadas - Inc em Infra Renda Fixa Crédito Privado-Rl
+12239939000192|A|BNP Paribas Action em Classes de Investimento Ações
+51835937000118|M|Gama Pearl Diver Global Floating Income BRL de Invest no Ext
+50917466000124|M|Carbyne Mercados Privados Feeder Fechado Multimercado
+57793442000150|R|Manager Absolute Hidra CDI Plus X Inv em Infra de Inv em Infra Renda Fixa Longo Prazo
+55035808000104|R|Vivace Incentivados de Investimento em Infraestrutura Renda Fixa
+47543176000153|M|TC Cosmos Multimercado
+28428226000107|M|Bradesco Kapitalo Kappa Multimercado
+32291869000129|R|Bradesco Renda Fixa Crédito Privado Empresarial
+19628666000117|M|Exploritas America Latina Multimercado
+63080347000101|M|De Investimento do Recovery BRK Multimercado CP Ie
+34839385000105|A|Alphakey Ações
+43140671000160|R|BTG Pactual Tesouro Pre Fixado Renda Fixa
+53936458000113|R|Tenax Rfa Incentivado Fundo Incentivado em Inv Deb Infra Renda Fixa Crédito Privado LP
+00817201000186|R|Itaú Renda Fixa Plus
+46352768000125|A|Opportunity Global Equity em Dólar Institucional Ações Ie
+49460566000195|M|Cadenza High Yield Iq de Invest Multimercado
+47545030000147|A|SPX Falcon 2 Seleção Ações
+37013129000144|A|Verde Am Mundi Ações Globais BRL Ações
+49618018000140|A|Ibiuna Equities Seleção Ações
+30068135000150|M|Caixa Hedge Multimercado Longo Prazo
+43508091000183|M|Riza Meyenii 360 Advisory Multimercado
+03894320000120|R|Bradesco Bond - Ci Renda Fixa
+36350666000117|M|Truxt Long Bias Seleção Multimercado
+58517209000107|A|Safra Building Block Equities Internacional Fundo de Inv Classe de Inv Ações
+49780014000164|R|Itaú Renda Fixa Referenciado DI Grau de Investimento
+26470473000146|M|Pimco Income Seleção Multimercado Investimento no Exterior
+40903923000178|A|BB Ações FX Nordea Global Climate And Environment IS Investimento no Exterior
+40920066000114|M|Giant Dao Multifactor Long Biased Multimercado
+67797113000130|R|Trend Pe Xxxii Renda Fixa Simples
+03699947000120|R|Uniclass Conservador Renda Fixa
+41744690000170|A|Suno Zero de Ações
+44459491000109|R|Manager ARX Denali Renda Fixa Crédito Privado
+54970344000152|M|Safra Building Block TRV I Multimercado
+55143832000159|R|Safra Building Block Renda Fixa Internacional Ci Renda Fixa Crédito Privado
+42698327000129|R|ARX Vinson Renda Fixa Crédito Privado Iu
+02506721000101|R|BB Renda Fixa Simples Solidez Diferenciado
+22150600000179|R|Fiduc Renda Fixa Crédito Privado LP
+23601467000192|M|Polo Total Credit Multimercado Crédito Privado
+27944406000189|M|Principal Claritas Long Short Advisory Multimercado
+63197387000138|R|BB Previdenciário Fluxo Soberano Renda Fixa Curto Prazo
+18007710000109|M|Caixa Fof Smart Multiestratégia Multimercado
+66575103000198|M|JS Estratégia Bolsa Americana II Fundo de Inv Classe de Inv Multimercado
+50127153000172|M|Safra Ouro USD Alocação Multimercado
+42330865000166|A|Itaú Private Aquila Ações
+17429959000140|M|Btgp Access Kapitalo Kappa
+23272391000107|M|Capitânia Radar 90 Multimercado Crédito Privado Longo Prazo
+38443033000189|R|BNP Paribas Infraestrutura CDI de Investimento Renda Fixa Sustentável IS
+60761399000155|A|Nu Smart Etfs Brasil Ações
+62003988000108|R|Vinland 2 Seleção Incentivado em Debêntures de Infra Ativo Renda Fixa Crédito Privado LP
+45551037000146|R|Pipo Capital I Renda Fixa
+26434293000109|R|ASA Income Renda Fixa Crédito Privado
+62769135000173|M|Caixa Expert Hashdex Nasdaq Crypto Index Multimercado
+68785530000126|R|Experience II Infra Sênior Renda Fixa - Infra
+62851466000158|R|Itaú Gca Deb Inc Pré Idka 3A Incentivado em Infra Renda Fixa Longo Prazo Crédito Privado
+07686658000148|A|Itaú Ações Governança Corporativa Sustentável
+15154410000164|A|Caixa E-Fundo Ibovespa Classe Ações
+43164438000118|M|Polo Crédito Corporativo Plus Multimercado
+36233783000109|M|Acesso Ibiuna Long Short 2 Multi
+44705082000145|M|Conexão Lord Abbett High Income BRL Multimercado
+49450009000193|M|Galapagos Blue Ocean Multimercado
+63569176000189|R|BNB Excelência Renda Fixa Crédito Privado
+68635900000149|R|Absolute Hidra CDI Faseado Incentivados de Investimento em Infraestrutura Renda Fixa
+37013480000135|M|Manager Global Quant Long-Biased Equities Classe de Inv Multimercado
+41707832000120|A|BB Ações BRL Mirae Asset Asia Investimento no Exterior
+59593077000165|R|Santander Pamplona Renda Fixa Crédito Privado Multiestratégia
+09241809000180|M|Bradesco Long And Short - Ci Multimercado
+03652358000197|R|Uniclass Renda Fixa Referenciado DI
+22791154000181|A|Caixa Atena Ações Livre Quant Ações
+28516048000176|A|Bradesco Ibovespa Ágora Ações
+03593150000144|R|Safra Executive Special Renda Fixa Ativo Renda Fixa
+01353626000144|M|Safra Building Block Macro Geral Multimercado
+23186344000132|A|Athena Total Return Institucional II Ações
+24552346000160|R|Milos Debêntures Incentivadas em Infraestrutura Renda Fixa Longo Prazo
+31095989000198|R|Itaú Renda Fixa Juros Reais B5+
+62728263000179|R|BB Renda Fixa Ativa Multigestor Debêntures Incentivadas em Infraestrutura
+41326095000115|M|Moat Capital Equity Hedge Advisory Multimercado
+41373608000149|M|Empiricus Carbono Multimercado
+21007180000103|R|Banrisul Foco Idka IPCA 2A Renda Fixa
+21407105000130|R|Itaú Vértice Renda Fixa Referenciado DI
+37887638000104|M|Forpus Multiestratégia Multimercado Longo Prazo
+52337734000164|R|Santander Multiestrategia Renda Fixa Crédito Privado LP
+59815671000153|A|Caixa Seguridade II Ações
+08771538000101|M|Neo Multi Estratégia 30 Feeder Multimercado
+28144770000127|M|Safra Building Block Long Only Multimercado
+42870763000133|A|Bogari Value Advisory Ações
+41969370000119|M|Quasar Direct Lending II Advisory FC Multimercado Crédito Privado
+42847915000187|A|BNB Classe Mútua de Privatização - FGTS Axia Energia
+08927574000111|R|Itaú BTG Pactual Hedge Renda Fixa Crédito Privado
+32835611000146|R|Icatu Vanguarda Crédito Privado Longo Prazo Iu Renda Fixa
+47947639000142|R|Julius Baer Liquidez BTG Renda Fixa
+34658789000194|R|Daycoval Títulos Publicos I
+36249291000101|A|Itaú Index Ações Japão JPY Invest no Exterior
+50316699000171|A|Itaú Solana Long Bias Ações
+97519794000136|R|Itaú Referenciado DI Renda Fixa Evolução
+05941170000194|A|Itaú Seleção Ações
+58211682000161|M|WHG Casa Hedge Multimercado
+54794563000128|A|Conexão Real Investor Ações
+44870416000136|M|Safra Cripto Selection Classe de Inv Multimercado
+45823709000125|A|Investo Mega Trends Ações
+32666342000131|M|Manager Oaktree Global Credit BRL Multimercado Crédito Privado
+10577516000157|R|Caixa Performance IMA B Renda Fixa Longo Prazo
+35488313000115|A|Itaú Seleção Multifundos Plus Ações
+52286822000184|M|Do Cvpar Autem Liquidez de - Crédito Privado
+00222725000124|R|Santander Crescimento Centrum Renda Fixa
+30378646000178|M|Bradesco Verde Am 60 Multimercado
+04061044000182|C|BB Cambial Dolar Longo Prazo Vip
+58371326000105|R|Itaú Gca Deb Incentivadas IMAB Incentivado em Infra Renda Fixa Crédito Privado LP
+60018334000114|A|BTG Pactual Synergy Long Only Ações
+00073041000108|R|BB Besc Renda Fixa Prático Crédito Privado
+63986683000118|A|WHG Long Biased Distribuidores Ações
+49540349000105|R|Itaú Itubers Kinea IPCA Dinâmico II Renda Fixa
+09488688000175|R|Itaú Private Soberano Renda Fixa Simples
+35536542000168|R|Caixa Ativa Renda Fixa Longo Prazo
+49843141000165|R|Safra Infra Selection II Inv em Infraestrutura Ci em Infra Renda Fixa
+03737200000110|M|Caixa Estratégico Classe Multimercado LP
+03119883000141|M|JGP Hedge Multimercado
+58481477000116|R|M8 Yield Renda Fixa Referenciado
+00840008000166|M|Itaú Multimercado Multmanager
+29291533000151|M|BB Espelho Multimercado Kinea Chronos
+03399411000190|R|Bradesco Renda Fixa Referenciada DI Premium
+07192409000104|R|Bradesco Corporate Top Renda Fixa Referenciada DI
+31216976000120|A|SPX Falcon Seleção Ações
+35823433000121|R|Itaú Zeragem Renda Fixa Referenciado DI
+09093757000141|R|Itaú Premium Renda Fixa
+66932173000156|A|BTG Pactual Reference Moon Ações
+67317886000172|M|Icatu Vanguarda Seleção Dinâmico CDI Iu Multimercado
+00832445000138|R|Itaú Renda Fixa Referenciado DI
+19358594000135|M|Itaú Managed Portfolio 3 Multimercado
+24069611000154|R|Somma Genebra - Ci Renda Fixa Referenciada DI
+57277937000126|R|Pipo Capital II
+69978283000147|R|Root Capital Manilkara Fundo Incentivado de Investimento em Infraestrutura Renda Fixa
+28428129000114|M|Bradesco Multigestores Plus - Multimercado
+41993440000174|R|Itaú Legend Distribuidores Renda Fixa LP
+49307394000114|M|Autoinvest Global Balanced USD Multimercado
+37280124000188|R|AZ Quest Yield Ágora Renda Fixa Longo Prazo
+00524617000106|C|Cambial Dólar
+11060913000110|R|Caixa Brasil IMA-B 5 Títulos Públicos Renda Fixa LP
+38597202000135|M|Trend Euro Multimercado
+41956196000170|A|Joule Value Classic Ações
+02131725000144|A|Banrisul Índice Ações
+60302951000147|A|Itaú Private Ações SP 500 BRL II Ações
+42405077000191|A|Genial Alocação RV - Classe de Inv de Invesimento Ações
+42870532000120|M|B2V Crypto 40 Multimercado
+16844885000145|R|Banrisul Foco IRF-M Renda Fixa Longo Prazo
+04520220000105|R|Bradesco Renda Fixa Referenciada DI Longo Prazo 30 000
+30658954000157|M|Manager Verde 60 Multimercado
+69772263000115|R|Experience R I Infra Sênior Renda Fixa - Infra
+44458681000101|A|Prinz Endurance Ações
+17433039000103|M|Caixa Expert BTG Pactual X 10 Multimercado Longo Prazo
+07663801000186|A|Santander Alocação Ações
+33497084000170|A|Sharp Long Biased Advisory em Ações
+12672120000114|R|Daycoval Alocação Dinâmica
+35822770000102|M|Occam Retorno Absoluto Seleção Multimercado
+57976053000160|M|M Emerging Markets Debt Opportunities Multimercado Crédito Privado Ie
+54372773000128|M|Capstone Macro Feeder Advisory Multimercado
+08258431000164|R|Bradesco Prime Renda Fixa Duration
+28851732000104|M|Neo Multi Estratégia 30 Seleção Multimercado
+34081012000100|M|Conexão Canvas Vector Multimercado
+17420054000109|M|Verde Am Patrimônio Seleção Multimercado
+49559798000103|M|Mar Absoluto Seleção Multimercado
+53427354000183|R|Safra Building Block Incent Juros Reais Invest em Infra de Invest em Infra Renda Fixa
+19391009000107|M|Manager Solana Long And Short Multimercado
+45443601000107|A|Caixa Indexa Iagro Ações
+09143318000104|M|JGP Equity Multimercado
+32757330000112|R|Sparta Max Advisory Renda Fixa Crédito Privado Longo Prazo
+24140265000153|M|Vokin Essencial Matterhorn Multimercado
+59591550000175|R|A1 Incentivado de Fundo Incentivado em Invest em Deb de Infra Renda Fixa Crédito Privado
+20226378000115|M|Clave Alpha Macro Access Multimercado
+56070131000108|R|BTG Pactual Crédito Corporativo Dinâmico Seleção Renda Fixa Crédito Privado
+40946818000116|A|BB Ações Asg Brasil IS
+36348392000121|A|Itaú Seleção Multfundos Aquila Ações
+59079948000127|R|Daycoval Top Juros Ativo
+19390876000110|M|Safra Galileo Special Multimercado
+04887951000185|A|Unibanco P Fundo Mutuo de Privatizaçao FGTS Vale do Rio Doce
+17971054000105|R|Safra Capital Market Vip Renda Fixa Referenciada DI Crédito Privado
+42261235000187|R|Signal Capital III Renda Fixa
+63051648000107|R|Itaú Debêntures Incentivadas Pré Target 2029 Shift Incentivado Infra Renda Fixa Crédito Privado
+13322205000135|R|BB Previdenciário Renda Fixa Idka 2 Títulos Públicos
+42282089000176|M|Ibiuna Hedge STR Multimercado Seleção
+06077638000107|R|Bradesco Renda Fixa Crédito Privado LP Performance
+12092694000113|R|Bradesco Prime H de Renda Fixa Crédito Privado LP Performance 20
+33269833000101|M|Majora Allocation
+35636909000115|M|Vinci Total Return Multimercado
+01490766000164|R|Western Asset DI Gold Renda Fixa Referenciado
+04128704000103|R|BB Renda Fixa Longo Prazo Pré IRF-M Private
+11403956000150|M|Occam Equity Hedge Multimercado
+18249239000165|R|BB Renda Fixa Longo Prazo Inflação IMA-B 5 Private
+50534813000130|R|Banestes Invest Fácil Renda Fixa Simples
+14146726000141|M|Novus Macro Multimercado
+04061762000159|R|BB Renda Fixa Curto Prazo Absoluto
+32471624000183|C|Tivio USD Short - Cambial
+23066595000183|M|Itaú Seleção Multifundos Global Allocation Multimercado Ie
+34502790000125|M|BB Espelho Multimercado Navi Long Short
+39572895000174|A|Conexão Aqr Long-Biased Equities Ações
+64169533000184|R|AZ Quest Debêntures Incentivadas 01/2032 de Fundos Incentivados de Infra Renda Fixa
+74326471000120|R|Bradesco Crédito Soberano Renda Fixa Dívida Externa
+73232530000139|A|Dynamo Cougar
+24325422000103|A|Lis Value Ações
+28428137000160|A|Bradesco Multigestores Balanceado Ações
+32139841000170|A|Bahia Am Valuation Seleção Ações
+37555105000117|A|JGP Long Only Seleção Ações
+00832431000114|R|Itaú Personnalité Renda Fixa Plus
+05090753000159|R|Western Asset DI Max Master Renda Fixa Referenciado
+65299249000195|M|JS Estratégia Nvidia Classe de Inv Multimercado
+18428661000188|R|BB Renda Fixa LP Crédito Privado Ar Private
+38421502000169|A|J China Equity Dólar Advisory Ci Cia - Investimento no Exterior
+52156349000110|M|Itaú Private Janeiro Multimercado
+10475107000140|R|Itaú Maxi Renda Fixa
+54485055000168|R|Brave Iron Renda Fixa
+09145075000135|M|Itaú Hedge 30 Multimercado
+34660453000166|M|Caixa Expert SPX Nimitz Multimercado
+34831155000191|A|Verde Am Mundi Ações Globais Ações
+26262571000198|M|Itaú Multimercado Crédito Privado Active Fix Plus
+45605097000102|R|ARX Vinson P Renda Fixa Crédito Privado
+12845796000162|A|Kadima Equities em Ações
+18770648000102|A|Safra Bdr-Ações
+28077900000156|M|Ibiuna Long Short Stls Seleção Multimercado
+30518545000155|M|BB Espelho Multimercado SPX Nimitz
+37069872000116|M|SPX Seahawk Plus Advisory Multimercado Crédito Privado
+34246343000152|M|Acesso Ibiuna Hedge STS 2 Multimercado
+43759209000146|R|Manager SPX Seahawk Classe de Inv Renda Fixa Crédito Privado Longo Prazo
+38860877000125|M|Bradesco ESG IS Global Multimercado
+05857973000165|A|Safra Small Cap Ações
+44643192000120|R|Sparta Max 60 Renda Fixa Crédito Privado Longo Prazo
+32273528000120|M|Bradesco Truxt I Long Short Multimercado
+35806167000129|M|Polyface Multimercado
+34658753000100|A|Daycoval Bolsa Americana USD Bdr-Ações
+52699555000177|R|Caixa Esmeralda Corporativo de Classe Renda Fixa Referenciado DI Crédito Privado LP
+36499625000197|M|AZ Quest Bayes Long Biased Sistematico Multimercado
+38971881000160|A|Truxt Long Bias Access Ações
+56365169000108|R|Galapagos Nazca Debêntures Fundo Incentivado de Investimento em Infraestrutura Renda Fixa
+03256793000100|R|Bradesco Renda Fixa Referenciada DI Federal Extra
+36178520000136|M|BB Espelho Multimercado Canvas Vector
+09296352000100|A|Santander Vale Plus Ações
+19237869000182|M|Safra S&P Top Classe de Inv Multimercado
+40209029000100|A|Caixa Indexa Setor Ações
+31008653000140|M|AZ Quest Total Return Seleção Multimercado
+45081735000125|M|BB Espelho Multimercado Genoa Capital Radar
+65614933000114|R|Gewin Renda Fixa Soberano
+47511300000107|A|TB Advisory Ações
+50518393000106|M|Andbank Convexity Multimercado
+64090492000136|M|Leste Real Estate BTS US Master Multimercado
+57753153000127|R|ARX Hedge II CDI Seleção Incentivado em Infra Renda Fixa Crédito Privado
+03543447000103|R|BB Previdenciário Renda Fixa IMA-B 5 Longo Prazo
+55666433000172|M|Cluster Cred Funds Multimercado Crédito Privado
+00826911000172|R|Golden DI Renda Fixa Referenciado DI
+07986178000100|R|Caixa Supremo Renda Fixa Longo Prazo
+08009152000167|R|Itaú Empresa Renda Fixa Referenciado DI Vip
+14386926000171|R|Caixa Brasil Idka IPCA 2A Títulos Públicos Renda Fixa LP
+26305892000122|M|Safra Maxwell Macro Multimercado
+42814885000102|R|Absolute Hiker Renda Fixa Seleção LP
+22344837000190|A|Butia Fundamental de Ações
+34109625000108|A|Bradesco Ágora BDR Nível I Ações
+63463551000101|R|Seleção Cash Renda Fixa
+70113793000130|R|Experience V Infra Sênior Renda Fixa - Infra
+58341225000191|A|BB Espelho Guepardo Institucional Ações
+53076781000164|R|ST Moritz Liquidez Institucional Renda Fixa
+07470268000136|R|Safra Capital Market Profit Renda Fixa Referenciada DI Crédito Privado
+32291910000167|M|Absolute Vertex BP Multimercado
+49981716000106|R|Fyto Cash Bank Renda Fixa
+70421090000170|M|Arz Dwight Real Estate Credit Pósfixado I Multimercado Investimento no Exterior CP RL
+18302338000163|A|Artica Long Term Ações
+39816705000117|A|Western Asset Ágora Ações
+63950243000100|M|Kinea Special Opportunities Multimercado Crédito Privado
+52239793000108|R|Itaú Private Janeiro Renda Fixa Longo Prazo
+10608762000129|A|Perfin Foresight Institucional Ações
+68366261000163|R|Experience I Infra Sênior Renda Fixa - Infra
+30338686000196|M|Oaktree Credit Multimercado Access
+21946695000179|M|Leto Select Multimercado Crédito Privado
+34502777000176|M|BB Multimercado Multigestor Elite Private
+42847942000150|A|Vokin GBV Aconcágua 30 Ações
+21743480000150|R|Banrisul Absoluto Renda Fixa Longo Prazo
+63387076000131|M|Augme Balanceado Multimercado
+54952299000103|R|BTG Pactual Total Renda Fixa Ativa Renda Fixa Longo Prazo
+58530416000100|R|Safra Infra Prefixado Inv em Infraestrutura de Inv em Infra Renda Fixa
+27591107000108|M|Itaú Seleção Multifundos Discovery Multimercado
+35120080000101|M|Empiricus Money Rider HF Global Multimercado
+54547085000151|M|VP Credit Selection Multimercado
+36521791000142|A|Bradesco Cedro Long Biased Ações
+54439846000151|M|Caixa Long Bias Classe Multimercado
+30068224000104|A|Caixa Ações Multigestor Classe Ações
+07986172000125|R|Caixa Equilibrio Mpe Renda Fixa Longo Prazo
+24413868000181|M|Fiduc Multimercado Crédito Privado
+01375954000141|R|Planner Redwood Renda Fixa Longo Prazo Resposabilidade Limitada
+03805990000123|R|Bradesco H Renda Fixa Referenciada DI Longo Prazo 15 000
+04884545000169|A|Bradesco Ba Fundo Mútuo de Privatização - FGTS - Ci Vale
+33345956000184|M|Apex Long Biased Advisory Multimercado
+39959828000107|M|Principal Claritas Liquidez Advisory Multimercado
+61927363000161|M|Conexão Partners Group Global Value BRL Multimercado Ie
+16948298000104|A|Constellation Institucional Ações
+40212940000169|M|Hashdex Crypto Top Performers Multimercado
+01625681000146|R|Safra Executive Special Renda Fixa
+17162002000180|M|Occam Retorno Absoluto Multimercado
+18832847000106|M|Versa Long Biased Multimercado
+10601479000175|A|Bradesco Ações Bradesco
+12440825000106|M|Vinci Multiestratégia - Ci Multimercado
+31392336000170|M|Moat Capital Total Return Advisory Multimercado
+64442138000123|R|BB Renda Fixa Debêntures Incentivadas CDI II Private em Infraestrutura
+17002861000101|M|Mantaro LB Multimercado
+45560980000115|M|Vista Hedge D30 Multimercado
+45512145000100|R|Itaú Deb Incentivadas CDI de Inv em Infra Dist Renda Fixa Crédito Privado
+06092123000186|M|Daycoval Multifunds Multimercado
+31031064000183|M|Conexão Oaktree Global Credit Multimercado Crédito Privado
+35002463000177|A|Axa WF Framlington Robotech Adv Classe de Classes Ações - Ie
+42469023000190|A|Bradesco H Ações Ibovespa
+30378660000171|M|Conexão Verde Am 60 Multimercado
+32397723000162|M|Mar Absoluto Multimercado
+60138811000185|R|Caixa Expert ARX IPCA Debêntures Incentivadas - Inc em Infra Renda Fixa Crédito Privado - RL
+60454208000102|M|Fort Knox Liquidez Multimercado
+00828941000118|R|Itaú Advantage Renda Fixa Referenciado DI
+06234360000134|A|Safra Selection Ações
+23215008000170|R|Caixa Brasil Matriz Renda Fixa
+57907705000104|R|Veneto Real Rates Renda Fixa
+58460637000140|R|BTG Pactual Crédito Corporativo Dinâmico Advisory Renda Fixa
+20335511000171|A|Itaú Ações Phoenix
+34246448000101|R|Santander Títulos Publicos Hiper Referenciado DI
+58132132000157|M|Safra Explorer Plus Classe de Inv Multimercado
+64439750000147|A|BB Asset Ações Games
+42120405000103|A|Caixa Dividendos Quantitativo Ações
+49271038000198|M|Amw Multigestores Crédito Plus
+57566553000123|M|Itaú Active Fix ESG Horizonte IS Multimercado Crédito Privado
+08927292000114|R|Itaú Mega Renda Fixa Referenciado DI
+37243770000175|M|Acesso Kapitalo Kappa 2 Multimercado
+52188496000172|M|BB Espelho Multimercado ACE Capital
+44479771000189|M|GS Patton Protection Global Multimercado
+43722885000145|M|Gualtallary Return Multimercado
+52030471000146|A|BRM Carbyne Voyage Fechado - Mento Ações
+19196599000109|R|Sicredi - Institucional Renda Fixa IRF-M 1
+09550197000107|A|4UM Small Caps Ações
+34867766000190|R|XP Income Renda Fixa Longo Prazo
+35292588000189|R|BB Previdenciário Renda Fixa Alocação Ativa Retorno Total
+12085947000121|M|Bradesco Macro - Multimercado
+52265150000120|A|Fama Latam Climate Turnaround Ações IS
+27250923000158|A|Rio Ações
+23732231000195|M|Bahia Am Long Biased Multimercado
+53074193000191|R|Itaú Deb Incentivadas Pré Target 2028 II Incentivado Infra Renda Fixa Crédito Privado
+64025077000107|M|Icatu Vanguarda Iporanga PG Multimercado Crédito Privado
+35726908000161|M|Capstone Macro Multimercado
+34867706000177|M|Itaú Private Genesis Multimercado
+41884595000172|M|Portfólio Itaú Multimercado
+45681874000190|M|Venice RC Arsenale Multimercado
+53462579000170|R|Safra Infra CDI Exclusive Inv em Infraestrutura de Inv em Infra Renda Fixa Longo Prazo
+61270097000147|R|VP Incentivado Inflação Incentivados de Investimento em Infra Renda Fixa
+05902521000158|R|Itaú Top Renda Fixa Referenciado DI
+60275727000103|M|Galapagos WM US Real Estate Development
+28408016000157|R|BB Renda Fixa LP Bonds Globais BRL Private CRD Priv Investimento no Exterior
+37487547000173|A|Encore Ações Advisory Ações
+13400206000150|R|Bradesco Private Liquidez Renda Fixa Crédito Privado
+31391191000193|A|Itaú Seleção Multifundos Genesis Ações
+04088561000145|R|Bradesco Prime H FC de Renda Fixa Ref DI LP Plus
+06170687000190|M|Itaú Personnalité Multiimercado Multiestratégia
+09290813000138|A|BTG Pactual Dividendos Ações
+44417355000156|M|Hashdex Defi Multimercado
+28797658000195|M|Bradesco Pimco Income Multimercado Longo Prazo
+50955280000160|M|Távola Equity Hedge 5 Multimercado
+52938714000149|R|PS Debêntures Incentivadas em Infraestrutura Renda Fixa
+55499832000196|M|Itaú Artax Endurance Multimercado
+63375216000151|A|BNB Seleção Ações
+00819901000100|R|Western Asset DI Silver Renda Fixa Referenciado
+52874571000159|R|Itaú Deb Incentivadas Pre Target 2028 Infra Renda Fixa Crédito Privado
+03904236000140|A|Bradesco H Fundo Mútuo de Privatização FGTS - Petrobrás
+07098295000120|A|Itaú Ações Valor
+23565803000199|M|Absolute Vertex II Multimercado
+09632730000180|R|BB Renda Fixa Curto Prazo Pleno
+50672222000129|M|Manager Kapitalo K10 S Multimercado
+07187517000180|A|Porto Sfa Ações
+55986292000175|R|Caixa Unique Private Renda Fixa Crédito Privado Longo Prazo
+59907848000141|R|Banrisul +100 Renda Fixa Longo Prazo
+58754975000195|R|Nu CDI Dinamico Renda Fixa
+35536497000141|A|Caixa Atena Funcionários Ações Livre Quant Ações
+34258120000105|M|Acesso SPX Nimitz 2 Multimercado
+44835630000151|R|AZ Quest Luce a Renda Fixa Crédito Privado Longo Prazo
+17087932000116|M|Bahia Am Maraú Multimercado
+02171479000154|A|Bradesco Ações Ibovespa Ativo
+31391180000103|A|Itaú Private Genesis Ações
+64932133000189|R|Kapitalo Infra CDI Low Duration de Fundos Incentivados-Infra Renda Fixa
+44315842000108|M|Bradesco Multigestores Crédito Privado FC Multimercado
+34508815000106|M|QR Blockchain Assets I Multimercado
+32163162000137|A|BB Ações BRL Equities Private Investimento no Exterior Reponsabilidade Limitada
+35848014000144|M|Bradesco Dahlia Total Return Multimercado
+42447256000191|A|Safra Consumo Americano Reais Bdr-Ações
+34887306000123|M|Safra Building Block Macro Multimercado
+16599959000125|R|Tagus Top II Renda Fixa
+17455369000191|R|Ot Soberano Renda Fixa Referenciado Longo Prazo
+22150587000158|A|Fiduc Ações
+32921808000106|A|Squadra Long Only PVT Ações
+27580503000130|A|Itaú Seleção Multifundos Long Bias Ações
+34109912000118|A|Bradesco Equitas Selection Ações
+42399185000107|M|Oaktree Global Credit BRL Seleção Multimercado Crédito Privado Ie
+40226075000100|M|Ibiuna Long Short Multimercado Ágora
+00824198000128|R|Bradesco Renda Fixa Referenciada DI Federal
+47388362000165|A|BB Ações BRL Pictet Global Environmental Opportunities IS Investimento no Exterior
+66858728000167|M|JS Estratégia Inteligência Artificial Multimercado
+41342624000174|M|Vista Hedge Multimercado Seleção
+29544764000120|A|Ip Participações Ações
+07111384000169|R|BB Previdenciário Renda Fixa IRF-M Títulos Públicos
+08575738000199|R|BNP Paribas Dinamico Renda Fixa Renda Fixa Longo Prazo
+39528038000177|M|Caixa Multigestor Global Equities Investimento no Exterior Multimercado
+50687171000109|M|Andbank Dante Liquidez Multimercado
+07096546000137|A|Itaú Caixa Ações
+19664603000116|M|BB Multimercado Longo Prazo Global Dividends Private
+53524734000136|M|PS Multimercado Geral Multimercado
+17138202000105|M|Santander Alocação Multiestratégia Flexível Multimercado
+33146540000137|A|Oceana Long Biased Ações Access
+66609239000171|M|JS Estratégia Bolsa Americana III Fundo de Inv Classe de Inv Multimercado
+01221890000124|M|UBS Verde Multimercado
+21347643000186|A|Bradesco Global Ações
+18033470000117|R|Safra Top Max Renda Fixa Longo Prazo
+66585173000127|R|Lumen Renda Fixa
+10388069000198|R|Iitaú Personnalité Special Renda Fixa
+32300293000119|A|Squadra LB Ações Access
+28797748000186|M|Gávea Macro Ágora Multimercado
+36233888000150|A|Acesso Truxt Long Bias 2 Ações
+40190995000115|M|Empiricus Fof Melhores Fundos Retorno Absoluto Fina de Invest Multimercado
+02497034000169|C|Itaú Cambial Dólar
+07470226000103|A|Safra Petrobras Ações
+32300350000160|M|JGP Strategy Multimercado Access
+14113340000133|A|Navi Institucional Ações
+26179685000179|M|Itaú Alvorada Advisory Multimercado
+62074308000139|M|BTG Multigestor Total Return RV Multimercado
+29638303000116|M|PS Diversificação RV Multimercado
+41326338000115|M|Moat Capital Total Return Multimercado Seleção
+13608337000128|M|Apex Equity Hedge Multimercado
+14196834000129|M|BB Multimercado LP Allocation Plus Private
+33361831000148|M|Blackrock Dynamic High Income Multimercado
+09120774000120|A|BTG Pactual Absoluto em Ações
+52032139000110|A|Carbon Fundos Ações Master Ações
+64152058000133|A|Itaú Gca Global Equity Solution Hedged Ações Investimento no Exterior
+10577505000177|R|Caixa Relacionamento Ideal Renda Fixa Longo Prazo
+30329386000140|M|PS Diversificação Multimercado Crédito Privado
+31981852000130|M|BB Espelho Multimercado Truxt I Macro
+13081159000120|R|Sicredi - Institucional Renda Fixa IRF-M LP
+19719727000151|R|Icatu Vanguarda Inflação - Ci Renda Fixa Crédito Privado Longo Prazo
+56093218000192|R|Itaú Debêntures Incentivadas Pré Target 2030 Incentivado em Infra Renda Fixa Crédito Privado
+61011683000177|M|Nexo
+69167565000164|R|BNB Conta Vinculada Renda Fixa Simples
+02224354000145|R|Santander Institucional Premium Renda Fixa Referenciado DI
+46962243000101|M|Riza Tavros Long Bias Multimercado
+37663616000152|M|Itaú Private Hunter Total Return Multimercado
+53643941000100|M|Jubarte Migration II Multimercado
+32312090000142|M|Legacy Capital Ágora Multimercado
+58283513000137|A|Itaú Gca Estratégia S&P500® Ações
+58075972000125|M|Santander PB Active Multimercado
+24215286000190|A|SPX Falcon Armata Advisory Ações
+34054886000178|R|Bradesco BNP Paribas Renda Fixa Incentivado de Investimento em Infraestrutura
+31440882000130|M|Giant Darius Multimercado
+19550364000173|M|Santander Flexível Top Multimercado Crédito Privado Longo Prazo
+32666390000120|M|Manager Legacy Capital S Multimercado
+33925183000105|M|Empiricus Fof Melhores Fundos Global Multimercado Investimento Exterior
+37489109000144|A|Morgan Stanley Global Brands Adv Classe de Classes Ações Ie
+20485402000130|A|Neuberger Berman US Multicap Opportunities Dolar Adv Ci Ações - Ie
+23215097000155|R|Caixa Brasil Gestão Estratégica Renda Fixa
+28849736000158|R|Bradesco Referenciada DI Supremo Renda Fixa
+67520252000112|R|Sicredi Renda Fixa Inflação Longa Longo Prazo
+00180995000110|R|Safra Executive Max Classe de Inv Renda Fixa
+07907396000102|R|Santander Renda Fixa Referenciado DI
+44371922000180|R|UBS Evolution Infraestrutura CDI Crédito Privado FC de Infra Renda Fixa
+48400609000184|A|BB Diversificação Fundo Mútuo de Privatização - FGTS Carteira Livre
+04889824000115|A|Santander Fundo Mútuo de Privatização - FGTS Vale V
+22013935000145|M|Ibiuna Hedge BP - Ci Multimercado
+24634152000104|M|Sicredi Multimercado Macro LP
+37331214000150|A|Morgan Stanley Global Brands Dólar Advisory de Classes Ações Ie
+42922247000105|A|Meta 11 Small Cap Ações
+58113332000162|R|Caixa Expert Sulamérica Crédito Ativo Renda Fixa Crédito Privado LP
+14632925000160|A|MB Ações Instituições Financeiras
+26261488000102|M|Truxt Macro Advisory Multimercado
+26362460000153|A|Reach Total Return em Ações
+32292537000169|A|Neo Navitas Seleção Ações
+34081049000138|R|Bradesco Corporate Renda Fixa Simples
+70113843000180|R|Experience R II Infra Sênior Renda Fixa - Infra
+22922145000182|M|High Multiestratégia
+56049361000187|R|UBS Evolution Debentures Incentivadas CDI Infraestrutura Crédito Privado FC Inf Renda Fixa
+04222433000142|R|Itaú Especial Renda Fixa
+29196983000165|M|Canvas Enduro Seleção Multimercado
+31594549000185|R|UBS Evolution DI Plus Private Renda Fixa Referenciado
+60260680000104|R|Rio Bravo Crédito Privado Essencial Qualificado Renda Fixa
+05936530000160|M|Ip Value Hedge Multimercado
+20458815000126|M|ASA Hedge II Multimercado Crédito Privado
+44934819000100|M|Safra Building Block Crédito Multimercado Crédito Privado
+67226336000148|R|Giant Markov Crédito Bancário Renda Fixa
+56706816000190|R|Safra Extra Bancos Profit Renda Fixa Crédito Privado
+10740658000193|R|Caixa Brasil IMA-B Títulos Públicos Renda Fixa LP
+28558421000151|M|Kapitalo Alpha Global Multimercado
+35536472000148|M|Caixa Funcionários Estratégia Livre Multimercado Longo Prazo
+38263269000133|R|Safra Voyage Agilité Renda Fixa Crédito Privado
+42132569000150|R|Safra Committed Cash Renda Fixa Referenciada DI Crédito Privado
+04616299000164|A|Santander Ibovespa Passivo Ações
+09635172000106|A|Bahia Am Valuation Ações
+28069673000117|M|Santander Kaver Macro Multimercado
+47032680000199|M|Ujay Cash Multimercado
+54784316000140|M|Safra Kepler Macro Multimercado
+11628883000103|A|Occam Ações
+13077415000105|R|BB Previdenciário Renda Fixa Curto Prazo Fluxo
+52312715000183|R|Carbon Fundos Deb Inc Crédito Privado de Incentivado de Investimento em Infra Renda Fixa
+53206153000156|M|Glpg Inflação Plus Multimercado
+66589399000104|M|Arz Confidas Dwight Real Estate Credit Pós-Fixado II Multimercado Inv Exterior
+68971183000126|R|Maxi DI Ib Renda Fixa Referenciado DI
+10869591000191|M|BB Multimercado Balanceado Longo Prazo Private
+29826089000121|M|Giant Sigma Multimercado
+29413945000117|A|Western Asset Ações Empresarial
+40265153000185|A|Trigono Power & Yield 30 Ações
+42767750000133|R|Leto Corporate Renda Fixa Crédito Privado Longo Prazo - Feeder VII
+00836263000135|R|Tivio Ativo - Ci Renda Fixa LP
+28075532000107|A|Geo Empresas Globais em Dolares
+07187751000108|A|Bradesco ESG Ações IS
+38251735000160|M|Cbi Hedge Multimercado
+49694062000130|R|Safra Infra Selection Inv em Infra Classe de Inv de Infra Renda Fixa
+07192395000110|R|Bradesco Corporate Renda Fixa Crédito Privado Longo Prazo
+36083510000117|A|Clube do Valor Master Ações
+38377471000196|A|Squadra LB Advisory XP Ações
+46615722000151|M|Amw Multigestores Multimercado Plus
+08471087000197|A|Safra Ações Infraestrutura Ações
+09141867000131|M|Tavola Absoluto Multimercado
+24454718000116|M|Access Jpmorgan Dolar Global Macro Opportunities Multimercado Ie
+97261093000140|A|Banrisul Performance Ações
+09296009000166|A|Mapfre Ações
+23668524000150|R|G5 Renda Fixa Referenciado DI
+57009826000139|R|Santander Fundo Incentivado de Investimento em Infra CDI 4 PB Renda Fixa Crédito Privado
+63197167000104|R|BB Previdenciário Renda Fixa Referenciado DI Longo Prazo Perfil Soberano
+06127871000157|R|Bradesco H Renda Fixa Longo Prazo 1 000
+04570232000136|R|MB Matic Renda Fixa Longo Prazo
+12430199000177|M|Navi Long Short - Multimercado
+39723347000106|M|Systematica Blue Trend Advisory Classe Multimercado Ie
+20335211000192|R|Itaú Uniclass Renda Fixa Mix Crédito Privado
+57594567000150|R|Do JCW CDI Isento de Fu Inc Inv Infra Renda Fixa - Crédito Privado
+10525583000128|M|BB Multimercado Longo Prazo Juros e Moedas Plus Private
+18558694000142|A|Quartzo Estratégia
+77054658000100|A|Bradesco H Acumulação Ações
+28648924000118|M|JGP Max Advisory Multimercado
+31981829000146|M|BB Espelho Multimercado Adam Macro
+33863652000109|M|Banrisul Multimercado Livre Longo Prazo
+35618055000144|M|Absolute Alpha Marb Multimercado
+50860959000175|A|Clube do Valor Momentum Master Ações
+68513830000156|R|G5 Referenciada DI II Renda Fixa
+46467149000186|M|BB Espelho Multimercado Ibiuna Hedge STH
+11186674000149|A|Fator Absoluto Ações
+13083185000197|M|BB Multimercado Longo Prazo Global Private
+44977584000125|R|Vox Desenvolvimento Sustentável IS Renda Fixa
+64436559000141|R|Daycoval 97 II Incentivado FC Fundos Incentivados de Investimento Renda Fixa
+18599783000137|A|Santander Alocação Long Biased Ações
+32999390000141|R|Safra Infra Max III Inv em Infraestrutura de Inv em Infra Renda Fixa
+50366157000103|R|Safra Building Block IMA-B5 Renda Fixa
+55228297000139|R|Legacy Capital Seleção Incentivado Deb Infra Renda Fixa Crédito Privado
+65939964000145|M|JS Estratégia Bolsa Americana Fundo de Inv Classe de Inv Multimercado
+26623196000164|A|Btgp Access Multigestor Ações
+06871308000199|M|UBS Top 30 Multimercado
+57660583000102|M|Norte Equity Hedge Multimercado
+44704993000158|A|Bradesco Explorer Horizon Ações
+08078571000150|A|Itaú Ações Dividendos
+41681294000141|M|Kinea Pe V Seleção Multimercado Crédito Privado
+67312627000159|R|Sicoob Soberano Referenciado Selic Renda Fixa
+67520865000150|A|Sicredi Ações Dividendos
+58215208000108|A|Itaú Fof Long Bias Solutions Gca Ações
+44983745000193|M|Itaú Artax Distribuidores Multimercado
+52268310000195|M|Edda Inflation Protection Multimercado
+68303595000198|R|VMB em Renda Fixa Crédito Privado LP
+34431065000103|A|DCG Advisory I Ações
+50094963000170|R|Bocom BBM Cash Bancos - Ci Renda Fixa Crédito Privado Referenciada DI
+55583687000127|A|TB P Ações
+56573470000107|A|Itaú Personnalité Ações IBRX Ativo
+58034912000164|A|Itaú Private Áquila Solutions Gca Ações
+04892367000118|A|Alfa II Fundo Mútuo de Privatização - FGTS Vale do Rio Doce Ci Ações
+32273536000177|M|Bradesco JGP Strategy Multimercado
+07442078000105|R|BB Previdenciário Renda Fixa IMA-B Títulos Públicos
+20162353000103|M|BB Espelho Multimercado Occam Equity Hedge
+55143602000190|R|Manager SPX Seahawk Incentivado Inv em Infra de Inv em Infra Renda Fixa Longo Prazo
+63032526000173|R|Itaú Debêntures Incentivadas Pré Target 2030 Shift II Incentivado em Infra Renda Fixa CP
+59080936000112|R|Safra Agilité Special Renda Fixa Crédito Privado Longo Prazo
+61798592000123|R|Bradesco Perspectiva Juros Reais - Ci Renda Fixa Incentivado de Investimento em Infra LP
+30606402000103|R|BB Renda Fixa Longo Prazo Bonds Globais FX Private Crédito Privado Investimento no Exterior
+47610970000172|R|Galapagos Albatroz Renda Fixa
+04573850000130|A|Itaú Personnalité Balanceado Fundo Mútuo de Privatização FGTS Carteira Livre
+63359359000170|R|VP Incentivados de Invest em Infraestrutura Renda Fixa
+14508643000155|R|Caixa Brasil Disponibilidades Renda Fixa Simples
+26269603000187|A|Truxt I Valor Ações RL
+32041623000107|M|RPS Long Bias Selection D30 Multimercado
+34497937000136|M|BB Multimercado Multigestor Selection
+40796008000120|M|Ip Value Hedge Advisory Mutimercado
+58370027000156|A|Itaú Gca Ações Ibovespa
+63912056000132|R|Horizon Debentures Incentivadas Fundo Incentivado em Infra Renda Fixa
+24572511000146|R|Galt Renda Fixa Crédito Privado Longo Prazo
+67976423000112|A|Itaú Ações Ibovespa Ativo
+32817365000108|A|PV Ações
+44302283000100|M|Bradesco Carteira Moderada - Multimercado
+37067209000182|M|Manager Vinland Macro Multimercado
+42592423000198|R|BB Renda Fixa Simples Solidez Absoluto Fundo Investimento
+40811455000101|A|PS Value Ações
+53857130000101|R|Daycoval Debentures Incentivadas Hedge Infra Renda Fixa
+03910929000146|A|Safra Fundo Mútuo de Privatização FGTS Petrobras Ações
+08078462000133|R|Itaú Mega Renda Fixa
+28866524000189|M|GHT4 Vector Multimercado
+29148660000104|M|Vinland Macro Access de Multimercad
+04885832000193|A|Caixa Fundo Mútuo de Privatização - FGTS - Vale do Rio Doce Migração
+41409831000107|M|Vinland Macro Plus Advisory Multimercado
+52805381000180|R|GCB Renda Fixa 30 Crédito Privado
+03925892000120|A|Itaubanco Petrobrás Fundo Mútuo de Privatização FGTS
+44315854000132|R|Bradesco Inflação Renda Fixa Crédito Privado LP
+60276203000137|R|Daycoval 97 Incentivado de Fundos Incentivados de Investimento Renda Fixa Crédito Privado LP
+11504894000173|A|Bradesco Ações - Petrobras 2010
+17253869000140|M|Safra Market Low Vol Fundo de Inv Multimercado
+42592390000186|R|BB Renda Fixa Simples Solidez Clássico Fundo Investimento
+45521716000172|A|WHG WM Global Long Biased Ações
+60742726000121|R|Santander PB Investimento em Infra CDI Renda Fixa
+24546223000117|A|Itaú Vértice Ibovespa Equities Ações
+24011864000177|R|Porto Seguro IMA-B5 Renda Fixa Longo Prazo
+37348087000100|M|Genoa Capital Radar PVT Multimercado
+49232076000131|M|Bradesco Solana Long And Short Multimercado
+03336760000162|R|Itaú SL Renda Fixa Referenciado DI
+10565506000100|R|Santander Cash Blue Renda Fixa Referenciado DI
+36248791000110|M|Capstone Macro a Multimercado
+09599346000122|A|4UM Marlim Dividendos Ações
+04514122000157|R|Western Asset Multi Renda Fixa Top Renda Fixa
+41594835000102|M|Man GLG High Yield Opportunities BRL Multi Ie
+43760251000187|A|Caixa Compromisso BDR Nível I Classe Ações
+63534634000144|M|Itaú Gca Precision Advanced Multimercado Crédito Privado
+28205308000192|R|Itaú Gold Corporate Crédito Privado Renda Fixa
+32065814000109|A|Avantgarde Multifatores Ações
+32319558000120|M|Gama Man Ahl Target Risk BRL de Multimercado Ie
+40674516000136|A|Real Investor Global USD Ações
+49984812000108|A|Organon Institucional Ações
+68245754000145|A|Itaú Solutions Gca Mosaico Ações
+52652331000100|A|Clube do Valor Multifatores EUA Ações
+32273507000105|M|Bradesco Verde Multiestratégia Multimercado
+36954526000158|R|Daycoval Titulos Publicos VI Curto Prazo
+45120936000194|A|Safra Fundo Mútuo de Privatização FGTS Eletrobras II Ações
+18079540000178|M|Bradesco S&P 500 Mais FC - Multimercado
+04882688000131|A|Bradesco Fundo Mútuo de Privatização - FGTS - Ci Vale do Rio Doce - Private I
+34581406000127|A|Absoluto Partners II Access Ações
+51533573000111|R|Itaú Vértice Soberano Z Renda Fixa Referenciado DI
+21347522000134|R|Bradesco Renda Fixa Referenciada DI Crédito Privado Liquidez
+49984055000172|R|Western Asset Total Credit Plus Renda Fixa Crédito Privado
+17012208000123|M|Augme 90 Multimercado
+30506347000171|M|BB Espelho Multimercado Gávea Macro
+36492461000176|M|Capstone Macro Multimercado Access
+41907811000158|M|Portfolio Itaú Brasil Multimercado
+19821469000110|M|Access Jpmorgan Global Macro Opportunities Multimercado Ie Classe a
+17254044000140|R|Safra Capital Market Premium Renda Fixa Referenciada DI Crédito Privado
+09083998000100|M|BTG Pactual Access Juros & Moedas
+24752497000162|M|Bradesco Global Balanced USD Multimercado
+33952885000188|M|Empiricus Fof Melhores Fundos Multimercados Multimercado
+04044634000105|R|Bradesco H Renda Fixa Referenciada DI Longo Prazo PJ
+21040600000153|M|BTG Multigestor Credit Multimercado
+52680601000196|M|Leme Pacífico Crédito Privado Multigestores Multimercado
+53879901000161|R|Itaú Itubers Kinea Dakar Renda Fixa LP
+20658576000158|A|Moat Capital Ações
+48107062000123|R|ACE Capital Vantage Seleção Renda Fixa Longo Prazo
+11714860000103|M|Santander Sevilha Equilíbrio 2 Multimercado Crédito Privado
+21595829000154|M|Safra S&P Reais PB Multimercado
+39322561000142|A|Apex Ações Seleção
+44409315000162|M|Oby Bandeira Multimercado
+51693954000168|A|VP Equities Ações
+51926360000150|A|TB Seleção Ações
+04128557000163|M|BB Multimercado Multigestor Plus Private
+63904226000137|R|Absolute Hidra Pré 2 Anos Incentivados de Investimento em Infra Renda Fixa
+09553241000132|M|Gávea Plus BP Multimercado
+23379083000177|R|Direct Liquidez Bem Renda Fixa Simples
+34218752000145|A|Empiricus Exponencial Ações
+53440322000118|R|Safra High Yield Renda Fixa Crédito Privado
+36671861000149|R|Daycoval Classic 90
+68239245000100|R|VX Soberano Classe Renda Fixa
+10859917000108|R|BRB Capital Renda Fixa Longo Prazo
+34896516000188|A|Manager SPX Falcon II Ações
+42682985000122|M|Safra Building Block Short Treasury Reais Multimercado
+14799785000119|A|BTG Pactual Absoluto LS Ações
+02177815000176|R|Itaú FAPI Conservador FAPI Multimercado Crédito Privado
+03917251000123|A|Santander Fundo Mútuo de Privatização - FGTS Petrobrás
+10237480000162|A|ARX Long Term Ações
+26664935000166|R|Devant Audax
+15154429000100|R|Caixa Título Público Mpe Renda Fixa Longo Prazo
+51408950000190|M|Caixa Fof Smart Long Bias Multimercado
+55234165000110|A|Itaú Ações Multiações
+22232929000189|M|3R Genus Hedge Multimercado
+52155414000193|M|Ghia Alocação Renda Fixa Multimercado Crédito Privado Longo Prazo
+67780571000167|R|More CDI Incentivados de Investimento em Infra Renda Fixa
+06170624000133|M|Itaú Equity Hedge Multimercado
+59163811000156|R|Safra Extra Bancos Vip Ci Renda Fixa Crédito Privado
+02885907000100|R|Western Asset Renda Fixa Ativo Plus Renda Fixa
+36672171000104|M|Alamos Compass
+38025711000193|M|AZ Quest Multi Max Seleção Multimercado
+63726839000121|R|BB Renda Fixa Referenciado DI Longo Prazo Minerais Críticos
+02222178000102|C|Itaú Cambial Dólar
+41423592000131|R|UBS Evolution Infra IPCA Crédito Privado FC Incentivados em Infraestrutura Renda Fixa
+26277595000110|A|Truxt I Valor Institucional Ações
+38252499000105|M|Pacifico Macro Advisory Multimercado
+08893082000152|M|Bradesco Reno Macro Multimercado
+16877609000183|R|Caixa Desenvolver Renda Fixa Longo Prazo
+34580935000106|R|Journey Capital Endurance Deb Incentivadas Juros Reais Advisory em Infra Renda Fixa
+37348103000157|M|A1 Hedge Seleção Multimercado
+39687929000176|R|Safra Infra Juros Reais Inv em Infraestrutura de Inv em Infra Renda Fixa Longo Prazo
+58639093000189|R|Itaú Global Dinâmico Infra Incentivado em Infraestrutura Renda Fixa LP Crédito Privado
+10384413000170|R|Caixa Safira Corporativo Renda Fixa Longo Prazo
+17502937000168|A|Caixa Institucional BDR Nível I Ações
+43292502000146|M|Manager Ibiuna Credit Classe de Invest Multimercado Crédito Privado
+58213594000107|R|Fluxus Cash Fun Incent de Invest Incent de Invest em Infra Renda Fixa
+66413991000142|A|Vik Ações
+37567365000102|A|Patria Pioneiro Long Only I Advisory II em Ações
+40226121000170|A|Perfin Infra Equity Alocadores em Ações
+03919493000156|A|Santander FP Fundo Mútuo de Privatização - FGTS Petrobrás
+04894403000182|A|Safra II Fundo Mútuo de Privatização FGTS Vale do Rio Doce Classe de Inv Ações
+07552643000197|M|Sparta Cíclico Multimercado
+37525998000158|R|Santander Cash Black Renda Fixa Referenciado DI
+04192419000143|R|Western Asset Ativo Max Renda Fixa
+06916384000173|A|Bradesco Ações Dividendos
+68238144000114|R|Panamby Drive IPCA D21 Fundo Incentivado em Infraestrutura Renda Fixa
+37098846000116|M|BTG Pactual Feeder Latam Corporate Debt Multimercado
+31533459000184|M|Tropico Vex Multiestratégia Multimercado
+36620874000199|A|Bradesco Moat Capital Ações
+14239659000100|M|Caixa Capital Protegido Ibovespa Cíclico I Multimercado
+44271767000120|M|Manager Leto Corporate Plus XI Classe de Inv Multimercado Crédito Privado
+05090771000130|R|Western Asset Credit Excellent Renda Fixa Crédito Privado
+38110528000196|A|BB Ações BRL Universal Brands Investimento no Exterior
+36976786000124|M|Manager Genoa Capital Radar Multimercado
+55036101000104|R|Caixa Sigma Private Renda Fixa Referenciado DI Longo Prazo
+56954817000153|A|Itaú Index US Tech USD Ações
+49226557000134|R|Safra Renda Fixa Global Renda Fixa Longo Prazo
+55913983000149|M|PS Cred Pos D45 Multimercado
+56107403000199|M|V8 Shelby Long Short Multimercado
+09274058000106|M|Daycoval Multiestratégia
+34258751000124|A|Absoluto Partners Advisory Ações
+39642728000152|A|Verde Am Long Bias Seleção Ações
+40650535000122|M|Itaú Private Optimus Titan Multimercado
+42084627000118|A|Fiduc Internacional Ações
+66083525000146|R|Hod Multiplica Liquidez Renda Fixa
+68408468000153|A|Finacap Mauritsstad II Ações
+00832587000103|R|BRB Renda Fixa DI Crédito Privado LP Hiper
+27347332000101|M|Polo Long Bias I Multimercado
+30506330000114|M|BB Espelho Multimercado SPX Nimitz Private
+21940681000148|M|Manager Ibiuna Hedge STH Multimercado
+19107923000175|M|Safra S&P Special Multimercado
+27865070000169|A|Bradesco Prime Ações Index
+47757237000185|R|Fvi Debêntures Incentivadas Incentivados de Investimento em Infraestrutura Renda Fixa
+53827819000193|M|Absolute Pace Multimercado
+13418910000130|M|Ujay Hedge Multimercado
+41734805000146|M|Vinland Macro Plus Multimercado Seleção
+21732619000160|M|Galloway Latam Bonds BRL Multimercado
+28025408000137|R|BB Renda Fixa Incentivado Investimento em Infraestrutura Private
+68526203000150|M|PS Diversificação Renda Fixa Global Ie de Investimento Multimercado
+35822722000106|M|Itaú Itubers Seleção Multifundos Multimercado
+04061079000111|R|BB Renda Fixa Longo Prazo Corporate
+11046645000181|R|BB Renda Fixa Referenciado DI Títulos Públicos Longo Prazo
+34616859000141|M|BB Espelho Multimercado Kapitalo Kappa Private
+37467515000106|M|Norte Long Bias Multimercado
+44211924000102|R|Bradesco Explorer Pe Renda Fixa Referenciado DI
+54709028000121|A|Direct Ações Globais Hedged BRL Ações
+20230719000126|R|Banestes Liquidez Renda Fixa Referenciado DI
+34109650000191|M|Bradesco Multimanager BRL Multimercado Crédito Privado
+62993835000147|R|Legacy Capital Pré Target 2029 Seleção Incentivado Deb Infra Renda Fixa Crédito Privado
+05755769000133|R|Icatu Vanguarda Plus Renda Fixa Longo Prazo
+18270783000199|A|BB Ações Alocação Ações
+36318544000143|A|Equitas Selection Advisory Ações
+42494301000169|M|Conexão Clave Alpha Macro Multimercado
+60607059000174|R|Itaú Deb Inc Pré Target 2029 II Incentivado em Infra Renda Fixa Crédito Privado
+62283336000166|R|Itaú Deb Incentivadas Pré Target 2030 Shift em Infra Renda Fixa Crédito Privado
+03029216000178|R|Santander Flexível Master Renda Fixa Longo Prazo
+05108368000191|R|Safra Inflation Classe de Invest Renda Fixa
+06275894000109|M|Sita Mix Multimercado
+28849694000155|M|Kapitalo Alpha Global Advisory Multimercado
+36671748000163|M|Allocation Retorno Absoluto Multimercado
+62917953000176|M|Itaú Dual Global Private Markets Multimercado Crédito Privado
+44284326000163|M|Warren Oráculo II
+51709979000102|M|Bradesco Explorer Challenge Multimercado
+96498985000104|A|Bradesco Ibovespa Indexado Ações
+04881676000192|A|BB Fundo Mútuo de Privativação - FGTS Vale do Rio Doce - Migração
+14508605000100|R|Caixa Brasil IRF-M Títulos Públicos Renda Fixa LP
+48978576000154|A|Santander Fundo Mútuo de Privatização - FGTS Carteira Livre
+54741044000100|A|Aqr Long Biased Equities Dolar Ações
+35292610000190|A|BB Espelho Ações Brasil Capital 30
+35591322000137|M|Manager ACE Capital Multimercado
+65205236000100|M|Itaú Janeiro Onze Multimercado
+04525916000116|R|Bradesco Private Renda Fixa Simples Federal Plus
+35617938000130|M|Absolute Alpha Marb Advisory de Multi
+37751366000102|A|Encore Ações Inst Ações
+47718395000126|A|Amw Multigestores Ações Plus
+58542735000127|R|Manager Kinea Andes Renda Fixa Crédito Privado
+26773148000152|R|Sparta Max Renda Fixa Crédito Privado Longo Prazo
+40920230000193|M|Empiricus Cobre Multimercado
+31341389000162|A|Itaú Private Ações IBRX Ativo Dunamis
+43758537000128|M|Manager SPX Seahawk Plus Classe de Inv Multimercado Crédito Privado
+39255868000178|A|BB Espelho Ações Leblon
+52237908000117|M|Genoa Capital Arpa Seleção Multimercado
+57745690000125|M|Itaú Dual Advanced Distribuidores Multimercado Crédito Privado
+61925599000169|M|B2V Bridge Multimercado
+07124064000143|A|ACE Capital Absoluto Institucional Ações
+27783868000161|A|RPS Ações Selection
+41545212000131|M|Bradesco Kapitalo Zeta Multimercado
+69886207000101|R|Itaú Pirineus IV Distribuidores Incentivado em Investimento Deb Infra Renda Fixa CP
+23731351000178|M|Itaú Financial Bonds Crédito Privado Multimercado Investimento no Exterior
+39540780000106|M|Inter Access Verde Multimercado
+26277746000130|A|JGP Equity Explorer 30 Seleção Ações
+04222716000194|A|BB Ações Multigestor Private
+16844890000158|R|Banrisul Foco IMA-B Renda Fixa Longo Prazo
+08927310000168|R|Itaú Ultra Renda Fixa Referenciado DI
+37310314000109|M|Bradesco Alocação Alpha - Multimercado
+38281316000171|M|Gama Man Ahl Target Risk USD Multimercado Investimento no Exterior
+25213366000170|A|Kiron Ações
+07913512000198|M|Bradesco Private Fund Of Funds Multi Assets - Multimercado
+36249269000153|A|Sharp Equity Value Seleção Ações
+42562221000101|M|VP Strategy Allocation Multimercado
+04828795000181|R|Banrisul Foco IMA G Renda Fixa Longo Prazo
+27826024000150|M|Apex Long Biased Multimercado
+52798293000106|A|Itaú Hunter Long Only Ações
+06234238000168|A|Itaú Ações Small Cap
+31457455000164|M|Nimitz SPX Multimercado
+33617885000121|M|BB Espelho Multimercado Absolute Vertex
+41283495000190|R|Sicredi em Renda Fixa IMA-B5 LP
+06234268000174|A|Itaú Classe Mundial Ações
+09181287000178|R|Caixa Fidelidade Private Renda Fixa Longo Prazo
+17447468000121|A|Btgp Access SPX Falcon em Quotas Ações
+34489041000105|A|BB Espelho Ações Constellation
+37526588000121|A|Ip Participações Ipg Ágora Ações
+38281448000101|M|Fvi Global Equities Multimercado
+44769980000167|A|DCG Advisory Ações
+49598896000141|R|Augme Renda Fixa Incentivado em Infraestrutura
+02010153000145|R|BB FAPI Fundo de Aposentadoria Programada Individual
+08160794000162|M|Safra Carteira Institucional Multimercado
+46467208000116|R|Icatu Vanguarda Seleção de Fundos Incentivados de Investimento em Infra Renda Fixa LP
+66586597000106|R|Cash Renda Fixa
+27943585000130|R|BRB Renda Fixa Ima-S Longo Prazo
+41423887000108|A|WHG Global Long Biased USD Ações
+04887978000178|A|Unibanco R Fundo Mutuo de Privatizaçao FGTS Vale do Rio Doce
+05109839000186|M|Principal Claritas Long Short Multimercado
+41762791000174|A|Ganimedes Global Equities Ações
+42656644000182|M|Inter Carteira Crédito Multimercado Crédito Privado
+57335243000106|M|Itaú Omni Multimercado
+04887966000143|A|Unibanco F FMP FGTS Vale do Rio Doce
+43876638000101|M|Inter Carteira Multiestratégia Multimercado Crédito Privado
+13962947000125|A|Vokin GBV Aconcágua de Classes de Investimento Ações
+31238336000110|M|Absolute Vertex PVT Multimercado
+37280263000101|R|Sul América Ativo Ágora Renda Fixa Longo Prazo
+52155544000126|M|Ghia Alocação Multimercado Longo Prazo
+52286774000124|M|Clave Ma Ig Access Multimercado
+74055922000132|A|Itaú Ações Strategy
+45017719000173|R|V8 Cash 2 Renda Fixa
+54856394000103|R|Itaú Deb Inc Pré Target 2028 III em Infraestr Renda Fixa Crédito Privado
+58650505000181|M|Vinland Long Short Multimercado
+21052962000164|M|Kapitalo Kappa Ágora Multimercado
+52823832000101|R|Convexa Alocação Incentivados de Investimento em Infra Renda Fixa
+03618010000183|A|Tagus Fundamental Ações
+11484558000106|R|Bradesco Renda Fixa IRF-M 1 Títulos Públicos
+31905106000168|R|BB Renda Fixa Longo Prazo Crédito Privado Private
+41687275000122|M|Santander Connect Global Equities Dólar Multimercado Ie
+51825587000109|M|Fvi Títulos Públicos Multimercado
+69886887000163|R|Itaú Pirineus IV Incentivado em Investimento Deb Infra Renda Fixa CP
+11182072000113|M|Logos Total Return Multimercado
+41745501000184|M|Banrisul Espelho Vinci Multiestratégia
+54926765000186|M|JS Estratégia Bolsa Multimercado
+57833811000190|R|Prosperidade Unique Renda Fixa
+04129095000107|M|BB Multimercado Multigestor Private
+15348108000147|R|Renda Fixa Apex Referenciado DI Longo Prazo
+12412610000181|R|Bradesco Prime Renda Fixa Crédito Privado
+17164789000119|M|Occam Long & Short Plus Multimercado
+18851159000185|A|PS Renda Variável Ações
+63435661000160|M|Capitânia Reit Institucional II Multimercado Crédito Privado
+09087590000106|R|Western Asset Inflation Gold Renda Fixa
+43876172000136|M|Inter Carteira Juros Multimercado Crédito Privado
+24572582000149|M|Vinci Atlas Multimercado
+63179605000101|R|Leto Debêntures CDI Advisory Renda Fixa Investimento em Infraestrutura
+05786944000150|M|BB Multimercado Longo Prazo Empresa
+55986610000106|R|Bradesco Portfólio Debêntures Incentivadas Renda Fixa Incentivado Inv em Infra LP
+09606247000120|R|Gestão Inflação Renda Fixa
+11087118000115|R|Sicredi em Institucional Renda Fixa IMA-B LP
+22773421000198|R|Western Asset Soberano II Selic Renda Fixa
+07470234000141|A|Safra Vale do Rio Doce Classe de Inv Ações
+09636619000161|R|BNP Paribas Soberano Renda Fixa Simples
+55780933000130|R|Venice RC Murano Liquidez Renda Fixa
+57661754000100|R|Polo Crédito Corporativo Renda Fixa Longo Prazo
+17822186000167|M|WM American Equities Multimercado
+26859444000170|A|UBS Top Long Bias Ações
+31964074000171|M|Btgp Mobius Emerging Markets Multimercado
+09285146000103|A|Squadra Long-Biased Ações
+15714222000143|A|Bradesco Ações Dividendos
+52818575000110|R|TB Porto Selic Simples Renda Fixa
+62105669000103|M|Vinland Macro Plus P II Multimercado
+34123529000114|A|Bradesco Estratégia Crescimento Ações
+34658859000104|R|Daycoval Titulos Publicos II
+60774482000169|M|Bnvt Cash 10 Multimercado
+05086234000117|R|BRB Renda Fixa DI LP Super Crédito Privado
+24140275000199|M|VRB Multimercado
+13504068000150|A|Iridium Rhino - Ci Ações
+44870460000146|A|Manager Atmos II Ações
+07194559000149|A|Bradesco IBRX 50 III Ações
+51492762000193|R|G5 Allocation Incentivados de Investimento em Infraestrutura CDI Renda Fixa
+51943346000164|M|Caixa Fof Smart Crédito Privado Multimercado Longo Prazo
+66406218000159|A|WHG Global Long Biased USD Distribuidores Ações
+25307278000137|M|ASA Gauss Multimercado
+28579477000192|R|Smart Fund Deep Blue Renda Fixa
+32273549000146|M|Bradesco Verde Multiestratégia Ágora - Multimercado
+34525068000106|A|Sul América Selection Ações
+40226025000122|A|Vinci Mosaico Ações
+13482675000166|R|BB Renda Fixa Longo Prazo Inflação IMA-B Private
+30506340000150|M|BB Espelho Multimercado Bahia Am Maraú
+52924585000130|A|Trigono Parthenon Ações
+62392905000101|R|Zsys Hellier Renda Fixa Referenciado DI Crédito Privado
+65796563000183|R|Polo II Fundo Incentivado em Infraestrutura Renda Fixa
+65938994000137|M|JS Estratégia Nvidia III Classe de Inv Multimercado
+27696698000188|R|G5 Fundo Incentivado em Infraestrutura Renda Fixa
+29587389000103|M|Access Jpmorgan Global Bond Opportunities Multimercado Ie Classe a
+31660364000121|M|Manager Ibiuna Long Short Multimercado
+46442473000140|R|Meraki Hórus Renda Fixa
+00947958000194|M|Opportunity Market Multimercado
+02887456000140|R|Itauvest Renda Fixa Curto Prazo
+03233070000188|R|Porto Seguro Soberano Referenciado DI Renda Fixa
+03929711000133|A|Bradesco Fundo Mútuo de Privatização FGTS Private IV Petrobras
+20354935000183|A|Itaú Private Ações Index Ibovespa
+58237182000107|R|Nu IPCA Dinâmico Renda Fixa
+28152799000150|R|Qi Cash Legacy Renda Fixa Referenciado DI Longo Prazo
+30338659000113|M|Chess Alpha Multimercado
+39377954000153|A|Rio Bravo Radix Ações
+42287643000108|M|Absolute Vertex 45 Multimercado
+53458795000142|R|Manager AZ Quest Luce S II Renda Fixa Crédito Privado Longo Prazo
+04701133000146|R|Itaú Federal Dynamic Renda Fixa Curto Prazo
+26277600000195|M|Truxt I Macro Multimercado
+31145933000109|M|Perfin Comerc
+32760042000117|R|Icatu Vanguarda Credit Plus Renda Fixa Crédito Privado
+35847505000170|M|Bradesco Private S&P 500 BRL - Multimercado
+36771728000164|R|Daycoval Titulos Publicos IV
+42338321000140|M|Manager Absolute Hedge Multimercado
+54069422000142|A|Bradesco Prime Active - Ci Ações
+59861817000105|R|Caixa Expert Absolute Creta Renda Fixa Crédito Privado LP
+17787294000146|M|Pátria Real Estate III Private Multimercado Crédito Privado
+28280864000123|M|Itaú Seleção Multifundos Global Alpha Multimercado Ie
+32388002000196|M|Bradesco Oaktree Global Credit Multimercado Crédito Privado
+35816850000147|R|V8 Cash Platinum 2 Renda Fixa Crédito Privado
+42379725000182|M|Itaú Optimus Extreme PVT Multimercado
+49972274000131|R|Porto Seguro Ipê Renda Fixa Seleção Crédito Privado LP
+40063576000112|M|Verde Modalmais Am 60 Multimercado
+45121114000128|R|Bluemetrix
+45124029000113|A|Atmr III Ações
+63874375000109|R|WHG Renda Fixa Referenciado DI
+21646715000196|M|Vista Multiestrategia Multimercado
+36521721000194|M|Brain DC - Multimercado Crédito Privado
+42878589000175|R|Bradesco Danúbio Renda Fixa Longo Prazo
+44302238000147|M|Bradesco Carteira Arrojada de Ci Multimercado
+08035673000199|R|Bradesco H Classic Renda Fixa Referenciada DI Longo Prazo
+08070838000163|A|Caixa Sustentabilidade Empresarial ISE - IS Ações
+09564242000182|R|Bradesco Private Juro Real IMA-B Renda Fixa
+60605415000110|M|Do BTG Capital Performance de CP
+67250971000160|A|Itaú Index DIVO11 Ações
+03805966000194|R|Bradesco Prime H Renda Fixa Longo Prazo
+14466945000108|M|Access Multigestor Crédito Corporativo Multimercado
+19488866000111|M|Leto Corporate Plus Multimercado Crédito Privado
+26104747000183|R|Banestes de Incentivados de Investimento em Infraestrutura Renda Fixa Crédito Privado
+37591185000166|A|Oceana Long Biased Ágora Ações
+62280626000156|R|Riza Evora Hedge Deb Incentivadas Incentivados de Investimento em Infra Renda Fixa
+70358624000160|R|Itaú Debêntures Incentivadas Pré Target Julho 2030 Shift II Infra Renda Fixa CP
+40345892000187|M|Itubers Carteira Itaú Asset de Investimento Multimercado
+41326314000166|A|Itaú Seleção J China Ações USD Investimento no Exterior
+41673246000101|A|Blackrock World Tech BRL Access em Ações
+44459540000103|R|Manager ARX Vinson Renda Fixa Crédito Privado
+67702501000190|R|Caixa Fof Smart Debêntures Incentivadas CDI Inc em Infra Renda Fixa Crédito Privado LP - RL
+35650540000103|A|Trend XP Inc Dominus Ações
+35714550000157|M|Occam Long Biased Advisory Multimercado
+36935494000143|R|Sulamérica Income Renda Fixa Longo Prazo
+59214022000105|M|Itaú Itubers Index Multimercado Estratégia S&P500® USD
+13667312000103|M|Manager Ibiuna Hedge Multimercado
+36352721000108|A|Alphakey Institucional Ações
+04887986000114|A|Unibanco PB FGTS Vale do Rio Doce
+11419612000130|A|Itaú Ações Petrobras II
+39413178000108|A|Ip Value Hedge BDR Nível I Seleção Ações
+42592407000103|R|BB Renda Fixa Simples Solidez Pleno Fundo Investimento
+57301287000107|M|Itaú Fusion Harpia Multimercado
+30045263000188|M|Fvi Multiestratégia Espelho Multimercado
+49539937000129|M|Itaú Itubers Global Dinâmico Ultra Multimercado
+52680646000160|M|Leme Velame Multigestores - Resp
+68300365000175|R|Itaú Debêntures Incentivadas Pré Target Julho 2030 Shift em Infraest Renda Fixa Crédito Privado
+14196832000130|M|BB Multimercado LP Allocation Advanced Private
+67686948000113|A|BTG Pactual Global Trends BRL Ações
+13155995000101|A|Daycoval Ibovespa Ativo Ações
+26370126000141|A|Franklin Clearbridge Infrastructure Value Ações Investimento no Exterior
+41075440000195|M|Canvas Enduro Advisory de Multi
+54953009000146|M|Legacy Capital V10 Seleção Multimercado
+55597133000189|R|Solutions Debêntures Incentivadas IPCA Fundo Incentivado de Investimento em Infra Renda Fixa
+56093011000118|A|Itaú Global Equity Solution Hedged Ações Investimento no Exterior
+59939442000140|M|Safra Bitcoin com Ibit da Blackrock Multimercado
+30520809000105|A|Pso RV Tático Ações
+38013106000100|M|Brain CP - Multimercado Crédito Privado
+31008633000170|M|Verde 60 PVT Multimercado
+35847901000106|M|Bradesco - Multimercado Sigma
+48986106000132|M|Absolute Olimpia Multimercado
+54874513000150|R|Itaú PVT Debêntures Incentivadas Pós Fixado Incentivado Infra Renda Fixa Crédito Privado LP
+44544152000120|M|Conexão Vista Hedge Multimercado
+48359082000191|M|Carbon Multi Master Multimercado
+57653905000188|M|Itaú Solutions Rígel Multimercado
+30910036000173|R|Angá High Yield Renda Fixa
+55192514000188|M|Safra Perfil Moderado Multimercado Crédito Privado
+11675309000106|A|Bradesco Ibovespa Valuation Ações
+20468028000165|A|Reach Ações
+34109803000109|A|Bradesco Global Stock Index Ações
+37231455000128|R|Itaú Index Inflação Americana Renda Fixa USD Investimento no Exterior
+40428039000129|A|BTG Pactual Andrômeda Ações
+35820586000115|R|Empiricus Inflação Longa Renda Fixa
+06128183000101|A|Btgfo Multigestor Long Only Ações
+11447072000106|A|Tagus Biguá Ações
+18644570000180|A|UBS Allocation SPX Falcon Ações
+30618614000100|M|G5 Allocation HY Direitos Creditórios Multimercado
+10263609000107|A|Itaú Momento Ações
+47328578000135|R|Riza Lotus Plus Renda Fixa
+61140621000165|M|BB Multimercado BRL Oaktree Global Credit Crédito Privado
+37565243000187|M|Conexão Vinland Macro Multimercado
+70407641000140|R|Bradesco Deb Incentivadas Prefixado 2030 - Ci Renda Fixa Incentivado de Invest em Infra
+46479870000196|R|Itaú Deb Incentivadas Pré Target 2028 IV Incentivado em Infra Renda Fixa Crédito Privado
+00826903000126|M|UBS Top Multimercado
+53096625000165|R|ASA Liquidez D0 Renda Fixa
+07658381000140|R|Itaú Renda Fixa Multi Índices Longo Prazo
+07663592000170|A|Btgfo Multigestor Long Biased Ações
+25306800000166|A|Truxt Valor Seleção Ações
+26324209000102|M|Neo Provectus I Multimercado
+29215547000196|R|BB Renda Fixa Longo Prazo BRL Bonds Brasileiros Crédito Privado Ie
+51225664000190|R|Itaú Custódia Soberano Renda Fixa Simples
+60076316000199|R|Awr Renda Fixa Crédito Privado
+25530044000154|M|RPS Equity Hedge D15 Multimercado
+34309552000106|M|Fvi Equities Multimercado
+70161590000110|M|WHG Dinâmico II Multimercado
+37405108000174|M|Gama Wellington Schroder Gaia BRL Multimercado Investimento no Exterior
+54810341000151|R|Drys Fundos Incentivados de Investimento em Infra Renda Fixa
+17898650000107|A|Sharp Equity Value Institucional Ações
+33361657000133|M|Blackrock Global Event Driven Multimercado
+37042136000174|M|Manager SPX Nimitz Iq Multimercado
+41545043000130|M|Ibiuna Total Credit Multimercado Crédito Privado
+46134096000181|R|BB Previdenciário Renda Fixa Títulos Públicos Vértice 2027
+43985450000193|M|CHM Crédito High Yield Multimercado Crédito Privado
+47541046000181|R|Vinland Renda Fixa Seleção Longo Prazo
+12120470000178|A|Alocc Ações
+05222536000175|M|Bradesco Prime - Multi
+05871539000130|M|BNP Paribas Yield Classique Multimercado Longo Prazo
+34666775000112|R|Safra Capital Market Infra Vip Inv em Infraestrutura de Inv em Infra Renda Fixa
+03583239000120|M|Bradesco H Aquamarine - Multimercado
+05902490000135|R|Itaú Unibanco DI Max Renda Fixa Referenciado
+10447046000107|M|Garin Special Multimercado
+18489909000110|M|Spxr Multimercado
+50099960000129|R|BB Previdenciário Renda Fixa Títulos Públicos Vértice Especial 2028
+52841864000130|R|Itaú PVT Deb Incentivadas CDI Infra Renda Fixa Crédito Privado
+96498654000166|A|Bradesco Ações Multi Setorial
+28021860000120|M|Acesso Ibiuna Hedge STH Multimercado
+02296928000190|R|BB Institucional Renda Fixa
+05222509000100|C|Bradesco Prime - Cambial Dólar
+31341351000190|M|Legacy Capital PVT Multimercado
+32238591000126|R|Anga High Yield Feeder Renda Fixa II
+53301954000109|M|Garin TRZ Multimercado
+12120475000109|R|Alocc Reserva Renda Fixa Referenciada DI
+18422272000145|M|UBS Allocation Absolute Vertex Multimercado
+18602683000112|M|Brasil Nordeste Desenvolvimento Imobiliário Multimercado
+33378392000186|M|Kadima Long Bias Multimercado
+05892566000199|M|Btgp Access Balanceado Q Multimercado
+10322668000109|R|Caixa Fidelidade II Renda Fixa Crédito Privado LP
+11419818000160|R|Itaú Verso a Renda Fixa Referenciado DI
+17340392000130|A|Access Jpmorgan Global Research Enhanced Index Equity Ações Ie
+34123534000127|A|Bradesco Sequoia Seleção Ações
+51196992000105|R|Monte Bravo Soberano Renda Fixa
+57788149000102|M|Abs Total a Multimercado
+03213328000184|R|BB Besc Renda Fixa Referenciado DI Institucional
+05586704000101|M|UBS Allocation Verde 30 Multimercado
+05983660000153|R|Bradesco Prime Renda Fixa Curto Prazo
+18138913000134|R|Itaú Vértice Compromisso Renda Fixa Referenciado DI
+36014054000153|A|Oceana Selection Ações Access
+37235518000114|M|Acesso Kapitalo K10 II Multimercado
+00825076000156|R|Praticbec Renda Fixa Curto Prazo
+08140054000164|A|Impacto Valuation Ações
+27202414000150|R|Safra Infraestrutura Max Inv em Infraestrutura de Inv em Infra Renda Fixa Longo Prazo
+35717650000137|A|Gti Nimrod Ações
+01045435000115|M|Western Asset Multirenda 10 Multimercado Respon Limitada
+49879194000136|A|Lav Dica Ações
+52841001000162|R|Itaú PVT Deb Incentivadas IMA-B Incentivado em Infra Renda Fixa Crédito Privado
+55036882000137|M|Itaú Alvorada Multimercado
+00842960000107|R|BB Besc Renda Fixa Premium
+31820936000192|M|JGP Strategy PVT Multimercado
+32921848000140|M|Bahia Am Seleção Multimercado
+37760167000160|M|Pimco Income USD Seleção Multimercado Investimento no Exterior
+40694524000144|A|Constellation Iq Seleção Ações
+42730656000100|M|BTG Clave Alpha Macro III Multimercado
+00825077000109|R|Becmaxi - Ci Renda Fixa Curto Prazo
+40812328000127|A|Acs Bogari Value em Ações
+43551296000141|A|Atit Seleção Ações
+51825489000171|M|Fvi Crédito High Grade de Invest Multimercado
+26374829000148|R|M8 Liquidez Renda Fixa
+34658702000189|A|Santa Fé Scorpius Ações
+41686811000175|A|Fundsmith Global Equity BTG Pactual USD Access Ações
+50840119000140|M|BB Multimercado BRL Nordea Alpha 15 Longo Prazo Investimento no Exterior
+05902493000179|R|Itaú Renda Fixa
+35412094000190|R|Itaú Index Crédito High Yield Americano Renda Fixa USD Investimento no Exterior
+40881814000105|M|Itaú Optimus Extreme Multimercado
+05495393000175|C|Safra Cambial Super Classe de Invest Cambial
+05510759000138|R|Santander Master Funcesp Renda Fixa Referenciado DI
+32320734000144|A|Patria Pioneiro Long Only I Feeder Private em Ações
+34109771000133|A|Conexão AZ Quest Top Long Biased Ações
+59755110000106|A|BTG Pactual Reference Pershing Square Ações
+60261139000110|R|Rio Bravo Infra CDI Incentivado - Ci Renda Fixa Incentivado de Investimento em Infra
+10237439000196|M|R&C Hedge Multimercado
+42229068000197|M|Caixa Capital Protegido Cesta Agro Multimercado Longo Prazo
+44681839000108|R|Manager AZ Quest Luce S Renda Fixa Crédito Privado Longo Prazo
+58804815000103|R|Panamby Renda Fixa High Grade D31 Renda Fixa
+61709249000165|A|Ghia Alocação Renda Variável Ações
+19726255000164|M|Preservação Multi CP
+25234721000197|M|BB Multimercado LP FX Balanced Ie Private
+41681126000156|A|VRB Ações
+53870582000123|R|JCW Inflação I Incentivados de Investimento em Infraestrutura Renda Fixa
+27945462000138|M|Pimco Income PVT Multimercado Investimento no Exterior
+30453289000165|M|G5 Allocation Multimercado
+31341360000180|A|SPX Falcon PVT Ações
+32862354000131|M|Bahia Am Advisory Multimercado
+42317906000184|A|Vértice DYN Cou Ações
+51598758000104|R|Tfo IPCA Deb Renda Fixa Renda Fixa Incentivado em Infra
+67314618000105|R|Sicoob IMA-B 5 Renda Fixa Longo Prazo
+05778214000107|M|Btgfo Multigestor D30 Multimercado
+08244542000111|R|Infinity Renda Fixa
+25306783000167|M|Truxt Macro Seleção Multimercado
+07812369000148|R|Bahia Am DI Renda Fixa Simples
+43551227000138|A|Atit Vértice Fof Ações
+51892732000174|R|Terra Caixa Renda Fixa
+63601544000129|M|WHG Casa LN Multimercado
+31964487000156|M|Pso Bolsas Multimercado
+08323402000139|A|Bogari Value Ações
+12105992000109|M|Kapitalo Zeta em Quotas Multimercado
+25306756000194|A|Itaú Private Ações IBRX Ativo
+33150386000177|R|Journey Capital Endurance Plus Advisory Incen de Inv em Infra Renda Fixa
+52297687000172|R|Adam Renda Fixa Ativa Advisory Renda Fixa Longo Prazo
+00832435000100|R|Itaú Institucional Renda Fixa Referenciado DI
+04785314000106|R|Banrisul Fundo de Aposentadoria Programada Individual
+10787647000169|R|Safra IRFM Ativo Classe de Inv Renda Fixa
+12184246000140|A|Fundamenta - Cia
+28015623000157|R|BB Renda Fixa LP Pré 5 Anos Private
+30068141000107|R|Caixa Turquesa Corporativo Renda Fixa Curto Prazo
+12809201000113|M|SPX Raptor Feeder Multimercado Crédito Privado
+23120582000145|R|Itaú Uniclass Fidelidade Renda Fixa Referenciado DI
+41632880000104|M|SPX Falcon Institucional Multimercado
+53191166000107|M|BB Espelho Multimercado Kinea Sigma
+58313417000194|A|PS Multigestor Global Equities BRL Ações
+60606855000192|R|Absolute Hiker Infra II Fundo Incentivado em Infraestrutura Renda Fixa
+01433414000177|R|Itaú Personnalité Prêmio Renda Fixa Referenciado DI
+14843780000146|R|Gestão Infra 90 Fundo Incentivado em Infraestrutura Renda Fixa
+18138886000108|M|Itaú Multimercado S&P500® USD
+27884364000138|R|Itaú Diferenciado Iq Renda Fixa Crédito Privado
+39151551000191|A|Bradesco China - Cia
+47388336000137|M|BB Multimercado BRL Pimco Income Investimento no Exterior
+12565159000132|A|Sharp Equity Value Feeder em Ações
+22918192000152|M|Santander Global Equities Dolar Special Multimercado Ie
+26779976000106|R|Bkfd Renda Fixa
+34793078000122|A|Navi Cruise Advisory Ações
+01271827000100|R|Itaú Private Renda Fixa Excellence
+07906349000136|R|Mapfre Renda Fixa Referenciado DI
+08708502000183|R|ASA Estratégia Renda Fixa
+08927393000195|R|Itaú Private Renda Fixa IMA B
+14104042000187|R|Bradesco Renda Fixa Podium
+26622780000103|M|Acesso SPX Nimitz Multimercado
+28840415000192|M|Itaú Private Multimercado Crédito Privado High Yield
+37569846000157|A|AZ Quest Bayes Sistemático Ações
+56209124000136|R|Caixa Brasil Especial 2028 Títulos Públicos Renda Fixa
+07841371000145|A|BRB Dividendos Ações
+13401118000173|R|Bradesco Private Rating 30 Renda Fixa Crédito Privado
+37554220000177|M|Absolute Alpha Global Ágora Multimercado
+61750242000197|R|Trend Inb VII Renda Fixa Simples
+09087618000105|R|Western Asset Selic Soberano Renda Fixa Referenciado
+11419792000150|R|Itaú Custódia Renda Fixa Curto Prazo Caixa
+26623189000162|M|BTG Multigestor Total Return Multimercado
+40826574000138|M|Carbyne Mercados Privados de Crédito Privado
+53192577000109|M|SPX Hornet Equity Hedge XP Multimercado
+61157628000190|R|Itaú Janeiro Infra Distribuidores Fii em Deb de Infra Renda Fixa Crédito Privado LP
+12984505000117|R|South Renda Fixa Crédito Privado
+14437398000132|R|Itaú Renda Fixa Longo Prazo Crédito Privado High Yield 30
+42860743000181|A|DYN Cou Seleção Ações
+01606544000164|M|Bradesco - Multi Golden Profit Dinâmico
+07658922000130|M|Itaú Hedge Multimercado
+47756922000197|M|Allocation Global Equities Multimercado
+53776090000173|M|UBS Top Total Return Multimercado
+12227908000111|M|BTG Pactual Multistrategies Advanced Plus Multimercado
+36484248000112|M|Brdr Quant Multimercado
+52314487000180|A|TB Advisory II em Ações
+59881609000160|A|Ártemis Ações
+00832424000112|R|Itaú Personnalité Renda Fixa
+03917079000108|A|Santander Fundo Mútuo de Privatização - FGTS Petrobrás IV
+18138944000195|R|Itaú Renda Fixa Referenciado DI Evolução
+20162345000159|M|BB Espelho Multimercado Ibiuna Hedge
+28515969000114|A|Bradesco Small Caps Ágora Ações
+36326771000110|A|Atmr II Ações
+42449356000157|M|Itaú Precision Crédito Privado Multimercado Distribuidores
+50628101000180|R|Beyond Soberano Renda Fixa Referenciado DI
+67686259000109|A|BTG Pactual Global Trends USD Ações
+02567996000147|R|Bradesco Renda Fixa Referenciada DI Federal Plus
+58288187000150|R|Meridio Capital Deb Fundo Incen de Inv Finan Incen de Inv em Infra Renda Fixa
+08893097000110|M|Bradesco Verde Am Multi Allocation BP Multimercado
+12154392000122|R|Alocc - Ci Renda Fixa Crédito Privado Longo Prazo
+38048878000170|A|Pershing Square Capital Management USD Access Ações
+41373588000106|A|Fundsmith Global Equity BTG Pactual Access Ações
+51855034000107|R|Le Privilege Renda Fixa Longo Prazo
+62144203000109|R|TRN Cash Renda Fixa Crédito Privado Longo Prazo
+00838266000108|R|Banestes Vitória 500 Renda Fixa Referenciado DI
+29152427000197|A|Itaú US Tech Ações
+30521927000138|M|Acesso Truxt Macro 2 Multimercado
+39687877000138|M|Manager Encore Long Bias S Multimercado
+42921764000160|M|UBS Evolution Macro Strategies Multimercado
+48094425000133|M|Ibiuna Credit Seleção Multimercado Crédito Privado
+44347394000124|R|BTG Pactual Crédito Corporativo IPCA Renda Fixa
+54784279000170|A|BB Agro Seleção Ações
+65888766000108|R|Capitânia Infra 30 CDI Renda Fixa Investimento em Infraestrutura
+39816790000113|A|Squadra Long Biased Ágora - Fundos Ações
+41287933000199|A|BTG Pactual Multigestor Global Equities BRL em Ações
+45653398000101|M|Mantaro Equity Hedge Multimercado
+56876275000148|R|XP Cash M Renda Fixa Simples
+17329486000109|A|Itaú Fof Long Bias Ações
+04896996000116|A|BNB Classe Mútua de Privatização - FGTS Vale
+12412826000147|R|Bradesco Private Rating 90 Renda Fixa Crédito Privado
+12839769000187|M|Sul América Evolution Multimercado
+41055241000115|M|Itaú Hedge Plus Advisory Multimercado
+67845925000104|A|Western Asset Ações Ibovespa Ativo Silver
+03919892000117|A|Alfa I Fundo Mútuo de Privatização FGTS Petrobras Ci Ações
+04128723000121|M|BB Multimercado Multigestor Macro Private
+14379407000186|R|BRB Crédito Corporativo Renda Fixa CP LP
+31594616000161|A|UBS Allocation Absolute Pace Long Biased Emações
+38948507000144|A|Constellation Compounders Access
+02138442000124|A|Bradesco H Dividendos - Cia
+04118043000127|M|Multimanager Plus Multimercado
+34109838000130|A|Brasil Capital 30 Ágora Ações
+39346123000114|A|Tarpon GT Institucional
+42447558000160|M|Manager Oaktree Global Credit USD Multimercado Crédito Privado
+50132138000112|R|Brain Infra Renda Fixa Incentivado de Investimento em Infra
+60491790000187|M|Horizon Select
+67845909000111|A|Western Asset Ações Dividendos Defundos
+24572771000111|M|Neo Multiestratégia 30 BP Multimercado
+26739055000101|M|BB Espelho Multimercado Gávea Macro Private
+28581607000121|R|4UM - Ci Renda Fixa Crédito Privado LP
+36318507000135|A|Acadian Sustainable China a Shares RMB Ações
+38318178000158|A|Janus Henderson Global Technology Dolar de Ações Investimento no Exterior
+51695805000138|R|Qi Cash Renda Fixa Referenciado DI
+52259133000180|M|Amb Estratégia Internacional Multimercado Crédito Privado
+60916614000140|M|SPX Raptor Seleção Multimercado Crédito Privado
+17489100000126|A|Bradesco Ações BB Seguridade
+34793111000114|A|Nagano Total Return Ações
+50097016000132|M|Nero Global Allocation Multimercado
+08246301000101|R|Bradesco Renda Fixa Mais
+09591381000103|R|UBS Evolution DI Max Private Renda Fixa Referenciado
+27146944000128|M|Manager Kapitalo Kappa Multimercado
+52273393000100|M|Legacy Capital Credit Seleção Multimercado Crédito Privado
+07408525000100|R|BB Top Renda Fixa Instituições Financeiras Crédito Privado Longo Prazo
+18956729000100|M|K2
+20743601000100|R|BB Renda Fixa Simples Solidez Super
+26516247000159|M|Xpa Harpia Multimercado Crédito Privado
+45355573000176|M|Empiricus Fof Melhores Fundos Conservador Multimercado
+60741805000118|M|Capstone Macro Ekho Multimercado
+08927305000155|R|Itaú Ultra Renda Fixa
+10577519000190|R|Caixa Brasil IRF-M 1+ Titulos Públicos Renda Fixa LP
+37567202000120|M|Itaú Distribuidores Hunter Total Return Multimercado
+63076305000105|M|Vector Multiestrategia Multimercado
+00829292000170|R|Itaú Corp Renda Fixa Referenciado DI
+03859784000104|A|Itaú Personnalité Petrobrás Fundo Mútuo de Privatização FGTS
+11145320000156|A|Atmos Ações
+12823624000198|A|Oceana Long Biased Ações
+31132367000192|A|Versa Institucional Ações
+32485590000186|R|Tivio Infra Plus IPCA Ci Renda Fixa Investimento em Infraestrutura
+51659921000100|M|Caixa Expert Pimco Income Ie Multimercado Longo Prazo
+55075238000178|A|Necton Ações
+30351337000104|M|Legacy Capital Selection Multimercado
+32196648000171|A|BB Espelho Ações Oceana Valor 30
+40950417000130|A|BB Espelho Ações Verde Am Long Bias
+54952575000133|R|BTG Pactual Crédito Corporativo Incentivadas Pré Fundo Incentivado de Investimento em Infra Renda Fixa
+07535807000178|M|Bradesco H Multimercado Crédito Privado Longo Prazo Star
+29982932000169|A|Western Asset Global Equities Ações
+29993583000180|M|Itaú Distribuidores Hedge Plus II Multimercado
+42730699000195|M|Concórdia Raccoon Multimercado
+36015100000139|M|Riza Daikon Multimercado
+54094978000199|R|SPX Seahawk Seleção Incentivado Deb Infra Renda Fixa Crédito Privado LP
+55063966000160|M|Safra Building Block Long Biased Multimercado
+09636818000170|R|UBS Soberano Exclusivo Renda Fixa Referenciado DI
+12120464000110|M|Alocc Multimercado Alta Vol
+28075078000194|M|Adam Macro Strategy Seleção Multimercado
+41545488000110|M|Alocc Multimercado Média Vol Multimercado
+48107091000195|A|Itaú Institucional Smart Ações Brasil 50 Ações
+56083672000162|M|Patrimonial Portfólio Crédito Privado
+57018478000166|M|SPX Hornet Equity Hedge Ekho Fo Multimercado
+63589695000109|R|Legacy Capital PVT Pré Target 2029 II Incentivado em Debêntures de Infra Renda Fixa
+00598452000117|R|Mercantil Pleno Renda Fixa Referenciado DI Longo Prazo
+30493863000109|M|Acesso Absolute Vertex Multimercado
+10577503000188|R|Caixa Brasil IMA B 5+ Titulos Públicos Renda Fixa LP
+22809048000188|R|Cash Premium Renda Fixa Referenciado DI Crédito Privado
+27783036000145|A|Manager Brasil Capital Classe de Invest Ações
+32835495000165|R|Itaú Referenciado DI III Renda Fixa
+33160049000160|M|Allocation HF Multimercado
+49299398000106|M|Genoa Capital Vestas a Multimercado
+59760144000199|M|Itaú Artax Endurance Distribuidores Multimercado
+67314844000188|R|Sicoob IRF-M 1 Renda Fixa
+07364744000134|A|Bradesco H - Cia PIBB IBRX 50
+07657626000114|R|BNP Paribas Excellent DI Renda Fixa Referenciado
+12120451000141|M|Tagus High Yield Multimercado
+13327340000173|R|BB Previdenciário Renda Fixa IMA-B5+ Títulos Públicos
+37280206000122|A|Conexão Ibiuna Equities Ações
+51691876000162|M|Tfo Dic de Classes de Investimento Multimercado Crédito Privado
+54443336000158|M|BLC IV Feeder I
+54542996000196|R|Somma Verona Renda Fixa
+54954879000130|R|Itaú Debêntures Incentivadas Pré Target 2030 II Incentivado em Infra Renda Fixa Crédito Privado
+50460699000140|R|Manager Kinea Renda Fixa Absoluto Classe de Inv Renda Fixa Longo Prazo
+51252839000158|M|ACE Capital Drive Seleção Multimercado
+57439496000111|R|Itaú Active Fix All Empresas Renda Fixa Crédito Privado Longo Prazo
+61031674000148|R|Vision Renda Fixa Crédito Privado Longo Prazo
+12984800000173|M|Itaú Multimercado Equity Hedge Advanced 30
+14097736000134|M|Itaú Private Multimercado Crédito Privado Active Fix Plus
+34109921000109|A|Conexão Equitas Selection Ações
+35725802000143|A|Exploritas Marathon Ações
+41088640000182|A|Compass Ninety One Global Franchise BRL em Ações
+60784594000109|M|Genoa Vestas III Ekho Multimercado Crédito Privado
+61862948000140|M|Orion Credit Multimercado
+63880372000170|M|Legatum Crédito Multimercado
+07005590000194|R|Energy Renda Fixa
+28021609000166|M|Manager Truxt Long Bias Multimercado
+28427984000100|M|Bradesco Macro Top 22 - Multimercado
+44961198000145|R|Bradesco Performance Institucional Renda Fixa Crédito Privado LP
+62966751000114|R|Icatu Vanguarda Seleção CDI Iu Incentivado em Infra Renda Fixa LP
+15494363000106|M|BB Multimercado Longo Prazo Quantitativo Private
+26419969000195|M|Acesso JGP Strategy Multimercado
+35700369000191|M|UBS Allocation Genoa Capital Radar Multimercado
+36958195000124|M|Acesso Legacy Capital Multimercado
+37483238000125|A|Itaú Private Ações Asgard
+43597630000106|M|Acesso Vinland Macro 2 Multimercado
+45063916000129|A|Safra Mulheres na Liderança Ci Ações Investimento Sustentável
+49184230000147|A|Genial Balanceado Mútuo Privatização FGTS Carteira Livre
+49618243000187|M|Ibiuna Long Biased Seleção Multimercado
+57738351000111|R|Absolute Hidra CDI Plus Ekho Master Fundo Incentivado de Invest em Infra Renda Fixa
+62999739000106|M|Strategic Multimercado
+08543313000106|R|Itaú Private Renda Fixa Crédito Privado Active Fix
+19689941000102|A|BB Espelho Ações BTG Pactual Absoluto
+26680221000141|M|Navi Long Biased Multimercado
+67314370000174|M|Sicoob Global Multiestratégia Multimercado
+03504023000121|R|BB Top Principal Renda Fixa Referenciado DI Longo Prazo
+10396424000170|A|Itaú Ações Dividendos
+14104062000158|R|Bradesco Net Renda Fixa Referenciada DI
+28122220000107|M|Portfolio Multimercado
+58341387000120|M|BB Espelho Multimercado Galapagos Evolution Crédito Privado
+11245687000141|R|Vinci Ref DI - Ci Renda Fixa Referenciada DI
+20216233000133|R|Bradesco Portfólio High Grade Renda Fixa Crédito Privado
+26199425000165|R|Itaú Private Wealth Renda Fixa Referenciado DI
+45207077000175|M|Andbank BLOCK3 Ativos Digitais
+54641722000154|R|Tfo DI Deb Renda Fixa Incentivado em Infraestrutura
+65794476000197|M|Caixa Carteira Quantitativa Uno Multimercado Longo Prazo
+08001060000130|R|Itaú Federal Provision Renda Fixa Curto Prazo
+09087483000188|A|Do Western Asset Dividend Yield em Açoes
+28581039000169|M|Vinland Long Bias Advisory Multimercado
+40209061000188|M|Caixa Expert Giant Zarathustra Multimercado
+41755394000175|A|BB Ações FX Nordea Global Disruption ESG Investimento no Exterior
+03917163000121|A|Fundo Mútuo de Privatização FGTS Unibanco R Petrobrás
+05964067000160|A|Finacap Mauritsstad Ações
+10813716000161|R|Bradesco H Performance Institucional - Ci Renda Fixa Crédito Privado LP
+14017351000110|M|Leto Distressed Multimercado Crédito Privado
+37348061000154|M|Oceana Long Biased Seleção Multimercado
+41776752000126|M|Kinea Zeus Multimercado
+58901881000100|M|Safra Direitos Creditórios I Ci Multimercado Crédito Privado
+05090920000161|M|Western Asset Multitrading Top Multimercado
+10601475000197|R|Bradesco - Reda Fixa Referenciada DI Aliança
+20977653000132|R|Santander Dsa Adventistas Renda Fixa Referenciado DI
+27717327000135|A|Constellation Institucional em Ações
+30068169000144|A|Caixa Atena Brasil Ações Livre Quant Ações
+59225536000158|A|RPS Long Bias Argentina Ações
+06865916000190|R|Bradesco Prime H Renda Fixa Crédito Privado LP Performance
+26324086000100|M|Adam Exclusivo Seleção Multimercado
+49438490000100|M|Ujay Emerald Multimercado
+59123735000155|R|Porto Paineira CDI Fundo Incentivado em Investimento em Deb de Infra Renda Fixa Crédito Privado
+62400417000107|A|Itaú Gca Prisma Setorial Ações
+09412822000154|A|Squadra Long-Only Ações
+42692128000103|A|Inter Carteira Ações BDR Nível 1
+09181268000141|R|Caixa Saúde Suplementar - Ans Renda Fixa LP
+17155131000140|M|Rio Absoluto Multimercado
+25682084000111|M|UBS Allocation Verde Am 60 Multimercado
+42281839000195|A|DYN Cou 2 PVT Ações
+42827012000134|A|Prowler 2 Ações
+45320230000176|M|Conexão Norte Long Bias Multimercado
+57066197000189|R|Leto Debêntures Incentivadas Juros Reais 60 Ekho de Fundos Incentivados de Inv em Infra Renda Fixa
+58399190000141|R|Sparta Ekho Incentivados em Infra Renda Fixa
+27036105000157|R|Tesouro Selic Simples Ourinvest Renda Fixa
+33019558000178|A|Absoluto Partners I 2 Ações
+42868995000157|A|UBS Allocation SPX Falcon II Ações
+05656536000183|M|BTG Pactual Multistrategies Advanced Multimercado
+08244575000161|A|Bradesco Prime Ações SML
+09639909000169|R|UBS Soberano Private I Renda Fixa Referenciado DI
+10756685000154|A|Próprio Capital
+47540269000124|A|SPX Falcon 2 PVT Ações
+57813684000168|R|Occam Renda Fixa Investimento em Infraestrutura CDI 30 Crédito Privado
+65817242000118|M|Crédito 45 Lot Multimercado
+23066583000159|M|Itaú Private Global Allocation Moderate Multimercado Ie
+39345935000145|A|Global Insight Fund Dolar Multimercado
+50099341000134|A|Safra Building Block Ibovespa Ações
+55916218000182|R|Goya Fundos Incentivados de Investimento em Infra Renda Fixa
+57346416000183|R|Skyline II Fundo Incentivado em Infraestrutura Renda Fixa
+08154725000146|A|Bradesco H Ações Small Caps
+11228311000129|A|JGP Long Only Ações
+30068071000197|A|Caixa Expert Verde Am Ações
+34109794000148|A|Conexão Global Stock Index Ações
+42794466000156|M|Genoa Capital Radar Ab Multimercado
+45126981000156|M|Skopos Capablanca Macro Multimercado
+53988388000147|R|JCW Inflação II Incentivados de Investimento em Infraestrutura Renda Fixa
+65028021000160|A|SPX Falcon 2 Advisory Ações
+10646895000190|R|Caixa Novo Brasil IMA-B Renda Fixa Longo Prazo
+18079081000122|A|Bradesco Europa - Cia
+26344495000160|R|Itaú Private Pré Idka 3 Renda Fixa
+30129261000177|M|Manager Absolute Vertex Multimercado
+50939954000132|R|Pso Juros Ativo Renda Fixa
+62311061000127|M|SPX Summit Macro Long Short a Multimercado Crédito Privado
+07535827000149|A|Bradesco H Sustentabilidade IS Ações
+14806166000104|M|Novus Macro D5 Multimercado
+21347655000100|A|Bradesco Japão - Cia
+24669263000156|R|Azbwm Quest Levante de Incentivado em Infraestrutura Renda Fixa Crédito Privado
+35769107000183|M|Gama Schroder Gaia Contour Tech Equity Long & Short BRL Multimercado Ie
+51050454000108|A|Brdr Top Gestores Ações
+54168036000108|R|Manager Kinea Incentivado Inv em Infraestrutura Renda Fixa em Infra Longo Prazo
+63446494000152|R|A1 D30 Renda Fixa Crédito Privado Longo Prazo
+03958682000138|R|Bradesco Private Ativo - Ci Renda Fixa
+23731760000174|C|Itaú Personnalité Cambial Dólar Plus
+39293607000142|M|BB Asset Multimercado Nordea Alpha 15 Hedge LP Ie
+47775567000101|A|Vlgi Asset Ações
+48554248000120|M|Manager SPX Hornet Multimercado
+49963751000100|R|BB Previdenciário Renda Fixa Títulos Públicos Vértice 2028
+50962501000127|M|BTG Pactual Crédito Corporativo Plus Feeder
+60454557000124|R|Vireo Incentivados de Invest em Infra Renda Fixa
+10601349000132|R|Bram Renda Fixa Simples Federal II
+21053369000132|M|Bradesco Private Valor Relativo Multimercado
+32068007000131|A|Sharp Long Biased Feeder Ações
+39518636000165|A|Verde Am Mundi Ações Globais Seleção Ações Investimento no Exterior
+40141885000163|R|Conexão Western Asset Ativo Renda Fixa
+45443651000194|M|Caixa Capital Protegido Ciclico II Multimercado Longo Prazo
+51126284000106|A|G5 Allocation Long Biased Ações
+53873687000136|R|JCW Inflação IV Incentivados de Investimento em Infraestrutura Renda Fixa
+00822954000180|C|Itaú B Cambial
+02887290000162|A|Itaú Ações Dividendos
+14104082000129|R|Bradesco Net Renda Fixa
+37565324000187|M|Bradesco Multiasset USD - Multimercado Crédito Privado
+40209167000181|A|Sharp Long Biased Seleção Ações
+48263146000156|M|BDR Venezia Multimercado
+18820189000124|R|Bradesco H Renda Fixa Referenciada DI LP Ambar
+32972942000128|R|Itaú Institucional Global Dinâmico Renda Fixa Longo Prazo
+38452175000102|M|A1 Hedge Advisory Multimercado
+53732065000198|M|SPX Hornet Equity Hedge Andbank Multimercado
+55559450000100|R|Exa Renda Fixa Ativo Renda Fixa Longo Prazo
+60079201000158|R|Safra Agilité Gradus Renda Fixa Crédito Privado
+06124248000140|R|BNB Renda Fixa Crédito Privado
+08266344000159|R|BNB Setor Público Renda Fixa Curto Prazo
+34109945000168|A|Bradesco Constellation Ações
+45018608000181|R|BNP Paribas Sigma Institucional Renda Fixa Longo Prazo
+49058526000111|A|Phi Alpha Ações
+64126883000163|R|Itaú Itubers Deb Inc IMA-B II em Infra Renda Fixa Crédito Privado
+00838269000141|R|Banestes Invest Money Renda Fixa
+57090774000178|R|Monte Azul Alocação Infra IPCA Renda Fixa Incentivado em Infraestrutura
+00885762000112|R|Bradesco H Renda Fixa Referenciada DI LP Títulos Públicos
+19436830000194|A|Manager SPX Falcon Ações
+31533304000148|M|Lime Multimercado
+35363737000153|A|Mantaro Capital Ações Seleção Ações
+48068979000166|M|Kapitalo Zeta Merídia Seleção Multimercado
+50116962000189|R|Safra Debêntures Plus Inv em Infra Classe de Invest em Infraestrutura Renda Fixa
+32355677000139|M|Legacy Capital Excellence Multimercado
+41153399000128|M|Kapitalo Zeta PVT Multimercado
+44683343000173|M|Caixa Capital Protegido Cíclico III Multimercado Longo Prazo
+52877936000107|R|Private Fundos Incentivados de Investimento em Infra Renda Fixa
+59126843000181|M|Strategic Equity Allocation Multimercado
+59357995000195|M|Opportunity Oawm Total Multimercado
+60142297000151|M|Galapagos Global Macro Q Multimercado
+61925539000146|M|Swiss Cash Multimercado Crédito Privado
+63729789000136|R|M Incentivados de Investimento em Infra Renda Fixa
+07861554000122|R|BB Previdenciário Renda Fixa IMA-B
+08156628000192|M|Strategic Multimercado Crédito Privado
+57017887000148|A|ASA Brazil Opportunity Ações
+59825832000190|M|Itaú Santorini Private Markets Multimercado
+10347195000102|R|Safra Soberano Regime Próprio Classe de Invest Renda Fixa Referenciada DI
+11508507000177|R|Solis Vega Renda Fixa
+38377512000144|A|Squadra Lo Advisory XP Ações
+56208863000103|R|Caixa Brasil Especial 2027 Títulos Públicos Renda Fixa
+61882998000190|R|Itaú PVT Debêntures Incentivadas Pós-Fixado II Incentivado Infra Renda Fixa CP LP
+07657408000180|R|BNP Paribas Prime DI Renda Fixa Referenciado
+30068060000107|A|Caixa Expert Claritas Valor Ações
+36247540000111|M|BB Espelho Multimercado AZ Quest Total Return
+41721869000102|M|Acesso Genoa Capital Radar Multimercado
+46063296000190|R|Empiricus Inflação Curta Renda Fixa
+46098790000190|A|Absolute Pace a Ações
+54753511000103|A|Guepardo Dividendos Institucional Ações
+01623535000181|C|Itaú Cambial
+01624111000131|R|Becsuper - Ci Renda Fixa Referenciada DI Curto Prazo
+27181765000121|A|Open Vista Tecnologia Global em Ações
+36352596000136|A|Constellation Global Ações
+55387521000135|R|Upon Capital Debênt Incent Inflação Incentivados de Invest em Infra Renda Fixa
+69319854000131|R|Galápagos Bancos Renda Fixa
+08246263000197|R|Bradesco Renda Fixa Maxi Poder Público
+13001211000190|M|Alaska Range Multimercado
+48994660000161|M|Genoa Capital Vestas III Multimercado
+57644743000111|M|Itaú Fusion Eagle Multimercado
+59645144000148|R|ACE Capital Infra Seleção Incentivado em Debêntures de Infra Renda Fixa Crédito Privado
+00819880000122|C|Western Asset Cambio Dolar Prime Defi Cambial
+06224719000192|A|Icatu Vanguarda Ibovespa Ações
+15154441000115|A|Caixa Expert Vinci Valor Dividendos Rpps Ações
+25306476000186|A|Acadian Global Managed Volatility Equity USD Ações Inv no Ext
+41272854000104|A|Itaú Seleção M Global Franchise Ações USD Investimento no Exterior
+03917145000140|A|Fundo Mútuo de Privatização FGTS Unibanco F Petrobrás
+33824409000181|A|BB Ações Valor Private
+40920980000165|A|WHG Investment Long Bias Ações
+12265822000183|R|Daycoval IRFM 1
+30593439000136|M|Vinland Macro Plus Multimercado
+32295829000155|A|RPS Long Bias Ações Acess
+34887320000127|M|Manager Dahlia Total Return Multimercado
+35845046000196|M|Bradesco Claritas Long Short Multimercado
+39293641000117|A|BB Asset Ações Nordea Global Climate And Environment IS Ie
+46134117000169|R|BB Previdenciário Renda Fixa Títulos Públicos Vértice 2030
+52770900000111|R|PS Master Fundo Incentivado de Investimento em Infraestrutura Renda Fixa
+65531955000110|R|Heritage Line IPCA Feeder de Renda Fixa Infra
+00906044000185|A|Tempo Capital Manacá Ações
+07088369000147|M|Ventor Hedge Multimercado
+09501881000107|R|Sicredi Renda Fixa Soberano Ans
+13958690000138|A|Glpg Deep Ocean Consolidador Ações
+15674619000159|M|Safra S&P Multimercado
+22187946000141|M|Verde Multimercado
+49826572000113|M|Safra JSS Bond US High Yield Reais Ci Multimercado Crédito Privado Inv no Exterior
+62912973000154|M|Truxt II Long Short Plus Multimercado
+18079037000112|A|Bradesco Private Fund Of Funds Equities Ações
+24986084000142|M|Santander Star Long & Short Direcional Multimercado
+27782944000114|R|Safra Infraestrutura Profit Inv em Infra de Inv em Infra Renda Fixa Longo Prazo
+43516091000125|R|VSP I Renda Fixa
+59162368000107|M|Safra Mercado Imobiliário Multimercado Crédito Privado
+01171956000119|C|Bradesco - Cambial Dólar
+02444266000159|A|Set Ações
+18690918000175|A|BB Ações Dual Strategy Private
+30797425000134|M|XP Investor Long Biased Dominus Multimercado
+53191152000185|A|Dividendos Grandes e Seguros Multifatores Ações
+55746782000102|R|BB Previdenciário Renda Fixa Títulos Públicos Vértice 2027 II
+58153881000160|A|D&M Global Equities Ações
+05753141000107|A|Bradesco Prime Ações Ibovespa Ativo
+08707235000120|A|Verde Am Performance Ações
+09087523000191|A|Western Asset Valuation Ações
+10362043000170|C|Santander Vip Cambial
+17757958000124|A|Itaú Estratégia S&P500® Ações
+19726267000199|A|Atmos Ações II Ações
+20216348000128|R|Bradesco Renda Fixa Podium II
+34502938000121|A|BB Espelho Ações Leblon Private
+35848062000132|M|Conexão Absolute Hedge Multimercado
+36874628000163|M|UBS Allocation SPX Nimitz Multimercado
+37243703000150|M|Santander Innovation Dólar Investimento no Exterior Multimercado
+46467316000199|R|Itaú Lumina Plus Renda Fixa Longo Prazo
+63286762000116|R|Itaú Deb Inc Pré Target 2030 Shift Advisory em Infra Renda Fixa Crédito Privado
+65789297000161|R|Caixa Expert Vinland Debênture Incentivado - Inc em Infra Renda Fixa Crédito Privado - RL
+05629904000102|R|Bradesco Corporate FC Renda Fixa Referenciada DI Federal Extra
+07667213000110|A|Bradesco Prime Ações IBRX - 50
+09324673000171|R|BB Renda Fixa Longo Prazo Dedicado Ans
+18079388000123|R|Bradesco Bancos Renda Fixa Crédito Privado
+29241799000190|R|Itaú Institucionais Legend Renda Fixa Longo Prazo
+30419275000125|R|Itaú Empresas Active Fix 5 Renda Fixa Crédito Privado de Investimento
+58309151000106|M|Itaú Gca Inflation Equity Opportunities Multimercado
+70339991000117|R|Nexus Incentivado Fundo Incentivado em Infraestrutura Renda Fixa
+04568060000166|R|Itaú Unibanco Empresas Renda Fixa
+04965504000105|R|BB Besc Renda Fixa Classe
+06190263000197|R|Bradesco Renda Fixa Curto Prazo
+19587174000120|M|Vinci Internacional Multimercado
+28396597000154|M|Performance Plus Multimercado Crédito Privado
+35816816000172|R|BNB IRF-M 1 Títulos Públicos Renda Fixa
+46997468000101|M|SPX Hornet Equity Hedge Multimercado
+57075698000121|R|Vinland Fundo Incentivado em Investimento em Deb de Infra IPCA Renda Fixa Crédito Privado LP
+58495741000170|A|Truxt Retorno Real I Ações
+04222368000155|M|Verde PVT Multimercado
+05902468000195|R|Itaú Cash DI Renda Fixa Referenciado
+11145288000109|M|TB Porto Multimercado
+11451917000129|A|Quantitas Ações Montecristo
+35755210000174|M|Manager JSS Equity All China Multimercado
+37660648000102|M|Warren Oráculo
+37830181000193|A|Oby Ibovespa Ativo Ações
+39807251000118|A|Conexão Vinland Long Only Ações
+63310241000157|M|Genoa Capital Sagres Seleção Multimercado
+04892365000129|A|Alfa III Fundo Mútuo de Privatização FGTS Vale do Rio Doce Classe de Invest Ações
+17138466000150|R|Santander Ans II Renda Fixa Crédito Privado
+28588902000100|A|BB Ações FX Equities Investimento no Exterior Private
+55893260000125|M|Ujay Abaci Multimercado
+57724721000161|R|Itaú Debêntures Incentivadas Pós Fixado Distri Inc Deb Infra Renda Fixa Crédito Privado
+06964949000198|R|Opportunity Top DI Renda Fixa Referenciado
+12518192000101|R|Santander Sovereign Classe a de Ci Renda Fixa Referenciado DI
+19212817000151|M|Itaú Alvorada Multimercado
+19769046000106|R|Caixa Brasil 2030 II Títulos Públicos Renda Fixa
+26210471000118|M|SPX Nimitz Ab Multimercado
+35610530000136|A|Brain Long Only - Cia
+51408514000111|M|Caixa Fof Smart Macro Multimercado Longo Prazo
+57726577000100|R|ARX Hedge II de Investimento em Infraestrutura Renda Fixa Crédito Privado
+63637997000105|R|Bradesco Paranoá Renda Fixa
+32203189000106|R|XP Ans Renda Fixa Crédito Privado
+49964637000197|R|BB Previdenciário Renda Fixa Títulos Públicos Vértice Especial 2027
+55315251000157|M|Zsys Kreutzer Multimercado
+10292302000134|A|Zenith Hayp Ações
+14298842000186|M|Kinea Private Equity III PVT Multimercado Crédito Privado
+34617252000186|R|Brain Ipca+ - Ci Renda Fixa Crédito Privado
+50469879000193|M|Allocation Retorno Absoluto Plus Multimercado
+51476177000108|M|Access SPX Thunderbolt 2 Multimercado
+21838150000149|R|Itaú Institucional Alocação Dinâmica Renda Fixa
+27932683000171|A|Rational Investor Ações
+36017965000134|R|Nu Performance Renda Fixa
+37308394000150|A|Gama Schroder Sustentabilidade Ações Globais USD Ações IS Invest Exterior
+40265128000100|A|Sharp Long Biased Ações Access
+53926596000111|R|TNB Institucional Inflação Curta Ativa de Classes de Investimento Renda Fixa
+54423418000130|M|Nero Long Biased Multimercado
+68172500000144|R|JC CDI Sênior Incentivados de Invest em Infra Renda Fixa
+34270985000197|A|Absoluto Partners I Access Ações
+35342982000184|M|Occam Retorno Absoluto Access Multimercado
+59306031000118|R|SPX Seahawk Debêntures Incentivadas D45 Seleção em Infra Renda Fixa Crédito Privado LP
+01978445000103|M|BRB Multimercado Longo Prazo Brasília
+05090817000111|M|Western Asset Allocation 1 Multimercado
+06988623000109|A|Bradesco Ações Mid Small Caps
+08627607000108|R|B3 Margem Garantia Renda Fixa Referenciada DI - RL
+09093749000103|R|Itaú Empresas Renda Fixa Pré Longo Prazo
+17000151000142|R|Petra Liquidez Renda Fixa Referenciado DI LP
+63438245000115|R|Bradesco Aquamarine Infra Ativo Renda Fixa Incentivado de Investimento em Infra LP
+63945358000107|R|SPX Seahawk Debêntures Incentivadas IPCA Investimento Infra Renda Fixa Crédito Privado LP
+13083227000190|A|Atlas One Ações
+23361125000142|R|Caixa Gama Polis Renda Fixa Curto Prazo
+36249256000184|A|Absoluto Partners 2 PVT Ações
+41287719000132|M|Dahlia Global Allocation Multimercado Seleção
+46962199000130|R|Persevera Phoenix Renda Fixa
+54006013000105|M|Itaú Artax Ultra Distribuidores - Multimercado
+55216276000101|A|Artica Polaris Ações
+63455348000193|R|Caixa Expert Vox Desenvolvimento Sustentável IS Renda Fixa Crédito Privado LP
+11301137000100|M|Seival FGS Agressivo Multimercado
+34441812000194|A|Absoluto Partners PVT Ações
+37231262000177|M|Itaú Founders Multifundos Global Alpha USD Multimercado Ie
+60100356000129|A|Atmos Atit PVT a Ações
+67258242000150|M|Pre Recovery CBD III Multimercado Crédito Privado
+04147465000120|R|Bradesco H Renda Fixa Referenciada DI Longo Prazo PJ Plus
+05584551000163|M|Itaú Fund Of Funds Multigestor X Multimercado
+27884230000117|R|Itaú Private Renda Fixa IMA B 5
+36247640000148|A|BB Espelho Ações Truxt Valor
+49920033000149|M|Itaú Bitcoin USD Multimercado
+54643982000169|A|UBS Evolution SP 500 BRL Ações
+55387901000170|M|Constant Fundos de Invesitmento Multimercado
+57346708000116|R|XP Cash O1 Renda Fixa Simples
+58436162000157|M|Classe a de Cotas Multimercado do Aqr Apex Multi Strategy
+68111610000104|A|Safra Consumo Americano GR Bdr-Ações
+18956713000199|A|Bradesco Private Fund Of Funds Long Biased Ações
+20270180000139|M|Kapitalo Zeta a Multimercado
+35847960000176|M|Bradesco Multimercado Ômega
+37333999000109|R|G5 Allocation Prefixado Renda Fixa
+40190965000109|M|Empiricus Fof Melhores Fundos Novas Ideias de Invest Multimercado
+41333093000153|M|Bahia Am Mutá Advisory Multimercado
+42132614000177|R|Safra Cash Renda Fixa Referenciada DI Crédito Privado
+44345564000131|M|BB Multimercado BRL Man Ahl Target Risk Ie
+46192789000120|M|Capstone Macro Seleção Multimercado
+66608223000144|R|TRN Floating High Grade Renda Fixa Crédito Privado
+06035405000141|A|Guepardo Ações
+20584638000124|R|Fator Debêntures Incentivadas Renda Fixa
+40345870000117|A|Indie Ações Seleção
+42338370000183|A|Manager Brasil Capital Cmps I Ações
+42814516000110|M|Bradesco Global Solution Multiclasses BRL Multimercado
+55372749000151|A|Portfolio Balanceado Ações
+60019383000171|M|Capstone Macro PVT a Multimercado
+68460789000105|M|Safra Explorer Plus GR Multimercado
+03209409000100|A|BTG Pactual Reference Fundo Mútuo de Privatização - FGTS Petrobras
+05903160000164|R|Itaú Uniclass Renda Fixa Referenciado DI Liquidez
+10601343000165|R|Alocc Tna Renda Fixa Crédito Privado
+21287393000136|M|Bradesco H Oportunidade II - Multimercado
+27248998000102|R|Safra Inflation Max Classe de Inv Renda Fixa
+41978534000174|M|WHG Renda Fixa Dinâmico Multimercado
+42449133000190|A|SPX Falcon Ágora Ações
+45823842000181|R|XP Cash B1 Renda Fixa Simples
+50145027000140|A|Leblon Global Ações Investimento no Exterior
+54891935000134|R|XP Cash S1 Renda Fixa Referenciado DI
+10418362000150|M|BB Previdenciário Multimercado Longo Prazo
+14083797000142|A|Mantaro Ações
+28912489000197|M|SPX Nimitz PVT Multimercado
+31922843000179|M|Neo Argo Long And Short Multimercado
+38306308000132|A|Sulamérica Selection Ágora Ações
+38654019000124|M|Conexão Vinci Valorem Multimercado
+42730970000192|R|BTG Pactual Crédito Corporativo ESG Renda Fixa IS Crédito Privado Longo Prazo
+42731202000153|M|Kínitro 30 Multimercado
+46438756000118|R|Itaú Consult Deb Incentivadas IPCA Fdo Inc de Inv Fin em Infra Renda Fixa Crédito Privado
+48053570000176|M|Bahia Am Mutá Seleção Multimercado
+57074358000186|M|Plural Retorno Real Multimercado
+58770366000120|R|Atena Infra 45 Hedge Ativo Fundo Incentivado em Infra Renda Fixa
+62937391000122|R|Infra Plus Incentivado de Invest em Infraestrutura Renda Fixa Crédito Privado
+03381358000108|M|Vokin Everest Classes de Investimento Multimercado
+08244560000101|M|Bradesco Multimercado Quant
+26786653000131|M|BB Multimercado Longo Prazo Multiestratégia Private
+29983516000185|R|Western Asset Incentivado em Debêntures Infr Renda Fixa CP
+35591389000171|M|Manager Global Macro Opportunities Multimercado
+39602877000198|M|Nordea Alfa 10 Dólar Adv de Classes Multimercado - Ie
+45343283000102|M|Acesso Dahlia Total Return 2 Multimercado
+53935306000104|M|Itaú Inflation Equity Opportunities Multimercado
+57583715000131|A|Zsys Molitor Ações
+62250286000110|R|Bocaina STB Fundo Incentivado de Invest em Infraestrutura Renda Fixa
+68186783000183|A|Itaú Gca Atlas Ações
+02935788000153|R|Itaú Long Term Capital Fix Renda Fixa Longo Prazo
+05090913000160|M|Western Asset Multitrading Advanced Top Multimercado
+07892305000102|A|Western Asset Seleção Ações
+11061217000128|R|Caixa Brasil IMA Geral Títulos Públicos Renda Fixa LP
+12332239000148|A|Pilotis Ações
+28015594000123|M|BB Espelho Multimercado Bahia Am Maraú Private
+34287184000134|M|Absolute Vertex Excellence Multimercado
+38029012000111|A|Itaú Solana Long Only Ações
+44613740000179|M|Armor Sword Multimercado
+51820237000150|M|Itaú Multifundos Orion Íon Seleção Multimercado Crédito Privado
+51937029000135|M|Drive Allocation Multimercado
+52287419000170|M|Convexa Alocação Retorno Absoluto Multimercado Crédito Privado
+52660212000107|M|Prosperidade Unique Multimercado Crédito Privado
+54863546000103|A|Douro RV Ações
+55655844000162|M|Itaú Vértice Multimesas Multimercado
+58341982000165|R|Mirabaud Debentures Incentivadas - Ci Renda Fixa Invest em Infra Crédito Privado

@@ -94,6 +94,7 @@ internal class Tool(val id: String, val title: String, val note: String, val gly
 internal val TOOLS = listOf(
     Tool("weather", k("Previsão do tempo"), k("As próximas horas e a semana"), Ic.cloudSun, 0xFF3E86C6),
     Tool("football", k("Futebol"), k("Tabelas, jogos e o seu time"), Ic.soccer, 0xFF2E8B57),
+    Tool("market", k("Cotações"), k("Cripto, dólar, ouro, juros e Tesouro, com gráficos"), Ic.chart, 0xFF1F7A5A),
     Tool("notes", k("Recados"), k("Papeizinhos para a casa toda ver"), Ic.note, 0xFFC99A2E),
     Tool("calc", k("Calculadora"), k("Com histórico e porcentagem"), Ic.calculator, 0xFF8A5A3C),
     Tool("timer", k("Timer e cronômetro"), k("Avisa por cima de qualquer aplicativo"), Ic.timer, 0xFFB5543C),
@@ -114,9 +115,9 @@ internal val TOOLS = listOf(
 
 /** Tudo o que se abre por aqui, ferramentas e jogos: é o que pode ir para a tela inicial, os atalhos, o painel e os botões. */
 internal val THINGS: List<Tool> by lazy { TOOLS + GAMES.map { Tool(it.id, it.title, it.note, it.glyph, it.tone) } }
-internal fun thing(id: String): Tool? = THINGS.firstOrNull { it.id == id }
+internal fun thing(id: String): Tool? = THINGS.firstOrNull { it.id == id } ?: if (id.startsWith(MARKET)) marketThing(id) else null
 
-/** As ferramentas do launcher. Todas funcionam sem conta; só a cotação das moedas, a previsão do tempo e o futebol usam a internet. */
+/** As ferramentas do launcher. Todas funcionam sem conta; só as cotações, a previsão do tempo e o futebol usam a internet. */
 class ToolsActivity : ScreenActivity() {
     private var tool by mutableStateOf("")
     private var direct = false
@@ -151,7 +152,7 @@ class ToolsActivity : ScreenActivity() {
 
 /** A tela de uma ferramenta ou de um jogo, aqui ou numa janela do modo desktop. [close] é para as que ocupam a tela sem moldura. */
 @Composable
-internal fun ToolScreen(hub: Hub, id: String, close: () -> Unit) = when (id) {
+internal fun ToolScreen(hub: Hub, id: String, close: () -> Unit) = if (id.startsWith(MARKET)) MarketTool(hub, id.removePrefix(MARKET)) else when (id) {
     "calc" -> Calculator()
     "timer" -> TimerTool(hub)
     "convert" -> Converter(hub)
@@ -162,6 +163,7 @@ internal fun ToolScreen(hub: Hub, id: String, close: () -> Unit) = when (id) {
     "lamp" -> Lamp()
     "weather" -> WeatherTool(hub)
     "football" -> FootballTool(hub)
+    "market" -> MarketTool(hub)
     "notes" -> NotesTool(hub)
     "world" -> WorldTool()
     "days" -> DaysTool()
@@ -224,6 +226,7 @@ private fun ToolCard(hub: Hub, x: Tool, requester: FocusRequester?, onLong: () -
 @Composable
 internal fun toolNote(hub: Hub, id: String): String? {
     rememberDrawer()
+    if (id == "market" || id.startsWith(MARKET)) return marketNote(hub, id)
     return when (id) {
         "weather" -> { val w by hub.weather.now.collectAsState(); w?.let { "${it.temp}°, " + t(WeatherRepo.words(it.code)).replaceFirstChar { c -> c.lowercase() } } }
         "football" -> hub.football.heart?.let { footballNote(hub, it) }
@@ -266,9 +269,11 @@ internal fun ToolTile(hub: Hub, id: String, modifier: Modifier = Modifier, reque
     val tone = Color(x.tone); val name = t(x.title)
     val width = cardWidth(); val height = cardHeight(); val round = conf.cardShape == CardShape.CIRCLE
     val live = toolNote(hub, id)
+    if (id == "market" || id.startsWith(MARKET)) LiveQuote(hub, id)
     Column(modifier.width(width), Arrangement.spacedBy(9.dp), Alignment.CenterHorizontally) {
         CardFrame(touch, Modifier.semantics { contentDescription = listOfNotNull(name, live).joinToString(", ") }.size(width, height), if (round) height / 2 else conf.corner.dp, requester, moving, onLong, { onFocus?.invoke(tone) }, onClick) {
             if (GAMES.any { it.id == id }) GameCover(id)
+            else if (id.startsWith(MARKET) && id != MARKET + WALL) MarketCover(hub, id.removePrefix(MARKET), height, round, touch.rested)
             else Column(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(lerp(tone, Color.White, 0.10f), lerp(tone, Color.Black, 0.34f)))).padding(6.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 Icon(x.glyph, height * (if (live != null && !round) 0.40f else 0.50f), Color.White, true)
                 if (live != null && !round) Txt(live, Type.small.copy(fontSize = Type.small.fontSize * 0.90f), Color.White.copy(alpha = 0.92f), lines = 1, slide = touch.rested)
@@ -291,6 +296,14 @@ internal fun ToolFrame(title: String, content: @Composable () -> Unit) = Column(
     if (!LocalEmbedded.current) Row(Modifier.fillMaxWidth().height(44.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) { Txt(title, Type.hero, modifier = Modifier.wrapContentHeight(unbounded = true), lines = 1); Txt(rememberClock().first, Type.title, Fg.c.muted) }
     content()
 }
+
+/** Enquanto isto estiver na tela, a TV não apaga por falta de uso. */
+@Composable
+internal fun KeepOn() { val view = androidx.compose.ui.platform.LocalView.current; androidx.compose.runtime.DisposableEffect(view) { val before = view.keepScreenOn; view.keepScreenOn = true; onDispose { view.keepScreenOn = before } } }
+
+/** A hora, sozinha, para as telas sem moldura. */
+@Composable
+internal fun WallClock() = Txt(rememberClock().first, Type.title, lines = 1)
 
 /** Um ponto de partida para o foco, pedido até valer. */
 @Composable
