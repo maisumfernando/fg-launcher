@@ -151,6 +151,8 @@ class NovidadesTest {
             conf { it.copy(helperOn = false, helperKeep = false) }; sh("settings put secure enabled_accessibility_services ''"); Thread.sleep(1_500); ins.runOnMainSync { hub.tv.refresh() }
             val outra = "com.google.android.tvlauncher"; sh("pm disable-user --user 0 $outra"); sh("cmd package set-home-activity ${app.packageName}/.MainActivity"); Thread.sleep(1_500)
             log("é a inicial: ${hub.tv.isHome()}, assistente: ${HelperService.instance != null}")
+            // O Android ainda arruma a troca da tela inicial, e às vezes engole o primeiro aperto de Início: ele se gasta aqui.
+            c.aperta(KeyEvent.KEYCODE_HOME); Thread.sleep(2_000)
             falhas += inicioDeTodoLugar("inicial", c)
             // Duas vezes seguidas, e no meio da troca de tela, também.
             open(Place.SETTINGS); c.aperta(KeyEvent.KEYCODE_HOME, KeyEvent.KEYCODE_HOME, gap = 90); if (!leitor.espera(4_000) { MainActivity.current?.where == Place.HOME }) falhas += "duas vezes"
