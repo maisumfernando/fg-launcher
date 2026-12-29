@@ -119,6 +119,37 @@ def cripto2():
         if y != antes: print("   ", time.strftime("%H:%M:%S"), y[:400])
         antes = y; time.sleep(30)
 
+def amostras():
+    """Respostas de verdade, para as provas do aplicativo: saem no registro comprimidas, entre @@INICIO e @@FIM."""
+    import base64, gzip
+    d = datetime.date.today(); C = "https://api.coinlore.net/api/v2"; F = "https://api.frankfurter.dev/v2"; S = "https://api.bcb.gov.br/dados/serie/bcdata.sgs."; O = "https://olinda.bcb.gov.br/olinda/servico/"
+    br = lambda x: x.strftime("%d/%m/%Y"); atras = lambda n: d - datetime.timedelta(days=n)
+    lista = {"tickers.json": C + "/tickers/?start=0&limit=100&currency=BRL", "tickers-100.json": C + "/tickers/?start=100&limit=100&currency=BRL", "ohlcv-90.json": C + "/coin/ohlcv/?coin=90&limit=2000", "ohlcv-80.json": C + "/coin/ohlcv/?coin=80&limit=365", "ohlcv-58.json": C + "/coin/ohlcv/?coin=58&limit=365", "history-90.json": C + "/coin/history/?id=90&interval=30m",
+             "history-90-5m.json": C + "/coin/history/?id=90&interval=5m", "history-90-7d.json": C + "/coin/history/?id=90&interval=1h&period=7d", "spark-24h.json": C + "/sparklines/?ids=90,80,518,58,2710,48543,2,2713,33285,257&period=24h", "spark-7d.json": C + "/sparklines/?ids=90,80,518,58,2710,48543,2,2713,33285,257&period=7d", "spark-1y.json": C + "/sparklines/?ids=90,58&period=1y",
+             "global.json": C + "/global/", "medo.json": C + "/fear-and-greed/", "medo-historia.json": C + "/fear-and-greed/?limit=365", "movers.json": C + "/movers/?sort=24h", "info-90.json": C + "/coin/info/?id=90", "info-58.json": C + "/coin/info/?id=58", "perf-90.json": C + "/performance/?id=90", "busca.json": C + "/search/?q=xrp", "setores.json": C + "/sectors/",
+             "taxas.json": F + "/rates?base=USD", "nomes.json": F + "/currencies", "dolar-ano.json": F + f"/rates?base=USD&quotes=BRL&from={atras(400)}", "dolar-semana.json": F + "/rates?base=USD&quotes=BRL&from=2015-01-01&group=week", "ouro-ano.json": F + f"/rates?base=XAU&quotes=USD&from={atras(400)}", "taxas-ontem.json": F + f"/rates?base=USD&from={atras(8)}&to={atras(1)}",
+             "ptax.json": O + f"PTAX/versao/v1/odata/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?@moeda='USD'&@dataInicial='{atras(6).strftime('%m-%d-%Y')}'&@dataFinalCotacao='{d.strftime('%m-%d-%Y')}'&$top=100&$orderby=dataHoraCotacao%20desc&$format=json",
+             "focus.json": O + "Expectativas/versao/v1/odata/ExpectativasMercadoAnuais?$top=60&$orderby=Data%20desc&$format=json&$filter=baseCalculo%20eq%200%20and%20(Indicador%20eq%20'Selic'%20or%20Indicador%20eq%20'IPCA'%20or%20Indicador%20eq%20'C%C3%A2mbio'%20or%20Indicador%20eq%20'PIB%20Total')",
+             "treasury.xml": f"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month={d.strftime('%Y%m')}",
+             "eia-brent.xls": "https://www.eia.gov/dnav/pet/hist_xls/RBRTEd.xls", "eia-diario.html": "https://www.eia.gov/todayinenergy/prices.php", "ipea-brent.json": "http://www.ipeadata.gov.br/api/odata4/Metadados('EIA366_PBRENT366')", "ipea-brent-v.json": "http://www.ipeadata.gov.br/api/odata4/Metadados('EIA366_PBRENT366')/Valores?$orderby=VALDATA%20desc&$top=5",
+             "bcb-7-licenca.json": "https://dadosabertos.bcb.gov.br/api/3/action/package_search?q=ibovespa&rows=5", "bcb-licenca.json": "https://dadosabertos.bcb.gov.br/api/3/action/package_show?id=432-taxa-de-juros---meta-selic-definida-pelo-copom"}
+    for c in (432, 12, 4389, 11, 1178, 433, 13522, 7478, 188, 189, 195, 226, 4, 7, 7832, 7845, 7846, 27574, 27575, 27576, 27577, 24369, 13621, 4513, 13762): lista[f"sgs-{c}.json"] = S + f"{c}/dados?formato=json&dataInicial={br(atras(3650 if c in (433, 13522, 189, 188) else 1100))}&dataFinal={br(d)}"
+    for nome, u in lista.items():
+        s, b, h, t = pede(u)
+        if s != 200 or b[:1] == b"<" and nome.endswith("json"): time.sleep(3); s, b, h, t = pede(u)
+        print(f"### {nome}: {s} em {t:.2f} s, {len(b)} bytes, {h.get('Content-Type')} | {b[:220].decode('utf-8', 'replace')!r} ... {b[-160:].decode('utf-8', 'replace')!r}")
+        if s == 200 and len(b) < 2_000_000 and not nome.endswith((".xls", ".html")):
+            print("@@INICIO " + nome); z = base64.b64encode(gzip.compress(b, 9)).decode()
+            for i in range(0, len(z), 3000): print("@@" + z[i:i + 3000])
+            print("@@FIM")
+        time.sleep(1.1)
+    r = urllib.request.Request("https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/resource/796d2059-14e9-44e3-80c9-2d9e30b405c1/download/precotaxatesourodireto.csv", headers={"User-Agent": APP, "Range": "bytes=0-1300000"})
+    with urllib.request.urlopen(r, timeout=60) as x: b = x.read(1_300_001); print("### tesouro.csv:", x.status, len(b), dict(x.headers))
+    print("@@INICIO tesouro.csv"); z = base64.b64encode(gzip.compress(b, 9)).decode()
+    for i in range(0, len(z), 3000): print("@@" + z[i:i + 3000])
+    print("@@FIM")
+
+
 
 quais = re.findall(r"\[cotacoes:([a-z0-9,]+)\]", " ".join(sys.argv[1:])); quais = quais[0].split(",") if quais else ["cripto", "moedas", "juros", "tesouro", "fundos", "mundo"]
 for q in quais:
