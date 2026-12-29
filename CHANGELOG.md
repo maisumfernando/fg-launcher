@@ -6,7 +6,7 @@ Instala por cima da 1.7 e da 1.7.1, pela própria TV
 - O launcher avisa e se atualiza com um OK. Durante a troca, a tela original da TV aparece por alguns segundos, e ele volta sozinho
 
 Navegação mais leve
-- O contorno das letras sobre a foto de fundo era refeito a cada quadro, e isso pesava na tela inicial e no painel rápido. Agora ele fica pronto numa imagem, com a mesma aparência. Em TV simulada, andar pela tela inicial custa de 25% a 30% menos por quadro do que na 1.7, também numa TV fraca
+- O contorno das letras sobre a foto de fundo era refeito a cada quadro, e isso pesava na tela inicial e no painel rápido. Agora ele fica pronto numa imagem, com a mesma aparência. Em TV simulada, andar pela tela inicial custa de 25% a 30% menos por quadro do que na 1.7, também numa TV fraca. Numa TCL C6K de verdade, pelo medidor do próprio launcher, a tela inicial passou de 40 para 60 quadros por segundo, e o painel rápido, de 24 para 40
 - Um mês de dados guardados não deixa o launcher mais lento nem aumenta a memória que ele ocupa
 
 Termo de uso

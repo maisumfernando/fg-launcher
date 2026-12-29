@@ -12,7 +12,7 @@ O FG Launcher 1.8 conserta o que vocês relataram e refaz o Continuar assistindo
 
 ## O que há de novo
 
-- **Navegação mais leve:** as letras sobre a foto de fundo já ficam prontas, em vez de serem refeitas a cada quadro. Em TV simulada, andar pela tela inicial custa de 25% a 30% menos do que na 1.7, também numa TV fraca. A aparência é a mesma.
+- **Navegação mais leve:** as letras sobre a foto de fundo já ficam prontas, em vez de serem refeitas a cada quadro. Em TV simulada, andar pela tela inicial custa de 25% a 30% menos do que na 1.7, também numa TV fraca. Numa TCL C6K de verdade, a tela inicial passou de 40 para 60 quadros por segundo, na medida do próprio launcher. A aparência é a mesma.
 - **Continuar assistindo de verdade:** só o que você assistiu nos últimos 30 dias, com a imagem e o ponto em que parou, quando o aplicativo conta isso à TV. Fica abaixo dos Favoritos, e você tira o que quiser.
 - **O céu da sua cidade no papel de parede:** sol, chuva, neve ou tempestade, de dia e de noite, como está lá fora agora. Fica em Papel de parede, no primeiro cartão dos fundos animados.
 - **Tela ampliada em qualquer aplicativo:** escolha um botão do controle em Ajustes, Acessibilidade. As setas movem a imagem, OK muda o tamanho, e Voltar deixa usar a TV assim.
