@@ -116,6 +116,17 @@ Travessia do tatu
 Bolo nas alturas
 Trem comprido
 
+# Cotações
+Preços de cripto, moedas, metais, juros, Tesouro Direto e fundos
+Gráfico que se mede de um ponto a outro
+Velas, médias e força relativa
+Comparar até cinco ativos
+Simuladores de investimento
+Panorama do mercado
+Carteira
+Avisos de preço
+Telão de preços
+
 # Futebol
 Tabela completa
 Partidas por rodada

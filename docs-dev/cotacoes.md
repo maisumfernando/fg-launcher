@@ -44,10 +44,9 @@ Não servem, lidos os termos em 29/12/2026: OKX, Coinbase, Kraken, Gemini, CoinD
 
 O Android 12 simulado às vezes derruba o launcher quando se fecha uma lista que rolava depressa ("Impossible totalDuration 0", dentro do próprio Android, sem nada do launcher na pilha). Não é das Cotações: em 29/12/2026 a mesma prova derrubou o Futebol na oitava volta e deixou as Cotações passarem as 24. Por isso a medida de leveza roda no Android 14 e no 8.
 
-## O que falta para entrar na 1.9
+## O que falta para sair na 1.9
 
-- O sim do Fernando, com as telas.
-- Juntar este ramo aos outros da 1.9 e fazer a rodada completa.
-- Página de privacidade do site: as sete conexões da tabela de cima, em todos os idiomas.
-- `CHANGELOG.md`, notas da versão, README e a página do site.
-- Apresentação de amostra: um slide das Cotações e as funções novas em `funcoes.txt`.
+O Fernando aprovou as telas em 29/12/2026 ("Colocar na 1.9"), e a ferramenta está em `ensaio/1.9`. Já escritos: o `CHANGELOG.md`, a página de privacidade em todos os idiomas, o README, a frase da página inicial do site, a parte dela em `docs-dev/notas-1.9.md` e o slide na apresentação de amostra (`tools/amostra/slides/cotacoes.html`), com as funções novas em `funcoes.txt`.
+
+- Rodada completa das telas no código final da 1.9, com o que mais entrar nela.
+- Se couber, um bloco das Cotações na página inicial do site, com foto em cada idioma (`site1` a `site4`).

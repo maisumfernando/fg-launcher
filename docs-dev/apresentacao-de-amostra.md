@@ -10,7 +10,7 @@ O Fernando pediu, em 27/12/2026: "Toda vez que uma nova versão for lançada, vo
 
 1. Ler o `CHANGELOG.md` da versão e escolher o que merece aparecer. Um recurso grande ganha um slide; um pequeno entra num slide que já existe.
 2. Somar as funções novas em `funcoes.txt`, na seção delas. É dessa lista que sai o "+100" do último slide. Quando ela passar da próxima centena, mudar `TOTAL` em `slides/fim.html`.
-3. Conferir no código cada coisa que os slides dizem, também os antigos: um nome de botão que mudou, um caminho em Ajustes, uma quantidade ("dezoito ferramentas", "sete jogos").
+3. Conferir no código cada coisa que os slides dizem, também os antigos: um nome de botão que mudou, um caminho em Ajustes, uma quantidade ("dezenove ferramentas", "sete jogos").
 4. Escrever a versão em `versao.txt`. Enquanto lá estiver a anterior, "Compilar e testar" falha com esse aviso.
 5. Rodar `montar.py` e enviar com `[amostra] [novo:amostra,amostra4k,amostrafraca,amostralinguas]` na mensagem.
 6. Olhar as folhas de fotos de todos os slides e as capturas das TVs, uma por uma.

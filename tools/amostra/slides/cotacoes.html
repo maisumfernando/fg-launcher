@@ -1,0 +1,54 @@
+<!--{"luz":["#0f5a44","#16324f"],"passa":"velas","cores":{"c":"#7fe3b4"},"olho":"l:Cotações","onde":["Ferramentas","Cotações"],"glifo":"chart"}-->
+<div class="cena"><div class="painel tresd"><div class="topo"><div class="nome"><b></b><span>{{l:1 dia}}</span></div><div class="var"></div></div><div class="plano"><i class="alvo">{{ic:bell!}}</i><div class="velas"></div><i class="mira"></i><div class="bal"></div></div><p class="ex">{{t:cotacoes.exemplo}}</p></div><div class="fila"><i class="foco"></i></div><div class="aviso">{{ic:bell!}}<b></b><em></em></div></div>
+<style>
+.s-cotacoes .cena{perspective:1500px;perspective-origin:40% 50%}
+.s-cotacoes .painel{position:absolute;left:10px;top:150px;width:880px;height:664px;border-radius:36px;background:rgba(20,16,13,.95);border:2px solid rgba(255,236,214,.14);transform:rotateY(-9deg)}
+.s-cotacoes .topo{position:absolute;left:40px;right:40px;top:26px;height:112px;display:flex;align-items:center}
+.s-cotacoes .nome{flex:1;min-width:0}.s-cotacoes .nome b{display:block;font-size:54px;line-height:1.1;font-weight:800}.s-cotacoes .nome span{font-size:28px;font-weight:600;color:var(--muted)}
+.s-cotacoes .var{direction:ltr;display:flex;align-items:center;font-size:56px;font-weight:800;font-feature-settings:"tnum";color:#7fe3b4}.s-cotacoes .var .ic{font-size:46px;margin-right:12px}
+.s-cotacoes .cai{color:#ff9f8a!important}
+.s-cotacoes .plano{position:absolute;left:40px;top:158px;width:800px;height:420px;border-top:2px solid rgba(255,236,214,.08);border-bottom:2px solid rgba(255,236,214,.08)}
+.s-cotacoes .velas{position:absolute;left:0;top:0;width:800px;height:420px}
+.s-cotacoes .vela{position:absolute;top:0;width:36px;height:420px;color:#7fe3b4}
+.s-cotacoes .vela i,.s-cotacoes .vela u{position:absolute;top:0;height:100px;background:currentColor;transform-origin:0 0;transition:transform .8s cubic-bezier(.5,0,.15,1)}
+.s-cotacoes .vela i{left:0;width:36px}.s-cotacoes .vela u{left:16px;width:4px;opacity:.7}
+.s-cotacoes .alvo{position:absolute;left:0;top:-2px;width:800px;height:4px;color:#ffd27a;background:currentColor;opacity:.55;transition:transform .8s cubic-bezier(.5,0,.15,1)}.s-cotacoes .alvo .ic{position:absolute;right:-32px;top:-20px;font-size:40px}
+.s-cotacoes .mira{position:absolute;left:-2px;top:0;width:4px;height:420px;background:#fff8ee;opacity:0;transition:transform .34s cubic-bezier(.3,.7,.2,1),opacity .3s}
+.s-cotacoes .bal{position:absolute;left:-84px;top:-34px;width:168px;height:66px;border-radius:20px;background:#fff8ee;color:#1a120c;font-size:36px;font-weight:800;font-feature-settings:"tnum";direction:ltr;display:flex;align-items:center;justify-content:center;opacity:0;transition:transform .34s cubic-bezier(.3,.7,.2,1),opacity .3s}
+.s-cotacoes .ligada{opacity:1}
+.s-cotacoes .ex{position:absolute;left:0;right:0;bottom:24px;text-align:center;font-size:26px;font-weight:600;color:var(--muted)}
+.s-cotacoes .fila{position:absolute;left:10px;top:846px;width:880px;height:98px}
+.s-cotacoes .ativo{position:absolute;top:0;width:208px;height:98px;border-radius:28px;background:rgba(28,17,10,.9);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;color:#7fe3b4}.s-cotacoes .ativo .ic{font-size:32px;margin-right:12px}.s-cotacoes .ativo b{color:#fff8ee}
+.s-cotacoes .foco{position:absolute;left:-6px;top:-6px;width:220px;height:110px;border-radius:34px;border:6px solid var(--c);z-index:2;transition:transform .5s cubic-bezier(.5,0,.15,1)}
+.s-cotacoes .aviso{position:absolute;left:170px;top:44px;width:600px;height:112px;border-radius:32px;background:#ffd27a;color:#24170b;display:flex;align-items:center;padding:0 34px;font-size:42px;font-weight:800;opacity:0}.s-cotacoes .aviso .ic{font-size:52px;margin-right:22px}.s-cotacoes .aviso b{flex:1}.s-cotacoes .aviso em{font-style:normal;color:inherit;font-feature-settings:"tnum"}
+</style>
+<script>
+  // Valores inventados: servem para mostrar o gráfico, e a tela diz isso.
+  var A=[['Bitcoin',[.3,-.2,.5,.9,.6,1.1,1.6,1.3,1,1.4,1.9,1.7,2.1,1.8,2.2,2.6],2.4],[t('l:Dólar'),[.1,-.1,-.3,-.2,-.5,-.7,-.6,-.9,-.8,-1,-.9,-1.1,-1,-1.2,-1.1,-1.4],-1.3],[t('l:Ouro'),[.2,.4,.3,.1,-.1,.2,.5,.7,.6,.9,.8,1.1,1,1.2,1.1,1.5],1.3],[t('l:Euro'),[-.1,.1,.3,.5,.4,.2,0,-.2,-.1,-.3,-.2,-.4,-.3,-.5,-.4,-.8],-.6]];
+  var H=420,at=0,g=q('.velas',el),fila=q('.fila',el),mira=q('.mira',el),bal=q('.bal',el),alvo=q('.alvo',el),av=q('.aviso',el),nome=q('.nome b',el),va=q('.var',el),i;
+  function num(v){var s=Math.abs(v).toFixed(1);try{s=Math.abs(v).toLocaleString(R.lang.slice(0,2)==='ar'?'en':R.lang,{minimumFractionDigits:1,maximumFractionDigits:1})}catch(x){}return(v<0?'\u2212':'+')+s+'%'}
+  function seta(v){return v<0?ic('down'):ic('up')}
+  if(!g.firstChild){for(i=0;i<16;i++)novo('div','vela',g,'<u></u><i></i>').style.left=i*50+7+'px';
+    A.forEach(function(a,n){var v=a[1][15],e=novo('div','ativo'+(v<0?' cai':''),fila,seta(v)+'<b>'+a[0]+'</b>');e.style.left=n*224+'px'})}
+  var velas=qq('.vela',g);
+  function regua(n){var l=A[n][1],mx=Math.max.apply(0,l.concat(0)),mn=Math.min.apply(0,l.concat(0)),k=(H-90)/(mx-mn);return function(v){return 45+(mx-v)*k}}
+  function poe(n,de){var l=A[n][1],y=regua(n);velas.forEach(function(e,i){
+      function f(){var a=i?l[i-1]:0,b=l[i],topo=Math.min(y(a),y(b)),alt=Math.max(8,Math.abs(y(a)-y(b))),p=12+(i*7%5)*6,m=10+(i*5%4)*7;e.className='vela'+(b<a?' cai':'');e.children[1].style.transform='translate3d(0px,'+topo+'px,0px) scale(1,'+alt/100+')';e.children[0].style.transform='translate3d(0px,'+(topo-p)+'px,0px) scale(1,'+(alt+p+m)/100+')'}
+      if(de)c.t(i*32,f);else f()});
+    alvo.style.transform='translate3d(0px,'+y(A[n][2])+'px,0px)';q('.foco',el).style.transform='translate3d('+n*224+'px,0px,0px)';
+    function letra(){var v=l[15];nome.textContent=A[n][0];va.className='var'+(v<0?' cai':'');va.innerHTML=seta(v)+num(v)}
+    if(!de){letra();return}
+    var tp=q('.topo',el);c.move(tp,[{transform:'none'},{transform:'rotateX(90deg)'}],{duration:240,easing:'ease-in'});c.t(250,function(){letra();c.move(tp,[{transform:'rotateX(-90deg)'},{transform:'none'}],380)})}
+  // As setas andam no gráfico, ponto a ponto.
+  function vai(i){var v=A[at][1][i],x=i*50+25;mira.style.transform='translate3d('+x+'px,0px,0px)';bal.style.transform='translate3d('+Math.max(84,Math.min(716,x))+'px,0px,0px)';bal.textContent=num(v);mira.className='mira ligada';bal.className='bal ligada'}
+  function solta(){mira.className='mira';bal.className='bal'}
+  function avisa(){var a=A[at];q('b',av).textContent=a[0];q('em',av).textContent=num(a[2]);
+    c.move(alvo,[{opacity:.55},{opacity:1},{opacity:.4},{opacity:1},{opacity:.55}],1100);
+    c.move(av,[{opacity:0,transform:'translate3d(0px,-190px,0px)'},{opacity:1,transform:'none',offset:.16},{opacity:1,transform:'none',offset:.84,easing:'ease-in'},{opacity:0,transform:'translate3d(0px,-190px,0px)'}],2500)}
+  solta();poe(0);
+  c.move(q('.painel',el),[{transform:'translate3d(420px,0px,-500px) rotateY(-62deg)'},{transform:'rotateY(-9deg)'}],{duration:1000,delay:60,fill:'backwards'});
+  velas.forEach(function(e,i){c.move(e,[{opacity:0,transform:'translate3d(0px,-520px,260px) rotateX(70deg)'},{opacity:1,transform:'none'}],{duration:640,delay:420+i*52,fill:'backwards'})});
+  qq('.ativo',el).forEach(function(e,i){c.move(e,[{opacity:0,transform:'translate3d(0px,170px,0px)'},{opacity:1,transform:'none'}],{duration:560,delay:700+i*80,fill:'backwards'})});
+  function passeia(){[2,5,8,11,13,15].forEach(function(i,k){c.t(k*400,function(){vai(i)})});c.t(2300,avisa);c.t(3900,solta)}
+  c.t(2300,function volta(){passeia();c.t(5000,function(){at=(at+1)%4;poe(at,true)});c.t(6500,volta)});
+</script>

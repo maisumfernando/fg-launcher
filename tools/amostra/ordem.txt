@@ -12,6 +12,7 @@ cameras
 tempo
 estatisticas
 lupa
+cotacoes
 futebol
 janela
 temas

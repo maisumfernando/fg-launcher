@@ -178,6 +178,12 @@ var COBRE={
     var c=cor(s,'c'),p=[];for(var i=0;i<8;i++)p.push(peca('','left:'+(i*240-1)+'px;top:-4px;width:242px;height:1088px;background:'+(i%2?'#1c0f08':'#2b1a10')+';border-'+(i%2?'top':'bottom')+':8px solid '+c));
     function para(k){return function(e,i){return{transform:'translate3d(0px,'+(i%2?k:-k)+'px,0px)'}}}
     return faz(p,para(1110),para(-1110),500,v>0?passo(38):volta(38,7))},
+  // Um risco sobe em cada coluna e engorda até virar vela; na saída, elas emagrecem de volta.
+  velas:function(s,v){
+    var c=cor(s,'c'),r=[],p=[],i;for(i=0;i<10;i++)r.push(peca('','left:'+(i*192+92)+'px;top:0;width:8px;height:1080px;background:'+c));for(i=0;i<10;i++)p.push(peca('','left:'+(i*192-1)+'px;top:0;width:194px;height:1080px;background:'+(i%3===1?'#26160d':'#1c0f08')));
+    function n(i){return(v>0?9-i:i)*34}
+    return {entra:Promise.all(r.map(function(e,i){e.style.transformOrigin='50% '+(i%2?0:100)+'%';return anda(e,[{transform:'scaleY(0)'},{transform:'none'}],320,n(i))}).concat(p.map(function(e,i){return anda(e,[{transform:'scaleX(0)'},{transform:'none'}],380,200+n(i))}))),
+      sai:function(){return Promise.all(p.map(function(e,i){return anda(e,[{transform:'none'},{transform:'scaleX(0)'}],380,n(i))}).concat(r.map(function(e,i){e.style.transformOrigin='50% '+(i%2?100:0)+'%';return anda(e,[{transform:'none'},{transform:'scaleY(0)'}],320,240+n(i))})))}}},
   // A barra enche, abre e cobre a tela.
   carga:function(s){
     var p=[cor(s,'c'),'#1c0f08'].map(function(c){return peca('','left:0;top:0;width:1920px;height:1080px;background:'+c)});

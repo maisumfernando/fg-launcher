@@ -3,19 +3,22 @@
 <style>
 .s-ferramentas .cena{perspective:1700px;perspective-origin:50% 50%}
 .s-ferramentas .grade{position:absolute;left:0;top:122px;width:930px;height:850px}
-.s-ferramentas .peca{position:absolute;width:294px;height:126px;transition:transform .7s cubic-bezier(.5,0,.2,1)}
-.s-ferramentas .peca>div{position:absolute;left:0;top:0;width:294px;height:126px;border-radius:26px;display:flex;align-items:center;padding:0 14px;font-size:25px;font-weight:700;line-height:1.12;-webkit-backface-visibility:hidden;backface-visibility:hidden;color:#fff}
+.s-ferramentas .peca{position:absolute;width:294px;height:108px;transition:transform .7s cubic-bezier(.5,0,.2,1)}
+.s-ferramentas .peca>div{position:absolute;left:0;top:0;width:100%;height:108px;border-radius:26px;display:flex;align-items:center;padding:0 14px;font-size:25px;font-weight:700;line-height:1.12;-webkit-backface-visibility:hidden;backface-visibility:hidden;color:#fff}
 .s-ferramentas .peca>div+div{transform:rotateX(180deg);background:rgba(41,26,17,.95);border:2px solid rgba(255,236,214,.16);justify-content:center}
-.s-ferramentas .peca .ic{font-size:48px;margin-right:14px}.s-ferramentas .peca>div+div .ic{font-size:76px;margin:0}
+.s-ferramentas .peca .ic{font-size:48px;margin-right:14px}.s-ferramentas .peca>div+div .ic{font-size:70px;margin:0}
+.s-ferramentas .larga{width:918px}.s-ferramentas .larga>div:first-child{justify-content:center;font-size:36px}
 [dir=rtl] .s-ferramentas .grade{left:60px}:lang(ja) .s-ferramentas .peca>div{font-size:21px}[dir=rtl] .s-ferramentas .peca>div{direction:rtl}[dir=rtl] .s-ferramentas .peca .ic{margin:0 0 0 16px}
 </style>
 <script>
-  var g=q('.grade',el),f=[[ic('cloudSun'),t('l:Previsão do tempo'),'#3E86C6'],[ic('soccer'),t('l:Futebol'),'#2E8B57'],[ic('note'),t('l:Recados'),'#B8871F'],[ic('calculator'),t('l:Calculadora'),'#8A5A3C'],[ic('timer'),t('l:Timer e cronômetro'),'#B5543C'],[ic('barbell'),t('l:Treino e foco'),'#BF4A5E'],[ic('calendarCheck'),t('l:Contagem de dias'),'#8656B8'],[ic('slides'),t('l:Apresentações'),'#B4532A'],[ic('qr'),t('l:Wi-Fi para visitas'),'#2F8F7F'],[ic('globe'),t('l:Relógio mundial'),'#3F6FB5'],[ic('ruler'),t('l:Conversor'),'#5F7F3A'],[ic('calendar'),t('l:Calendário'),'#B0603A'],[ic('trophy'),t('l:Placar'),'#5B6BB0'],[ic('dice'),t('l:Sorteio'),'#9A4F86'],[ic('waves'),t('l:Sons para dormir'),'#33688F'],[ic('wind'),t('l:Respirar'),'#3F7F7D'],[ic('lamp'),t('l:Luminária'),'#B56F22'],[ic('monitor'),t('l:Teste de tela'),'#5A6270']];
-  if(!g.firstChild)f.forEach(function(x,i){var e=novo('div','peca tresd',g,'<div style="background:'+x[2]+'">'+x[0]+'<span>'+x[1]+'</span></div><div style="color:'+x[2]+'">'+x[0]+'</div>');e.style.left=i%3*312+'px';e.style.top=(i/3|0)*143+'px';q('.ic',e.children[1]).style.color='#fff'});
+  var g=q('.grade',el),f=[[ic('chart'),t('l:Cotações'),'#1F7A5A'],[ic('cloudSun'),t('l:Previsão do tempo'),'#3E86C6'],[ic('soccer'),t('l:Futebol'),'#2E8B57'],[ic('note'),t('l:Recados'),'#B8871F'],[ic('calculator'),t('l:Calculadora'),'#8A5A3C'],[ic('timer'),t('l:Timer e cronômetro'),'#B5543C'],[ic('barbell'),t('l:Treino e foco'),'#BF4A5E'],[ic('calendarCheck'),t('l:Contagem de dias'),'#8656B8'],[ic('slides'),t('l:Apresentações'),'#B4532A'],[ic('qr'),t('l:Wi-Fi para visitas'),'#2F8F7F'],[ic('globe'),t('l:Relógio mundial'),'#3F6FB5'],[ic('ruler'),t('l:Conversor'),'#5F7F3A'],[ic('calendar'),t('l:Calendário'),'#B0603A'],[ic('trophy'),t('l:Placar'),'#5B6BB0'],[ic('dice'),t('l:Sorteio'),'#9A4F86'],[ic('waves'),t('l:Sons para dormir'),'#33688F'],[ic('wind'),t('l:Respirar'),'#3F7F7D'],[ic('lamp'),t('l:Luminária'),'#B56F22'],[ic('monitor'),t('l:Teste de tela'),'#5A6270']];
+  // A primeira ocupa a fileira toda; as outras dezoito, três em cada.
+  function col(i){return i?(i-1)%3:1}function lin(i){return i?((i-1)/3|0)+1:0}
+  if(!g.firstChild)f.forEach(function(x,i){var e=novo('div','peca tresd'+(i?'':' larga'),g,'<div style="background:'+x[2]+'">'+x[0]+'<span>'+x[1]+'</span></div><div style="color:'+x[2]+'">'+x[0]+'</div>');e.style.left=(i?col(i)*312:0)+'px';e.style.top=lin(i)*123+'px';q('.ic',e.children[1]).style.color='#fff'});
   var p=qq('.peca',g),volta=[];p.forEach(function(e,i){volta[i]=1;e.style.transition='none';e.style.transform='rotateX(180deg)'});
-  p.forEach(function(e,i){c.move(e,[{opacity:0,transform:'translate3d('+(i%3-1)*500+'px,'+((i/3|0)-2.5)*300+'px,700px) rotateX(180deg) rotateZ('+(i%2?40:-40)+'deg)'},{opacity:1,transform:'rotateX(180deg)'}],{duration:900,delay:150+i*28,fill:'backwards'})});
+  p.forEach(function(e,i){c.move(e,[{opacity:0,transform:'translate3d('+(col(i)-1)*500+'px,'+(lin(i)-3)*260+'px,700px) rotateX(180deg) rotateZ('+(i%2?40:-40)+'deg)'},{opacity:1,transform:'rotateX(180deg)'}],{duration:900,delay:150+i*28,fill:'backwards'})});
   function gira2(i,ms){c.t(ms,function(){volta[i]++;p[i].style.transition='';p[i].style.transform='rotateX('+volta[i]*180+'deg)'})}
-  c.t(1500,function(){p.forEach(function(e,i){gira2(i,(i%3+(i/3|0))*110)})});
+  c.t(1500,function(){p.forEach(function(e,i){gira2(i,(col(i)+lin(i))*110)})});
   // Depois, uma onda passa de tempos em tempos, cada vez de um canto.
-  var de=0;c.t(4600,function onda(){de++;p.forEach(function(e,i){var x=i%3,y=i/3|0;if(de%2)x=2-x;if(de%4>1)y=5-y;var m=(x+y)*130;gira2(i,m);gira2(i,m+620)});c.t(5200,onda)});
+  var de=0;c.t(4600,function onda(){de++;p.forEach(function(e,i){var x=col(i),y=lin(i);if(de%2)x=2-x;if(de%4>1)y=6-y;var m=(x+y)*130;gira2(i,m);gira2(i,m+620)});c.t(5200,onda)});
 </script>

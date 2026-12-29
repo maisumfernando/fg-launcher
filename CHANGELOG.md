@@ -1,5 +1,18 @@
 # Novidades
 
+## 1.9
+
+Cotações, uma ferramenta nova
+- Criptomoedas, dólar e outras moedas, ouro, prata, platina e paládio, Selic, CDI, inflação, Tesouro Direto, fundos de investimento e juros dos Estados Unidos, com gráficos de um dia a tudo o que a fonte guarda. Fica em Ferramentas e num atalho da segunda fileira; quem já arrumou os atalhos não os vê mudar, e pode pôr o das Cotações segurando OK num deles
+- Cada preço diz de quando é, de quanto em quanto tempo muda e de onde veio. As criptomoedas mudam a cada 2 minutos; o dólar oficial, até cinco vezes por dia útil; o resto, uma vez por dia ou por mês. Se a fonte para de responder, o preço fica apagado, com a hora dele, e a tela diz "Parado"
+- Na página de cada ativo: faixa de um ano, variação em vários períodos, e uma explicação curta de cada número com OK. Nas criptomoedas, velas, volume, médias de 20 e 50 dias e a força relativa. As setas leem o gráfico ponto a ponto, e OK mede de um ponto a outro
+- Panorama do dia, com o mapa das criptomoedas, o índice de medo e ganância, as maiores altas e baixas e o que os bancos esperam para o ano
+- Simular: quanto valeria hoje um dinheiro investido no passado, quanto rendem CDB, LCI, LCA, Tesouro Selic e poupança já sem o imposto, e até cinco ativos no mesmo gráfico
+- Telão: a sua lista em letras grandes, para deixar na TV
+- Qualquer ativo pode ir para a tela inicial, com o preço no cartão, para os favoritos e para os atalhos
+- Avisos de preço: a TV avisa por cima do que estiver aberto quando o valor que você escolheu chega, no ritmo da fonte. A carteira guarda quanto você tem e quanto pagou, e os valores podem ser escondidos
+- Os dados são abertos: CoinLore, Frankfurter, Banco Central, Tesouro Nacional, CVM e Tesouro dos Estados Unidos. Sem conta e sem anúncio. A lista, a carteira e os avisos ficam só na TV. É informação, e não recomendação de investimento. Ações, fundos imobiliários e índices de bolsa ficam de fora, porque as bolsas não dão esses preços de graça
+
 ## 1.8
 
 Instala por cima da 1.7 e da 1.7.1, pela própria TV

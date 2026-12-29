@@ -39,7 +39,9 @@
 
 **Futebol.** Tabelas, jogos, artilharia e mata-mata dos campeonatos do Brasil, de mais dezessete países das Américas, da Europa e do mundo, com o time do coração em primeiro e avisos opcionais. Os números vêm da Wikipédia, sem conta e sem anúncio.
 
-**Ferramentas e jogos.** Previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de tela, respiração, calculadora, timer, conversor de moedas e medidas, calendário, placar, sorteio, sons para dormir e luminária. Qualquer uma pode ficar na tela inicial, junto dos aplicativos. E sete jogos feitos para o controle, sem internet e sem anúncio: Voo do tucano, 2048, Feira de frutas, Travessia do tatu, Bolo nas alturas, Trem comprido e Gelatinas.
+**Cotações.** Criptomoedas, dólar e outras moedas, ouro, Selic, inflação, Tesouro Direto e fundos de investimento, com gráficos, comparação, simuladores, carteira e avisos de preço. Cada preço diz de quando é e de onde veio. Os dados são abertos, sem conta e sem anúncio, e a sua lista fica só na TV. É informação, e não recomendação de investimento.
+
+**Ferramentas e jogos.** Previsão do tempo, recados, contagem de dias, treino e foco, relógio mundial, Wi-Fi para visitas, teste de tela, respiração, calculadora, timer, conversor de moedas e medidas, cotações, calendário, placar, sorteio, sons para dormir e luminária. Qualquer uma pode ficar na tela inicial, junto dos aplicativos. E sete jogos feitos para o controle, sem internet e sem anúncio: Voo do tucano, 2048, Feira de frutas, Travessia do tatu, Bolo nas alturas, Trem comprido e Gelatinas.
 
 **Mídia.** Música, vídeo e fotos do pendrive, o que está tocando no Spotify e em outros aplicativos, gerenciador de arquivos e leitor de listas M3U com guia. O launcher não fornece canais nem listas.
 
