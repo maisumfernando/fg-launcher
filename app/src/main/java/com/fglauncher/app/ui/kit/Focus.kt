@@ -156,6 +156,7 @@ class Halo : Moving {
 
     internal fun DrawScope.paint(under: Boolean, margin: Int, c: Colors, glow: Boolean, glass: Float) {
         val box = sheet(under, margin) ?: return
+        if (Cut.on("realce")) return
         val a = share(under)
         val at = Offset(min(now[0], now[2]) - origin.x - box.left, min(now[1], now[3]) - origin.y - box.top)
         val s = Size(max(1f, abs(now[2] - now[0])), max(1f, abs(now[3] - now[1])))

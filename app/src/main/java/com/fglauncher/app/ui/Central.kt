@@ -142,7 +142,7 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
     LocalEntry.current?.let { e -> DisposableEffect(e) { e.back = bench::back; onDispose { e.back = null } } }
 
     fun shown(id: String) = when (id) { "playing" -> bench.editing || playing != null; "notices" -> bench.editing || notices.isNotEmpty(); else -> bench.editing || hub.device.offers(id) }
-    val items = conf.panel.filter(::shown)
+    val items = conf.panel.filter(::shown).let { if (com.fglauncher.app.ui.kit.Cut.on("rolagem")) it.take(9) else it }
     val spots = remember(items, conf.panelSizes) { Panel.place(items.map { it to Panel.sizeOf(it, conf.panelSizes) }) }
     bench.move = { dx, dy -> bench.held?.let { id -> hub.store.edit { k -> val all = k.panel.filter(::shown); k.copy(panel = Panel.step(all, Panel.place(all.map { it to Panel.sizeOf(it, k.panelSizes) }), id, dx, dy) + (k.panel - all.toSet())) } } }
     // Quem pediu o volume, por um botão, já o encontra em foco; quem só abriu o painel começa pelo primeiro bloco.
@@ -159,7 +159,7 @@ private fun Board(hub: Hub, onClose: () -> Unit, onPlace: (Place) -> Unit, arran
     fun light(change: (com.fglauncher.app.core.Config) -> com.fglauncher.app.core.Config) { hub.store.edit(change); if (com.fglauncher.app.system.HelperService.instance == null) Actions.needHelper(hub) }
 
     // Flutua no canto de cima e tem a altura do que há nele: só vai de ponta a ponta quando a pessoa pôs blocos para isso.
-    Glass(Modifier.padding(vertical = 18.dp, horizontal = 22.dp).occupies("painel").width(BOARD).heightIn(max = tall).graphicsLayer { translationX = ahead * x.value * (BOARD + 30.dp).toPx(); alpha = (1.35f - x.value).coerceIn(0f, 1f) }.onPreviewKeyEvent { bench.keys(it.nativeKeyEvent, ahead) }, corner = 26.dp) {
+    Glass(Modifier.padding(vertical = 18.dp, horizontal = 22.dp).occupies("painel").width(BOARD).heightIn(max = tall).graphicsLayer { translationX = ahead * x.value * (BOARD + 30.dp).toPx(); alpha = (1.35f - x.value).coerceIn(0f, 1f); if (com.fglauncher.app.ui.kit.Cut.on("folha") && x.value == 0f) compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }.onPreviewKeyEvent { bench.keys(it.nativeKeyEvent, ahead) }, corner = 26.dp) {
         Column(Modifier.fillMaxWidth().keepFocus()) {
             var above by remember { mutableStateOf(false) }
             val seat = c.raised.copy(alpha = if (c.dark) 0.85f else 0.95f)

@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shadow
@@ -109,7 +110,7 @@ class MainActivity : ComponentActivity() {
     private var floor: com.fglauncher.app.ui.kit.Floor? = null
 
     override fun onCreate(state: Bundle?) {
-        super.onCreate(state); if (state == null) iconed = byIcon(intent)
+        super.onCreate(state); com.fglauncher.app.ui.kit.Cut.read(this); if (state == null) iconed = byIcon(intent)
         if (state == null) stepAside(intent)
         com.fglauncher.app.system.Reader.check(this)
         touched = System.currentTimeMillis()
@@ -157,7 +158,8 @@ class MainActivity : ComponentActivity() {
         /** Há uma janela por cima da tela inicial. */
         val covered = remember { mutableStateOf(false) }
         CompositionLocalProvider(LocalBacking provides backing) { Box(Modifier.fillMaxSize()) {
-            if (!calm) Backdrop(hub, veiled = place != Place.HOME || !dressed, glow = { glow.takeIf { place == Place.HOME } }, backing = backing, darkWall = darkWall, still = { place != Place.HOME || !dressed || !seen || covered.value }, onFull = { floor?.hidden = it })
+            val joined = com.fglauncher.app.ui.kit.Cut.on("juntos")
+            if (!calm && !joined) Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (covered.value && com.fglauncher.app.ui.kit.Cut.on("foto")) 0f else 1f; compositingStrategy = CompositingStrategy.ModulateAlpha }) { Backdrop(hub, veiled = place != Place.HOME || !dressed, glow = { glow.takeIf { place == Place.HOME } }, backing = backing, darkWall = darkWall, still = { place != Place.HOME || !dressed || !seen || covered.value }, onFull = { floor?.hidden = it }) }
             if (terms) Stage { TermsScreen(hub) { hub.tv.keepHelper(); HelperService.instance?.hush(); lifecycleScope.launch { delay(1_200); if (visible) { greet(); listen(); hub.news() } } } }
             else if (!conf.onboarded) Stage { Onboarding(hub) }
             else Stage {
@@ -197,7 +199,11 @@ class MainActivity : ComponentActivity() {
                 // Com uma janela por cima, a tela de trás não muda: ela vira uma imagem pronta, e abrir a janela e andar por ela não custam pintar tudo o que
                 // está atrás a cada quadro. Numa tela de 4K, essa imagem pesaria mais do que poupa.
                 val whole = remember { resources.displayMetrics.widthPixels <= 2100 }
-                Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = if (whole && covered.value) CompositingStrategy.Offscreen else CompositingStrategy.ModulateAlpha }) { Rooms(place, ::go) }
+                Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = if (whole && covered.value) CompositingStrategy.Offscreen else CompositingStrategy.ModulateAlpha; alpha = if (covered.value && com.fglauncher.app.ui.kit.Cut.on("atras")) 0f else 1f }
+                    .then(if (joined) Modifier.drawWithContent { drawContent(); if (covered.value) drawRect(Color.Black.copy(alpha = 0.22f)) } else Modifier)) {
+                    if (joined && !calm) Backdrop(hub, veiled = place != Place.HOME || !dressed, glow = { glow.takeIf { place == Place.HOME } }, backing = backing, darkWall = darkWall, still = { place != Place.HOME || !dressed || !seen || covered.value }, onFull = { floor?.hidden = it })
+                    Rooms(place, ::go)
+                }
                 Palco.of(this@MainActivity)?.let { MouseMenu(hub, it) { place == Place.HOME } }
             }
             com.fglauncher.app.ui.Growing(hub)

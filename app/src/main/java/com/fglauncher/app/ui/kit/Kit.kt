@@ -138,7 +138,7 @@ fun Txt(text: String, style: TextStyle = Type.text, color: Color = Fg.c.text, mo
     val covered = heat?.takeIf { over != null && hot.copy(alpha = 1f) == Fg.c.onAccent }
     val laid = remember { mutableStateOf<TextLayoutResult?>(null) }
     BasicText(
-        text, modifier.then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 300) else Modifier).then(if (over != null) Modifier.relief(laid, over, covered) else Modifier),
+        text, modifier.then(if (Cut.on("letras")) Modifier.graphicsLayer { alpha = 0f } else Modifier).then(if (slide) Modifier.basicMarquee(iterations = 3, initialDelayMillis = 300) else Modifier).then(if (over != null) Modifier.relief(laid, over, covered) else Modifier),
         style.copy(color = tone, textAlign = align ?: style.textAlign),
         onTextLayout = if (over != null) { r -> laid.value = r } else null,
         maxLines = lines, overflow = if (slide) TextOverflow.Clip else TextOverflow.Ellipsis,
@@ -159,6 +159,7 @@ fun Txt(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier, 
 @Composable
 fun Icon(glyph: Glyph, size: Dp = 22.dp, tint: Color = Fg.c.text, solid: Boolean = false, modifier: Modifier = Modifier, heat: Mola? = null, hot: Color = tint) {
     Canvas(modifier.size(size)) {
+        if (Cut.on("icones")) return@Canvas
         val k = heat?.value?.coerceIn(0f, 1f) ?: 0f
         scale(this.size.width / 256f, this.size.height / 256f, androidx.compose.ui.geometry.Offset.Zero) { drawPath(if (solid || k > 0.5f) glyph.filled else glyph.outline, lerp(tint, hot, k)) }
     }
@@ -173,7 +174,7 @@ fun tint(target: Color): Color { val v by animateColorAsState(target, tween(if (
 
 /** O corpo de um item apertável: afunda ao toque, e o fundo dele dá lugar ao realce que chega por baixo. */
 fun Modifier.body(touch: Touch, corner: Dp, back: Color, enabled: Boolean = true, sink: Float = 0.05f): Modifier = graphicsLayer {
-    val s = 1f - sink * touch.push.value; scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f; clip = true; shape = RoundedCornerShape(corner)
+    val s = 1f - sink * touch.push.value; scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f; clip = !Cut.on("cantos"); shape = RoundedCornerShape(corner)
 }.drawBehind { val a = back.alpha * (1f - touch.heat.value.coerceIn(0f, 1f)); if (a > 0.004f) drawRect(back.copy(alpha = a)) }
 
 /** O contorno de um item em repouso: um fio da cor da letra, ou do destaque quando ele está ligado. Some quando o realce chega. [soft] deixa só um brilho na beirada de cima. */
@@ -184,7 +185,7 @@ fun Modifier.edge(corner: Dp, heat: Mola? = null, on: Boolean = false, soft: Boo
     val low = if (on) c.accent.copy(alpha = if (soft) 0.16f else 0.34f) else if (soft) c.text.copy(alpha = if (c.dark) 0.03f else 0.05f) else if (c.dark) c.text.copy(alpha = 0.09f) else c.line.copy(alpha = 0.8f)
     return drawWithContent {
         drawContent()
-        val a = 1f - (heat?.value?.coerceIn(0f, 1f) ?: 0f); if (a < 0.01f) return@drawWithContent
+        val a = 1f - (heat?.value?.coerceIn(0f, 1f) ?: 0f); if (a < 0.01f || Cut.on("placas")) return@drawWithContent
         val w = 1.dp.toPx(); val r = (corner.toPx() - w / 2).coerceAtLeast(0f)
         drawRoundRect(Brush.verticalGradient(listOf(high.copy(alpha = high.alpha * a), low.copy(alpha = low.alpha * a))), androidx.compose.ui.geometry.Offset(w / 2, w / 2), androidx.compose.ui.geometry.Size(size.width - w, size.height - w), androidx.compose.ui.geometry.CornerRadius(r), style = Stroke(w))
     }
@@ -459,7 +460,7 @@ private fun ModalFrame(modals: Modals, entry: Modals.Entry, top: Boolean, conten
         if (n.action == android.view.KeyEvent.ACTION_DOWN) armed[0] = true else if (armed[0]) { armed[0] = false; onClose() }
         true
     }) {
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.background(shade)
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = k.value.coerceIn(0f, 1f); compositingStrategy = CompositingStrategy.ModulateAlpha }.then(if (Cut.on("veu") || Cut.on("juntos")) Modifier else Modifier.background(shade))
             // Com um mouse, o clique fora da janela não pode acionar o que ficou atrás dela.
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
         HaloHost(Modifier.fillMaxSize().graphicsLayer { val a = k.value; alpha = a.coerceIn(0f, 1f); scaleX = 0.95f + 0.05f * a; scaleY = 0.95f + 0.05f * a; translationY = (1 - a) * 22.dp.toPx(); compositingStrategy = CompositingStrategy.ModulateAlpha }) {

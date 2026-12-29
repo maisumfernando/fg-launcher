@@ -121,6 +121,8 @@ private class Lens {
 
     /** @param seen quanto da placa aparece: em foco, ela dá lugar ao realce. Cada pintura some por igual, sem uma folha à parte só para isso. */
     fun DrawScope.paint(b: Backing?, at: Offset, root: Offset, corner: Float, level: Float, strong: Boolean, c: Colors, inside: Boolean, seen: Float) {
+        if (inside && Cut.on("placas")) return
+        if (!inside && Cut.on("vidro")) { drawRect(c.surface); return }
         val canvas = drawContext.canvas.nativeCanvas
         val w = size.width; val h = size.height
         val r = min(corner, min(w, h) / 2)
@@ -133,7 +135,7 @@ private class Lens {
             val sx = b.image.width / root.x; val sy = b.image.height / root.y
             place.setScale(1 / sx, 1 / sy); place.postTranslate(-at.x, -at.y); fill.shader?.setLocalMatrix(place)
             canvas.drawRoundRect(0f, 0f, w, h, r, r, fill)
-            if (Build.VERSION.SDK_INT >= 29 && level > 0.05f && canvas.isHardwareAccelerated) rim(canvas, w, h, r, level, at, sx, sy)
+            if (Build.VERSION.SDK_INT >= 29 && level > 0.05f && canvas.isHardwareAccelerated && !Cut.on("aro")) rim(canvas, w, h, r, level, at, sx, sy)
         }
         tones(w, h, level, if (inside) c.raised.copy(alpha = lerp(0.62f, 0.34f, level)) else c.surface.copy(alpha = if (b == null) max(tint, if (strong) 0.86f else 0.5f) else tint), c, min(0.22f, 20.dp.toPx() / h))
         flat.shader = gloss; flat.alpha = a; canvas.drawRoundRect(0f, 0f, w, h, r, r, flat)
