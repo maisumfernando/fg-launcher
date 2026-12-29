@@ -292,7 +292,8 @@ def demora(nome):
     for l in [l for l in adb("logcat", "-d", "-b", "events,system,main", "-v", "time").splitlines() if re.search(r"am_proc_start|am_proc_died|am_kill|am_proc_bound|Start proc|frozen|Background start|broadcast.*(?:timeout|slow)|a versão mudou|respondeu", l) and P in l or "a versão mudou" in l][-14:]: print("       ", l[6:210], flush=True)
 
 # O que só a janela da versão nova diz. Antes do Android 12 não há instalação sozinha, e essa linha não aparece.
-OFERTA = "Instalar sozinho daqui em diante" if API >= 31 else "Atualizar agora"
+# Lá, vale o "Agora não": a leitura da imagem nem sempre entende a letra escura do botão claro.
+OFERTA = "Instalar sozinho daqui em diante" if API >= 31 else "Agora não"
 def dentro(nome, volta_de="o launcher voltou sozinho para a tela", casa="só a do launcher"):
     pedidos = lambda: open("/tmp/pagina.log").read().count("GET /versao.json"); n = pedidos(); prepara(NOVAS[DE], True, casa=casa); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
     vale(espera(lambda: pedidos() > n, 60), "o launcher perguntou à página"); time.sleep(4)
