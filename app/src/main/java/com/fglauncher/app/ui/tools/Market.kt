@@ -287,7 +287,8 @@ private fun Peek(hub: Hub, a: Asset, modifier: Modifier) {
 }
 
 /** O período a que a variação se refere. */
-internal fun since(a: Asset, q: Quote): String = when (a.kind) { Kind.COIN -> t("em 24 horas"); Kind.RATE -> Rates.of(a.code)?.let { t(it.form.words) }.orEmpty(); else -> t("no dia") }
+/** O período da variação ao lado do número principal. Num título público o número é a taxa, e o que variou foi o preço: quando um sobe, o outro cai. */
+internal fun since(a: Asset, q: Quote): String = when (a.kind) { Kind.COIN -> t("em 24 horas"); Kind.RATE -> Rates.of(a.code)?.let { t(it.form.words) }.orEmpty(); Kind.BOND -> t("no preço, em um dia"); else -> t("no dia") }
 
 /** Três números curtos embaixo do gráfico da lista. */
 private fun quick(repo: MarketRepo, a: Asset, q: Quote?, track: Track?, over: Boolean): List<Triple<String, String, Double?>> {
