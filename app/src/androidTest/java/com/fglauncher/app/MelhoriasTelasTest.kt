@@ -41,7 +41,12 @@ class MelhoriasTelasTest {
     private val cortadas = ArrayList<String>()
     @org.junit.After fun letras() { assertEquals("a letra do item em foco se lê em toda captura", emptyList<String>(), Leitor.acerto().take(12)); assertEquals("nenhuma letra cortada", emptyList<String>(), cortadas.toList()) }
     private fun key(vararg k: Int, gap: Long = 280) = k.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
-    private fun hold() { sh("input keyevent --longpress $ok"); Thread.sleep(700) }
+    /** Um dedo que segura de verdade, com o tempo passando. O "--longpress" do Android 8 manda apertar, repetir e soltar no mesmo instante, e uma TV lenta recebe isso como um toque curto. */
+    private fun hold() {
+        val t = android.os.SystemClock.uptimeMillis(); val ui = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        fun manda(action: Int, n: Int) = ui.injectInputEvent(KeyEvent(t, android.os.SystemClock.uptimeMillis(), action, ok, n, 0, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, if (n > 0) KeyEvent.FLAG_LONG_PRESS or KeyEvent.FLAG_FROM_SYSTEM else KeyEvent.FLAG_FROM_SYSTEM, android.view.InputDevice.SOURCE_DPAD), false)
+        manda(KeyEvent.ACTION_DOWN, 0); Thread.sleep(550); manda(KeyEvent.ACTION_DOWN, 1); Thread.sleep(450); manda(KeyEvent.ACTION_UP, 0); Thread.sleep(700)
+    }
     private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(250) }
     private fun home() { ins.runOnMainSync { Actions.home(app) }; leitor.espera(12_000) { MainActivity.visible }; Thread.sleep(1_000) }
     private fun open(p: Place) { ins.runOnMainSync { hub.pending.value = p }; Thread.sleep(1_300) }

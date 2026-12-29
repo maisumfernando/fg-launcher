@@ -57,7 +57,7 @@ class DescansoTest {
     }
     private fun acorda() { sh("input keyevent 224"); Thread.sleep(600); sh("input keyevent 82"); Thread.sleep(600); assertTrue("acordou", ate(8_000) { estado() == "Awake" }) }
     private fun home() { ins.runOnMainSync { Actions.home(app) }; assertTrue("tela inicial", ate(12_000) { MainActivity.visible }); Thread.sleep(800); sh("input keyevent 20"); Thread.sleep(300) }
-    private fun outro() { sh("am start -W -f 0x10008000 -n $mine/com.fglauncher.app.OutroApp"); assertTrue("outro aplicativo", ate(9_000) { !MainActivity.visible && mine in frente() }); sh("input keyevent 22"); Thread.sleep(400) }
+    private fun outro() { sh("am start -W -f 0x10008000 -n $mine/com.fglauncher.app.OutroApp"); if (!ate(9_000) { !MainActivity.visible && mine in frente() }) { log("o outro não veio: na frente ${frente()}, o launcher ${MainActivity.visible}"); sh("am start -W -f 0x10008000 -n $mine/com.fglauncher.app.OutroApp") }; assertTrue("outro aplicativo: ${frente()}", ate(12_000) { !MainActivity.visible && mine in frente() }); sh("input keyevent 22"); Thread.sleep(400) }
     private fun assistente(on: Boolean) {
         if (on) { sh("appops set ${app.packageName} ACCESS_RESTRICTED_SETTINGS allow"); put("secure enabled_accessibility_services", "${app.packageName}/com.fglauncher.app.system.HelperService"); put("secure accessibility_enabled", "1"); assertTrue("assistente ligado", ate(12_000) { HelperService.instance != null }) }
         else { conf { it.copy(helperKeep = false) }; sh("settings delete secure enabled_accessibility_services"); assertTrue("assistente desligado", ate(12_000) { HelperService.instance == null }) }

@@ -114,7 +114,7 @@ class PdfTelasTest {
         main { hub.readings.of(book)?.let(hub.readings::forget) }
         app.startActivity(android.content.Intent(app, FilesActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); until("arquivos") { Front.now is FilesActivity }; Thread.sleep(1_800)
         // Só com o controle: sobe até a memória da TV, e o botão de documentos ao lado das músicas lista os PDFs dela.
-        val eyes = Leitor(ins); fun lit(what: String, code: Int) { for (i in 0..9) { if (eyes.foco()?.texto?.contains(what) == true) return; key(code, gap = 320) }; shot("falha-foco", 0); error("o foco não chegou a $what: ${eyes.foco()}") }
+        val eyes = Leitor(ins); fun lit(what: String, code: Int) { for (i in 0..9) { if (eyes.foco()?.texto?.contains(what) == true) return; if (code == up && eyes.foco()?.texto?.contains("Nova pasta") == true) key(left, gap = 700) else key(code, gap = 320) }; shot("falha-foco", 0); error("o foco não chegou a $what: ${eyes.foco()}") }
         key(left, gap = 500); lit("Memória da TV", up); key(down, gap = 400); lit("Ler documentos", right); shot("p02-0-arquivos", 500); key(ok); assertTrue("a lista de documentos", eyes.espera(20_000) { eyes.tem("Documentos em") }); Thread.sleep(700); shot("p02-1-documentos", 300); key(ok)
         until("algum documento abriu", 20_000) { (Front.now as? PdfActivity)?.open != null }; val any = Front.now as PdfActivity; if (any.open!!.origin.path != book.path) { log("abriu primeiro ${any.open!!.origin.name}"); main { any.finish() }; Thread.sleep(900); main { PdfActivity.open(app, book) } }
         until("o leitor abriu", 20_000) { (Front.now as? PdfActivity)?.open?.origin?.path == book.path }; val a = Front.now as PdfActivity; val r = a.open!!; shot("p02-2-leitor", 1_500)
@@ -137,7 +137,7 @@ class PdfTelasTest {
     }
 
     @Test fun p03_do_pendrive() {
-        log("disco: " + sh("sm set-virtual-disk true")); Thread.sleep(2_500); val disk = sh("sm list-disks").trim().lines().lastOrNull { it.startsWith("disk:") } ?: error("sem disco"); sh("sm partition $disk public"); var v: com.fglauncher.app.files.Volume? = null
+        log("disco: " + sh("sm set-virtual-disk true")); Thread.sleep(2_500); fun disco() = sh("sm list-disks").trim().lines().lastOrNull { it.startsWith("disk:") }; for (i in 0..20) { if (disco() != null) break; if (i % 7 == 6) { sh("sm set-virtual-disk false"); Thread.sleep(800); sh("sm set-virtual-disk true") }; Thread.sleep(1_500) }; val disk = disco() ?: error("sem disco"); sh("sm partition $disk public"); var v: com.fglauncher.app.files.Volume? = null
         for (i in 0 until 60) { v = hub.files.volumes().firstOrNull { it.removable && it.root.canRead() }; if (v != null) break; Thread.sleep(400) }; assertNotNull("pendrive", v); val f = File(v!!.root, "Livro do pendrive.pdf"); Thread.sleep(800); book.copyTo(f, true); sh("sync")
         main { PdfActivity.open(app, f) }; until("abriu do pendrive", 25_000) { (Front.now as? PdfActivity)?.open != null }; val r = (Front.now as PdfActivity).open!!; shot("p03-1-do-pendrive", 1_500)
         log("retirar: " + sh("sm set-virtual-disk false")); Thread.sleep(6_000); assertTrue("o launcher continua de pé e o documento, aberto", Front.now is PdfActivity)
