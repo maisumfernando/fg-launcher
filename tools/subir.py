@@ -408,7 +408,7 @@ if os.environ.get("TERMO"):
     sh("settings put global fg_termo 1"); termo = lambda t: tem(t, "Termo de uso e isen") and tem(t, "Li e aceito", "o aceito")
     def le_termo(nome, codigo="1890"):
         t = le(True); foto(f"{nome}-termo"); vale(termo(t), f"{nome}: a primeira tela da versão nova é a do termo {[x for x in t if len(x) > 3][:4]}"); vale(tem(t, "continua como estava"), f"{nome}: e diz que nada se perdeu")
-        c.aperta(*["baixo"] * 24, gap=.25); time.sleep(1); foto(f"{nome}-fim"); c.aperta("ok"); time.sleep(6); t = le(True); foto(f"{nome}-aceito"); vale(not tem(t, "o aceito"), f"{nome}: aceito, ele sai"); confere(nome, codigo); return t
+        c.aperta(*["baixo"] * 24); time.sleep(1); foto(f"{nome}-fim"); c.aperta("ok"); time.sleep(6); t = le(True); foto(f"{nome}-aceito"); vale(not tem(t, "o aceito"), f"{nome}: aceito, ele sai"); confere(nome, codigo); return t
     print("== no botão da 1.7", flush=True); dentro(f"{API}-t1"); t = le_termo("no botão"); vale(tem(t, "Meus ajustes"), f"no botão: a tela inicial é a da pessoa {[x for x in t if len(x) > 3][:8]}"); vale(espera(lambda: assistente()["ligado"], 40), f"no botão: o assistente continua {assistente()}"); r = responde(); vale(r is not False, f"no botão: o Início leva ao launcher {r}")
     sh(f"kill -9 $(pidof {P})"); time.sleep(3); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); t = le(True); vale(not termo(t) and tem(t, "Meus ajustes"), "no botão: aberto de novo, o termo não volta")
     print("== por arquivo", flush=True); pagina(versoes=[]); prepara(NOVAS["1790"], True)
