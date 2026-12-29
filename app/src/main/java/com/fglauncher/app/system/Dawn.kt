@@ -54,6 +54,12 @@ class Dawn(private val hub: Hub) {
         val what = IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) }
         runCatching { if (Build.VERSION.SDK_INT >= 33) hub.app.registerReceiver(bell, what, Context.RECEIVER_NOT_EXPORTED) else hub.app.registerReceiver(bell, what) }
         hub.scope.launch { delay(1_500); booted() }
+        // Nascido com a TV apagada, trocado por uma versão nova ou encerrado por ela para poupar memória, o launcher não viu a TV apagar. Sem isto, na manhã
+        // seguinte ele não saberia que ela acordou, e o que a pessoa escolheu para abrir ao ligar não abria.
+        if (!power.isInteractive) hub.scope.launch {
+            val mine = withContext(Dispatchers.IO) { hub.apps.wasHome() }
+            if (mine && darkAt == 0L && !power.isInteractive) { darkAt = now(); before = hub.app.packageName; Log.i("FG", "nascido com a TV apagada, com o launcher na frente") }
+        }
     }
 
     private fun slept() {

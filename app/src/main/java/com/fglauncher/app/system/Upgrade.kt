@@ -69,7 +69,11 @@ object Upgrade {
         if (left > 0) notes(hub.app).edit().remove("saiu").apply()
         // A troca fecha o launcher, e a TV mostra o que estava atrás dele. Se ele estava na tela, volta para ela, venha de onde vier o recado: numa TV
         // lenta, o assistente acorda o launcher antes do aviso do Android. Sem o aviso, só vale por uns minutos, para não tirar ninguém de um filme.
-        if (left > 0 && (told || System.currentTimeMillis() - left in 0..BACK) && !MainActivity.visible) runCatching { Actions.home(hub.app) }
+        val back = left > 0 && (told || System.currentTimeMillis() - left in 0..BACK)
+        // Trocado de madrugada, com a TV apagada, o launcher não sabe quem estava na tela; o registro de uso da TV sabe. Se era ele, é nele que ela acorda, e
+        // não no aplicativo que ficou atrás.
+        val asleep = !back && !hub.app.getSystemService(android.os.PowerManager::class.java).isInteractive && withContext(Dispatchers.IO) { hub.apps.wasHome() }
+        if ((back || asleep) && !MainActivity.visible) { if (asleep) Log.i("FG", "trocado com a TV apagada: ela acorda no launcher"); runCatching { Actions.home(hub.app) } }
         val c = hub.store.now; val tv = hub.tv
         if (c.helperOn && c.helperKeep) hub.scope.launch {
             var lost = false

@@ -417,9 +417,9 @@ if os.environ.get("TERMO"):
         if not espera(lambda: frente() == P, 45): print("   o launcher não veio sozinho:", frente(), flush=True); sh(f"am start -W -n {P}/.MainActivity")
         time.sleep(8); t = le_termo("por arquivo")
         # Do Android 14 em diante, a instalação por arquivo guarda o assistente. O launcher tem isso a dizer, e só diz depois do termo.
-        if API >= 34: vale(espera(lambda: tem(le(True), "Religar o assistente"), 40), "por arquivo: depois do termo, oferece religar o assistente"); foto(f"{API}-t2-religar")
+        if API >= 34: vale(acha("Religar o assistente", 12) is not None, "por arquivo: depois do termo, oferece religar o assistente"); foto(f"{API}-t2-religar")
     if API >= 31:
-        print("== sozinha, com a TV apagada", flush=True); pagina(); prepara(NOVAS["1790"], True, {"updates": "AUTO"}); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(3); sh("input keyevent 223")
+        print("== sozinha, com a TV apagada", flush=True); pagina(); prepara(NOVAS["1790"], True, {"updates": "AUTO"}); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow; appops set {P} GET_USAGE_STATS allow"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4); print("   na tela, antes de apagar:", frente(), flush=True); sh("input keyevent 223")
         vale(espera(lambda: versao() == "1890", 240), f"sozinha: atualizou com a TV apagada ({versao()})"); time.sleep(25); vale("mWakefulness=Awake" not in sh("dumpsys power | grep mWakefulness="), "sozinha: a TV continua apagada"); sh("input keyevent 224"); time.sleep(3); sh("wm dismiss-keyguard"); time.sleep(9)
         vale(frente() == P, f"sozinha: ao ligar a TV, o launcher está lá ({frente()})"); le_termo("sozinha")
     sh("settings delete global fg_termo"); q = quedas(); vale(not q, f"sem queda {q[:3]}"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-30:])); print("subirtermo:", len(falhas), "falhas", falhas)

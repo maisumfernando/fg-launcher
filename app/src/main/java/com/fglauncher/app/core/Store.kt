@@ -50,7 +50,8 @@ class Store(context: Context, private val scope: CoroutineScope = CoroutineScope
             val temp = File(file.path + ".novo")
             // Há quem desligue a TV na tomada. Sem esperar o texto chegar ao armazenamento, o arquivo novo podia tomar o lugar do bom ainda vazio.
             temp.outputStream().use { o -> o.write(json.encodeToString(Config.serializer(), value).toByteArray()); o.flush(); runCatching { o.fd.sync() } }
-            if (file.exists()) file.copyTo(backup, overwrite = true)
+            // A cópia da anterior é um cuidado a mais: se ela falhar, a mudança da pessoa é gravada do mesmo jeito.
+            if (file.exists()) runCatching { file.copyTo(backup, overwrite = true) }
             check(temp.renameTo(file))
         }
     }

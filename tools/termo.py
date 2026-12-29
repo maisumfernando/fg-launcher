@@ -32,6 +32,9 @@ def desce_ate(rotulo, vezes=40):
 def foco_de(t): n = focado(t); return nome(n) if n is not None else ""
 def registro(): return [l.split("): ", 1)[-1][:170] for l in adb("logcat", "-d", "-s", "FG:*").splitlines() if "beginning" not in l][-12:]
 fala_pt = fala("pt-BR")
+def inicio():
+    """O botão Início. No Android 8, as teclas da bancada não passam pelo assistente nem chamam a tela inicial: ali se faz o pedido que o botão faria."""
+    c.aperta("inicio") if API >= 31 else sh("am start -a android.intent.action.MAIN -c android.intent.category.HOME")
 def pasta(quando):
     """O que há na pasta do launcher: diz se uma configuração sumiu do disco ou se ele não a leu."""
     print(f"   {quando}:", " | ".join(x.strip()[-70:] for x in sh(f"run-as {P} ls -l files/ | grep -E 'config|quedas|partidas|recuperado'").splitlines()), "|", sh(f"run-as {P} cat files/config.json").replace("\n", " ")[:170], "|", sh("df /data | tail -1").strip()[-60:], flush=True)
@@ -64,14 +67,14 @@ com(**MEU, textScale=130); esquece(); abre(); foto(f"termo-{API}-grande"); n, vi
 print("== quem não aceita", flush=True)
 esquece(); com(**MEU); assistente(True); time.sleep(4); c.aperta("voltar"); time.sleep(.6); c.aperta("dir"); time.sleep(.4); c.aperta("ok"); time.sleep(3); foto(f"termo-{API}-recusou"); t = tela(); vale(tem("Sem o aceite", textos(t)) and tem("Desinstalar", textos(t)), f"a tela diz como tirar o launcher ({textos(t)[:3]})"); vale("Abrir a tela original" in foco_de(t), f"com o foco na saída ({foco_de(t)})")
 vale('name="recusado" value="1"' in guardou(), "a recusa ficou guardada"); time.sleep(6); adb("logcat", "-c"); c.aperta("ok"); time.sleep(6); foto(f"termo-{API}-original"); f = frente(); vale(f != P, f"um OK abre a tela original da TV ({f})")
-time.sleep(12); vale(frente() != P, f"e ela fica: o launcher não a toma ({frente()})"); c.aperta("inicio"); time.sleep(5); vale(frente() != P, f"o Início é o da TV ({frente()})"); print("   ", registro(), flush=True)
+time.sleep(12); vale(frente() != P, f"e ela fica: o launcher não a toma ({frente()})"); inicio(); time.sleep(5); vale(frente() != P, f"o Início é o da TV ({frente()})"); print("   ", registro(), flush=True)
 sh("input keyevent 223"); time.sleep(5); sh("input keyevent 224"); time.sleep(9); vale(frente() != P, f"depois de dormir e acordar, também ({frente()})")
 pasta("antes de instalar por cima"); adb("logcat", "-c"); print("   ", adb("install", "-r", "-g", "app/build/outputs/apk/completa/debug/app-completa-debug.apk", limite=200).strip()[-60:]); time.sleep(14); pasta("depois"); print("   ", registro(), flush=True); vale(frente() != P, f"nem uma versão nova o traz de volta sozinho ({frente()})")
 abre(); t = textos(); vale(tem("Sem o aceite", t), f"aberto pelo ícone, ele explica e oferece ler de novo ({t[:2]})"); c.aperta("dir", "dir", "ok"); time.sleep(2.5); n, _ = desce_ate(ACEITO); vale(n is not None, "o termo está lá"); c.aperta("ok"); time.sleep(4); t = textos(); vale(tem("Calculadora", t) and guardado().get("theme") == "acai", f"aceito, volta tudo como era ({t[:10]})")
-assistente(True); time.sleep(5); sh("am start -W -a android.settings.SETTINGS"); time.sleep(4); c.aperta("inicio"); vale(espera(lambda: frente() == P, 12), f"e o Início volta a ser do launcher ({frente()})")
+if API >= 31: assistente(True); time.sleep(5); sh("am start -W -a android.settings.SETTINGS"); time.sleep(4); c.aperta("inicio"); vale(espera(lambda: frente() == P, 12), f"e o Início volta a ser do launcher ({frente()})")
 
 print("== o launcher como tela inicial do Android", flush=True)
-assistente(False); sh(f"cmd package set-home-activity {P}/.MainActivity"); esquece(); com(**MEU); c.aperta("voltar"); time.sleep(.6); c.aperta("dir"); time.sleep(.4); c.aperta("ok"); time.sleep(3); c.aperta("ok"); time.sleep(6); vale(frente() != P, f"recusado, a tela original abre ({frente()})"); sh("am start -W -a android.settings.SETTINGS"); time.sleep(4); c.aperta("inicio"); espera(lambda: frente() not in (P, "com.android.tv.settings"), 15); f = frente(); foto(f"termo-{API}-padrao"); vale(f not in (P, "com.android.tv.settings"), f"e o Início também leva a ela ({f})")
+assistente(False); sh(f"cmd package set-home-activity {P}/.MainActivity"); esquece(); com(**MEU); c.aperta("voltar"); time.sleep(.6); c.aperta("dir"); time.sleep(.4); c.aperta("ok"); time.sleep(3); c.aperta("ok"); time.sleep(6); vale(frente() != P, f"recusado, a tela original abre ({frente()})"); sh("am start -W -a android.settings.SETTINGS"); time.sleep(4); inicio(); espera(lambda: frente() not in (P, "com.android.tv.settings"), 15); f = frente(); foto(f"termo-{API}-padrao"); vale(f not in (P, "com.android.tv.settings"), f"e o Início também leva a ela ({f})")
 
 print("== com outro aplicativo na frente", flush=True)
 esquece(); com(**MEU, startApp="app:com.android.vending"); assistente(True); sh("am start -W -a android.settings.SETTINGS"); time.sleep(5); q = frente(); sh(f"kill -9 $(pidof {P})") ; time.sleep(20); vale(frente() == q, f"com o termo por responder, ele não passa por cima de {q} ({frente()})")

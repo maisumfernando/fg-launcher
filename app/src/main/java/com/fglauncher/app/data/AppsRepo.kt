@@ -198,10 +198,16 @@ class AppsRepo(private val app: Context, private val store: Store, private val s
     }
 
     /** O aplicativo que está na frente, pelo registro de uso da TV: só para quando o assistente não está ligado para dizer. */
-    fun latest(): String? = runCatching {
-        val end = System.currentTimeMillis(); val e = android.app.usage.UsageEvents.Event(); var last: String? = null
-        val all = app.getSystemService(UsageStatsManager::class.java).queryEvents(end - 6 * 3_600_000L, end)
-        while (all.hasNextEvent()) { all.getNextEvent(e); if (e.eventType == @Suppress("DEPRECATION") android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) last = e.packageName }
+    fun latest(): String? = last(6)?.first
+
+    /** A tela inicial do launcher foi a última coisa que esteve na frente. É o que diz, com a TV apagada, onde ela vai acordar. */
+    fun wasHome(): Boolean = last(24).let { it?.first == app.packageName && it?.second == com.fglauncher.app.MainActivity::class.java.name }
+
+    /** A última tela que esteve na frente: o aplicativo e o nome dela. */
+    private fun last(hours: Int): Pair<String, String?>? = runCatching {
+        val end = System.currentTimeMillis(); val e = android.app.usage.UsageEvents.Event(); var last: Pair<String, String?>? = null
+        val all = app.getSystemService(UsageStatsManager::class.java).queryEvents(end - hours * 3_600_000L, end)
+        while (all.hasNextEvent()) { all.getNextEvent(e); if (e.eventType == @Suppress("DEPRECATION") android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND) last = e.packageName to e.className }
         last
     }.getOrNull()
 

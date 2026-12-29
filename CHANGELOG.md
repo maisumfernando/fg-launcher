@@ -16,6 +16,7 @@ Ligar a TV
 - "Ao ligar a TV, abrir" não aceita mais o que desliga ou reinicia a TV, nem dentro de um comando ou de uma tecla. Até a 1.7 dava para escolher, e a TV reiniciaria ou apagaria a cada vez que ligasse. Quem tinha escolhido volta para a tela inicial, com um aviso, e numa macro só esse passo é pulado
 - Se a TV reiniciar três vezes seguidas logo depois de ligar, seja qual for o motivo, o launcher abre mais leve, sem fundo em movimento, câmeras ao vivo nem aplicativo de partida, explica o que fez e devolve tudo com um OK
 - "Desfazer tudo o que mudei na TV" apaga o ajuste que não existia antes, em vez de deixar um texto vazio no lugar dele. Nos ajustes do HDMI, o Android 12 não aceita um texto vazio ao ligar; os que a 1.7 deixou assim são apagados quando a 1.8 abre
+- Trocado por uma versão nova de madrugada, com a TV apagada, o launcher é o que você vê ao ligar, e não o aplicativo que ficou atrás dele
 
 Continuar assistindo
 - A fileira mostra só o que foi assistido de verdade nos últimos 30 dias, do mais recente para o mais antigo, com a imagem, o episódio e o ponto onde parou, quando o aplicativo conta. Sugestões e novidades dos aplicativos ficam de fora
@@ -49,6 +50,7 @@ Atualizações
 Configurações que não se perdem
 - Até a 1.7, três quedas do launcher em dois minutos, em qualquer tela, apagavam temas, botões, fileiras e câmeras, sem aviso. Agora só quedas ao abrir contam, o launcher volta mais leve em vez de zerado, e uma janela conta o que houve e oferece tudo de volta
 - Quem perdeu as configurações numa versão anterior recebe a oferta de recuperá-las, quando a cópia ainda está na TV
+- Se a TV não deixar abrir o arquivo das configurações, o launcher tenta de novo e, se ainda assim não der, guarda o arquivo e o oferece de volta. Antes, o de fábrica tomava o lugar dele
 
 Permissões
 - "Liberar tudo de uma vez" libera mesmo tudo: as dez da lista, com Dispositivos por perto e Som da TV, que ficavam de fora. A janela diz antes para que serve a que o Android chama de microfone
