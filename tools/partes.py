@@ -155,7 +155,8 @@ ALL = {**NOVO, **MESA, **BOTOES, **CAMERAS, **PAPEIS, **MELHORIAS, **TUDO, **DOZ
 asked = os.environ.get("PEDIDO", "").strip(); message = os.environ.get("MENSAGEM", "")
 if "#" in asked or "Test" in asked: chosen = {"celular" if "Celular" in asked else "pedido": (asked, "1")}
 elif asked: chosen = {k: PEDE[k] for k in asked.split(",") if k in PEDE}
-elif "[telas]" in message or not message: chosen = ALL
+# "aovivo" baixa os arquivos oficiais desta versão, que só existem depois de publicada: fica para quando se pede.
+elif "[telas]" in message or not message: chosen = {k: v for k, v in ALL.items() if k != "aovivo"}
 elif "[cine]" in message: chosen = {"cine": ALL["cine"]}
 else:
     some = re.search(r"\[novo:([\w,]+)\]", message)

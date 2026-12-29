@@ -20,7 +20,7 @@ jobs:
   montar:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[telas]') || contains(github.event.head_commit.message, '[cine]') || contains(github.event.head_commit.message, '[novo')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 70
     outputs:
       partes: ${{ steps.partes.outputs.partes }}
       iphone: ${{ steps.partes.outputs.iphone }}
