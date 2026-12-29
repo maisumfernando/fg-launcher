@@ -40,7 +40,9 @@ Não servem, lidos os termos em 29/12/2026: OKX, Coinbase, Kraken, Gemini, CoinD
 
 ## As provas
 
-`CotacoesTest` (unidade) e `CotacoesTelasTest` (TV simulada) usam respostas verdadeiras de 29/12/2026, guardadas em `cotacoes.zip`, por meio de `MercadoFalso`. As partes são `cotacoes`, `cotacoesmais`, `cotacoescasa`, `cotacoes14`, `cotacoesfraca`, `cotacoesidiomas`, `cotacoestemas` e `cotacoes4k`. `cotacoesfontes` e `cotacoesfontes8` falam com as fontes de verdade: uma falha ali pode ser só a fonte fora do ar.
+`CotacoesTest` (unidade) e `CotacoesTelasTest` (TV simulada) usam respostas verdadeiras de 29/12/2026, guardadas em `cotacoes.zip`, por meio de `MercadoFalso`. As partes são `cotacoes`, `cotacoesmais`, `cotacoescasa`, `cotacoes14`, `cotacoesfraca`, `cotacoesidiomas`, `cotacoestemas`, `cotacoesleve` e `cotacoes4k`. `cotacoesfontes` e `cotacoesfontes8` falam com as fontes de verdade: uma falha ali pode ser só a fonte fora do ar.
+
+O Android 12 simulado às vezes derruba o launcher quando se fecha uma lista que rolava depressa ("Impossible totalDuration 0", dentro do próprio Android, sem nada do launcher na pilha). Não é das Cotações: em 29/12/2026 a mesma prova derrubou o Futebol na oitava volta e deixou as Cotações passarem as 24. Por isso a medida de leveza roda no Android 14 e no 8.
 
 ## O que falta para entrar na 1.9
 

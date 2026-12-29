@@ -170,12 +170,6 @@ class CotacoesTelasTest {
         val c0 = android.os.Process.getElapsedCpuTime(); Thread.sleep(8_000); log("LEVEZA página parada por 8 s: ${android.os.Process.getElapsedCpuTime() - c0} ms de processador"); telao(); Thread.sleep(4_000); val c1 = android.os.Process.getElapsedCpuTime(); Thread.sleep(8_000); log("LEVEZA telão parado por 8 s: ${android.os.Process.getElapsedCpuTime() - c1} ms de processador")
     }
 
-    // PROVISÓRIO: de quem é a queda do Android 12 ao fechar uma lista rolada depressa.
-    private fun queda(nome: String, medir: Boolean, abrir: () -> Unit) { repeat(12) { n -> abrir(); Thread.sleep(3_000); if (medir) sh("dumpsys gfxinfo ${app.packageName} reset"); repeat(40) { key(down, gap = 110) }; if (medir) sh("dumpsys gfxinfo ${app.packageName}"); log("QUEDA $nome, volta ${n + 1}: rolou"); fecha(); Thread.sleep(1_500); log("QUEDA $nome, volta ${n + 1}: fechou") } }
-    @Test fun q12_queda_futebol() = queda("futebol com medida", true) { abre("football") }
-    @Test fun q13_queda_moedas() = queda("moedas com medida", true) { aba("COINS"); ate("as cem maiores", 60_000) { tem("BNB") } }
-    @Test fun q14_queda_moedas_sem() = queda("moedas sem medida", false) { aba("COINS"); ate("as cem maiores", 60_000) { tem("BNB") } }
-
     /** As fontes de verdade, agora, desta TV. Uma que mudou de jeito aparece aqui; uma que recusa os computadores do GitHub só é anotada. */
     @Test fun q11_fontes_de_verdade() {
         main { Moment.clock = { System.currentTimeMillis() / 1000 }; repo.web = { Http.text(it) }; repo.start = { u, n -> Http.text(u, mapOf("Range" to "bytes=0-$n")) }; repo.stream = { u, f -> Http.pour(u, f) }; repo.breath = { if (it == Source.COINLORE) 1_100 else 250 } }
