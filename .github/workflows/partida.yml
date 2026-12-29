@@ -20,7 +20,8 @@ jobs:
       matrix:
         include:
           - { nome: socorre11, caso: socorre, api: 30 }
-          - { nome: socorre11-antes, caso: socorre, api: 30, antes: '1' }
+          - { nome: desfaz12, caso: desfaz, api: 31 }
+          - { nome: desfaz12b, caso: desfaz, api: 31 }
     name: ${{ matrix.nome }}
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +47,6 @@ jobs:
           CASO: ${{ matrix.caso }}
           SOCORRO: ${{ matrix.socorro || '1' }}
           VERSAO: conserto
-          ANTES: ${{ matrix.antes }}
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
