@@ -1,0 +1,52 @@
+# Só para conferir antes de entregar: a 1.7.1 já assinada entra por cima da 1.7 publicada. Nada é publicado. Ver OFICIAL em tools/subir.py.
+name: Conferir a assinada
+on:
+  push:
+    branches: ['ensaio/controle-1.7']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  tv:
+    if: contains(github.event.head_commit.message, '[oficial]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [30, 31, 34]
+    name: oficial${{ matrix.api }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: assinados, path: /tmp/assinados, run-id: '52481372367', github-token: '${{ github.token }}' }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app/build/outputs/apk/publicas; cp /tmp/assinados/FG-Launcher.apk app/build/outputs/apk/publicas/1791.apk
+          # O arquivo que o launcher baixa sozinho: igual ao outro, e fora da conta da página.
+          gh release download v1.7 -p FG-Launcher-atualizacao.apk -O app/build/outputs/apk/publicas/1790.apk -R "$GITHUB_REPOSITORY"
+          bash tools/conferir_assinados.sh /tmp/assinados 1.7.1 tools/impressao.txt
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install --quiet pillow
+          sudo timeout 120 apt-get update -qq; sudo timeout 240 apt-get install -y -qq tesseract-ocr tesseract-ocr-por > /dev/null || true
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          TESTE: aovivo
+          MIDIA: ''
+          TELA: 1920x1080 320
+          OFICIAL: '1'
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash tools/emulador.sh
+      - if: always()
+        run: python3 tools/capturas_no_registro.py telas
+      - run: grep -q "PUBLICACAO VIVA" /tmp/resultado.txt

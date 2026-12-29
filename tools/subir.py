@@ -330,6 +330,20 @@ def verifica(nome):
 def em_dia(t, v): return tem(t, "Você já tem a versão mais nova", f"Esta é a versão {v}") and not tem(t, "Atualizar agora")
 def oferece(t, v): return tem(t, f"FG Launcher {v}") and ofertou(t)
 
+if os.environ.get("OFICIAL"):
+    # Antes de entregar: os dois arquivos com a assinatura de verdade, a 1.7 publicada e a 1.7.1 assinada, instalada por arquivo como o dono vai fazer.
+    servidor.kill()
+    for n, a in NOVAS.items(): print(n, hashlib.sha256(open(a, "rb").read()).hexdigest(), flush=True)
+    print("== a 1.7 oficial, em uso, recebe a 1.7.1 assinada, por arquivo", flush=True); prepara(NOVAS["1790"], True); vale(versao() == "1790" and assistente()["ligado"], f"na 1.7 oficial, o assistente está ligado ({versao()})"); foto(f"{API}-o-1.7")
+    if vale(por_arquivo(NOVAS["1791"]), "a tela de instalação do Android abriu"):
+        vale(espera(lambda: versao() == "1791", 90), f"instalou por cima ({versao()})"); time.sleep(2); foto(f"{API}-o-logo")
+        volta(f"{API}-o", lambda: c.aperta("ok")) if API >= 34 else religou("sem abrir nada, o assistente voltou"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
+        abre(); foto(f"{API}-o-nova"); confere("a 1.7.1 oficial sobre a 1.7 oficial", "1791"); foto(f"{API}-o-ajustes")
+        print("== desligando e ligando a TV", flush=True); adb("reboot"); time.sleep(15); adb("wait-for-device", limite=300); vale(espera(lambda: sh("getprop sys.boot_completed").strip() == "1", 240), "a TV ligou"); time.sleep(30); adb("root"); time.sleep(4); adb("wait-for-device"); sh("wm dismiss-keyguard; settings put global hide_error_dialogs 1"); print("na frente:", frente(), flush=True); foto(f"{API}-o-ligou")
+        antes = sh("cat /proc/sys/kernel/random/boot_id").strip(); time.sleep(120); vale(sh("cat /proc/sys/kernel/random/boot_id").strip() == antes, "dois minutos depois, a TV continua ligada"); abre(); confere("depois de desligar e ligar", "1791"); foto(f"{API}-o-fim")
+    q = [l for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]; vale(not q, f"sem queda {q[:3]}"); print("oficial:", len(falhas), "falhas", falhas, flush=True)
+    if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
+    raise SystemExit(0)
 if AOVIVO:
     # Depois de publicar, tudo de verdade: a página que está no ar, o GitHub e os arquivos oficiais. É o que cada pessoa vai viver.
     servidor.kill(); print("== a 1.6 oficial recebe a 1.7.1 oficial, instalada à mão", flush=True); prepara(f"{PASTA}/v1.6.apk", True); vale(assistente()["ligado"], "na 1.6, o assistente está ligado"); r = adb("install", "-r", NOVAS["1791"]); vale("Success" in r, f"a 1.7.1 instalou por cima ({r.strip()[-80:]})")
