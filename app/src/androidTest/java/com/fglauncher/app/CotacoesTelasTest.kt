@@ -2,6 +2,7 @@ package com.fglauncher.app
 
 import android.content.Intent
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -51,7 +52,12 @@ class CotacoesTelasTest {
     private val cortadas = ArrayList<String>()
     private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); leitor.cortados().ifEmpty { null }?.let { log("LETRA CORTADA em $name: $it"); cortadas += "$name: $it" }; leitor.encurtados().ifEmpty { null }?.let { log("encurtado em $name: ${it.take(12)}") }; leitor.confere(name) }
     private fun key(vararg k: Int, gap: Long = 280) = k.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
-    private fun hold() { sh("input keyevent --longpress $ok"); Thread.sleep(700) }
+    /** Um dedo que segura de verdade, com o tempo passando: numa TV lenta, o "--longpress" chega como um toque curto. */
+    private fun hold() {
+        val t = SystemClock.uptimeMillis(); val ui = ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+        fun manda(action: Int, n: Int) = ui.injectInputEvent(KeyEvent(t, SystemClock.uptimeMillis(), action, ok, n, 0, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, if (n > 0) KeyEvent.FLAG_LONG_PRESS or KeyEvent.FLAG_FROM_SYSTEM else KeyEvent.FLAG_FROM_SYSTEM, android.view.InputDevice.SOURCE_DPAD), false)
+        manda(KeyEvent.ACTION_DOWN, 0); Thread.sleep(550); manda(KeyEvent.ACTION_DOWN, 1); Thread.sleep(450); manda(KeyEvent.ACTION_UP, 0); Thread.sleep(700)
+    }
     private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(250) }
     private fun home() { ins.runOnMainSync { Actions.home(app) }; leitor.espera(12_000) { MainActivity.visible }; Thread.sleep(1_000) }
     private fun log(s: String) = android.util.Log.i("FGTESTE", s)
@@ -60,9 +66,10 @@ class CotacoesTelasTest {
     private fun tem(texto: String) = textos().any { texto in it }
     private fun foco() = leitor.foco()?.texto.orEmpty().replace('\u00A0', ' ')
     private fun main(f: () -> Unit) = ins.runOnMainSync(f)
-    private fun abre(id: String = "market") { main { ToolsActivity.open(app, id) }; assertTrue("as cotações abrem com foco: ${textos().take(30)}", leitor.espera(20_000) { leitor.foco() != null }) }
-    private fun toca(texto: String) { assertTrue("há \"$texto\": ${textos().take(70)}", leitor.espera(9_000) { leitor.focarTitulo(texto) }); Thread.sleep(350); key(ok); Thread.sleep(500) }
-    private fun ate(o_que: String, prazo: Long = 25_000, f: () -> Boolean) = assertTrue("$o_que: ${textos().take(70)}; sem resposta guardada: ${falso.falta}", leitor.espera(prazo) { f() })
+    private fun abre(id: String = "market") { main { ToolsActivity.open(app, id) }; ate("as cotações abrem com foco", 20_000) { leitor.foco() != null } }
+    private fun toca(texto: String) { ate("há \"$texto\"", 9_000) { leitor.focarTitulo(texto) }; Thread.sleep(350); key(ok); Thread.sleep(500) }
+    /** O que estava à mostra só é lido depois da espera: antes, a tela ainda está mudando. */
+    private fun ate(o_que: String, prazo: Long = 25_000, f: () -> Boolean) { val veio = leitor.espera(prazo) { f() }; if (!veio) shot("falha-" + o_que.filter { it.isLetterOrDigit() || it == ' ' }.trim().replace(' ', '-').take(40)); assertTrue("$o_que: ${textos().take(70)}; sem resposta guardada: ${falso.falta}", veio) }
     /** Volta à tela inicial das Cotações numa aba, sem depender de onde o teste anterior parou. */
     private fun aba(nome: String) { Drawer.put("cotacoes.aba", nome); fecha(); abre() }
     private fun fecha() { main { com.fglauncher.app.remote.Front.now?.takeIf { it is ToolsActivity }?.finish() }; Thread.sleep(700) }
@@ -78,7 +85,7 @@ class CotacoesTelasTest {
 
     /** A lista, a página de um ativo, o gráfico lido com as setas e a volta ao mesmo lugar. */
     @Test fun q01_lista_e_pagina() {
-        abre(); ate("os preços chegam") { tem("R$ 272.211") && tem("13,75%") }; assertTrue("começa no primeiro: ${foco()}", foco().startsWith("Bitcoin")); shot("q01-1-lista", 2_000)
+        abre(); ate("os preços chegam") { tem("R$ 272.211") && tem("R$ 656,53") }; assertTrue("começa no primeiro: ${foco()}", foco().startsWith("Bitcoin")); shot("q01-1-lista", 2_000)
         key(down, down); assertTrue("a seta desce: ${foco()}", foco().startsWith("XRP")); ate("e o lado mostra o que está em foco") { tem("R$ 4,2427") }; shot("q01-2-lista-xrp", 2_000)
         key(ok); ate("a página abre no período") { foco() == "1 dia" && tem("Faixa de um ano") }; shot("q01-3-pagina", 2_200); assertTrue("diz de quando é o preço", tem("muda a cada 2 minutos") && tem("Preço das 16:16"))
         toca("6 meses"); ate("o período muda") { textos().any { it.startsWith("6 meses: ") } }; toca("Velas"); toca("Médias"); toca("Força"); shot("q01-4-velas", 2_000)
@@ -111,7 +118,7 @@ class CotacoesTelasTest {
     /** Um ativo na tela inicial, nos atalhos e no painel, e as Cotações na segunda fileira de fábrica. */
     @Test fun q05_em_casa() {
         conf { it.copy(shortcuts = Config.defaultShortcuts, shortcutsBelow = Config.defaultBelow) }; home(); assertTrue("Cotações nos atalhos de fábrica, na segunda fileira", hub.store.now.shortcutsBelow.last() == "tool:market")
-        abre(); ate("os preços") { tem("R$ 272.211") }; hold(); ate("o menu do ativo") { tem("Avisar do preço") }; shot("q05-1-menu"); toca("Pôr na tela inicial e nos atalhos"); ate("onde pôr") { tem("Na tela inicial") }; toca("Na tela inicial"); toca("Nos atalhos"); shot("q05-2-onde"); assertTrue("tool:market:coin:90" in hub.store.now.favorites && "tool:market:coin:90" in hub.store.now.shortcuts)
+        abre(); ate("os preços") { tem("R$ 272.211") }; hold(); ate("o menu do ativo") { tem("Pôr na tela inicial e nos atalhos") }; shot("q05-1-menu"); toca("Pôr na tela inicial e nos atalhos"); ate("onde pôr") { tem("Na tela inicial") }; toca("Na tela inicial"); toca("Nos atalhos"); shot("q05-2-onde"); assertTrue("tool:market:coin:90" in hub.store.now.favorites && "tool:market:coin:90" in hub.store.now.shortcuts)
         conf { it.copy(favorites = listOf("tool:market:coin:90", "tool:market:fx:USD", "tool:market:metal:XAU", "tool:market:rate:selic", "tool:market") + it.favorites.filter { f -> !f.startsWith("tool:market") }) }; home(); ate("os cartões têm o preço") { textos().any { "R$ 272.211" in it } && textos().any { "13,75%" in it } }; shot("q05-3-inicio", 2_500)
         assertTrue(leitor.focar { "BTC" in it && "272.211" in it }); shot("q05-4-inicio-foco"); key(ok); ate("abre na página dele") { tem("Faixa de um ano") }; key(back); ate("e volta para a tela inicial") { MainActivity.visible }
         home(); assertTrue("o atalho está à mostra: ${textos()}", leitor.espera(9_000) { leitor.focarTitulo("Cotações") || run { key(down, gap = 200); false } }); shot("q05-5-atalhos", 1_200)
@@ -131,8 +138,8 @@ class CotacoesTelasTest {
     }
 
     @Test fun q07_sem_internet() {
-        falso.fora = true; abre(); ate("sem nada guardado, diz que ninguém respondeu") { tem("Sem resposta de") }; shot("q07-1-nada", 1_500); for (a in listOf("VIEW", "COINS", "BONDS", "PLAY")) { aba(a); Thread.sleep(2_500); assertTrue("$a abre com foco", leitor.foco() != null); shot("q07-2-$a", 300) }
-        falso.fora = false; main { repo.hurry() }; aba("MINE"); ate("a internet voltou", 60_000) { tem("R$ 272.211") }; runBlocking { repo.save(true) }; falso.fora = true; Moment.clock = { MercadoFalso.AGORA + 40 * 60 }; main { repo.hurry() }; fecha(); abre(); ate("o preço velho leva a hora dele") { tem("16:16") && tem("Sem resposta de") }; shot("q07-3-parado", 1_500); key(ok); ate("e a página diz que parou") { tem("Parado: ") }; shot("q07-4-pagina-parada", 1_500)
+        falso.fora = true; abre(); ate("sem nada guardado, diz que ninguém respondeu") { tem("Nenhuma fonte respondeu") }; shot("q07-1-nada", 1_500); for (a in listOf("VIEW", "COINS", "BONDS", "PLAY")) { aba(a); Thread.sleep(2_500); assertTrue("$a abre com foco", leitor.foco() != null); shot("q07-2-$a", 300) }
+        falso.fora = false; main { repo.hurry() }; aba("MINE"); ate("a internet voltou", 60_000) { tem("R$ 272.211") }; runBlocking { repo.save(true) }; falso.fora = true; Moment.clock = { MercadoFalso.AGORA + 40 * 60 }; main { repo.hurry() }; fecha(); abre(); ate("o preço velho leva a hora dele") { tem("16:16") && tem("Nenhuma fonte respondeu") }; shot("q07-3-parado", 1_500); key(ok); ate("e a página diz que parou") { tem("Parado: ") }; shot("q07-4-pagina-parada", 1_500)
         conf { it.copy(favorites = listOf("tool:market:coin:90", "tool:market:fx:USD") + it.favorites) }; home(); shot("q07-5-inicio-parado", 2_000)
     }
 
@@ -149,6 +156,8 @@ class CotacoesTelasTest {
     /** O peso: quanto tempo a tela leva para abrir e quantos quadros atrasam ao andar pela lista e pelo gráfico. */
     @Test fun q10_leveza() {
         fun quadros(nome: String, f: () -> Unit) { sh("dumpsys gfxinfo ${app.packageName} reset"); f(); log("LEVEZA $nome: " + sh("dumpsys gfxinfo ${app.packageName}").lines().filter { "Total frames" in it || "Janky frames:" in it || "50th" in it || "90th" in it }.joinToString("; ") { it.trim() }) }
+        // O futebol, que já existia, serve de medida: a tela nova não pode pesar mais do que ele.
+        abre("football"); Thread.sleep(5_000); quadros("futebol, para comparar") { repeat(24) { key(if (it < 12) down else up, gap = 130) } }; fecha()
         abre(); ate("os preços", 60_000) { tem("R$ 272.211") }; Thread.sleep(3_000); quadros("lista") { repeat(24) { key(if (it < 12) down else up, gap = 130) } }
         aba("COINS"); ate("as cem maiores", 60_000) { tem("BNB") }; Thread.sleep(3_000); quadros("cem moedas") { repeat(40) { key(down, gap = 110) } }; aba("VIEW"); Thread.sleep(6_000); quadros("panorama") { repeat(10) { key(down, gap = 200) }; repeat(10) { key(up, gap = 200) } }
         fecha(); abre("market:coin:90"); ate("a página", 60_000) { tem("Faixa de um ano") }; toca("1 ano"); Thread.sleep(3_000); key(down); quadros("cursor no gráfico") { repeat(40) { key(left, gap = 70) } }

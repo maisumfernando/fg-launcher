@@ -67,7 +67,7 @@ internal object Hue {
     /** A cor de uma letra. Parado, o tom de apoio: zero não é nem uma coisa nem outra. */
     fun ink(c: Colors, v: Double): Color = if (abs(v) < 0.005) c.muted else if ((v > 0) != swapped) green(c) else red(c)
     /** A cor de uma barra ou de um pedaço do mapa, com letra por cima. */
-    fun fill(up: Boolean): Color = if (up != swapped) Color(0xFF1F9A45) else Color(0xFFD2494B)
+    fun fill(up: Boolean): Color = if (up != swapped) Color(0xFF1B873C) else Color(0xFFC94042)
     fun line(c: Colors, up: Boolean): Color = if (up != swapped) (if (c.dark) Color(0xFF3FBF5E) else Color(0xFF12842F)) else if (c.dark) Color(0xFFF0696A) else Color(0xFFD03B3D)
     /** As linhas de ativos diferentes no mesmo gráfico, sempre nesta ordem: foram escolhidas para se distinguirem também por quem é daltônico. */
     fun series(c: Colors): List<Color> = if (c.dark) listOf(Color(0xFF338CED), Color(0xFFE76624), Color(0xFF00A888), Color(0xFFD28E05), Color(0xFFE24D8B)) else listOf(Color(0xFF257DE0), Color(0xFFF47230), Color(0xFF00B894), Color(0xFFF2A600), Color(0xFFEE7FAC))

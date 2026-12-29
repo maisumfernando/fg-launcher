@@ -79,6 +79,7 @@ import com.fglauncher.app.ui.kit.Typing
 import com.fglauncher.app.ui.kit.body
 import com.fglauncher.app.ui.kit.edge
 import com.fglauncher.app.ui.kit.info
+import com.fglauncher.app.ui.kit.enterOn
 import com.fglauncher.app.ui.kit.keepFocus
 import com.fglauncher.app.ui.kit.lane
 import com.fglauncher.app.ui.kit.rememberTouch
@@ -122,10 +123,10 @@ internal fun Panorama(hub: Hub, last: String, go: (Stop) -> Unit) {
 private fun HeadCard(repo: MarketRepo, a: Asset, modifier: Modifier, requester: FocusRequester?, onClick: () -> Unit) {
     val touch = rememberTouch(); val c = Fg.c; val heat = touch.heat; val q = repo.quotes[a.key]
     Column(modifier.height(104.dp).body(touch, 18.dp, c.glassLow, sink = 0.02f).tv(touch, 18.dp, fill = true, requester = requester, onClick = onClick).padding(horizontal = 13.dp, vertical = 10.dp), Arrangement.SpaceBetween) {
-        Txt(if (a.kind == Kind.MONEY) short(a) else if (a.kind == Kind.RATE && a.code == "ipca12") t("Inflação, 12 meses") else if (a.code == "us10y") t("Juros dos EUA, 10 anos") else a.title, Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccentSoft)
+        Txt(if (a.kind == Kind.MONEY) short(a) else if (a.kind == Kind.RATE && a.code == "ipca12") t("Inflação, 12 meses") else if (a.code == "us10y") t("Juros dos EUA, 10 anos") else a.title, Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccent)
         Txt(q?.let { if (a.kind == Kind.MONEY) Show.money(it.price, it.unit, places = if (it.price >= 100) 2 else 4) else Show.main(a, it, true) } ?: "–", Type.heading.copy(fontFeatureSettings = "tnum"), lines = 1, heat = heat, hot = c.onAccent)
         Spark(repo.sparks[a.key].orEmpty(), Modifier.fillMaxWidth().height(20.dp), a.kind != Kind.COIN, heat)
-        if (q != null && a.kind != Kind.RATE) Move(a, q, Type.small.copy(fontFeatureSettings = "tnum"), heat, c.onAccent) else Txt(q?.let { since(a, it) } ?: " ", Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccentSoft)
+        if (q != null && a.kind != Kind.RATE) Move(a, q, Type.small.copy(fontFeatureSettings = "tnum"), heat, c.onAccent) else Txt(q?.let { since(a, it) } ?: " ", Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccent)
     }
 }
 /** "Dólar" cabe onde "Dólar americano" não cabe. */
@@ -137,7 +138,7 @@ private fun CoinMap(coins: List<Pair<Asset, com.fglauncher.app.market.Quote>>, m
     // Com o tamanho verdadeiro, o Bitcoin e mais três ocupariam tudo: a raiz encolhe as gigantes e mantém a ordem. A legenda não promete a proporção exata.
     val tiles = remember(coins.map { it.first.key }, maxWidth, maxHeight) { Sums.map(coins.map { it.second.cap.coerceAtLeast(1.0).pow(0.62) }, maxWidth.value, maxHeight.value) }
     tiles.forEach { p -> val (a, q) = coins[p.index]; key(a.key) {
-        val touch = rememberTouch(); val c = Fg.c; val m = q.move ?: 0.0; val k = (abs(m) / 6).coerceIn(0.0, 1.0).toFloat(); val base = if (c.dark) Color(0xFF3A3F47) else Color(0xFF8D949E); val back = lerp(base, Hue.fill(m >= 0), if (abs(m) < 0.05) 0f else 0.35f + 0.65f * k); val ink = inkOn(back)
+        val touch = rememberTouch(); val c = Fg.c; val m = q.move ?: 0.0; val k = (abs(m) / 6).coerceIn(0.0, 1.0).toFloat(); val base = if (c.dark) Color(0xFF3A3F47) else Color(0xFF5F6670); val back = lerp(base, Hue.fill(m >= 0), if (abs(m) < 0.05) 0f else 0.35f + 0.65f * k); val ink = inkOn(back)
         Box(Modifier.offset(p.x.dp, p.y.dp).size((p.w - 3).coerceAtLeast(1f).dp, (p.h - 3).coerceAtLeast(1f).dp).body(touch, 8.dp, back, sink = 0.02f).tv(touch, 8.dp, fill = true) { open(a) }, Alignment.Center) {
             val big = p.w > 92 && p.h > 56
             val fits = p.w > 9 * a.symbol.length.coerceIn(3, 6) && p.h > 24
@@ -190,7 +191,8 @@ internal fun PlayShelf(brazil: Boolean, last: String, onWall: () -> Unit, go: (S
     val cards = listOfNotNull(Card(Stop.Past, t("E se eu tivesse investido?"), t("Quanto valeria hoje o dinheiro posto lá atrás em Bitcoin, ouro, dólar ou renda fixa"), Ic.hourglass, 0), if (brazil) Card(Stop.Future, t("Quanto rende"), t("CDB, Tesouro Selic, LCI e poupança lado a lado, já com o imposto"), Ic.calculator, 1) else null,
         Card(Stop.Race(emptyList()), t("Comparar"), t("Até cinco ativos no mesmo gráfico, e a renda fixa junto"), Ic.chart, 2), Card(Stop.Wall, t("Telão"), t("A sua lista em letras grandes, para deixar a TV ligada de olho no mercado. Segure OK para pôr na tela inicial"), Ic.monitor, 3))
     val here = when { last.contains("Future") -> 1; last.contains("Race") -> cards.indexOfFirst { it.art == 2 }; last.contains("Wall") -> cards.lastIndex; else -> 0 }.coerceIn(0, cards.lastIndex)
-    Column(Modifier.fillMaxSize().padding(2.dp), Arrangement.spacedBy(14.dp)) { cards.chunked(2).forEachIndexed { r, row -> Row(Modifier.lane().weight(1f), Arrangement.spacedBy(14.dp)) { row.forEachIndexed { i, x ->
+    // Entra-se pelo cartão de onde a pessoa veio; dali, cada seta vai para o vizinho de verdade.
+    Column(Modifier.fillMaxSize().padding(2.dp).enterOn { start }, Arrangement.spacedBy(14.dp)) { cards.chunked(2).forEachIndexed { r, row -> Row(Modifier.fillMaxWidth().weight(1f), Arrangement.spacedBy(14.dp)) { row.forEachIndexed { i, x ->
         val touch = rememberTouch(); val c = Fg.c; val heat = touch.heat
         Row(Modifier.weight(1f).fillMaxHeight().body(touch, 24.dp, c.glassLow, sink = 0.02f).tv(touch, 24.dp, fill = true, requester = if (r * 2 + i == here) start else null, onLong = if (x.stop == Stop.Wall) onWall else null) { go(x.stop) }.padding(20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(7.dp)) { Icon(x.glyph, 28.dp, c.accent, heat = heat, hot = c.onAccent); Txt(x.title, Type.heading, lines = 2, heat = heat, hot = c.onAccent); Txt(x.note, Type.small, c.muted, lines = 4, heat = heat, hot = c.onAccentSoft) }

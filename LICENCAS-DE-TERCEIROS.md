@@ -11,6 +11,12 @@ O FG Launcher é distribuído sob a [Licença Apache 2.0](LICENSE). Ele usa os t
 | ZXing | Geração dos códigos QR | Apache 2.0 |
 | Phosphor Icons | Ícones, convertidos para Compose por `tools/gerar_icones.py` | MIT |
 | [Wikipédia](https://pt.wikipedia.org), escrita por voluntários | Tabelas, jogos e resultados do futebol, lidos na hora pela TV e reorganizados pelo launcher; cada campeonato mostra o código da página de origem em "Sobre os dados" | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br) |
+| [CoinLore](https://www.coinlore.com) | Preços e gráficos das criptomoedas, lidos na hora pela TV | Uso livre, também em aplicativos, com o crédito "Data provided by CoinLore" na tela |
+| [Frankfurter](https://frankfurter.dev), com as taxas dos bancos centrais | Câmbio, ouro e metais, uma vez por dia | MIT; taxas públicas dos bancos centrais |
+| [Banco Central do Brasil](https://dadosabertos.bcb.gov.br), [Tesouro Transparente](https://www.tesourotransparente.gov.br) e [CVM](https://dados.cvm.gov.br) | Dólar, juros, inflação, Boletim Focus, Tesouro Direto e cotas de fundos; a lista de fundos da busca vem no aplicativo | Dados abertos, [ODbL](https://opendatacommons.org/licenses/odbl/) |
+| [U.S. Department of the Treasury](https://home.treasury.gov) | Juros dos Estados Unidos | Domínio público |
+| [Alternative.me](https://alternative.me/crypto/fear-and-greed-index/) | Índice de medo e ganância | Uso livre com o crédito ao lado do número |
+| GlobalSign Root R46, da GlobalSign | Certificado público, para as TVs com Android 13 ou anterior reconhecerem o Tesouro Transparente. Vale só para esse endereço | Distribuído pela Mozilla, MPL 2.0 |
 | Red Hat Display e Red Hat Text | Fontes do launcher e do site | SIL Open Font License 1.1 |
 | Carlito e Tinos | Letras com a medida da Calibri e da Times New Roman, para as apresentações | SIL Open Font License 1.1 |
 | Definições das formas do Office, por meio do Apache POI | Desenho das setas, balões e outras formas dos slides | Apache 2.0 |
