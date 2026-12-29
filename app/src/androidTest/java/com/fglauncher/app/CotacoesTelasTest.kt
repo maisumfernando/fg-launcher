@@ -74,7 +74,7 @@ class CotacoesTelasTest {
     /** O que estava à mostra só é lido depois da espera: antes, a tela ainda está mudando. */
     private fun ate(o_que: String, prazo: Long = 25_000, f: () -> Boolean) { val veio = leitor.espera(prazo) { f() }; if (!veio) shot("falha-" + o_que.filter { it.isLetterOrDigit() || it == ' ' }.trim().replace(' ', '-').take(40)); assertTrue("$o_que; foco em ${foco()}: ${textos().take(70)}; sem resposta guardada: ${falso.falta}", veio) }
     /** O telão não tem botões: o que prova que ele abriu são os preços. */
-    private fun telao() { fecha(); main { ToolsActivity.open(app, "market:wall") }; ate("o telão abre com os preços", 40_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && textos().count { "R$ " in it } > 3 } }
+    private fun telao() { fecha(); main { ToolsActivity.open(app, "market:wall") }; ate("o telão abre com os preços", 40_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && textos().count { "R$" in it } > 3 } }
     /** Volta à tela inicial das Cotações numa aba, sem depender de onde o teste anterior parou. */
     private fun aba(nome: String) { Drawer.put("cotacoes.aba", nome); fecha(); abre() }
     private fun fecha() { main { com.fglauncher.app.remote.Front.now?.takeIf { it is ToolsActivity }?.finish() }; Thread.sleep(700) }
