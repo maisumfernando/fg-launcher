@@ -2,7 +2,7 @@
 
 O primeiro item do leitor de apresentações, "FG Launcher" com o número da versão. Mostra os recursos do launcher, do que mais impressiona ao mais simples, e serve a dois públicos: quem quer ver do que o leitor é capaz e o Fernando, que a passa na TV para gravar os vídeos.
 
-É um arquivo HTML só, `app/src/main/assets/slides/amostra.html`, sem internet e sem nada de fora. **Não se edita esse arquivo:** ele sai das fontes em `tools/amostra`, com `python3 tools/amostra/montar.py`.
+É um arquivo HTML só, `app/src/main/assets/slides/amostra.html`, sem internet e sem nada de fora. **Não se edita esse arquivo:** ele sai das fontes em `tools/amostra`, com `python3 tools/amostra/montar.py`. Os ícones vêm do próprio launcher (`ui/kit/Icons.kt`): quem mexe neles refaz a amostra.
 
 ## Em cada versão nova
 
