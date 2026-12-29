@@ -169,5 +169,8 @@ OUTRO = dict.fromkeys(("musica", "realceescuro", "realceclaro", "realcetelasescu
 def part(name, test, media, api=34, profile="tv_1080p", cores=4, memory=4096):
     phone = name in FONE or name in ("quatrok", "sondamouse", "servicos", "antesservicos", "mesaweb14", "mesalinks14", "atualizar", "atualizar14", "subir", "subir8", "subir13", "subir14", "subircapa", "subirso14", "subirdentro", "subirdentro14", "acorda", "acorda14", "acordatroca", "acordatroca14", "proxima", "proxima11", "proxima14", "aovivo", "ladoalado", "sobreprevia", "mesamouse4k")
     return {"nome": name, "teste": test, "midia": media, "api": api, "alvo": "google_apis" if phone else "google-tv" if "google" in name else "android-tv", "arq": "x86_64" if phone else "x86", "perfil": "pixel_6" if phone else profile, "nucleos": cores, "memoria": f"{memory}M", "tela": "3840x2160 640" if name == "mesamouse4k" else "1920x1080 320" if name in ("mesaweb14", "mesalinks14", "atualizar", "atualizar14", "subir", "subir8", "subir13", "subir14", "subirdentro", "subirdentro14", "acorda", "acorda14", "acordatroca", "acordatroca14", "proxima", "proxima11", "proxima14", "aovivo", "ladoalado", "sobreprevia") else "", "video": "guest" if name in ("mesaweb14", "mesalinks14") else OUTRO.get(name, "swiftshader_indirect")}
+# "[vezes:4]" repete cada parte: é como se separa o que falha sempre do que falha às vezes.
+vezes = re.search(r"\[vezes:(\d)\]", message)
+if vezes: chosen = {f"{k}v{i + 1}": v for k, v in chosen.items() for i in range(int(vezes.group(1)))}; OUTRO.update({f"{k}v{i + 1}": x for k, x in list(OUTRO.items()) for i in range(int(vezes.group(1)))})
 print("partes=" + json.dumps([part(k, *v) for k, v in chosen.items()]))
 print("iphone=" + ("sim" if "celular" in chosen else ""))
