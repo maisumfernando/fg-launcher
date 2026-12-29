@@ -129,6 +129,7 @@ internal fun Spark(values: List<Double>, modifier: Modifier, neutral: Boolean = 
     val c = Fg.c; if (values.size < 2) { Spacer(modifier); return }
     val hue = if (ink != Color.Unspecified) ink else if (neutral) c.accent else Hue.line(c, values.last() >= values.first()); val hot = c.onAccent
     Spacer(modifier.drawWithCache {
+        if (size.width < 24.dp.toPx() || size.height < 6.dp.toPx()) return@drawWithCache onDrawBehind { } // Num canto tão pequeno, seria só um risco.
         val low = values.min(); val high = values.max(); val span = (high - low).takeIf { it > 0 } ?: 1.0; val pad = 2.dp.toPx(); val w = size.width - pad * 2; val h = size.height - pad * 2
         // Mais pontos do que a largura mostra só pesam: um a cada dois pontos da tela basta.
         val step = ((values.size / (w / 1.5.dp.toPx())).roundToInt()).coerceAtLeast(1); val path = Path(); var i = 0; var first = true

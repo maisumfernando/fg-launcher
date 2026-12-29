@@ -66,7 +66,7 @@ internal object CoinRead {
 internal object MoneyRead {
     /** De cada moeda, os dias e os valores dela, do mais velho para o mais novo. */
     fun rates(j: JsonElement): Map<String, List<Bar>> = j.list.mapNotNull { x -> val q = x["quote"].str ?: return@mapNotNull null; val v = x["rate"].num?.takeIf { it > 0 } ?: return@mapNotNull null; val d = runCatching { LocalDate.parse(x["date"].str) }.getOrNull() ?: return@mapNotNull null; q to Bar(d.stamp(), v) }
-        .groupBy({ it.first }, { it.second }).mapValues { (_, l) -> l.sortedBy { it.at } }
+        .groupBy({ it.first }, { it.second }).mapValues { (_, l) -> l.sortedBy { it.at }.distinctBy { it.at } }
     /**
      * O último dia e o anterior. Nos fins de semana a fonte repete quase o mesmo número, e comparar o domingo com o sábado diria que
      * nada mudou: a comparação é sempre com o dia útil anterior.

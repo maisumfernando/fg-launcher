@@ -32,6 +32,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.fglauncher.app.Hub
+import com.fglauncher.app.core.k
 import com.fglauncher.app.core.t
 import com.fglauncher.app.football.Moment
 import com.fglauncher.app.market.Asset
@@ -180,7 +181,7 @@ internal fun ChartPad(pin: androidx.compose.runtime.MutableState<Pin>, size: Int
         // Segurando a seta, o passo cresce: um ano de dias não pode levar um minuto.
         held[0]++; val step = if (held[0] > 24) size / 24 else if (held[0] > 6) size / 60 else 1
         pin.value = Pin((at + by * step.coerceAtLeast(1)).coerceIn(0, size - 1), pin.value.from); true
-    }.tv(touch, 23.dp, gap = 5.dp) { val p = pin.value; pin.value = if (p.from >= 0) Pin(p.at) else Pin(p.at, p.at) }) { content() }
+    }.tv(touch, 23.dp, gap = 5.dp) { val p = pin.value; pin.value = if (p.from >= 0) Pin(p.at) else Pin(p.at, p.at) }.padding(start = 6.dp, end = 4.dp, bottom = 3.dp)) { content() }
 }
 
 @Composable
@@ -252,7 +253,7 @@ private fun facts(repo: MarketRepo, a: Asset, q: Quote?, year: Track?): List<Fac
             add(Fact(t("CNPJ"), cnpj(a.code), t("O número do fundo. Confira se é o mesmo do seu banco ou da sua corretora: há fundos de nomes quase iguais.")))
         }
     }
-    if (swing != null) add(Fact(t("Quanto balança"), Show.percent(swing, 0), t("A volatilidade: o tamanho das idas e vindas do preço em um ano. Quanto maior, mais ele pode subir ou cair de repente. Para comparar, a poupança tem zero."), under = t(if (swing < 8) "Muito pouco" else if (swing < 20) "Pouco" else if (swing < 45) "Bastante" else "Muito")))
+    if (swing != null) add(Fact(t("Quanto balança"), Show.percent(swing, 0), t("A volatilidade: o tamanho das idas e vindas do preço em um ano. Quanto maior, mais ele pode subir ou cair de repente. Para comparar, a poupança tem zero."), under = t(if (swing < 8) k("Muito pouco") else if (swing < 20) k("Pouco") else if (swing < 45) k("Bastante") else k("Muito"))))
     if (y.size > 60 && a.kind != Kind.RATE) Sums.fall(y.map { it.close }).let { if (it < -0.5) add(Fact(t("Maior queda no período"), Show.move(it), t("Quanto perdeu quem comprou no pior dia e vendeu no pior dia depois dele, dentro do período."), it)) }
 }
 internal fun cnpj(s: String) = if (s.length != 14) s else "${s.substring(0, 2)}.${s.substring(2, 5)}.${s.substring(5, 8)}/${s.substring(8, 12)}-${s.substring(12)}"

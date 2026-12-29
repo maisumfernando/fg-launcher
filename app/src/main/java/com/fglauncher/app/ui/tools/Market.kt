@@ -269,7 +269,7 @@ private fun Peek(hub: Hub, a: Asset, modifier: Modifier) {
         }
         Box(Modifier.fillMaxWidth().weight(1f), Alignment.Center) {
             val l = track?.upTo(q)
-            if (l != null) PriceChart(a, l, span, Modifier.fillMaxSize()) else if (!over) Busy() else Txt(if (a.kind == Kind.FUND) t("Aperte OK para ler as cotas deste fundo no arquivo da CVM.") else t("Sem gráfico agora."), Type.text, c.muted, align = TextAlign.Center)
+            if (l != null) PriceChart(a, l, span, Modifier.fillMaxSize()) else if (!over) Busy() else Txt(if (a.kind == Kind.FUND) t("Aperte OK para ler as cotas deste fundo no arquivo da CVM.") else t("Sem gráfico agora"), Type.text, c.muted, align = TextAlign.Center)
         }
         if (a.kind != Kind.RATE) track?.let { l -> Txt(t(span.title) + ": " + Show.move(l.upTo(q).change), Type.small, c.muted, lines = 1) }
         val facts = quick(repo, a, q)
@@ -336,7 +336,7 @@ private fun OptionsSheet(hub: Hub, close: () -> Unit) {
         if (repo.holds.isNotEmpty()) item { Line(t("Esconder os valores da carteira"), t("Com visita na sala, no lugar deles aparecem bolinhas"), Ic.eyeOff, on = repo.veiled) { repo.veiled = !repo.veiled } }
         item { Line(t("Buscar tudo de novo"), t("Sem esperar a hora de cada fonte"), Ic.refresh) { repo.hurry(); close(); hub.toast(t("Buscando os preços…")) } }
         item { Line(t("Voltar à lista de fábrica"), t("Só a ordem e os ativos da Minha lista"), Ic.undo) { repo.mine = MarketRepo.starter(repo.money); close() } }
-        item { Line(t("De onde vêm os preços"), t("As fontes, os atrasos e o que esta tela não é"), Ic.info) { close(); modals.open { c2 -> AboutQuotes(repo, c2) } } }
+        item { Line(t("De onde vêm os preços"), t("As fontes e o atraso de cada uma"), Ic.info) { close(); modals.open { c2 -> AboutQuotes(repo, c2) } } }
     } }
 }
 

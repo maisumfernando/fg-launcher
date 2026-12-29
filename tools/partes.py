@@ -138,6 +138,14 @@ MESA.update({
 })
 T = "com.fglauncher.app.TelasTest"
 def t(*names): return ",".join(f"{T}#{x}" for x in names)
+# As Cotações, da 1.9: com as respostas verdadeiras de um dia guardadas, e uma parte com as fontes de agora.
+Q = "com.fglauncher.app.CotacoesTelasTest"
+def cot(*names): return ",".join(f"{Q}#{x}" for x in names)
+MELHORIAS.update({
+    "cotacoes": (cot("q01_lista_e_pagina", "q02_as_abas"), "", 31), "cotacoesmais": (cot("q03_panorama", "q04_simular"), "", 31), "cotacoescasa": (cot("q05_em_casa", "q06_avisos_e_carteira", "q07_sem_internet"), "", 31),
+    "cotacoes14": (cot("q01_lista_e_pagina", "q04_simular", "q05_em_casa", "q06_avisos_e_carteira"), ""), "cotacoesfraca": (cot("q10_leveza", "q01_lista_e_pagina", "q02_as_abas", "q07_sem_internet"), "", 26, "tv_1080p", 2, 1024),
+    "cotacoesidiomas": (cot("q08_idiomas"), "", 31), "cotacoestemas": (cot("q09_temas", "q10_leveza"), "", 31), "cotacoesfontes": (cot("q11_fontes_de_verdade"), "", 31), "cotacoes4k": (cot("q01_lista_e_pagina", "q03_panorama"), "", 31, "tv_4k"),
+})
 TUDO = {
     "telas1": (t("t01_inicio", "t02_primeiro_uso", "t03_lugares", "t04_ajustes", "t12_idiomas"), "1"),
     "telas2": (t("t05_papel_de_parede", "t06_cameras"), "1"),
@@ -181,7 +189,7 @@ else:
     some = re.search(r"\[novo:([\w,]+)\]", message)
     chosen = {k: v for k, v in PEDE.items() if any(k == x or x in ("vidro", "becos", "realce", "firme", "descanso") and k.startswith(x) for x in some.group(1).split(","))} if some else NOVO
 # Na rodada completa, o que mudou por último vai na frente: uma falha ali aparece logo.
-PRIMEIRO = ("termo", "termo14", "termofraca", "subirtermo", "subirtermo14", "clima4k", "fundo4k", "clima", "clima14", "climafraca", "fundo", "fundo14", "fundos", "relatos", "relatos11", "relatos14", "ampliar", "ampliar14", "ideias", "ideias14", "subir14")
+PRIMEIRO = ("cotacoes", "cotacoesmais", "cotacoescasa", "cotacoes14", "cotacoesfraca", "termo", "termo14", "termofraca", "subirtermo", "subirtermo14", "clima4k", "fundo4k", "clima", "clima14", "climafraca", "fundo", "fundo14", "fundos", "relatos", "relatos11", "relatos14", "ampliar", "ampliar14", "ideias", "ideias14", "subir14")
 chosen = {k: chosen[k] for k in [*[x for x in PRIMEIRO if x in chosen], *[x for x in chosen if x not in PRIMEIRO]]}
 # O GitHub não aceita mais de 256 aparelhos de uma vez. A rodada completa vai em duas: "[telas]" e, noutro envio, "[telas] [resto]".
 if "[telas]" in message: chosen = dict([*chosen.items()][250:] if "[resto]" in message else [*chosen.items()][:250])

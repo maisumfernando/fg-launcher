@@ -302,7 +302,7 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
     /** Só nos testes e no launcher: se há alguém vendo a tela. */
     var awake: () -> Boolean = { true }
     /** Um cartão com este ativo apareceu. Enquanto houver um, os preços dele são conferidos, mas só com o launcher na frente. */
-    fun show(key: String) { shown[key] = (shown[key] ?: 0) + 1; job?.cancel(); job = scope.launch { delay(400); open(); while (isActive) { if (awake()) refresh(shown.keys.toList()); delay(if (awake()) next(shown.keys, false).coerceAtLeast(30) * 1000 else 20_000) } } }
+    fun show(key: String) { shown[key] = (shown[key] ?: 0) + 1; job?.cancel(); job = scope.launch { delay(400); open(); while (isActive) { if (awake()) { val on = shown.keys.toList(); refresh(on); lines(on) }; delay(if (awake()) next(shown.keys, false).coerceAtLeast(30) * 1000 else 20_000) } } }
     fun hide(key: String) { val n = (shown[key] ?: 1) - 1; if (n <= 0) shown.remove(key) else shown[key] = n; if (shown.isEmpty()) { job?.cancel(); job = null } }
 
     // ---- A história ----
@@ -325,7 +325,7 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
         val unit = money; val id = name(a.key, span, unit); val now = Moment.now()
         val fresh = when { a.kind != Kind.COIN -> 3 * 3600L; span == Span.DAY -> 600L; span == Span.WEEK -> 1800L; else -> 3600L }
         tracks[id]?.let { (at, t) -> if (now - at < fresh) return t }
-        val old = tracks[id]?.second ?: withContext(Dispatchers.IO) { read(id, Line.serializer()) }?.takeIf { it.at.size > 1 }?.let { l -> val t = Track(bars(l), l.unit, l.o.isNotEmpty(), span != Span.DAY && span != Span.WEEK); tracks[id] = l.read to t; if (now - l.read < fresh) return t; t }
+        val old = tracks[id]?.second ?: withContext(Dispatchers.IO) { read(id, Line.serializer()) }?.takeIf { it.at.size > 1 }?.let { l -> val t = Track(bars(l), l.unit, l.o.isNotEmpty(), daily(span)); tracks[id] = l.read to t; if (now - l.read < fresh) return t; t }
         val got = load(a, span, unit)?.takeIf { it.bars.size > 1 } ?: return old
         if (unit != money) return got
         tracks[id] = now to got; withContext(Dispatchers.IO) { write(id, Line.serializer(), line(got.bars, got.candles, got.unit, now)) }; tidy()
@@ -335,10 +335,12 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
     /** O que ninguém abre há dois meses sai do disco. */
     private suspend fun tidy() { if (tidied) return; tidied = true; withContext(Dispatchers.IO) { dir.listFiles()?.filter { (it.name.startsWith("h-") || it.name.startsWith("f-")) && System.currentTimeMillis() - it.lastModified() > 60L * 86_400_000 }?.forEach { it.delete() } } }
 
+    /** Se cada ponto é um dia. Só assim a média de vinte dias é mesmo de vinte dias: nos períodos longos, cada ponto é uma semana ou um mês. */
+    private fun daily(span: Span) = span.days in 30..365
     private suspend fun load(a: Asset, span: Span, unit: String): Track? = when (a.kind) {
         Kind.COIN -> coin(a, span, unit)
-        Kind.MONEY -> reference(a.code, span, unit)?.let { Track(it, unit) }
-        Kind.METAL -> reference(a.code, span, unit)?.let { l -> Track(if (grams) l.map { Bar(it.at, it.close / OUNCE) } else l, unit) }
+        Kind.MONEY -> reference(a.code, span, unit)?.let { Track(it, unit, daily = daily(span)) }
+        Kind.METAL -> reference(a.code, span, unit)?.let { l -> Track(if (grams) l.map { Bar(it.at, it.close / OUNCE) } else l, unit, daily = daily(span)) }
         Kind.RATE -> Rates.of(a.code)?.let { x -> (if (x.from == Rate.From.BACEN) ask(Source.BACEN, 30_000) { BankRead.series(json(sgs(x.series, Moment.today().minusDays(span.days.toLong() + if (x.monthly) 31 else 0))), Moment.today()) } else american(x, span))?.let { Track(it, "%") } }
         // Um dia do arquivo tem uns 5 mil caracteres, e um ano, uns 252 dias.
         Kind.BOND -> months[a.code]?.takeIf { span == Span.MONTH }?.filter { it.at >= Moment.today().minusDays(31).stamp() }?.takeIf { it.size > 1 }?.let { Track(it, "BRL") } ?: run { val n = (span.days * 0.72 * 5_100).toInt() + 20_000; ask(Source.TESOURO, 60_000) { BondRead.history(BondRead.rows(start(BONDS, n)), a.code) }?.let { l -> val from = Moment.today().minusDays(span.days.toLong()).stamp(); Track(l.filter { it.at >= from }, "BRL") } }
@@ -358,7 +360,7 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
     }
     private suspend fun coin(a: Asset, span: Span, unit: String): Track? {
         val u = coinUnit(unit)
-        if (span == Span.FIVE || span == Span.ALL) return reference(a.symbol, span, u)?.let { Track(it, u) }
+        if (span == Span.FIVE || span == Span.ALL) return reference(a.symbol, span, u)?.let { Track(it, u, daily = false) }
         val dollars = when (span) {
             Span.DAY -> ask(Source.COINLORE) { CoinRead.day(json("$LORE/coin/history/?id=${a.code}&interval=30m")) }
             Span.WEEK -> ask(Source.COINLORE) { CoinRead.line(json("$LORE/sparklines/?ids=${a.code}&period=7d"), a.code) }

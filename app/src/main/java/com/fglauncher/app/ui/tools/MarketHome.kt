@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -63,15 +63,17 @@ internal fun marketNote(hub: Hub, id: String): String? {
 @Composable
 internal fun MarketCover(hub: Hub, key: String, height: Dp, round: Boolean, rested: Boolean) {
     rememberDrawer(); val a = Assets.of(key) ?: return; val repo = hub.market; val q = repo.quotes[key]; val stale = q != null && repo.stale(a, q); val tone = remember(key) { tone(a) }
-    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(lerp(tone, Color.Black, 0.46f), lerp(tone, Color.Black, 0.74f))))) {
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(lerp(tone, Color.Black, 0.30f), lerp(tone, Color.Black, 0.66f))))) {
         val soft = Color.White.copy(alpha = 0.78f); val k = height.value / 78f; val small = Type.small.copy(fontSize = Type.small.fontSize * 0.90f * k.coerceIn(0.8f, 1.5f), lineHeight = Type.small.lineHeight * 0.90f * k.coerceIn(0.8f, 1.5f), fontFeatureSettings = "tnum")
         if (round) { Column(Modifier.fillMaxSize().padding(6.dp), Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) { AssetMark(a, height * 0.38f); if (q != null) { Txt(Show.main(a, q, true), small, if (stale) soft else Color.White, lines = 1); if (!stale && a.kind != Kind.RATE) Moved(q.move, small) } }; return@Box }
-        if (!stale) Spark(repo.sparks[key].orEmpty(), Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.42f).padding(horizontal = 4.dp, vertical = 5.dp), neutral = true, ink = Color.White.copy(alpha = 0.34f))
         Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp), Arrangement.SpaceBetween) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { AssetMark(a, height * 0.25f); Txt(if (a.kind == Kind.COIN) a.symbol else a.title, small, soft, Modifier.weight(1f), lines = 1, slide = rested) }
             Column {
                 Txt(q?.let { Show.main(a, it, true) } ?: "–", Type.heading.copy(fontSize = Type.heading.fontSize * 0.94f * k.coerceIn(0.7f, 1.5f), lineHeight = Type.heading.lineHeight * 0.9f * k.coerceIn(0.7f, 1.5f), fontFeatureSettings = "tnum"), if (stale) soft else Color.White, lines = 1)
-                if (q != null) if (stale) Txt(Show.stamp(q, Fg.conf.clock24, Moment.now()), small, soft, lines = 1) else if (a.kind == Kind.RATE) Txt(since(a, q), small, soft, lines = 1) else Moved(q.move, small)
+                if (q != null) if (stale) Txt(Show.stamp(q, Fg.conf.clock24, Moment.now()), small, soft, lines = 1) else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { // O gráfico fica no espaço que sobra ao lado, e nunca atrás das letras.
+                    if (a.kind == Kind.RATE) Txt(since(a, q), small, soft, lines = 1) else Moved(q.move, small)
+                    Spark(repo.sparks[key].orEmpty(), Modifier.weight(1f).height(height * 0.21f), neutral = true, ink = Color.White.copy(alpha = 0.72f))
+                }
             }
         }
     }

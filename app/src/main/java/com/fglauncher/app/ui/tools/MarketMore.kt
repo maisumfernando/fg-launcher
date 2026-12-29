@@ -153,7 +153,7 @@ private fun Mood(repo: MarketRepo, modifier: Modifier, onClick: () -> Unit) {
         Txt(t("Medo e ganância"), Type.label, modifier = Modifier.fillMaxWidth(), lines = 1)
         if (v == null) { Spacer(Modifier.weight(1f)); Txt("–", Type.title, c.muted); Spacer(Modifier.weight(1f)); return@Column }
         MoodDial(v, Modifier.fillMaxWidth().weight(1f))
-        Txt("$v · " + t(if (v < 25) "Medo extremo" else if (v < 45) "Medo" else if (v < 56) "Neutro" else if (v < 76) "Ganância" else "Ganância extrema"), Type.label, lines = 1)
+        Txt("$v · " + t(if (v < 25) k("Medo extremo") else if (v < 45) k("Medo") else if (v < 56) k("Neutro") else if (v < 76) k("Ganância") else k("Ganância extrema")), Type.label, lines = 1)
         Txt("alternative.me" + if (day > 0) ", " + Show.day(dayOf(day)) else "", Type.small, c.muted, lines = 1)
     }
 }
@@ -340,7 +340,7 @@ internal fun FutureScreen(hub: Hub) {
     fun money(v: Double) = Show.money(v, "BRL", places = 2)
     ToolFrame(t("Quanto rende")) { Row(Modifier.fillMaxSize(), Arrangement.spacedBy(22.dp)) {
         Column(Modifier.width(390.dp).fillMaxHeight().keepFocus(), Arrangement.spacedBy(4.dp)) {
-            Line(t("Quanto dinheiro"), glyph = Ic.wallet, value = Show.money(amount, "BRL", places = 0), requester = start) { modals.type(t("Quanto dinheiro?"), "", Show.money(amount, "BRL", places = 0), Typing.NUMBER) { s -> numberOf(s)?.takeIf { it > 0 }?.let { amount = it; Drawer.put("cotacoes.quanto", "$it") } } }
+            Line(t("Quanto dinheiro?"), glyph = Ic.wallet, value = Show.money(amount, "BRL", places = 0), requester = start) { modals.type(t("Quanto dinheiro?"), "", Show.money(amount, "BRL", places = 0), Typing.NUMBER) { s -> numberOf(s)?.takeIf { it > 0 }?.let { amount = it; Drawer.put("cotacoes.quanto", "$it") } } }
             SliderLine(t("Prazo"), months, 1..60, 1, "", Ic.calendar, t("Em meses"), bar = 120.dp) { months = it; Drawer.put("cotacoes.meses", "$it") }
             SliderLine("CDB", cdb, 80..130, 1, "%", Ic.chart, t("Parte do CDI"), bar = 120.dp) { cdb = it; Drawer.put("cotacoes.cdb", "$it") }
             SliderLine(t("LCI ou LCA"), letter, 70..110, 1, "%", Ic.house, t("Parte do CDI"), bar = 120.dp) { letter = it; Drawer.put("cotacoes.lci", "$it") }
@@ -355,7 +355,7 @@ internal fun FutureScreen(hub: Hub) {
                 val best = all.maxOf { it.third.net }; val least = 0.0; val most = (best - amount).coerceAtLeast(0.01)
                 Txt(t("No bolso em {0}", Show.day(end, true)), Type.heading, lines = 1)
                 all.sortedByDescending { it.third.net }.forEach { (p, name, n) -> val gain = n.net - amount
-                    ResultBar(name, {}, money(n.net), t("{0} de ganho", money(gain)), if (n.net == best) c.text else c.muted, ((gain - least) / most).toFloat(), n.net == best, null, 56.dp) { modals.info(name, t("Rende {0}. De imposto, {1}. Sobra {2} de ganho.", money(n.gross - amount), money(n.tax), money(gain)) + " " + t(when (p) { Sums.Paper.SELIC -> "O Tesouro Selic pode ser vendido em qualquer dia útil. A conta já tira a taxa de 0,20% ao ano da bolsa, cobrada só do que passa de R$ 10 mil."; Sums.Paper.CDB -> "O imposto cai com o tempo: 22,5% até seis meses, 20% até um ano, 17,5% até dois anos e 15% depois disso."; Sums.Paper.LETTER -> "As LCI e LCA emitidas a partir de 1º de janeiro de 2027 pagam 5% de imposto; as de antes continuam isentas. Costumam prender o dinheiro por alguns meses."; else -> "A poupança não paga imposto, mas só rende na data de aniversário do depósito: quem tira antes perde o mês." }), Ic.info) }
+                    ResultBar(name, {}, money(n.net), t("{0} de ganho", money(gain)), if (n.net == best) c.text else c.muted, ((gain - least) / most).toFloat(), n.net == best, null, 56.dp) { modals.info(name, t("Rende {0}. De imposto, {1}. Sobra {2} de ganho.", money(n.gross - amount), money(n.tax), money(gain)) + " " + t(when (p) { Sums.Paper.SELIC -> k("O Tesouro Selic pode ser vendido em qualquer dia útil. A conta já tira a taxa de 0,20% ao ano da bolsa, cobrada só do que passa de R$ 10 mil."); Sums.Paper.CDB -> k("O imposto cai com o tempo: 22,5% até seis meses, 20% até um ano, 17,5% até dois anos e 15% depois disso."); Sums.Paper.LETTER -> k("As LCI e LCA emitidas a partir de 1º de janeiro de 2027 pagam 5% de imposto; as de antes continuam isentas. Costumam prender o dinheiro por alguns meses."); else -> k("A poupança não paga imposto, mas só rende na data de aniversário do depósito: quem tira antes perde o mês.") }), Ic.info) }
                 }
                 Spacer(Modifier.height(2.dp))
                 // O ganho da LCI não paga imposto, ou paga pouco; o do CDB paga. Esta é a conta que faz os dois se encontrarem.

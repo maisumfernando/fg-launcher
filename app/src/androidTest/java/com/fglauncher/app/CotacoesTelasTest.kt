@@ -1,0 +1,165 @@
+package com.fglauncher.app
+
+import android.content.Intent
+import android.os.ParcelFileDescriptor
+import android.view.KeyEvent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.fglauncher.app.core.AmbientKind
+import com.fglauncher.app.core.Config
+import com.fglauncher.app.core.Http
+import com.fglauncher.app.core.I18n
+import com.fglauncher.app.football.Moment
+import com.fglauncher.app.market.Assets
+import com.fglauncher.app.market.Bell
+import com.fglauncher.app.market.Rates
+import com.fglauncher.app.market.Source
+import com.fglauncher.app.market.Span
+import com.fglauncher.app.system.Actions
+import com.fglauncher.app.system.Notices
+import com.fglauncher.app.system.Overs
+import com.fglauncher.app.tools.Drawer
+import com.fglauncher.app.ui.scoreShown
+import com.fglauncher.app.ui.tools.ToolsActivity
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/** As Cotações, da 1.9, na TV: só com as setas e o OK, com as respostas verdadeiras de um dia guardadas, e no fim com as fontes de verdade. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class CotacoesTelasTest {
+    private val ins = InstrumentationRegistry.getInstrumentation()
+    private val app = ins.targetContext.applicationContext
+    private val hub get() = Hub.get(app)
+    private val repo get() = hub.market
+    private val leitor by lazy { Leitor(ins) }
+    private val falso by lazy { MercadoFalso(ins.context.assets.open("cotacoes.zip")) }
+    private val up = KeyEvent.KEYCODE_DPAD_UP; private val down = KeyEvent.KEYCODE_DPAD_DOWN; private val left = KeyEvent.KEYCODE_DPAD_LEFT; private val right = KeyEvent.KEYCODE_DPAD_RIGHT
+    private val ok = KeyEvent.KEYCODE_DPAD_CENTER; private val back = KeyEvent.KEYCODE_BACK
+    private val fraca get() = Runtime.getRuntime().availableProcessors() <= 2
+
+    private fun sh(c: String): String = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
+    private val cortadas = ArrayList<String>()
+    private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png"); leitor.cortados().ifEmpty { null }?.let { log("LETRA CORTADA em $name: $it"); cortadas += "$name: $it" }; leitor.encurtados().ifEmpty { null }?.let { log("encurtado em $name: ${it.take(12)}") }; leitor.confere(name) }
+    private fun key(vararg k: Int, gap: Long = 280) = k.forEach { sh("input keyevent $it"); Thread.sleep(gap) }
+    private fun hold() { sh("input keyevent --longpress $ok"); Thread.sleep(700) }
+    private fun conf(change: (Config) -> Config) { ins.runOnMainSync { hub.store.edit(change) }; Thread.sleep(250) }
+    private fun home() { ins.runOnMainSync { Actions.home(app) }; leitor.espera(12_000) { MainActivity.visible }; Thread.sleep(1_000) }
+    private fun log(s: String) = android.util.Log.i("FGTESTE", s)
+    private fun foco() = leitor.foco()?.texto.orEmpty()
+    private fun main(f: () -> Unit) = ins.runOnMainSync(f)
+    private fun abre(id: String = "market") { main { ToolsActivity.open(app, id) }; assertTrue("as cotações abrem com foco: ${leitor.textos().take(30)}", leitor.espera(20_000) { leitor.foco() != null }) }
+    private fun toca(texto: String) { assertTrue("há \"$texto\": ${leitor.textos().take(70)}", leitor.espera(9_000) { leitor.focarTitulo(texto) }); Thread.sleep(350); key(ok); Thread.sleep(500) }
+    private fun ate(o_que: String, prazo: Long = 25_000, f: () -> Boolean) = assertTrue("$o_que: ${leitor.textos().take(70)}; sem resposta guardada: ${falso.falta}", leitor.espera(prazo) { f() })
+    /** Volta à tela inicial das Cotações numa aba, sem depender de onde o teste anterior parou. */
+    private fun aba(nome: String) { Drawer.put("cotacoes.aba", nome); fecha(); abre() }
+    private fun fecha() { main { com.fglauncher.app.remote.Front.now?.takeIf { it is ToolsActivity }?.finish() }; Thread.sleep(700) }
+
+    @Before fun ready() {
+        androidx.test.uiautomator.Configurator.getInstance().uiAutomationFlags = android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
+        sh("mkdir -p /data/local/tmp/telas"); sh("appops set ${app.packageName} SYSTEM_ALERT_WINDOW allow"); java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/Sao_Paulo"))
+        main { hub.apps.demo(TelasTest.apps, TelasTest.covers, TelasTest.inputs); I18n.load(app, "pt-BR"); Overs.closeAll(); Notices.clear() }
+        conf { TelasTest.start.copy(ambient = AmbientKind.LIVING, calmStyle = AmbientKind.LIVING) }
+        main { Drawer.open(app); Drawer.clear(); falso.liga(repo) }; runBlocking { repo.forget() }; Drawer.put("cotacoes.moeda", "BRL"); falso.fora = false; falso.troca = { _, s -> s }
+    }
+    @After fun arruma() { fecha(); main { hub.bells.heard = null; Moment.clock = { System.currentTimeMillis() / 1000 }; Drawer.clear() }; runBlocking { repo.forget() }; assertEquals("a letra do item em foco se lê em toda captura", emptyList<String>(), Leitor.acerto().take(12)); assertEquals("nenhuma letra cortada", emptyList<String>(), cortadas.toList()) }
+
+    /** A lista, a página de um ativo, o gráfico lido com as setas e a volta ao mesmo lugar. */
+    @Test fun q01_lista_e_pagina() {
+        abre(); ate("os preços chegam") { leitor.tem("R$ 272.211") && leitor.tem("13,75%") }; assertTrue("começa no primeiro: ${foco()}", foco().startsWith("Bitcoin")); shot("q01-1-lista", 2_000)
+        key(down, down); assertTrue("a seta desce: ${foco()}", foco().startsWith("XRP")); ate("e o lado mostra o que está em foco") { leitor.tem("R$ 4,2427") }; shot("q01-2-lista-xrp", 2_000)
+        key(ok); ate("a página abre no período") { foco() == "1 dia" && leitor.tem("Faixa de um ano") }; shot("q01-3-pagina", 2_200); assertTrue("diz de quando é o preço", leitor.tem("muda a cada 2 minutos") && leitor.tem("Preço das 16:16"))
+        toca("6 meses"); ate("o período muda") { leitor.textos().any { it.startsWith("6 meses: ") } }; toca("Velas"); toca("Médias"); toca("Força"); shot("q01-4-velas", 2_000)
+        assertTrue(leitor.focarTitulo("3 meses")); key(down); ate("o gráfico recebe o foco e mostra o último ponto") { leitor.tem("abriu") || leitor.tem("OK marca este ponto") }; repeat(6) { key(left, gap = 90) }; shot("q01-5-cursor"); key(ok); repeat(9) { key(left, gap = 90) }; ate("mede entre dois pontos") { leitor.textos().any { it.startsWith("de ") && " para " in it } }; shot("q01-6-medida")
+        key(ok); repeat(30) { if (leitor.foco()?.texto?.startsWith("Faixa") != true) key(right, gap = 60) }; assertTrue("na ponta, a seta vai para os números: ${foco()}", leitor.foco()!!.texto.isNotEmpty()); toca("Quanto balança"); ate("explica o número") { leitor.tem("A volatilidade") }; shot("q01-7-explica"); key(back)
+        key(back); ate("a volta cai no mesmo ativo") { foco().startsWith("XRP") }; key(up, up); key(up); assertTrue("para cima, a aba acesa: ${foco()}", foco() == "Minha lista"); key(back); ate("sai para onde estava") { com.fglauncher.app.remote.Front.now !is ToolsActivity }
+    }
+
+    /** Cada aba, com o que ela tem de verdade. */
+    @Test fun q02_as_abas() {
+        for ((nome, espera) in listOf("COINS" to "BNB", "MONEY" to "Paládio", "RATES" to "CDI", "BONDS" to "Tesouro Selic 2031", "FUNDS" to "Bradesco Ações")) { aba(nome); ate("a aba $nome enche", 40_000) { leitor.tem(espera) && leitor.foco() != null }; shot("q02-$nome-1", 2_500); repeat(6) { key(down, gap = 200) }; ate("e anda") { leitor.foco() != null }; shot("q02-$nome-2", 1_500) }
+        // Um título e um juro, que têm explicação própria, e um fundo, que só é lido quando se abre.
+        fecha(); abre("market:bond:ipca-2035-05-15"); ate("o título", 40_000) { leitor.tem("IPCA + 7,38%") && leitor.tem("Vencimento") }; shot("q02-titulo", 2_500); fecha(); abre("market:rate:selic"); ate("o juro real aparece", 40_000) { leitor.tem("Acima da inflação") }; shot("q02-selic", 2_500)
+        aba("FUNDS"); ate("os fundos") { leitor.foco()?.texto?.startsWith("Bradesco") == true }; assertTrue("nada da CVM até aqui", falso.perguntas.none { "cvm.gov.br" in it }); key(ok); ate("a cota chega", 90_000) { leitor.tem("Patrimônio") && leitor.tem("Cotistas") }; shot("q02-fundo", 2_500)
+    }
+
+    @Test fun q03_panorama() {
+        aba("VIEW"); ate("os números e o mapa") { leitor.tem("Mapa das criptomoedas") && leitor.textos().any { it.startsWith("ETH") } && leitor.tem("Medo extremo") }; shot("q03-1-alto", 2_500); assertTrue("começa no dólar: ${foco()}", foco().startsWith("Dólar"))
+        key(down); shot("q03-2-mapa", 1_200); val pedaco = foco(); log("no mapa: $pedaco"); repeat(3) { key(right) }; shot("q03-3-mapa-foco"); repeat(9) { key(down, gap = 220) }; ate("as altas e as baixas") { leitor.tem("O que os bancos esperam") }; shot("q03-4-fim", 1_200); assertTrue("o foco não se perde", leitor.foco() != null)
+    }
+
+    @Test fun q04_simular() {
+        fun carta(n: Int) { aba("PLAY"); if (n and 1 == 1) key(right); if (n > 1) key(down) }
+        aba("PLAY"); shot("q04-0-simular", 1_200); carta(0); key(ok); ate("as contas do passado", 60_000) { leitor.tem("teriam virado hoje") && leitor.tem("Poupança") && leitor.tem("linha tracejada") }; shot("q04-1-passado", 2_000); key(down); key(ok); ate("diz quanto sobrou da inflação") { leitor.tem("Descontada a inflação") }; shot("q04-2-passado-explica"); key(back)
+        carta(1); key(ok); ate("quanto rende", 40_000) { leitor.tem("No bolso em") }; shot("q04-3-rende", 1_500); key(down); repeat(12) { key(right, gap = 90) }; ate("o prazo muda a conta") { leitor.tem("dez. de 2028") || leitor.tem("2028") }; shot("q04-4-rende-24")
+        carta(2); key(ok); ate("comparar", 60_000) { leitor.pecas().count { it.texto.endsWith("%") || "%" in it.texto } >= 4 }; shot("q04-5-comparar", 2_500); toca("Pôr mais um"); toca("Poupança"); ate("o quinto entra", 30_000) { leitor.textos().any { it.startsWith("Poupança | ") && "%" in it } }; shot("q04-6-comparar-cinco", 2_000)
+        carta(3); key(ok); ate("o telão") { leitor.tem("R$ 272.211") && leitor.tem("OK mostra um por vez") }; shot("q04-7-telao", 1_800); key(ok); ate("um por vez") { leitor.tem("R$ 272.210,84") }; shot("q04-8-telao-um", 2_500); key(right); ate("a seta troca") { leitor.tem("Ethereum") }; key(ok); key(back); ate("volta") { leitor.tem("Telão") }
+    }
+
+    /** Um ativo na tela inicial, nos atalhos e no painel, e as Cotações na segunda fileira de fábrica. */
+    @Test fun q05_em_casa() {
+        conf { it.copy(shortcuts = Config.defaultShortcuts, shortcutsBelow = Config.defaultBelow) }; home(); assertTrue("Cotações nos atalhos de fábrica, na segunda fileira", hub.store.now.shortcutsBelow.last() == "tool:market")
+        abre(); ate("os preços") { leitor.tem("R$ 272.211") }; hold(); ate("o menu do ativo") { leitor.tem("Avisar do preço") }; shot("q05-1-menu"); toca("Pôr na tela inicial e nos atalhos"); ate("onde pôr") { leitor.tem("Na tela inicial") }; toca("Na tela inicial"); toca("Nos atalhos"); shot("q05-2-onde"); assertTrue("tool:market:coin:90" in hub.store.now.favorites && "tool:market:coin:90" in hub.store.now.shortcuts)
+        conf { it.copy(favorites = listOf("tool:market:coin:90", "tool:market:fx:USD", "tool:market:metal:XAU", "tool:market:rate:selic", "tool:market") + it.favorites.filter { f -> !f.startsWith("tool:market") }) }; home(); ate("os cartões têm o preço") { leitor.textos().any { "R$ 272.211" in it } && leitor.textos().any { "13,75%" in it } }; shot("q05-3-inicio", 2_500)
+        assertTrue(leitor.focar { "BTC" in it && "272.211" in it }); shot("q05-4-inicio-foco"); key(ok); ate("abre na página dele") { leitor.tem("Faixa de um ano") }; key(back); ate("e volta para a tela inicial") { MainActivity.visible }
+        home(); assertTrue("o atalho está à mostra: ${leitor.textos()}", leitor.espera(9_000) { leitor.focarTitulo("Cotações") || run { key(down, gap = 200); false } }); shot("q05-5-atalhos", 1_200)
+        conf { it.copy(cardShape = com.fglauncher.app.core.CardShape.CIRCLE) }; home(); shot("q05-6-redondos", 2_000); assertTrue("o ativo removido some sem quebrar nada", run { conf { it.copy(favorites = listOf("tool:market:coin:999999") + it.favorites) }; home(); leitor.foco() != null })
+        // Fora do launcher, ninguém pergunta preço.
+        sh("am start -a android.settings.SETTINGS"); Thread.sleep(4_000); val n = falso.perguntas.size; main { repo.hurry() }; Thread.sleep(25_000); assertEquals("com outro aplicativo na frente, nenhuma pergunta: ${falso.perguntas.drop(n)}", n, falso.perguntas.size)
+    }
+
+    @Test fun q06_avisos_e_carteira() {
+        abre("market:coin:90"); ate("a página") { leitor.tem("Faixa de um ano") }; toca("Avisar do preço"); ate("as sugestões") { leitor.tem("Se subir 5%") }; shot("q06-1-aviso"); toca("Se subir 5%"); assertEquals(1, repo.bells.size); assertTrue(repo.bells[0].above && repo.bells[0].price in 285_000.0..286_000.0); fecha()
+        val ouvidos = ArrayList<Bell>(); main { hub.bells.heard = { b, _ -> ouvidos += b } }; runBlocking { hub.bells.check() }; assertEquals("ainda não chegou", 0, ouvidos.size)
+        falso.troca = { u, s -> if ("/ticker" in u) s.replace("272210.8378942379", "287000.5") else s }; main { repo.hurry() }; runBlocking { hub.bells.check() }; assertEquals("chegou", 1, ouvidos.size); assertTrue("e se desliga sozinho", repo.bells.isEmpty())
+        // De verdade, por cima de outro aplicativo.
+        main { hub.bells.heard = null; repo.bells = listOf(Bell("coin:90", 286_000.0, "BRL", true, 7)) }; sh("am start -a android.settings.SETTINGS"); Thread.sleep(3_500); val t = Thread { runBlocking { hub.bells.check() } }.apply { start() }; assertTrue("surge por cima dos ajustes da TV", leitor.espera(20_000) { scoreShown() }); shot("q06-2-por-cima", 1_100); t.join(30_000); assertTrue("some sozinho", leitor.espera(15_000) { !scoreShown() }); assertEquals("fica na lista de avisos", 1, Notices.all.value.count { it.key.startsWith("cotacoes:") })
+        // A carteira: uma quantidade e o preço pago.
+        falso.troca = { _, s -> s }; main { repo.hurry(); repo.holds = listOf(com.fglauncher.app.market.Hold("coin:90", 0.05, 300_000.0, "BRL"), com.fglauncher.app.market.Hold("fx:USD", 2_000.0, 5.20, "BRL")) }; home(); aba("MINE"); ate("a soma") { leitor.tem("Minha carteira") && leitor.tem("R$ 24.9") }; shot("q06-3-carteira", 1_500); key(up); assertTrue("a carteira tem foco: ${foco()}", foco().startsWith("Minha carteira")); key(ok); ate("por dentro") { leitor.tem("desde a compra") }; shot("q06-4-carteira-dentro"); toca("Esconder os valores"); assertFalse("nenhum valor à mostra", leitor.pecas().any { "24.9" in it.texto || "13.610" in it.texto }); shot("q06-5-escondida")
+    }
+
+    @Test fun q07_sem_internet() {
+        falso.fora = true; abre(); ate("sem nada guardado, diz que ninguém respondeu") { leitor.tem("Sem resposta de") }; shot("q07-1-nada", 1_500); for (a in listOf("VIEW", "COINS", "BONDS", "PLAY")) { aba(a); Thread.sleep(2_500); assertTrue("$a abre com foco", leitor.foco() != null); shot("q07-2-$a", 300) }
+        falso.fora = false; main { repo.hurry() }; aba("MINE"); ate("a internet voltou", 60_000) { leitor.tem("R$ 272.211") }; runBlocking { repo.save(true) }; falso.fora = true; Moment.clock = { MercadoFalso.AGORA + 40 * 60 }; main { repo.hurry() }; fecha(); abre(); ate("o preço velho leva a hora dele") { leitor.tem("16:16") && leitor.tem("Sem resposta de") }; shot("q07-3-parado", 1_500); key(ok); ate("e a página diz que parou") { leitor.tem("Parado: ") }; shot("q07-4-pagina-parada", 1_500)
+        conf { it.copy(favorites = listOf("tool:market:coin:90", "tool:market:fx:USD") + it.favorites) }; home(); shot("q07-5-inicio-parado", 2_000)
+    }
+
+    /** As letras em cada língua: nada cortado, e a leitura da direita para a esquerda. */
+    @Test fun q08_idiomas() {
+        for (l in listOf("en-US", "de-DE", "ru-RU", "ar", "hi-IN", "ja-JP", "zh-CN", "fr-FR", "tr-TR", "pt-PT", "es-ES")) {
+            conf { it.copy(language = l) }; Thread.sleep(500); aba("MINE"); leitor.espera(9_000) { leitor.textos().any { "272" in it } }; shot("q08-$l-1", 1_800); key(ok); leitor.espera(9_000) { leitor.pecas().count { it.botao } > 12 }; shot("q08-$l-2", 1_800); aba("VIEW"); shot("q08-$l-3", 2_300); if (l == "en-US" || l == "ar") { aba("PLAY"); shot("q08-$l-4", 900); fecha(); abre("market:wall"); shot("q08-$l-5", 1_800) }
+        }
+    }
+
+    /** Os temas: no claro, no Café e no contraste do vidro, com o mesmo desenho. */
+    @Test fun q09_temas() { for ((t, d) in listOf("vidro" to com.fglauncher.app.core.LightMode.LIGHT, "cafe" to com.fglauncher.app.core.LightMode.DARK, "grafite" to com.fglauncher.app.core.LightMode.DARK)) { conf { it.copy(theme = t, light = d) }; aba("MINE"); ate("os preços") { leitor.tem("R$ 272.211") }; shot("q09-$t-1", 1_800); key(ok); shot("q09-$t-2", 2_200); aba("VIEW"); shot("q09-$t-3", 2_200) } }
+
+    /** O peso: quanto tempo a tela leva para abrir e quantos quadros atrasam ao andar pela lista e pelo gráfico. */
+    @Test fun q10_leveza() {
+        fun quadros(nome: String, f: () -> Unit) { sh("dumpsys gfxinfo ${app.packageName} reset"); f(); log("LEVEZA $nome: " + sh("dumpsys gfxinfo ${app.packageName}").lines().filter { "Total frames" in it || "Janky frames:" in it || "50th" in it || "90th" in it }.joinToString("; ") { it.trim() }) }
+        abre(); ate("os preços", 60_000) { leitor.tem("R$ 272.211") }; Thread.sleep(3_000); quadros("lista") { repeat(24) { key(if (it < 12) down else up, gap = 130) } }
+        aba("COINS"); ate("as cem maiores", 60_000) { leitor.tem("BNB") }; Thread.sleep(3_000); quadros("cem moedas") { repeat(40) { key(down, gap = 110) } }; aba("VIEW"); Thread.sleep(6_000); quadros("panorama") { repeat(10) { key(down, gap = 200) }; repeat(10) { key(up, gap = 200) } }
+        fecha(); abre("market:coin:90"); ate("a página", 60_000) { leitor.tem("Faixa de um ano") }; toca("1 ano"); Thread.sleep(3_000); key(down); quadros("cursor no gráfico") { repeat(40) { key(left, gap = 70) } }
+        // Parada, a tela não pode gastar nada: nenhum relógio nem animação esquecidos.
+        val c0 = android.os.Process.getElapsedCpuTime(); Thread.sleep(8_000); log("LEVEZA página parada por 8 s: ${android.os.Process.getElapsedCpuTime() - c0} ms de processador"); fecha(); abre("market:wall"); Thread.sleep(4_000); val c1 = android.os.Process.getElapsedCpuTime(); Thread.sleep(8_000); log("LEVEZA telão parado por 8 s: ${android.os.Process.getElapsedCpuTime() - c1} ms de processador")
+    }
+
+    /** As fontes de verdade, agora, desta TV. Uma que mudou de jeito aparece aqui; uma que recusa os computadores do GitHub só é anotada. */
+    @Test fun q11_fontes_de_verdade() {
+        main { Moment.clock = { System.currentTimeMillis() / 1000 }; repo.web = { Http.text(it) }; repo.start = { u, n -> Http.text(u, mapOf("Range" to "bytes=0-$n")) }; repo.stream = { u, f -> Http.pour(u, f) }; repo.breath = { if (it == Source.COINLORE) 1_100 else 250 } }
+        val todos = Assets.coins.take(6) + Assets.monies.filter { it.code != "BRL" } + Assets.metals + Assets.rates; runBlocking { repo.refresh(todos.map { it.key } + "bond:x", true); repo.picture(); repo.lines(todos.map { it.key }) }
+        val sem = todos.filter { repo.quotes[it.key] == null }.map { it.key }; log("FONTES sem preço: $sem; não responderam: ${repo.lost.keys}; ${repo.top.size} maiores, ${repo.bonds.size} títulos, humor ${repo.mood}, ${repo.guesses.size} do Focus"); for (a in todos) repo.quotes[a.key]?.let { q -> log("FONTES ${a.key}: ${q.price} ${q.unit}, ${q.move}, ${java.time.Instant.ofEpochSecond(q.at)}${if (q.day) " (dia)" else ""}, parado ${repo.stale(a, q)}") }
+        assertNotNull("a CoinLore responde", repo.quotes["coin:90"]); assertTrue("os bancos centrais respondem", sem.none { it.startsWith("fx:") || it.startsWith("metal:") } || repo.lost.containsKey(Source.FRANKFURTER)); assertTrue("nenhum preço com mais de um dia nas criptomoedas", Moment.now() - repo.quotes["coin:90"]!!.at < 1_800)
+        runBlocking { for (k in listOf("coin:90", "fx:USD", "metal:XAU", "rate:selic")) { val a = Assets.of(k)!!; for (s in repo.spans(a)) { val h = repo.history(a, s); log("FONTES história $k ${s.name}: ${h?.bars?.size} pontos, ${h?.unit}") } } }; Rates.all.size
+        abre(); shot("q11-1-de-verdade", 6_000); aba("VIEW"); shot("q11-2-de-verdade", 5_000); if (!fraca) assertTrue("a tela enche", leitor.tem("Mapa das criptomoedas")); Span.entries.size
+    }
+}
