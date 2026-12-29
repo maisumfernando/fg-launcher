@@ -158,6 +158,8 @@ jobs:
     timeout-minutes: 50
     strategy:
       fail-fast: false
+      # O GitHub empresta vinte máquinas ao repositório inteiro. Com "[folga]", dez ficam livres para outro ramo.
+      max-parallel: ${{ contains(github.event.head_commit.message, '[folga]') && 10 || 20 }}
       matrix:
         parte: ${{ fromJSON(needs.montar.outputs.partes) }}
     name: ${{ matrix.parte.nome }}
