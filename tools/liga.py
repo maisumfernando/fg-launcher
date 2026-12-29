@@ -239,7 +239,8 @@ elif CASO == "recusa":
         ok = ajustes("Tela inicial") and rola_ate("^Ao ligar a TV, abrir$", 1250) and toca("^Ao ligar a TV, abrir$"); time.sleep(1.5); foto(f"{nome[:5]}-1-lista"); ok = ok and rola_ate(f"^{nome}$", 960); lugar = acha(f"^{nome}$", 1); foto(f"{nome[:5]}-2-achado")
         if lugar: sh(f"input tap {lugar[0]} {lugar[1]}"); time.sleep(.5); foto(f"{nome[:5]}-3-depois"); x = [t for t in textos() if "não pode ficar aqui" in t]
         time.sleep(3); g = (re.findall(r'"startApp": "([^"]*)"', sh(f"cat {D}/config.json")) or [None])[0]; diz(nome, "| chegou à lista:", bool(ok and lugar), "| guardado:", g, "| aviso:", lugar and x)
-        diz(f"CERTO: {nome}: como devia") if ok and lugar and g == quer else achou(f"{VERSAO}: {nome}: guardado {g!r}, devia ser {quer!r}")
+        # Na 1.8, o que desliga ou reinicia a TV nem aparece na lista.
+        diz(f"CERTO: {nome}: como devia") if (ok and lugar and g == quer) or (quer is None and VERSAO == "conserto-1.8" and not lugar and g is None) else achou(f"{VERSAO}: {nome}: guardado {g!r}, devia ser {quer!r}")
 elif CASO == "ajustes":
     comeca()
     poe_hdmi()
