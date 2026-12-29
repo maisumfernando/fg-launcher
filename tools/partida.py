@@ -200,6 +200,7 @@ elif CASO == "desfaz":
 elif CASO == "socorre":
     # Quem já tinha um dos defeitos na 1.7 publicada recebe a versão nova por cima: ela resolve sem a pessoa fazer nada, e o resto continua igual.
     comeca(); sh("setprop persist.adb.tcp.port 5555; settings put global adb_enabled 1; settings put global development_settings_enabled 1"); laco = API == 31
+    if os.environ.get("ANTES"): poe_hdmi(tv=True)
     os.environ["APK"] = "/tmp/velha.apk"; instala({"startApp": "reboot" if laco else "", "theme": "acai", "helperOn": False}); guarda = lambda: json.loads(sh(f"cat {D}/config.json") or "{}"); antes = guarda()
     diz("instalada:", re.findall(r"versionCode=\d+", sh(f"dumpsys package {P}"))[:1])
     def ligou_ate(segundos):
@@ -222,10 +223,13 @@ elif CASO == "socorre":
     else:
         poe_hdmi(tv=True)
         # É o que o Desfazer tudo da 1.7 deixava: ver CASO=desfaz.
-        [sh("settings put " + k.replace(":", " ") + " ''") for k in CHAVES]; time.sleep(4); diz("como a 1.7 deixava:", {k: (le(k), disco(k.split(":")[1])) for k in CHAVES}); r = adb("install", "-r", "/tmp/fg.apk", limite=240); assert "Success" in r, r
+        [sh("settings put " + k.replace(":", " ") + " ''") for k in CHAVES]; time.sleep(4); diz("como a 1.7 deixava:", {k: (le(k), disco(k.split(":")[1])) for k in CHAVES}); print("       ", re.findall(r"WRITE_SECURE_SETTINGS: .*", sh(f"dumpsys package {P}")), flush=True); adb("logcat", "-c"); r = adb("install", "-r", "/tmp/fg.apk", limite=240); assert "Success" in r, r
         # Ninguém abre nada: o Android avisa o launcher de que ele mudou de versão, e basta.
-        time.sleep(35); v = {k: le(k) for k in CHAVES}; sozinho = set(v.values()) == {"null"}; diz("sem ninguém abrir o launcher:", v)
-        sh(f"am start -W -n {P}/.MainActivity"); time.sleep(16); time.sleep(8); v = {k: (le(k), disco(k.split(":")[1])) for k in CHAVES}
+        def retrato(o):
+            diz(o, "| licença:", re.findall(r"WRITE_SECURE_SETTINGS: .*", sh(f"dumpsys package {P}")), "| processo:", sh(f"ps -A -o PID,ETIME,NAME | grep {P}").strip(), "| na frente:", sh("dumpsys window | grep -m1 mCurrentFocus").strip()[-90:]); foto(o.replace(" ", "-"))
+            for l in [l for l in adb("logcat", "-d", "-v", "time").splitlines() if re.search(r"FG  |I/FG|W/FG|AndroidRuntime|Force stopping|Start proc.*fglauncher|Killing.*fglauncher|SettingsProvider|PACKAGE_REPLACED", l)][-22:]: print("       ", l[:230], flush=True)
+        retrato("logo depois da troca"); time.sleep(35); retrato("35 s depois"); v = {k: le(k) for k in CHAVES}; sozinho = set(v.values()) == {"null"}; diz("sem ninguém abrir o launcher:", v)
+        sh(f"am start -W -n {P}/.MainActivity"); time.sleep(24); retrato("depois de abrir"); v = {k: (le(k), disco(k.split(":")[1])) for k in CHAVES}
         diz("CERTO: o que estava em branco foi apagado", "sozinho" if sozinho else "ao abrir o launcher") if {x for y in v.values() for x in y} == {"null", None} else achou(f"o branco antigo ficou: {v}")
         reinicia("com a versão nova"); n, paz = vigia(160, "ligando com a versão nova"); achou("não ligou") if n or not paz else diz("CERTO: a TV liga"); raiz(); diz("depois:", {k: le(k) for k in CHAVES})
     depois = guarda(); ruins = [k for k in antes if k != "startApp" and depois.get(k) != antes[k]]; diz("instalada:", re.findall(r"versionCode=\d+", sh(f"dumpsys package {P}"))[:1]); achou(f"configurações que mudaram: {[(k, antes[k], depois.get(k)) for k in ruins][:5]}") if ruins or not depois else diz("CERTO: nenhuma configuração mudou")
