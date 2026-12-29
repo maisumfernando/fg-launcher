@@ -1,5 +1,14 @@
 # Novidades
 
+## 1.7.1
+
+Uma correção importante, e só ela: o resto é igual à 1.7
+- "Ao ligar a TV, abrir" não aceita mais "Reiniciar a TV" nem "Desligar a tela", sozinhos ou dentro de uma macro. Com "Reiniciar a TV" escolhido e a conexão avançada ligada, a TV reiniciava sem parar. Quem já tinha escolhido um deles volta à tela inicial, sem mexer em nada
+- "Desfazer tudo o que mudei na TV" e "Desinstalar o FG Launcher" apagam os ajustes de HDMI que não existiam antes, em vez de deixá-los em branco. Numa TV com Android 12, dois deles em branco impedem o sistema de ligar
+- Quem já ficou com um desses ajustes em branco não precisa fazer nada: o launcher o apaga sozinho depois de atualizar
+- Nos ajustes aprendidos, voltar a uma opção que não existia também apaga o ajuste, em vez de gravar um texto vazio
+- As correções foram provadas em TVs simuladas com Android 11, 12 e 14
+
 ## 1.7
 
 Instala por cima da 1.6
