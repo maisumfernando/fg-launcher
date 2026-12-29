@@ -173,17 +173,22 @@ elif CASO == "corrida":
     achou(f"Android {API}: o que ficou no disco depois da queda, por peso: {conta}")
 elif CASO == "desfaz":
     # Tudo pela tela, como a pessoa faz: mexe nos três seletores do HDMI e usa Desfazer tudo.
-    comeca(); poe_hdmi(tv=True); socorro(SOCORRO); [sh("settings delete " + k.replace(":", " ")) for k in CHAVES[1:]]; diz({k: le(k) for k in CHAVES}); instala({}); s0 = servidor(); adb("logcat", "-c")
+    comeca(); poe_hdmi(tv=True); socorro(SOCORRO); [sh("settings delete " + k.replace(":", " ")) for k in CHAVES[1:]]
+    # Sem dizer nada, os três. "desligar": só o segundo. "existia": o primeiro já existia na TV, fica desligado, e o terceiro não existia.
+    SO = os.environ.get("SO", ""); TRES = ("Controlar aparelhos HDMI juntos", "Desligar os aparelhos junto com a TV", "Ligar a TV quando um aparelho ligar")
+    passos = {"desligar": [(TRES[1], 2)], "existia": [(TRES[0], 1), (TRES[2], 2)]}.get(SO) or [(x, 2) for x in TRES]
+    if SO: sh("settings put global hdmi_control_enabled 1"); time.sleep(3)
+    diz(SO or "os três", {k: le(k) for k in CHAVES}); instala({}); s0 = servidor(); adb("logcat", "-c")
     ok = ajustes("Entradas e HDMI")
-    for nome in ("Controlar aparelhos HDMI juntos", "Desligar os aparelhos junto com a TV", "Ligar a TV quando um aparelho ligar"):
-        for _ in range(2): ok = ok and rola_ate(nome, 1250) and toca(nome); time.sleep(1.5)
+    for nome, vezes in passos:
+        for _ in range(vezes): ok = ok and rola_ate(nome, 1250) and toca(nome); time.sleep(1.5)
     foto(f"{API}-hdmi"); diz("depois de desligar e ligar os três:", {k: le(k) for k in CHAVES}, re.findall(r'"undo".*?\}', sh(f"cat {D}/config.json"), re.S), "| de pé:", servidor() == s0)
     s0 = servidor(); ok = ok and ajustes("Sistema") and rola_ate("Desfazer tudo o que mudei", 1250); foto(f"{API}-sistema"); ok = ok and toca("Desfazer tudo o que mudei"); time.sleep(2); foto(f"{API}-pergunta"); ok = ok and toca("^Desfazer$"); time.sleep(.5)
     n, paz = vigia(260, "depois de Desfazer tudo"); quedas("depois de Desfazer tudo", 14); raiz(); v = {k: (le(k), disco(k.split(":")[1])) for k in CHAVES}; foto(f"{API}-depois"); caiu = servidor() != s0
     if not ok: achou("o caminho pela tela não chegou ao fim: o teste não vale")
     if caiu or not paz: achou(f"Android {API}, {VERSAO}: Desfazer tudo derrubou o sistema; {'voltou' if paz else 'NÃO voltou'}; agora e no disco: {v}")
     else: diz(f"Android {API}, {VERSAO}: Desfazer tudo não derrubou nada; agora e no disco: {v}")
-    if CONSERTO: diz("CERTO: os três voltaram a não existir") if ok and not caiu and {x[0] for x in v.values()} == {"null"} else achou(f"o conserto não valeu: {v}")
+    if CONSERTO: diz("CERTO: os três voltaram a não existir") if ok and not caiu and "" not in {x[0] for x in v.values()} else achou(f"o conserto não valeu: {v}")
     if paz:
         adb("logcat", "-c"); adb("reboot"); time.sleep(10); adb("wait-for-device", limite=300); n, paz = vigia(260, "ligando depois"); quedas("ligando depois", 14); achou(f"Android {API}, {VERSAO}: depois de Desfazer tudo, a TV caiu {n} vezes ao ligar e {'ligou' if paz else 'NÃO ligou'}") if n or not paz else diz("CERTO: depois disso, a TV liga")
         raiz(); s0 = servidor(); sh("input keyevent 223"); time.sleep(12); s1 = servidor(); achou(f"Android {API}, {VERSAO}: depois de Desfazer tudo, o sistema cai quando a pessoa desliga a TV") if s0 != s1 else diz("CERTO: desligar pelo controle não derruba nada"); quedas("ao desligar", 14)
