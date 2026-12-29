@@ -363,7 +363,7 @@ class MainActivity : ComponentActivity() {
         current = this
         com.fglauncher.app.remote.Front.enter(this)
         touched = System.currentTimeMillis()
-        hub.tv.refresh(); hub.watch.refresh(); hub.weather.look()
+        hub.tv.refresh(); hub.watch.refresh(); hub.glance()
         hub.tv.compile()
         immersive()
         if (hub.pact.open) listen(); grip()

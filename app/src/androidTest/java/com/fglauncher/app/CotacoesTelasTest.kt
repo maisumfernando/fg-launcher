@@ -14,13 +14,13 @@ import com.fglauncher.app.football.Moment
 import com.fglauncher.app.market.Assets
 import com.fglauncher.app.market.Bell
 import com.fglauncher.app.market.Rates
+import com.fglauncher.app.market.Show
 import com.fglauncher.app.market.Source
 import com.fglauncher.app.market.Span
 import com.fglauncher.app.system.Actions
 import com.fglauncher.app.system.Notices
 import com.fglauncher.app.system.Overs
 import com.fglauncher.app.tools.Drawer
-import com.fglauncher.app.market.Show
 import com.fglauncher.app.ui.scoreShown
 import com.fglauncher.app.ui.tools.ToolsActivity
 import kotlinx.coroutines.runBlocking
@@ -74,7 +74,7 @@ class CotacoesTelasTest {
     /** O que estava à mostra só é lido depois da espera: antes, a tela ainda está mudando. */
     private fun ate(o_que: String, prazo: Long = 25_000, f: () -> Boolean) { val veio = leitor.espera(prazo) { f() }; if (!veio) shot("falha-" + o_que.filter { it.isLetterOrDigit() || it == ' ' }.trim().replace(' ', '-').take(40)); assertTrue("$o_que; foco em ${foco()}: ${textos().take(70)}; sem resposta guardada: ${falso.falta}", veio) }
     /** O telão não tem botões: o que prova que ele abriu são os preços. */
-    private fun telao() { fecha(); main { ToolsActivity.open(app, "market:wall") }; ate("o telão abre com os preços", 40_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && textos().any { "272" in it } } }
+    private fun telao() { fecha(); main { ToolsActivity.open(app, "market:wall") }; ate("o telão abre com os preços", 40_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && textos().count { "R$ " in it } > 3 } }
     /** Volta à tela inicial das Cotações numa aba, sem depender de onde o teste anterior parou. */
     private fun aba(nome: String) { Drawer.put("cotacoes.aba", nome); fecha(); abre() }
     private fun fecha() { main { com.fglauncher.app.remote.Front.now?.takeIf { it is ToolsActivity }?.finish() }; Thread.sleep(700) }
@@ -189,12 +189,14 @@ class CotacoesTelasTest {
         }
         log("AO VIVO ${vistos.size} preços em cinco minutos e meio; no pior momento, o da tela tinha $pior s"); shot("q12-2-depois", 300)
         assertTrue("a hora do preço avança sozinha: ${vistos.map(::hora)}", vistos.size >= 3); assertTrue("e nunca fica longe do relógio: $pior s", pior < 360)
+        // As fotos que o Fernando vê saem daqui: nelas, a hora do preço e a do canto são do mesmo dia.
+        aba("VIEW"); ate("o panorama", 60_000) { tem("Mapa das criptomoedas") }; shot("q12-6-panorama", 6_000); fecha(); abre("market:coin:58"); ate("a página", 60_000) { tem("Faixa de um ano") }; toca("6 meses"); ate("o período muda", 60_000) { textos().any { it.startsWith("6 meses: ") } }; toca("Velas"); toca("Médias"); toca("Força"); shot("q12-7-velas", 2_000); telao(); shot("q12-8-telao", 6_000); aba("MINE"); ate("de volta à lista") { tem("Preço das ") }
         val antes = repo.quotes["coin:90"]!!.at; main { repo.web = { throw java.io.IOException("sem internet") }; Moment.clock = { System.currentTimeMillis() / 1000 + 20 * 60 } }
         ate("com a tela aberta, o preço velho diz que parou", 75_000) { tem("Parado: preço das") }; shot("q12-3-parado", 300)
         deVerdade(); ate("e volta sozinho quando a fonte volta", 120_000) { !tem("Parado: ") && repo.quotes["coin:90"]!!.at > antes }; shot("q12-4-de-volta", 300); fecha()
         // O mesmo num cartão da tela inicial.
-        conf { it.copy(favorites = listOf("tool:market:coin:90") + it.favorites) }; home(); ate("o cartão com o preço e a variação", 60_000) { textos().any { it.startsWith("R$ ") } && textos().any { it.endsWith("%") && it.length < 9 } }; val h = Show.stamp(repo.quotes["coin:90"]!!, true, Moment.now())
-        main { repo.web = { throw java.io.IOException("sem internet") }; Moment.clock = { System.currentTimeMillis() / 1000 + 20 * 60 } }; ate("o cartão troca a variação pela hora do preço, perto de $h", 90_000) { textos().none { it.endsWith("%") && it.length < 9 } }; shot("q12-5-cartao-parado", 300)
+        conf { it.copy(favorites = listOf("tool:market:coin:90", "tool:market:fx:USD", "tool:market:metal:XAU", "tool:market:rate:selic", "tool:market") + it.favorites) }; home(); ate("o cartão com o preço e a variação", 60_000) { textos().any { it.startsWith("R$ ") } && textos().any { it.endsWith("%") && it.length < 9 } }; shot("q12-9-inicio", 5_000)
+        main { repo.web = { throw java.io.IOException("sem internet") }; Moment.clock = { System.currentTimeMillis() / 1000 + 20 * 60 } }; ate("o cartão troca a variação pela hora do preço", 90_000) { textos().any { it == Show.stamp(repo.quotes["coin:90"]!!, true, Moment.now()) } }; shot("q12-5-cartao-parado", 300)
     }
 
     /** As fontes de verdade, agora, desta TV. Uma que mudou de jeito aparece aqui; uma que recusa os computadores do GitHub só é anotada. */

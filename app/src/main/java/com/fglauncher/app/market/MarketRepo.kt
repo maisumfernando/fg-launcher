@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.fglauncher.app.core.Http
 import com.fglauncher.app.core.I18n
+import com.fglauncher.app.core.Patience
 import com.fglauncher.app.core.Refused
 import com.fglauncher.app.football.Moment
 import com.fglauncher.app.tools.Drawer
@@ -274,20 +275,26 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
      * maiores criptomoedas.
      */
     suspend fun refresh(keys: Collection<String>, all: Boolean = false) {
-        open(); val k = keys.toSet()
+        open(); mature(); val k = keys.toSet()
         coins(k, all)
         if (k.any { it.startsWith("fx:") || it.startsWith("metal:") }) exchange()
         bulletins(k); indexes(k); yields(k)
         if (k.any { it.startsWith("bond:") }) papers()
         funds.refresh(k)
-        save()
+        mature(); save()
     }
     /** Pede tudo de novo, porque a pessoa apertou Atualizar. */
     fun hurry() { due.keys.filter { !it.startsWith("linha") && !it.startsWith("fundos") }.forEach { due.remove(it) } }
     /** Quantos segundos até valer a pena perguntar de novo alguma coisa. */
     fun rest(): Long = ((due.values.minOrNull() ?: 0) - Moment.now()).coerceIn(5, 600)
-    /** Mantém os ativos em dia enquanto a tela que os mostra estiver aberta. */
-    suspend fun follow(keys: Collection<String>, all: Boolean = false, more: suspend () -> Unit = {}) { while (true) { refresh(keys, all); more(); delay(next(keys, all) * 1000) } }
+    /** As esperas daqui, pelo relógio que não para com a TV dormindo. */
+    internal var patience = Patience { System.nanoTime() / 1_000_000 }
+    /** A TV acendeu, ou o launcher voltou à frente: o que envelheceu nesse tempo aparece logo como parado, e o que já passou da hora é pedido agora. */
+    fun look() { mature(); patience.nudge() }
+    /** Mantém os ativos em dia enquanto a tela que os mostra estiver aberta. Com outro aplicativo por cima dela, ninguém é perguntado. */
+    suspend fun follow(keys: Collection<String>, all: Boolean = false, more: suspend () -> Unit = {}) {
+        while (true) { refresh(keys, all); more(); patience.rest(next(keys, all) * 1000); while (!awake()) patience.rest(20_000, eager = true) }
+    }
     /** Em quantos segundos vale a pena conferir de novo estes ativos. */
     fun wait(keys: Collection<String>): Long = next(keys, false).coerceAtLeast(30)
     /** Em quanto tempo o próximo preço destes ativos fica pronto. */
@@ -302,7 +309,7 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
     /** Só nos testes e no launcher: se há alguém vendo a tela. */
     var awake: () -> Boolean = { true }
     /** Um cartão com este ativo apareceu. Enquanto houver um, os preços dele são conferidos, mas só com o launcher na frente. */
-    fun show(key: String) { shown[key] = (shown[key] ?: 0) + 1; job?.cancel(); job = scope.launch { delay(400); open(); while (isActive) { if (awake()) { val on = shown.keys.toList(); refresh(on); lines(on) }; delay(if (awake()) next(shown.keys, false).coerceAtLeast(30) * 1000 else 20_000) } } }
+    fun show(key: String) { shown[key] = (shown[key] ?: 0) + 1; job?.cancel(); job = scope.launch { delay(400); open(); while (isActive) { if (awake()) { val on = shown.keys.toList(); refresh(on); lines(on) }; if (awake()) patience.rest(next(shown.keys, false).coerceAtLeast(30) * 1000) else patience.rest(20_000, eager = true) } } }
     fun hide(key: String) { val n = (shown[key] ?: 1) - 1; if (n <= 0) shown.remove(key) else shown[key] = n; if (shown.isEmpty()) { job?.cancel(); job = null } }
 
     // ---- A história ----
@@ -416,7 +423,15 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
     /** De onde veio o preço que está na tela. */
     fun source(a: Asset, q: Quote?): Source = when (a.kind) { Kind.COIN -> Source.COINLORE; Kind.MONEY -> if (q != null && !q.day) Source.BACEN else Source.FRANKFURTER; Kind.METAL -> Source.FRANKFURTER; Kind.RATE -> if (Rates.of(a.code)?.from == Rate.From.TREASURY) Source.TREASURY else Source.BACEN; Kind.BOND -> Source.TESOURO; Kind.FUND -> Source.CVM }
     /** Um preço que já devia ter mudado e não mudou: a internet caiu ou a fonte parou. */
-    fun stale(a: Asset, q: Quote, now: Long = Moment.now()): Boolean = when (a.kind) { Kind.COIN -> now - q.at > 15 * 60; Kind.MONEY, Kind.METAL, Kind.BOND -> now - q.at > 6 * 86_400; Kind.RATE -> now - q.at > (if (Rates.of(a.code)?.monthly == true) 100 else 12) * 86_400L; Kind.FUND -> now - q.at > 12 * 86_400 }
+    fun stale(a: Asset, q: Quote, now: Long = Moment.now()): Boolean { age; return gone(a.kind, a.code, q, now) }
+    private fun gone(kind: Kind, code: String, q: Quote, now: Long): Boolean = when (kind) { Kind.COIN -> now - q.at > 15 * 60; Kind.MONEY, Kind.METAL, Kind.BOND -> now - q.at > 6 * 86_400; Kind.RATE -> now - q.at > (if (Rates.of(code)?.monthly == true) 100 else 12) * 86_400L; Kind.FUND -> now - q.at > 12 * 86_400 }
+    /** Muda quando um preço passa da hora sem ter chegado outro, e quando vira o dia: sem isto, numa tela aberta, um preço parado continuaria com cara de novo. */
+    private var age by mutableIntStateOf(0)
+    private var elders: Set<String> = emptySet(); private var today: LocalDate? = null
+    internal fun mature() {
+        val now = Moment.now(); val old = quotes.entries.filter { (key, q) -> val tag = key.substringBefore(':'); Kind.entries.firstOrNull { it.tag == tag }?.let { gone(it, key.substringAfter(':'), q, now) } == true }.mapTo(HashSet()) { it.key }
+        val day = Moment.today(); if (old != elders || day != today) { elders = old; today = day; age++ }
+    }
 
     companion object {
         /** A lista que a pessoa apagou inteira: vazia por escolha, e não por nunca ter sido mexida. */

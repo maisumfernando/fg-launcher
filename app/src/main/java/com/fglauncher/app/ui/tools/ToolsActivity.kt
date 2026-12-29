@@ -129,6 +129,7 @@ class ToolsActivity : ScreenActivity() {
     private fun read(i: Intent) { val id = i.getStringExtra("tool").orEmpty(); games = id == GAMES_ID || GAMES.any { it.id == id }; tool = if (id == GAMES_ID) "" else id; last = tool; direct = tool.isNotEmpty() }
     override fun onCreate(state: android.os.Bundle?) { read(intent); super.onCreate(state) }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); read(intent) }
+    override fun onResume() { super.onResume(); hub.glance() }
 
     @Composable
     override fun Content() {

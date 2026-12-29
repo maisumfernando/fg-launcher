@@ -94,8 +94,11 @@ class Hub(val app: Context) {
     val football by lazy { com.fglauncher.app.football.FootballRepo(app, scope) }
     val pitch by lazy { com.fglauncher.app.football.FootballWatch(this) }
     /** As cotações, e quem avisa dos preços. */
-    val market by lazy { com.fglauncher.app.tools.Drawer.open(app); com.fglauncher.app.market.MarketRepo({ app.filesDir }, scope).apply { awake = { com.fglauncher.app.remote.Front.now != null }; funds.shelf = { app.assets.open("fundos.txt").bufferedReader().use { it.readText() } } } }
+    private val trade = lazy { com.fglauncher.app.tools.Drawer.open(app); com.fglauncher.app.market.MarketRepo({ app.filesDir }, scope).apply { patience = com.fglauncher.app.core.Patience(android.os.SystemClock::elapsedRealtime); awake = { com.fglauncher.app.remote.Front.now != null }; funds.shelf = { app.assets.open("fundos.txt").bufferedReader().use { it.readText() } } } }
+    val market by trade
     val bells by lazy { com.fglauncher.app.market.MarketWatch(this) }
+    /** A TV acendeu, ou uma tela do launcher voltou à frente. Quem nunca usou as Cotações não as carrega por causa disto. */
+    fun glance() { weather.look(); if (trade.isInitialized()) market.look() }
     /** As câmeras de segurança em miniatura, na tela inicial. */
     val previews by lazy { com.fglauncher.app.camera.Previews(this) }
     /** A câmera do FG Cine nesta TV. */

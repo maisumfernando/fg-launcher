@@ -8,7 +8,6 @@ import com.fglauncher.app.tools.Drawer
 import com.fglauncher.app.ui.showPriceNow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -26,9 +25,9 @@ class MarketWatch(private val hub: Hub) {
     }
     private suspend fun watch(keys: List<String>) {
         while (true) {
-            if (hub.app.getSystemService(Context.POWER_SERVICE).let { (it as? PowerManager)?.isInteractive == false }) { delay(60_000); continue }
+            if (hub.app.getSystemService(Context.POWER_SERVICE).let { (it as? PowerManager)?.isInteractive == false }) { repo.patience.rest(60_000, eager = true); continue }
             try { check(keys) } catch (e: CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("FG", "avisos de preço", e) }
-            delay(repo.wait(keys) * 1000)
+            repo.patience.rest(repo.wait(keys) * 1000)
         }
     }
     /** Confere os preços e dá os avisos que valem, um de cada vez. Cada aviso toca uma vez e some da lista. */

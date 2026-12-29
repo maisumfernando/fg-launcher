@@ -1,6 +1,9 @@
 package com.fglauncher.app
 
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import com.fglauncher.app.core.Config
+import com.fglauncher.app.core.Patience
 import com.fglauncher.app.core.Store
 import com.fglauncher.app.football.Moment
 import com.fglauncher.app.market.Asset
@@ -27,6 +30,7 @@ import com.fglauncher.app.ui.tools.numberOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -100,6 +104,25 @@ class CotacoesTest {
         // A TV foi desligada e ligada: o que estava guardado volta, ainda com a hora antiga.
         val outro = MarketRepo({ dir }, scope).also { falso.liga(it) }; Moment.clock = { MercadoFalso.AGORA + 3 * 86_400 }; outro.open(); assertEquals(btc.at, outro.quotes["coin:90"]!!.at); assertTrue(outro.stale(moeda("90"), outro.quotes["coin:90"]!!)); assertNull("e o que nunca foi lido não aparece inventado", outro.quotes["coin:80000"])
         falso.fora = false; outro.breath = { 0 }; outro.hurry(); outro.refresh(listOf("coin:90")); assertTrue("a internet voltou, e a marca some", outro.lost.isEmpty())
+    }
+
+    /** O que uma tela aberta estaria mostrando: ela só se refaz quando algo que ela leu muda. */
+    private fun naTela(ler: () -> Boolean): List<Boolean> { val l = java.util.Collections.synchronizedList(ArrayList<Boolean>()); scope.launch { snapshotFlow(ler).collect { l += it } }; return l }
+    private fun logo(o_que: String, f: () -> Boolean) { val fim = System.nanoTime() + 5_000_000_000; while (!f()) { Snapshot.sendApplyNotifications(); assertTrue(o_que, System.nanoTime() < fim); Thread.sleep(10) } }
+
+    @Test fun `com a tela aberta e a fonte calada o preco passa a parado sem ninguem mexer`() = runBlocking {
+        val r = repo(); r.refresh(listOf("coin:90")); val q = r.quotes["coin:90"]!!; val vi = naTela { r.stale(moeda("90"), q) }; logo("começa em dia") { vi.toList() == listOf(false) }
+        falso.fora = true; Moment.clock = { MercadoFalso.AGORA + 16 * 60 }; r.refresh(listOf("coin:90")); logo("a tela percebe: $vi") { vi.lastOrNull() == true }
+    }
+
+    @Test fun `a TV acende e o preco da vespera aparece parado na hora e um novo e pedido`() = runBlocking {
+        val r = repo(); var ms = 0L; r.patience = Patience { ms }; var frente = true; r.awake = { frente }; val l = listOf("coin:90"); scope.launch { r.follow(l) }; logo("o primeiro preço") { r.quotes["coin:90"] != null }; val q = r.quotes["coin:90"]!!; val vi = naTela { r.stale(moeda("90"), q) }
+        logo("em dia") { vi.toList() == listOf(false) }; Thread.sleep(200); val n = falso.perguntas.size; r.look(); Thread.sleep(200); assertEquals("ainda não passou da hora", n, falso.perguntas.size)
+        // Oito horas com a TV apagada: o relógio das corrotinas não andou, os outros dois sim. A internet dela ainda não voltou.
+        falso.fora = true; Moment.clock = { MercadoFalso.AGORA + 8 * 3600 }; ms += 8 * 3600_000L; r.look(); logo("o velho aparece parado") { vi.lastOrNull() == true }; logo("e um novo é pedido") { falso.perguntas.size > n }
+        // Com outro aplicativo na frente, silêncio; na volta, a pergunta sai logo.
+        frente = false; Moment.clock = { MercadoFalso.AGORA + 9 * 3600 }; ms += 3600_000L; r.look(); Thread.sleep(300); val m = falso.perguntas.size; Moment.clock = { MercadoFalso.AGORA + 10 * 3600 }; ms += 3600_000L; r.look(); Thread.sleep(300); assertEquals("ninguém é perguntado", m, falso.perguntas.size)
+        frente = true; r.look(); logo("e volta a perguntar") { falso.perguntas.size > m }
     }
 
     @Test fun `uma pagina de recusa com codigo de que deu certo nao vira preco`() = runBlocking {
