@@ -216,7 +216,7 @@ private fun facts(repo: MarketRepo, a: Asset, q: Quote?, year: Track?): List<Fac
     val period = t("Quanto o preço mudou nesse tempo, já na moeda escolhida. O que passou não diz o que vem.")
     when (a.kind) {
         Kind.COIN -> if (q != null) {
-            if (q.hour != null) add(Fact(t("Na última hora"), Show.move(q.hour), t("Quanto o preço em dólar mudou na última hora."), q.hour))
+            if (q.hour != null && !repo.stale(a, q)) add(Fact(t("Na última hora"), Show.move(q.hour), t("Quanto o preço em dólar mudou na última hora."), q.hour))
             q.week?.let { add(Fact(t("Em 7 dias"), Show.move(it), t("Quanto o preço em dólar mudou nos últimos sete dias."), it)) }
             since(30, t("Em 30 dias"), period); since(365, t("Em um ano"), period)
             val rate = if (q.usd > 0) q.price / q.usd else 1.0

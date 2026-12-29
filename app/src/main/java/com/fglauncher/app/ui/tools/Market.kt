@@ -291,7 +291,7 @@ private fun quick(repo: MarketRepo, a: Asset, q: Quote?): List<Triple<String, St
     if (q == null) return emptyList()
     fun move(name: String, v: Double?) = v?.let { Triple(name, Show.move(it), it as Double?) }
     return when (a.kind) {
-        Kind.COIN -> listOfNotNull(move(t("1 hora"), q.hour), move(t("7 dias"), q.week), if (q.cap > 0) Triple(t("Valor de mercado"), Show.large(if (q.usd > 0) q.cap * q.price / q.usd else q.cap, q.unit), null) else null)
+        Kind.COIN -> listOfNotNull(move(t("1 hora"), q.hour.takeIf { !repo.stale(a, q) }), move(t("7 dias"), q.week), if (q.cap > 0) Triple(t("Valor de mercado"), Show.large(if (q.usd > 0) q.cap * q.price / q.usd else q.cap, q.unit), null) else null)
         Kind.MONEY, Kind.METAL -> {
             val s = repo.sparks[a.key].orEmpty()
             fun ago(n: Int) = s.getOrNull(s.size - 1 - n)?.let { (s.last() / it - 1) * 100 }
