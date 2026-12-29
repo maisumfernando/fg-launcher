@@ -31,19 +31,16 @@ object Learner {
     /** Passa para a próxima opção já aprendida. */
     suspend fun advance(hub: Hub, s: LearnedSetting) {
         val space = Space.entries.first { it.id == s.space }
-        val now = real(hub.tv.read(space, s.key) ?: hub.tv.sh("settings get ${s.space} ${Tv.quote(s.key)}")?.trim())
-        val i = s.options.indexOfFirst { real(it.value) == now }
+        val now = hub.tv.read(space, s.key) ?: hub.tv.sh("settings get ${s.space} ${Tv.quote(s.key)}")
+        val i = s.options.indexOfFirst { it.value == now }
         val next = s.options.getOrNull((i + 1) % s.options.size.coerceAtLeast(1)) ?: return
         apply(hub, s, next)
     }
 
     suspend fun apply(hub: Hub, s: LearnedSetting, option: LearnedOption) {
         val space = Space.entries.first { it.id == s.space }
-        if (hub.tv.write(space, s.key, real(option.value))) hub.toast("${s.title}: ${option.label}") else Actions.needShell(hub)
+        if (hub.tv.write(space, s.key, option.value)) hub.toast("${s.title}: ${option.label}") else Actions.needShell(hub)
     }
-
-    /** Um ajuste que não existia antes de a pessoa mexer nele aparece em branco, ou como "null": voltar a essa opção é apagá-lo, e não gravar um texto vazio. */
-    fun real(value: String?): String? = value?.takeIf { it.isNotBlank() && it.trim() != "null" }
 
     private suspend fun capture(hub: Hub): Map<Pair<Space, String>, String> = withContext(Dispatchers.IO) {
         buildMap {

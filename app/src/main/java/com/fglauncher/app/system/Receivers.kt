@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.fglauncher.app.Hub
-import com.fglauncher.app.core.StartRule
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -44,7 +43,7 @@ class BootReceiver : BroadcastReceiver() {
             val gone = com.fglauncher.app.MainActivity.leftAt > 0 && HelperService.instance?.front?.let(hub.tv::stock) != true && com.fglauncher.app.remote.Front.now == null
             if (com.fglauncher.app.remote.Front.now == null && !gone) Actions.home(hub.app)
             val start = hub.store.now.startApp
-            if (start.isNotEmpty() && !gone && StartRule.ok(start, hub.store.now.macros)) { delay(3_000); Actions.run(hub, start) }
+            if (start.isNotEmpty() && !gone) { delay(3_000); Actions.run(hub, start) }
         }
     }
 }
