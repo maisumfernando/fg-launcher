@@ -28,6 +28,8 @@ class CelularTest {
     private fun sh(c: String) = ParcelFileDescriptor.AutoCloseInputStream(ins.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(c)).bufferedReader().readText()
     private fun shot(name: String, wait: Long = 900) { Thread.sleep(wait); sh("timeout 20 screencap -p /data/local/tmp/telas/$name.png") }
     private fun log(s: String) = android.util.Log.i("FGTESTE", s)
+    /** O navegador troca a página inteira por outra igual, e a peça que se achou deixa de existir antes do toque: acha de novo. */
+    private fun clica(texto: String, ms: Long = 5_000): Boolean { for (vez in 1..5) { val r = runCatching { acha(texto, ms)?.click() }; if (r.isSuccess) return r.getOrNull() != null; Thread.sleep(400) }; return false }
     private fun acha(texto: String, ms: Long = 5_000): UiObject2? = ui.wait(Until.findObject(By.textContains(texto)), ms) ?: ui.findObject(By.descContains(texto))
     private fun teclado() = "mInputShown=true" in sh("dumpsys input_method")
 
@@ -53,23 +55,23 @@ class CelularTest {
         // O teclado, dentro da tela cheia: o campo precisa ficar à vista.
         // O Chrome em inglês às vezes oferece traduzir, numa barra que tapa os botões de baixo da página.
         repeat(3) { if (ui.hasObject(By.text("Portuguese"))) { ui.findObject(By.desc("Close"))?.click(); log("fechou a oferta de tradução"); Thread.sleep(900) } }
-        acha("Digitar")?.click(); Thread.sleep(700); shot("c01-3-digitar", 300); for (vez in 1..4) if (runCatching { ui.findObject(By.clazz("android.widget.EditText"))!!.click() }.isSuccess) break else Thread.sleep(600); Thread.sleep(2_000); val aberto = teclado(); shot("c01-4-teclado", 0)
+        clica("Digitar"); Thread.sleep(700); shot("c01-3-digitar", 300); for (vez in 1..4) if (runCatching { ui.findObject(By.clazz("android.widget.EditText"))!!.click() }.isSuccess) break else Thread.sleep(600); Thread.sleep(2_000); val aberto = teclado(); shot("c01-4-teclado", 0)
         val altura = sh("dumpsys window InputMethod").let { d -> Regex("mGivenContentInsets=\\[\\d+,(\\d+)\\]").find(d)?.groupValues?.get(1) ?: "?" }
         log("teclado aberto=$aberto, campo em ${runCatching { ui.findObject(By.clazz("android.widget.EditText"))?.visibleBounds }.getOrNull()}, tela ${ui.displayWidth}x${ui.displayHeight}, teclado a partir de $altura, tela cheia ainda: ${ui.hasObject(By.textContains("Sair da tela cheia"))}"); if (!aberto) falhas += "teclado não abriu"
         sh("input text pao"); Thread.sleep(600); shot("c01-5-digitado", 0); if (acha("pao", 4_000) == null) falhas += "não digitou"
         sh("input keyevent 4"); Thread.sleep(900); log("depois do Voltar: teclado=${teclado()}, cheia=${ui.hasObject(By.textContains("Sair da tela cheia"))}"); shot("c01-6-teclado-fechado", 0)
         // Um campo no fim de uma página comprida.
-        acha("Câmeras")?.click(); Thread.sleep(1_200); for (vez in 1..4) if (runCatching { val baixo = ui.findObjects(By.clazz("android.widget.EditText")).filter { it.visibleBounds.bottom < ui.displayHeight * 0.92 }.maxByOrNull { it.visibleBounds.bottom }; log("campo de baixo antes: ${baixo?.visibleBounds}"); baixo!!.click() }.isSuccess) break else Thread.sleep(600); Thread.sleep(2_500); shot("c01-7-campo-de-baixo", 0)
+        clica("Câmeras"); Thread.sleep(1_200); for (vez in 1..4) if (runCatching { val baixo = ui.findObjects(By.clazz("android.widget.EditText")).filter { it.visibleBounds.bottom < ui.displayHeight * 0.92 }.maxByOrNull { it.visibleBounds.bottom }; log("campo de baixo antes: ${baixo?.visibleBounds}"); baixo!!.click() }.isSuccess) break else Thread.sleep(600); Thread.sleep(2_500); shot("c01-7-campo-de-baixo", 0)
         fun comLetra() = runCatching { ui.findObjects(By.clazz("android.widget.EditText")).firstOrNull { it.isFocused }?.visibleBounds }.getOrNull()
         var la = comLetra(); for (i in 1..12) { if (la != null) break; Thread.sleep(500); la = comLetra() }  // o Chrome conta a novidade ao leitor de tela com atraso
         log("campo de baixo com o teclado: $la, teclado=${teclado()}"); if (altura.toIntOrNull()?.let { la.let { r -> r == null || r.bottom > it } } == true) falhas += "o teclado cobriu o campo de baixo: $la"
         if (teclado()) { sh("input keyevent 4"); Thread.sleep(900) }
         // Sair pelo gesto de voltar e pelo botão.
-        acha("Controle")?.click(); Thread.sleep(400); sh("input keyevent 4"); Thread.sleep(1_200); val saiu = !ui.hasObject(By.textContains("Sair da tela cheia")); shot("c01-8-saiu", 0); log("Voltar tira da tela cheia: $saiu")
+        clica("Controle"); Thread.sleep(400); sh("input keyevent 4"); Thread.sleep(1_200); val saiu = !ui.hasObject(By.textContains("Sair da tela cheia")); shot("c01-8-saiu", 0); log("Voltar tira da tela cheia: $saiu")
         // Voltar à página: basta tocar.
         sh("input keyevent 3"); Thread.sleep(1_000); abre(); Thread.sleep(2_500); shot("c01-9-de-volta", 0); val lembra = acha("Toque na tela para voltar", 3_000) != null; log("lembra e oferece: $lembra"); if (!lembra) falhas += "não ofereceu voltar"
-        (acha("Controle") ?: error("a página sumiu")).click(); if (acha("Sair da tela cheia") == null) falhas += "um toque não voltou à tela cheia"; shot("c01-10-voltou", 1_200)
-        acha("Sair da tela cheia")?.click(); Thread.sleep(1_200); shot("c01-11-botao-de-sair", 0); if (ui.hasObject(By.textContains("Sair da tela cheia"))) falhas += "o botão não tirou da tela cheia"
+        if (!clica("Controle")) error("a página sumiu"); if (acha("Sair da tela cheia") == null) falhas += "um toque não voltou à tela cheia"; shot("c01-10-voltou", 1_200)
+        clica("Sair da tela cheia"); Thread.sleep(1_200); shot("c01-11-botao-de-sair", 0); if (ui.hasObject(By.textContains("Sair da tela cheia"))) falhas += "o botão não tirou da tela cheia"
         // O Chrome grava a escolha ao sair da frente, como quando a pessoa fecha o navegador.
         sh("input keyevent 3"); Thread.sleep(12_000); sh("am force-stop com.android.chrome"); abre(); acha("Falando com a TV", 20_000); Thread.sleep(1_500); if (ui.hasObject(By.textContains("Use em tela cheia")) || ui.hasObject(By.textContains("Toque na tela para voltar"))) falhas += "insistiu depois de a pessoa sair pelo botão"; if (acha("Tela cheia") == null) falhas += "o botão sumiu"; shot("c01-12-recusado", 0)
         assertEquals("tela cheia no celular", emptyList<String>(), falhas)
@@ -120,12 +122,12 @@ class CelularTest {
         if (zoom == null || zoom.right > ui.displayWidth || zoom.width() > ui.displayWidth / 2) falhas += "a pinça mexeu na página"
         confere("botão direito", faz = { ui.findObject(By.textContains("Botão direito"))?.click() }) { "c,2" in it }
         shot("c02-3-depois", 200)
-        ui.findObject(By.text("Gestos"))?.click(); shot("c02-4-gestos"); acha("Entendi")?.let { b -> if (b.visibleBounds.bottom > ui.displayHeight) ui.swipe(ui.displayWidth / 2, ui.displayHeight * 3 / 4, ui.displayWidth / 2, ui.displayHeight / 4, 20); acha("Entendi")?.click() }; Thread.sleep(500)
+        ui.findObject(By.text("Gestos"))?.click(); shot("c02-4-gestos"); acha("Entendi")?.let { b -> if (b.visibleBounds.bottom > ui.displayHeight) ui.swipe(ui.displayWidth / 2, ui.displayHeight * 3 / 4, ui.displayWidth / 2, ui.displayHeight / 4, 20); clica("Entendi") }; Thread.sleep(500)
         ui.findObject(By.text("Teclado"))?.click(); Thread.sleep(2_000); if (!teclado()) falhas += "o teclado do celular não abriu"; shot("c02-5-teclado", 300)
         confere("escrever", 1_500, { sh("input text casa") }) { l -> l.filter { it.startsWith("t,") }.joinToString("") { it.drop(2) } == "casa" || l.any { it == "t,casa" } }
         confere("apagar", faz = { sh("input keyevent 67") }) { l -> l == listOf("b,1") }
-        confere("copiar", faz = { acha("Copiar", 1_500)?.click() }) { l -> l.any { it.startsWith("k,31,12288") } }
-        shot("c02-6-escrito", 200); sh("input keyevent 4"); Thread.sleep(800); acha("Fechar", 1_500)?.click(); Thread.sleep(500)
+        confere("copiar", faz = { clica("Copiar", 1_500) }) { l -> l.any { it.startsWith("k,31,12288") } }
+        shot("c02-6-escrito", 200); sh("input keyevent 4"); Thread.sleep(800); clica("Fechar", 1_500); Thread.sleep(500)
         ui.setOrientationLeft(); shot("c02-7-deitado", 2_200); ui.setOrientationNatural(); Thread.sleep(1_500)
         // Um tablet, na mesma página.
         sh("wm size 1600x2560"); sh("wm density 320"); Thread.sleep(3_500); shot("c02-8-tablet", 500); sh("wm size reset"); sh("wm density reset"); Thread.sleep(1_500)
