@@ -335,7 +335,10 @@ if os.environ.get("OFICIAL"):
     servidor.kill()
     for n, a in NOVAS.items(): print(n, hashlib.sha256(open(a, "rb").read()).hexdigest(), flush=True)
     print("== a 1.7 oficial, em uso, recebe a 1.7.1 assinada, por arquivo", flush=True); prepara(NOVAS["1790"], True); vale(versao() == "1790" and assistente()["ligado"], f"na 1.7 oficial, o assistente está ligado ({versao()})"); foto(f"{API}-o-1.7")
-    if vale(por_arquivo(NOVAS["1791"]), "a tela de instalação do Android abriu"):
+    abriu = por_arquivo(NOVAS["1791"])
+    # O gerenciador de arquivos do Android 11 simulado não mostra o arquivo novo: lá, o mesmo arquivo entra pelo instalador, sem a tela.
+    if not abriu and API < 31: print("sem o gerenciador:", adb("install", "-r", NOVAS["1791"], limite=200).strip()[-80:], flush=True); sh("am force-stop com.google.android.documentsui; am force-stop com.android.documentsui"); abriu = True
+    if vale(abriu, "a tela de instalação do Android abriu, ou o instalador recebeu o arquivo"):
         vale(espera(lambda: versao() == "1791", 90), f"instalou por cima ({versao()})"); time.sleep(2); foto(f"{API}-o-logo")
         volta(f"{API}-o", lambda: c.aperta("ok")) if API >= 34 else religou("sem abrir nada, o assistente voltou"); r = responde(); vale(r is not False, f"o botão Início leva ao launcher: {r}")
         abre(); foto(f"{API}-o-nova"); confere("a 1.7.1 oficial sobre a 1.7 oficial", "1791"); foto(f"{API}-o-ajustes")
