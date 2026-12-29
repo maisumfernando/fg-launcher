@@ -19,8 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nome: recusa12-conserto, caso: recusa, api: 31, versao: 'conserto', de: '52406397583' }
-          - { nome: recusa12-conserto-1.8, caso: recusa, api: 31, versao: 'conserto-1.8', de: '52406397583' }
+          - { nome: saida12, caso: reinicia, api: 31, versao: '1.7', de: '52403640092', seguro: '1' }
     name: ${{ matrix.nome }}
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +36,7 @@ jobs:
           CASO: ${{ matrix.caso }}
           SOCORRO: ${{ matrix.socorro || '1' }}
           VERSAO: ${{ matrix.versao }}
+          SEGURO: ${{ matrix.seguro }}
         with:
           api-level: ${{ matrix.api }}
           target: google_apis

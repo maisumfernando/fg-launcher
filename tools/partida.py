@@ -266,6 +266,16 @@ else:
             if len(q) >= 6: break
             time.sleep(.7)
         achou(f"Android {API}: com Reiniciar em Ao ligar, a TV reiniciou {max(0, len(q) - 1)} vezes em {round(time.time() - t00)} s, sem ninguém tocar: {q}") if len(q) > 2 else diz("CERTO: não reiniciou em série:" if CONSERTO else "não reiniciou em série:", q)
+        if os.environ.get("SEGURO"):
+            # A saída sem perder nada: no modo de segurança do Android, o que a pessoa instalou não roda. Ela desinstala o launcher pelos ajustes da TV.
+            fim = time.time() + 240; pediu = False
+            while time.time() < fim and not pediu:
+                adb("root", limite=15); time.sleep(1); sh("setprop persist.sys.safemode 1", 10); pediu = sh("getprop persist.sys.safemode", 10).strip() == "1"
+            diz("pediu o modo de segurança:", pediu); fim = time.time() + 200
+            while time.time() < fim and sh("getprop ro.sys.safemode", 10).strip() != "1": time.sleep(1)
+            seguro = sh("getprop ro.sys.safemode", 10).strip() == "1"; ligada(120); v0 = le("global:boot_count"); time.sleep(170); v1 = le("global:boot_count"); foto(f"{API}-seguro")
+            diz("CERTO: no modo de segurança a TV fica ligada" if seguro and v0 == v1 != "" else "NÃO segurou", "| seguro:", seguro, "| ligou, vez:", v0, v1, "| launcher rodando:", sh(f"pidof {P}").strip() or "não")
+            diz("desinstala, como nos ajustes da TV:", sh(f"pm uninstall {P}").strip()); reinicia("sem o launcher, fora do modo de segurança"); v0 = le("global:boot_count"); time.sleep(120); diz("CERTO: sem o launcher, a TV fica ligada" if v0 == le("global:boot_count") else "NÃO: continua reiniciando", "| seguro:", sh("getprop ro.sys.safemode").strip() or "não")
     else:
         adb("wait-for-device", limite=300); ligada(260); raiz(); acesa = lambda: "mWakefulness=Awake" in sh("dumpsys power | grep mWakefulness=", 15); linha = []
         for _ in range(40): linha.append(int(acesa())); time.sleep(1)
