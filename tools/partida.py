@@ -43,8 +43,11 @@ print("== esta versão", flush=True); instala()
 com(startApp="off"); assistente(True); casa(); abre(); adb("logcat", "-c"); sh("input keyevent 223"); time.sleep(8); sh("input keyevent 224"); time.sleep(9); t = " | ".join(textos()); foto(f"partida-{API}-aviso")
 vale(acordada(), "a TV acorda e continua acesa, com a escolha antiga guardada"); vale(not guardado().get("startApp"), "a escolha antiga saiu"); print("    o aviso:", "Voltou para a tela inicial" in t, "|", fg()[-5:], flush=True)
 com(startApp="off"); casa(); reinicia(0); q = olha(40); vale(q is None, f"da tomada, a TV liga e continua acesa (apagou aos {q} s)"); vale(not guardado().get("startApp"), "e a escolha antiga saiu"); print("   ", fg()[-6:], flush=True)
-com(startApp="macro:m1", macros=[{"id": "m1", "name": "Noite", "steps": ["off", f"app:{AJ}"]}]); casa(); abre(); adb("logcat", "-c"); sh("input keyevent 223"); time.sleep(8); sh("input keyevent 224"); time.sleep(13)
-vale(acordada() and frente() == AJ, f"numa macro, só o passo que desliga a TV é pulado (acesa: {acordada()}, na frente {frente()})"); vale(guardado().get("startApp") == "macro:m1", "e a macro continua escolhida"); print("   ", fg()[-6:], flush=True)
+com(startApp="macro:m1", macros=[{"id": "m1", "name": "Noite", "steps": ["off", f"app:{AJ}"]}]); casa(); abre(); adb("logcat", "-c"); sh("input keyevent 223"); time.sleep(8); sh("input keyevent 224"); time.sleep(8)
+# Numa TV fraca, a loja leva vários segundos para abrir, e sem conta ela às vezes se fecha em seguida: vale o Android ter recebido o pedido.
+pediu = lambda: bool(re.search(rf"START u0 .*{re.escape(AJ)}", adb("logcat", "-d", "-s", "ActivityManager:I", "ActivityTaskManager:I"))); t0 = time.time()
+while time.time() - t0 < 25 and not (frente() == AJ or pediu()): time.sleep(1.5)
+vale(acordada() and (frente() == AJ or pediu()), f"numa macro, só o passo que desliga a TV é pulado (acesa: {acordada()}, na frente {frente()}, pedido ao Android: {pediu()})"); vale(guardado().get("startApp") == "macro:m1", "e a macro continua escolhida"); print("   ", fg()[-6:], flush=True)
 
 print("== os ajustes do HDMI que a 1.7 deixava em branco", flush=True)
 CEC = ["hdmi_control_enabled", "hdmi_control_auto_device_off_enabled", "hdmi_control_auto_wakeup_enabled"]

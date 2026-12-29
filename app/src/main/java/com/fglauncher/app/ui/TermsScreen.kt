@@ -72,7 +72,7 @@ private fun Reading(hub: Hub, onYes: () -> Unit, onNo: () -> Unit) {
     // O foco começa no texto, e não no botão: quem aperta OK por costume ainda não aceitou nada.
     LaunchedEffect(Unit) { repeat(40) { delay(50); if (runCatching { first.requestFocus() }.isSuccess && it > 3) return@LaunchedEffect } }
     // O Voltar leva aos botões. Fechar esta tela não teria para onde ir.
-    OnBack(true) { runCatching { go.requestFocus() } }
+    OnBack(modals.stack.isEmpty()) { runCatching { go.requestFocus() } }
     Column(Modifier.fillMaxSize().padding(horizontal = 58.dp, vertical = 34.dp)) {
         Txt(t(Terms.title), Type.title, modifier = Modifier.padding(horizontal = 6.dp), lines = 2)
         Txt(if (came) t("Leia com a seta para baixo. Ele aparece uma vez só, e tudo o que você configurou continua como estava.") else t("Leia com a seta para baixo. Ele aparece uma vez só."), Type.text, Fg.c.muted, Modifier.padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 10.dp))
