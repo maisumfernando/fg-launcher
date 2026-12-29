@@ -91,6 +91,8 @@ object Falls {
     /** Até a 1.7, a configuração que se perdeu ficava num arquivo que ninguém lia. Ela vira uma cópia como as outras e é oferecida de volta. */
     fun rescue(dir: File, keep: (File) -> String?) {
         val old = File(dir, "config.falhou.json"); if (!old.exists()) return
+        // O que não se deixa ler agora fica para a próxima vez: só vai embora o que virou cópia ou que nem é uma configuração.
+        old.setReadable(true); if (runCatching { old.readText() }.isFailure) return
         val name = keep(old); old.delete()
         if (name != null && note(dir).exists() && saved(dir) == null) note(dir).writeText("$name|${Mode.FACTORY.name}")
     }

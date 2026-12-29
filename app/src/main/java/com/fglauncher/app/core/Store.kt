@@ -67,11 +67,13 @@ class Store(context: Context, private val scope: CoroutineScope = CoroutineScope
         return Config()
     }
 
-    /** O arquivo que não abriu vira, na próxima vez que o launcher abrir, uma cópia como as outras, oferecida de volta: ver [com.fglauncher.app.system.Falls.rescue]. */
+    /**
+     * O arquivo que não abriu vira, na próxima vez que o launcher abrir, uma cópia como as outras, oferecida de volta: ver [com.fglauncher.app.system.Falls.rescue].
+     * Ele muda de nome, em vez de ser copiado: trocar o nome funciona até com um arquivo que não se deixa ler.
+     */
     private fun keepUnread() = runCatching {
-        val from = if (file.exists()) file else backup
-        if (from.length() < 3) return@runCatching
-        from.copyTo(File(file.parentFile, "config.falhou.json"), overwrite = true)
+        val from = if (file.exists()) file else backup; val kept = File(file.parentFile, "config.falhou.json")
+        if (from.length() < 3 || kept.exists() || !from.renameTo(kept)) return@runCatching
         File(file.parentFile, "recuperado").let { if (!it.exists()) it.createNewFile() }
     }
 

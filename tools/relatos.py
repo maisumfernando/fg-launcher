@@ -37,6 +37,10 @@ sh(f"am force-stop {P}"); abre(10); vale(not tem(GUARDADAS), "e não pergunta de
 # Quem perdeu tudo numa versão antiga acha o que era seu.
 sh(f"am force-stop {P}"); adb("shell", f"run-as {P} sh -c 'cp files/config.json files/config.falhou.json; echo 1 > files/recuperado; echo \"{{}}\" > files/config.json; rm -f files/config.anterior.json'"); com(onboarded=True); abre(12); foto(f"relatos-{API}-4-antiga"); vale(espera(lambda: tem(GUARDADAS), 15), f"a configuração que a 1.7 deixou de lado é oferecida: {textos()[:14]}")
 c.aperta("ok"); time.sleep(4); vale(dele(guardado()), "e volta inteira")
+# Uma configuração que a TV não deixa abrir não é trocada pela de fábrica sem antes ficar guardada.
+sh(f"am force-stop {P}"); adb("shell", f"run-as {P} sh -c 'rm -f files/config.anterior.json files/recuperado; chmod 000 files/config.json'"); adb("logcat", "-c"); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); c.aperta("ok"); time.sleep(3)
+ha = sh(f"run-as {P} ls -l files/"); vale("config.falhou.json" in ha, "o arquivo que não abriu ficou guardado: " + " | ".join(x[-46:] for x in ha.splitlines() if "config" in x or "recup" in x)); print("   ", [x[-150:] for x in adb("logcat", "-d", "-s", "FG:W").splitlines() if "não abriu" in x][:5])
+com(onboarded=True); abre(12); foto(f"relatos-{API}-4-ilegivel"); vale(espera(lambda: tem(GUARDADAS), 15), f"e é oferecido de volta: {textos()[:14]}"); c.aperta("ok"); time.sleep(4); vale(dele(guardado()), "inteiro")
 
 # ---- Liberar tudo de uma vez: as dez da lista, também quando o Android encerra o launcher ao dar a licença de instalar
 PERTO = ["BLUETOOTH_CONNECT", "BLUETOOTH_SCAN"] if API >= 31 else ["ACCESS_FINE_LOCATION"]
