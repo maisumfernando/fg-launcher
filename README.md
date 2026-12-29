@@ -53,7 +53,7 @@ O [site](https://maisumfernando.github.io/fg-launcher/#instalar) mostra três ca
 | [FG-Launcher-Leve.apk](https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Launcher-Leve.apk) | Se o Play Protect bloquear a completa. Não tem o assistente do controle nem lê notificações, que são as licenças que ele costuma recusar |
 | [FG-Ponte.apk](https://github.com/maisumfernando/fg-launcher/releases/latest/download/FG-Ponte.apk) | Opcional, no celular Android: leva as notificações para a TV |
 
-**Quem tem a 1.6:** ela não avisa que a 1.7 saiu. Instale a 1.7 por cima, uma vez, do mesmo jeito que instalou a primeira. Nada do que você configurou se perde, e da 1.7 em diante o próprio launcher avisa e se atualiza.
+**Quem tem a 1.6:** ela não avisa que saiu versão nova. Instale a 1.8 por cima, uma vez, do mesmo jeito que instalou a primeira. Nada do que você configurou se perde, e da 1.7 em diante o próprio launcher avisa e se atualiza.
 
 **Quem tem a 1.0 ou a 1.1:** a partir da 1.6, a chave de assinatura é outra. Desinstale a versão antiga antes de instalar, na TV e, se usar o FG Ponte, também no celular. Os ajustes precisam ser refeitos.
 
