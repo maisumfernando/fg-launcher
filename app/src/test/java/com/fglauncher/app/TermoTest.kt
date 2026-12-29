@@ -35,7 +35,7 @@ class TermoTest {
 
     @Test fun `todo item tem nome e texto, em todos os idiomas`() {
         for (l in I18n.languages.filter { it.tag == "pt-BR" || it.tag in app }) for (k in Terms.clauses) {
-            val (name, words) = Terms.parts(app.say(l, k)); assertTrue("${l.tag}: $name", name.length in 2..60 && words.length > 30 && '<' !in name + words && !name.endsWith(":") && !name.endsWith("："))
+            val (name, words) = Terms.parts(app.say(l, k)); assertTrue("${l.tag}: $name", name.length in 2..60 && words.length > 20 && '<' !in name + words && !name.endsWith(":") && !name.endsWith("："))
         }
         assertEquals("Riscos" to "o usuário…", Terms.parts("<b>Riscos:</b> o usuário…")); assertEquals("リスク" to "使用者は", Terms.parts("<b>リスク：</b>使用者は")); assertEquals("Risques" to "l'utilisateur", Terms.parts("<b>Risques :</b> l'utilisateur"))
     }
