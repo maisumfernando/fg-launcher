@@ -95,6 +95,18 @@ def mundo():
     mostra("Banco Mundial, matérias-primas", "https://thedocs.worldbank.org/en/doc/18675f1d1639c7a34d463f59263ba0a2-0050012025/world-bank-commodities-price-data-the-pink-sheet.html", 200)
 
 
+def sonda():
+    """O que ficou em dúvida na primeira rodada."""
+    global APP
+    s, b, h, t = pede("https://www.coinlore.com/cryptocurrency-data-api"); x = b.decode("utf-8", "replace"); print("### página da CoinLore:", s, len(b)); print("   ", sorted(set(re.findall(r"https?://api[\w.]*coinlore[^\s\"'<>&]*", x)))[:80])
+    s, b, h, t = pede("https://api.frankfurter.dev/v2/rates?base=USD"); print("\n### frankfurter v2:", " ".join(f"{r['quote']}={r['rate']}@{r['date'][5:]}" for r in json.loads(b)) if s == 200 else b[:200])
+    for u in ("https://api.frankfurter.dev/v2/currencies", "https://api.frankfurter.dev/v2/providers", "https://api.frankfurter.dev/v2/rates?base=USD&quotes=BRL&from=2026-12-01", "https://api.frankfurter.dev/v2/rates?base=XAU&quotes=USD,BRL", "https://api.frankfurter.dev/v2/rates?base=USD&quotes=BRL&from=2026-12-20&providers=BCB"): mostra("frankfurter", u, 900)
+    for a in ("FGLauncher/1.9", "okhttp/4.12.0", "python-requests/2.32", APP):
+        APP = a
+        for u in ("https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/3?formato=json", "https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados?formato=json&dataInicial=01/06/2026&dataFinal=29/12/2026", "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/Moedas?$format=json", "https://www.bcb.gov.br/api/servico/sitebcb/indicadorCambio"): mostra("BCB como " + a, u, 200)
+    s, b, h, t = pede("https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/3?formato=json"); print(re.sub(r"<[^>]+>", " ", b.decode("utf-8", "replace"))[:1500])
+
+
 quais = re.findall(r"\[cotacoes:([a-z,]+)\]", " ".join(sys.argv[1:])); quais = quais[0].split(",") if quais else ["cripto", "moedas", "juros", "tesouro", "fundos", "mundo"]
 for q in quais:
     if q in globals(): print("\n\n==================", q); globals()[q]()
