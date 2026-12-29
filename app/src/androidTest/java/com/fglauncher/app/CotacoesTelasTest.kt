@@ -70,6 +70,8 @@ class CotacoesTelasTest {
     private fun toca(texto: String) { ate("há \"$texto\"", 9_000) { leitor.focarTitulo(texto) }; Thread.sleep(350); key(ok); Thread.sleep(500) }
     /** O que estava à mostra só é lido depois da espera: antes, a tela ainda está mudando. */
     private fun ate(o_que: String, prazo: Long = 25_000, f: () -> Boolean) { val veio = leitor.espera(prazo) { f() }; if (!veio) shot("falha-" + o_que.filter { it.isLetterOrDigit() || it == ' ' }.trim().replace(' ', '-').take(40)); assertTrue("$o_que: ${textos().take(70)}; sem resposta guardada: ${falso.falta}", veio) }
+    /** O telão não tem botões: o que prova que ele abriu são os preços. */
+    private fun telao() { fecha(); main { ToolsActivity.open(app, "market:wall") }; ate("o telão abre com os preços", 40_000) { com.fglauncher.app.remote.Front.now is ToolsActivity && textos().any { "272" in it } } }
     /** Volta à tela inicial das Cotações numa aba, sem depender de onde o teste anterior parou. */
     private fun aba(nome: String) { Drawer.put("cotacoes.aba", nome); fecha(); abre() }
     private fun fecha() { main { com.fglauncher.app.remote.Front.now?.takeIf { it is ToolsActivity }?.finish() }; Thread.sleep(700) }
@@ -145,8 +147,8 @@ class CotacoesTelasTest {
 
     /** As letras em cada língua: nada cortado, e a leitura da direita para a esquerda. */
     @Test fun q08_idiomas() {
-        for (l in listOf("en-US", "de-DE", "ru-RU", "ar", "hi-IN", "ja-JP", "zh-CN", "fr-FR", "tr-TR", "pt-PT", "es-ES")) {
-            conf { it.copy(language = l) }; Thread.sleep(500); aba("MINE"); leitor.espera(9_000) { textos().any { "272" in it } }; shot("q08-$l-1", 1_800); key(ok); leitor.espera(9_000) { leitor.pecas().count { it.botao } > 12 }; shot("q08-$l-2", 1_800); aba("VIEW"); shot("q08-$l-3", 2_300); if (l == "en-US" || l == "ar") { aba("PLAY"); shot("q08-$l-4", 900); fecha(); abre("market:wall"); shot("q08-$l-5", 1_800) }
+        for (l in listOf("en-US", "de-DE", "ru-RU", "ar", "hi-IN", "ja-JP", "zh-CN", "fr-FR", "tr-TR", "id-ID", "it-IT", "pt-PT", "es-ES")) {
+            conf { it.copy(language = l) }; Thread.sleep(2_500); aba("MINE"); leitor.espera(9_000) { textos().any { "272" in it } }; shot("q08-$l-1", 1_800); key(ok); leitor.espera(9_000) { leitor.pecas().count { it.botao } > 12 }; shot("q08-$l-2", 1_800); aba("VIEW"); shot("q08-$l-3", 2_300); if (l == "en-US" || l == "ar") { aba("PLAY"); shot("q08-$l-4", 900); telao(); shot("q08-$l-5", 1_800) }
         }
     }
 
@@ -162,7 +164,7 @@ class CotacoesTelasTest {
         aba("COINS"); ate("as cem maiores", 60_000) { tem("BNB") }; Thread.sleep(3_000); quadros("cem moedas") { repeat(40) { key(down, gap = 110) } }; aba("VIEW"); Thread.sleep(6_000); quadros("panorama") { repeat(10) { key(down, gap = 200) }; repeat(10) { key(up, gap = 200) } }
         fecha(); abre("market:coin:90"); ate("a página", 60_000) { tem("Faixa de um ano") }; toca("1 ano"); Thread.sleep(3_000); key(down); quadros("cursor no gráfico") { repeat(40) { key(left, gap = 70) } }
         // Parada, a tela não pode gastar nada: nenhum relógio nem animação esquecidos.
-        val c0 = android.os.Process.getElapsedCpuTime(); Thread.sleep(8_000); log("LEVEZA página parada por 8 s: ${android.os.Process.getElapsedCpuTime() - c0} ms de processador"); fecha(); abre("market:wall"); Thread.sleep(4_000); val c1 = android.os.Process.getElapsedCpuTime(); Thread.sleep(8_000); log("LEVEZA telão parado por 8 s: ${android.os.Process.getElapsedCpuTime() - c1} ms de processador")
+        val c0 = android.os.Process.getElapsedCpuTime(); Thread.sleep(8_000); log("LEVEZA página parada por 8 s: ${android.os.Process.getElapsedCpuTime() - c0} ms de processador"); telao(); Thread.sleep(4_000); val c1 = android.os.Process.getElapsedCpuTime(); Thread.sleep(8_000); log("LEVEZA telão parado por 8 s: ${android.os.Process.getElapsedCpuTime() - c1} ms de processador")
     }
 
     /** As fontes de verdade, agora, desta TV. Uma que mudou de jeito aparece aqui; uma que recusa os computadores do GitHub só é anotada. */
