@@ -20,7 +20,7 @@ jobs:
   montar:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[telas]') || contains(github.event.head_commit.message, '[cine]') || contains(github.event.head_commit.message, '[novo')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 70
     outputs:
       partes: ${{ steps.partes.outputs.partes }}
       iphone: ${{ steps.partes.outputs.iphone }}
@@ -64,7 +64,7 @@ jobs:
       - name: A estável e a que virá depois dela
         if: contains(steps.partes.outputs.partes, 'proxima') || contains(steps.partes.outputs.partes, 'subir') || contains(steps.partes.outputs.partes, 'acorda') || contains(steps.partes.outputs.partes, 'partida')
         env:
-          NUMEROS: ${{ contains(steps.partes.outputs.partes, 'proxima') && '1790 1890 1990' || contains(steps.partes.outputs.partes, '171') && '1790 1791 1890' || '1790 1890' }}
+          NUMEROS: 1790 ${{ contains(steps.partes.outputs.partes, '171') && '1791' || '' }} 1890 ${{ contains(steps.partes.outputs.partes, 'proxima') && '1990' || '' }}
         run: |
           mkdir -p app/build/outputs/apk/subir
           # A de mentira sai no mesmo lugar desta e, por último, ficava no lugar dela para as outras provas.
