@@ -18,3 +18,4 @@ Vale o que passou com o mesmo `app/src/main` do código final. Se um conserto me
 - **O aviso do próprio Android** sobre notificações tapa um pedaço da tela, e o texto dali não se lê. `tools/emulador.sh` desliga esse aviso.
 - **A Wikipédia recusa por pressa** as máquinas do GitHub quando muitas provas pedem páginas juntas. O launcher descansa um minuto e tenta de novo, e as provas do futebol e dos papéis de parede esperam por isso.
 - **A leitura da tela** (`uiautomator`) desliga o assistente por um instante: uma tecla dada logo depois dela se perde.
+- **A rodada parou antes de começar:** o trabalho "montar" falhou, quase sempre por um erro de escrita numa prova. "Compilar e testar" acusa o mesmo erro em poucos minutos: ele tem de passar antes de contar com a rodada.
