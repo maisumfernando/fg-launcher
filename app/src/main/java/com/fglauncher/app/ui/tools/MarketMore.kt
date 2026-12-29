@@ -126,7 +126,8 @@ private fun HeadCard(repo: MarketRepo, a: Asset, modifier: Modifier, requester: 
         Txt(if (a.kind == Kind.MONEY) short(a) else if (a.kind == Kind.RATE && a.code == "ipca12") t("Inflação, 12 meses") else if (a.code == "us10y") t("Juros dos EUA, 10 anos") else a.title, Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccent)
         Txt(q?.let { if (a.kind == Kind.MONEY) Show.money(it.price, it.unit, places = if (it.price >= 100) 2 else 4) else Show.main(a, it, true) } ?: "–", Type.heading.copy(fontFeatureSettings = "tnum"), lines = 1, heat = heat, hot = c.onAccent)
         Spark(repo.sparks[a.key].orEmpty(), Modifier.fillMaxWidth().height(20.dp), a.kind != Kind.COIN, heat)
-        if (q != null && a.kind != Kind.RATE) Move(a, q, Type.small.copy(fontFeatureSettings = "tnum"), heat, c.onAccent) else Txt(q?.let { since(a, it) } ?: " ", Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccent)
+        if (q != null && repo.stale(a, q)) Txt(Show.stamp(q, Fg.conf.clock24, com.fglauncher.app.football.Moment.now()), Type.small, c.danger, lines = 1, heat = heat, hot = c.onAccent)
+        else if (q != null && a.kind != Kind.RATE) Move(a, q, Type.small.copy(fontFeatureSettings = "tnum"), heat, c.onAccent) else Txt(q?.let { since(a, it) } ?: " ", Type.small, c.muted, lines = 1, heat = heat, hot = c.onAccent)
     }
 }
 /** "Dólar" cabe onde "Dólar americano" não cabe. */

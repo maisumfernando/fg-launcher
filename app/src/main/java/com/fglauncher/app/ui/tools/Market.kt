@@ -266,8 +266,9 @@ private fun Peek(hub: Hub, a: Asset, modifier: Modifier) {
             if (a.key in repo.mine) Icon(Ic.star, 16.dp, c.accent, true)
         }
         if (q != null) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Txt(Show.main(a, q), Type.hero.copy(fontSize = Type.hero.fontSize * 0.86f), lines = 1)
-            Row(Modifier.padding(bottom = 7.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) { if (a.kind != Kind.RATE) Move(a, q, Type.label); Txt(since(a, q), Type.small, c.muted, lines = 1) }
+            // Um preço parado fica apagado e sem a variação: "em 24 horas" já não seria verdade.
+            val stale = repo.stale(a, q); Txt(Show.main(a, q), Type.hero.copy(fontSize = Type.hero.fontSize * 0.86f), if (stale) c.muted else c.text, lines = 1)
+            if (a.kind == Kind.RATE || !stale) Row(Modifier.padding(bottom = 7.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) { if (a.kind != Kind.RATE) Move(a, q, Type.label); Txt(since(a, q), Type.small, c.muted, lines = 1) }
         }
         Box(Modifier.fillMaxWidth().weight(1f), Alignment.Center) {
             val l = track?.upTo(q)

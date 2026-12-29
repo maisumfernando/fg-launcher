@@ -108,7 +108,7 @@ private fun WallOne(repo: MarketRepo, a: Asset) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
             AssetMark(a, 72.dp)
             Column(Modifier.weight(1f)) { Txt(a.title, Type.title, c.muted, lines = 1); Txt(q?.let { Show.main(a, it) } ?: "–", Type.hero.copy(fontSize = Type.hero.fontSize * 1.9f, lineHeight = Type.hero.lineHeight * 1.8f, fontFeatureSettings = "tnum"), if (q != null && repo.stale(a, q)) c.muted else c.text, lines = 1) }
-            if (q != null) Column(Modifier.width(200.dp), horizontalAlignment = Alignment.End) { if (a.kind != Kind.RATE) Move(a, q, Type.title.copy(fontFeatureSettings = "tnum")); Txt(since(a, q), Type.label, c.muted, lines = 1) }
+            if (q != null && (a.kind == Kind.RATE || !repo.stale(a, q))) Column(Modifier.width(200.dp), horizontalAlignment = Alignment.End) { if (a.kind != Kind.RATE) Move(a, q, Type.title.copy(fontFeatureSettings = "tnum")); Txt(since(a, q), Type.label, c.muted, lines = 1) }
         }
         Fresh(repo, a, q)
         Box(Modifier.fillMaxWidth().weight(1f)) { track?.upTo(q)?.let { PriceChart(a, it, span, Modifier.fillMaxSize()) } }
@@ -120,5 +120,5 @@ private fun WallOne(repo: MarketRepo, a: Asset) {
 private fun Tape(repo: MarketRepo) {
     val c = Fg.c; val list = repo.top.filter { it.symbol.uppercase() !in Assets.steady }.take(18); if (list.isEmpty()) { Spacer(Modifier.height(24.dp)); return }
     var from by remember { mutableIntStateOf(0) }; LaunchedEffect(Unit) { while (true) { delay(8_000); from += 5 } }
-    Row(Modifier.fillMaxWidth().height(24.dp).clipToBounds(), Arrangement.SpaceBetween, Alignment.CenterVertically) { for (i in 0 until 5) { val a = list[(from + i) % list.size]; val q = repo.quotes[a.key]; Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Txt(a.symbol, Type.small, c.muted, lines = 1); if (q != null) { Txt(Show.main(a, q, true), Type.small.copy(fontFeatureSettings = "tnum"), lines = 1); Move(a, q, Type.small.copy(fontFeatureSettings = "tnum")) } } } }
+    Row(Modifier.fillMaxWidth().height(24.dp).clipToBounds(), Arrangement.SpaceBetween, Alignment.CenterVertically) { for (i in 0 until 5) { val a = list[(from + i) % list.size]; val q = repo.quotes[a.key]; Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { Txt(a.symbol, Type.small, c.muted, lines = 1); if (q != null) { val stale = repo.stale(a, q); Txt(Show.main(a, q, true), Type.small.copy(fontFeatureSettings = "tnum"), if (stale) c.muted else c.text, lines = 1); if (stale) Txt(Show.stamp(q, Fg.conf.clock24, Moment.now()), Type.small, c.danger, lines = 1) else Move(a, q, Type.small.copy(fontFeatureSettings = "tnum")) } } } }
 }

@@ -106,7 +106,7 @@ internal fun AssetScreen(hub: Hub, id: String, go: (Stop) -> Unit) {
             AssetMark(a, 48.dp)
             Column(Modifier.weight(1f)) {
                 if (q == null) Txt(if (repo.busy.isNotEmpty()) t("Buscando o preço…") else t("Sem preço agora"), Type.title, c.muted, lines = 1)
-                else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Txt(Show.main(a, q), Type.title.copy(fontSize = Type.title.fontSize * 1.16f, lineHeight = Type.title.lineHeight * 1.12f), if (repo.stale(a, q)) c.muted else c.text, lines = 1); if (a.kind != Kind.RATE) Move(a, q, Type.label); Txt(since(a, q) + if (a.kind == Kind.METAL) ", " + (if (repo.grams) t("por grama") else t("por onça")) else "", Type.small, c.muted, lines = 1) }
+                else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Txt(Show.main(a, q), Type.title.copy(fontSize = Type.title.fontSize * 1.16f, lineHeight = Type.title.lineHeight * 1.12f), if (repo.stale(a, q)) c.muted else c.text, lines = 1); if (a.kind != Kind.RATE && !repo.stale(a, q)) Move(a, q, Type.label); if (a.kind == Kind.RATE || !repo.stale(a, q)) Txt(since(a, q) + if (a.kind == Kind.METAL) ", " + (if (repo.grams) t("por grama") else t("por onça")) else "", Type.small, c.muted, lines = 1) }
                 Fresh(repo, a, q)
             }
             Row(Modifier.keepFocus(), Arrangement.spacedBy(8.dp)) {
