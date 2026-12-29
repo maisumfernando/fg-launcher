@@ -89,7 +89,8 @@ class Updater(private val hub: Hub) {
             delay(FIRST)
             while (true) {
                 hub.net.now.first { it.online }
-                if (hub.store.now.updates != UpdateMode.MANUAL) {
+                // Quem recusou o termo não recebe versões novas de um aplicativo que não quis usar.
+                if (hub.store.now.updates != UpdateMode.MANUAL && !hub.pact.refused) {
                     if (Releases.due(notes.getLong("tentado", 0), System.currentTimeMillis(), notes.getBoolean("falhou", false), slot)) look(asked = false)
                     if (hub.store.now.updates == UpdateMode.AUTO) (flow.value as? State.Found)?.let { alone(it.release) }
                 }

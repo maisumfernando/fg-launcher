@@ -30,6 +30,10 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" | tail -3
       - run: ./gradlew --no-daemon testCompletaDebugUnitTest :app:assembleCompletaRelease :app:assembleLeveRelease :ponte:assembleRelease
+      - name: A versão do público pede o termo de uso
+        run: |
+          n=0; for f in $(find app/build/generated -path '*elease*' -name BuildConfig.java); do n=$((n+1)); grep -q 'BANCADA = false' "$f" || { echo "$f: compilada como a da bancada, não pediria o termo"; exit 1; }; done
+          [ $n -ge 2 ] || { echo "faltam as configurações das duas edições ($n)"; exit 1; }
       - name: Juntar os três, ainda sem assinatura
         run: bash tools/juntar.sh sem-assinatura
       - uses: actions/upload-artifact@v4
