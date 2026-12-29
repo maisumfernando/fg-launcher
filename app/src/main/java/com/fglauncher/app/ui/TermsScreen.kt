@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,6 +42,7 @@ import com.fglauncher.app.theme.Type
 import com.fglauncher.app.ui.kit.Button
 import com.fglauncher.app.ui.kit.HaloHost
 import com.fglauncher.app.ui.kit.Ic
+import com.fglauncher.app.ui.kit.Icon
 import com.fglauncher.app.ui.kit.LocalModals
 import com.fglauncher.app.ui.kit.OnBack
 import com.fglauncher.app.ui.kit.Sheet
@@ -69,6 +71,7 @@ private fun Reading(hub: Hub, onYes: () -> Unit, onNo: () -> Unit) {
     val modals = LocalModals.current
     val first = remember { FocusRequester() }; val go = remember { FocusRequester() }; val body = remember { FocusRequester() }
     val came = remember { hub.store.now.onboarded }
+    var at by remember { mutableIntStateOf(0) }
     // O foco começa no texto, e não no botão: quem aperta OK por costume ainda não aceitou nada.
     LaunchedEffect(Unit) { repeat(40) { delay(50); if (runCatching { first.requestFocus() }.isSuccess && it > 3) return@LaunchedEffect } }
     // O Voltar leva aos botões. Fechar esta tela não teria para onde ir.
@@ -76,11 +79,13 @@ private fun Reading(hub: Hub, onYes: () -> Unit, onNo: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 58.dp, vertical = 34.dp)) {
         Txt(t(Terms.title), Type.title, modifier = Modifier.padding(horizontal = 6.dp), lines = 2)
         Txt(if (came) t("Leia com a seta para baixo. Ele aparece uma vez só, e tudo o que você configurou continua como estava.") else t("Leia com a seta para baixo. Ele aparece uma vez só."), Type.text, Fg.c.muted, Modifier.padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 10.dp))
-        Clauses(Modifier.weight(1f).fillMaxWidth(), body, first) { runCatching { go.requestFocus() } }
+        Clauses(Modifier.weight(1f).fillMaxWidth(), body, first, { at = it }) { runCatching { go.requestFocus() } }
         Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 12.dp).enterAt(go, body), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
             Button(t("Li e aceito"), Ic.check, primary = true, requester = go) { onYes() }
             Button(t("Não aceito"), Ic.x) { onNo() }
             Button(I18n.current.name, Ic.translate) { modals.pick(t("Idioma do launcher"), I18n.available(hub.app).map { it.tag to it.name }, I18n.current.tag) { v -> hub.store.edit { it.copy(language = v) }; I18n.load(hub.app, v) } }
+            // Quantos itens ainda há: sem isto, quem só vê os primeiros pode achar que acabou.
+            Spacer(Modifier.weight(1f)); Txt("${at + 1}/${Terms.clauses.size}", Type.label, Fg.c.muted); if (at + 1 < Terms.clauses.size) Icon(Ic.down, 15.dp, Fg.c.muted)
         }
     }
 }
@@ -90,7 +95,7 @@ private fun Reading(hub: Hub, onYes: () -> Unit, onNo: () -> Unit) {
  * antes de dar a vez ao seguinte: sem isso, o fim dele não se leria.
  */
 @Composable
-private fun Clauses(modifier: Modifier, body: FocusRequester, first: FocusRequester, onEnd: () -> Unit) {
+private fun Clauses(modifier: Modifier, body: FocusRequester, first: FocusRequester, onAt: (Int) -> Unit = {}, onEnd: () -> Unit) {
     val state = rememberLazyListState(); val scope = rememberCoroutineScope()
     var at by remember { mutableIntStateOf(0) }
     val spots = remember { List(Terms.clauses.size) { if (it == 0) first else FocusRequester() } }
@@ -109,7 +114,7 @@ private fun Clauses(modifier: Modifier, body: FocusRequester, first: FocusReques
             }.focusRequester(body).keepFocus(),
             state, PaddingValues(horizontal = 6.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            itemsIndexed(Terms.clauses) { i, c -> Clause(i + 1, t(c), spots[i], onFocus = { at = i }) { if (i + 1 < spots.size && runCatching { spots[i + 1].requestFocus() }.isSuccess) Unit else onEnd() } }
+            itemsIndexed(Terms.clauses) { i, c -> Clause(i + 1, t(c), spots[i], onFocus = { at = i; onAt(i) }) { if (i + 1 < spots.size && runCatching { spots[i + 1].requestFocus() }.isSuccess) Unit else onEnd() } }
             if (I18n.current.tag != "pt-BR") item { Txt(t(Terms.translated), Type.small, Fg.c.muted, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
         }
     }
@@ -120,7 +125,8 @@ private fun Clause(n: Int, text: String, requester: FocusRequester, onFocus: () 
     val touch = rememberTouch(); val (name, words) = remember(text) { Terms.parts(text) }
     Column(Modifier.fillMaxWidth().tv(touch, corner = 16.dp, gap = 0.dp, requester = requester, onFocus = onFocus, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(3.dp)) {
         Txt("$n. $name", Type.heading, Fg.c.accent)
-        Txt(words, Type.text.copy(fontSize = 15.sp, lineHeight = 21.sp))
+        // Na página, o texto segue o nome na mesma linha; aqui, começa uma.
+        Txt(words.replaceFirstChar { it.titlecase(I18n.locale) }, Type.text.copy(fontSize = 15.sp, lineHeight = 21.sp))
     }
 }
 

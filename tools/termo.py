@@ -38,7 +38,7 @@ if os.environ.get("IDIOMAS"):
     for l in ["pt-BR", *sorted(pathlib.Path(f).stem for f in glob.glob("app/src/main/assets/i18n/*.json"))]:
         f = fala(l); esquece(); com(language=l); t = tela(); foto(f"termo-{l}-1"); vale(tem(f(TITULO), textos(t)), f"{l}: o título"); vale(foco_de(t).startswith("1. "), f"{l}: o foco no primeiro item ({foco_de(t)[:50]})")
         n, vistos = desce_ate(f(ACEITO)); foto(f"termo-{l}-2"); limpo = lambda s: re.sub(r"\s*[:：]\s*$", "", re.sub(r"<b>(.*?)</b>.*", r"\1", s)).strip(); corpo = lambda s: re.sub(r"<b>.*?</b>\s*", "", s).strip()
-        faltam = [i + 1 for i, x in enumerate(itens) if not any(corpo(f(x)) in v for v in vistos)]; vale(n is not None and not faltam, f"{l}: os nove itens inteiros, e depois o botão (em {n} toques; faltam {faltam})")
+        faltam = [i + 1 for i, x in enumerate(itens) if not any(corpo(f(x))[1:] in v for v in vistos)]; vale(n is not None and not faltam, f"{l}: os nove itens inteiros, e depois o botão (em {n} toques; faltam {faltam})")
         c.aperta("esq" if l == "ar" else "dir"); time.sleep(.5); c.aperta("ok"); time.sleep(3); foto(f"termo-{l}-3"); t = textos(); vale(tem(f("Sem o aceite, o FG Launcher não funciona"), t) and tem(f("Abrir a tela original da TV"), t), f"{l}: a tela de quem não aceita")
     sh("settings delete global fg_termo"); fim("termoidiomas"); raise SystemExit(0)
 
