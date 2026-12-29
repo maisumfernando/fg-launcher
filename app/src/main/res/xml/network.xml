@@ -10,4 +10,12 @@
             <certificates src="@raw/apple_root_ca" />
         </trust-anchors>
     </domain-config>
+    <!-- O Tesouro Transparente usa uma autoridade que o Android só passou a trazer no 14 (GlobalSign Root R46). Vale só para ele. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">www.tesourotransparente.gov.br</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/globalsign_root_r46" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>

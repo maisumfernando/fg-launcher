@@ -36,7 +36,9 @@ internal object Show {
         f.minimumFractionDigits = if (abs(v) >= 0.1) minOf(places, 2) else places.coerceAtMost(2); f.maximumFractionDigits = places; f.roundingMode = RoundingMode.HALF_EVEN
         // Um preço de quatro casas mostra as quatro: 5,6800 e não 5,68, para a coluna não dançar.
         if (places in 3..4 && abs(v) >= 0.1) f.minimumFractionDigits = places
-        return f.format(v)
+        val s = f.format(v); if (I18n.locale.language != "pt") return s
+        // O Android 8 ainda escrevia R$5,68, com o símbolo colado no número.
+        val mark = symbol(unit); val end = s.indexOf(mark) + mark.length; return if (end > mark.length - 1 && s.getOrNull(end)?.isDigit() == true) s.substring(0, end) + "\u00A0" + s.substring(end) else s
     }
     fun symbol(unit: String): String = if (unit == "%") "%" else runCatching { Currency.getInstance(unit).getSymbol(I18n.locale) }.getOrDefault(unit)
     fun number(v: Double, places: Int = 2, least: Int = places): String = DecimalFormat("#,##0", signs(I18n.locale)).apply { minimumFractionDigits = least; maximumFractionDigits = places; roundingMode = RoundingMode.HALF_EVEN }.format(v)

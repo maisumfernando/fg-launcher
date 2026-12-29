@@ -50,7 +50,10 @@ class Funds(private val repo: MarketRepo) {
         } finally { loading = false }
     }
     /** A leitura corre por baixo do resto: numa TV lenta, ela não pode disputar a vez com a tela. */
-    private fun calm(what: () -> Unit) { val t = android.os.Process.getThreadPriority(android.os.Process.myTid()); try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND); what() } finally { android.os.Process.setThreadPriority(t) } }
+    private fun calm(what: () -> Unit) {
+        val t = runCatching { android.os.Process.getThreadPriority(android.os.Process.myTid()).also { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND) } }.getOrNull()
+        try { what() } finally { if (t != null) runCatching { android.os.Process.setThreadPriority(t) } }
+    }
 
     private suspend fun rows(cnpj: String, months: List<YearMonth>): Pair<List<Bar>, Month?> = withContext(Dispatchers.IO) { val all = months.sorted().mapNotNull { read(cnpj, it) }; all.flatMap { m -> m.at.mapIndexed { i, t -> Bar(t, m.quota[i]) } } to all.lastOrNull { it.at.isNotEmpty() } }
     /** Os meses que cobrem um período, do mais novo para o mais velho. */
