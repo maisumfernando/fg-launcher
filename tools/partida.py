@@ -186,6 +186,14 @@ elif CASO == "desfaz":
     if paz:
         adb("logcat", "-c"); adb("reboot"); time.sleep(10); adb("wait-for-device", limite=300); n, paz = vigia(260, "ligando depois"); quedas("ligando depois", 14); achou(f"Android {API}, {VERSAO}: depois de Desfazer tudo, a TV caiu {n} vezes ao ligar e {'ligou' if paz else 'NÃO ligou'}") if n or not paz else diz("CERTO: depois disso, a TV liga")
         raiz(); s0 = servidor(); sh("input keyevent 223"); time.sleep(12); s1 = servidor(); achou(f"Android {API}, {VERSAO}: depois de Desfazer tudo, o sistema cai quando a pessoa desliga a TV") if s0 != s1 else diz("CERTO: desligar pelo controle não derruba nada"); quedas("ao desligar", 14)
+elif CASO == "recusa":
+    # O que não pode rodar sozinho ao ligar não se deixa escolher, e a pessoa lê por quê; o resto continua podendo.
+    comeca(); instala({})
+    for nome, quer in (("Reiniciar a TV", None), ("Desligar a tela", None), ("Calculadora", "calc")):
+        ok = ajustes("Tela inicial") and rola_ate("^Ao ligar a TV, abrir$", 1250) and toca("^Ao ligar a TV, abrir$"); time.sleep(1.5); foto(f"{nome[:5]}-1-lista"); ok = ok and rola_ate(f"^{nome}$", 960); lugar = acha(f"^{nome}$", 1); foto(f"{nome[:5]}-2-achado")
+        if lugar: sh(f"input tap {lugar[0]} {lugar[1]}"); time.sleep(.5); foto(f"{nome[:5]}-3-depois"); x = [t for t in textos() if "não pode ficar aqui" in t]
+        time.sleep(3); g = (re.findall(r'"startApp": "([^"]*)"', sh(f"cat {D}/config.json")) or [None])[0]; diz(nome, "| chegou à lista:", bool(ok and lugar), "| guardado:", g, "| aviso:", lugar and x)
+        diz(f"CERTO: {nome}: como devia") if ok and lugar and g == quer else achou(f"{VERSAO}: {nome}: guardado {g!r}, devia ser {quer!r}")
 elif CASO == "ajustes":
     comeca()
     poe_hdmi()
