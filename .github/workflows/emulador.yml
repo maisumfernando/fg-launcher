@@ -62,7 +62,7 @@ jobs:
         run: bash tools/peso.sh
       # A 1.7 publicada, refeita do código dela, esta e uma 1.9 de mentira, que perguntam a uma página desta máquina: o caminho que cada versão nova vai fazer até as TVs.
       - name: A estável e a que virá depois dela
-        if: contains(steps.partes.outputs.partes, 'proxima') || contains(steps.partes.outputs.partes, 'subir') || contains(steps.partes.outputs.partes, 'acorda') || contains(steps.partes.outputs.partes, 'partida') || contains(steps.partes.outputs.partes, 'despedida')
+        if: contains(steps.partes.outputs.partes, 'proxima') || contains(steps.partes.outputs.partes, 'subir') || contains(steps.partes.outputs.partes, 'acorda') || contains(steps.partes.outputs.partes, 'partida')
         env:
           NUMEROS: 1790 ${{ contains(steps.partes.outputs.partes, '171') && '1791' || '' }} 1890 ${{ contains(steps.partes.outputs.partes, 'proxima') && '1990' || '' }}
         run: |
@@ -82,6 +82,17 @@ jobs:
           done
           git checkout -q app/build.gradle.kts
           rm -rf app/build/outputs/apk/completa && cp -r /tmp/esta app/build/outputs/apk/completa
+      # Este mesmo aplicativo sem o conserto da despedida do assistente: a prova dela tem de cair com ele, para valer quando não cai com esta.
+      - name: Sem o conserto da despedida
+        if: contains(steps.partes.outputs.partes, 'despedida')
+        run: |
+          antes=0e92e75b23f350ee35af4e087adfd3c273f2e932
+          onde="app/src/main/java/com/fglauncher/app/system/HelperService.kt app/src/main/java/com/fglauncher/app/system/OverlayWindow.kt app/src/main/java/com/fglauncher/app/system/Overs.kt"
+          cp -r app/build/outputs/apk/completa /tmp/com; mkdir -p app/build/outputs/apk/subir
+          git fetch --quiet --depth 1 origin $antes && git checkout -q $antes -- $onde
+          ./gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx7g -Dfile.encoding=UTF-8" :app:assembleCompletaDebug
+          cp app/build/outputs/apk/completa/debug/app-completa-debug.apk app/build/outputs/apk/subir/antes.apk
+          git checkout -q HEAD -- $onde; rm -rf app/build/outputs/apk/completa && cp -r /tmp/com app/build/outputs/apk/completa
       # As versões publicadas, para receber esta por cima. Baixadas uma vez e guardadas: cada download contaria no número que a página mostra.
       - name: As publicadas, se já foram baixadas antes
         id: publicas
