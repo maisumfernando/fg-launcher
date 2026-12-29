@@ -19,6 +19,8 @@ def inteiro(n):
 def ceu(q): sh(f"settings put global fg_ceu {q}" if q else "settings delete global fg_ceu")
 def assenta(n, antes):
     """A TV simulada leva vários segundos para pintar um céu: espera ele ser outro, e parar de mudar."""
+    # Na bancada, sem o assistente do controle, a tela de fábrica às vezes entra na frente minutos depois.
+    if not janela(): print("na frente:", sh("dumpsys window | grep mCurrentFocus").strip()[-90:], "| abre de novo", flush=True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4)
     t = time.time(); time.sleep(6); foto(n)
     while time.time() - t < 34:
         time.sleep(1.5); foto("clima-espera"); firme = mudou(n, "clima-espera") < .3; (OUT / "clima-espera.png").replace(OUT / f"{n}.png")

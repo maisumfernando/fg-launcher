@@ -5,7 +5,11 @@ import sys; sys.path.insert(0, "tools"); from mao import *
 TECLA = engrenagem(); print("Android", API, "| tecla:", TECLA, flush=True); calma(); sh("svc power stayon false"); instala(); com(); assistente(True); c = Controle(TECLA); time.sleep(3)
 def lancavel(p): r = sh(f"cmd package resolve-activity --brief -c android.intent.category.LEANBACK_LAUNCHER {p}").strip().splitlines(); return r[-1] if r and "/" in r[-1] else None
 OUTRO = next((x for p in ("com.android.vending", "com.google.android.youtube.tv", "com.android.tv.settings") if (x := lancavel(p))), None); print("o outro aplicativo:", OUTRO)
-def painel(): t = " ".join(textos()); return "Escurecer" in t and "Adormecer" in t
+def janelas(): return int(sh(f"dumpsys window windows | grep -c 'package={P} '").strip() or 0)
+def painel():
+    """Na tela inicial, o nosso painel se lê. Por cima de outro aplicativo ele é uma janela do assistente, que a leitura da tela desliga: ali contam-se as janelas."""
+    if frente() != P: return janelas() > NADA
+    t = " ".join(textos()); return "Escurecer" in t and "Adormecer" in t
 def registro(): return [l.strip()[-230:] for l in adb("logcat", "-d", "-v", "time", "-s", "FG:I", "FGTECLA:I", "FGJANELA:I").splitlines() if "beginning" not in l]
 def casa():
     for _ in range(3): sh("input keyevent 4"); time.sleep(.6)
@@ -13,7 +17,7 @@ def casa():
 def outro(): casa(); sh(f"am start -W -n {OUTRO}"); time.sleep(6)
 def prova(o, fn, quer="nosso", onde=casa):
     # A leitura da tela desliga o assistente por um instante: por isso a pausa antes de cada toque.
-    onde(); antes = frente(); adb("logcat", "-c"); fn(); time.sleep(5); l = registro(); f = frente(); foto("engrenagem-agora"); v = painel()
+    global NADA; onde(); antes = frente(); NADA = janelas(); adb("logcat", "-c"); fn(); time.sleep(5); l = registro(); f = frente(); foto("engrenagem-agora"); v = painel()
     certo = v and f == antes if quer == "nosso" else not v and f != antes if quer == "da TV" else not v and f == antes
     if not vale(certo, f"{o}: {'só o nosso painel' if quer == 'nosso' else 'só o painel da TV' if quer == 'da TV' else 'nenhum painel'} (o nosso {'aberto' if v else 'fechado'}, na frente {f}, antes {antes})"):
         print("\n      ".join(["   registro:", *l[-26:]]), flush=True); (OUT / "engrenagem-agora.png").replace(OUT / f"engrenagem-{API}-{len(falhas)}.png")
@@ -25,8 +29,9 @@ def ocupada(fn, s=1.6):
 toque = lambda: c.aperta(TECLA, gap=.05)
 def aos_dois(): toque(); sh("input keyevent 83")
 def dorme_e(como, espera): sh("input keyevent 82"); time.sleep(3); sh("input keyevent 223"); time.sleep(5); sh("input keyevent 224"); time.sleep(espera); como()
-# Esta TV simulada tem um painel próprio? Sem o assistente do controle, a tecla é toda dela.
-assistente(False); outro() if OUTRO else casa(); antes = frente(); toque(); time.sleep(4); DELA = "da TV" if frente() != antes else "nenhum"; print("com o assistente desligado, a engrenagem mostra:", frente(), "| painel próprio:", DELA == "da TV"); sh("input keyevent 4"); time.sleep(1); assistente(True)
+# Esta TV simulada tem um painel próprio?
+donos = [x for a in ("com.android.tv.action.OPEN_NOTIFICATIONS_PANEL", "com.google.android.apps.tv.launcherx.DASHBOARD") if "/" in (x := sh(f"cmd package resolve-activity --brief -a {a}").strip().splitlines()[-1])]
+DELA = "da TV" if donos else "nenhum"; print("o painel próprio desta TV:", donos)
 prova("um toque", toque)
 for i in (1, 2, 3): prova(f"um toque com a TV ocupada, vez {i}", lambda: ocupada(toque))
 for i in (1, 2): prova(f"um toque que chega aos dois, vez {i}", aos_dois)
