@@ -89,7 +89,7 @@ class AmpliarTelasTest {
     /** Ligar, mover, mudar o tamanho, usar e desligar, na tela inicial. */
     @Test fun a01_na_tela_inicial() {
         home(); Controle(ins).use { c ->
-            assertEquals("desligada, a escala é 1", 1f, escala(), 0.01f); val foco = eyes.foco()?.texto; val antes = parada(); shot("a01-1-antes", 0)
+            assertEquals("desligada, a escala é 1", 1f, escala(), 0.01f); val antes = parada(); eyes.espera(8_000) { eyes.foco() != null }; val foco = eyes.foco()?.texto; shot("a01-1-antes", 0)
             c.aperta(lupa); assertTrue("ligou", modo(Zoom.Mode.MOVE)); shot("a01-2-ligou", 1_600); assertEquals("de fábrica, 2 vezes", 2f, escala(), 0.02f)
             erro(antes).let { e -> log("AMPLIAR: 2x, erro $e, centro ${centro()}"); assertTrue("a tela mostra o pedaço certo, ampliado: $e", e < 9f) }
             val x0 = centro().first; c.aperta(right); Thread.sleep(700); val x1 = centro().first; assertTrue("um aperto anda um pedaço: $x0 para $x1", x1 - x0 in w * 0.03f..w * 0.2f)
