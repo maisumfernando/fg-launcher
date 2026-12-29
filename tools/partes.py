@@ -144,6 +144,7 @@ def cot(*names): return ",".join(f"{Q}#{x}" for x in names)
 MELHORIAS.update({
     "cotacoes": (cot("q01_lista_e_pagina", "q02_as_abas"), "", 31), "cotacoesmais": (cot("q03_panorama", "q04_simular"), "", 31), "cotacoescasa": (cot("q05_em_casa", "q06_avisos_e_carteira", "q07_sem_internet"), "", 31),
     "cotacoes14": (cot("q01_lista_e_pagina", "q04_simular", "q05_em_casa", "q06_avisos_e_carteira"), ""), "cotacoesfraca": (cot("q10_leveza", "q01_lista_e_pagina", "q02_as_abas", "q07_sem_internet"), "", 26, "tv_1080p", 2, 1024),
+    "cotaquedafut": (cot("q12_queda_futebol"), "", 31), "cotaquedamoeda": (cot("q13_queda_moedas"), "", 31), "cotaquedasem": (cot("q14_queda_moedas_sem"), "", 31),
     "cotacoesidiomas": (cot("q08_idiomas"), "", 31), "cotacoestemas": (cot("q09_temas", "q10_leveza"), "", 31), "cotacoesfontes": (cot("q11_fontes_de_verdade"), "", 31), "cotacoesfontes8": (cot("q11_fontes_de_verdade"), "", 26), "cotacoes4k": (cot("q01_lista_e_pagina", "q03_panorama"), "", 31, "tv_4k"),
 })
 TUDO = {
