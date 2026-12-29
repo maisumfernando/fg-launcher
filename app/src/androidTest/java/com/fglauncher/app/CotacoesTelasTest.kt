@@ -20,6 +20,7 @@ import com.fglauncher.app.system.Actions
 import com.fglauncher.app.system.Notices
 import com.fglauncher.app.system.Overs
 import com.fglauncher.app.tools.Drawer
+import com.fglauncher.app.market.Show
 import com.fglauncher.app.ui.scoreShown
 import com.fglauncher.app.ui.tools.ToolsActivity
 import kotlinx.coroutines.runBlocking
@@ -170,9 +171,35 @@ class CotacoesTelasTest {
         val c0 = android.os.Process.getElapsedCpuTime(); Thread.sleep(8_000); log("LEVEZA página parada por 8 s: ${android.os.Process.getElapsedCpuTime() - c0} ms de processador"); telao(); Thread.sleep(4_000); val c1 = android.os.Process.getElapsedCpuTime(); Thread.sleep(8_000); log("LEVEZA telão parado por 8 s: ${android.os.Process.getElapsedCpuTime() - c1} ms de processador")
     }
 
+    /** O relógio e a internet desta TV, no lugar das respostas guardadas. */
+    private fun deVerdade() = main { Moment.clock = { System.currentTimeMillis() / 1000 }; repo.web = { Http.text(it) }; repo.start = { u, n -> Http.text(u, mapOf("Range" to "bytes=0-$n")) }; repo.stream = { u, f -> Http.pour(u, f) }; repo.breath = { if (it == Source.COINLORE) 1_100 else 250 } }
+
+    /**
+     * Uns cinco minutos com a tela aberta e ninguém mexendo nela: a hora do preço avança sozinha. Depois a fonte se cala, e a mesma tela, sem
+     * ser reaberta, passa a dizer que o preço parou; quando ela volta, o preço também volta.
+     */
+    @Test fun q12_ao_vivo() {
+        deVerdade(); abre(); ate("o primeiro preço de verdade", 90_000) { repo.quotes["coin:90"] != null && tem("Preço das ") }; shot("q12-1-primeiro", 500)
+        fun hora(at: Long) = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date(at * 1000))
+        val vistos = LinkedHashSet<Long>(); var pior = 0L; val fim = android.os.SystemClock.elapsedRealtime() + 330_000
+        while (android.os.SystemClock.elapsedRealtime() < fim) {
+            val q = repo.quotes["coin:90"]!!; pior = maxOf(pior, Moment.now() - q.at)
+            if (vistos.add(q.at)) { val h = Show.stamp(q, true, Moment.now()); ate("a tela acompanha: $h", 6_000) { tem("Preço das $h") }; log("AO VIVO relógio ${hora(Moment.now())}, preço das ${hora(q.at)}, ${q.price} ${q.unit}; na tela: ${textos().first { "Preço das" in it }}") }
+            Thread.sleep(2_000)
+        }
+        log("AO VIVO ${vistos.size} preços em cinco minutos e meio; no pior momento, o da tela tinha $pior s"); shot("q12-2-depois", 300)
+        assertTrue("a hora do preço avança sozinha: ${vistos.map(::hora)}", vistos.size >= 3); assertTrue("e nunca fica longe do relógio: $pior s", pior < 360)
+        val antes = repo.quotes["coin:90"]!!.at; main { repo.web = { throw java.io.IOException("sem internet") }; Moment.clock = { System.currentTimeMillis() / 1000 + 20 * 60 } }
+        ate("com a tela aberta, o preço velho diz que parou", 75_000) { tem("Parado: preço das") }; shot("q12-3-parado", 300)
+        deVerdade(); ate("e volta sozinho quando a fonte volta", 120_000) { !tem("Parado: ") && repo.quotes["coin:90"]!!.at > antes }; shot("q12-4-de-volta", 300); fecha()
+        // O mesmo num cartão da tela inicial.
+        conf { it.copy(favorites = listOf("tool:market:coin:90") + it.favorites) }; home(); ate("o cartão com o preço e a variação", 60_000) { textos().any { it.startsWith("R$ ") } && textos().any { it.endsWith("%") && it.length < 9 } }; val h = Show.stamp(repo.quotes["coin:90"]!!, true, Moment.now())
+        main { repo.web = { throw java.io.IOException("sem internet") }; Moment.clock = { System.currentTimeMillis() / 1000 + 20 * 60 } }; ate("o cartão troca a variação pela hora do preço, perto de $h", 90_000) { textos().none { it.endsWith("%") && it.length < 9 } }; shot("q12-5-cartao-parado", 300)
+    }
+
     /** As fontes de verdade, agora, desta TV. Uma que mudou de jeito aparece aqui; uma que recusa os computadores do GitHub só é anotada. */
     @Test fun q11_fontes_de_verdade() {
-        main { Moment.clock = { System.currentTimeMillis() / 1000 }; repo.web = { Http.text(it) }; repo.start = { u, n -> Http.text(u, mapOf("Range" to "bytes=0-$n")) }; repo.stream = { u, f -> Http.pour(u, f) }; repo.breath = { if (it == Source.COINLORE) 1_100 else 250 } }
+        deVerdade()
         val todos = Assets.coins.take(6) + Assets.monies.filter { it.code != "BRL" } + Assets.metals + Assets.rates; runBlocking { repo.refresh(todos.map { it.key } + "bond:x", true); repo.picture(); repo.lines(todos.map { it.key }) }
         val sem = todos.filter { repo.quotes[it.key] == null }.map { it.key }; log("FONTES sem preço: $sem; não responderam: ${repo.lost.keys.toList()}; ${repo.top.size} maiores, ${repo.bonds.size} títulos, humor ${repo.mood}, ${repo.guesses.size} do Focus"); for (a in todos) repo.quotes[a.key]?.let { q -> log("FONTES ${a.key}: ${q.price} ${q.unit}, ${q.move}, ${java.time.Instant.ofEpochSecond(q.at)}${if (q.day) " (dia)" else ""}, parado ${repo.stale(a, q)}") }
         assertNotNull("a CoinLore responde", repo.quotes["coin:90"]); assertTrue("o Tesouro responde, também num Android que não traz a autoridade do certificado dele: ${repo.bonds.size}", repo.bonds.size > 40); assertTrue("os bancos centrais respondem", sem.none { it.startsWith("fx:") || it.startsWith("metal:") } || repo.lost.containsKey(Source.FRANKFURTER)); assertTrue("nenhum preço com mais de um dia nas criptomoedas", Moment.now() - repo.quotes["coin:90"]!!.at < 1_800)
