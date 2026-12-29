@@ -24,6 +24,10 @@ class Controle:
             return
         for k in q:
             n = s.MAPA.get(k, k); s.diz({"id": 1, "command": "inject", "events": [1, n, 1, 0, 0, 0]}); time.sleep(segura); s.diz({"id": 1, "command": "inject", "events": [1, n, 0, 0, 0, 0]}); time.sleep(gap)
+def engrenagem():
+    """O código com que a engrenagem do controle chega ao Android, nesta TV."""
+    kl = sh("cat /system/usr/keylayout/Generic.kl"); a = {n: int(m[1], 0) for n in ("NOTIFICATION", "SETTINGS") if (m := re.search(rf"^key\s+(\w+)\s+{n}\b", kl, re.M))}
+    return a.get("NOTIFICATION") or a.get("SETTINGS")
 def tela():
     for _ in range(6):
         sh("rm -f /sdcard/t.xml; uiautomator dump /sdcard/t.xml"); x = sh("cat /sdcard/t.xml")
@@ -43,7 +47,17 @@ def instala(apk="app/build/outputs/apk/completa/debug/app-completa-debug.apk"): 
 BASE = {"onboarded": True, "language": "pt-BR", "calmAfter": 0, "shortcutsTwo": True, "favorites": ["tool:calc", "tool:timer", "tool:score", "tool:guests", "tool:calendar", "tool:lamp"], "desk": {"known": True, "bare": True, "offer": False}}
 def com(**conf):
     """Abre o launcher do zero com estas configurações."""
-    sh(f"am force-stop {P}"); adb("shell", f"run-as {P} sh -c 'mkdir -p files; cat > files/config.json'", entra=json.dumps({**BASE, **conf}).encode()); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(7)
+    def grava(): adb("shell", f"run-as {P} sh -c 'mkdir -p files; cat > files/config.nova && rm -f files/config.anterior.json && mv files/config.nova files/config.json'", entra=json.dumps({**BASE, **conf}).encode())
+    # Trocada de uma vez, e não aos poucos: reaberto pelo Android no meio da gravação, o launcher lia um arquivo vazio e voltava à fábrica.
+    # Um launcher pode ser reaberto pelo Android assim que para. Gravada só depois, a configuração nova chegava tarde, e a prova olhava para a tela errada.
+    grava(); sh(f"am force-stop {P}"); vivo = sh(f"pidof {P}").strip(); grava()
+    if vivo: print(f"o Android reabriu o launcher sozinho ({vivo})", flush=True)
+    sh(f"am start -W -n {P}/.MainActivity"); time.sleep(7)
+    # Na bancada, o launcher não é a tela inicial padrão: parado, a de fábrica abre, e às vezes ela só chega depois dele, com um tutorial.
+    for vez in range(3):
+        f = sh("dumpsys window | grep mCurrentFocus").strip()
+        if P in f or "null" in f or "/" not in f: break
+        print("na frente, depois de abrir:", f[-90:], "| abre de novo", flush=True); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(4)
 def guardado(): time.sleep(1.2); return json.loads(adb("shell", f"run-as {P} cat files/config.json") or "{}")
 def quedas(): return [l[-300:] for l in adb("logcat", "-d").splitlines() if f"Process: {P}" in l]
 def fim(nome):
