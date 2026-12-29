@@ -48,6 +48,7 @@ import com.fglauncher.app.market.Rates
 import com.fglauncher.app.market.Show
 import com.fglauncher.app.market.Span
 import com.fglauncher.app.market.Sums
+import com.fglauncher.app.market.stamp
 import com.fglauncher.app.market.Track
 import com.fglauncher.app.market.dayOf
 import com.fglauncher.app.theme.Fg
@@ -96,8 +97,10 @@ internal fun AssetScreen(hub: Hub, id: String, go: (Stop) -> Unit) {
     var track by remember(a.key, unit, repo.grams) { mutableStateOf<Track?>(null) }; var shown by remember(a.key, unit, repo.grams) { mutableStateOf<Span?>(null) }; var busy by remember { mutableStateOf(true) }
     LaunchedEffect(a.key, unit, repo.grams, span, repo.checked[repo.source(a, q)]?.div(900)) { busy = track == null || shown != span; repo.track(a.key, span)?.let { track = it; shown = span }; val got = repo.history(a, span); if (got != null) { track = got; shown = span } else if (shown != span) track = null; busy = false }
     // Um ano de preços alimenta os números da direita, seja qual for o período do gráfico.
+    var week by remember(a.key, unit) { mutableStateOf(repo.track(a.key, Span.WEEK)) }
     var year by remember(a.key, unit, repo.grams) { mutableStateOf(repo.track(a.key, wide(spans))) }
-    LaunchedEffect(a.key, unit, repo.grams) { year = repo.history(a, wide(spans)) }
+    // A semana de uma criptomoeda vem junto, para "Em 7 dias" dizer o mesmo que o gráfico dela.
+    LaunchedEffect(a.key, unit, repo.grams) { year = repo.history(a, wide(spans)); if (a.kind == Kind.COIN) week = repo.history(a, Span.WEEK) }
     val pin = remember(a.key, span) { mutableStateOf(Pin()) }
     val start = rememberStart(a.key)
     val l = track?.takeIf { shown == span || busy }?.let { x -> if (layers.candles && x.candles) x else x.upTo(q) }
@@ -134,7 +137,7 @@ internal fun AssetScreen(hub: Hub, id: String, go: (Stop) -> Unit) {
                     }
                 }
             }
-            val facts = remember(a, q, year, repo.peaks[a.code], unit, repo.veiled, repo.holds) { facts(repo, a, q, year) }
+            val facts = remember(a, q, year, week, repo.peaks[a.code], unit, repo.veiled, repo.holds) { facts(repo, a, q, year) }
             Pivot(0.42f) { LazyColumn(Modifier.width(262.dp).fillMaxHeight().keepFocus(), contentPadding = PaddingValues(2.dp, 2.dp, 2.dp, 30.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { items(facts, key = { it.name }) { f -> FactCard(f) { modals.info(f.name, f.note, Ic.info) } } } }
         }
     } }
@@ -200,7 +203,7 @@ internal const val DOTS = "••••"
 
 /** Os números de um ativo, na ordem em que ajudam, com a explicação de cada um. */
 private fun facts(repo: MarketRepo, a: Asset, q: Quote?, year: Track?): List<Fact> = buildList {
-    val u = q?.unit ?: repo.money; val y = year?.bars.orEmpty(); val now = q?.price
+    val u = q?.unit ?: repo.money; val y = year?.bars.orEmpty(); val now = q?.mark; val today = Moment.today().stamp()
     fun money(v: Double) = Show.money(v, u, tight = true)
     repo.holds.firstOrNull { it.key == a.key }?.let { h -> if (q == null || h.unit != u) return@let; val worth = h.amount * q.price; val gain = if (h.paid > 0) (q.price / h.paid - 1) * 100 else null
         add(Fact(t("O que você tem"), if (repo.veiled) DOTS else Show.money(worth, u, places = 2), t("A quantidade que você anotou, vezes o preço de agora. Fica só nesta TV, e dá para mudar ou apagar em Mais, Quanto você tem."), under = gain?.let { g -> Show.move(g) + (if (repo.veiled) "" else ", " + Show.money(worth - h.amount * h.paid, u, places = 2)) }.orEmpty())) }
@@ -212,12 +215,12 @@ private fun facts(repo: MarketRepo, a: Asset, q: Quote?, year: Track?): List<Fac
     }
     val swing = if (y.size > 60 && a.kind != Kind.RATE) Sums.swing(y.map { it.close }, if (a.kind == Kind.COIN) 365 else 252) else null
     val moves = y.map { it }.let { b -> if (b.isEmpty() || now == null || b.last().at >= q.at) b else b + com.fglauncher.app.market.Bar(q.at, now) }
-    fun since(days: Int, name: String, note: String) { if (a.kind != Kind.RATE) Sums.since(moves, days)?.let { add(Fact(name, Show.move(it), note, it)) } }
+    fun since(days: Int, name: String, note: String) { if (a.kind != Kind.RATE) Sums.since(moves, days, today)?.let { add(Fact(name, Show.move(it), note, it)) } }
     val period = t("Quanto o preço mudou nesse tempo, já na moeda escolhida. O que passou não diz o que vem.")
     when (a.kind) {
         Kind.COIN -> if (q != null) {
             if (q.hour != null && !repo.stale(a, q)) add(Fact(t("Na última hora"), Show.move(q.hour), t("Quanto o preço em dólar mudou na última hora."), q.hour))
-            q.week?.let { add(Fact(t("Em 7 dias"), Show.move(it), t("Quanto o preço em dólar mudou nos últimos sete dias."), it)) }
+            repo.week(a, q)?.let { add(Fact(t("Em 7 dias"), Show.move(it), if (repo.track(a.key, Span.WEEK) != null) period else t("Quanto o preço em dólar mudou nos últimos sete dias."), it)) }
             since(30, t("Em 30 dias"), period); since(365, t("Em um ano"), period)
             val rate = if (q.usd > 0) q.price / q.usd else 1.0
             if (q.cap > 0) add(Fact(t("Valor de mercado"), Show.large(q.cap * rate, u), t("O preço vezes todas as moedas que existem. Serve para comparar tamanhos: uma moeda de um centavo pode valer, no total, mais do que uma de mil reais."), under = if (q.rank > 0) t("{0}ª maior do mundo", q.rank) else ""))
@@ -249,7 +252,7 @@ private fun facts(repo: MarketRepo, a: Asset, q: Quote?, year: Track?): List<Fac
             since(30, t("Em 30 dias"), t("Quanto o preço de venda mudou nesse tempo.")); since(365, t("Em um ano"), t("Quanto o preço de venda mudou nesse tempo."))
         }
         Kind.FUND -> if (q != null) {
-            since(30, t("Em 30 dias"), period); since(85, t("Em 3 meses"), period)
+            since(30, t("Em 30 dias"), period); since(91, t("Em 3 meses"), period)
             if (q.cap > 0) add(Fact(t("Patrimônio"), Show.large(q.cap, "BRL"), t("Todo o dinheiro que está no fundo."))); if (q.supply > 0) add(Fact(t("Cotistas"), Show.number(q.supply, 0), t("Quantas pessoas e empresas têm dinheiro nele.")))
             add(Fact(t("CNPJ"), cnpj(a.code), t("O número do fundo. Confira se é o mesmo do seu banco ou da sua corretora: há fundos de nomes quase iguais.")))
         }

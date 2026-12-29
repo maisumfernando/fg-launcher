@@ -36,8 +36,8 @@ internal object Sums {
     /** Uma história em dólar passada para outra moeda, com o câmbio de cada dia, e não o de hoje. */
     fun turn(bars: List<Bar>, rate: List<Bar>): List<Bar> = if (rate.isEmpty()) bars else bars.map { b -> val r = value(rate, b.at) ?: 1.0; Bar(b.at, b.open * r, b.high * r, b.low * r, b.close * r, b.volume * r) }
 
-    /** Quanto mudou desde [days] dias atrás, em por cento. Nulo se a história não vai até lá. */
-    fun since(bars: List<Bar>, days: Int): Double? { val last = bars.lastOrNull() ?: return null; val at = last.at - days * 86_400L; if (bars.first().at > at + 5 * 86_400L) return null; val v = value(bars, at) ?: return null; return if (v == 0.0) null else (last.close / v - 1) * 100 }
+    /** Quanto mudou desde [days] dias antes de [end], em por cento. Nulo se a história não vai até lá. O começo é o mesmo ponto em que o gráfico desse período começa, para os dois dizerem o mesmo número. */
+    fun since(bars: List<Bar>, days: Int, end: Long = bars.lastOrNull()?.at ?: 0): Double? { val last = bars.lastOrNull() ?: return null; val at = end - days * 86_400L; if (bars.first().at > at + 5 * 86_400L) return null; val v = bars.firstOrNull { it.at >= at }?.close ?: return null; return if (v == 0.0) null else (last.close / v - 1) * 100 }
     /** E desde o começo do ano. */
     fun year(bars: List<Bar>): Double? { val last = bars.lastOrNull() ?: return null; val at = LocalDate.of(dayOf(last.at).year, 1, 1).stamp() - 1; if (bars.first().at > at) return null; return value(bars, at)?.let { (last.close / it - 1) * 100 } }
 

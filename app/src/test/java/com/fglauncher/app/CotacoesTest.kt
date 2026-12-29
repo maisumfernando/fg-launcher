@@ -148,6 +148,15 @@ class CotacoesTest {
 
     // ---- As contas ----
 
+    @Test fun `o numero do periodo e o mesmo no grafico e na lista ao lado`() = runBlocking {
+        val r = repo(); r.refresh(listOf("coin:90", "coin:58", "fx:USD", "fx:EUR", "metal:XAU", "bond:ipca-2035-05-15"), true); val today = Moment.today().stamp(); var seen = 0
+        for (key in listOf("coin:90", "coin:58", "fx:USD", "fx:EUR", "metal:XAU", "bond:ipca-2035-05-15")) {
+            val a = Assets.of(key)!!; val q = r.quotes[key]!!; val year = r.history(a, Span.YEAR) ?: continue; val all = year.upTo(q).bars
+            for (s in listOf(Span.MONTH, Span.HALF, Span.YEAR)) { val l = r.history(a, s) ?: continue; val v = Sums.since(all, s.days, today) ?: continue; seen++; assertEquals("$key, $s", l.upTo(q).change, v, 0.005) }
+        }
+        assertTrue("conferidos: $seen", seen >= 10); val b = r.quotes["coin:90"]!!; r.history(moeda("90"), Span.WEEK); assertEquals("a semana, em reais, é a do gráfico", r.track("coin:90", Span.WEEK)!!.upTo(b).change, r.week(moeda("90"), b)!!, 1e-9)
+    }
+
     @Test fun `as contas batem com as feitas a mao`() {
         assertEquals(listOf(null, null, 2.0, 3.0), Sums.average(listOf(1.0, 2.0, 3.0, 4.0), 3)); assertEquals(100.0, Sums.strength((1..20).map { it.toDouble() }).last()!!, 0.0); assertEquals(50.0, Sums.strength(List(20) { 5.0 }).last()!!, 0.0)
         // O exemplo do livro de Wilder, com 14 dias.

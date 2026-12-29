@@ -49,7 +49,10 @@ import com.fglauncher.app.market.Rates
 import com.fglauncher.app.market.Show
 import com.fglauncher.app.market.Source
 import com.fglauncher.app.market.Span
+import com.fglauncher.app.market.Sums
+import com.fglauncher.app.market.Track
 import com.fglauncher.app.market.dayOf
+import com.fglauncher.app.market.stamp
 import com.fglauncher.app.theme.Fg
 import com.fglauncher.app.theme.Type
 import com.fglauncher.app.tools.Drawer
@@ -275,7 +278,7 @@ private fun Peek(hub: Hub, a: Asset, modifier: Modifier) {
             if (l != null) PriceChart(a, l, span, Modifier.fillMaxSize()) else if (!over) Busy() else Txt(if (a.kind == Kind.FUND) t("Aperte OK para ler as cotas deste fundo no arquivo da CVM.") else t("Sem gráfico agora"), Type.text, c.muted, align = TextAlign.Center)
         }
         if (a.kind != Kind.RATE) track?.let { l -> Txt(t(span.title) + ": " + Show.move(l.upTo(q).change), Type.small, c.muted, lines = 1) }
-        val facts = quick(repo, a, q)
+        val facts = quick(repo, a, q, track, over)
         if (facts.isNotEmpty()) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { facts.forEach { (name, value, move) -> Column(Modifier.weight(1f).body(rememberTouch(), 14.dp, c.glassLow).padding(horizontal = 12.dp, vertical = 8.dp)) { Txt(name, Type.small, c.muted, lines = 1); Txt(value, Type.label, if (move != null) Hue.ink(c, move) else c.text, lines = 1) } } }
         val note = if (a.kind == Kind.RATE) Rates.of(a.code)?.note else if (a.kind == Kind.BOND) Bonds.sort(a.code)?.family?.note else null
         if (note != null) Txt(t(note), Type.small, c.muted, lines = 3)
@@ -287,15 +290,18 @@ private fun Peek(hub: Hub, a: Asset, modifier: Modifier) {
 internal fun since(a: Asset, q: Quote): String = when (a.kind) { Kind.COIN -> t("em 24 horas"); Kind.RATE -> Rates.of(a.code)?.let { t(it.form.words) }.orEmpty(); else -> t("no dia") }
 
 /** Três números curtos embaixo do gráfico da lista. */
-private fun quick(repo: MarketRepo, a: Asset, q: Quote?): List<Triple<String, String, Double?>> {
+private fun quick(repo: MarketRepo, a: Asset, q: Quote?, track: Track?, over: Boolean): List<Triple<String, String, Double?>> {
     if (q == null) return emptyList()
     fun move(name: String, v: Double?) = v?.let { Triple(name, Show.move(it), it as Double?) }
+    // Os números que saem do gráfico esperam por ele no lugar deles, para nada pular quando ele chega.
+    fun later(name: String, v: Double?) = if (track == null && !over) Triple(name, "…", null) else move(name, v)
+    val rate = if (q.usd > 0) q.price / q.usd else 1.0
     return when (a.kind) {
-        Kind.COIN -> listOfNotNull(move(t("1 hora"), q.hour.takeIf { !repo.stale(a, q) }), move(t("7 dias"), q.week), if (q.cap > 0) Triple(t("Valor de mercado"), Show.large(if (q.usd > 0) q.cap * q.price / q.usd else q.cap, q.unit), null) else null)
+        // Quanto mudou na semana já está escrito embaixo do gráfico: aqui, só se ele não veio.
+        Kind.COIN -> listOfNotNull(move(t("1 hora"), q.hour.takeIf { !repo.stale(a, q) }), if (track == null && over) move(t("7 dias"), q.week) else null, Show.large(q.cap * rate, q.unit).takeIf { q.cap > 0 }?.let { Triple(t("Valor de mercado"), it, null) }, Show.large(q.volume * rate, q.unit).takeIf { q.volume > 0 }?.let { Triple(t("Volume em 24 h"), it, null) }).take(3)
         Kind.MONEY, Kind.METAL -> {
-            val s = repo.sparks[a.key].orEmpty()
-            fun ago(n: Int) = s.getOrNull(s.size - 1 - n)?.let { (s.last() / it - 1) * 100 }
-            listOfNotNull(move(t("7 dias"), ago(7)), move(t("30 dias"), ago(30)), if (a.kind == Kind.METAL) Triple(if (repo.grams) t("A onça") else t("O grama"), Show.money(if (repo.grams) q.price * MarketRepo.OUNCE else q.price / MarketRepo.OUNCE, q.unit, true), null) else null)
+            val l = track?.upTo(q)?.bars.orEmpty(); fun ago(n: Int) = Sums.since(l, n, Moment.today().stamp())
+            listOfNotNull(later(t("7 dias"), ago(7)), later(t("30 dias"), ago(30)), if (a.kind == Kind.METAL) Triple(if (repo.grams) t("A onça") else t("O grama"), Show.money(if (repo.grams) q.price * MarketRepo.OUNCE else q.price / MarketRepo.OUNCE, q.unit, true), null) else null)
         }
         Kind.RATE -> listOfNotNull(q.before?.let { Triple(if (Rates.of(a.code)?.monthly == true) t("Mês anterior") else t("Antes"), Show.rate(a, it), null) }, if (q.since > 0) Triple(if (Rates.of(a.code)?.monthly == true) t("Mês") else t("Desde"), if (Rates.of(a.code)?.monthly == true) Show.month(dayOf(q.since), true) else Show.day(dayOf(q.since), true), null) else null)
         Kind.BOND -> listOfNotNull(Triple(t("Para comprar"), Show.money(q.price, "BRL", places = 2), null), if (q.sell > 0) Triple(t("Para vender"), Show.money(q.sell, "BRL", places = 2), null) else null)

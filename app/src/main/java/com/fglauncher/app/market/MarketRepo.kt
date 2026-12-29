@@ -320,6 +320,8 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
     private fun name(key: String, span: Span, unit: String) = "h-" + (key + "-" + span.name + "-" + unit + if (key.startsWith("metal") && grams) "-g" else "").replace(Regex("[^A-Za-z0-9-]+"), "_").take(110)
     /** O que já se sabe da história de um ativo, sem perguntar nada. */
     fun track(key: String, span: Span): Track? = tracks[name(key, span, money)]?.second
+    /** Quanto uma criptomoeda mudou em sete dias: o número do gráfico da semana, na moeda da pessoa, quando ele já veio. Sem ele, o da fonte, que é em dólar. */
+    fun week(a: Asset, q: Quote): Double? = track(a.key, Span.WEEK)?.upTo(q)?.change ?: q.week
     /** A história de um ativo na moeda da pessoa. Sem internet, a última que foi lida, com [Track.last] no dia em que ela parou. */
     suspend fun history(a: Asset, span: Span): Track? {
         val unit = money; val id = name(a.key, span, unit); val now = Moment.now()
@@ -343,7 +345,7 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
         Kind.METAL -> reference(a.code, span, unit)?.let { l -> Track(if (grams) l.map { Bar(it.at, it.close / OUNCE) } else l, unit, daily = daily(span)) }
         Kind.RATE -> Rates.of(a.code)?.let { x -> (if (x.from == Rate.From.BACEN) ask(Source.BACEN, 30_000) { BankRead.series(json(sgs(x.series, Moment.today().minusDays(span.days.toLong() + if (x.monthly) 31 else 0))), Moment.today()) } else american(x, span))?.let { Track(it, "%") } }
         // Um dia do arquivo tem uns 5 mil caracteres, e um ano, uns 252 dias.
-        Kind.BOND -> months[a.code]?.takeIf { span == Span.MONTH }?.filter { it.at >= Moment.today().minusDays(31).stamp() }?.takeIf { it.size > 1 }?.let { Track(it, "BRL") } ?: run { val n = (span.days * 0.72 * 5_100).toInt() + 20_000; ask(Source.TESOURO, 60_000) { BondRead.history(BondRead.rows(start(BONDS, n)), a.code) }?.let { l -> val from = Moment.today().minusDays(span.days.toLong()).stamp(); Track(l.filter { it.at >= from }, "BRL") } }
+        Kind.BOND -> months[a.code]?.takeIf { span == Span.MONTH }?.filter { it.at >= Moment.today().minusDays(span.days.toLong()).stamp() }?.takeIf { it.size > 1 }?.let { Track(it, "BRL") } ?: run { val n = (span.days * 0.72 * 5_100).toInt() + 20_000; ask(Source.TESOURO, 60_000) { BondRead.history(BondRead.rows(start(BONDS, n)), a.code) }?.let { l -> val from = Moment.today().minusDays(span.days.toLong()).stamp(); Track(l.filter { it.at >= from }, "BRL") } }
         Kind.FUND -> funds.history(a.code, span)?.let { Track(it, "BRL") }
     }
     /** A taxa de referência entre duas moedas. Nos períodos longos, um valor por semana ou por mês, que é o que cabe na tela. */

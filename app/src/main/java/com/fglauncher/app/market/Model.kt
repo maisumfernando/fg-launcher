@@ -35,7 +35,10 @@ data class Quote(
     val rate: Double? = null, val sell: Double = 0.0, val sellRate: Double? = null,
     /** Nos juros: o valor de antes e o dia em que ele mudou. */
     val before: Double? = null, val since: Long = 0,
-)
+) {
+    /** O preço que continua a história: nos títulos públicos ela é a do preço de venda, e o de compra faria um degrau na ponta. */
+    val mark: Double get() = if (rate != null && sell > 0) sell else price
+}
 
 /** Um ponto da história. Nas fontes que só dão um valor por dia, os quatro preços são o mesmo. */
 class Bar(val at: Long, val open: Double, val high: Double, val low: Double, val close: Double, val volume: Double = 0.0) {
@@ -49,7 +52,7 @@ class Track(val bars: List<Bar>, val unit: String, val candles: Boolean = false,
     val high: Double by lazy { bars.maxOf { it.high } }
     val low: Double by lazy { bars.minOf { it.low } }
     /** A mesma história com o preço de agora na ponta: os dias da fonte só vão até ontem. */
-    fun upTo(q: Quote?): Track = if (q == null || q.unit != unit || q.at <= bars.last().at || !q.price.isFinite()) this else Track(bars + Bar(q.at, q.price), unit, candles, daily)
+    fun upTo(q: Quote?): Track = if (q == null || q.unit != unit || q.at <= bars.last().at || !q.mark.isFinite()) this else Track(bars + Bar(q.at, q.mark), unit, candles, daily)
     /** Quanto mudou do começo ao fim, em por cento. */
     val change: Double get() = if (first == 0.0) 0.0 else (last / first - 1) * 100
 }
