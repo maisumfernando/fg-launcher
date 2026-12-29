@@ -292,15 +292,17 @@ def demora(nome):
     for l in [l for l in adb("logcat", "-d", "-b", "events,system,main", "-v", "time").splitlines() if re.search(r"am_proc_start|am_proc_died|am_kill|am_proc_bound|Start proc|frozen|Background start|broadcast.*(?:timeout|slow)|a versão mudou|respondeu", l) and P in l or "a versão mudou" in l][-14:]: print("       ", l[6:210], flush=True)
 
 # O que só a janela da versão nova diz. Antes do Android 12 não há instalação sozinha, e essa linha não aparece.
-# Lá, vale o "Agora não": a leitura da imagem nem sempre entende a letra escura do botão claro.
-OFERTA = "Instalar sozinho daqui em diante" if API >= 31 else "Agora não"
+# Lá, vale uma frase da lista de novidades: a leitura da imagem entende a lista, mas nem sempre os botões.
+OFERTAS = ("Instalar sozinho daqui em diante",) if API >= 31 else ("Agora não", "não aceita mais reiniciar nem desligar", "só para provar o caminho")
+def ofertou(t): return any(tem(t, o) for o in OFERTAS)
 def dentro(nome, volta_de="o launcher voltou sozinho para a tela", casa="só a do launcher"):
     pedidos = lambda: open("/tmp/pagina.log").read().count("GET /versao.json"); n = pedidos(); prepara(NOVAS[DE], True, casa=casa); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow")
     vale(espera(lambda: pedidos() > n, 60), "o launcher perguntou à página"); time.sleep(4)
     for vez in range(3):
         c.aperta("cima"); c.aperta(*["esq"] * 9); time.sleep(1); foto(f"{nome}-aviso"); c.aperta("ok"); time.sleep(4); foto(f"{nome}-janela")
-        if not PIL or tem(le(True), OFERTA): break
-        print(f"   {nome}: a tecla se perdeu, e outra coisa abriu ({vez + 1}): {frente()}", flush=True); sh(f"am force-stop com.android.settings; am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(12)
+        lido = le(True) if PIL else []
+        if not PIL or ofertou(lido): break
+        print(f"   {nome}: a tecla se perdeu, e outra coisa abriu ({vez + 1}): {frente()} {[x for x in lido if len(x) > 3][:12]}", flush=True); sh(f"am force-stop com.android.settings; am force-stop {P}; am start -W -n {P}/.MainActivity"); time.sleep(12)
     antes = versao(); cronometro(); c.aperta("ok"); time.sleep(4); foto(f"{nome}-baixando")
     if API < 31: vale(toca("update|install|atualizar|instalar", 12), "o Android pede um OK"); foto(f"{nome}-pergunta")
     if not vale(espera(lambda: versao() == PARA, 90), f"passou da {antes} para a {versao()}, {'sem perguntar nada' if API >= 31 else 'com um OK'}"): estado("não atualizou"); foto(f"{nome}-parado")
@@ -313,7 +315,7 @@ def sem_aviso(nome):
     vale(espera(lambda: versao() == "1890", 150), f"sem o aviso, atualizou ({versao()})"); vale("UpgradeReceiver" in sh(f"dumpsys package {P} | grep -A3 disabledComponents:"), "o aviso estava mesmo desligado")
     vale(espera(lambda: frente() == P, 40), f"mesmo assim, o launcher voltou para a tela ({frente()})"); vale(espera(lambda: assistente()["ligado"], 40), f"com o assistente: {assistente()}"); time.sleep(6); demora(nome); foto(nome)
 
-RESPOSTAS = ("Você já tem a versão mais nova", OFERTA, "Tentar de novo", "internet está boa")
+RESPOSTAS = ("Você já tem a versão mais nova", *OFERTAS, "Tentar de novo", "internet está boa")
 def verifica(nome):
     """Ajustes, Atualizações, Verificar atualizações: o caminho de quem quer saber se há versão nova. Vai só com as teclas, como uma pessoa. Uma TV
     emulada lenta perde teclas: se outra coisa abriu, volta ao começo. Só o caminho se repete; a resposta, uma vez aberta, vale como veio."""
@@ -326,7 +328,7 @@ def verifica(nome):
         print(f"   {nome}: o caminho até Verificar se perdeu ({vez + 1})", flush=True)
     vale(any(tem(t, r) for r in RESPOSTAS), f"{nome}: Verificar atualizações respondeu"); return t
 def em_dia(t, v): return tem(t, "Você já tem a versão mais nova", f"Esta é a versão {v}") and not tem(t, "Atualizar agora")
-def oferece(t, v): return tem(t, f"FG Launcher {v}", OFERTA)
+def oferece(t, v): return tem(t, f"FG Launcher {v}") and ofertou(t)
 
 if AOVIVO:
     # Depois de publicar, tudo de verdade: a página que está no ar, o GitHub e os arquivos oficiais. É o que cada pessoa vai viver.
