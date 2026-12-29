@@ -216,19 +216,24 @@ def lista():
 
 
 def ritmo():
-    """Quando cada lista da CoinLore troca de preço: seis minutos e meio, perguntando a cada seis segundos. É o que diz quando vale perguntar."""
-    b = "https://api.coinlore.net/api/v2"; antes = {}; fim = time.time() + 390
+    """Quando a CoinLore troca de preço, e por quanto tempo a cópia dela na internet guarda o velho. É o que diz quando vale perguntar."""
+    b = "https://api.coinlore.net/api/v2/tickers/?start=0&currency=BRL&limit="
+    def le(n):
+        s, corpo, h, t = pede(b + str(n)); h = {k.lower(): v for k, v in h.items()}; agora = time.time()
+        try: hora = datetime.datetime.fromisoformat(json.loads(corpo)["meta"]["synced_at"].replace("Z", "+00:00")).timestamp()
+        except Exception as e: print("###", s, type(e).__name__, corpo[:160]); hora = 0
+        return hora, agora, h.get("cf-cache-status"), h.get("age")
+    # A mesma pergunta de cinco em cinco segundos: quanto tempo a cópia dura.
+    fim = time.time() + 130
     while time.time() < fim:
-        for nome, u in (("pequena", b + "/ticker/?id=90&currencies=BRL"), ("grande", b + "/tickers/?start=0&limit=100&currency=BRL")):
-            s, corpo, h, t = pede(u); agora = datetime.datetime.now(datetime.timezone.utc)
-            try:
-                j = json.loads(corpo); d = next(x for x in j["data"] if x["id"] == "90"); m = [j["meta"]["synced_at"], d["price_usd"], d["volume_24h_usd"]]
-            except Exception as e:
-                print("###", nome, s, type(e).__name__, corpo[:160]); m = None
-            if m and antes.get(nome) != m:
-                print("### RITMO", nome, agora.strftime("%H:%M:%S"), m, {k: v for k, v in dict(h).items() if k.lower() in ("age", "cf-cache-status", "cache-control", "last-modified", "date")}); antes[nome] = m
-            time.sleep(1.2)
-        time.sleep(3)
+        hora, agora, c, a = le(100); print(f"### CÓPIA {datetime.datetime.fromtimestamp(agora, datetime.timezone.utc):%H:%M:%S} preço com {agora - hora:.0f} s, {c}, idade {a}"); time.sleep(5)
+    # Em duas viradas, perguntas diferentes, que não têm cópia: em quantos segundos o preço novo existe de verdade.
+    for volta in range(2):
+        velho = le(90 + volta)[0]; vira = velho + 120; time.sleep(max(0, vira - time.time() + 1))
+        for n in range(20, 60):
+            hora, agora, c, a = le(n + volta * 40)
+            if hora > velho: print(f"### VIRADA {volta}: novo {agora - hora:.1f} s depois do carimbo, {c}, pergunta {n - 19}"); break
+            time.sleep(1.1)
 
 
 def cotas():
