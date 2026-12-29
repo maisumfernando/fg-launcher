@@ -1,0 +1,89 @@
+# A TV ainda liga? Roda só quando a mensagem do commit traz [partida]. Ver tools/liga.py. Compila esta versão e prova, em TVs simuladas com
+# HDMI-CEC, que nada do que o launcher faz prende a TV ao ligar, e que quem já tinha o defeito da 1.7 fica livre dele ao atualizar.
+name: Conferir a partida da TV
+on:
+  push:
+    branches: ['ensaio/**']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: partida-${{ github.sha }}
+  cancel-in-progress: true
+jobs:
+  montar:
+    if: contains(github.event.head_commit.message, '[partida]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: true }
+      - run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" | tail -3
+          faz() { ./gradlew --no-daemon -Pemulador :app:assembleCompletaRelease; }
+          faz || { sleep 45; faz; } || { sleep 100; faz; }
+          cp app/build/outputs/apk/completa/release/app-completa-release-unsigned.apk /tmp/fg.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: fg-conserto, path: /tmp/fg.apk, retention-days: 7 }
+  tv:
+    needs: montar
+    if: contains(github.event.head_commit.message, '[partida]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: desfaz12, caso: desfaz, api: 31 }
+          - { nome: desfaz11, caso: desfaz, api: 30 }
+          - { nome: desfaz14, caso: desfaz, api: 34 }
+          - { nome: reinicia12, caso: reinicia, api: 31 }
+          - { nome: apaga12, caso: apaga, api: 31 }
+          - { nome: recusa12, caso: recusa, api: 31 }
+          - { nome: socorre12, caso: socorre, api: 31 }
+          - { nome: socorre11, caso: socorre, api: 30 }
+          - { nome: socorre14, caso: socorre, api: 34 }
+    name: ${{ matrix.nome }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: fg-conserto, path: /tmp }
+      # A 1.7 publicada, compilada do código dela numa rodada anterior, com os processadores do emulador.
+      - uses: actions/download-artifact@v4
+        if: matrix.caso == 'socorre'
+        with: { name: fg-1.7, path: /tmp/velha, run-id: '52403640092', github-token: '${{ github.token }}' }
+      - name: A mesma assinatura de teste nas duas, para uma entrar por cima da outra
+        run: |
+          keytool -genkeypair -keystore /tmp/k.jks -storepass ensaio -keypass ensaio -alias t -keyalg RSA -keysize 2048 -validity 30 -dname CN=ensaio
+          [ -f /tmp/velha/fg.apk ] && mv /tmp/velha/fg.apk /tmp/velha.apk
+          for a in /tmp/fg.apk /tmp/velha.apk; do [ ! -f $a ] || "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" sign --ks /tmp/k.jks --ks-pass pass:ensaio --key-pass pass:ensaio $a; done
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          pip install --quiet pillow
+          mkdir -p /tmp/cec && javac -encoding UTF-8 -d /tmp/cec -sourcepath tools/partida_cec tools/partida_cec/Cec.java
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/d8" --min-api 28 --classpath /tmp/cec --output /tmp/fgcec.jar /tmp/cec/Cec.class && ls -l /tmp/fgcec.jar
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          CASO: ${{ matrix.caso }}
+          SOCORRO: ${{ matrix.socorro || '1' }}
+          VERSAO: conserto-1.8
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 3072M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -writable-system -selinux permissive
+          script: timeout 2900 python3 tools/liga.py
+      - if: always()
+        run: python3 tools/capturas_no_registro.py telas 55 800
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'telas-${{ matrix.nome }}', path: telas/, if-no-files-found: warn, retention-days: 14 }
