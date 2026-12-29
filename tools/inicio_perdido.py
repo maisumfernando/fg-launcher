@@ -22,7 +22,7 @@ for _ in range(6): tira(); n += espera(ligado, 7) is not None
 vale(1 <= n <= 3, f"com uma TV que insiste, ele tenta poucas vezes e para ({n} em 6)"); print("   ", fg(), flush=True)
 sh(f"am start -W -n {P}/.MainActivity"); vale(espera(ligado, 12) is not None, "aberto de novo, o launcher o religa, como antes")
 # Quem desliga nas telas de ajustes sabe o que quis. O launcher recomeça, para a conta das voltas recomeçar também.
-com(helperOn=True); assistente(True); print("o assistente está de pé:", espera(lambda: "HelperService" in sh("dumpsys accessibility | grep -i 'bound services\|Service\['"), 15)); sh("am start -W -a android.settings.SETTINGS"); time.sleep(5); q = frente(); adb("logcat", "-c"); tira(); vale(espera(ligado, 8) is None, f"desligado com os ajustes da TV na frente ({q}), ele não volta por cima da pessoa"); print("   ", fg(), flush=True)
+com(helperOn=True); assistente(True); print("o assistente está de pé:", espera(lambda: "HelperService" in sh("dumpsys accessibility | grep -i 'bound services'") or "fglauncher" in sh("dumpsys accessibility | grep -i -A3 'bound services'"), 15)); sh("am start -W -a android.settings.SETTINGS"); time.sleep(5); q = frente(); adb("logcat", "-c"); tira(); vale(espera(ligado, 8) is None, f"desligado com os ajustes da TV na frente ({q}), ele não volta por cima da pessoa"); print("   ", fg(), flush=True)
 # A TV que fecha o launcher à força.
 sh(f"am start -W -n {P}/.MainActivity"); vale(espera(ligado, 12) is not None, "e, aberto de novo, o launcher o traz de volta"); time.sleep(4); print("    na configuração:", guardado().get("helperOn")); sh("settings put global fg_conta_fechadas 1")
 if API >= 30:

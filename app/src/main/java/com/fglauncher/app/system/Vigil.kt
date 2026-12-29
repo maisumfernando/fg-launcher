@@ -91,10 +91,10 @@ class Vigil(private val hub: Hub) {
     /** Passou do tempo que a pessoa deu sem ninguém mexer: a TV volta a seguir as regras dela. Música não conta como abandono. */
     val spent: Boolean get() = deaf || !singing && conf.calmHours > 0 && idle > (if (short > 0) short else conf.calmHours * 3_600_000L)
     /** O lugar da proteção de tela da TV é do launcher. */
-    val rules: Boolean get() = conf.calmOver && conf.calmAfter > 0 && conf.onboarded
+    val rules: Boolean get() = conf.calmOver && conf.calmAfter > 0 && hub.ready
 
     /** A tela inicial deve segurar a TV acesa? Também antes de a proteção entrar: senão a da TV, mais apressada, chegava primeiro. */
-    fun holdsHome(calm: Boolean): Boolean = !spent && conf.onboarded && (calm || conf.calmAfter > 0 || singing)
+    fun holdsHome(calm: Boolean): Boolean = !spent && hub.home && (calm || conf.calmAfter > 0 || singing)
 
     // ---- Música com outro aplicativo na frente ----
 

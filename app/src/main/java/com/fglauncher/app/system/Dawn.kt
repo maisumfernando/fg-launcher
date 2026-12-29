@@ -76,7 +76,7 @@ class Dawn(private val hub: Hub) {
      * deixou o launcher aparecer por cima dos outros aplicativos pode contar com ele aqui.
      */
     private fun stay() {
-        if (before != hub.app.packageName || !hub.store.now.let { it.homeGuard && it.onboarded }) return
+        if (before != hub.app.packageName || !(hub.store.now.homeGuard && hub.ready)) return
         hub.scope.launch {
             for (wait in listOf(1_300L, 1_500L, 3_000L)) {
                 delay(wait)
@@ -107,7 +107,8 @@ class Dawn(private val hub: Hub) {
 
     private fun open(slept: Long, before: String?) {
         val conf = hub.store.now; val start = conf.startApp
-        if (start.isEmpty() || !conf.onboarded) return
+        // Com o termo por responder, a tela que se vê é a dele, e nada abre por cima.
+        if (start.isEmpty() || !hub.home) return
         opening?.cancel()
         // Escolhido numa versão que deixava: a TV desligaria ou reiniciaria toda vez que ligasse. Numa macro, só o passo que faz isso é pulado.
         if (!start.startsWith("macro:") && Power.cuts(start, conf.macros)) {

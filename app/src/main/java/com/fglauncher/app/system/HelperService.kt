@@ -78,7 +78,7 @@ class HelperService : AccessibilityService() {
         serviceInfo = serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or (if (Build.VERSION.SDK_INT >= 33) AccessibilityServiceInfo.FLAG_INPUT_METHOD_EDITOR else 0) }
         hub.tv.refresh(); Reader.check(this); hub.dawn.booted()
         // Quem está configurando a TV volta sozinho para o launcher assim que liga o assistente.
-        if (!hub.store.now.onboarded) Actions.home(this)
+        if (!hub.store.now.onboarded && !hub.pact.refused) Actions.home(this)
         filterJob = hub.scope.launch {
             hub.store.config.map { Triple(it.warmth, it.dim, it.warmAuto) }.distinctUntilChanged().collect { updateFilter() }
         }
@@ -118,6 +118,8 @@ class HelperService : AccessibilityService() {
         arrived(pkg)
         val before = front
         front = pkg
+        // Quem recusou o termo tem a TV como ela era: nada aqui responde por ela.
+        if (hub.pact.refused) { guest = false; return }
         val stock = hub.tv.stock(pkg)
         // O painel da TV e a tela inicial dela são do mesmo aplicativo. Tratar o painel como tela inicial fechava o painel e jogava o foco
         // para o primeiro item do launcher.
@@ -148,7 +150,7 @@ class HelperService : AccessibilityService() {
 
     // ---- A tela inicial é do launcher ----
 
-    private fun guards(pkg: String) = !guest && hub.tv.stock(pkg) && "setupwraith" !in pkg && hub.store.now.let { it.homeGuard && it.onboarded }
+    private fun guards(pkg: String) = !guest && hub.tv.stock(pkg) && "setupwraith" !in pkg && hub.store.now.homeGuard && hub.ready
 
     /** O aplicativo da janela que está na frente agora, perguntado ao Android, e não lembrado. */
     private fun ahead(): String? = runCatching { getWindows().filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }.let { l -> l.firstOrNull { it.isActive } ?: l.maxByOrNull { it.layer } }?.root?.packageName?.toString() }.getOrNull() ?: runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
@@ -188,7 +190,7 @@ class HelperService : AccessibilityService() {
     private var homeAt = -10_000L
 
     /** Em algumas TVs, o painel mora num aplicativo só dele, e não no da tela inicial. */
-    private fun panelOf(window: String?) = window != null && window in boards && hub.store.now.let { it.quickKey && it.onboarded }
+    private fun panelOf(window: String?) = window != null && window in boards && (hub.store.now.quickKey && hub.ready)
 
     /** Esta janela é a tela inicial da TV? Há TVs com mais de uma, como a do modo básico, e só uma delas atende o botão Início: as outras se reconhecem pelo nome. */
     private fun homely(window: String?) = window != null && (window in homes || !named(window) && Morning.homely(window))
@@ -198,7 +200,7 @@ class HelperService : AccessibilityService() {
 
     /** Esta janela da TV é o painel dela? Pelo nome que a TV anuncia ou, se ela não anuncia nenhum, por ter aparecido sem ninguém apertar Início. [behind] é quem estava na frente. */
     private fun board(window: String?, behind: String?): Boolean {
-        if (window == null || homely(window) || !hub.store.now.quickKey || !hub.store.now.onboarded) return false
+        if (window == null || homely(window) || !hub.store.now.quickKey || !hub.ready) return false
         if (named(window)) return true
         val now = android.os.SystemClock.elapsedRealtime()
         // Por cima de um jogo ou de um aplicativo vale o mesmo: uma tela da TV que não é a inicial dela, sem ninguém apertar Início, é o painel.
@@ -303,7 +305,7 @@ class HelperService : AccessibilityService() {
 
     /** Um toque abre o painel do launcher; segurar abre o da TV. */
     private fun quick(e: KeyEvent): Boolean {
-        if (e.keyCode !in GEAR || !hub.store.now.let { it.quickKey && it.onboarded }) return false
+        if (e.keyCode !in GEAR || !(hub.store.now.quickKey && hub.ready)) return false
         when (e.action) {
             // Nos primeiros instantes depois de a TV acender, este botão não é da pessoa: é a TV se arrumando. E soltar sem ter apertado não conta.
             KeyEvent.ACTION_DOWN -> if (e.repeatCount == 0) { quickHeld = false; quickDown = !hub.dawn.groggy; quickDownAt = e.downTime; quickLate = late(e); main.removeCallbacks(quickLong); if (quickDown) main.postDelayed(quickLong, 650) }
@@ -375,6 +377,7 @@ class HelperService : AccessibilityService() {
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
         if (com.fglauncher.app.BuildConfig.DEBUG) android.util.Log.i("FGTECLA", "${KeyEvent.keyCodeToString(code)} ${if (event.action == KeyEvent.ACTION_DOWN) "desce" else "sobe"} ${event.repeatCount} aparelho ${event.deviceId}")
+        if (hub.pact.refused) return false
         Fluid.pressed()
         if (event.action == KeyEvent.ACTION_UP) com.fglauncher.app.ui.kit.Lead.lifted = event.downTime
         if (hub.vigil.mine(event)) return false
@@ -415,7 +418,7 @@ class HelperService : AccessibilityService() {
 
     /** Início, de qualquer lugar: vai direto para o começo do launcher, sem a tela original piscar no caminho. Se a TV não
      * entregar esta tecla ao assistente, vale o outro caminho: a tela original aparece, e o launcher passa à frente dela. */
-    private fun guardsHome(c: Config) = c.onboarded && (c.homeGuard || com.fglauncher.app.remote.Front.now != null)
+    private fun guardsHome(c: Config) = hub.ready && (c.homeGuard || com.fglauncher.app.remote.Front.now != null)
 
     private fun answer(b: RemoteButton, rules: Map<Press, String>, press: Press) {
         val action = rules[press]
@@ -428,6 +431,9 @@ class HelperService : AccessibilityService() {
     private var homeHeld = false
     /** Segurar Início abre o painel rápido por cima do que estiver aberto, como nas TVs com Google. */
     private val homeLong = Runnable { homeHeld = true; Actions.run(hub, "panel") }
+
+    /** O termo foi recusado ou aceito: o que está por cima da tela sai, ou volta. */
+    fun hush() { fold(); updateFilter() }
 
     /** Recolhe tudo o que está por cima da tela. */
     fun fold() { closePanel(); closeSheet(); Overs.closeFive(); Overs.closeStrip() }
@@ -539,7 +545,7 @@ class HelperService : AccessibilityService() {
     private fun updateFilter() {
         val c = hub.store.now
         val warmth = c.warmth * if (c.warmAuto) nightFactor() else 1f
-        if (warmth < 1 && c.dim == 0 && shade == 0f) {
+        if (warmth < 1 && c.dim == 0 && shade == 0f || hub.pact.refused) {
             filter?.let { runCatching { windows.removeView(it) } }
             filter = null
             return

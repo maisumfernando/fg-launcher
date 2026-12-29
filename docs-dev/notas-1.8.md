@@ -2,6 +2,8 @@ O FG Launcher 1.8 conserta o que vocês relataram e refaz o Continuar assistindo
 
 **Quem tem a 1.7:** o launcher avisa sozinho, com um botão no alto da tela inicial. Aperte OK nele e em "Atualizar agora". Durante a troca, a tela original da TV aparece por alguns segundos: é normal, é só esperar.
 
+**Na primeira vez que abrir,** a 1.8 mostra o [Termo de uso](https://maisumfernando.github.io/fg-launcher/termo.html), uma vez só. Leia e escolha "Li e aceito" para continuar. Quem não aceitar volta à tela original da TV e vê como desinstalar.
+
 **Quem tem a 1.6:** ela não avisa que saiu versão nova. Instale a 1.8 uma vez, por arquivo, por cima e sem desinstalar. Dali em diante, o próprio launcher se atualiza.
 
 **Quem tem a 1.0 ou a 1.1:** a chave de assinatura mudou na 1.6. Desinstale o FG Launcher antes, pelo próprio launcher, em Ajustes, Sistema, e depois instale a 1.8.

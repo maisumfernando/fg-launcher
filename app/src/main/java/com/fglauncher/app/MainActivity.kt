@@ -72,6 +72,7 @@ import com.fglauncher.app.ui.Onboarding
 import com.fglauncher.app.ui.PhoneSheet
 import com.fglauncher.app.ui.SearchScreen
 import com.fglauncher.app.ui.SpeedSheet
+import com.fglauncher.app.ui.TermsScreen
 import com.fglauncher.app.ui.MouseMenu
 import com.fglauncher.app.ui.kit.Backing
 import com.fglauncher.app.ui.kit.Glass
@@ -109,6 +110,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state); if (state == null) iconed = byIcon(intent)
+        if (state == null) stepAside(intent)
         com.fglauncher.app.system.Reader.check(this)
         touched = System.currentTimeMillis()
         val palco = Palco(this).also { it.tag = Palco.TAG; com.fglauncher.app.mouse.Reins.fit(this, it).asleep = { calm } }
@@ -137,14 +139,16 @@ class MainActivity : ComponentActivity() {
         var toast by remember { mutableStateOf<String?>(null) }
         val pending by hub.pending.collectAsState()
 
-        LaunchedEffect(conf.calmAfter, conf.onboarded) {
-            while (conf.calmAfter > 0 && conf.onboarded) { delay(4_000); if (visible && !calm && System.currentTimeMillis() - touched > conf.calmAfter * 60_000L) calm = true }
+        // Quem ainda não aceitou o termo vê só ele. A tela inicial, e tudo o que abre por cima dela, espera.
+        val terms = !hub.pact.open; val dressed = conf.onboarded && !terms
+        LaunchedEffect(conf.calmAfter, dressed) {
+            while (conf.calmAfter > 0 && dressed) { delay(4_000); if (visible && !calm && System.currentTimeMillis() - touched > conf.calmAfter * 60_000L) calm = true }
         }
         LaunchedEffect(toast) { if (toast != null) { delay(3_600); toast = null } }
         LaunchedEffect(calm, place) { hub.previews.cover(calm || place != Place.HOME) }
         // Para a TV, uma tela em que ninguém mexe está parada. Aqui se diz a ela que não está: ver [Vigil].
         val music by hub.vigil.music.collectAsState()
-        LaunchedEffect(calm, conf.calmAfter, conf.calmHours, conf.musicAwake, conf.onboarded, music) {
+        LaunchedEffect(calm, conf.calmAfter, conf.calmHours, conf.musicAwake, dressed, music) {
             while (true) { val on = hub.vigil.holdsHome(calm); if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); delay(15_000) }
         }
         LaunchedEffect(calm) { if (calm) hub.vigil.resting { visible && window.decorView.hasWindowFocus() } else hub.vigil.risen() }
@@ -153,8 +157,9 @@ class MainActivity : ComponentActivity() {
         /** Há uma janela por cima da tela inicial. */
         val covered = remember { mutableStateOf(false) }
         CompositionLocalProvider(LocalBacking provides backing) { Box(Modifier.fillMaxSize()) {
-            if (!calm) Backdrop(hub, veiled = place != Place.HOME || !conf.onboarded, glow = { glow.takeIf { place == Place.HOME } }, backing = backing, darkWall = darkWall, still = { place != Place.HOME || !conf.onboarded || !seen || covered.value }, onFull = { floor?.hidden = it })
-            if (!conf.onboarded) Stage { Onboarding(hub) }
+            if (!calm) Backdrop(hub, veiled = place != Place.HOME || !dressed, glow = { glow.takeIf { place == Place.HOME } }, backing = backing, darkWall = darkWall, still = { place != Place.HOME || !dressed || !seen || covered.value }, onFull = { floor?.hidden = it })
+            if (terms) Stage { TermsScreen(hub) { hub.tv.keepHelper(); HelperService.instance?.hush(); lifecycleScope.launch { delay(1_200); if (visible) { greet(); listen(); hub.news() } } } }
+            else if (!conf.onboarded) Stage { Onboarding(hub) }
             else Stage {
                 val modals = LocalModals.current
                 LaunchedEffect(modals.stack.isEmpty()) { covered.value = modals.stack.isNotEmpty() }
@@ -307,7 +312,7 @@ class MainActivity : ComponentActivity() {
         // Soltar um botão que não foi apertado aqui não é um pedido: algumas TVs mandam só isso ao ligar.
         if (com.fglauncher.app.BuildConfig.DEBUG && (event.keyCode == KeyEvent.KEYCODE_SETTINGS || event.keyCode == KeyEvent.KEYCODE_NOTIFICATION)) android.util.Log.i("FGTECLA", "na tela inicial: ${KeyEvent.keyCodeToString(event.keyCode)} ${if (event.action == KeyEvent.ACTION_DOWN) "desce" else "sobe"}, apertada em ${event.downTime}")
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) downKey = if (hub.dawn.groggy) 0 else event.keyCode
-        if (event.action == KeyEvent.ACTION_UP && hub.store.now.onboarded && event.keyCode == downKey) when (event.keyCode) {
+        if (event.action == KeyEvent.ACTION_UP && hub.home && event.keyCode == downKey) when (event.keyCode) {
             KeyEvent.KEYCODE_SETTINGS, KeyEvent.KEYCODE_NOTIFICATION -> { if (HelperService.serve(event.downTime)) { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)); onePanel() }; return true }
             KeyEvent.KEYCODE_MENU, KeyEvent.KEYCODE_INFO -> { hub.events.tryEmit(UiEvent.Open(Place.CENTRAL)); return true }
             // Em alguns controles, este é o nome do botão de voz. Entregue ao Android, ele chama o assistente, como na tela de fábrica; a busca do
@@ -325,6 +330,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent); iconed = byIcon(intent)
+        if (stepAside(intent)) return
         // Apertar Início já estando no launcher volta ao começo; de novo, abre todos os aplicativos.
         if (intent.hasCategory(Intent.CATEGORY_HOME) || intent.action == Intent.ACTION_MAIN) {
             // De um aplicativo aberto pela mesa, Início volta para a mesa; dela, vem para cá.
@@ -332,6 +338,9 @@ class MainActivity : ComponentActivity() {
             calm = false; homeAgain = System.nanoTime()
         }
     }
+
+    /** O termo foi recusado, e esta TV ainda tem o launcher como tela inicial: quem aperta Início vai para a original dela. Quem o abre pelo ícone fica. */
+    private fun stepAside(i: Intent?): Boolean = hub.pact.refused && i?.hasCategory(Intent.CATEGORY_HOME) == true && com.fglauncher.app.system.Original.home(hub)
 
     /** O launcher foi aberto pelo ícone dele, na tela de fábrica da TV. */
     private var iconed = false
@@ -346,8 +355,25 @@ class MainActivity : ComponentActivity() {
         hub.dawn.booted(); hub.tv.keepHelper()
         if (HelperService.instance != null) told = false
         hub.scope.launch { com.fglauncher.app.system.Emojis.load(hub.app) }
+        // Com o termo na tela, o que o launcher tem a dizer espera: dito agora, ninguém veria.
+        if (hub.pact.open) greet()
+        com.fglauncher.app.system.Reader.check(this)
+        visible = true; seen = true; cameAt = SystemClock.elapsedRealtime(); com.fglauncher.app.system.Diary.mark("de volta à frente")
+        hub.previews.stage(true)
+        current = this
+        com.fglauncher.app.remote.Front.enter(this)
+        touched = System.currentTimeMillis()
+        hub.tv.refresh(); hub.watch.refresh(); hub.weather.look()
+        hub.tv.compile()
+        immersive()
+        if (hub.pact.open) listen(); grip()
+        if (hub.calmAt > 0) { if (SystemClock.elapsedRealtime() - hub.calmAt < 6_000 && hub.home) calm = true; hub.calmAt = 0 }
+    }
+
+    /** O que o launcher conta a quem chega à tela inicial: o assistente que parou, o que ficou pela metade, as configurações guardadas. */
+    private fun greet() {
         val icon = iconed && hub.store.now.onboarded; iconed = false
-        minding = lifecycleScope.launch {
+        minding?.cancel(); minding = lifecycleScope.launch {
             val lost = hub.tv.wakeHelper()
             // O launcher se consertou sozinho, mas a TV o fecha toda hora: só a pessoa, nos ajustes dela, resolve isso.
             val shut = if (lost || told) 0 else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { hub.tv.shut() }
@@ -358,17 +384,6 @@ class MainActivity : ComponentActivity() {
         if (!resumed && hub.store.now.onboarded) hub.tv.halfway?.let { why -> resumed = true; hub.scope.launch { for (i in 1..40) { if (hub.tv.linked) break; kotlinx.coroutines.delay(250) }; hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.UnlockSheet(hub, { hub.tv.arrivedAll(); close() }, connect = why == "conexao", stats = why == "numeros") }) } }
         // O launcher caiu ao abrir e voltou mais leve: assim que a tela firma, a pessoa fica sabendo e pode ter de volta o que era dela.
         if (!returned && hub.store.now.onboarded) com.fglauncher.app.system.Falls.offer(hub.app)?.let { (copy, mode) -> returned = true; lifecycleScope.launch { kotlinx.coroutines.delay(4_000); hub.events.emit(UiEvent.Show { close -> com.fglauncher.app.ui.RecoverSheet(hub, copy, mode, close) }) } }
-        com.fglauncher.app.system.Reader.check(this)
-        visible = true; seen = true; cameAt = SystemClock.elapsedRealtime(); com.fglauncher.app.system.Diary.mark("de volta à frente")
-        hub.previews.stage(true)
-        current = this
-        com.fglauncher.app.remote.Front.enter(this)
-        touched = System.currentTimeMillis()
-        hub.tv.refresh(); hub.watch.refresh(); hub.weather.look()
-        hub.tv.compile()
-        immersive()
-        listen(); grip()
-        if (hub.calmAt > 0) { if (SystemClock.elapsedRealtime() - hub.calmAt < 6_000 && hub.store.now.onboarded) calm = true; hub.calmAt = 0 }
     }
 
     private var yielding: kotlinx.coroutines.Job? = null

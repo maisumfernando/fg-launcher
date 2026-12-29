@@ -136,6 +136,7 @@ object Actions {
     fun run(hub: Hub, id: String, alone: Boolean = false) { hub.scope.launch { perform(hub, id, 0, alone) } }
 
     private suspend fun perform(hub: Hub, id: String, depth: Int, alone: Boolean = false) {
+        if (hub.pact.refused) return
         if (alone && !id.startsWith("macro:") && com.fglauncher.app.core.Power.cuts(id, hub.store.now.macros)) { android.util.Log.w("FG", "$id não se faz sozinho com a TV ligando"); return }
         val app = hub.app
         val tv = hub.tv

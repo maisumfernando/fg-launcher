@@ -49,7 +49,7 @@ data class Access(
 enum class Space(val id: String) { SYSTEM("system"), SECURE("secure"), GLOBAL("global") }
 
 /** Leitura e escrita dos ajustes da TV. Usa sempre o caminho de menor privilégio que resolva. */
-class Tv(private val app: Context, private val store: Store, private val scope: CoroutineScope) {
+class Tv(private val app: Context, private val store: Store, private val scope: CoroutineScope, private val pact: Pact) {
     private val shell = DebugShell(File(app.filesDir, "chave-depuracao"))
     private val state = MutableStateFlow(Access())
     val access: StateFlow<Access> = state
@@ -100,8 +100,11 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         true
     }.getOrDefault(false)
 
+    /** Ver [com.fglauncher.app.Hub.ready]. */
+    private val ready: Boolean get() = store.now.onboarded && !pact.refused
+
     /** Algumas TVs desligam os assistentes a cada reinício. Se a pessoa quis o dela ligado, ele volta. */
-    fun keepHelper() { refresh(); val c = store.now; if (c.helperOn && c.helperKeep && !state.value.helper) setHelper(true) }
+    fun keepHelper() { refresh(); val c = store.now; if (!pact.refused && c.helperOn && c.helperKeep && !state.value.helper) setHelper(true) }
 
     private var turns = emptyList<Long>()
     /**
@@ -111,7 +114,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
      */
     fun dropped(front: String?) {
         refresh(); val c = store.now
-        if (!c.helperOn || !c.helperKeep || !c.onboarded) return
+        if (!c.helperOn || !c.helperKeep || !ready) return
         scope.launch {
             delay(1_500); refresh()
             // Ainda marcado como ligado: é o próprio Android trocando de mãos, e ele mesmo o religa.
@@ -125,7 +128,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
 
     /** Quantas vezes a TV fechou o launcher à força nos últimos dias, quando vale a pena contar isso à pessoa; zero, quando não. */
     fun shut(): Int {
-        val c = store.now; if (Build.VERSION.SDK_INT < 30 || !c.onboarded || !c.homeGuard || !c.helperOn) return 0
+        val c = store.now; if (Build.VERSION.SDK_INT < 30 || !ready || !c.homeGuard || !c.helperOn) return 0
         // Na bancada, as provas fecham o launcher à força o tempo todo.
         if (com.fglauncher.app.BuildConfig.DEBUG && Settings.Global.getInt(resolver, "fg_conta_fechadas", 0) == 0) return 0
         val n = app.getSharedPreferences("placa", Context.MODE_PRIVATE); val now = System.currentTimeMillis(); val told = n.getLong("fechadoEm", 0)
@@ -190,16 +193,16 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
      */
     suspend fun wakeHelper(): Boolean {
         delay(5_000); refresh()
-        if (HelperService.instance != null || !store.now.helperOn) return false
+        if (HelperService.instance != null || !store.now.helperOn || pact.refused) return false
         android.util.Log.i("FG", "o assistente estava parado")
         if (state.value.secure) {
             if (state.value.helper) { rouse(); return false }
-            return !tryHelper() && store.now.let { it.homeGuard && it.onboarded }
+            return !tryHelper() && store.now.homeGuard && ready
         }
         // Logo depois de ligada, a TV demora a iniciar o que está marcado.
         if (state.value.helper) repeat(45) { delay(1_000); if (HelperService.instance != null) return false }
         refresh()
-        val lost = HelperService.instance == null && store.now.let { it.helperOn && it.homeGuard && it.onboarded }
+        val lost = HelperService.instance == null && store.now.let { it.helperOn && it.homeGuard } && ready
         if (lost) store.edit { it.copy(helperLost = it.helperLost + 1) }
         return lost
     }
@@ -208,7 +211,7 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
      * Quem nunca ligou o assistente volta ao launcher pelo ícone, na tela de fábrica, e acha que ele se perdeu. Vale contar que há outro jeito, mas
      * duas vezes no máximo, em dias diferentes.
      */
-    fun strays(): Boolean = HelperService.instance == null && !state.value.home && store.now.let { !it.helperOn && it.homeGuard && it.onboarded } &&
+    fun strays(): Boolean = HelperService.instance == null && !state.value.home && store.now.let { !it.helperOn && it.homeGuard } && ready &&
         app.getSharedPreferences("placa", Context.MODE_PRIVATE).let { it.getInt("dicas", 0) < 2 && System.currentTimeMillis() - it.getLong("dicaEm", 0) > 20 * 3_600_000L }
 
     /** A pessoa viu a dica. Com [enough], ela já disse que não quer, e não é perguntada de novo. */

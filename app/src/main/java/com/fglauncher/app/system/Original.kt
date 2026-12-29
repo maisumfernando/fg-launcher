@@ -183,6 +183,13 @@ object Original {
 
     /** As telas que são mesmo a inicial da TV, e não um painel do mesmo aplicativo. */
     fun homes(hub: Hub): Set<String> = names(hub, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
+    /** Abre a tela inicial da própria TV, para quem não quer o launcher. Falso, se ela não existe mais ou não se deixa abrir. */
+    fun home(hub: Hub): Boolean = runCatching { hub.app.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0) }.getOrDefault(emptyList())
+        // A de emergência, nos ajustes do Android, é uma tela preta que espera por outra; a da primeira configuração da TV recomeçaria tudo.
+        .filter { it.activityInfo.packageName != hub.app.packageName && !it.activityInfo.name.endsWith("FallbackHome") && "setup" !in it.activityInfo.packageName }
+        .sortedWith(compareByDescending<android.content.pm.ResolveInfo> { hub.tv.stock(it.activityInfo.packageName) }.thenByDescending { it.priority })
+        .any { r -> runCatching { hub.app.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setClassName(r.activityInfo.packageName, r.activityInfo.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }
+
     /** Os aplicativos de ajustes desta TV: o que se abre a partir do painel dela, como a tela de Bluetooth, mora num deles. */
     fun settings(hub: Hub): Set<String> = (HOMES.filter { p -> runCatching { hub.app.packageManager.getApplicationInfo(p, 0).enabled }.getOrDefault(false) } +
         listOf(Settings.ACTION_SETTINGS, Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_SOUND_SETTINGS, "com.google.android.intent.action.CONNECT_INPUT").mapNotNull { runCatching { hub.app.packageManager.resolveActivity(Intent(it), 0)?.activityInfo?.packageName }.getOrNull() }).filterTo(HashSet()) { it != "android" && it != hub.app.packageName }

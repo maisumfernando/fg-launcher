@@ -63,7 +63,7 @@ object Upgrade {
         hub.updater.arrived(came)
         // O que a versão nova pôs nas configurações, como os blocos do painel, fica gravado já, e não só na próxima mudança.
         withContext(Dispatchers.IO) { hub.store.flush() }
-        if (!hub.store.now.onboarded) return
+        if (!hub.ready) return
         hub.tv.keepHelper()
         val left = notes(hub.app).getLong("saiu", 0L)
         if (left > 0) notes(hub.app).edit().remove("saiu").apply()
@@ -88,7 +88,7 @@ object Upgrade {
     }
 
     private suspend fun explain(hub: Hub) {
-        if (!orphan || !hub.store.now.homeGuard) return
+        if (!orphan || !hub.store.now.homeGuard || !hub.ready) return
         orphan = false; delay(3_000)
         if (HelperService.instance == null && !MainActivity.visible) runCatching { Actions.home(hub.app) }
     }

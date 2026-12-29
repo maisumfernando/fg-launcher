@@ -403,6 +403,29 @@ if os.environ.get("ACORDATROCA"):
     if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
     servidor.kill(); raise SystemExit(0)
 
+if os.environ.get("TERMO"):
+    # Quem tem a 1.7 recebe esta pela própria TV, no botão, por arquivo e sozinha: a primeira coisa que vê é o termo, uma vez só, e nada do que configurou se perde.
+    sh("settings put global fg_termo 1"); termo = lambda t: tem(t, "Termo de uso e isen") and tem(t, "Li e aceito", "o aceito")
+    def le_termo(nome, codigo="1890"):
+        t = le(True); foto(f"{nome}-termo"); vale(termo(t), f"{nome}: a primeira tela da versão nova é a do termo {[x for x in t if len(x) > 3][:4]}"); vale(tem(t, "continua como estava"), f"{nome}: e diz que nada se perdeu")
+        c.aperta(*["baixo"] * 24, gap=.25); time.sleep(1); foto(f"{nome}-fim"); c.aperta("ok"); time.sleep(6); t = le(True); foto(f"{nome}-aceito"); vale(not tem(t, "o aceito"), f"{nome}: aceito, ele sai"); confere(nome, codigo); return t
+    print("== no botão da 1.7", flush=True); dentro(f"{API}-t1"); t = le_termo("no botão"); vale(tem(t, "Meus ajustes"), f"no botão: a tela inicial é a da pessoa {[x for x in t if len(x) > 3][:8]}"); vale(espera(lambda: assistente()["ligado"], 40), f"no botão: o assistente continua {assistente()}"); r = responde(); vale(r is not False, f"no botão: o Início leva ao launcher {r}")
+    sh(f"kill -9 $(pidof {P})"); time.sleep(3); sh(f"am start -W -n {P}/.MainActivity"); time.sleep(8); t = le(True); vale(not termo(t) and tem(t, "Meus ajustes"), "no botão: aberto de novo, o termo não volta")
+    print("== por arquivo", flush=True); pagina(versoes=[]); prepara(NOVAS["1790"], True)
+    if vale(por_arquivo(NOVAS["1890"]), "por arquivo: a tela de instalação do Android abriu"):
+        vale(espera(lambda: versao() == "1890", 90), "por arquivo: instalou")
+        if not espera(lambda: frente() == P, 45): print("   o launcher não veio sozinho:", frente(), flush=True); sh(f"am start -W -n {P}/.MainActivity")
+        time.sleep(8); t = le_termo("por arquivo")
+        # Do Android 14 em diante, a instalação por arquivo guarda o assistente. O launcher tem isso a dizer, e só diz depois do termo.
+        if API >= 34: vale(espera(lambda: tem(le(True), "Religar o assistente"), 40), "por arquivo: depois do termo, oferece religar o assistente"); foto(f"{API}-t2-religar")
+    if API >= 31:
+        print("== sozinha, com a TV apagada", flush=True); pagina(); prepara(NOVAS["1790"], True, {"updates": "AUTO"}); sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow"); time.sleep(3); sh("input keyevent 223")
+        vale(espera(lambda: versao() == "1890", 240), f"sozinha: atualizou com a TV apagada ({versao()})"); time.sleep(25); vale("mWakefulness=Awake" not in sh("dumpsys power | grep mWakefulness="), "sozinha: a TV continua apagada"); sh("input keyevent 224"); time.sleep(3); sh("wm dismiss-keyguard"); time.sleep(9)
+        vale(frente() == P, f"sozinha: ao ligar a TV, o launcher está lá ({frente()})"); le_termo("sozinha")
+    sh("settings delete global fg_termo"); q = quedas(); vale(not q, f"sem queda {q[:3]}"); print("\n".join(l for l in adb("logcat", "-d", "-s", "FG:*").splitlines()[-30:])); print("subirtermo:", len(falhas), "falhas", falhas)
+    if not falhas: open("/tmp/resultado.txt", "w").write("PUBLICACAO VIVA\n")
+    servidor.kill(); raise SystemExit(0)
+
 if os.environ.get("DENTRO"):
     # Só a atualização por dentro, várias vezes seguidas: é onde uma corrida entre o Android e o launcher aparece.
     for i, casa in enumerate(reversed(CASAS)): print(f"== pelo próprio launcher; tela inicial: {casa}", flush=True); dentro(f"{API}-c{i + 1}", casa=casa)

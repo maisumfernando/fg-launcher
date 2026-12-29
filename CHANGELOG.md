@@ -5,6 +5,11 @@
 Instala por cima da 1.7, pela própria TV
 - O launcher avisa e se atualiza com um OK. Durante a troca, a tela original da TV aparece por alguns segundos, e ele volta sozinho
 
+Termo de uso
+- Na primeira vez que abre, a 1.8 mostra o Termo de uso e isenção de responsabilidade, o mesmo da página, em todos os idiomas. Vale para quem atualiza, no botão ou sozinho, para quem instala por arquivo e para quem começa agora. Aparece uma vez só, na tela do launcher, nunca por cima de um filme, de um jogo ou de uma entrada HDMI, e o que você configurou continua como estava
+- Quem não aceita vai para a tela original da TV, vê como desinstalar, agora ou depois, e o launcher não toma mais o botão Início nem age sozinho. Se mudar de ideia, basta abri-lo e aceitar
+- O aceite fica guardado só na sua TV. O termo pode ser relido em Ajustes, Sobre e apoiar
+
 Ligar a TV
 - O painel rápido não abre mais sozinho quando a TV liga. Desligada pelo controle, a TV com Google TV põe na frente uma janela dela que ninguém vê, e o launcher a tomava pelo painel de configurações
 - "Ao ligar a TV, abrir" funciona também quando a TV só estava dormindo, que é o que acontece quase sempre ao desligar pelo controle. Antes, só valia ao tirar da tomada. Quem liga a TV por outro caminho, como um vídeo mandado pelo celular, não é tirado de lá

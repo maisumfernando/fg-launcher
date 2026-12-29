@@ -96,6 +96,7 @@ class FootballWatch(private val hub: Hub) {
     }
 
     private suspend fun say(a: Alert) {
+        if (hub.pact.refused) return
         val told = Drawer.text("futebol.avisados").split('\n')
         if (a.id in told) return
         Drawer.put("futebol.avisados", (listOf(a.id) + told).take(80).joinToString("\n"))

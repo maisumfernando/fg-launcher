@@ -25,7 +25,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in setOf(Intent.ACTION_BOOT_COMPLETED, "android.intent.action.QUICKBOOT_POWERON")) return
         val hub = Hub.get(context)
-        if (!hub.store.now.onboarded) return
+        if (!hub.ready) return
         val pending = goAsync()
         hub.scope.launch {
             runCatching { lit(hub) }

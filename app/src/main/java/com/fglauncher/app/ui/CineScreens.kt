@@ -118,7 +118,7 @@ object CineWindows {
     /** O FG Cine abriu num celular conhecido. */
     suspend fun arrived(hub: Hub) {
         val conf = hub.store.now
-        if (!conf.onboarded) return
+        if (!hub.ready) return
         when (conf.cineOpen) {
             "full" -> hub.cine.open(CineWhere.FULL)
             "float" -> hub.cine.open(if (canFloat(hub)) CineWhere.FLOAT else CineWhere.FULL)

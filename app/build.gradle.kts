@@ -33,6 +33,8 @@ android {
         // De onde o launcher fica sabendo de uma versão nova, e de onde ele aceita baixá-la. Só os testes no emulador mudam isso.
         buildConfigField("String", "FONTE", "\"${project.findProperty("fonte") ?: "https://maisumfernando.github.io/fg-launcher/versao.json"}\"")
         buildConfigField("String", "ORIGEM", "\"${project.findProperty("origem") ?: "https://github.com/maisumfernando/fg-launcher/releases/download/"}\"")
+        // Verdadeiro só nas compilações que nunca vão ao público: nelas, o termo de uso não é pedido, a não ser que a prova o peça. Ver Pact.
+        buildConfigField("boolean", "BANCADA", "false")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -56,7 +58,9 @@ android {
     }
 
     buildTypes {
+        debug { buildConfigField("boolean", "BANCADA", "true") }
         release {
+            buildConfigField("boolean", "BANCADA", "${project.hasProperty("emulador")}")
             isMinifyEnabled = true
             isShrinkResources = true
             // As bibliotecas trazem listas próprias do que compilar, feitas para qualquer aplicativo. Somadas, dobravam o que a TV carrega: vale só a de src/main.
@@ -72,6 +76,7 @@ android {
         create("ensaio") {
             initWith(getByName("release"))
             applicationIdSuffix = ".teste16"
+            buildConfigField("boolean", "BANCADA", "true")
             // Para anotar que partes do código são usadas, os nomes e as funções têm de ser os do código: ver tools/receita.py.
             if (project.hasProperty("semEncolher")) { isMinifyEnabled = false; isShrinkResources = false }
             versionNameSuffix = "-teste"
@@ -86,6 +91,7 @@ android {
         create("previa") {
             initWith(getByName("release"))
             applicationIdSuffix = ".v14"
+            buildConfigField("boolean", "BANCADA", "true")
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
             ndk { abiFilters += listOf("x86", "x86_64") }
@@ -95,6 +101,7 @@ android {
         create("saidas") {
             initWith(getByName("release"))
             applicationIdSuffix = ".v14"
+            buildConfigField("boolean", "BANCADA", "true")
             proguardFiles(file("src/saidas/nomes.pro"))
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"

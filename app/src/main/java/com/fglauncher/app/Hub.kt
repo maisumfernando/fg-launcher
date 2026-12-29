@@ -56,7 +56,14 @@ class Hub(val app: Context) {
     /** Quando se pediu a proteção de tela de dentro de outro aplicativo: ela abre assim que o launcher chega à frente. */
     @Volatile var calmAt = 0L
 
-    val tv = Tv(app, store, scope)
+    /** A resposta da pessoa ao termo de uso, nesta TV. */
+    val pact = com.fglauncher.app.system.Pact(app)
+    /** O launcher já foi configurado e pode agir por conta própria. Quem recusou o termo não é trazido de volta para ele, nem tem os botões mudados. */
+    val ready: Boolean get() = store.now.onboarded && !pact.refused
+    /** A tela inicial é a que está à mostra, e não a do primeiro uso nem a do termo. */
+    val home: Boolean get() = store.now.onboarded && pact.open
+
+    val tv = Tv(app, store, scope, pact)
     val net = Net(app, tv)
     val apps = AppsRepo(app, store, scope)
     /** O que se assistiu há pouco. */
@@ -107,6 +114,9 @@ class Hub(val app: Context) {
         else android.os.Handler(android.os.Looper.getMainLooper()).post { runCatching { android.widget.Toast.makeText(app, text, android.widget.Toast.LENGTH_LONG).show() } }
     }
 
+    /** Logo depois de uma troca de versão, uma vez. Com o termo na tela, espera por ele. */
+    fun news() { if (pact.open && updater.fresh()) toast(com.fglauncher.app.core.t("FG Launcher atualizado para a {0}. O que mudou está em Ajustes, Atualizações.", BuildConfig.VERSION_NAME)) }
+
     companion object {
         @Volatile private var instance: Hub? = null
         fun get(context: Context): Hub = instance ?: synchronized(this) { instance ?: Hub(context.applicationContext).also { instance = it } }
@@ -133,7 +143,7 @@ class FgApp : Application(), SingletonImageLoader.Factory {
         hub.vigil.start(); hub.dawn.start()
         hub.scope.launch(Dispatchers.IO) { com.fglauncher.app.system.Falls.stand(this@FgApp) }
         // Quando a versão nova entra com o launcher aberto, o Android também avisa; quem chegar primeiro arruma a casa.
-        hub.scope.launch { kotlinx.coroutines.delay(2_500); com.fglauncher.app.system.Upgrade.after(hub, front = false); hub.apps.covers.settle(); kotlinx.coroutines.delay(4_000); if (hub.updater.fresh()) hub.toast(com.fglauncher.app.core.t("FG Launcher atualizado para a {0}. O que mudou está em Ajustes, Atualizações.", BuildConfig.VERSION_NAME)) }
+        hub.scope.launch { kotlinx.coroutines.delay(2_500); com.fglauncher.app.system.Upgrade.after(hub, front = false); hub.apps.covers.settle(); kotlinx.coroutines.delay(4_000); hub.news() }
         hub.updater.start()
         hub.nerd.watch()
         hub.blue.listen()
