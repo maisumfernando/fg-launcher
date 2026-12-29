@@ -59,6 +59,13 @@ internal fun marketNote(hub: Hub, id: String): String? {
     val price = Show.main(a, q, true) + (if (a.kind == Kind.RATE) "" else Show.change(a, q)?.let { " $it" }.orEmpty()); return if (id == "market") "${if (a.kind == Kind.COIN) a.symbol else a.title} $price" else price
 }
 
+/** O preço embaixo do nome, num atalho. Só o de um ativo que a pessoa pôs ali: o atalho das Cotações, que vem de fábrica, não pergunta nada a ninguém. */
+@Composable
+internal fun shortcutPrice(hub: Hub, id: String): String? {
+    if (!id.startsWith("tool:$MARKET")) return null; val x = id.removePrefix("tool:"); LiveQuote(hub, x)
+    val key = shown(hub, x) ?: return null; val a = Assets.of(key) ?: return null; val q = hub.market.quotes[key] ?: return null; return if (hub.market.stale(a, q)) null else Show.main(a, q, true)
+}
+
 /** A capa de um ativo na tela inicial: o nome, o preço, quanto mudou e o traço do período. Um preço parado aparece apagado e com a hora. */
 @Composable
 internal fun MarketCover(hub: Hub, key: String, height: Dp, round: Boolean, rested: Boolean) {

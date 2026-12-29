@@ -158,9 +158,9 @@ fun HomeScreen(hub: Hub, again: Long, onGlow: (Color?) -> Unit, onOpen: (Place) 
     /** Uma das duas fileiras de atalhos. */
     fun shortcuts(row: RowSpec, below: Boolean): List<Piece> { val list = if (below) conf.shortcutsBelow else conf.shortcuts; return list.map { id -> Piece(id) {
         val a = remember(id, conf.names, conf.cameras, conf.macros) { Actions.info(hub, id) }
-        val state = shortcutState(hub, id)
+        val state = shortcutState(hub, id); val price = if (state == null) com.fglauncher.app.ui.tools.shortcutPrice(hub, id) else null
         val place = hand(row, id, list) { c, order -> if (below) c.copy(shortcutsBelow = order(c.shortcutsBelow)) else c.copy(shortcuts = order(c.shortcuts)) }
-        GlyphCard(a.glyph, a.title, state, place, on = state != null, moving = moving == row.id to id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> ShortcutMenu(hub, id, close, below, onFollow = { follow = it; nest?.then(track) }) { moving = row.id to id } } }, requester = if (follow == id) track else null) { Actions.run(hub, id) }
+        GlyphCard(a.glyph, a.title, state ?: price, place, on = state != null, moving = moving == row.id to id, onFocus = { onGlow(null) }, onLong = { modals.open { close -> ShortcutMenu(hub, id, close, below, onFollow = { follow = it; nest?.then(track) }) { moving = row.id to id } } }, requester = if (follow == id) track else null) { Actions.run(hub, id) }
     } } }
 
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { early[0] = false; false }.focusRequester(home).keepFocus()) {
