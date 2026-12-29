@@ -1,0 +1,40 @@
+# Só para comparar a 1.7 com a 1.7.1. Ver tools/revezamento.py.
+name: Comparar as duas
+on:
+  push:
+    branches: ['ensaio/controle-1.7']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  tv:
+    if: contains(github.event.head_commit.message, '[reveza]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        vez: [1, 2, 3, 4, 5, 6]
+    name: reveza${{ matrix.vez }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: aplicativos, path: /tmp/nova, run-id: '52469421097', github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@v4
+        with: { name: aplicativos, path: /tmp/velha, run-id: '52469425918', github-token: '${{ github.token }}' }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          VEZ: ${{ matrix.vez }}
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: timeout 2900 python3 tools/revezamento.py
