@@ -18,6 +18,8 @@ def outro(): casa(); sh(f"am start -W -n {OUTRO}"); time.sleep(6)
 def prova(o, fn, quer="nosso", onde=casa):
     # A leitura da tela desliga o assistente por um instante: por isso a pausa antes de cada toque.
     global NADA; onde(); antes = frente(); NADA = janelas(); adb("logcat", "-c"); fn(); time.sleep(5); l = registro(); f = frente(); foto("engrenagem-agora"); v = painel()
+    # Num Google TV 14, a procura pela ação não acha o painel, e mesmo assim ele existe: aí quem diz é o nome da tela que abriu.
+    if quer == "nenhum" and f != antes and re.search(r"dashboard|panel", sh("dumpsys activity activities | grep -E 'ResumedActivity' | head -2"), re.I): quer = "da TV"
     certo = v and f == antes if quer == "nosso" else not v and f != antes if quer == "da TV" else not v and f == antes
     if not vale(certo, f"{o}: {'só o nosso painel' if quer == 'nosso' else 'só o painel da TV' if quer == 'da TV' else 'nenhum painel'} (o nosso {'aberto' if v else 'fechado'}, na frente {f}, antes {antes})"):
         print("\n      ".join(["   registro:", *l[-26:]]), flush=True); (OUT / "engrenagem-agora.png").replace(OUT / f"engrenagem-{API}-{len(falhas)}.png")
