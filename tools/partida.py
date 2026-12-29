@@ -1,7 +1,8 @@
 """A TV ainda liga? O que o launcher grava nela, e o que ele faz quando ela liga, não pode deixar uma TV presa.
 
-CASO=ajustes: numa TV com HDMI-CEC, a pessoa mexe em "Controlar aparelhos HDMI juntos" e depois usa "Desfazer tudo". Os ajustes que não existiam
-antes voltam como texto vazio; aqui se vê o que cada Android faz com isso, na hora e na próxima vez que liga.
+CASO=desfaz: numa TV com HDMI-CEC, a pessoa mexe nos três seletores do HDMI e usa "Desfazer tudo". Os ajustes que não existiam antes voltavam como
+texto vazio, e o Android 12 cai na hora. CASO=gravado: o mesmo texto vazio já guardado no disco, e a TV ligando. CASO=corrida: se ele chega ao disco
+antes da queda. CASO=ajustes: um a um, em cada Android, com os outros ajustes do launcher. CASO=recusa: o que "Ao ligar a TV, abrir" não aceita.
 CASO=reinicia: "Ao ligar a TV, abrir" com "Reiniciar a TV" escolhido.
 CASO=apaga: o mesmo, com "Desligar a tela".
 VERSAO=conserto (ou conserto-1.8): os mesmos casos, com o esperado ao contrário: o ajuste volta a não existir, e a TV liga e fica ligada."""
