@@ -115,6 +115,13 @@ class CotacoesTest {
         falso.fora = true; Moment.clock = { MercadoFalso.AGORA + 11 * 60 }; r.refresh(listOf("coin:90")); logo("a tela percebe: $vi") { vi.lastOrNull() == true }
     }
 
+    @Test fun `entre uma pergunta e a outra a idade do preco tambem e conferida`() = runBlocking {
+        val r = repo(); r.beat = 1; scope.launch { r.follow(listOf("coin:90")) }; logo("o primeiro preço") { r.quotes["coin:90"] != null }
+        val q = r.quotes["coin:90"]!!; val tela = naTela { r.stale(moeda("90"), q) }; logo("em dia") { tela.toList() == listOf(false) }; val n = falso.perguntas.size
+        // Onze minutos em que nada está para ser perguntado.
+        r.settled("cripto", true, 100_000, 0); Moment.clock = { MercadoFalso.AGORA + 11 * 60 }; logo("percebe sozinha: $tela") { tela.lastOrNull() == true }; assertEquals("e sem perguntar nada", emptyList<String>(), falso.perguntas.drop(n))
+    }
+
     @Test fun `a TV que acerta o relogio para tras nao fica com o preco preso`() = runBlocking {
         val r = repo(); Moment.clock = { MercadoFalso.AGORA + 86_400 }; r.refresh(listOf("coin:90")); val n = falso.perguntas.size; Moment.clock = { MercadoFalso.AGORA }; r.refresh(listOf("coin:90")); assertTrue("pergunta de novo", falso.perguntas.size > n)
         val m = falso.perguntas.size; r.refresh(listOf("coin:90")); assertEquals("uma vez só", m, falso.perguntas.size)

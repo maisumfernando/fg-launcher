@@ -293,8 +293,12 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
     fun look() { mature(); patience.nudge() }
     /** Mantém os ativos em dia enquanto a tela que os mostra estiver aberta. Com outro aplicativo por cima dela, ninguém é perguntado. */
     suspend fun follow(keys: Collection<String>, all: Boolean = false, more: suspend () -> Unit = {}) {
-        while (true) { refresh(keys, all); more(); patience.rest(next(keys, all) * 1000); while (!awake()) patience.rest(20_000, eager = true) }
+        while (true) { refresh(keys, all); more(); idle { next(keys, all) }; while (!awake()) patience.rest(20_000, eager = true) }
     }
+    /** Espera a próxima pergunta. A cada meio minuto, confere se o que está na tela envelheceu: isso não pergunta nada a ninguém. */
+    private suspend fun idle(left: () -> Long) { while (true) { val s = left(); if (patience.rest(minOf(s, beat) * 1000) || s <= beat) return; mature() } }
+    /** O meio minuto. Só os testes mudam. */
+    internal var beat = 30L
     /** Em quantos segundos vale a pena conferir de novo estes ativos. */
     fun wait(keys: Collection<String>): Long = next(keys, false).coerceAtLeast(30)
     /** Em quanto tempo o próximo preço destes ativos fica pronto. */
@@ -309,7 +313,7 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
     /** Só nos testes e no launcher: se há alguém vendo a tela. */
     var awake: () -> Boolean = { true }
     /** Um cartão com este ativo apareceu. Enquanto houver um, os preços dele são conferidos, mas só com o launcher na frente. */
-    fun show(key: String) { shown[key] = (shown[key] ?: 0) + 1; job?.cancel(); job = scope.launch { delay(400); open(); while (isActive) { if (awake()) { val on = shown.keys.toList(); refresh(on); lines(on) }; if (awake()) patience.rest(next(shown.keys, false).coerceAtLeast(30) * 1000) else patience.rest(20_000, eager = true) } } }
+    fun show(key: String) { shown[key] = (shown[key] ?: 0) + 1; job?.cancel(); job = scope.launch { delay(400); open(); while (isActive) { if (awake()) { val on = shown.keys.toList(); refresh(on); lines(on) }; if (awake()) idle { next(shown.keys, false).coerceAtLeast(30) } else patience.rest(20_000, eager = true) } } }
     fun hide(key: String) { val n = (shown[key] ?: 1) - 1; if (n <= 0) shown.remove(key) else shown[key] = n; if (shown.isEmpty()) { job?.cancel(); job = null } }
 
     // ---- A história ----
