@@ -175,20 +175,20 @@ class CotacoesTelasTest {
     private fun deVerdade() = main { Moment.clock = { System.currentTimeMillis() / 1000 }; repo.web = { Http.text(it) }; repo.start = { u, n -> Http.text(u, mapOf("Range" to "bytes=0-$n")) }; repo.stream = { u, f -> Http.pour(u, f) }; repo.breath = { if (it == Source.COINLORE) 1_100 else 250 } }
 
     /**
-     * Uns cinco minutos com a tela aberta e ninguém mexendo nela: a hora do preço avança sozinha. Depois a fonte se cala, e a mesma tela, sem
+     * Uns oito minutos com a tela aberta e ninguém mexendo nela: a hora do preço avança sozinha. Depois a fonte se cala, e a mesma tela, sem
      * ser reaberta, passa a dizer que o preço parou; quando ela volta, o preço também volta.
      */
     @Test fun q12_ao_vivo() {
         deVerdade(); abre(); ate("o primeiro preço de verdade", 90_000) { repo.quotes["coin:90"] != null && tem("Preço das ") }; shot("q12-1-primeiro", 500)
         fun hora(at: Long) = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date(at * 1000))
-        val vistos = LinkedHashSet<Long>(); var pior = 0L; val fim = android.os.SystemClock.elapsedRealtime() + 330_000
+        val vistos = LinkedHashSet<Long>(); var pior = 0L; val fim = android.os.SystemClock.elapsedRealtime() + 480_000
         while (android.os.SystemClock.elapsedRealtime() < fim) {
             val q = repo.quotes["coin:90"]!!; pior = maxOf(pior, Moment.now() - q.at)
             if (vistos.add(q.at)) { val h = Show.stamp(q, true, Moment.now()); ate("a tela acompanha: $h", 6_000) { tem("Preço das $h") }; log("AO VIVO relógio ${hora(Moment.now())}, preço das ${hora(q.at)}, ${q.price} ${q.unit}; na tela: ${textos().first { "Preço das" in it }}") }
             Thread.sleep(2_000)
         }
-        log("AO VIVO ${vistos.size} preços em cinco minutos e meio; no pior momento, o da tela tinha $pior s"); shot("q12-2-depois", 300)
-        assertTrue("a hora do preço avança sozinha: ${vistos.map(::hora)}", vistos.size >= 3); assertTrue("e nunca fica longe do relógio: $pior s", pior < 240)
+        log("AO VIVO ${vistos.size} preços em oito minutos; no pior momento, o da tela tinha $pior s"); shot("q12-2-depois", 300)
+        assertTrue("a hora do preço avança sozinha: ${vistos.map(::hora)}", vistos.size >= 4); assertTrue("e nunca fica longe do relógio: $pior s", pior < 240)
         // As fotos que o Fernando vê saem daqui: nelas, a hora do preço e a do canto são do mesmo dia.
         aba("VIEW"); ate("o panorama", 60_000) { tem("Mapa das criptomoedas") }; shot("q12-6-panorama", 6_000); fecha(); abre("market:coin:58"); ate("a página", 60_000) { tem("Faixa de um ano") }; toca("6 meses"); ate("o período muda", 60_000) { textos().any { it.startsWith("6 meses: ") } }; toca("Velas"); toca("Médias"); toca("Força"); shot("q12-7-velas", 2_000); telao(); shot("q12-8-telao", 6_000); aba("MINE"); ate("de volta à lista") { tem("Preço das ") }
         val antes = repo.quotes["coin:90"]!!.at; main { repo.web = { throw java.io.IOException("sem internet") }; Moment.clock = { System.currentTimeMillis() / 1000 + 20 * 60 } }

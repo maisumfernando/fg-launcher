@@ -167,26 +167,36 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
         }
         // Com a lista grande na tela, a pequena só busca na hora o que falta nela: a vez dela é um minuto depois.
         if (all && due["cripto"] == null) due["maiores"]?.let { due["cripto"] = if (it - 60 >= Moment.now() + 8) it - 60 else it + 60 }
-        val left = if (ready("cripto")) ids else ids.filter { quotes["coin:$it"] == null }
+        val left = (if (ready("cripto")) ids else ids.filter { quotes["coin:$it"] == null }).distinct(); val u = money
+        suspend fun some(l: List<String>) = ask(Source.COINLORE) { CoinRead.some(json("$LORE/ticker/?id=${l.joinToString(",")}&currencies=${coinUnit(u)}"), coinUnit(u)) }
         if (left.isNotEmpty()) {
-            val u = money; var got = emptyList<Pair<Asset, Quote>>()
-            for (part in left.distinct().chunked(40)) { val r = ask(Source.COINLORE) { CoinRead.some(json("$LORE/ticker/?id=${part.joinToString(",")}&currencies=${coinUnit(u)}"), coinUnit(u)) } ?: break; got = got + r }
-            if (got.isNotEmpty() && u == money) { take(got); if (ready("cripto")) pace("cripto", got) } else settle("cripto", false, 0, 20)
+            var got = emptyList<Pair<Asset, Quote>>(); for (part in left.chunked(40)) got = got + (some(part) ?: break)
+            if (got.isNotEmpty() && u == money) { take(got); if (ready("cripto")) pace("cripto", got, !all) } else settle("cripto", false, 0, 20)
         }
+        // Só com a pequena, não se vê em qual dos dois minutos o preço nasce: uma pergunta de duas moedas, no outro minuto, diz. De meia em meia hora.
+        if (!all && ids.isNotEmpty() && Moment.now() - learnt !in 0..1_800) {
+            if (due["vez"] == null || left.isNotEmpty()) due["vez"] = maxOf((quotes["coin:${ids[0]}"]?.at ?: 0) + 66, Moment.now() + 8)
+            else if (ready("vez")) { val two = listOf(ids[0], if (ids[0] == "90") "80" else "90"); val r = some(if (two == ids) two.take(1) else two); due.remove("vez"); if (r != null && u == money) take(r.filter { it.first.key in keys }) }
+        } else due.remove("vez")
         // As duas nunca na mesma vez.
         if (all) due["maiores"]?.let { a -> due["cripto"]?.let { b -> if (Math.floorMod(b - a + 30, 120L) < 60) due["cripto"] = b + 60 } }
     }
     /**
      * A CoinLore carimba tudo de minuto em minuto, com preço novo num sim e no outro não, e a internet guarda por dois minutos cada resposta dela.
      * Perguntar antes disso traz a mesma cópia; perguntar no meio do minuto prende a TV num atraso que se repete. Então: logo depois da virada, e
-     * de novo quando a cópia vence. Na lista das cotações, a grande e a pequena se alternam, cada uma num minuto, e uma delas pega o preço no começo.
+     * de novo quando a cópia vence. Com a lista grande na tela, ela e a pequena se alternam, cada uma num minuto, e uma delas pega o preço no começo.
+     * [alone]: só a pequena pergunta, e então ela procura o minuto em que o preço nasce.
      */
-    private fun pace(what: String, got: List<Pair<Asset, Quote>>) {
-        val now = Moment.now(); val at = got.maxOf { it.second.at }; if (now - at in 0..20) return again(what, LORE_STEP + 1L)
+    private fun pace(what: String, got: List<Pair<Asset, Quote>>, alone: Boolean = false) {
+        val now = Moment.now(); val at = got.maxOf { it.second.at }; if (now - at in 0..20) return again(what, if (alone && born >= 0 && turnOf(at) != born) LORE_STEP + 60L else LORE_STEP + 1L)
         var turn = maxOf(at, now - 3_600) + LORE_STEP + 6; while (turn < now + 8) turn += 60; again(what, (turn - now).coerceAtMost(LORE_STEP + 70L))
     }
+    /** Em qual dos dois minutos o preço nasce, no par ou no ímpar, e quando se soube. Duas respostas com um minuto entre elas dizem. */
+    private var born = -1; private var learnt = 0L
+    private fun turnOf(at: Long) = Math.floorMod(Math.floorDiv(at, 60L), 2)
+    private fun learn(old: Quote, q: Quote) { if (q.volume > 0 && q.at - old.at in 50..70) { born = turnOf(if (old.usd == q.usd && old.volume == q.volume) old.at else q.at); learnt = Moment.now() } }
     /** Um preço que já se tem não é trocado por uma cópia mais velha dele. */
-    private fun take(got: List<Pair<Asset, Quote>>) { got.forEach { (a, q) -> quotes[a.key] = quotes[a.key]?.let { old -> if (old.unit == q.unit && old.at - q.at in 1..600) old else since(old, q) } ?: q }; turn++ }
+    private fun take(got: List<Pair<Asset, Quote>>) { got.forEach { (a, q) -> quotes[a.key] = quotes[a.key]?.let { old -> learn(old, q); if (old.unit == q.unit && old.at - q.at in 1..600) old else since(old, q) } ?: q }; turn++ }
     /**
      * Um minuto depois, a CoinLore põe um carimbo novo nos mesmos números: quando o preço e o volume são idênticos, vale a hora em que eles
      * apareceram pela primeira vez. Entre as cem maiores, o volume nunca fica igual: se ficou, é a fonte que parou, mesmo dizendo que não.
@@ -320,7 +330,7 @@ class MarketRepo(private val folder: () -> File, private val scope: CoroutineSco
     fun wait(keys: Collection<String>): Long = next(keys, false).coerceAtLeast(30)
     /** Em quanto tempo o próximo preço destes ativos fica pronto. */
     private fun next(keys: Collection<String>, all: Boolean): Long {
-        val now = Moment.now(); val on = listOfNotNull(if (all) due["maiores"] else null, if (keys.any { it.startsWith("coin:") }) due["cripto"] else null) + due.filterKeys { it in keys || it.startsWith("ptax ") && "fx:" + it.substringAfter(' ') in keys || it == "cambio" && keys.any { k -> k.startsWith("fx:") || k.startsWith("metal:") } || it == "titulos" && keys.any { k -> k.startsWith("bond:") } }.values
+        val now = Moment.now(); val on = listOfNotNull(if (all) due["maiores"] else null, if (keys.any { it.startsWith("coin:") }) due["cripto"] else null, if (!all && keys.any { it.startsWith("coin:") }) due["vez"] else null) + due.filterKeys { it in keys || it.startsWith("ptax ") && "fx:" + it.substringAfter(' ') in keys || it == "cambio" && keys.any { k -> k.startsWith("fx:") || k.startsWith("metal:") } || it == "titulos" && keys.any { k -> k.startsWith("bond:") } }.values
         return ((on.minOrNull() ?: (now + 300)) - now).coerceIn(5, 600)
     }
 

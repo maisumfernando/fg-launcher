@@ -158,7 +158,7 @@ class CotacoesTest {
 
     /**
      * A CoinLore como ela é: um carimbo por minuto, um preço novo a cada dois, e a internet guardando dois minutos cada resposta dela. Uma hora
-     * com a tela aberta: em quantos segundos cada preço novo aparece, um por um.
+     * com a tela aberta: em quantos segundos cada preço novo aparece, um por um, depois dos primeiros cinco minutos.
      */
     private fun demora(todas: Boolean, comeca: Long): List<Long> = runBlocking {
         val r = repo(); val copias = HashMap<String, Pair<Long, String>>(); val l = listOf("coin:90"); var visto = -1L; val vi = ArrayList<Long>()
@@ -170,7 +170,7 @@ class CotacoesTest {
     @Test fun `o preco novo de uma criptomoeda aparece segundos depois de existir`() {
         for (comeca in listOf(0L, 17L, 55L, 71L, 104L)) {
             val todas = demora(true, comeca); val uma = demora(false, comeca)
-            assertTrue("na lista: $todas", todas.size >= 26 && todas.sorted()[todas.size / 2] <= 25 && todas.max() <= 90); assertTrue("num ativo só: $uma", uma.size >= 25 && uma.sorted()[uma.size / 2] <= 85)
+for ((onde, vi) in listOf("com a lista grande" to todas, "num ativo só" to uma)) { assertTrue("$onde: $vi", vi.size >= 24 && vi.sorted()[vi.size / 2] <= 21 && vi.count { it > 25 } <= 5 && vi.max() <= 150) }
         }
     }
 
