@@ -494,6 +494,16 @@ class Tv(private val app: Context, private val store: Store, private val scope: 
         return sh("input keyevent 223") != null
     }
 
+    /** Acende a tela de uma TV que dorme, mas continua na rede. Falso quando ela não deixou. */
+    suspend fun screenOn(): Boolean {
+        val power = app.getSystemService(android.os.PowerManager::class.java)
+        if (power.isInteractive) return true
+        @Suppress("DEPRECATION")
+        runCatching { power.newWakeLock(android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK or android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP, "fglauncher:celular").acquire(3_000) }
+        repeat(6) { if (power.isInteractive) return true; kotlinx.coroutines.delay(100) }
+        return sh("input keyevent 224") != null
+    }
+
     suspend fun reboot(): Boolean {
         store.flush()
         return sh("svc power reboot") != null

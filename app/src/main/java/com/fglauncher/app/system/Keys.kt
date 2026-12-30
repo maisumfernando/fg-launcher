@@ -87,6 +87,12 @@ object Keys {
         return hub.tv.sh("cmd input keyevent $code || input keyevent $code") != null
     }
 
+    /** Segura OK no aplicativo que estiver aberto: pela conexão avançada, como um controle de verdade; sem ela, o assistente pede o mesmo ao item em foco. */
+    suspend fun hold(hub: Hub, code: Int): Boolean {
+        if (hub.tv.access.value.hasShell && hub.tv.sh("input keyevent --longpress $code") != null) return true
+        return code == KeyEvent.KEYCODE_DPAD_CENTER && HelperService.instance?.holdFocus() == true
+    }
+
     /** O que o botão fazia de fábrica, depois de o launcher ter ficado com ele para contar os toques. */
     suspend fun factory(hub: Hub, b: RemoteButton) {
         factoryApp(hub, b)?.let { hub.apps.launch(it); return }

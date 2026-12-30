@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import com.fglauncher.app.Hub
 import com.fglauncher.app.MainActivity
+import com.fglauncher.app.R
 import com.fglauncher.app.UiEvent
 import com.fglauncher.app.camera.Setup
 import com.fglauncher.app.core.I18n
@@ -16,8 +17,6 @@ import com.fglauncher.app.system.Clip
 import com.fglauncher.app.system.HelperService
 import com.fglauncher.app.system.Notice
 import com.fglauncher.app.system.Notices
-import com.fglauncher.app.theme.Palette
-import com.fglauncher.app.theme.Themes
 import com.fglauncher.app.theme.isDark
 import com.fglauncher.app.ui.kit.Ask
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +53,8 @@ class PhonePanel(private val hub: Hub) {
     val lastVisit: StateFlow<Long> = visits
     /** O celular como trackpad. */
     val pad = Pad(hub)
+    /** O celular como controle. */
+    val wire = Wire(hub)
     val key: String get() = hub.store.now.phoneKey.ifEmpty { newKey() }
 
     fun newKey(): String {
@@ -122,7 +123,8 @@ class PhonePanel(private val hub: Hub) {
         val query = target.substringAfter('?', "").split('&').filter { '=' in it }.associate { it.substringBefore('=') to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
         val out = socket.getOutputStream()
         fun reply(code: Int, type: String, body: ByteArray, extra: String = "") {
-            out.write("HTTP/1.1 $code ${if (code == 200) "OK" else "No"}\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n$extra\r\n".toByteArray())
+            // O que nunca muda com o mesmo endereço, como a letra e a capa de um aplicativo, o celular guarda e não pede de novo.
+            out.write("HTTP/1.1 $code ${if (code == 200) "OK" else "No"}\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\nCache-Control: ${if (extra == KEEP) "private, max-age=2592000" else "no-store"}\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n${if (extra == KEEP) "" else extra}\r\n".toByteArray())
             out.write(body); out.flush()
         }
         val expected = hub.store.now.phoneKey
@@ -140,7 +142,17 @@ class PhonePanel(private val hub: Hub) {
             "icone.png" -> reply(200, "image/png", icon())
             "key" -> ok(key(r.query["c"]?.toIntOrNull() ?: 0))
             "action" -> { r.query["id"]?.takeIf { id -> Actions.fixed.any { it.id == id } }?.let { Actions.run(hub, it) }; ok() }
-            "launch" -> ok(withContext(Dispatchers.Main) { hub.apps.launch(r.query["pkg"].orEmpty()) })
+            // Pelo mesmo caminho de um botão do controle: um aplicativo trancado pede o código na TV.
+            "launch" -> r.query["pkg"].orEmpty().let { pkg -> ok(hub.apps.all.value.any { it.pkg == pkg } && wire.run("app:$pkg")) }
+            "fio" -> wire.talk(socket, input, headers)
+            "tudo" -> json(wire.catalog())
+            "faz" -> ok(wire.run(r.query["id"].orEmpty()))
+            "letra" -> reply(200, "font/ttf", hub.app.resources.openRawResource(if (r.path.getOrNull(1) == "titulo.ttf") R.font.red_hat_display else R.font.red_hat_text).use { it.readBytes() }, KEEP)
+            "arte" -> Shelf.picture(hub, r.query)?.let { reply(200, "image/webp", it, KEEP) } ?: reply(404, "text/plain", ByteArray(0))
+            "canais" -> json(channels(r.query["q"].orEmpty(), r.query["n"]?.toIntOrNull() ?: 0))
+            "abre" -> link(text(), ::ok)
+            "recado" -> note(text(), ::ok)
+            "meu" -> if (r.method == "POST") ok(Shelf.keep(hub, r.query["de"].orEmpty(), text())) else reply(200, "application/json; charset=utf-8", (Shelf.kept(hub, r.query["de"].orEmpty()) ?: "{}").toByteArray())
             "text" -> type(text(), r.query, ::ok)
             "ask" -> json(waitAsk(r.query["v"].orEmpty()))
             "clip" -> {
@@ -184,6 +196,8 @@ class PhonePanel(private val hub: Hub) {
 
     private fun page(): String = fill(hub.app.assets.open("celular.html").bufferedReader().use { it.readText() }) { t(it) }
         .replace("/*MARCAS*/[]", brands())
+        // Já nas cores da TV: a página não pisca numa cor e troca para outra.
+        .replace("/*TONS*/", hub.store.now.let { c -> wire.tones(c.theme, c.photoHue, c.isDark()) }.entries.joinToString("", ":root{", "}") { (k, v) -> v.str.orEmpty().let { h -> "--$k:$h;--$k-n:${h.drop(1).chunked(2).joinToString(",") { it.toInt(16).toString() }};" } })
         .replace("%BASE%", "/${hub.store.now.phoneKey}/").replace("%LANG%", I18n.current.tag).replace("%DIR%", if (I18n.rtl) "rtl" else "ltr")
 
     private fun brands() = kotlinx.serialization.json.buildJsonArray {
@@ -197,9 +211,7 @@ class PhonePanel(private val hub: Hub) {
 
     private fun status() = buildJsonObject {
         val c = hub.store.now
-        val p = Palette.of(Themes.of(c.theme, c.photoHue), c.isDark())
-        fun hex(v: Int) = "#%06X".format(v and 0xFFFFFF)
-        put("base", hex(p.base)); put("surface", hex(p.surface)); put("raised", hex(p.raised)); put("text", hex(p.text)); put("muted", hex(p.muted)); put("accent", hex(p.accent)); put("onAccent", hex(p.onAccent)); put("line", hex(p.line))
+        wire.tones(c.theme, c.photoHue, c.isDark()).forEach { (k, v) -> put(k, v) }
         put("playing", Notices.playing.value?.let { "${it.title}${if (it.artist.isBlank()) "" else ", " + it.artist}" }.orEmpty())
         put("arrows", Front.now != null || canSendKeys())
         put("listening", SoundShare.active.value)
@@ -253,6 +265,33 @@ class PhonePanel(private val hub: Hub) {
             a?.let { put("title", it.title); put("hint", it.hint); put("kind", it.kind.name); put("text", if (it.kind == com.fglauncher.app.ui.kit.Typing.SECRET) "" else it.text) }
             if (a == null) f?.let { put("title", it.app); put("hint", it.hint); put("kind", if (it.secret) "SECRET" else "TEXT"); put("text", "") }
         }
+    }
+
+    /** Os canais da lista da pessoa, para achar um pelo nome no celular e tocar na TV. De cem em cem: há listas com milhares. */
+    private suspend fun channels(words: String, from: Int) = buildJsonObject {
+        hub.iptv.run { if (hub.store.now.playlists.any { it.id !in this.channels.value }) load() }
+        val c = hub.store.now; val all = hub.iptv.shown(c); val guide = hub.iptv.guide.value; val now = System.currentTimeMillis()
+        val want = words.trim()
+        val list = if (want.isNotEmpty()) all.filter { it.name.contains(want, true) } else (c.channelFavorites.mapNotNull { f -> all.firstOrNull { it.id == f } } + c.channelRecents.mapNotNull { f -> all.firstOrNull { it.id == f } } + all).distinctBy { it.id }
+        put("total", list.size)
+        put("list", kotlinx.serialization.json.buildJsonArray { list.drop(from.coerceAtLeast(0)).take(100).forEach { x -> add(buildJsonObject { put("id", "channel:" + x.id); put("name", x.name); put("group", x.group); put("fav", x.id in c.channelFavorites); guide[x.guideId.lowercase()]?.firstOrNull { now in it.start..it.end }?.let { put("now", it.title) } }) } })
+    }
+
+    /** Abre na TV um endereço que a pessoa colou no celular. Só páginas da internet: nenhum outro tipo de endereço chega aos aplicativos da TV por aqui. */
+    private suspend fun link(text: String, ok: (Boolean, String) -> Unit) {
+        val u = Shelf.link(text) ?: return ok(false, t("Isso não parece um endereço da internet"))
+        val opened = withContext(Dispatchers.Main) { hub.tv.open(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))) }
+        ok(opened, if (opened) t("Abrindo na TV") else t("Nenhum aplicativo abre este endereço"))
+    }
+
+    /** Um recado que aparece na TV, por cima do que estiver passando. Quem o mandou quer que ele apareça agora, mesmo na hora do silêncio. */
+    private suspend fun note(text: String, ok: (Boolean, String) -> Unit) {
+        val v = text.trim().take(280); if (v.isEmpty()) return ok(false, "")
+        val shown = withContext(Dispatchers.Main) {
+            val h = HelperService.instance
+            if (h != null) { val n = Notice("cel:recado", t("Celular"), t("Recado do celular"), v, System.currentTimeMillis(), fromPhone = false); Notices.add(hub, n, popup = false); h.showNotice(n); true } else if (Front.now != null) { hub.toast(v); true } else false
+        }
+        ok(shown, if (shown) t("O recado está na TV") else t("Para o recado aparecer por cima de outro aplicativo, ligue o \"Assistente do controle\" em Ajustes, Controle e botões."))
     }
 
     private fun canSendKeys() = hub.tv.access.value.hasShell || (HelperService.instance != null && android.os.Build.VERSION.SDK_INT >= 33)
@@ -333,6 +372,8 @@ class PhonePanel(private val hub: Hub) {
 
     companion object {
         const val PORT = 8765
+        /** Marca, em reply, o que o celular pode guardar. */
+        private const val KEEP = "guarda"
 
         /** Põe os textos no molde da página, cada um com o escape do lugar onde cai: um apóstrofo, como o de "didn't", encerrava uma frase do programa e parava a página inteira. */
         internal fun fill(html: String, text: (String) -> String): String {

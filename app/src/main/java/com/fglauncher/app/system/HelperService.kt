@@ -454,6 +454,12 @@ class HelperService : AccessibilityService() {
 
     fun back() = performGlobalAction(GLOBAL_ACTION_BACK)
     fun recents() = performGlobalAction(GLOBAL_ACTION_RECENTS)
+    /** Um toque longo no item em foco do aplicativo aberto, ou no pedaço dele que aceita um. */
+    fun holdFocus(): Boolean {
+        var n = findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
+        repeat(4) { if (n.isLongClickable) return n.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK); n = n.parent ?: return false }
+        return false
+    }
     fun powerDialog() = performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)
     fun lockScreen(): Boolean = Build.VERSION.SDK_INT >= 28 && performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
 

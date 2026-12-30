@@ -71,6 +71,10 @@ class IptvRepo(private val app: Context, private val store: Store) {
         file(id).bufferedReader().use(M3u::parse)
     }
 
+    /** Os canais à mostra: sem os que a pessoa escondeu e, com a trava ligada, sem os adultos. */
+    fun shown(c: com.fglauncher.app.core.Config, all: Map<String, List<Channel>> = state.value): List<Channel> =
+        c.playlists.flatMap { p -> all[p.id].orEmpty().filter { it.group !in p.hiddenGroups && it.id !in c.hiddenChannels && !(c.adultLocked && M3u.isAdult(it.group)) } }
+
     fun byId(id: String): Channel? = state.value.values.firstNotNullOfOrNull { list -> list.firstOrNull { it.id == id } }
 
     fun toggleFavorite(id: String) = store.edit { c -> c.copy(channelFavorites = if (id in c.channelFavorites) c.channelFavorites - id else c.channelFavorites + id) }

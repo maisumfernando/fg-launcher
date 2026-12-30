@@ -12,19 +12,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.io.InputStream
-import java.io.OutputStream
 import java.net.Socket
-import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.hypot
 import kotlin.math.pow
 
 /**
  * O trackpad do celular. A página da TV abre uma linha direta com o launcher e manda por ela só números: quanto o dedo
- * andou, se tocou, se rolou. Uma linha aberta, em vez de um pedido por movimento, é o que faz o ponteiro acompanhar o dedo.
- *
- * Quem não leu o código da TV não entra: o endereço da linha leva a mesma chave sorteada da página, só vale dentro da rede
- * da casa e só é aceito quando pedido pela própria página da TV.
+ * andou, se tocou, se rolou. A linha é um [Cord].
  */
 class Pad(private val hub: Hub) {
     private val open = AtomicInteger()
@@ -51,22 +46,13 @@ class Pad(private val hub: Hub) {
     // ---- A linha ----
 
     suspend fun talk(socket: Socket, input: InputStream, headers: Map<String, String>) {
-        val out = socket.getOutputStream()
-        val key = headers["sec-websocket-key"]
-        // Uma página de outro endereço, aberta no mesmo celular, não pode usar esta linha.
-        val same = headers["origin"]?.substringAfter("://") == headers["host"]
-        if (key == null || !same || !headers["upgrade"].equals("websocket", true)) { out.write("HTTP/1.1 400 No\r\nConnection: close\r\nContent-Length: 0\r\n\r\n".toByteArray()); return }
-        val accept = android.util.Base64.encodeToString(MessageDigest.getInstance("SHA-1").digest((key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").toByteArray()), android.util.Base64.NO_WRAP)
-        socket.tcpNoDelay = true
-        // A página dá sinal de vida a cada cinco segundos; depois de vinte sem nada, ela se foi.
-        socket.soTimeout = 20_000
-        out.write("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: $accept\r\n\r\n".toByteArray()); out.flush()
+        val cord = Cord.open(socket, input, headers) ?: return
         val line = Channel<String>(Channel.UNLIMITED)
         val scope = CoroutineScope(Dispatchers.Main.immediate)
         val hand: Job = scope.launch { try { work(line) } finally { } }
-        val news: Job = CoroutineScope(Dispatchers.IO).launch { tell(out) }
+        val news: Job = CoroutineScope(Dispatchers.IO).launch { tell(cord) }
         state.value = open.incrementAndGet() > 0
-        try { while (true) { val m = read(input, out) ?: break; if (m.isNotEmpty()) line.send(m) } }
+        try { while (true) { val m = cord.read() ?: break; if (m.isNotEmpty()) line.send(m) } }
         finally {
             hand.cancel(); news.cancel()
             val left = open.decrementAndGet(); state.value = left > 0
@@ -75,33 +61,14 @@ class Pad(private val hub: Hub) {
     }
 
     /** Conta ao celular em que tela a TV está e se há um campo esperando texto, só quando isso muda. */
-    private suspend fun tell(out: OutputStream) {
+    private suspend fun tell(cord: Cord) {
         var had = ""
         while (true) {
             val t = kotlinx.coroutines.withContext(Dispatchers.Main) { runCatching { target() }.getOrNull() }
             val now = "${t?.where ?: "none"},${if (kotlinx.coroutines.withContext(Dispatchers.Main) { t?.typing == true }) 1 else 0}"
-            if (now != had) { had = now; if (runCatching { send(out, now) }.isFailure) return }
+            if (now != had) { had = now; if (runCatching { cord.send(now) }.isFailure) return }
             delay(350)
         }
-    }
-
-    @Synchronized private fun send(out: OutputStream, text: String, kind: Int = 1) { val b = text.toByteArray(); require(b.size < 126); out.write(byteArrayOf((0x80 or kind).toByte(), b.size.toByte()) + b); out.flush() }
-
-    /** Uma mensagem inteira, ou nulo quando a linha caiu. */
-    private fun read(i: InputStream, out: OutputStream): String? {
-        fun byte(): Int { val b = i.read(); if (b < 0) throw java.io.EOFException(); return b }
-        try {
-            val first = byte(); val second = byte()
-            val masked = second and 0x80 != 0; var size = second and 0x7F
-            if (size == 126) size = byte() shl 8 or byte() else if (size == 127) return null
-            // O celular só manda comandos curtos e textos digitados; o que passa disto não é a nossa página.
-            if (!masked || size > 8_192) return null
-            val mask = IntArray(4) { byte() }
-            val b = ByteArray(size); var at = 0
-            while (at < size) { val n = i.read(b, at, size - at); if (n < 0) return null; at += n }
-            for (n in b.indices) b[n] = (b[n].toInt() xor mask[n and 3]).toByte()
-            return when (first and 0x0F) { 1 -> String(b); 8 -> null; 9 -> { send(out, String(b), 10); "" }; else -> "" }
-        } catch (_: java.io.IOException) { return null }
     }
 
     // ---- O que cada mensagem faz ----

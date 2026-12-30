@@ -65,7 +65,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.PathParser
 
 /** Um ícone em duas versões: traço, para o estado normal, e cheio, para o que está em foco ou ligado. */
-class Glyph(private val line: String, private val solid: String) {
+class Glyph(val line: String, private val solid: String) {
     val outline: Path by lazy(LazyThreadSafetyMode.PUBLICATION) { PathParser().parsePathString(line).toPath() }
     val filled: Path by lazy(LazyThreadSafetyMode.PUBLICATION) { PathParser().parsePathString(solid).toPath() }
 }

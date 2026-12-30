@@ -109,6 +109,11 @@ import java.util.Date
 class ChannelsActivity : ScreenActivity() {
     override val keepOn = true
 
+    /** O canal que o celular pediu: a tela abre já nele, e troca se ela já estava aberta. */
+    private var asked by mutableStateOf<String?>(null)
+    override fun onCreate(state: android.os.Bundle?) { asked = intent.getStringExtra("channel"); super.onCreate(state) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); intent.getStringExtra("channel")?.let { asked = it } }
+
     @Composable
     override fun Content() {
         val conf = Fg.conf
@@ -128,8 +133,10 @@ class ChannelsActivity : ScreenActivity() {
             return
         }
         val channels = remember(all, conf.playlists, conf.hiddenChannels, conf.adultLocked) {
-            conf.playlists.flatMap { p -> all[p.id].orEmpty().filter { it.group !in p.hiddenGroups && it.id !in conf.hiddenChannels && !(conf.adultLocked && M3u.isAdult(it.group)) } }
+            hub.iptv.shown(conf, all)
         }
+        var turn by remember { mutableIntStateOf(0) }
+        LaunchedEffect(asked, channels) { val c = asked?.let { id -> channels.firstOrNull { it.id == id } } ?: return@LaunchedEffect; asked = null; turn++; watching = c to channels.filter { it.kind == c.kind } }
         val ofKind = remember(channels, kind) { channels.filter { it.kind == kind } }
         val groups = remember(ofKind, conf.playlists) {
             val order = conf.playlists.flatMap { it.groupOrder }
@@ -180,7 +187,7 @@ class ChannelsActivity : ScreenActivity() {
                 }
             }
         }
-        watching?.let { (c, l) -> Watch(c, l, guide) { watching = null } }
+        watching?.let { (c, l) -> key(turn) { Watch(c, l, guide) { watching = null } } }
     }
 
     private fun nameOf(g: String): String = hub.store.now.playlists.firstNotNullOfOrNull { it.groupNames[g] } ?: g
@@ -360,7 +367,7 @@ class ChannelsActivity : ScreenActivity() {
         TrackLines(player, close)
     }
 
-    companion object { fun open(context: Context) = context.startActivity(Intent(context, ChannelsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    companion object { fun open(context: Context, channel: String? = null) = context.startActivity(Intent(context, ChannelsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply { if (channel != null) putExtra("channel", channel) }) }
 }
 
 /** Áudio e legendas do vídeo, quando há mais de uma opção. */
